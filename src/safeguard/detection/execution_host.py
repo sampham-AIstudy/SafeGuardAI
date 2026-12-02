@@ -10,7 +10,7 @@ import re
 import time
 from uuid import uuid4
 
-from safeguard.memory.conversation_status import HistoryError
+from safeguard.memory.conversation_status import HistoryError, StateError
 from safeguard.detection.context import ContextError, ContextPreparer, PreparedContext
 from safeguard.detection.tools.evidence import PartReference
 from safeguard.detection.intake import DetectionIntake, DetectionRequest
@@ -176,6 +176,12 @@ class DetectionOutcome:
     status: str
     code: str
     json_bytes: bytes = field(repr=False)
+    commit_status: str = "not_attempted"
+    late_commit: bool | None = None
+
+    @property
+    def operation_id(self):
+        return self.to_dict()["run_id"]
 
     def to_dict(self):
         return json.loads(self.json_bytes)
@@ -184,9 +190,10 @@ class DetectionOutcome:
 class DetectionCancelled(asyncio.CancelledError):
     """Cancellation remains cancellation; a host can inspect its terminal outcome."""
 
-    def __init__(self, outcome, result_error=None):
+    def __init__(self, outcome, result_error=None, *, run_id=None):
         self.outcome = outcome
         self.result_error = result_error
+        self.run_id = run_id
         super().__init__("engine_cancelled")
 
 
@@ -356,13 +363,15 @@ class ExecutionHost:
         return document
 
     async def run(self, request: DetectionRequest, *, strategy: ControllerSpec, allowed_capabilities: frozenset[str],
-                  initial_state_json: bytes, finalizer=None) -> DetectionOutcome:
+                  initial_state_json: bytes, finalizer=None, commit=None) -> DetectionOutcome:
         if type(request) is not DetectionRequest or type(strategy) is not ControllerSpec:
             raise ExecutionError("invalid_request")
         if type(allowed_capabilities) is not frozenset or not allowed_capabilities <= self._capabilities.keys():
             raise ExecutionError("invalid_capability_grants")
         if finalizer is not None and not _async_callable(finalizer):
             raise ExecutionError("invalid_finalizer")
+        if commit is not None and (finalizer is not None or not callable(commit) or _async_callable(commit)):
+            raise ExecutionError("invalid_committer")
         self._decode(initial_state_json, self.limits.max_state_bytes, "invalid_initial_state")
         try:
             prepared = self.preparer.prepare(self.intake.snapshot(request), request.context)
@@ -408,14 +417,16 @@ class ExecutionHost:
             outcome = self._outcome(invocation, strategy, status, code, validated, usage)
         except ExecutionError as error:
             if status == "cancelled":
-                raise DetectionCancelled(None, error.code) from None
+                raise DetectionCancelled(None, error.code, run_id=invocation.run_id) from None
             if error.code != "result_byte_limit" or status != "completed":
                 raise
             outcome = self._outcome(invocation, strategy, "limited", "result_byte_limit", None, usage)
         if status == "cancelled":
-            raise DetectionCancelled(outcome) from None
+            raise DetectionCancelled(outcome, run_id=invocation.run_id) from None
         # Size/profile/source checks and broker cleanup precede any derived-state write.
         # A trusted finalizer receives immutable bytes, never an unvalidated candidate.
+        if outcome.status == "completed" and commit is not None:
+            return await self._commit(invocation, strategy, outcome, usage, deadline, commit)
         if outcome.status == "completed" and finalizer is not None:
             finalization_timer = asyncio.timeout_at(deadline)
             try:
@@ -429,8 +440,8 @@ class ExecutionHost:
                 try:
                     cancelled = self._outcome(invocation, strategy, "cancelled", "cancelled", None, usage)
                 except ExecutionError as error:
-                    raise DetectionCancelled(None, error.code) from None
-                raise DetectionCancelled(cancelled) from None
+                    raise DetectionCancelled(None, error.code, run_id=invocation.run_id) from None
+                raise DetectionCancelled(cancelled, run_id=invocation.run_id) from None
             except TimeoutError:
                 expired = finalization_timer.expired() or asyncio.get_running_loop().time() >= deadline
                 final_status, final_code = ("timeout", "deadline_exceeded") if expired else ("failed", "state_commit_failed")
@@ -438,6 +449,29 @@ class ExecutionHost:
             except Exception:
                 outcome = self._outcome(invocation, strategy, "failed", "state_commit_failed", None, usage)
         return outcome
+
+    async def _commit(self, invocation, strategy, outcome, usage, deadline, commit):
+        loop = asyncio.get_running_loop()
+        try:
+            await asyncio.sleep(0)  # Deliver pending cooperative cancellation before admission.
+        except asyncio.CancelledError:
+            try:
+                cancelled = self._outcome(invocation, strategy, "cancelled", "cancelled", None, usage)
+            except ExecutionError as error:
+                raise DetectionCancelled(None, error.code, run_id=invocation.run_id) from None
+            raise DetectionCancelled(cancelled, run_id=invocation.run_id) from None
+        if loop.time() >= deadline:
+            return self._outcome(invocation, strategy, "timeout", "deadline_exceeded", None, usage)
+        # Admission is the final cancellable point. A synchronous write settles
+        # before the caller can observe its result, including past the deadline.
+        try:
+            commit(invocation, outcome)
+        except StateError as error:
+            uncertain = error.code == "state_commit_uncertain"
+            code = "state_commit_uncertain" if uncertain else "state_commit_failed"
+            failure = self._outcome(invocation, strategy, "failed", code, None, usage)
+            return replace(failure, commit_status="uncertain" if uncertain else "rejected")
+        return replace(outcome, commit_status="committed", late_commit=loop.time() >= deadline)
 
     def _validate_reply(self, reply, prepared):
         if inspect.iscoroutine(reply):

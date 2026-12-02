@@ -10,12 +10,11 @@ import base64
 from dataclasses import asdict, dataclass
 import hashlib
 from importlib.metadata import version
-import json
 import math
 
 from safeguard.detection.execution_host import CapabilityReply, TokenUsage, _same_json
 from safeguard.detection.model_access import ModelCallBinding, ModelSettings, _failure
-from safeguard.detection.model_contract import closed, encoded, schema_document, text
+from safeguard.detection.model_contract import closed, encoded, json_object, schema_document, text
 from safeguard.detection.media import MEDIA_PROTOCOL, MediaError, media_ledger
 
 
@@ -66,28 +65,6 @@ def _sdk_client(**options):
     if arguments.get("transport") is None:
         arguments["transport"] = httpx.AsyncHTTPTransport(retries=0, trust_env=False)
     return genai.Client(debug_config=DebugConfig(client_mode="api", replays_directory=None, replay_id=None), **options)
-
-
-def _json_object(raw, byte_limit):
-    def pairs(items):
-        document = {}
-        for key, value in items:
-            if key in document:
-                raise ValueError("duplicate_json_key")
-            document[key] = value
-        return document
-
-    if type(raw) not in (str, bytes) or len(raw) > byte_limit:
-        raise ValueError("json_byte_limit")
-    if type(raw) is str:
-        raw = raw.encode("utf-8")
-    if len(raw) > byte_limit:
-        raise ValueError("json_byte_limit")
-    value = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs,
-                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError("nonfinite_json")))
-    if type(value) is not dict:
-        raise ValueError("json_object_required")
-    return value
 
 
 def _object(properties):
@@ -166,12 +143,19 @@ class GeminiClient:
             media_protocol=MEDIA_PROTOCOL,
             protocol_sha256=hashlib.sha256(_PROTOCOL.encode("utf-8")).hexdigest()))).hexdigest()
 
+    def validate_configuration(self, settings, _profile):
+        if (settings.provider, settings.model, settings.configuration_sha256) != (GEMINI_PROVIDER, self.config.model, self.configuration_sha256):
+            raise ValueError("invalid_gemini_settings")
+        if settings.max_output_tokens is None or settings.max_output_tokens > 65536:
+            raise ValueError("invalid_output_ceiling")
+
     def _prepare(self, binding, request):
         if type(binding) is not ModelCallBinding or type(binding.settings) is not ModelSettings:
             raise ValueError("invalid_binding")
         settings = binding.settings
-        if (settings.provider, settings.model, settings.configuration_sha256) != (GEMINI_PROVIDER, self.config.model, self.configuration_sha256):
-            raise ValueError("invalid_binding")
+        self.validate_configuration(settings, None)
+        if binding.media and not settings.supports_native_media:
+            raise ValueError("native_media_unsupported")
         closed(request, ("model_contract_version", "call_id", "context_sha256", "transcript_sha256",
                          "output_profile", "tool_names", "requested_outputs", "generation"))
         if request["call_id"] != binding.call_id or request["model_contract_version"] != "1.0":
@@ -184,7 +168,7 @@ class GeminiClient:
         ceiling = request["generation"]["max_output_tokens"]
         if type(ceiling) is not int or not 1 <= ceiling <= min(settings.max_output_tokens, 65536):
             raise ValueError("invalid_output_ceiling")
-        presentation = _json_object(binding.presentation_json, settings.max_presentation_bytes)
+        presentation = json_object(binding.presentation_json, settings.max_presentation_bytes)
         closed(presentation, ("instructions", "observed_context", "visible_state", "tools", "output_profile", "interaction_trace", "media"))
         text(presentation["instructions"])
         if not _same_json(presentation["observed_context"], binding.prepared.to_dict()) or encoded(presentation["interaction_trace"]) != binding.trace_json:
@@ -262,7 +246,7 @@ class GeminiClient:
                 if size > self.config.max_response_bytes:
                     return _failure(call_id, "output_limit", True, "output_limit")
                 visible.append(value)
-            document = _json_object("".join(visible), self.config.max_response_bytes)
+            document = json_object("".join(visible), self.config.max_response_bytes)
             closed(document, ("output",))
             output = document["output"]
             if type(output) is not dict or output.get("kind") not in ("structured_result", "tool_requests", "no_result", "refusal"):

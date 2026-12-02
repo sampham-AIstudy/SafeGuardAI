@@ -71,7 +71,7 @@ class LocalAssetStore(OriginalAssets):
             raise AssetError("trusted_context_required")
         if type(key) is not AssetKey:
             raise AssetError("invalid_reference")
-        if key.account_id != context.account_id or key.conversation_id not in context.conversations:
+        if key.source != context.source or key.account_id != context.account_id or key.conversation_id not in context.conversations:
             raise AssetError("asset_not_allowed")
 
     @property

@@ -40,7 +40,7 @@
 <body>
   <main>
     <h1>SafeGuard target architecture</h1>
-    <p class="description">Proposed end-to-end architecture. One stateful Agent Controller decides which evidence to check. Detection assesses risk at the current observation boundary. Warning Policy converts that assessment into a partner-facing action.</p>
+    <p class="description">Proposed end-to-end architecture. The detection agent combines a model, an execution harness, and evidence tools to assess risk at the current observation boundary. The harness carries source-linked evidence across runs. Warning Policy converts a committed assessment into a partner-facing action.</p>
 
     <section aria-labelledby="overview-heading">
       <h2 id="overview-heading">System overview</h2>
@@ -78,7 +78,7 @@
 
             <rect class="decision" x="494" y="68" width="244" height="96" rx="8"/>
             <text class="box-title" x="514" y="99">Detection</text>
-            <text class="box-detail" x="514" y="123">Agent, Host, Model Access, tools</text>
+            <text class="box-detail" x="514" y="123">Model, harness, and tools</text>
             <text class="box-detail" x="514" y="143">Assessment and evidence</text>
 
             <rect class="node" x="786" y="68" width="200" height="96" rx="8"/>
@@ -114,8 +114,8 @@
       <figure class="detail">
         <div class="frame" tabindex="0" role="region" aria-label="Scrollable Detection agent diagram">
           <svg viewBox="0 0 1008 412" role="img" aria-labelledby="target-detection-title target-detection-desc">
-            <title id="target-detection-title">Detection and model roles</title>
-            <desc id="target-detection-desc">The Host brokers all Agent Controller access to scoped Memory, evidence tools, and Model Access, then validates and commits the assessment.</desc>
+            <title id="target-detection-title">Proposed detection agent and harness</title>
+            <desc id="target-detection-desc">The controller drives the model and tool loop, Model Access connects the harness to the model, and the Execution Host brokers permitted calls and validates the assessment. DetectionService commits the assessment through scoped Memory.</desc>
             <defs>
               <marker id="detail-arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse">
                 <path d="M0 0 L8 4 L0 8 Z" fill="#396456"/>
@@ -140,12 +140,12 @@
             <rect class="node" x="306" y="78" width="328" height="88" rx="8"/>
             <text class="box-title" x="326" y="107">Execution Host</text>
             <text class="box-detail" x="326" y="130">Binds the prefix and brokers permitted calls</text>
-            <text class="box-detail" x="326" y="149">Validates references, limits, and writes</text>
+            <text class="box-detail" x="326" y="149">Enforces limits and validates references</text>
 
             <rect class="decision" x="306" y="214" width="328" height="88" rx="8"/>
             <text class="box-title" x="326" y="243">Agent Controller</text>
-            <text class="box-detail" x="326" y="266">Tracks claims and unresolved questions</text>
-            <text class="box-detail" x="326" y="285">Chooses a check or returns an assessment</text>
+            <text class="box-detail" x="326" y="266">Runs the model and tool loop</text>
+            <text class="box-detail" x="326" y="285">Passes observations and stops on a result</text>
 
             <rect class="node" x="706" y="72" width="258" height="112" rx="8"/>
             <text class="box-title" x="724" y="101">Model Access</text>
@@ -163,11 +163,11 @@
             <text class="box-detail" x="326" y="380">Assessment or explicit execution outcome</text>
           </svg>
         </div>
-        <figcaption>Model Access and evidence tools are roles inside Detection. Approved inference services can run outside the SafeGuard process. The Host controls what each call receives.</figcaption>
+        <figcaption>Agent Controller, Execution Host, and Model Access are harness components. Model Access connects to the selected model, whose inference service can run outside SafeGuard. The harness brokers access to evidence tools and scoped Memory.</figcaption>
       </figure>
       <ol>
         <li>At each eligible observation, bind the exact permitted prefix and its scoped state. Treat a stored assessment as an earlier judgment with its own evidence and version.</li>
-        <li>Identify the uncertainties that could change the result. Choose among allowed lookups, content readers, and checks. Return each observation with its source and processing status. Keep sender claims, extracted observations, and verified facts distinct.</li>
+        <li>The model identifies uncertainties and can request a permitted lookup, content reader, or check. The harness returns each tool observation with its source and processing status. Keep sender claims, extracted observations, and verified facts distinct.</li>
         <li>Use a compatible model for each decision. Jev is a candidate to choose a verdict or action from allowed options. An approved LLM or specialist can interpret an input or perform open-ended analysis when that capability is needed. A Jev-based assessment can assemble its explanation from typed reasons and validated source references.</li>
         <li>Return the verdict and references when the evidence supports it. Return insufficient evidence for a material unresolved question. Preserve a separate outcome for execution failure. The Host validates the result. DetectionService commits the assessment against the bound version before Warning Policy acts.</li>
       </ol>

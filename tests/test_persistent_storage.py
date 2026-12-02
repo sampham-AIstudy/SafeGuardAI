@@ -41,7 +41,7 @@ class PersistentStorageTests(unittest.TestCase):
         return PersistentAssetStore(root=self.root/'originals',limits=kwargs.get('limits',ASSETS),storage_limits=kwargs.get('storage_limits',DISK))
 
     def history(self,**kwargs):
-        return SqliteConversationStatus(root=self.root/'memory',message_limits=INPUT,limits=kwargs.get('limits',HISTORY),storage_limits=kwargs.get('storage_limits',DISK))
+        return SqliteConversationStatus(adapter=create_demo_adapter(), root=self.root/'memory',message_limits=INPUT,limits=kwargs.get('limits',HISTORY),storage_limits=kwargs.get('storage_limits',DISK))
 
     def child(self,code):
         root=Path(__file__).resolve().parents[1]
@@ -173,7 +173,8 @@ store.put(ACCESS,KEY,io.BytesIO(DATA))
         code=f'''import os
 from safeguard.memory.conversation_status import SqliteConversationStatus
 from test_persistent_storage import INPUT,HISTORY,DISK,append
-history=SqliteConversationStatus(root={str(directory)!r},message_limits=INPUT,limits=HISTORY,storage_limits=DISK).__enter__()
+from safeguard.adapters.demo import create_demo_adapter
+history=SqliteConversationStatus(adapter=create_demo_adapter(), root={str(directory)!r},message_limits=INPUT,limits=HISTORY,storage_limits=DISK).__enter__()
 history._append_prepared=lambda *args:os._exit(23)
 append(history)
 '''
@@ -205,7 +206,8 @@ append(history)
 from contextlib import contextmanager
 from safeguard.memory.conversation_status import SqliteConversationStatus,SqliteDerivedState
 from test_persistent_storage import INPUT,HISTORY,DISK,LIMITS,PROFILE,ACCESS,append,write
-history=SqliteConversationStatus(root={str(directory)!r},message_limits=INPUT,limits=HISTORY,storage_limits=DISK).__enter__()
+from safeguard.adapters.demo import create_demo_adapter
+history=SqliteConversationStatus(adapter=create_demo_adapter(), root={str(directory)!r},message_limits=INPUT,limits=HISTORY,storage_limits=DISK).__enter__()
 boundary=append(history)
 state=SqliteDerivedState(history=history,limits=LIMITS,profiles={{'analysis':PROFILE}})
 transaction=history._database.transaction
@@ -219,7 +221,7 @@ history._database.transaction=interrupted
 state.commit(ACCESS,boundary,channel='detector',expected_version=0,operation_id='interrupted-derived',writes=(write(),))
 '''
                 result=self.child(code);self.assertEqual(result.returncode,29,result.stderr)
-                with SqliteConversationStatus(root=directory,message_limits=INPUT,limits=HISTORY,storage_limits=DISK) as history:
+                with SqliteConversationStatus(adapter=create_demo_adapter(), root=directory,message_limits=INPUT,limits=HISTORY,storage_limits=DISK) as history:
                     state=SqliteDerivedState(history=history,limits=LIMITS,profiles={'analysis':PROFILE})
                     self.assertEqual(history.stats['messages'],1)
                     self.assertEqual(state.stats['records'],expected)

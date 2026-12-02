@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
-import json
 import threading
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from safeguard.memory.conversation_status.history import build_observed_history
-from safeguard.adapters.norm import NormalizationError, normalize
+from safeguard.adapters import Adapter, AdapterError
 
 if TYPE_CHECKING:
     from safeguard.ingress.limits import InputLimits
@@ -20,15 +19,18 @@ from .ports import ObservedHistory
 
 
 class InMemoryConversationStatus(ObservedHistory):
-    """One-thread-owned demo lifetime; JSON accounting is not a hard RSS bound.
+    """One-thread-owned local lifetime; JSON accounting is not a hard RSS bound.
 
     No deduplication, edits, sorting, eviction, replay, derived analysis or IO.
     The host supplies trusted permission snapshots; no session provider is selected.
     """
-    def __init__(self, *, message_limits: InputLimits, limits: HistoryLimits):
+    def __init__(self, *, adapter: Adapter, message_limits: InputLimits, limits: HistoryLimits):
         from safeguard.ingress.limits import InputLimits
         if type(message_limits) is not InputLimits or type(limits) is not HistoryLimits:
             raise HistoryError("invalid_limits")
+        if type(adapter) is not Adapter:
+            raise HistoryError("invalid_history_adapter")
+        self._adapter = adapter
         self.message_limits, self.limits = message_limits, limits
         self._state, self._owner, self._id = "new", threading.get_ident(), uuid4().hex
         self._messages, self._key_bytes = {}, Counter()
@@ -57,7 +59,8 @@ class InMemoryConversationStatus(ObservedHistory):
             raise HistoryError("trusted_context_required")
         if type(key) is not ConversationKey:
             raise HistoryError("invalid_conversation_key")
-        if context.account_id != key.account_id or key.conversation_id not in context.conversations:
+        if (context.source != key.source or key.source != self._adapter.source
+                or context.account_id != key.account_id or key.conversation_id not in context.conversations):
             raise HistoryError("conversation_not_allowed")
 
     @property
@@ -77,15 +80,8 @@ class InMemoryConversationStatus(ObservedHistory):
         key = ConversationKey(message.get("source"), message.get("account_id"), message.get("conversation_id"))
         self._authorize(context, key)
         try:
-            canonical = normalize(dict(schema_version="1.0", source=message.get("source"),
-                account_id=message.get("account_id"), conversation_id=message.get("conversation_id"),
-                message_id=message.get("message_id"), sender_id=message.get("sender_id"),
-                event_type="message.created", observed_at=message.get("observed_at"), payload=message.get("raw_payload")))
-            # JSON comparison distinguishes bool/int without depending on key order.
-            options = dict(ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":"))
-            if json.dumps(message, **options) != json.dumps(canonical, **options):
-                raise HistoryError("invalid_normalized_message")
-        except (NormalizationError, ValueError, RecursionError):
+            canonical = self._adapter.verify_message(message)
+        except AdapterError:
             raise HistoryError("invalid_normalized_message") from None
         self._capacity(key, size)
         return key, canonical, size

@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, fields
 
+from safeguard.messages import is_source_id
+
 class AssetError(ValueError):
     """Fixed public reasons; no source values, paths or exception text."""
 
@@ -25,8 +27,8 @@ class AssetKey:
             for f in fields(self): getattr(self, f.name).encode('utf-8')
         except UnicodeError:
             raise AssetError('invalid_reference') from None
-        if self.source != "demo":
-            raise AssetError("unsupported_source")
+        if not is_source_id(self.source):
+            raise AssetError("invalid_reference")
 
     @classmethod
     def from_message(cls, message, asset_id):

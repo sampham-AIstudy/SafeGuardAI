@@ -60,11 +60,11 @@ PROFILES={'analysis':StateProfile('neutral-detection-envelope','1.0',analysis_pr
 class StorageBlocksIntegrationTests(unittest.IsolatedAsyncioTestCase):
     def resources(self,parent,durable):
         if durable:
-            history=SqliteConversationStatus(root=parent/'memory',message_limits=INPUT,limits=HISTORY,storage_limits=DISK).__enter__()
+            history=SqliteConversationStatus(adapter=create_demo_adapter(), root=parent/'memory',message_limits=INPUT,limits=HISTORY,storage_limits=DISK).__enter__()
             assets=PersistentAssetStore(root=parent/'originals',limits=FILES,storage_limits=DISK).__enter__()
             derived=SqliteDerivedState(history=history,limits=STATE,profiles=PROFILES)
         else:
-            history=InMemoryConversationStatus(message_limits=INPUT,limits=HISTORY).__enter__()
+            history=InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT,limits=HISTORY).__enter__()
             assets=LocalAssetStore(parent=parent,limits=FILES).__enter__()
             derived=InMemoryDerivedState(history=history,limits=STATE,profiles=PROFILES)
         return ConversationStatus(observations=history,derived=derived),assets,derived
@@ -76,7 +76,7 @@ class StorageBlocksIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 with self.subTest(durable=durable,use_tool=use_tool), tempfile.TemporaryDirectory() as folder:
                     parent=Path(folder);memory,assets,_=self.resources(parent,durable)
                     self.addCleanup(memory.close);self.addCleanup(assets.close)
-                    intake=DetectionIntake(memory.observations);preparer=ContextPreparer(message_limits=INPUT,limits=CONTEXT)
+                    intake=DetectionIntake(memory.observations);preparer=ContextPreparer(adapter=create_demo_adapter(), message_limits=INPUT,limits=CONTEXT)
                     async def echo(scope,args):return CapabilityReply(encoded(dict(summary='Reading-room opening hours are recorded.')))
                     async def controller(invocation,broker):
                         payload=await broker.call('neutral_summary',b'{}') if use_tool else encoded(dict(summary='Reading-room opening hours are recorded.'))

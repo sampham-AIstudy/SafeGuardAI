@@ -97,7 +97,7 @@ class OfflineSdkChecks(unittest.IsolatedAsyncioTestCase):
 
     async def execute(self, tools=(), *, limits=None, media_preparer=None, request=None):
         settings = ModelSettings(GEMINI_PROVIDER, self.client.config.model, self.client.configuration_sha256,
-                                 512, 131072, 65536)
+                                 512, 131072, 65536, supports_native_media=True)
         model = self.fixture.model(self.client, tools, settings=settings, profile=SCAM_PROFILE,
                                    instructions=SCAM_INSTRUCTIONS, media_preparer=media_preparer)
         host = ExecutionHost(intake=self.fixture.intake, preparer=self.fixture.preparer,
@@ -284,7 +284,8 @@ class OfflineSdkChecks(unittest.IsolatedAsyncioTestCase):
         from test_partner import event
 
         client = GeminiClient(api_key=DUMMY_KEY, config=GeminiConfig(262144, 65536, model=FLASH_LITE_MODEL))
-        settings = ModelSettings(GEMINI_PROVIDER, FLASH_LITE_MODEL, client.configuration_sha256, 512, 131072, 65536)
+        settings = ModelSettings(GEMINI_PROVIDER, FLASH_LITE_MODEL, client.configuration_sha256, 512, 131072, 65536,
+                                 supports_native_media=True)
         self.action = lambda request: httpx.Response(200, json=response(result("scam")))
         data = toy_jpeg()
         with TemporaryDirectory() as directory:
@@ -314,19 +315,20 @@ class OfflineSdkChecks(unittest.IsolatedAsyncioTestCase):
 
     async def test_durable_runtime_sends_persisted_media_only_when_selected(self):
         from tempfile import TemporaryDirectory
+        from safeguard.adapters.demo import create_demo_adapter
         from safeguard.demo import demo_limits
         from safeguard.detection.tools.readers import Utf8TextReader
         from safeguard.runtime import NativeMediaOptions, open_agent_runtime
         from test_native_media import MEDIA_LIMITS, all_media, populate
 
         settings = ModelSettings(GEMINI_PROVIDER, GEMINI_MODEL, self.client.configuration_sha256,
-                                 512, 131072, 65536)
-        options = dict(limits=demo_limits(), client=self.client, settings=settings,
+                                 512, 131072, 65536, supports_native_media=True)
+        options = dict(adapter=create_demo_adapter(), limits=demo_limits(), client=self.client, settings=settings,
                        input_fit=lambda binding, request: True, reader=Utf8TextReader(8192, 8192))
         access = agent.fixtures.ACCESS
         with TemporaryDirectory() as directory:
             with open_agent_runtime(root=directory, **options) as runtime:
-                request, receipts = populate(runtime.detection.host.intake, runtime.originals)
+                request, receipts = populate(runtime.intake, runtime.originals)
                 result_without_media = await runtime.detection.run(request)
                 self.assertEqual(result_without_media.status, "completed")
                 body = json.loads(self.requests[0].content)

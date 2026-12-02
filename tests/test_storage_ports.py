@@ -53,14 +53,14 @@ class StoragePortTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_ingress_intake_and_reader_accept_independent_port_implementations(self):
         with tempfile.TemporaryDirectory() as parent, LocalAssetStore(parent=parent,limits=ASSETS) as raw_assets, \
-                InMemoryConversationStatus(message_limits=INPUT,limits=HISTORY) as raw_history:
+                InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT,limits=HISTORY) as raw_history:
             assets, history = ForwardAssets(raw_assets), ForwardHistory(raw_history)
             intake=DetectionIntake(history); seen=[]
             event=dict(thread='port-room',id='catalogue-entry',author='librarian',
                 content_parts=[dict(kind='text',text='Please find the reading-room catalogue.'),dict(kind='file',asset_id='catalogue')],
                 assets=[dict(asset_id='catalogue',filename='catalogue.txt')])
             async def consumer(snapshot):
-                prepared=ContextPreparer(message_limits=INPUT,limits=ContextLimits(64,1048576,1048576,65536,256,128)).prepare(snapshot,ACCESS)
+                prepared=ContextPreparer(adapter=create_demo_adapter(), message_limits=INPUT,limits=ContextLimits(64,1048576,1048576,65536,256,128)).prepare(snapshot,ACCESS)
                 bridge=EvidencePreparer(store=assets,limits=EvidenceLimits(1048576,4096,8,4096,16384,256))
                 spec=ReaderSpec('independent-port-reader','1.0',hashlib.sha256(b'{}').hexdigest(),frozenset(('file',)),frozenset(('whole_asset',)))
                 def reader(request):

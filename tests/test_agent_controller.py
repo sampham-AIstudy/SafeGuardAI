@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import test_execution_host as fixtures
+from safeguard.adapters.demo import create_demo_adapter
 from safeguard.adapters.gateways.demo import DemoGateway
 from safeguard.adapters.norm import normalize
 from safeguard.memory.conversation_status import InMemoryConversationStatus
@@ -72,10 +73,10 @@ class ScriptedClient:
 
 class AgentControllerTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.history = InMemoryConversationStatus(message_limits=fixtures.INPUT, limits=fixtures.HISTORY).__enter__()
+        self.history = InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=fixtures.INPUT, limits=fixtures.HISTORY).__enter__()
         self.addCleanup(self.history.close)
         self.intake = DetectionIntake(self.history)
-        self.preparer = ContextPreparer(message_limits=fixtures.INPUT, limits=fixtures.CONTEXT)
+        self.preparer = ContextPreparer(adapter=create_demo_adapter(), message_limits=fixtures.INPUT, limits=fixtures.CONTEXT)
         self.request = self.intake.record(normalize(DemoGateway(account_id=fixtures.ACCESS.account_id,
             clock=lambda: fixtures.NOW).receive(fixtures.native())), fixtures.ACCESS)
         self.traces = []
@@ -111,6 +112,19 @@ class AgentControllerTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("raw_payload", encoded(presentation).decode())
         self.assertEqual(client.requests[0]["transcript_sha256"], hashlib.sha256(b"[]").hexdigest())
         self.assertEqual((view["usage"]["model_calls"], view["usage"]["input_tokens"], view["usage"]["output_tokens"]), (1,17,5))
+
+    async def test_mandatory_output_cap_and_observed_usage_are_distinct(self):
+        observed = TokenUsage(17, 129)
+        capped = ScriptedClient([result()], observed)
+        rejected = await self.run_agent(self.model(capped))
+        self.assertEqual(rejected.status, "failed")
+        self.assertIsNone(rejected.to_dict()["assessment"])
+        self.assertEqual(rejected.to_dict()["usage"]["output_tokens"], 129)
+
+        uncapped = ScriptedClient([result()], observed)
+        accepted = await self.run_agent(self.model(uncapped, settings=replace(SETTINGS, max_output_tokens=None)))
+        self.assertEqual(accepted.status, "completed")
+        self.assertIsNone(uncapped.requests[0]["generation"]["max_output_tokens"])
 
     async def test_tool_feedback_drives_second_call_without_changing_source(self):
         tool = observed_part_tool()

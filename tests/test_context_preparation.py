@@ -52,7 +52,7 @@ def snapshot(*records, key=KEY):
 
 
 def prepare(value, *, limits=LIMITS, message_limits=INPUT, access=ACCESS):
-    return ContextPreparer(message_limits=message_limits, limits=limits).prepare(value, access)
+    return ContextPreparer(adapter=create_demo_adapter(), message_limits=message_limits, limits=limits).prepare(value, access)
 
 
 class ContextPreparationTests(unittest.TestCase):
@@ -189,10 +189,10 @@ class ContextPreparationTests(unittest.TestCase):
                 with self.subTest(field=item.name, value=invalid), self.assertRaises(ValueError):
                     replace(LIMITS, **{item.name: invalid})
         for kwargs in (dict(message_limits=None, limits=LIMITS), dict(message_limits=INPUT, limits=None)):
-            self.rejected(lambda: ContextPreparer(**kwargs), "invalid_configuration")
+            self.rejected(lambda: ContextPreparer(adapter=create_demo_adapter(), **kwargs), "invalid_configuration")
 
     def test_preflight_budget_rejection_precedes_normalization_or_partial_output(self):
-        with patch("safeguard.detection.context.normalize", side_effect=AssertionError("Must not normalize")):
+        with patch("safeguard.adapters.core.Adapter.verify_message", side_effect=AssertionError("Must not normalize")):
             self.rejected(lambda: prepare(snapshot(message(), message(1)), limits=replace(LIMITS, max_messages=1)), "message_limit")
             self.rejected(lambda: prepare(snapshot(message()), limits=replace(LIMITS, max_input_bytes=1)), "input_byte_limit")
 
@@ -247,8 +247,8 @@ class ContextPreparationTests(unittest.TestCase):
 class ContextIntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_real_ingress_scoped_prefixes_exclude_future_arrivals_and_preserve_history(self):
         seen = {}
-        with InMemoryConversationStatus(message_limits=INPUT, limits=HISTORY) as history:
-            preparer = ContextPreparer(message_limits=INPUT, limits=LIMITS)
+        with InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT, limits=HISTORY) as history:
+            preparer = ContextPreparer(adapter=create_demo_adapter(), message_limits=INPUT, limits=LIMITS)
 
             async def analyzer(value):
                 prepared = preparer.prepare(value, ACCESS)
@@ -270,8 +270,8 @@ class ContextIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(original.messages[0]["content_parts"][0]["text"], native()["body"])
 
     async def test_context_failure_retains_accepted_history_and_is_not_a_benign_result(self):
-        with InMemoryConversationStatus(message_limits=INPUT, limits=HISTORY) as history:
-            preparer = ContextPreparer(message_limits=INPUT, limits=replace(LIMITS, max_output_bytes=1))
+        with InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT, limits=HISTORY) as history:
+            preparer = ContextPreparer(adapter=create_demo_adapter(), message_limits=INPUT, limits=replace(LIMITS, max_output_bytes=1))
 
             async def analyzer(value):
                 preparer.prepare(value, ACCESS)
@@ -288,7 +288,7 @@ class ContextIntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_uploaded_original_is_not_read_or_treated_as_interpreted_evidence(self):
         with tempfile.TemporaryDirectory() as parent, \
                 LocalAssetStore(parent=parent, limits=AssetLimits(4096, 16384, 8, 16384, 8, 64)) as store, \
-                InMemoryConversationStatus(message_limits=INPUT, limits=HISTORY) as history:
+                InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT, limits=HISTORY) as history:
             seen = []
 
             async def analyzer(value):

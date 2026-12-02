@@ -3,8 +3,9 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 import inspect
-import re
+import json
 
+from safeguard.messages import is_source_id
 from .norm import validate_message
 from .norm.core import _copy_payload, validate_envelope
 
@@ -36,6 +37,7 @@ class Adapter:
 
     gateway_factory exposes source, conversation_id(native), and constructs an
     account-bound receiver. Norm accepts its v1 envelope and returns a v2 message.
+    Norm must reproduce that mapping from a stored envelope without I/O or a clock.
     The coordinator authorizes/checks capacity between scope inspection and receipt.
     """
 
@@ -48,7 +50,7 @@ class Adapter:
     def __init__(self, *, gateway_factory, norm, clock=None):
         source = getattr(gateway_factory, "source", None)
         identify = getattr(gateway_factory, "conversation_id", None)
-        if (type(source) is not str or not re.fullmatch(r"[a-z][a-z0-9_.-]*", source) or
+        if (not is_source_id(source) or
                 not _sync_callable(gateway_factory) or not _sync_callable(identify) or
                 not _sync_callable(norm) or (clock is not None and not _sync_callable(clock))):
             raise AdapterError("configuration", "invalid_components")
@@ -86,6 +88,23 @@ class Adapter:
             witness = _copy_payload(envelope, set())
             result = _no_awaitable(self._norm(envelope))
             return validate_message(result, witness)
+        except Exception:
+            raise AdapterError("normalizer", "invalid_message") from None
+
+    def verify_message(self, message):
+        """Reproduce the scoped Norm mapping and return a detached canonical message."""
+        try:
+            if type(message) is not dict or message.get("source") != self.source:
+                raise ValueError("Unexpected source")
+            envelope = dict(schema_version="1.0", event_type="message.created", payload=message.get("raw_payload"))
+            envelope.update((key, message.get(key)) for key in
+                            ("source", "account_id", "conversation_id", "message_id", "sender_id", "observed_at"))
+            validate_envelope(envelope)
+            canonical = validate_message(_no_awaitable(self._norm(_copy_payload(envelope, set()))), envelope)
+            options = dict(ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":"))
+            if json.dumps(canonical, **options) != json.dumps(message, **options):
+                raise ValueError("Noncanonical message")
+            return canonical
         except Exception:
             raise AdapterError("normalizer", "invalid_message") from None
 

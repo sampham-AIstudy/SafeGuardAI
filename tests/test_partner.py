@@ -25,6 +25,7 @@ from safeguard.partner_demo import partner_demo_limits
 from safeguard.partner.live import native_media_options
 from safeguard.partner.rooms import DemoRooms
 from safeguard.runtime import open_agent_runtime
+from safeguard.storage.local import StorageError
 from safeguard.warning import WarningPolicy
 
 
@@ -47,7 +48,7 @@ class PartnerServiceTests(unittest.IsolatedAsyncioTestCase):
         self.limits = demo_limits()
 
     def runtime(self, client):
-        return open_agent_runtime(root=self.root, limits=self.limits, client=client, settings=SETTINGS,
+        return open_agent_runtime(adapter=create_demo_adapter(), root=self.root, limits=self.limits, client=client, settings=SETTINGS,
             input_fit=lambda binding, request: True, reader=Utf8TextReader(8192, 8192))
 
     def service(self, runtime):
@@ -112,6 +113,63 @@ class PartnerServiceTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(service.conversation(ACCESS, CONVERSATION)["active_warning"])
             self.assertEqual(len(client.requests), 1)
 
+    async def test_warning_cannot_cite_an_attachment_the_model_received_only_as_a_reference(self):
+        client = ScriptedClient([assessment("scam", 1)])
+        with self.runtime(client) as runtime:
+            reply = await self.service(runtime).submit(ACCESS, CONVERSATION, event(1, data=BYTES, body=""))
+            self.assertEqual(reply.warning.reason, "detection_failed")
+            self.assertIsNone(reply.warning.active)
+            self.assertEqual(len(client.requests), 1)
+
+    async def test_confirmed_late_commit_is_warned_and_recovered_without_inference(self):
+        client = ScriptedClient([assessment("scam", 1)])
+        loop = asyncio.get_running_loop()
+        clock = loop.time
+        elapsed = 0
+        with self.runtime(client) as runtime:
+            commit = runtime.memory.detector.commit
+
+            def late_write(*args, **kwargs):
+                nonlocal elapsed
+                receipt = commit(*args, **kwargs)
+                elapsed = 11
+                return receipt
+
+            with (patch.object(loop, "slow_callback_duration", float("inf")),
+                  patch.object(loop, "time", side_effect=lambda: clock() + elapsed),
+                  patch.object(runtime.memory.detector, "commit", side_effect=late_write)):
+                result = await self.service(runtime).submit(ACCESS, CONVERSATION, event(1))
+            self.assertEqual(result.warning.action, "warn")
+            self.assertTrue(result.to_dict()["late_commit"])
+        with self.runtime(client) as runtime:
+            duplicate = await self.service(runtime).submit(ACCESS, CONVERSATION, event(1))
+            self.assertTrue(duplicate.duplicate)
+            self.assertEqual(duplicate.warning.reason, "duplicate_assessment")
+        self.assertEqual(len(client.requests), 1)
+
+    async def test_uncertain_durable_assessment_is_reconciled_before_warning_after_reopen(self):
+        client = ScriptedClient([assessment("scam", 1)])
+        with self.runtime(client) as runtime:
+            database = runtime.memory.observations._database
+            append = database.append_blob
+
+            def lose_confirmation(table, data):
+                append(table, data)
+                if table == "derived_transactions":
+                    raise StorageError("storage_commit_uncertain")
+
+            with patch.object(database, "append_blob", side_effect=lose_confirmation):
+                result = await self.service(runtime).submit(ACCESS, CONVERSATION, event(1))
+            self.assertEqual(result.warning.reason, "state_commit_uncertain")
+            self.assertIsNone(result.warning.active)
+            self.assertTrue(result.uncertain_assessment_operation_id)
+        with self.runtime(client) as runtime:
+            service = self.service(runtime)
+            self.assertIsNone(service.conversation(ACCESS, CONVERSATION)["active_warning"])
+            recovered = await service.submit(ACCESS, CONVERSATION, event(1))
+            self.assertEqual((recovered.duplicate, recovered.warning.action), (True, "warn"))
+            self.assertEqual(len(client.requests), 1)
+
     async def test_invalid_upload_and_untrusted_route_do_not_admit_messages(self):
         client = ScriptedClient([])
         with self.runtime(client) as runtime:
@@ -134,7 +192,7 @@ class PartnerServiceTests(unittest.IsolatedAsyncioTestCase):
         service = DemoRooms(root=self.root, context=access, limits=limits, client=client, settings=SETTINGS,
                             text_file_bytes=16384)
         large = b"x" * (1024 * 1024)
-        first = await service.submit(access, "library", event(1, data=large, body=""))
+        first = await service.submit(access, "library", event(1, data=large))
         self.assertEqual(first.warning.action, "warn")
         revision = service.conversation(access, "library")["revision"]
         self.assertEqual(sum(path.stat().st_size for path in (self.root / "room-library/originals").iterdir()
@@ -173,7 +231,7 @@ class PartnerServiceTests(unittest.IsolatedAsyncioTestCase):
         room = self.root / "room-library"
         room.mkdir(mode=0o700)
         historical = event(1, body="Private legacy outgoing text", author="You")
-        with open_agent_runtime(root=room, limits=self.limits, client=ScriptedClient([assessment("scam", 1)]),
+        with open_agent_runtime(adapter=create_demo_adapter(), root=room, limits=self.limits, client=ScriptedClient([assessment("scam", 1)]),
                 settings=SETTINGS, input_fit=lambda binding, request: True, reader=Utf8TextReader(8192, 8192)) as runtime:
             # Reproduce the previous MVP's direction and active warning in a private fixture.
             await self.service(runtime).submit(ACCESS, CONVERSATION, historical)
@@ -194,7 +252,8 @@ class PartnerServiceTests(unittest.IsolatedAsyncioTestCase):
             return envelope(request, assessment("scam", 3))
 
         client = ScriptedClient([assess])
-        demo = DemoRooms(root=self.root, context=ACCESS, limits=self.limits, client=client, settings=SETTINGS,
+        settings = replace(SETTINGS, supports_native_media=True)
+        demo = DemoRooms(root=self.root, context=ACCESS, limits=self.limits, client=client, settings=settings,
                          text_file_bytes=8192, native_media=native_media_options())
         self.assertIsNone(demo.conversation(ACCESS, CONVERSATION)["active_warning"])
         duplicate = await demo.submit(ACCESS, CONVERSATION, historical)
@@ -227,8 +286,9 @@ class PartnerServiceTests(unittest.IsolatedAsyncioTestCase):
 
         client = ScriptedClient([assess_image, assess_without_image])
         access = AccessContext(ACCESS.account_id, frozenset({CONVERSATION, "other"}))
+        settings = replace(SETTINGS, supports_native_media=True)
         demo = DemoRooms(root=self.root, context=access, limits=self.limits, client=client,
-                         settings=SETTINGS, text_file_bytes=8192, native_media=native_media_options())
+                         settings=settings, text_file_bytes=8192, native_media=native_media_options())
         photo = await demo.submit(access, CONVERSATION, event(1, data=original, filename="payment.JPG", body=""))
         self.assertEqual(photo.warning.action, "warn")
         self.assertEqual(photo.warning.active.supporting[0].observation_number, 1)

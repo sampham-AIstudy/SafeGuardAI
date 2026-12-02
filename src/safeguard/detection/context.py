@@ -4,7 +4,7 @@ from dataclasses import dataclass, field, fields
 import json
 
 from safeguard.memory.conversation_status import ConversationKey, HistorySnapshot
-from safeguard.adapters.norm import NormalizationError, normalize
+from safeguard.adapters import Adapter, AdapterError
 
 
 _JSON = dict(ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -78,15 +78,16 @@ class ContextPreparer:
     Permission snapshots do not implement login, revocation or tenant isolation.
     """
 
-    def __init__(self, *, message_limits, limits: ContextLimits, private_outgoing_sender: str | None = None):
+    def __init__(self, *, adapter: Adapter, message_limits, limits: ContextLimits, private_outgoing_sender: str | None = None):
         # Avoid the ingress -> Engine intake -> state import cycle.
         from safeguard.ingress.limits import InputLimits
 
-        if type(message_limits) is not InputLimits or type(limits) is not ContextLimits:
+        if type(adapter) is not Adapter or type(message_limits) is not InputLimits or type(limits) is not ContextLimits:
             raise ContextError("invalid_configuration")
         if private_outgoing_sender is not None and (type(private_outgoing_sender) is not str or not private_outgoing_sender):
             raise ContextError("invalid_configuration")
         self.message_limits, self.limits = message_limits, limits
+        self._adapter = adapter
         self.private_outgoing_sender = private_outgoing_sender
 
     def _withheld(self, message):
@@ -102,7 +103,8 @@ class ContextPreparer:
         if type(snapshot) is not HistorySnapshot or type(snapshot.key) is not ConversationKey:
             raise ContextError("invalid_snapshot")
         key, count = snapshot.key, snapshot.observed_count
-        if context.account_id != key.account_id or key.conversation_id not in context.conversations:
+        if (context.source != key.source or key.source != self._adapter.source
+                or context.account_id != key.account_id or key.conversation_id not in context.conversations):
             raise ContextError("conversation_not_allowed")
         if type(count) is not int or count < 0 or type(snapshot.messages) is not tuple or count != len(snapshot.messages):
             raise ContextError("invalid_boundary")
@@ -176,17 +178,8 @@ class ContextPreparer:
             encoded.extend(chunk_bytes)
         return PreparedContext(key, count, bytes(encoded), ContextStats(input_bytes, len(encoded), text_chars, part_count, asset_count))
 
-    @staticmethod
-    def _canonical(message):
+    def _canonical(self, message):
         try:
-            canonical = normalize(dict(
-                schema_version="1.0", source=message.get("source"), account_id=message.get("account_id"),
-                conversation_id=message.get("conversation_id"), message_id=message.get("message_id"),
-                sender_id=message.get("sender_id"), event_type="message.created",
-                observed_at=message.get("observed_at"), payload=message.get("raw_payload"),
-            ))
-            if json.dumps(canonical, sort_keys=True, **_JSON) != json.dumps(message, sort_keys=True, **_JSON):
-                raise ContextError("invalid_normalized_message")
-        except (NormalizationError, ValueError, RecursionError):
+            return self._adapter.verify_message(message)
+        except AdapterError:
             raise ContextError("invalid_normalized_message") from None
-        return canonical

@@ -111,5 +111,27 @@ class GeminiDemoUsage:
     def client_and_settings(self, key):
         client = GeminiClient(api_key=key, config=GeminiConfig(15 * 1024 * 1024, 65536, model=FLASH_LITE_MODEL),
                               client_factory=self.client_factory)
-        settings = ModelSettings(GEMINI_PROVIDER, FLASH_LITE_MODEL, client.configuration_sha256, 1024, 131072, 65536)
+        settings = ModelSettings(GEMINI_PROVIDER, FLASH_LITE_MODEL, client.configuration_sha256, 1024, 131072, 65536,
+                                 supports_native_media=True)
         return client, settings
+
+
+class JevDemoUsage:
+    """Persist the owner-selected total request limit across demo restarts."""
+
+    def __init__(self, database, limit):
+        if type(limit) is not int or not 1 <= limit <= 2**63 - 1:
+            raise ValueError("invalid_jev_request_limit")
+        self._database, self._limit = database, limit
+        with database.transaction() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS jev_demo_usage (id INTEGER PRIMARY KEY, used INTEGER NOT NULL)")
+            db.execute("INSERT OR IGNORE INTO jev_demo_usage VALUES (1, 0)")
+
+    def reserve(self):
+        with self._database.transaction() as db:
+            return db.execute("UPDATE jev_demo_usage SET used = used + 1 WHERE id = 1 AND used < ?",
+                              (self._limit,)).rowcount == 1
+
+    def summary(self):
+        used = self._database.db.execute("SELECT used FROM jev_demo_usage WHERE id = 1").fetchone()[0]
+        return dict(used=used, limit=self._limit, blocked=used >= self._limit, period="total")

@@ -32,12 +32,12 @@
 <body>
   <main>
     <h1>Proposed SafeGuard Detection architecture</h1>
-    <p class="intro">Research design. The Agent Controller chooses the next check. The Execution Host controls which data, tools, and models the controller can use.</p>
+    <p class="intro">Research design. The detection agent combines a model, an execution harness, and evidence tools. The model proposes the next check or assessment. The harness coordinates the loop and controls access to scoped data and tools.</p>
     <figure>
       <div class="canvas" tabindex="0" role="region" aria-label="Scrollable architecture diagram">
         <svg viewBox="0 0 992 504" role="img" aria-labelledby="agent-detection-title agent-detection-desc">
           <title id="agent-detection-title">Proposed SafeGuard Detection architecture</title>
-          <desc id="agent-detection-desc">One Agent Controller uses the Execution Host to access models, tools, and scoped Memory before returning an assessment to Warning Policy.</desc>
+          <desc id="agent-detection-desc">Within the detection agent, the controller drives the loop, Model Access exchanges requests and replies with the model, and the Execution Host brokers scoped Memory and evidence tool access. Warning Policy receives the committed assessment.</desc>
           <defs>
             <marker id="arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse">
               <path d="M0 0 L8 4 L0 8 Z" fill="#3c6457"/>
@@ -67,17 +67,17 @@
           <rect class="node" x="320" y="156" width="320" height="80" rx="8"/>
           <text class="box-title" x="344" y="184">Execution Host</text>
           <text class="box-detail" x="344" y="204">Binds scope and validates actions</text>
-          <text class="box-detail" x="344" y="221">Enforces limits and commits results</text>
+          <text class="box-detail" x="344" y="221">Enforces limits and validates results</text>
 
           <rect class="decision" x="320" y="272" width="320" height="80" rx="8"/>
           <text class="box-title" x="344" y="300">Agent Controller</text>
-          <text class="box-detail" x="344" y="321">Chooses a check or returns an assessment</text>
-          <text class="box-detail" x="344" y="338">Tracks facts and open questions</text>
+          <text class="box-detail" x="344" y="321">Runs the model and tool loop</text>
+          <text class="box-detail" x="344" y="338">Passes tool observations to the model</text>
 
           <rect class="node" x="760" y="172" width="208" height="80" rx="8"/>
           <text class="box-title" x="780" y="202">Model Access</text>
-          <text class="box-detail" x="780" y="223">Approved model interfaces</text>
-          <text class="box-detail" x="780" y="240">Fixed model before routing</text>
+          <text class="box-detail" x="780" y="223">Calls the selected model</text>
+          <text class="box-detail" x="780" y="240">Normalizes replies</text>
 
           <rect class="node" x="760" y="284" width="208" height="80" rx="8"/>
           <text class="box-title" x="780" y="314">Evidence tools</text>
@@ -93,9 +93,9 @@
     </figure>
     <h2>Data flow</h2>
     <ol>
-      <li>The Host binds the observed boundary and reads the applicable version of conversation state from Memory.</li>
-      <li>The controller proposes the next check. The Host validates it and brokers the model or tool call. The controller receives the result and can choose another check within the same boundary.</li>
-      <li>The Host validates the final assessment and commits the applicable state. A material gap can produce an insufficient-evidence result. Execution failures retain their separate outcome.</li>
+      <li>The harness binds the observed boundary and reads the applicable version of conversation state from Memory.</li>
+      <li>The model proposes the next check. The controller drives the loop, the Host validates and executes the permitted request, and Model Access supplies the observation on the next model call.</li>
+      <li>The Host validates the final assessment. DetectionService commits the validated assessment and applicable state. A material gap can produce an insufficient-evidence result. Execution failures retain their separate outcome.</li>
       <li>Warning Policy acts on the Detection result. A later message establishes a new boundary for the next assessment.</li>
     </ol>
     <p><a href="agent-architecture.md">Architecture study</a> · <a href="agent-evaluation.md">Evaluation protocol</a></p>

@@ -227,13 +227,16 @@ class AdapterBoundaryTests(unittest.TestCase):
         self.assertFalse([w for w in caught if 'never awaited' in str(w.message)])
 
 
+TOY_ACCESS = replace(ACCESS, source=ToyGateway.source)
+
+
 class AdapterIngressTests(unittest.IsolatedAsyncioTestCase):
     async def test_non_demo_gateway_no_native_field_dependency(self):
         seen=[]
         async def consume(message): seen.append(message)
         adapter=Adapter(gateway_factory=ToyGateway,norm=toy_norm)
         async with ConversationIngress(consume,adapter=adapter,input_limits=INPUT,processing_limits=PROCESSING) as pipe:
-            tickets=[pipe.submit(toy_event(i,room),ACCESS) for i in range(3) for room in ('toy-room','toy-other')]
+            tickets=[pipe.submit(toy_event(i,room),TOY_ACCESS) for i in range(3) for room in ('toy-room','toy-other')]
             self.assertTrue(all(r.status=='completed' for r in await asyncio.gather(*(t.wait() for t in tickets))))
         for room in ('toy-room','toy-other'):
             self.assertEqual([m['message_id'] for m in seen if m['conversation_id']==room],['0','1','2'])
@@ -245,11 +248,11 @@ class AdapterIngressTests(unittest.IsolatedAsyncioTestCase):
         adapter=Adapter(gateway_factory=ToyGateway,norm=toy_norm)
         async with ConversationIngress(consume,adapter=adapter,input_limits=INPUT,processing_limits=replace(PROCESSING,max_pending=1)) as pipe:
             with patch.object(ToyGateway,'receive',side_effect=AssertionError('Must not receive')):
-                with self.assertRaises(IngressError) as caught: pipe.submit(toy_event(room='denied'),ACCESS)
+                with self.assertRaises(IngressError) as caught: pipe.submit(toy_event(room='denied'),TOY_ACCESS)
                 self.assertEqual(caught.exception.stage,'authorization')
-            ticket=pipe.submit(toy_event(),ACCESS)
+            ticket=pipe.submit(toy_event(),TOY_ACCESS)
             with patch.object(ToyGateway,'receive',side_effect=AssertionError('Must not receive')):
-                with self.assertRaises(IngressError) as caught: pipe.submit(toy_event(),ACCESS)
+                with self.assertRaises(IngressError) as caught: pipe.submit(toy_event(),TOY_ACCESS)
                 self.assertEqual(caught.exception.code,'busy')
             gate.set(); await ticket.wait()
 
@@ -259,12 +262,12 @@ class AdapterIngressTests(unittest.IsolatedAsyncioTestCase):
         adapter=Adapter(gateway_factory=ToyGateway,norm=toy_norm)
         with self.assertRaises(IngressError):
             async with ConversationIngress(consume,adapter=adapter,input_limits=INPUT,processing_limits=PROCESSING) as pipe:
-                first=pipe.submit(toy_event(),ACCESS); follower=pipe.submit(toy_event(1),ACCESS)
+                first=pipe.submit(toy_event(),TOY_ACCESS); follower=pipe.submit(toy_event(1),TOY_ACCESS)
                 self.assertEqual((await first.wait()).status,'failed')
                 self.assertEqual((await follower.wait()).status,'blocked')
-                with self.assertRaises(IngressError): pipe.submit(toy_event(2),ACCESS)
-                pipe.acknowledge_failure(ACCESS,'toy-room')
-                self.assertEqual((await pipe.submit(toy_event(3),ACCESS).wait()).status,'completed')
+                with self.assertRaises(IngressError): pipe.submit(toy_event(2),TOY_ACCESS)
+                pipe.acknowledge_failure(TOY_ACCESS,'toy-room')
+                self.assertEqual((await pipe.submit(toy_event(3),TOY_ACCESS).wait()).status,'completed')
 
     async def test_configured_adapter_required(self):
         async def consume(_): pass
@@ -279,7 +282,7 @@ class NormalizedContentLimitTests(unittest.IsolatedAsyncioTestCase):
         adapter=Adapter(gateway_factory=ToyGateway,norm=toy_norm)
         async with ConversationIngress(consume,adapter=adapter,input_limits=replace(INPUT,max_text_chars=3),processing_limits=PROCESSING) as pipe:
             with self.assertRaises(IngressError) as caught:
-                pipe.submit(toy_event(),ACCESS)
+                pipe.submit(toy_event(),TOY_ACCESS)
             self.assertEqual((caught.exception.stage,caught.exception.code),('normalizer','text_too_long'))
             self.assertEqual((pipe.stats['admitted'],seen),(0,[]))
 
@@ -299,6 +302,6 @@ class NormalizedContentLimitTests(unittest.IsolatedAsyncioTestCase):
                 limits=replace(INPUT,**({'max_content_parts':1} if dimension=='parts' else {'max_assets':1}))
                 adapter=Adapter(gateway_factory=ToyGateway,norm=expanded)
                 async with ConversationIngress(consume,adapter=adapter,input_limits=limits,processing_limits=PROCESSING) as pipe:
-                    with self.assertRaises(IngressError) as caught: pipe.submit(toy_event(),ACCESS)
+                    with self.assertRaises(IngressError) as caught: pipe.submit(toy_event(),TOY_ACCESS)
                     self.assertEqual(caught.exception.code,'too_many_content_parts' if dimension=='parts' else 'too_many_assets')
                     self.assertEqual(pipe.stats['admitted'],0)

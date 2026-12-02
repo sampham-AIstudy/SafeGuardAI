@@ -15,8 +15,8 @@ class SqliteConversationStatus(InMemoryConversationStatus):
     One open owner per directory and one host thread. Persistent boundary identity
     survives reopen. Each append is committed before it is exposed in RAM.
     """
-    def __init__(self, *, root, message_limits, limits, storage_limits):
-        super().__init__(message_limits=message_limits,limits=limits)
+    def __init__(self, *, root, adapter, message_limits, limits, storage_limits):
+        super().__init__(adapter=adapter,message_limits=message_limits,limits=limits)
         self._root,self._storage_limits=root,storage_limits
         self._database=None
 
@@ -38,7 +38,7 @@ class SqliteConversationStatus(InMemoryConversationStatus):
                 if type(length) is not int or length>self.message_limits.max_bytes or type(payload) is not bytes:
                     raise HistoryError('invalid_stored_history')
                 document=self.message_limits.decode(payload)
-                context=AccessContext(document['account_id'],frozenset((document['conversation_id'],)))
+                context=AccessContext(document['account_id'],frozenset((document['conversation_id'],)),source=document['source'])
                 InMemoryConversationStatus.append(self,context,document)
             return self
         except BaseException as error:
@@ -104,7 +104,7 @@ class SqliteDerivedState(InMemoryDerivedState):
                         raise StateError('stored_profile_mismatch')
                 writes=tuple(StateWrite(w['namespace'],w['record_id'],encoded(w['payload']),tuple(SourceReference(**r) for r in w['references'])) for w in doc['writes'])
                 before=len(self._data['operations'])
-                self.commit(AccessContext(key.account_id,frozenset((key.conversation_id,))),boundary,
+                self.commit(AccessContext(key.account_id,frozenset((key.conversation_id,)),source=key.source),boundary,
                     channel=doc['channel'],expected_version=doc['expected_version'],operation_id=doc['operation_id'],writes=writes)
                 if len(self._data['operations'])!=before+1:raise StateError('invalid_stored_state')
         except BaseException as error:

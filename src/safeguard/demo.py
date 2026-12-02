@@ -103,10 +103,11 @@ async def run_demo(root):
     client = GeminiClient(api_key=DUMMY_KEY, config=GeminiConfig(262144, 65536), client_factory=sdk)
     settings = ModelSettings(GEMINI_PROVIDER, GEMINI_MODEL, client.configuration_sha256, 1024, 131072, 65536)
     access = AccessContext("offline-demo-account", frozenset(("workshop",)))
+    adapter = create_demo_adapter()
     records, saved = [], None
     for number in (1, 2):
         # Closing and reopening here exercises the same assembly used by callers.
-        with open_agent_runtime(root=root, limits=limits, client=client, settings=settings,
+        with open_agent_runtime(root=root, adapter=adapter, limits=limits, client=client, settings=settings,
                 input_fit=lambda binding, request: len(binding.presentation_json) <= 131072,
                 reader=Utf8TextReader(8192, 8192)) as runtime:
             if saved is not None and runtime.memory.detector.snapshot(access, saved[0]) != saved[1]:
@@ -122,7 +123,7 @@ async def run_demo(root):
 
             async with ConversationIngress(consume, input_limits=limits.input,
                     processing_limits=ProcessingLimits(1, 4, 131072, 4, 4, 15.0),
-                    adapter=create_demo_adapter(), intake=runtime.detection.host.intake) as ingress:
+                    adapter=adapter, intake=runtime.intake) as ingress:
                 if number == 1:
                     native = dict(thread="workshop", id="workshop-note", author="organizer",
                         content_parts=[dict(kind="text", text="The workshop materials are attached."),

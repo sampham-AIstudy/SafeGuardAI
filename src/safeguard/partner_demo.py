@@ -17,15 +17,17 @@ from safeguard.demo import demo_limits
 from safeguard.detection.assessment import SCAM_PROFILE
 from safeguard.detection.execution_host import CapabilityReply
 from safeguard.detection.gemini import FLASH_LITE_MODEL
+from safeguard.detection.jev import JevClient
 from safeguard.detection.model_access import ModelSettings
 from safeguard.detection.model_contract import encoded
 from safeguard.detection.tools.readers import Utf8TextReader
+from safeguard.detection.tools.qr import QrReader
 from safeguard.ingress import AccessContext
 from safeguard.memory.conversation_status import HistoryError, StateError
 from safeguard.memory.original_assets import AssetError
 from safeguard.partner import PartnerError, upload_wire_bytes
 from safeguard.partner.live import (
-    GeminiDemoUsage, MAX_ATTACHMENT_BYTES, MAX_TEXT_FILE_BYTES, native_media_options, read_private_key,
+    GeminiDemoUsage, JevDemoUsage, MAX_ATTACHMENT_BYTES, MAX_TEXT_FILE_BYTES, native_media_options, read_private_key,
 )
 from safeguard.partner.rooms import DemoRooms, open_demo_service, require_private_directory
 from safeguard.storage.local import LocalDatabase, StorageError
@@ -71,10 +73,11 @@ async def fixture_model(binding, request):
 class PartnerDemoServer(HTTPServer):
     """One local owner thread for SQLite, HTTP and the async service runner."""
 
-    def __init__(self, port, *, service, runner, context, max_body_bytes, attachment_bytes, usage=None):
+    def __init__(self, port, *, service, runner, context, max_body_bytes, attachment_bytes, usage=None, model=None):
         self.service, self.runner, self.context = service, runner, context
         self.max_body_bytes = max_body_bytes
         self.attachment_bytes, self.usage = attachment_bytes, usage
+        self.model = model if model is not None else (FLASH_LITE_MODEL if usage else None)
         super().__init__(("127.0.0.1", port), Handler)
 
     def get_request(self):
@@ -131,7 +134,7 @@ class Handler(BaseHTTPRequestHandler):
             usage = self.server.usage
             examples = [] if usage else [{field: sample[field] for field in ("label", "body")} for sample in SCENARIOS]
             self._json(HTTPStatus.OK, {"conversations": sorted(self.server.context.conversations), "examples": examples,
-                "model": FLASH_LITE_MODEL if usage else None, "quota": usage.summary() if usage else None,
+                "model": self.server.model, "quota": usage.summary() if usage else None,
                 "attachment_bytes": self.server.attachment_bytes, "can_clear": isinstance(self.server.service, DemoRooms)})
             return
         image = _IMAGE_ROUTE.fullmatch(self.path)
@@ -225,20 +228,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state-dir", type=Path, required=True, help="Private demo store, reusable on restart.")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--gemini-key-file", type=Path, help="Private key for Gemini 3.1 Flash-Lite on a nonbilled Free-tier project.")
+    provider = parser.add_mutually_exclusive_group()
+    provider.add_argument("--gemini-key-file", type=Path, help="Private key for Gemini 3.1 Flash-Lite on a nonbilled Free-tier project.")
+    provider.add_argument("--jev-key-file", type=Path, help="Private TypeSafe API key file.")
+    parser.add_argument("--jev-max-calls", type=int, help="Total TypeSafe requests permitted for this demo store.")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be between 0 and 65535")
-    limits = partner_demo_limits(live=args.gemini_key_file is not None)
+    if args.jev_key_file and (args.jev_max_calls is None or not 1 <= args.jev_max_calls <= 2**63 - 1):
+        parser.error("--jev-key-file requires a positive --jev-max-calls")
+    if args.jev_max_calls is not None and not args.jev_key_file:
+        parser.error("--jev-max-calls requires --jev-key-file")
+    is_live = bool(args.jev_key_file or args.gemini_key_file)
+    limits = partner_demo_limits(live=is_live)
     try:
         args.state_dir.mkdir(mode=0o700, exist_ok=True)
         require_private_directory(args.state_dir)
         legacy = (args.state_dir / "memory").exists()
-        if legacy and args.gemini_key_file:
+        if legacy and is_live:
             parser.error("use a fresh state directory for the live demo")
         with ExitStack() as stack:
             runner = stack.enter_context(asyncio.Runner())
-            usage, media = None, None
+            usage, media, qr_reader = None, None, None
             client = fixture_model
             settings = ModelSettings("local-demo", "authored-fixtures", sha256(encoded(SCENARIOS)).hexdigest(), 1024, 131072, 65536)
             if not legacy:
@@ -248,16 +259,22 @@ def main():
                     usage = GeminiDemoUsage(control)
                     client, settings = usage.client_and_settings(read_private_key(args.gemini_key_file))
                     media = native_media_options()
+                elif args.jev_key_file:
+                    usage = JevDemoUsage(control, args.jev_max_calls)
+                    client = JevClient(api_key=read_private_key(args.jev_key_file), reserve=usage.reserve)
+                    settings = client.settings()
+                    qr_reader = QrReader()
                 service = DemoRooms(root=args.state_dir, context=DEMO_ACCESS, limits=limits, client=client,
-                    settings=settings, text_file_bytes=MAX_TEXT_FILE_BYTES, native_media=media)
+                    settings=settings, text_file_bytes=MAX_TEXT_FILE_BYTES, native_media=media, qr_reader=qr_reader)
             else:
                 _, service = stack.enter_context(open_demo_service(args.state_dir, adapter=create_demo_adapter(),
                     limits=limits, client=client, settings=settings,
                     reader=Utf8TextReader(MAX_TEXT_FILE_BYTES, MAX_TEXT_FILE_BYTES)))
             with PartnerDemoServer(args.port, service=service, runner=runner, context=DEMO_ACCESS,
-                    max_body_bytes=upload_wire_bytes(limits), attachment_bytes=limits.assets.max_file_bytes, usage=usage) as server:
+                    max_body_bytes=upload_wire_bytes(limits), attachment_bytes=limits.assets.max_file_bytes, usage=usage,
+                    model=settings.model if usage else None) as server:
                 print(json.dumps({"url": f"http://127.0.0.1:{server.server_port}/",
-                                  "mode": "live-gemini" if usage else "offline-demo"}), flush=True)
+                                  "mode": "live-jev" if args.jev_key_file else "live-gemini" if usage else "offline-demo"}), flush=True)
                 server.serve_forever()
     except KeyboardInterrupt:
         return 0

@@ -59,7 +59,8 @@ function updateControls() {
 function render(view) {
   revision = view.revision ?? null;
   const warning = view.active_warning;
-  const cited = new Set(warning?.supporting.map(ref => ref.observation_number));
+  const displayedNotice = warning ?? view.warning_correction;
+  const cited = new Set(displayedNotice?.supporting.map(ref => ref.observation_number));
   messages.replaceChildren();
   view.messages.forEach((message, index) => {
     const number = index + 1;
@@ -68,7 +69,8 @@ function render(view) {
     row.tabIndex = -1;
     row.className = 'message';
     row.classList.toggle('outgoing', message.author === 'You');
-    row.classList.toggle('cited', cited.has(number));
+    row.classList.toggle('cited', Boolean(warning) && cited.has(number));
+    row.classList.toggle('correction-source', !warning && cited.has(number));
     row.append(element('span', message.author, 'sender'));
 
     const bubble = element('div', '', 'bubble');
@@ -96,11 +98,12 @@ function render(view) {
   });
   empty.hidden = view.messages.length > 0;
   empty.textContent = 'No messages yet. Write a message or attach a file to begin.';
-  notice.hidden = !warning;
+  notice.hidden = !displayedNotice;
+  notice.classList.toggle('corrected', !warning && Boolean(displayedNotice));
   notice.replaceChildren();
   status.textContent = warning ? 'Active warning' : 'No active warning';
-  if (warning) {
-    notice.append(element('strong', 'Possible scam'), element('p', warning.rationale));
+  if (displayedNotice) {
+    notice.append(element('strong', warning ? 'Possible scam' : 'Warning withdrawn'), element('p', displayedNotice.rationale));
     const links = element('div', '', 'references');
     for (const number of cited) {
       const link = element('a', 'Message ' + number);
@@ -163,6 +166,7 @@ async function openRoom(name) {
 const descriptions = {
   warn: 'Warning sent to the partner.',
   update: 'Warning updated with new evidence.',
+  retract: 'Warning withdrawn after new evidence.',
   no_action: 'Message observed. No new warning.',
   unavailable: 'Message observed. Assessment unavailable in this demo.',
 };
@@ -173,8 +177,10 @@ function sizeLabel(bytes) {
 
 function showQuota(quota) {
   if (liveModel) {
-    mode.textContent = 'Gemini 3.1 Flash-Lite · Live' + (quota
-      ? (quota.blocked ? ' · API paused' : ' · ' + Math.max(0, quota.limit - quota.used) + ' calls left today') : '');
+    const label = liveModel === 'gemini-3.1-flash-lite' ? 'Gemini 3.1 Flash-Lite' : liveModel;
+    const remaining = quota ? Math.max(0, quota.limit - quota.used) : 0;
+    mode.textContent = label + ' · Live' + (quota
+      ? (quota.blocked ? ' · API paused' : ' · ' + remaining + ' calls left' + (quota.period === 'total' ? '' : ' today')) : '');
   }
 }
 
@@ -243,7 +249,7 @@ composer.addEventListener('submit', async event => {
         activity.textContent = 'Message observed. The warning still cites the same evidence.';
       } else if (liveModel && result.warning.action === 'unavailable') {
         activity.textContent = result.quota?.blocked || result.quota?.used >= result.quota?.limit
-          ? 'Message observed. Gemini is paused or the demo allowance is used up.'
+          ? 'Message observed. The model is paused or the demo allowance is used up.'
           : 'Message observed. The engine did not return an assessment.';
       } else {
         activity.textContent = descriptions[result.warning.action];

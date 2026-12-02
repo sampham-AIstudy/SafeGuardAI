@@ -8,9 +8,9 @@ from io import BytesIO
 from pathlib import Path
 
 from safeguard.adapters.core import Adapter
-from safeguard.detection.execution_host import DetectionOutcome
 from safeguard.detection.intake import DetectionRequest
 from safeguard.detection.media import IMAGE_SUFFIXES, MediaError, recognize_media
+from safeguard.detection.service import read_committed_assessment
 from safeguard.ingress import AccessContext, ConversationIngress, IngressError, InputViolation
 from safeguard.memory.conversation_status import ConversationKey, HistoryError
 from safeguard.memory.original_assets import AssetError, AssetKey
@@ -30,9 +30,18 @@ class PartnerReceipt:
     observed_count: int
     duplicate: bool
     warning: WarningDecision
+    late_commit: bool = False
+    uncertain_assessment_operation_id: str | None = None
 
     def to_dict(self):
-        return asdict(self)
+        result = asdict(self)
+        if self.warning.correction is None:
+            result["warning"].pop("correction")
+        if not self.late_commit:
+            result.pop("late_commit")
+        if self.uncertain_assessment_operation_id is None:
+            result.pop("uncertain_assessment_operation_id")
+        return result
 
 
 def upload_wire_bytes(limits):
@@ -59,7 +68,8 @@ class PartnerService:
         self._admission = asyncio.Lock()
 
     def _key(self, context, conversation):
-        if type(context) is not AccessContext or type(conversation) is not str or conversation not in context.conversations:
+        if (type(context) is not AccessContext or context.source != self._adapter.source
+                or type(conversation) is not str or conversation not in context.conversations):
             raise PartnerError("conversation_not_allowed")
         return ConversationKey(self._adapter.source, context.account_id, conversation)
 
@@ -89,7 +99,12 @@ class PartnerService:
             messages.append({"id": message["message_id"],
                              "author": self._outgoing_label if self._outgoing(message) else message["sender_id"],
                              "parts": message["content_parts"], "attachments": attachments})
-        return {"messages": messages, "active_warning": None if active is None else asdict(active)}
+        view = {"messages": messages, "active_warning": None if active is None else asdict(active)}
+        if head is not None and active is None:
+            correction = self._policy.current_correction(context, key)
+            if correction and all(not self._outgoing(history[ref.observation_number - 1]) for ref in correction.supporting):
+                view["warning_correction"] = asdict(correction)
+        return view
 
     def image_preview(self, context, conversation, store_id, number, index):
         head, history = self._snapshot(context, self._key(context, conversation))
@@ -176,13 +191,12 @@ class PartnerService:
             if self._outgoing(observed):
                 warning = WarningDecision("no_action", "outgoing_message", active)
             elif number == head.observed_count:
-                snapshot = self._runtime.memory.detector.snapshot(context, head)
-                result = next((record for record in snapshot.records if record.record_id == "latest" and record.boundary == head), None)
+                request = DetectionRequest(head, context)
+                result = read_committed_assessment(self._runtime.memory, request)
                 if result is None:
                     warning = WarningDecision("unavailable", "assessment_not_committed", active)
                 else:
-                    view = result.payload()
-                    warning = self._policy.apply(DetectionRequest(head, context), DetectionOutcome(view["status"], view["code"], result.payload_json))
+                    warning = self._policy.apply(request, result)
             else:
                 warning = WarningDecision("no_action", "duplicate_event", active)
             return PartnerReceipt(head.observed_count, True, warning)
@@ -201,8 +215,11 @@ class PartnerService:
     async def _accept(self, context, native, data, key):
         runtime = self._runtime
         decisions = []
+        late_commit = False
+        uncertain_assessment_operation_id = None
 
         async def consume(snapshot):
+            nonlocal late_commit, uncertain_assessment_operation_id
             head = runtime.memory.observations.head(context, key)
             if head.observed_count != snapshot.observed_count:
                 raise PartnerError("observation_boundary_changed")
@@ -211,13 +228,19 @@ class PartnerService:
                 decisions.append(WarningDecision("no_action", "outgoing_message", active))
                 return
             request = DetectionRequest(head, context)
+            active = self._active_warning(context, key, snapshot.messages)
             result = await runtime.detection.run(request)
-            decisions.append(self._policy.apply(request, result))
+            late_commit = result.late_commit is True
+            if result.commit_status == "uncertain":
+                uncertain_assessment_operation_id = result.operation_id
+                decisions.append(WarningDecision("unavailable", "state_commit_uncertain", active))
+            else:
+                decisions.append(self._policy.apply(request, result))
 
         outcome = None
         try:
             async with ConversationIngress(consume, input_limits=self._limits.input,
-                    processing_limits=self._processing, adapter=self._adapter, intake=runtime.detection.host.intake) as ingress:
+                    processing_limits=self._processing, adapter=self._adapter, intake=runtime.intake) as ingress:
                 try:
                     if data is None:
                         ticket = ingress.submit(native, context)
@@ -235,4 +258,5 @@ class PartnerService:
         if outcome.status != "completed":
             active = self._policy.current(context, key)
             return PartnerReceipt(head.observed_count, False, WarningDecision("unavailable", "processing_failed", active))
-        return PartnerReceipt(head.observed_count, False, decisions[0])
+        return PartnerReceipt(head.observed_count, False, decisions[0], late_commit=late_commit,
+                              uncertain_assessment_operation_id=uncertain_assessment_operation_id)

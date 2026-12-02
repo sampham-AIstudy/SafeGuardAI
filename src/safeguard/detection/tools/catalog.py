@@ -24,7 +24,8 @@ def observed_part_tool():
         REFERENCE_SCHEMA, _check_reference, execute)
 
 
-def evidence_tool(*, preparer: EvidencePreparer, spec: ReaderSpec, reader):
+def evidence_tool(*, preparer: EvidencePreparer, spec: ReaderSpec, reader, name="read-evidence",
+                  description="Read a bound attachment using the configured content reader."):
     """Bind one trusted reader; no model-selected reader, path, URL or storage scope."""
     if type(preparer) is not EvidencePreparer or type(spec) is not ReaderSpec or not callable(reader):
         raise ValueError("invalid_evidence_tool")
@@ -38,5 +39,5 @@ def evidence_tool(*, preparer: EvidencePreparer, spec: ReaderSpec, reader):
         result = preparer.process(scope.prepared, scope.access, PartReference(**arguments), spec=spec, reader=reader)
         return CapabilityReply(result.json_bytes)
 
-    return ToolDefinition("read-evidence", "1.0", "Read a bound attachment using the configured content reader.",
+    return ToolDefinition(name, "1.0", description,
         REFERENCE_SCHEMA, validate, execute)

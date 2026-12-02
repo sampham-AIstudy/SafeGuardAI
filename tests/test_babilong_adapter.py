@@ -272,7 +272,7 @@ class BabilongEngineBoundaryTests(unittest.IsolatedAsyncioTestCase):
         future = "FUTURE_DOCUMENT_MUST_BE_EXCLUDED"
         ref = dict(observation_number=1, part_index=0)
         contexts = []
-        with InMemoryConversationStatus(message_limits=fixture.INPUT, limits=fixture.HISTORY) as history:
+        with InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=fixture.INPUT, limits=fixture.HISTORY) as history:
             intake = DetectionIntake(history)
             def append(identity, text):
                 message = adapter.receive(dict(thread=room, id=identity, author="evaluation-document", body=text),
@@ -306,7 +306,7 @@ class BabilongEngineBoundaryTests(unittest.IsolatedAsyncioTestCase):
                         profile=BABILONG_QA_PROFILE, tools=(), settings=agent.SETTINGS,
                         input_fit=lambda binding, model_request: True, select_visible_state=lambda state: b"{}")
                     host = ExecutionHost(intake=intake,
-                        preparer=ContextPreparer(message_limits=fixture.INPUT, limits=fixture.CONTEXT),
+                        preparer=ContextPreparer(adapter=create_demo_adapter(), message_limits=fixture.INPUT, limits=fixture.CONTEXT),
                         limits=fixture.LIMITS, capabilities=(model.capability(),), profile=BABILONG_QA_PROFILE.assessment)
                     async def finalize(*arguments):
                         finalized.append(True)

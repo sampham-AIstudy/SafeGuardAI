@@ -9,6 +9,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
+from safeguard.adapters.demo import create_demo_adapter
 from safeguard.memory.conversation_status import (ConversationKey, HistoryError, SqliteConversationStatus,
     SqliteDerivedState, StateError, StateProfile)
 from safeguard.memory.original_assets import AssetError, AssetKey, PersistentAssetStore
@@ -22,7 +23,7 @@ class StorageHardeningTests(unittest.TestCase):
         self.root=Path(self.temp.name)
 
     def history(self):
-        return SqliteConversationStatus(root=self.root/'memory',message_limits=INPUT,limits=HISTORY,storage_limits=DISK)
+        return SqliteConversationStatus(adapter=create_demo_adapter(), root=self.root/'memory',message_limits=INPUT,limits=HISTORY,storage_limits=DISK)
 
     def test_history_startup_on_wrong_thread_rejects_before_opening_storage(self):
         history=self.history();errors=[]

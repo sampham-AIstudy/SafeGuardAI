@@ -3,11 +3,40 @@
 import inspect
 
 from safeguard.memory.conversation_status import (
-    ConversationStatus, SourceReference, StateWrite,
+    ConversationStatus, SourceReference, StateError, StateReceipt, StateWrite,
 )
-from safeguard.detection.execution_host import ControllerSpec, ExecutionError, ExecutionHost, _async_callable
+from safeguard.detection.execution_host import ControllerSpec, DetectionOutcome, ExecutionError, ExecutionHost, _async_callable
 from safeguard.detection.intake import DetectionRequest
 from safeguard.detection.model_contract import encoded
+
+
+def read_committed_assessment(memory: ConversationStatus, request: DetectionRequest,
+                              *, expected: DetectionOutcome | None = None,
+                              operation_id: str | None = None) -> DetectionOutcome | None:
+    """Read the current committed assessment for exactly this scoped prefix.
+
+    If supplied, expected must match the stored assessment in full. After an
+    uncertain write, reopen Memory and pass the operation ID for reconciliation.
+    None may also mean the attempted assessment has since been superseded.
+    This lookup does not reconstruct the original execution timing.
+    """
+    if type(request) is not DetectionRequest:
+        raise ExecutionError("invalid_request")
+    snapshot = memory.detector.snapshot(request.context, request.boundary)
+    saved = next((record for record in snapshot.records
+                  if (record.namespace, record.record_id, record.boundary) == ("analysis", "latest", request.boundary)), None)
+    if saved is None or (expected is not None and saved.payload_json != encoded(expected.to_dict())):
+        return None
+    document = saved.payload()
+    key = request.boundary.key
+    if (document.get("status"), document.get("code"), document.get("observed_count")) != (
+            "completed", "ok", request.boundary.observed_count):
+        return None
+    if any(document.get(field) != getattr(key, field) for field in ("source", "account_id", "conversation_id")):
+        return None
+    if operation_id is not None and document["run_id"] != operation_id:
+        return None
+    return DetectionOutcome(document["status"], document["code"], saved.payload_json, commit_status="committed")
 
 
 class DetectionService:
@@ -43,14 +72,17 @@ class DetectionService:
             initial.close()
             raise ExecutionError("invalid_initial_state")
 
-        async def finalize(invocation, outcome):
+        def commit(invocation, outcome):
             document = outcome.to_dict()
             references = tuple(SourceReference(*key) for key in sorted({
                 (ref["observation_number"], ref["part_index"])
                 for group in ("supporting", "counter", "unresolved") for ref in document[group]}))
-            self.memory.detector.commit(request.context, request.boundary,
+            receipt = self.memory.detector.commit(request.context, request.boundary,
                 expected_version=snapshot.version, operation_id=invocation.run_id,
                 writes=(StateWrite("analysis", "latest", outcome.json_bytes, references),))
+            if (type(receipt) is not StateReceipt or receipt.boundary != request.boundary
+                    or receipt.operation_id != invocation.run_id):
+                raise StateError("state_commit_uncertain")
 
         return await self.host.run(request, strategy=self.controller,
-            allowed_capabilities=self.allowed_capabilities, initial_state_json=initial, finalizer=finalize)
+            allowed_capabilities=self.allowed_capabilities, initial_state_json=initial, commit=commit)

@@ -2,9 +2,10 @@
 
 from collections.abc import Callable
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+from safeguard.adapters import Adapter
 from safeguard.detection.agent_controller import AgentController
 from safeguard.detection.assessment import SCAM_INSTRUCTIONS, SCAM_PROFILE
 from safeguard.detection.context import ContextLimits, ContextPreparer, PreparedContext
@@ -15,6 +16,8 @@ from safeguard.detection.model_access import ModelAccess
 from safeguard.detection.service import DetectionService
 from safeguard.detection.tools.catalog import evidence_tool, observed_part_tool
 from safeguard.detection.tools.evidence import EvidenceLimits, EvidencePreparer
+from safeguard.detection.tools.pdf import PdfTextReader
+from safeguard.detection.tools.qr import QrReader
 from safeguard.detection.tools.readers import Utf8TextReader
 from safeguard.ingress import InputLimits
 from safeguard.memory.conversation_status import (
@@ -53,6 +56,7 @@ class AgentRuntime:
     memory: ConversationStatus
     originals: PersistentAssetStore
     detection: DetectionService
+    intake: DetectionIntake
 
 
 def _analysis_profile(document):
@@ -65,18 +69,24 @@ def _analysis_profile(document):
 
 
 @contextmanager
-def open_agent_runtime(*, root, limits: AgentLimits, client, settings, input_fit,
-                       reader: Utf8TextReader, native_media: NativeMediaOptions | None = None,
-                       private_outgoing_sender: str | None = None):
+def open_agent_runtime(*, root, adapter: Adapter, limits: AgentLimits, client, settings, input_fit,
+                       reader: Utf8TextReader | None, native_media: NativeMediaOptions | None = None,
+                       private_outgoing_sender: str | None = None, qr_reader: QrReader | None = None,
+                       pdf_reader: PdfTextReader | None = None):
     """Open stores below an existing parent and close them on every exit path.
 
     The caller owns permissions, ingress, admission scheduling, and any live-job
     authorization. Native media is opt-in and selection is scoped to the observed prefix.
+    Pass reader=None for a runtime with no general evidence tools.
     Model clients are injected; this function does not discover credentials.
     """
+    if qr_reader is not None and type(qr_reader) is not QrReader:
+        raise ValueError("invalid_qr_reader")
+    if pdf_reader is not None and type(pdf_reader) is not PdfTextReader:
+        raise ValueError("invalid_pdf_reader")
     root = Path(root)
     with ExitStack() as stack:
-        history = stack.enter_context(SqliteConversationStatus(root=root / "memory",
+        history = stack.enter_context(SqliteConversationStatus(root=root / "memory", adapter=adapter,
             message_limits=limits.input, limits=limits.history, storage_limits=limits.storage))
         originals = stack.enter_context(PersistentAssetStore(root=root / "originals",
             limits=limits.assets, storage_limits=limits.storage))
@@ -85,9 +95,23 @@ def open_agent_runtime(*, root, limits: AgentLimits, client, settings, input_fit
                       "warnings": WARNING_PROFILE})
         stack.callback(derived.close)
         memory = ConversationStatus(observations=history, derived=derived)
-        tools = (observed_part_tool(), evidence_tool(
-            preparer=EvidencePreparer(store=originals, limits=limits.evidence),
-            spec=reader.spec, reader=reader))
+        tools = ()
+        if reader is not None:
+            tools = (observed_part_tool(), evidence_tool(
+                preparer=EvidencePreparer(store=originals, limits=limits.evidence),
+                spec=reader.spec, reader=reader))
+        if qr_reader is not None:
+            qr_limits = replace(limits.evidence,
+                                max_original_bytes=min(qr_reader.max_input_bytes, limits.assets.max_file_bytes))
+            tools += (evidence_tool(preparer=EvidencePreparer(store=originals, limits=qr_limits),
+                spec=qr_reader.spec, reader=qr_reader, name="read-qr",
+                description="Decode QR payloads from a bound PNG or JPEG. Parsed fields do not verify the recipient or destination."),)
+        if pdf_reader is not None:
+            pdf_limits = replace(limits.evidence,
+                                 max_original_bytes=min(pdf_reader.max_input_bytes, limits.assets.max_file_bytes))
+            tools += (evidence_tool(preparer=EvidencePreparer(store=originals, limits=pdf_limits),
+                spec=pdf_reader.spec, reader=pdf_reader, name="read-pdf",
+                description="Extract available PDF text by page. Results do not establish the visual contents of a page."),)
         media_preparer = None
         if native_media is not None:
             if type(native_media) is not NativeMediaOptions:
@@ -101,9 +125,10 @@ def open_agent_runtime(*, root, limits: AgentLimits, client, settings, input_fit
         model = ModelAccess(name="agent-model", version="1.0", client=client,
             instructions=instructions, profile=SCAM_PROFILE, tools=tools,
             settings=settings, input_fit=input_fit, select_visible_state=lambda initial: b"{}",
-            media_preparer=media_preparer)
-        host = ExecutionHost(intake=DetectionIntake(history),
-            preparer=ContextPreparer(message_limits=limits.input, limits=limits.context,
+            media_preparer=media_preparer, require_attachment_evidence=True)
+        intake = DetectionIntake(history)
+        host = ExecutionHost(intake=intake,
+            preparer=ContextPreparer(adapter=adapter, message_limits=limits.input, limits=limits.context,
                                      private_outgoing_sender=private_outgoing_sender),
             limits=limits.execution,
             capabilities=(model.capability(),) + tuple(tool.capability() for tool in tools),
@@ -111,4 +136,4 @@ def open_agent_runtime(*, root, limits: AgentLimits, client, settings, input_fit
         detection = DetectionService(host=host, memory=memory,
             controller=AgentController(model=model).spec,
             allowed_capabilities=frozenset((model.name, *(tool.name for tool in tools))))
-        yield AgentRuntime(memory, originals, detection)
+        yield AgentRuntime(memory, originals, detection, intake)

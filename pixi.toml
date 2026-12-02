@@ -10,3 +10,28 @@ google-genai = "==2.34.0"
 
 [tasks]
 checks = "timeout 90s python -I -B tests/run_checks.py"
+
+[feature.qr.dependencies]
+pillow = "==13.0.0"
+zxing-cpp-python = "==3.1.1"
+
+[feature.pdf.dependencies]
+pypdfium2 = "==5.13.0"
+
+[feature.media.dependencies]
+# Conda-forge's Tesseract package includes tessdata_fast.
+tesseract = "==5.5.4"
+ffmpeg = { version = "==8.0.1", build = "lgpl_*" }
+font-ttf-dejavu-sans-mono = "==2.37"
+
+[feature.speech.dependencies]
+# English fixture baseline with packaged recognition and synthesis models.
+pocketsphinx = "==0.8"
+flite = ">=2,<3"
+"whisper.cpp" = { version = "==1.9.3", build = "h1008584_0" }
+
+[environments]
+qr = { features = ["qr"] }
+evidence = { features = ["qr", "pdf"] }
+media = { features = ["qr", "pdf", "media"] }
+speech = { features = ["qr", "pdf", "media", "speech"] }

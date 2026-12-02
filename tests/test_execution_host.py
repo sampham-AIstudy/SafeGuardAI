@@ -61,11 +61,11 @@ async def echo(scope, arguments):
 
 class ExecutionHostTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        self.history = InMemoryConversationStatus(message_limits=INPUT, limits=HISTORY)
+        self.history = InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT, limits=HISTORY)
         self.history.__enter__()
         self.addCleanup(self.history.close)
         self.intake = DetectionIntake(self.history)
-        self.preparer = ContextPreparer(message_limits=INPUT, limits=CONTEXT)
+        self.preparer = ContextPreparer(adapter=create_demo_adapter(), message_limits=INPUT, limits=CONTEXT)
         self.request = self.intake.record(normalize(DemoGateway(account_id=ACCESS.account_id, clock=lambda: NOW).receive(native())), ACCESS)
 
     def host(self, *, limits=LIMITS, capabilities=None, profile=PROFILE):
@@ -423,9 +423,9 @@ class ExecutionHostIngressTests(unittest.IsolatedAsyncioTestCase):
     async def test_same_ingress_adapter_runs_both_controllers_without_contract_changes(self):
         all_results = []
         for controller in (direct_controller, tool_controller):
-            with InMemoryConversationStatus(message_limits=INPUT, limits=HISTORY) as history:
+            with InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT, limits=HISTORY) as history:
                 intake = DetectionIntake(history)
-                host = ExecutionHost(intake=intake, preparer=ContextPreparer(message_limits=INPUT, limits=CONTEXT),
+                host = ExecutionHost(intake=intake, preparer=ContextPreparer(adapter=create_demo_adapter(), message_limits=INPUT, limits=CONTEXT),
                                   limits=LIMITS, capabilities=(CapabilitySpec("echo", "1.0", "tool", echo),), profile=PROFILE)
                 seen = []
                 async def consumer(snapshot):

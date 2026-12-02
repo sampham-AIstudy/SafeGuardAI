@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, fields
 
+from safeguard.messages import is_source_id
+
 class HistoryError(ValueError):
     """Fixed reasons, without private values, identifiers or native keys."""
     def __init__(self, code):
@@ -22,8 +24,8 @@ class ConversationKey:
             for f in fields(self): getattr(self, f.name).encode('utf-8')
         except UnicodeError:
             raise HistoryError('invalid_conversation_key') from None
-        if self.source != "demo":
-            raise HistoryError("unsupported_source")
+        if not is_source_id(self.source):
+            raise HistoryError("invalid_conversation_key")
 
 
 @dataclass(frozen=True, slots=True)

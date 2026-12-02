@@ -12,6 +12,7 @@ from safeguard.adapters import Adapter, AdapterError
 from safeguard.memory.original_assets import AssetError, AssetKey, OriginalAssets
 from safeguard.memory.conversation_status import HistoryError
 from safeguard.detection.intake import DetectionIntake
+from safeguard.messages import is_source_id
 from .limits import InputLimits, InputViolation
 
 
@@ -31,9 +32,10 @@ class AccessContext:
     """Trusted-host permission snapshot; this is not authentication proof."""
     account_id: str
     conversations: frozenset[str]
+    source: str = "demo"
 
     def __post_init__(self):
-        if type(self.account_id) is not str or not self.account_id.strip():
+        if not is_source_id(self.source) or type(self.account_id) is not str or not self.account_id.strip():
             raise IngressError("authorization", "invalid_context")
         if type(self.conversations) is not frozenset or any(type(v) is not str or not v.strip() for v in self.conversations):
             raise IngressError("authorization", "invalid_context")
@@ -185,7 +187,7 @@ class ConversationIngress:
             key = self.adapter.conversation_key(native, context.account_id)
         except AdapterError as error:
             self._reject(trace, error.stage, error.code)
-        if key[2] not in context.conversations:
+        if key[0] != context.source or key[2] not in context.conversations:
             self._reject(trace, "authorization", "conversation_not_allowed")
         if key in self._blocked:
             self._reject(trace, "admission", "conversation_failed")
@@ -251,7 +253,8 @@ class ConversationIngress:
     def acknowledge_failure(self, context: AccessContext, conversation_id: str):
         """Host explicitly resolves uncertain prior effects; does not replay work."""
         self._owned()
-        if type(context) is not AccessContext or type(conversation_id) is not str or conversation_id not in context.conversations:
+        if (type(context) is not AccessContext or context.source != self.adapter.source
+                or type(conversation_id) is not str or conversation_id not in context.conversations):
             raise IngressError("authorization", "conversation_not_allowed")
         self._blocked.discard((self.adapter.source, context.account_id, conversation_id))
 

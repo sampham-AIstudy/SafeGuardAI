@@ -48,7 +48,7 @@ def make_context(*, kind="file", status="unknown", room="evidence-room", count=1
     adapter = DemoGateway(account_id=ACCESS.account_id, clock=lambda: NOW)
     records = tuple(normalize(adapter.receive(native(kind=kind, status=status, room=room))) for _ in range(count))
     key = replace(KEY, conversation_id=room)
-    return ContextPreparer(message_limits=INPUT, limits=CONTEXT_LIMITS).prepare(HistorySnapshot(key, count, records), ACCESS)
+    return ContextPreparer(adapter=create_demo_adapter(), message_limits=INPUT, limits=CONTEXT_LIMITS).prepare(HistorySnapshot(key, count, records), ACCESS)
 
 
 def output(text="A neutral stub extraction.", location=None):
@@ -311,8 +311,8 @@ class EvidenceIntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_actual_input_store_context_and_reader_handoff_retains_history_on_reader_failure(self):
         with tempfile.TemporaryDirectory() as parent, \
                 LocalAssetStore(parent=parent, limits=AssetLimits(4096, 16384, 8, 16384, 8, 64)) as store, \
-                InMemoryConversationStatus(message_limits=INPUT, limits=HistoryLimits(8, 16, 1048576, 16, 1048576, 16, 1048576)) as history:
-            preparer = ContextPreparer(message_limits=INPUT, limits=CONTEXT_LIMITS)
+                InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT, limits=HistoryLimits(8, 16, 1048576, 16, 1048576, 16, 1048576)) as history:
+            preparer = ContextPreparer(adapter=create_demo_adapter(), message_limits=INPUT, limits=CONTEXT_LIMITS)
             bridge = EvidencePreparer(store=store, limits=LIMITS)
             results = []
 

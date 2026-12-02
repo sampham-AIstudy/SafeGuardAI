@@ -29,7 +29,7 @@ def write(summary='A neutral reading-room result.',namespace='analysis',record_i
 
 class DerivedStateTests(unittest.TestCase):
     def setUp(self):
-        self.history=InMemoryConversationStatus(message_limits=INPUT,limits=HISTORY).__enter__()
+        self.history=InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=INPUT,limits=HISTORY).__enter__()
         self.addCleanup(self.history.close)
         self.adapter=create_demo_adapter(clock=lambda:datetime(2026,11,11,tzinfo=timezone.utc))
         self.boundary=self.append()

@@ -35,20 +35,24 @@ class ModelContractError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class ModelSettings:
+    """A positive generation cap is mandatory; None selects no token cap."""
+
     provider: str
     model: str
     configuration_sha256: str
-    max_output_tokens: int
+    max_output_tokens: int | None
     max_presentation_bytes: int
     max_trace_bytes: int
+    supports_native_media: bool = False
 
     def __post_init__(self):
         text(self.provider)
         text(self.model)
         if type(self.configuration_sha256) is not str or re.fullmatch("[0-9a-f]{64}", self.configuration_sha256) is None:
             raise ValueError("invalid_model_settings")
-        if any(type(v) is not int or v < 1 for v in
-               (self.max_output_tokens, self.max_presentation_bytes, self.max_trace_bytes)):
+        if (self.max_output_tokens is not None and (type(self.max_output_tokens) is not int or self.max_output_tokens < 1)
+                or any(type(v) is not int or v < 1 for v in (self.max_presentation_bytes, self.max_trace_bytes))
+                or type(self.supports_native_media) is not bool):
             raise ValueError("invalid_model_settings")
 
 
@@ -70,6 +74,8 @@ class ModelClient(Protocol):
 
     A concrete adapter must enforce its selected provider limits, avoid hidden
     retries and propagate cancellation. A scripted client verifies none of that IO.
+    Adapters with narrower settings or profile support may expose a synchronous
+    validate_configuration(settings, profile) check for use before any call.
     """
 
     async def __call__(self, binding: ModelCallBinding, request: dict) -> CapabilityReply: ...
@@ -98,7 +104,7 @@ class ModelAccess:
 
     def __init__(self, *, name, version, client: ModelClient, instructions, profile: OutputProfile,
                  tools: tuple[ToolDefinition, ...], settings: ModelSettings, input_fit, select_visible_state,
-                 media_preparer: MediaPreparer | None = None):
+                 media_preparer: MediaPreparer | None = None, require_attachment_evidence: bool = False):
         _identity(name, version)
         text(instructions)
         if not _async_callable(client) or type(profile) is not OutputProfile or type(settings) is not ModelSettings:
@@ -107,13 +113,26 @@ class ModelAccess:
             raise ValueError("invalid_tool_catalog")
         if any(not callable(f) or _async_callable(f) for f in (input_fit, select_visible_state)):
             raise ValueError("invalid_model_configuration")
-        if media_preparer is not None and type(media_preparer) is not MediaPreparer:
+        if ((media_preparer is not None and type(media_preparer) is not MediaPreparer)
+                or type(require_attachment_evidence) is not bool):
             raise ValueError("invalid_model_configuration")
+        if media_preparer is not None and not settings.supports_native_media:
+            raise ValueError("native_media_unsupported")
+        check_configuration = getattr(client, "validate_configuration", None)
+        if check_configuration is not None:
+            if not callable(check_configuration) or _async_callable(check_configuration):
+                raise ValueError("invalid_model_configuration")
+            check_result = check_configuration(settings, profile)
+            if inspect.iscoroutine(check_result):
+                check_result.close()
+            if check_result is not None:
+                raise ValueError("invalid_model_configuration")
         self.name, self.version = name, version
         self.client, self.instructions, self.profile = client, instructions, profile
         self.tools, self.settings = tools, settings
         self.input_fit, self.select_visible_state = input_fit, select_visible_state
         self.media_preparer = media_preparer
+        self.require_attachment_evidence = require_attachment_evidence
 
     def capability(self):
         return CapabilitySpec(self.name, self.version, "model", self.execute)
@@ -139,7 +158,7 @@ class ModelAccess:
         text(request["call_id"])
         closed(request["generation"], ("max_output_tokens",))
         tokens = request["generation"]["max_output_tokens"]
-        if type(tokens) is not int or not 1 <= tokens <= self.settings.max_output_tokens:
+        if not _same_json(tokens, self.settings.max_output_tokens):
             raise ValueError("invalid_request")
         if request["model_contract_version"] != "1.0" or request["output_profile"] != self.profile.identity():
             raise ValueError("invalid_request")
@@ -233,6 +252,9 @@ class ModelAccess:
                         raise ValueError()
                     for group in groups:
                         _references(group, conversation._invocation.prepared, limit)
+                    if kind == "structured_result" and self.require_attachment_evidence:
+                        conversation._check_attachment_evidence(output["supporting"] + output["counter"],
+                                                                request["context_sha256"])
                 except Exception:
                     raise ModelContractError("invalid_assessment") from None
             elif kind == "refusal":
@@ -295,6 +317,10 @@ class ModelAccess:
                         except ValueError:
                             raise ModelContractError("malformed_response") from None
                         reply = self._validate_reply(value, request, conversation)
+                        cap = self.settings.max_output_tokens
+                        if (reply["provider_attempted"] and cap is not None and tokens is not None
+                                and tokens.output_tokens is not None and tokens.output_tokens > cap):
+                            reply = _failure(call_id, "output_limit", True, "output_limit")
                     except ModelContractError as error:
                         reply = _failure(call_id, error.code, True)
                     except TimeoutError:
@@ -328,6 +354,22 @@ class ModelConversation:
     @property
     def trace_json(self):
         return encoded(self._trace)
+
+    def _check_attachment_evidence(self, refs, context_digest):
+        """Require actual acquisition for affirmative attachment citations."""
+        available = {(m.source_ref.observation_number, m.source_ref.part_index) for m in self._media}
+        for entry in self._trace:
+            if entry["kind"] != "tool_observation" or entry["outcome"]["status"] != "completed":
+                continue
+            evidence = entry["outcome"]["payload"]
+            if (evidence.get("evidence_schema_version") == "1.0" and evidence.get("context_sha256") == context_digest
+                    and evidence.get("status") == "extracted" and evidence.get("segments")):
+                ref = evidence["source_ref"]
+                available.add((ref["observation_number"], ref["part_index"]))
+        for ref in refs:
+            part = self._invocation.prepared.resolve_part(ref)
+            if part["kind"] != "text" and (ref["observation_number"], ref["part_index"]) not in available:
+                raise ValueError("attachment_evidence_unavailable")
 
     def _append(self, entry):
         if len(encoded(self._trace + [entry])) > self._model.settings.max_trace_bytes:

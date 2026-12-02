@@ -21,6 +21,29 @@ def encoded(value):
                       separators=(",", ":")).encode("utf-8")
 
 
+def json_object(raw, byte_limit):
+    """Decode a provider JSON object without accepting duplicate keys or constants."""
+    def pairs(items):
+        document = {}
+        for key, value in items:
+            if key in document:
+                raise ValueError("duplicate_json_key")
+            document[key] = value
+        return document
+
+    if type(raw) not in (str, bytes) or len(raw) > byte_limit:
+        raise ValueError("json_byte_limit")
+    if type(raw) is str:
+        raw = raw.encode("utf-8")
+    if len(raw) > byte_limit:
+        raise ValueError("json_byte_limit")
+    value = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs,
+                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError("nonfinite_json")))
+    if type(value) is not dict:
+        raise ValueError("json_object_required")
+    return value
+
+
 def decode(raw, limits, byte_limit):
     from safeguard.ingress.limits import InputLimits, InputViolation
 

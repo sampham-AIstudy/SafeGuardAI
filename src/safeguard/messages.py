@@ -1,6 +1,14 @@
 """Provisional v2 message content types; references do not grant byte access."""
 
+import re
 from typing import Literal, TypedDict
+
+
+_SOURCE_ID = re.compile(r"[a-z][a-z0-9_.-]*")
+
+
+def is_source_id(value):
+    return type(value) is str and _SOURCE_ID.fullmatch(value) is not None
 
 
 class TextPart(TypedDict):

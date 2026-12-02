@@ -7,7 +7,7 @@ import re
 from typing import Any, Literal, TypedDict
 
 from safeguard.adapters.content import demo_content
-from safeguard.messages import AssetDescriptor, ContentPart
+from safeguard.messages import AssetDescriptor, ContentPart, is_source_id
 
 
 class NormalizedMessage(TypedDict):
@@ -43,7 +43,6 @@ _FIELDS = ("schema_version", "source", "account_id", "conversation_id", "message
            "sender_id", "event_type", "observed_at", "payload")
 _IDS = ("account_id", "conversation_id", "message_id", "sender_id")
 _NATIVE_IDS = (("thread", "conversation_id"), ("id", "message_id"), ("author", "sender_id"))
-_SOURCE = re.compile(r"[a-z][a-z0-9_.-]*")
 _TIMESTAMP = re.compile(
     r"(?P<calendar>[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])"
     r"(?P<fraction>\.[0-9]+)?(?P<offset>[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
@@ -112,7 +111,7 @@ def validate_envelope(adapter_event: object) -> None:
     if adapter_event["schema_version"] != "1.0":
         raise NormalizationError("schema_version", "unsupported_version")
     source = adapter_event["source"]
-    if type(source) is not str or not _SOURCE.fullmatch(source):
+    if not is_source_id(source):
         raise NormalizationError("source", "invalid_source_identifier")
     if adapter_event["event_type"] != "message.created":
         raise NormalizationError("event_type", "unsupported_event_type")
@@ -159,8 +158,8 @@ def normalize(adapter_event: object) -> NormalizedMessage:
 def validate_message(message: object, envelope: dict) -> NormalizedMessage:
     """Check the common output/provenance contract, without source inference.
 
-    A source Norm still owns semantic mapping. History/context independently
-    revalidate their supported demo mapping; this check adds no source profile.
+    A source Norm owns semantic mapping. The configured Adapter can independently
+    verify that mapping against the stored native provenance.
     """
     if type(message) is not dict or set(message) != set(NormalizedMessage.__required_keys__):
         raise NormalizationError("message", "invalid_fields")

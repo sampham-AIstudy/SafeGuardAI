@@ -443,7 +443,7 @@ class PhishEngineBoundaryTests(unittest.IsolatedAsyncioTestCase):
         adapter = create_demo_adapter(clock=lambda: fixture.NOW)
         ref = dict(observation_number=1, part_index=0)
         future = "FUTURE_ONLY_DOCUMENT_EXCLUDED"
-        with InMemoryConversationStatus(message_limits=fixture.INPUT, limits=fixture.HISTORY) as history:
+        with InMemoryConversationStatus(adapter=create_demo_adapter(), message_limits=fixture.INPUT, limits=fixture.HISTORY) as history:
             intake = DetectionIntake(history)
             requests = {}
             for room, case, _ in cases:
@@ -479,7 +479,7 @@ class PhishEngineBoundaryTests(unittest.IsolatedAsyncioTestCase):
                             instructions=SCAM_INSTRUCTIONS, profile=SCAM_PROFILE, tools=(), settings=agent.SETTINGS,
                             input_fit=lambda binding, request: True, select_visible_state=lambda state: b"{}")
                         host = ExecutionHost(intake=intake,
-                            preparer=ContextPreparer(message_limits=fixture.INPUT, limits=fixture.CONTEXT),
+                            preparer=ContextPreparer(adapter=create_demo_adapter(), message_limits=fixture.INPUT, limits=fixture.CONTEXT),
                             limits=fixture.LIMITS, capabilities=(model.capability(),), profile=SCAM_PROFILE.assessment)
                         async def finalize(*arguments):
                             finalized.append(True)

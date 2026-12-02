@@ -20,6 +20,17 @@ _READER_REJECTION_STATUS = {
     "nul_content": "unsupported",
     "input_byte_limit": "limited",
     "text_limit": "limited",
+    "decoder_unavailable": "unavailable",
+    "image_pixel_limit": "limited",
+    "image_unreadable": "failed",
+    "qr_count_limit": "limited",
+    "unsupported_image_format": "unsupported",
+    "unsupported_document_format": "unsupported",
+    "document_encrypted": "unsupported",
+    "document_page_limit": "limited",
+    "document_resource_limit": "limited",
+    "document_timeout": "limited",
+    "document_unreadable": "failed",
 }
 
 
@@ -135,7 +146,7 @@ def resolve_original_part(prepared, access, ref, *, max_context_bytes):
     if type(prepared) is not PreparedContext or type(prepared.key) is not ConversationKey or type(prepared.json_bytes) is not bytes:
         raise EvidenceError("invalid_context")
     key = prepared.key
-    if key.account_id != access.account_id or key.conversation_id not in access.conversations:
+    if key.source != access.source or key.account_id != access.account_id or key.conversation_id not in access.conversations:
         raise EvidenceError("conversation_not_allowed")
     if type(ref) is not PartReference:
         raise EvidenceError("invalid_reference")
