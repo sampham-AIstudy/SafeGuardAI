@@ -82,13 +82,16 @@ Luồng sau đã chạy thật ngày 2026-12-03 với Python hệ thống (Obser
 
 ## Kiểm thử
 
-Kết quả `tests/run_checks.py` ngày 2026-12-03, Python 3.14.4 hệ thống + jsonschema, chưa có môi trường Pixi:
+Kết quả `tests/run_checks.py` ngày 2026-12-03 (Observed):
 
-- 662 test, 0 lỗi, 32 bị bỏ qua.
-- 1.798 subcase.
-- 23/23 check schema handoff.
+| Môi trường | Test | Lỗi | Bỏ qua |
+|---|---|---|---|
+| Pixi `default` | 662 | 0 | 12 (media, PDF, QR, speech, cô lập) |
+| Pixi `speech`, có `SAFEGUARD_TEST_SPEECH_MODEL` | 675 | 0 | 3 |
 
-Phần bị bỏ qua: toàn bộ check transport của Jev và các check media.
+Ba check còn bị bỏ qua cần quyền tạo Linux namespace (`SAFEGUARD_TEST_ISOLATION=1`) và quyền dùng user systemd manager (`SAFEGUARD_TEST_MANAGED_MEDIA=1`). Môi trường chạy agent không có hai quyền này.
+
+`tests/gemini_sdk_checks.py` đạt 0 lỗi, không có lần truy cập mạng nào. `python -m safeguard.demo` chạy được trong môi trường `default`.
 
 Mọi check đều dùng dữ liệu tự soạn và câu trả lời soạn sẵn.
 

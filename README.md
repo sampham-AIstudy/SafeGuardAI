@@ -29,6 +29,8 @@ pixi install --locked -e speech        # đầy đủ nhất
 pixi run checks                        # bộ check có chặn truy cập dữ liệu benchmark
 ```
 
+Check nhận dạng giọng nói cần Whisper Tiny ([upstream](https://huggingface.co/ggerganov/whisper.cpp/blob/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.bin), SHA-256 `be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21`). Đặt tệp tại `.local/models/ggml-tiny.bin`, rồi chạy check với `SAFEGUARD_TEST_SPEECH_MODEL=$PWD/.local/models/ggml-tiny.bin .pixi/envs/speech/bin/python -I -B tests/run_checks.py`.
+
 Kết quả check được lưu trong `.local/runs/checks/`. Thư mục `.local/`, dữ liệu benchmark và mọi tệp key đều nằm ngoài git (xem `.gitignore`).
 
 ## Chạy thử
