@@ -25,6 +25,12 @@ Tổng hợp từ [tích hợp và quyền riêng tư](../integration-privacy/RE
   - Lúc nào cảnh báo có đủ căn cứ, cần được cập nhật, hoặc cần được thu hồi.
   Lý do: hai hệ thống có thể cảnh báo sớm như nhau, nhưng một trong hai vẫn treo cảnh báo sau khi căn cứ đã mất. [Giao thức đo](../evaluation/temporal-evaluation.md).
 
+- **Đề xuất, tin cậy trung bình** (từ [mạng thông tin](../information-network/README.md#hệ-quả-cho-các-chủ-đề-khác) và [suy luận](../reasoning/README.md#hệ-quả-cho-các-chủ-đề-khác)). Có hai lý do khác nhau để thay đổi một cảnh báo, và chúng có thể cần hành động hiển thị khác nhau:
+  - Căn cứ **mất hỗ trợ**: bị xóa, mất hiệu lực, hoặc không còn được phép dùng.
+  - Căn cứ **bị phản bác**: có phản chứng.
+  Trình tự đề xuất: rà các căn cứ đã mất ở biểu diễn, đánh giá mới bằng những căn cứ còn được phép, rồi mới so với cảnh báo cũ để chọn thao tác hiển thị.
+- **Đề xuất.** Một cảnh báo gắn với hai xác suất khác nhau: xác suất cảnh báo đủ căn cứ *tại lúc này*, và xác suất biến cố lừa đảo *xảy ra về sau*. Hiệu chỉnh từng xác suất cần được đo riêng. [Q-005](../reasoning/README.md).
+
 ## Câu hỏi và giả thuyết
 
 ### HYP-003 — Mô hình theo dõi căn cứ kiểu truth maintenance system áp dụng được cho kết luận do mô hình sinh ra
@@ -39,3 +45,4 @@ Trạng thái: phác thảo
 
 - 2026-12-04: khởi tạo.
 - 2026-12-04: tổng hợp hệ quả từ nghiên cứu tích hợp (Q-010) và đo lường (Q-012, Q-013): tách ba bước của việc thu hồi; nêu hai trường hợp không biết căn cứ đã mất, và biết nhưng không còn quyền gửi.
+- 2026-12-05: thêm phân biệt mất hỗ trợ với bị phản bác, và hai xác suất của một cảnh báo (từ Q-003, Q-004, Q-005).

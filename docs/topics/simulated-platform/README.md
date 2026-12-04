@@ -25,6 +25,26 @@ Rà soát lần cuối: 2026-12-04
 - **Kịch bản và nhãn:** hai lớp nhãn (hồi cứu, và theo thời điểm) cùng các ca có phản chứng. Xem [đo lường](../evaluation/temporal-evaluation.md).
 - **Trình diễn:** cho người xem thấy cảnh báo, căn cứ của nó, và việc cập nhật hoặc thu hồi.
 
+## Yêu cầu thực nghiệm đã rút ra (2026-12-05)
+
+Nhiều chủ đề cần cùng một thứ: **luồng sự kiện có kiểm soát, phát lại được, có chú giải theo từng tiền tố (prefix) của hội thoại** (**Suy luận, tin cậy cao**). Đây là lý do môi trường mô phỏng và giao thức đo nên được thiết kế cùng nhau. Các yêu cầu đã nêu:
+
+- **Ba mốc thời gian cho mỗi sự kiện:** lúc thông tin có hiệu lực, lúc Safeguard có thể biết, và lúc sinh ứng viên quan hệ. Nguồn: [mạng thông tin](../information-network/README.md#hệ-quả-cho-các-chủ-đề-khác), [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
+- **Các loại kịch bản cần có** ([suy luận](../reasoning/README.md#hệ-quả-cho-các-chủ-đề-khác)):
+  - Thiếu dữ liệu.
+  - Căn cứ được bổ sung, hoặc bị thu hồi.
+  - Đính chính đến muộn.
+  - Ca lạ nhưng lành tính.
+  - Cùng một luồng nhưng với các lịch sử cảnh báo cũ khác nhau. Đây là phép thử HYP-005.
+- **Kịch bản theo họ lừa đảo (family):** giữ lại cả họ để thử khả năng tổng quát; có ca bình thường khác miền. Có thể thay đổi thời điểm xuất hiện bằng chứng quyết định ([Q-006](../reasoning/README.md)).
+- **Chú giải theo tiền tố:** quan hệ nào có căn cứ, và cảnh báo nào hợp lý, tại từng thời điểm ([đo lường](../evaluation/temporal-evaluation.md)).
+- **Đo tách bạch:**
+  - Độ phủ sinh ứng viên.
+  - Chất lượng kiểm chứng.
+  - Chi phí cập nhật.
+  - Kết quả cảnh báo.
+  - Các loại lỗi: không có căn cứ khả dụng, bỏ sót căn cứ có sẵn, suy ra sai.
+
 ## Câu hỏi và giả thuyết
 
 ### Q-016 — Môi trường mô phỏng cần độ trung thực tới đâu để kết quả nghiên cứu có giá trị với nền tảng thật?
@@ -41,3 +61,4 @@ Trạng thái: phác thảo. Liên quan [tích hợp](../integration-privacy/REA
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo theo D7.
+- 2026-12-05: tổng hợp yêu cầu thực nghiệm từ suy luận, mạng thông tin, ranh giới dữ kiện và đo lường.

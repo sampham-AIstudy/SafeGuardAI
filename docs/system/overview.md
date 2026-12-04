@@ -60,6 +60,8 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 - **Bốn vai trò của thông tin và hai trục thời gian.** Hiện vật quan sát, mệnh đề trích xuất, liên kết suy diễn dùng chung và kết luận của từng lần đánh giá có địa vị khác nhau. Cần ghi riêng lúc thông tin có hiệu lực và lúc Safeguard biết được. Chỉ tái tạo được từng kết quả là chưa đủ để chứng minh không có vòng tự củng cố (HYP-001 bị bác bỏ với tư cách điều kiện đủ); cần thêm phép thử đối chứng (HYP-005). Xem [ranh giới dữ kiện và diễn giải](../topics/fact-vs-interpretation/README.md).
 - **Hai lớp nhãn.** Kết luận hồi cứu về cả hội thoại khác với việc một cảnh báo có đủ căn cứ tại từng thời điểm ([đo lường](../topics/evaluation/README.md)). Cách hiểu này nối đo lường với [vòng đời cảnh báo](../topics/warning-lifecycle/README.md).
 
+- **Một nền thực nghiệm chung.** Đo lường, suy luận, mạng thông tin, ranh giới dữ kiện và vòng đời cảnh báo đều cần cùng một thứ: luồng sự kiện có kiểm soát, phát lại được, có chú giải theo từng thời điểm. Nền tảng mô phỏng (D7) cùng giao thức đo là nền thực nghiệm chung cho cả nhóm ([nền tảng mô phỏng](../topics/simulated-platform/README.md#yêu-cầu-thực-nghiệm-đã-rút-ra-2026-12-05)).
+
 Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn giải**, **tích hợp và quyền riêng tư**, và **đo lường**.
 
 ## Phân tích cho D1
@@ -74,6 +76,8 @@ Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn gi�
   - Chưa viết code production.
 
 ## Lịch sử hiểu biết
+
+- 2026-12-05: thêm hiểu biết xuyên chủ đề về một nền thực nghiệm chung (từ Q-003 tới Q-006).
 
 - 2026-12-04: theo D7, thêm chủ đề nền tảng mô phỏng; phạm vi quan sát hạn chế không còn là ràng buộc mặc định, mà là điều kiện có thể cấu hình.
 
