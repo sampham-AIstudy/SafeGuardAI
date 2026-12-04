@@ -49,3 +49,8 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [Complement, SimulatorArena và ScamPilot](messaging-and-dialogue-testbeds.md) | Kiểm giao thức nhắn tin và mô phỏng hội thoại | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) |
 | [Cockburn và Microsoft](ports-and-integration-adapters.md) | Cổng tương tác, adapter và chuyển đổi ngữ nghĩa | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) |
 | [CloudEvents và Pact](cloudevents-and-contract-testing.md) | Định danh, phiên bản sự kiện và kiểm hợp đồng tích hợp | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) |
+| [Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP](vn-personal-data-protection-2026.md) | Quyền, vai trò, dữ liệu nhạy cảm, xử lý tự động và chuyển dữ liệu tại Việt Nam | [Q-011](../topics/integration-privacy/processing-conversation-data.md) |
+| [Luật 116/2025/QH15 và Nghị định 333/2026/NĐ-CP](vn-cybersecurity-data-residency-2026.md) | Điều kiện đặt và lưu dữ liệu tại Việt Nam, thời hạn lưu theo diện áp dụng | [Q-011](../topics/integration-privacy/processing-conversation-data.md) |
+| [Luật AI Việt Nam và văn bản thi hành](vn-ai-law-2026.md) | Phân loại, minh bạch và thử nghiệm AI có kiểm soát | [Q-011](../topics/integration-privacy/processing-conversation-data.md) |
+| [GDPR, ePrivacy và phán quyết CJEU](eu-gdpr-communications-and-automated-decisions.md) | Cơ sở xử lý, bí mật liên lạc và quyết định tự động tại EU | [Q-011](../topics/integration-privacy/processing-conversation-data.md) |
+| [EU AI Act và Digital Omnibus về AI](eu-ai-act-2026-timeline.md) | Phạm vi, minh bạch, quyền giải thích và lịch áp dụng sửa đổi | [Q-011](../topics/integration-privacy/processing-conversation-data.md) |

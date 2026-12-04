@@ -1,8 +1,8 @@
 # Safeguard nhận dữ liệu từ nền tảng nhắn tin thế nào, với ràng buộc bảo mật và riêng tư nào?
 
-Tóm tắt: **Quyết định (D2).** Safeguard vận hành phía máy chủ. **Dữ kiện.** API công khai đã khảo sát cung cấp nội dung của các chat có bot, tài khoản doanh nghiệp hoặc ứng dụng được cấp quyền. Phạm vi dữ liệu, sự kiện sửa hoặc xóa và quyền gửi tin thay đổi theo từng luồng. **Suy luận.** Với chat cá nhân có mã hóa đầu cuối (E2EE), hướng phía máy chủ phụ thuộc vào dữ liệu bên tham gia chủ động chia sẻ hoặc tín hiệu nhà vận hành được phép cung cấp. Q-010 đã có câu trả lời một phần dựa trên tài liệu chính thức. Phạm vi triển khai, độ trễ thực tế và khả năng cập nhật cảnh báo còn mở.
-Bí danh: integration, platform connector, privacy, encryption, E2EE, mã hóa đầu cuối, server-side, tích hợp, quyền riêng tư, tich hop
-Rà soát lần cuối: 2026-12-04
+Tóm tắt: **Quyết định (D2, D7).** Safeguard vận hành phía máy chủ, hướng tới tích hợp với nhà vận hành nền tảng. **Dữ kiện.** API khảo sát cho thấy phạm vi dữ liệu, sự kiện sửa hoặc xóa và quyền gửi tin thay đổi theo từng luồng. E2EE đặt giới hạn đối với nội dung máy chủ có thể thấy. **Suy luận, tin cậy vừa.** Mỗi luồng cần làm rõ mục đích, căn cứ xử lý, chủ thể dữ liệu, bên nhận và thời hạn lưu, kể cả xử lý tự động để tạo cảnh báo. Q-010 và Q-011 đã có câu trả lời một phần. [Phân tích Q-011](processing-conversation-data.md).
+Bí danh: integration, platform connector, privacy, encryption, E2EE, mã hóa đầu cuối, ma hoa dau cuoi, server-side, tích hợp, tich hop, quyền riêng tư, quyen rieng tu, bảo vệ dữ liệu cá nhân, bao ve du lieu ca nhan, căn cứ xử lý, can cu xu ly, dữ liệu nhạy cảm, du lieu nhay cam, tối thiểu hóa, toi thieu hoa, lưu trữ, luu tru, xuyên biên giới, xuyen bien gioi, quyết định tự động, quyet dinh tu dong, GDPR, EU AI Act
+Rà soát lần cuối: 2026-12-05
 
 ## Vì sao quan trọng với Safeguard
 
@@ -65,6 +65,10 @@ Trong bảng, chi tiết API là **Dữ kiện** theo tài liệu công khai đ�
 - **Suy luận — [Thu thập thông tin](../information-gathering/README.md).** Phạm vi quan sát có thể chỉ đủ để phát hiện thiếu ngữ cảnh. Quyền hỏi thêm phải xét theo nơi định gửi và thời hạn gửi. Quyền lấy media hoặc định danh trong chat chưa xác nhận quyền dùng chúng cho tra cứu ngoài nền tảng.
 - **Suy luận — [Vòng đời cảnh báo](../warning-lifecycle/README.md).** Phân biệt việc Safeguard đã tính lại cảnh báo với việc nền tảng đã nhận, giao, sửa hoặc gỡ cảnh báo trước đó. Cửa sổ gửi có thể hết trước khi chứng cứ đổi. Tin nhắn mới và cảnh báo gắn trực tiếp vào hội thoại cũng cần quyền hiển thị khác nhau.
 - **Đề xuất — [Đo lường](../evaluation/README.md).** Đo riêng phần trước khi Safeguard nhận tín hiệu, thời gian đến khi chứng cứ đủ dùng, thời gian xử lý và thời gian từ quyết định tới giao hoặc hiển thị. Dùng mốc nền tảng khi có và ghi ý nghĩa từng timestamp. Thử mô phỏng tin đến muộn, trùng, ngoài thứ tự hoặc thiếu, URL media hết hạn và cửa sổ gửi đóng. Tính cả độ phủ quan sát và tỷ lệ cảnh báo không giao được khi so sánh chất lượng và độ trễ.
+- **Đề xuất từ Q-011 — [Lịch sử và bản gốc](processing-conversation-data.md#dữ-liệu-nhạy-cảm-bản-gốc-và-lịch-sử).** Hai trục thời gian cần đi cùng quy tắc quyền dùng và hạn lưu. Tách bản gốc, dữ liệu dẫn xuất và dấu vết tối thiểu, hỗ trợ tìm và loại căn cứ đã hết quyền dùng khỏi lần đánh giá tiếp theo.
+- **Đề xuất từ Q-011 — [Tra cứu và mô hình ngoài](processing-conversation-data.md#tra-cứu-bên-ngoài-và-nhà-cung-cấp-mô-hình).** Coi URL, số tài khoản và prompt đi ra là các luồng cần xét quyền và bên nhận riêng. Chỉ gửi trường cần thiết khi có căn cứ và kiểm được vị trí xử lý, lưu, xóa và chuyển tiếp.
+- **Đề xuất từ Q-011 — [Cảnh báo và xem lại](processing-conversation-data.md#cảnh-báo-giải-thích-và-yêu-cầu-xem-lại).** Dành chỗ cho thông báo, giải thích, lựa chọn không tham gia, sửa và xem lại. Tách cảnh báo tư vấn khỏi mức can thiệp có thể ảnh hưởng đáng kể đến người bị đánh giá, rồi xét nghĩa vụ theo tác động thực tế.
+- **Đề xuất từ Q-011 — [Mô phỏng D7](processing-conversation-data.md#nghiên-cứu-và-đánh-giá-ở-môi-trường-d7).** Dùng dữ liệu hư cấu để thử quyền đọc, mất quyền, xóa và phát lại, cùng tra cứu được hoặc bị chặn. Kết quả đo chỉ có giá trị trong điều kiện đã thử. Việc dùng hội thoại thật cần đánh giá riêng.
 
 ## Câu hỏi và giả thuyết
 
@@ -75,7 +79,12 @@ Trạng thái: mở, **đã trả lời một phần**.
 **Mức tin cậy cao** đối với các quyền, trường và sự kiện được hợp đồng API nêu rõ trong những ngữ cảnh trên, trừ các trang kỹ thuật Zalo OA/GMF mới đọc qua bản lập chỉ mục (**mức tin cậy vừa**, xem [ghi chú nguồn Zalo](../../sources/zalo-oa-openapi.md)). **Mức tin cậy vừa** cho hệ quả áp dụng vào Safeguard, vì chưa kiểm tra trên tài khoản được cấp quyền. **Chưa biết** độ phủ và độ trễ thực tế, hành vi thu hồi còn bỏ ngỏ và quyền qua hợp tác với từng nền tảng.
 
 ### Q-011 — Những yêu cầu riêng tư và pháp lý nào áp dụng khi xử lý hội thoại của người dùng?
-Trạng thái: phác thảo. Liên quan quy định bảo vệ dữ liệu cá nhân của Việt Nam và các thị trường khác.
+
+Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về các điều khoản và mốc trong nguồn chính thức đã đọc ngày 2026-12-05. Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP cùng có hiệu lực từ **01/01/2026**. Nghị định 13/2023/NĐ-CP hết hiệu lực cùng ngày, có quy định chuyển tiếp. Điều 29(5) của Luật cần xét riêng khi nền tảng đọc tin nhắn văn bản. Điều 10(3) của Nghị định quy định thông báo, giải thích và lựa chọn không tham gia đối với xử lý dữ liệu cá nhân tự động bằng AI. [Nguồn Việt Nam](../../sources/vn-personal-data-protection-2026.md).
+
+**Tin cậy vừa về hệ quả thiết kế.** Tách quyền đọc, mục đích, vai trò pháp nhân, thời hạn lưu và quyền gửi dữ liệu ra ngoài. Phân tích mở rộng đối chiếu Luật An ninh mạng, luật AI Việt Nam và khung EU, kèm mốc hiệu lực. Chưa xác định cơ sở hợp lệ hay điều kiện triển khai thật cho từng luồng. Đây là phân tích nghiên cứu, không phải ý kiến pháp lý. [Phân tích Q-011 và bảng hiệu lực](processing-conversation-data.md).
+
+2026-12-05: phác thảo → mở (đối chiếu văn bản chính thức và hệ quả đối với thiết kế).
 
 ### Q-014 — Một luồng tích hợp có thể kiểm chứng bằng cách nào rằng thông tin và cảnh báo đã được cập nhật đến người xem?
 
@@ -97,3 +106,4 @@ Trạng thái: phác thảo. **Giả thuyết.** Với cùng một kịch bản 
 - 2026-12-04: khởi tạo.
 - 2026-12-04: trả lời một phần Q-010 từ tài liệu chính thức về quyền truy cập, sự kiện biến đổi, ranh giới E2EE và đường gửi phản hồi. Bổ sung Q-014 và HYP-004 để nối với vòng đời cảnh báo và đo lường.
 - 2026-12-04: thêm phân tích cho D7; ghi rõ giới hạn của nền tảng thực tế là tham khảo, không phải ràng buộc mặc định.
+- 2026-12-05: trả lời một phần Q-011. Ghi khung pháp lý, lựa chọn không tham gia xử lý tự động, giới hạn lưu lịch sử và điều kiện cho tra cứu hoặc dùng nhà cung cấp ngoài.
