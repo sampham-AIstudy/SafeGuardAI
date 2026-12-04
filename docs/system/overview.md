@@ -65,6 +65,10 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 - **Phân loại thông tin theo nhiều chiều.** Thông tin không xếp được vào một cây phân loại duy nhất. Đề xuất với độ tin cậy trung bình gồm năm chiều có thể giao nhau: dạng tín hiệu, đơn vị giao tiếp, đối tượng hoặc giá trị, hành vi giao tiếp, và ngữ cảnh. Nguồn gốc và vai trò của căn cứ được ghi riêng. Tìm căn cứ tương tự, đối chiếu giá trị chính xác và xác minh mệnh đề là ba việc khác nhau, cần đo riêng ([biểu diễn](../topics/representation/README.md)).
 - **Ranh giới Safeguard với môi trường tích hợp.** Ranh giới được đề xuất theo *nghĩa* của sự kiện, quyền và kết quả cảnh báo. Khác biệt riêng của từng nền tảng do adapter xử lý. Kịch bản và nhãn nằm ở bộ thử, không đi vào Safeguard. Độ trung thực cần có của mô phỏng tùy theo kết luận cần rút ra: phát lại để kiểm logic, chạy với đồng hồ thật để đo độ trễ, và đối chiếu độc lập để nói về nền tảng thật ([nền tảng mô phỏng](../topics/simulated-platform/README.md)).
 
+- **Mức nhìn thấy nội dung.** Với chat mã hóa đầu cuối, kể cả khi tích hợp với nhà vận hành, Safeguard phía máy chủ chỉ có metadata và phần được báo cáo hoặc chuyển tiếp (**Suy luận, tin cậy cao**, [tích hợp](../topics/integration-privacy/README.md#hệ-quả-của-mã-hóa-đầu-cuối-đối-với-d7-2026-12-05)). Đây là một chiều cần mô phỏng.
+- **Vòng hở và vòng kín.** Các phép thử phát lại hiện giả định cảnh báo không làm đổi hội thoại. Thực tế, người dùng và kẻ gian phản ứng với cảnh báo, nên cần thêm nhánh thử vòng kín.
+- **Ràng buộc pháp lý ảnh hưởng thiết kế.** Theo Luật 91 và Nghị định 356, có hiệu lực từ 01/01/2026, xử lý dữ liệu cá nhân tự động bằng AI cần tính tới thông báo, giải thích và lựa chọn không tham gia, kể cả khi Safeguard chỉ cảnh báo (**phân tích nghiên cứu, không phải ý kiến pháp lý**). Quyền đọc, hạn lưu bản gốc và dữ liệu dẫn xuất, và quyền gửi URL, số tài khoản hoặc prompt ra ngoài cần tách riêng ([Q-011](../topics/integration-privacy/processing-conversation-data.md)).
+
 Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn giải**, **tích hợp và quyền riêng tư**, và **đo lường**.
 
 ## Phân tích cho D1
@@ -79,6 +83,8 @@ Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn gi�
   - Chưa viết code production.
 
 ## Lịch sử hiểu biết
+
+- 2026-12-05: thêm hiểu biết xuyên chủ đề về mức nhìn thấy nội dung, vòng hở và vòng kín, và ràng buộc pháp lý (từ kiểm chéo của Reviewer và Q-011).
 
 - 2026-12-05: thêm hai hiểu biết xuyên chủ đề, từ Q-002, Q-016 và Q-017: thông tin nhiều chiều, và ranh giới Safeguard với môi trường tích hợp.
 

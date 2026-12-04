@@ -31,6 +31,18 @@ Rà soát lần cuối: 2026-12-05
   - Các giới hạn trong mục "Hiểu biết hiện tại" là **tham khảo về nền tảng thực tế**, không phải ràng buộc mặc định của Safeguard. Ví dụ: chỉ thấy một phần chat, thiếu sự kiện sửa hoặc xóa, cửa sổ gửi giới hạn.
   - Các giới hạn này vẫn có giá trị làm *kịch bản* để cấu hình trong môi trường mô phỏng, xem [nền tảng mô phỏng](../simulated-platform/README.md).
 
+## Hệ quả của mã hóa đầu cuối đối với D7 (2026-12-05)
+
+Bổ sung sau khi Reviewer kiểm chéo. Mục "Phân tích cho D7" ở trên được giữ nguyên.
+
+- **Dữ kiện từ nguồn.** Với chat có mã hóa đầu cuối (E2EE), chính nhà vận hành nền tảng cũng không thấy nội dung, trừ phần người dùng báo cáo. Ví dụ là Messenger theo mặc định và WhatsApp. [Nguồn E2EE](../../sources/messaging-e2ee-safety.md).
+- **Suy luận, tin cậy cao.** Câu "chỉ (a) có thể chạm tới chat cá nhân" trong phân tích D7 đúng với chat không mã hóa đầu cuối, nhưng chưa đủ với chat E2EE. D2 loại trừ xử lý trên thiết bị. Vì vậy với chat E2EE, kể cả khi tích hợp với nhà vận hành, Safeguard phía máy chủ chỉ có thể dùng:
+  - metadata,
+  - nội dung người dùng chủ động báo cáo hoặc chuyển tiếp,
+  - nội dung ở các loại chat không mã hóa đầu cuối.
+- **Hệ quả.** "Mức nhìn thấy nội dung" là một chiều cần nghiên cứu và mô phỏng, với ít nhất ba mức: bản rõ; chỉ metadata; chỉ phần được báo cáo. [Nền tảng mô phỏng](../simulated-platform/README.md#yêu-cầu-thực-nghiệm-đã-rút-ra-2026-12-05).
+- **Cần người dùng biết.** Điểm này chạm tới giả định chung của D2 và D7. Research Lead đã báo trong kênh ngày 2026-12-05.
+
 ## Hiểu biết hiện tại
 
 > Mục này mô tả các nền tảng thực tế qua API công khai. Theo D7, đây là tham khảo, không phải ràng buộc mặc định.
@@ -107,3 +119,4 @@ Trạng thái: phác thảo. **Giả thuyết.** Với cùng một kịch bản 
 - 2026-12-04: trả lời một phần Q-010 từ tài liệu chính thức về quyền truy cập, sự kiện biến đổi, ranh giới E2EE và đường gửi phản hồi. Bổ sung Q-014 và HYP-004 để nối với vòng đời cảnh báo và đo lường.
 - 2026-12-04: thêm phân tích cho D7; ghi rõ giới hạn của nền tảng thực tế là tham khảo, không phải ràng buộc mặc định.
 - 2026-12-05: trả lời một phần Q-011. Ghi khung pháp lý, lựa chọn không tham gia xử lý tự động, giới hạn lưu lịch sử và điều kiện cho tra cứu hoặc dùng nhà cung cấp ngoài.
+- 2026-12-05: thêm hệ quả của E2EE đối với D7, theo kết quả kiểm chéo của Reviewer.

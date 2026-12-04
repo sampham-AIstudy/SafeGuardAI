@@ -48,7 +48,10 @@ Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậ
 - **Chưa kiểm.** Khả năng gắn nhãn nhất quán, quyền tiếp cận luồng có sửa hoặc xóa, và độ phù hợp của dữ liệu tiếng Việt có nhiều loại thông tin. Phụ thuộc [nguồn và quyền truy cập](../integration-privacy/README.md).
 - **Đề xuất.** Liên kết nghiên cứu về [vòng đời cảnh báo](../warning-lifecycle/README.md) với các ca giữ nguyên cảnh báo khi mất một căn cứ và các ca phải thu hồi khi hết căn cứ. [Q-005 về hiệu chỉnh](../reasoning/README.md#q-005--độ-tin-cậy-mà-mô-hình-đưa-ra-có-khớp-với-tần-suất-đúng-thực-tế-không), [Q-006 về kiểu chưa thấy](../reasoning/README.md#q-006--đo-khả-năng-phát-hiện-lừa-đảo-chưa-từng-thấy-bằng-cách-nào) có thể dùng chung giao thức. Chưa có lần đo hệ thống trong đợt nghiên cứu này.
 
+- **Phạm vi (bổ sung 2026-12-05).** Giao thức phát lại và nhãn theo thời điểm hiện giả định **vòng hở**, tức cảnh báo không làm đổi hội thoại. Kết quả chỉ có giá trị trong phạm vi này. Đo trong **vòng kín**, khi người dùng và kẻ gian phản ứng với cảnh báo, cần nhánh thử và nhãn riêng. [Nền tảng mô phỏng](../simulated-platform/README.md#bổ-sung-sau-kiểm-chéo-2026-12-05).
+
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo.
 - 2026-12-04: tách nhãn hồi cứu với căn cứ theo thời điểm, mở Q-012 và Q-013, bổ sung đối chứng cho vòng đời và phép đo vận hành.
+- 2026-12-05: ghi rõ phạm vi vòng hở của giao thức đo (từ kiểm chéo của Reviewer).

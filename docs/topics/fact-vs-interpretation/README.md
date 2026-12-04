@@ -54,6 +54,8 @@ Trạng thái: mở. **Giả thuyết cho phạm vi thử nghiệm.** Với cùn
 
 2026-12-04: mở (phép thử đối chứng cho Q-015).
 
+**Phạm vi của HYP-005 (bổ sung 2026-12-05).** Phép thử giữ nguyên luồng quan sát, nên chỉ kiểm được đường ảnh hưởng bên trong Safeguard, trong vòng hở. Nó không kiểm đường ảnh hưởng qua phản ứng của người dùng hay kẻ gian trước cảnh báo cũ. Đường đó cần thử vòng kín ([nền tảng mô phỏng](../simulated-platform/README.md#bổ-sung-sau-kiểm-chéo-2026-12-05)).
+
 ## Hệ quả cho các chủ đề khác
 
 - **Biểu diễn.** Ghi giá trị do bộ trích xuất tạo cùng phiên bản, vị trí và độ không chắc chắn. Dữ kiện nguồn khai báo, kết quả nhận dạng và liên kết thực thể cần giữ vai trò riêng kể cả khi dùng chung mô hình hoặc kho. [Biểu diễn thông tin](../representation/README.md).
@@ -71,3 +73,4 @@ Trạng thái: mở. **Giả thuyết cho phạm vi thử nghiệm.** Với cùn
 
 - 2026-12-04: khởi tạo.
 - 2026-12-04: phân biệt tái tạo với độc lập, thêm vai trò và thời gian của căn cứ, mở Q-015 và HYP-005.
+- 2026-12-05: ghi rõ phạm vi vòng hở của HYP-005 (từ kiểm chéo của Reviewer).

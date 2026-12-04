@@ -29,7 +29,11 @@ Tổng hợp từ [tích hợp và quyền riêng tư](../integration-privacy/RE
   - Căn cứ **mất hỗ trợ**: bị xóa, mất hiệu lực, hoặc không còn được phép dùng.
   - Căn cứ **bị phản bác**: có phản chứng.
   Trình tự đề xuất: rà các căn cứ đã mất ở biểu diễn, đánh giá mới bằng những căn cứ còn được phép, rồi mới so với cảnh báo cũ để chọn thao tác hiển thị.
-- **Đề xuất.** Một cảnh báo gắn với hai xác suất khác nhau: xác suất cảnh báo đủ căn cứ *tại lúc này*, và xác suất biến cố lừa đảo *xảy ra về sau*. Hiệu chỉnh từng xác suất cần được đo riêng. [Q-005](../reasoning/README.md).
+- **Đề xuất.** Một cảnh báo liên quan tới ba đại lượng xác suất khác nhau, theo [Q-005](../reasoning/README.md):
+  - xác suất cảnh báo đủ căn cứ *tại lúc này*;
+  - xác suất biến cố lừa đảo *xảy ra trong một cửa sổ về sau*;
+  - xác suất một mệnh đề giải thích được nguồn hỗ trợ.
+  Mỗi đại lượng có mẫu số và quy trình gắn nhãn riêng, nên hiệu chỉnh của từng đại lượng phải đo riêng. Xác suất "xảy ra về sau" bị chính cảnh báo tác động, nên chỉ đo được đúng nghĩa trong thử vòng kín.
 
 - **Đề xuất** (từ [nền tảng mô phỏng](../simulated-platform/README.md#hệ-quả-cho-các-chủ-đề-khác)). Khi đo việc gỡ cảnh báo, "nền tảng đã tiếp nhận yêu cầu gỡ" và "người xem không còn thấy cảnh báo" là hai mốc riêng. Báo cáo cần nói rõ đã kiểm tới mốc nào.
 - **Đề xuất** (từ [biểu diễn](../representation/README.md#hệ-quả-cho-các-chủ-đề-khác)). Độ giống giữa hai bằng chứng, độ chắc của kết quả trích xuất và việc đã xác minh được mệnh đề là ba đại lượng khác nhau. Một cảnh báo chỉ nên dựa vào loại thứ ba. Ví dụ: hai tài liệu gần như giống nhau vẫn có thể chỉ tới hai người nhận tiền khác nhau.
@@ -50,3 +54,4 @@ Trạng thái: phác thảo
 - 2026-12-04: tổng hợp hệ quả từ nghiên cứu tích hợp (Q-010) và đo lường (Q-012, Q-013): tách ba bước của việc thu hồi; nêu hai trường hợp không biết căn cứ đã mất, và biết nhưng không còn quyền gửi.
 - 2026-12-05: thêm phân biệt mất hỗ trợ với bị phản bác, và hai xác suất của một cảnh báo (từ Q-003, Q-004, Q-005).
 - 2026-12-05: thêm hai mốc của việc gỡ cảnh báo, và phân biệt độ giống, độ chắc, xác minh (từ Q-002, Q-016, Q-017).
+- 2026-12-05: thống nhất với chủ đề suy luận: ba đại lượng thay vì hai (theo kiểm chéo của Reviewer).

@@ -45,6 +45,12 @@ Nhiều chủ đề cần cùng một thứ: **luồng sự kiện có kiểm so
   - Kết quả cảnh báo.
   - Các loại lỗi: không có căn cứ khả dụng, bỏ sót căn cứ có sẵn, suy ra sai.
 
+### Bổ sung sau kiểm chéo (2026-12-05)
+
+- **Mức nhìn thấy nội dung**, là một điều kiện có thể cấu hình: bản rõ; chỉ metadata; chỉ phần được báo cáo hoặc chuyển tiếp. Lý do: với chat mã hóa đầu cuối, kể cả nhà vận hành cũng không thấy nội dung ([tích hợp](../integration-privacy/README.md#hệ-quả-của-mã-hóa-đầu-cuối-đối-với-d7-2026-12-05)). Đây cũng là một chiều cần xét trong Q-016.
+- **Vòng hở và vòng kín.** Phát lại một luồng cố định là thử **vòng hở**: cảnh báo không làm thay đổi hội thoại. Thực tế, khi cảnh báo hiện ra, người dùng và kẻ gian sẽ phản ứng, nên chính cảnh báo tác động tới diễn biến và tới xác suất "lừa đảo xảy ra về sau". Kết quả vòng hở chỉ có giá trị trong phạm vi đó. Cần thêm một nhánh thử **vòng kín**, nơi kịch bản phản ứng với cảnh báo, và có nhãn riêng (**Đề xuất**).
+- **Dữ liệu hư cấu và pháp lý.** Thử mất quyền, xóa, phát lại, hạn lưu và quyền gửi dữ liệu ra ngoài trên dữ liệu hư cấu ([Q-011](../integration-privacy/processing-conversation-data.md#nghiên-cứu-và-đánh-giá-ở-môi-trường-d7)).
+
 ## Hiểu biết hiện tại
 
 ### Độ trung thực cần thiết cho từng phép đo
@@ -98,3 +104,4 @@ Trạng thái: phác thảo. **Giả thuyết.** Hai nguồn thử độc lập 
 - 2026-12-04: khởi tạo theo D7.
 - 2026-12-05: tổng hợp yêu cầu thực nghiệm từ suy luận, mạng thông tin, ranh giới dữ kiện và đo lường.
 - 2026-12-05: trả lời một phần Q-016 và Q-017. Phân biệt độ trung thực theo kết luận, đối chiếu ranh giới theo nghĩa tương tác và bổ sung Q-019, HYP-007.
+- 2026-12-05: thêm mức nhìn thấy nội dung, phạm vi vòng hở và vòng kín, và các ca pháp lý trên dữ liệu hư cấu (từ kiểm chéo của Reviewer và Q-011).
