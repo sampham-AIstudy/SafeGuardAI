@@ -1,5 +1,7 @@
 # Đề xuất kiến trúc nền tảng tri thức Safeguard (bản 3)
 
+> **Bản lưu để đối chiếu, không phải quy ước hiện hành.** Một số quy ước dưới đây đã đổi sau đợt kiểm tra thứ hai của Reviewer, ví dụ quy tắc riêng tư và cách ghi đề xuất. Quy ước hiện hành nằm ở [docs/README.md](../README.md).
+
 **Trạng thái:** người dùng đã duyệt định hướng ngày 04/12 (bản 3.1 đã thêm 4 góp ý của người dùng). Đang chờ Reviewer kiểm tra trước khi tạo tài liệu trong repo. Chưa tạo tệp nào trong repo `mini-safeguard`.
 **Ngày:** 04/12/2026 · **Người viết:** Research Lead
 **Thay cho:** bản 2 (nằm ngoài repo, tại `/home/g3m/OpenBot/Shared/safeguard-refs/doc-ia-proposal.md`).

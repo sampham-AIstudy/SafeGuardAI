@@ -31,7 +31,7 @@
 | `AGENTS.md`, Agent Skills và `llms.txt` | **Đã xác minh.** AGENTS.md cung cấp chỉ dẫn theo phạm vi. Agent Skills mô tả nạp dần metadata, chỉ dẫn và tài nguyên. `llms.txt` là đề xuất mục lục Markdown cho website. [11–13] | Dùng chỉ dẫn ngắn để dẫn tới nguồn theo việc và đánh dấu tài liệu ngoài là dữ liệu. Hiệu quả nạp tệp tùy công cụ. Kiểu mục lục có thể dùng nội bộ mà không cần xuất bản. |
 | Metadata đầu tài liệu và lịch sử Git | **Đã xác minh.** Hugo minh họa metadata đầu file và trường `draft`. Git truy lịch sử commit. W3C PROV phân biệt hiện vật, hoạt động sinh ra nó và tác nhân. [14–16] | Có thể dùng metadata để lọc, Git để xem thay đổi, và liên kết có nghĩa để hiểu lý do. Lược đồ trạng thái và quy tắc chuyển trạng thái cần được nhóm định nghĩa. |
 
-**Bằng chứng về giới hạn.** Bakker và cộng sự đối chiếu 53 bản đăng ký trước cho mỗi loại biểu mẫu. Biểu mẫu có cấu trúc giới hạn nhiều lựa chọn phân tích tùy nghi hơn, nhưng cả hai loại vẫn để ngỏ một số lựa chọn. Kết quả ủng hộ việc ghi tiêu chí cụ thể và lưu sai lệch khi thực hiện. Mức tác động ở nghiên cứu Safeguard còn chưa rõ. [17]
+**Bằng chứng về giới hạn.** Bakker và cộng sự lấy mẫu ngẫu nhiên 53 bản đăng ký trước cho mỗi loại biểu mẫu (mẫu phân tích cuối: 53 bản không cấu trúc, 52 bản có cấu trúc). Biểu mẫu có cấu trúc giới hạn nhiều lựa chọn phân tích tùy nghi hơn, nhưng cả hai loại vẫn để ngỏ một số lựa chọn. Kết quả ủng hộ việc ghi tiêu chí cụ thể và lưu sai lệch khi thực hiện. Mức tác động ở nghiên cứu Safeguard còn chưa rõ. [17]
 
 ## Ánh xạ bảy loại tài liệu
 

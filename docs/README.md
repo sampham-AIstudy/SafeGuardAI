@@ -1,6 +1,6 @@
 # Nền tảng tri thức Safeguard
 
-Safeguard là hệ thống được thiết kế để tích hợp vào các nền tảng nhắn tin. Hệ thống phát hiện nguy cơ lừa đảo từ hội thoại và các thông tin liên quan, rồi đưa ra cảnh báo có căn cứ. Thông tin đầu vào gồm văn bản, hình ảnh, âm thanh, video và metadata, và nó thay đổi theo thời gian. Dự án đang ở giai đoạn **hiểu bài toán**: bản chất hệ thống, năng lực cần có, các vấn đề khoa học và kỹ thuật, và khả năng hiện thực hóa. Dự án chưa chọn công nghệ và chưa xây dựng.
+Safeguard là hệ thống được thiết kế để tích hợp vào các nền tảng nhắn tin. Hệ thống phát hiện nguy cơ lừa đảo từ hội thoại và các thông tin liên quan, rồi đưa ra cảnh báo có căn cứ. Thông tin có nhiều hình thức, như văn bản, hình ảnh, âm thanh, video và metadata; cách phân loại chúng còn là vấn đề cần nghiên cứu. Không gian thông tin liên tục biến đổi theo thời gian. Dự án đang ở giai đoạn **hiểu bài toán**: bản chất hệ thống, năng lực cần có, các vấn đề khoa học và kỹ thuật, và khả năng hiện thực hóa. Dự án chưa chọn công nghệ và chưa xây dựng.
 
 Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, kết nối và phát triển. Nó không chỉ là nơi ghi lại những gì nhóm đã làm.
 
@@ -65,7 +65,7 @@ Chỉ giữ những quy ước có công dụng rõ ràng.
   - Từng dòng: git, theo các mốc commit.
   - Thay đổi về ý nghĩa: mục "Lịch sử hiểu biết" trong bài chủ đề.
   - Quyết định: [decisions.md](decisions.md), chỉ ghi thêm.
-- **Phân tích dẫn tới một quyết định** nằm dưới tiêu đề cố định `### Phân tích cho D<n>` trong bài chủ đề liên quan. Sau khi quyết định được ghi, phần này không viết lại. Bằng chứng mới ghi ở mục khác và dẫn ngược về nó.
+- **Phân tích dẫn tới một quyết định** nằm dưới tiêu đề cố định `Phân tích cho D<n>` trong bài chủ đề liên quan. Sau khi quyết định được ghi, phần này không viết lại. Bằng chứng mới ghi ở mục khác và dẫn ngược về nó.
 - **Đề xuất đang chờ duyệt** nằm trong bài chủ đề, ghi rõ "đang chờ duyệt". Quyết định chấp nhận hay bác bỏ được ghi vào [decisions.md](decisions.md).
 - **Ai sửa:**
   - `state.md`, `decisions.md`, `vision.md`: chỉ Research Lead, sau khi người dùng duyệt.
