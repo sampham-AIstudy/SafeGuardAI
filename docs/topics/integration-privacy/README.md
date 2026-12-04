@@ -72,7 +72,7 @@ Trong bảng, chi tiết API là **Dữ kiện** theo tài liệu công khai đ�
 Trạng thái: mở, **đã trả lời một phần**.
 2026-12-04: phác thảo → mở (đối chiếu API và cơ chế E2EE ở [bảng so sánh](#so-sánh-các-mô-hình-tích-hợp)).
 
-**Mức tin cậy cao** đối với các quyền, trường và sự kiện được hợp đồng API nêu rõ trong những ngữ cảnh trên. **Mức tin cậy vừa** cho hệ quả áp dụng vào Safeguard, vì chưa kiểm tra trên tài khoản được cấp quyền. **Chưa biết** độ phủ và độ trễ thực tế, hành vi thu hồi còn bỏ ngỏ và quyền qua hợp tác với từng nền tảng.
+**Mức tin cậy cao** đối với các quyền, trường và sự kiện được hợp đồng API nêu rõ trong những ngữ cảnh trên, trừ các trang kỹ thuật Zalo OA/GMF mới đọc qua bản lập chỉ mục (**mức tin cậy vừa**, xem [ghi chú nguồn Zalo](../../sources/zalo-oa-openapi.md)). **Mức tin cậy vừa** cho hệ quả áp dụng vào Safeguard, vì chưa kiểm tra trên tài khoản được cấp quyền. **Chưa biết** độ phủ và độ trễ thực tế, hành vi thu hồi còn bỏ ngỏ và quyền qua hợp tác với từng nền tảng.
 
 ### Q-011 — Những yêu cầu riêng tư và pháp lý nào áp dụng khi xử lý hội thoại của người dùng?
 Trạng thái: phác thảo. Liên quan quy định bảo vệ dữ liệu cá nhân của Việt Nam và các thị trường khác.

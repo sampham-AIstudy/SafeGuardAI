@@ -4,7 +4,7 @@ Tóm tắt: **Đề xuất.** Phát lại luồng chỉ với thông tin đã kh
 
 ## Dữ liệu và nhãn cho Q-012
 
-**Đề xuất, độ tin cậy trung bình.** Tách dữ kiện nhận được, nhãn của người chấm và đầu ra hệ thống. Tách tiếp trong nhãn ba lớp sau. [ICFD-31k cho nhãn đoạn và nhãn cuối](../../sources/icfd-31k-2026.md), [CAP cho tham chiếu giữa sự kiện cảnh báo](../../sources/oasis-cap-1-2.md), [PreScam cho mốc hành động](../../sources/prescam-2026.md).
+**Đề xuất, độ tin cậy trung bình.** Tách dữ kiện nhận được, nhãn của người chấm và đầu ra hệ thống thành bốn lớp dưới đây. Nhãn gồm hai lớp: kết quả hồi cứu và nhãn theo thời điểm. [ICFD-31k cho nhãn đoạn và nhãn cuối](../../sources/icfd-31k-2026.md), [CAP cho tham chiếu giữa sự kiện cảnh báo](../../sources/oasis-cap-1-2.md), [PreScam cho mốc hành động](../../sources/prescam-2026.md).
 
 | Lớp | Ghi gì | Để đo được gì |
 |---|---|---|
