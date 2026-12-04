@@ -27,6 +27,8 @@ Rà soát lần cuối: 2026-12-05
 
 ## Yêu cầu thực nghiệm đã rút ra (2026-12-05)
 
+Bản gom thành mô tả nghiên cứu, kèm đề xuất lát code đầu tiên: [experiment-base.md](experiment-base.md).
+
 Nhiều chủ đề cần cùng một thứ: **luồng sự kiện có kiểm soát, phát lại được, có chú giải theo từng tiền tố (prefix) của hội thoại** (**Suy luận, tin cậy cao**). Đây là lý do môi trường mô phỏng và giao thức đo nên được thiết kế cùng nhau. Các yêu cầu đã nêu:
 
 - **Ba loại mốc thời gian để đo** gồm lúc thông tin có hiệu lực, lúc Safeguard có thể biết, và lúc nó sinh ứng viên quan hệ nếu có. Hai mốc đầu liên quan nguồn và giao nhận, mốc sinh ứng viên thuộc dấu vết Safeguard. [Mạng thông tin](../information-network/README.md#hệ-quả-cho-các-chủ-đề-khác), [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
@@ -105,3 +107,4 @@ Trạng thái: phác thảo. **Giả thuyết.** Hai nguồn thử độc lập 
 - 2026-12-05: tổng hợp yêu cầu thực nghiệm từ suy luận, mạng thông tin, ranh giới dữ kiện và đo lường.
 - 2026-12-05: trả lời một phần Q-016 và Q-017. Phân biệt độ trung thực theo kết luận, đối chiếu ranh giới theo nghĩa tương tác và bổ sung Q-019, HYP-007.
 - 2026-12-05: thêm mức nhìn thấy nội dung, phạm vi vòng hở và vòng kín, và các ca pháp lý trên dữ liệu hư cấu (từ kiểm chéo của Reviewer và Q-011).
+- 2026-12-05: thêm mô tả nền thực nghiệm chung và đề xuất lát code đầu tiên (chờ duyệt).
