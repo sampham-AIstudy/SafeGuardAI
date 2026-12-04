@@ -1,7 +1,7 @@
 # Đo chất lượng, độ trễ, tài nguyên và hành vi cảnh báo theo thời gian bằng cách nào?
 
-Tóm tắt: chưa từng đo hệ thống nào của Safeguard (**Dữ kiện**, xem [ghi chú về mã hiện có](../../sources/g3m-codebase-2026-12-03.md)). Muốn đo đúng tầm nhìn, cần dữ liệu hội thoại có nhãn theo thời gian: lúc nào đáng cảnh báo, lúc nào một cảnh báo bị bác bỏ. Cũng cần đo cảnh báo sai, thời điểm cảnh báo và việc thu hồi cảnh báo. Bộ SGC-250 hiện có chỉ chấm thời điểm cảnh báo đầu tiên (**Dữ kiện**, theo `evaluation/private/SGC-250/tools/score.py`), nên chưa đủ. Đây là một trong ba vấn đề gốc.
-Bí danh: evaluation, benchmark, harness, metric, đo lường, đánh giá chất lượng, false positive, cảnh báo sai, do luong
+Tóm tắt: **Suy luận, độ tin cậy cao về nguyên tắc.** Để chấm cả vòng đời cảnh báo, cần phát lại những gì hệ thống có thể biết tại từng thời điểm và gắn nhãn khi nào cảnh báo có căn cứ, cần đổi hoặc cần thu hồi. Nên đo riêng khả năng cảnh báo đúng lúc, gánh nặng cảnh báo sai, chất lượng cập nhật và thu hồi, cùng độ trễ xử lý và tài nguyên. Các ngưỡng vận hành còn mở. Xem [giao thức đo sơ bộ](temporal-evaluation.md).
+Bí danh: evaluation, benchmark, harness, metric, đo lường, nhãn theo thời gian, phát hiện sớm, false positive, alert fatigue, thu hồi, hiệu chỉnh, calibration, độ trễ, do luong
 Rà soát lần cuối: 2026-12-04
 
 ## Vì sao quan trọng với Safeguard
@@ -10,17 +10,45 @@ Rà soát lần cuối: 2026-12-04
 
 ## Hiểu biết hiện tại
 
-- Sổ dữ liệu cũ `evaluation/datasets.md` chưa được kiểm chứng. Sổ này liệt kê SGC-250, ICFD-31k, BABILong, PhishRewrite, PhishVN và BothBosu. Thông tin đã kiểm sẽ chuyển sang [experiments/](../../experiments/README.md) dưới dạng DS-nnn.
-- Theo sổ cũ, chưa có bộ công khai nào đo được việc kết hợp tiếng Việt với đa phương thức, hay vòng đời cảnh báo (**chưa kiểm chứng**).
+- **Dữ kiện.** [Ghi chú về mã hiện có](../../sources/g3m-codebase-2026-12-03.md) ghi nhận chưa có lần chạy sinh dự đoán benchmark tại mốc kiểm tra. Theo thông tin giao việc, SGC-250 chấm thời điểm cảnh báo đầu tiên. Nhận định này chưa được kiểm lại trên scorer hoặc dữ liệu riêng.
+- **Dữ kiện từ nguồn.** [ICFD-31k](../../sources/icfd-31k-2026.md) cho thấy có dữ liệu công bố nhãn theo đoạn tích lũy, với lấy mẫu thưa cuộc gọi bình thường rõ ràng. [PreScam](../../sources/prescam-2026.md) dùng ca tái cấu trúc từ báo cáo thực tế và đo thời điểm cảnh báo so với một mốc hành động. Đây là hai thiết kế đo tiến trình khác nhau. Trong các giao thức đã đọc, chưa thấy bộ nào chấm đủ sự kiện thay đổi bằng chứng và phản ứng cập nhật hay thu hồi.
+- **Suy luận, độ tin cậy cao.** Kết luận hồi cứu về một hội thoại và việc cảnh báo có căn cứ tại thời điểm cụ thể là hai nhãn khác nhau. Cảnh báo có thể hợp lý khi phát ra và cần thu hồi sau khi có phản chứng. Cảnh báo đặt quá sớm trên một hội thoại cuối cùng được xác nhận lừa đảo vẫn có thể thiếu căn cứ lúc phát.
+- **Suy luận, độ tin cậy cao.** Độ trễ cảnh báo gồm thời gian chờ đủ thông tin, thời gian hệ thống phản ứng và thời gian chuyển kết quả qua nền tảng. Chỉ số đếm lượt phản ánh lượng hội thoại đã diễn ra, còn đồng hồ vận hành phản ánh thời gian thực. Cần giữ các mốc riêng để biết nguyên nhân chậm.
+
+## Các hướng tiếp cận và đánh đổi
+
+| Hướng | Giá trị và giới hạn đối với Safeguard |
+|---|---|
+| [ERDE và F1 theo độ trễ của eRisk](../../sources/erisk-early-detection.md) | **Dữ kiện từ nguồn.** Kết hợp phát hiện đúng và phát hiện sớm. **Suy luận.** Hữu ích làm đối chứng cho lần cảnh báo đầu. Không chấm được cảnh báo cũ còn treo sau khi căn cứ mất hiệu lực. |
+| [Chi phí chờ và phân loại sai trong early time-series classification](https://arxiv.org/html/2005.09945) | **Dữ kiện từ nguồn.** Achenchabe và cộng sự, 2021, cho phép khảo sát chi phí sai và chờ trong bài toán chọn thời điểm ra quyết định. **Suy luận.** Dùng để hiểu đánh đổi với nhiều giả định chi phí. Trọng số cụ thể cần căn cứ vào tình huống của người dùng. |
+| [Chấm theo khoảng](../../sources/tatbul-range-precision-recall-2018.md) và [chấm theo sự kiện cảnh báo](../../sources/oasis-cap-1-2.md) | **Suy luận.** Khoảng hiệu lực xử lý được cảnh báo sai kéo dài. Ghép sự kiện phát, cập nhật và thu hồi xử lý được đúng loại hành động và đúng thời điểm. Hai phép đo bổ sung nhau. CAP chỉ là ví dụ về vòng đời có định danh và tham chiếu. |
+| [Đánh giá theo nhóm giữ lại và theo thời gian](temporal-evaluation.md#hiệu-chỉnh-và-tổng-quát-hóa) | **Suy luận.** Cùng ngưỡng đã chốt, so chất lượng và hiệu chỉnh ở nhóm biết trước, nhóm giữ lại và giai đoạn mới. Dùng dữ liệu tổng hợp để cô lập lỗi, rồi cần xác minh khả năng chuyển sang dữ liệu phù hợp với triển khai. |
 
 ## Câu hỏi và giả thuyết
 
 ### Q-012 — Cần dữ liệu và nhãn như thế nào để đo hành vi cảnh báo theo thời gian, gồm cả cảnh báo sai, cập nhật và thu hồi?
-Trạng thái: phác thảo
+
+Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậy cao** về việc tách nhãn hồi cứu khỏi nhãn theo thời điểm. **Đề xuất, độ tin cậy trung bình** về thiết kế nhãn cần thử.
+
+- Dữ liệu tối thiểu là luồng sự kiện phát lại được, giữ phiên bản căn cứ, thời điểm xảy ra và thời điểm hệ thống nhận được hoặc được phép thấy. Gắn riêng nhãn kết quả hồi cứu, khoảng đủ căn cứ và hành động mong đợi với lý do.
+- Cần luồng bình thường đầy đủ, ca có tín hiệu giống lừa đảo, ca chưa đủ thông tin và ca xuất hiện phản chứng hoặc căn cứ mất hiệu lực. Kiểm tra đối chiếu nhãn giữa người chấm khi họ chỉ được xem dữ liệu đã xuất hiện tới mốc đó.
+- 2026-12-04: phác thảo → mở ([giao thức nhãn và phát lại](temporal-evaluation.md#dữ-liệu-và-nhãn-cho-q-012), ICFD-31k và PreScam).
 
 ### Q-013 — Bộ chỉ số nào phản ánh đúng mục tiêu của Safeguard?
-Trạng thái: phác thảo
+
+Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậy cao** về các chiều cần đo riêng. **Đề xuất, độ tin cậy trung bình** về bộ chỉ số ban đầu.
+
+- Đo tỷ lệ phát hiện đúng hạn và độ trễ sau mốc đủ căn cứ, kèm số cảnh báo sai và thời gian người dùng chịu cảnh báo sai. Chấm cập nhật và thu hồi theo từng loại sự kiện, ghi cả hành động sai và bỏ sót.
+- Báo cáo độ đúng của căn cứ, hiệu chỉnh nếu có xác suất được định nghĩa, chênh lệch trên nhóm giữ lại và chi phí vận hành theo tải. [Bảng chỉ số và mẫu số](temporal-evaluation.md#bộ-chỉ-số-cho-q-013) mô tả cách tính đề xuất.
+- 2026-12-04: phác thảo → mở ([eRisk](../../sources/erisk-early-detection.md), [chấm theo khoảng](../../sources/tatbul-range-precision-recall-2018.md) và giao thức đề xuất).
+
+## Điều còn thiếu
+
+- **Chưa biết.** Ngưỡng đủ căn cứ để hiển thị từng mức cảnh báo, hạn hữu ích theo tình huống, chi phí cảnh báo sai và mức chịu được khi trạng thái đổi nhiều lần.
+- **Chưa kiểm.** Khả năng gắn nhãn nhất quán, quyền tiếp cận luồng có sửa hoặc xóa, và độ phù hợp của dữ liệu tiếng Việt có nhiều loại thông tin. Phụ thuộc [nguồn và quyền truy cập](../integration-privacy/README.md).
+- **Đề xuất.** Liên kết nghiên cứu về [vòng đời cảnh báo](../warning-lifecycle/README.md) với các ca giữ nguyên cảnh báo khi mất một căn cứ và các ca phải thu hồi khi hết căn cứ. [Q-005 về hiệu chỉnh](../reasoning/README.md#q-005--độ-tin-cậy-mà-mô-hình-đưa-ra-có-khớp-với-tần-suất-đúng-thực-tế-không), [Q-006 về kiểu chưa thấy](../reasoning/README.md#q-006--đo-khả-năng-phát-hiện-lừa-đảo-chưa-từng-thấy-bằng-cách-nào) có thể dùng chung giao thức. Chưa có lần đo hệ thống trong đợt nghiên cứu này.
 
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo.
+- 2026-12-04: tách nhãn hồi cứu với căn cứ theo thời điểm, mở Q-012 và Q-013, bổ sung đối chứng cho vòng đời và phép đo vận hành.
