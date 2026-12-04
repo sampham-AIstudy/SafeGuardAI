@@ -23,7 +23,7 @@ Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, k�
    ```bash
    rg -i "<từ khóa>" docs --glob '!docs/legacy/**'
    ```
-   Nên thử cả từ tiếng Việt, từ tiếng Anh và cách viết không dấu. Mỗi bài chủ đề có dòng `Bí danh:` chứa các cách gọi này.
+   Nên thử cả từ tiếng Việt có dấu và từ tiếng Anh. Tìm không dấu chỉ khớp với dòng `Bí danh:`, vì nội dung viết có dấu; người viết bài chủ đề cần thêm cách viết không dấu của các khái niệm chính vào dòng này.
 2. Đọc phần tóm tắt ở đầu tài liệu tìm được, rồi mở đúng mục cần đọc. Đi theo liên kết khi cần đi sâu. Không cần đọc toàn bộ kho.
 3. Liệt kê toàn bộ câu hỏi, giả thuyết và giả định:
    ```bash

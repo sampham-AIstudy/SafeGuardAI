@@ -54,6 +54,10 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 - Tích hợp và quyền riêng tư đặt ra ngân sách tài nguyên, độ trễ và quyền truy cập cho mọi phần.
 - Đo lường kiểm chứng mọi phần.
 
+**Hiểu biết xuyên chủ đề (2026-12-04):**
+- **Phạm vi quan sát.** Theo tài liệu công khai của các nền tảng đã khảo sát (**Dữ kiện**), Safeguard chỉ thấy phần hội thoại mà một luồng tích hợp cụ thể được cấp quyền. Luồng đó có thể thiếu sự kiện sửa hoặc xóa, và bị giới hạn thời gian gửi phản hồi ([tích hợp](../topics/integration-privacy/README.md)). Vì vậy biểu diễn, suy luận và đo lường cần mô hình hóa cả *điều hệ thống không biết*: phạm vi quan sát, nguồn gốc và độ đầy đủ của dữ liệu (**Suy luận**).
+- **Hai lớp nhãn.** Kết luận hồi cứu về cả hội thoại khác với việc một cảnh báo có đủ căn cứ tại từng thời điểm ([đo lường](../topics/evaluation/README.md)). Cách hiểu này nối đo lường với [vòng đời cảnh báo](../topics/warning-lifecycle/README.md).
+
 Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn giải**, **tích hợp và quyền riêng tư**, và **đo lường**.
 
 ## Phân tích cho D1
@@ -68,6 +72,8 @@ Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn gi�
   - Chưa viết code production.
 
 ## Lịch sử hiểu biết
+
+- 2026-12-04: thêm hai hiểu biết xuyên chủ đề, từ kết quả của Q-010 và Q-012/Q-013: phạm vi quan sát có giới hạn, và hai lớp nhãn.
 
 - 2026-12-04: theo D5, sửa cách diễn đạt về không gian thông tin biến đổi, về việc phân biệt biểu diễn với đánh giá, và câu hỏi của chủ đề biểu diễn và mạng thông tin.
 

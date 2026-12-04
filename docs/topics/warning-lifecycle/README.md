@@ -1,13 +1,29 @@
 # Tạo, cập nhật và thu hồi cảnh báo theo căn cứ còn hiệu lực bằng cách nào?
 
 Tóm tắt: khi thông tin thay đổi, cảnh báo phải được đánh giá lại, cập nhật hoặc thu hồi, và phải truy được nó dựa trên căn cứ nào. Đã có lời giải ở dạng khác: hệ duy trì tính nhất quán (truth maintenance system) và điều chỉnh niềm tin (belief revision) theo dõi căn cứ và hủy các kết luận phụ thuộc khi căn cứ mất hiệu lực (**Suy luận**). Câu hỏi còn lại là chúng có hợp với kết luận do mô hình sinh ra hay không.
-Bí danh: warning lifecycle, truth maintenance, TMS, belief revision, thu hồi cảnh báo, revocation, vong doi canh bao
+Bí danh: warning lifecycle, cập nhật cảnh báo, cap nhat canh bao, thu hoi canh bao, truth maintenance, TMS, belief revision, thu hồi cảnh báo, revocation, vong doi canh bao
 Rà soát lần cuối: 2026-12-04
 
 ## Vì sao quan trọng với Safeguard
 
 - Cảnh báo là đầu ra mà người dùng nhìn thấy.
 - Cảnh báo sai mà không được rút lại sẽ làm mất niềm tin của người dùng.
+
+## Hiểu biết hiện tại
+
+Tổng hợp từ [tích hợp và quyền riêng tư](../integration-privacy/README.md#hệ-quả-cho-các-chủ-đề-khác) và [đo lường](../evaluation/README.md) (2026-12-04).
+
+- **Suy luận.** "Thu hồi cảnh báo" gồm ít nhất ba việc khác nhau:
+  - Safeguard nhận ra căn cứ đã mất hiệu lực.
+  - Safeguard tính lại và đổi quyết định.
+  - Nền tảng thực sự giao, sửa hoặc gỡ cảnh báo trước người xem.
+  Mỗi việc có thể thất bại riêng, nên cần được theo dõi và đo riêng.
+- **Dữ kiện từ nguồn.** Không phải nền tảng nào cũng gửi sự kiện sửa hoặc xóa tin. Cửa sổ gửi tin có giới hạn, ví dụ 24 giờ hoặc 7 ngày tùy luồng. [Bảng so sánh mô hình tích hợp](../integration-privacy/README.md#so-sánh-các-mô-hình-tích-hợp).
+- **Suy luận.** Do đó Safeguard có thể không biết căn cứ đã mất (xem HYP-004), hoặc biết nhưng không còn quyền gửi để gỡ cảnh báo (xem Q-014). Thiết kế vòng đời cảnh báo phải tính cả hai trường hợp, không chỉ tính trường hợp lý tưởng.
+- **Đề xuất, độ tin cậy trung bình.** Chấm vòng đời bằng hai lớp nhãn:
+  - Kết quả hồi cứu của cả hội thoại.
+  - Lúc nào cảnh báo có đủ căn cứ, cần được cập nhật, hoặc cần được thu hồi.
+  Lý do: hai hệ thống có thể cảnh báo sớm như nhau, nhưng một trong hai vẫn treo cảnh báo sau khi căn cứ đã mất. [Giao thức đo](../evaluation/temporal-evaluation.md).
 
 ## Câu hỏi và giả thuyết
 
@@ -22,3 +38,4 @@ Trạng thái: phác thảo
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo.
+- 2026-12-04: tổng hợp hệ quả từ nghiên cứu tích hợp (Q-010) và đo lường (Q-012, Q-013): tách ba bước của việc thu hồi; nêu hai trường hợp không biết căn cứ đã mất, và biết nhưng không còn quyền gửi.
