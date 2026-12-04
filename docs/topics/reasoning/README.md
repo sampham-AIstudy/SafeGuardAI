@@ -6,7 +6,7 @@ Tóm tắt: hệ thống cần xét nhiều cách diễn giải, tìm cả bằn
 - Đánh giá lại toàn bộ sau mỗi tin nhắn thì độc lập nhưng tốn kém. Đánh giá nối tiếp thì rẻ nhưng dễ tự củng cố.
 
 Chưa có hiểu biết nào được kiểm chứng.
-Bí danh: reasoning, abductive, suy luận mở, calibration, hiệu chỉnh, bằng chứng và phản chứng, argumentation, suy luan
+Bí danh: ACH, competing hypotheses, reasoning, abductive, suy luận mở, calibration, hiệu chỉnh, bằng chứng và phản chứng, argumentation, suy luan
 Rà soát lần cuối: 2026-12-04
 
 ## Vì sao quan trọng với Safeguard
@@ -22,6 +22,15 @@ Rà soát lần cuối: 2026-12-04
 - Suy luận dựa trên luận cứ (argumentation).
 - Kết hợp các hướng trên.
 
+## Hiểu biết hiện tại
+
+- **Đề xuất, tin cậy trung bình** (từ [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md#hệ-quả-cho-các-chủ-đề-khác)). Trả lời một phần Q-007:
+  - Đánh giá độc lập được dùng lại biểu diễn đủ điều kiện, nhưng phải chấm lại nguy cơ từ đầu vào ở mốc mới.
+  - Kết quả cũ chỉ được dùng *sau* lần đánh giá mới, để so trạng thái và quyết định gửi cập nhật hay thu hồi.
+  - Thiếu quan sát là một điều kiện bất định cần tính tới, không phải bằng chứng.
+- **Đề xuất.** Có thể dùng thao tác so sánh các giả thuyết cạnh tranh (ACH) để bổ trợ việc tìm bằng chứng và phản chứng. Nghiên cứu thực nghiệm về hiệu quả của ACH cho kết quả pha trộn. [ACH](../../sources/analysis-of-competing-hypotheses.md).
+- Cơ chế chặn kết luận cũ quay lại qua đường gián tiếp và phép thử đối chứng nằm ở Q-015 và HYP-005 trong [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
+
 ## Câu hỏi và giả thuyết
 
 ### Q-005 — Độ tin cậy mà mô hình đưa ra có khớp với tần suất đúng thực tế không?
@@ -31,7 +40,8 @@ Trạng thái: phác thảo
 Trạng thái: phác thảo. Liên quan [đo lường](../evaluation/README.md).
 
 ### Q-007 — Phần nào được dùng lại giữa các lần đánh giá (biểu diễn), phần nào bắt buộc làm lại (kết luận)?
-Trạng thái: phác thảo. Phụ thuộc Q-001.
+Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
+2026-12-04: phác thảo → mở, đã trả lời một phần (xem "Hiểu biết hiện tại").
 
 ## Điều còn thiếu
 
@@ -41,3 +51,4 @@ Trạng thái: phác thảo. Phụ thuộc Q-001.
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo.
+- 2026-12-04: tổng hợp từ Q-001, Q-015, HYP-005: những gì được dùng lại và những gì phải làm lại giữa các lần đánh giá (Q-007 trả lời một phần), cùng ACH.

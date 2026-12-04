@@ -56,6 +56,7 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 
 **Hiểu biết xuyên chủ đề (2026-12-04):**
 - **Phạm vi quan sát.** Theo tài liệu công khai của các nền tảng đã khảo sát (**Dữ kiện**), Safeguard chỉ thấy phần hội thoại mà một luồng tích hợp cụ thể được cấp quyền. Luồng đó có thể thiếu sự kiện sửa hoặc xóa, và bị giới hạn thời gian gửi phản hồi ([tích hợp](../topics/integration-privacy/README.md)). Vì vậy biểu diễn, suy luận và đo lường cần mô hình hóa cả *điều hệ thống không biết*: phạm vi quan sát, nguồn gốc và độ đầy đủ của dữ liệu (**Suy luận**).
+- **Bốn vai trò của thông tin và hai trục thời gian.** Hiện vật quan sát, mệnh đề trích xuất, liên kết suy diễn dùng chung và kết luận của từng lần đánh giá có địa vị khác nhau. Cần ghi riêng lúc thông tin có hiệu lực và lúc Safeguard biết được. Chỉ tái tạo được từng kết quả là chưa đủ để chứng minh không có vòng tự củng cố (HYP-001 bị bác bỏ với tư cách điều kiện đủ); cần thêm phép thử đối chứng (HYP-005). Xem [ranh giới dữ kiện và diễn giải](../topics/fact-vs-interpretation/README.md).
 - **Hai lớp nhãn.** Kết luận hồi cứu về cả hội thoại khác với việc một cảnh báo có đủ căn cứ tại từng thời điểm ([đo lường](../topics/evaluation/README.md)). Cách hiểu này nối đo lường với [vòng đời cảnh báo](../topics/warning-lifecycle/README.md).
 
 Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn giải**, **tích hợp và quyền riêng tư**, và **đo lường**.
@@ -72,6 +73,8 @@ Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn gi�
   - Chưa viết code production.
 
 ## Lịch sử hiểu biết
+
+- 2026-12-04: thêm hiểu biết xuyên chủ đề về bốn vai trò của thông tin và hai trục thời gian (từ Q-001, HYP-001, HYP-005).
 
 - 2026-12-04: thêm hai hiểu biết xuyên chủ đề, từ kết quả của Q-010 và Q-012/Q-013: phạm vi quan sát có giới hạn, và hai lớp nhãn.
 
