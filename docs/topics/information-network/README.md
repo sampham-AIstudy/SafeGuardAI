@@ -1,43 +1,76 @@
 # Cấu trúc nào chứa được quan hệ tường minh, tiềm ẩn và quan hệ phát hiện muộn?
 
-Tóm tắt: các mẩu thông tin trong hội thoại có quan hệ với nhau, cả tường minh lẫn tiềm ẩn. Không gian thông tin không chỉ mở rộng mà còn biến đổi: thông tin có thể được sửa, thay thế, xóa hoặc mất hiệu lực, và quan hệ cũng như ý nghĩa của chúng cũng có thể đổi (Evolving Information Space). Một chi tiết xuất hiện sớm có thể chỉ trở nên quan trọng khi gặp thông tin đến sau. Chưa chọn cấu trúc biểu diễn. Phát hiện quan hệ tiềm ẩn bằng cách so từng cặp sẽ có chi phí tăng theo bình phương số mẩu thông tin (**Suy luận**), nên cần cơ chế sinh ứng viên. Chưa có hiểu biết nào được kiểm chứng.
-Bí danh: bitemporal, hai truc thoi gian, information network, evolving information space, không gian thông tin biến đổi, knowledge graph, temporal graph, hypergraph, đồ thị, quan hệ muộn, mang thong tin
-Rà soát lần cuối: 2026-12-04
+Tóm tắt: Q-003 và Q-004 đã trả lời một phần. **Suy luận, tin cậy cao về khả năng biểu đạt.** Nhiều họ mô hình chứa được một quan hệ có định danh, nhiều vai trò, hai trục thời gian và căn cứ, với mức công sức khác nhau. **Đề xuất, tin cậy trung bình.** Khi thông tin đổi, vừa rà các quan hệ phụ thuộc, vừa tìm lại chi tiết cũ theo khóa và ngữ cảnh bị tác động. Điểm xếp hạng ứng viên, bằng chứng của liên kết và kết luận rủi ro cần có ngữ nghĩa riêng. Chưa đo chi phí hoặc chọn công nghệ.
+Bí danh: information network, evolving information space, knowledge graph, temporal graph, temporal property graph, RDF-star, hypergraph, factor graph, bitemporal, provenance, truth maintenance, incremental view maintenance, blocking, entity resolution, ANN, link prediction, không gian thông tin biến đổi, quan hệ nhiều ngôi, quan hệ muộn, xem lại căn cứ, mang thong tin, khong gian thong tin bien doi, do thi, do thi thoi gian, do thi tri thuc, quan he nhieu ngoi, quan he muon, hai truc thoi gian, truyen nguyen can cu, sinh ung vien, du doan lien ket, xem lai can cu
+Rà soát lần cuối: 2026-12-05
 
 ## Vì sao quan trọng với Safeguard
 
-- Đây là nền của việc [suy luận](../reasoning/README.md).
-- Cấu trúc phụ thuộc vào cách [biểu diễn](../representation/README.md).
-
-## Các hướng tiếp cận cần so sánh
-
-- Đồ thị thuộc tính có yếu tố thời gian (temporal property graph).
-- Hypergraph, cho quan hệ nhiều chiều.
-- Đồ thị tri thức (knowledge graph).
-- Mô hình xác suất dạng factor graph.
-
-Tiêu chí so sánh: biểu diễn được quan hệ nhiều chiều, thời gian và độ không chắc chắn.
+- Mạng thông tin hỗ trợ [suy luận](../reasoning/README.md) trên hội thoại và các thông tin liên quan. Cách biểu diễn phải giữ được ý nghĩa của quan hệ khi có bản sửa, thay thế, xóa hoặc đến muộn. [Tầm nhìn, mục 5.3](../../vision.md#5-ý-tưởng-cần-nghiên-cứu).
+- **Quyết định (D7).** Xét các tình huống trên [nền tảng nhắn tin mô phỏng](../simulated-platform/README.md). Có thể điều chỉnh những gì Safeguard thấy, quyền, thứ tự và thời gian giao sự kiện. Các giới hạn của API có thật là tình huống tham chiếu.
 
 ## Hiểu biết hiện tại
 
-- **Đề xuất, tin cậy trung bình** (từ [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md#hệ-quả-cho-các-chủ-đề-khác)). Mỗi quan hệ suy ra cần ghi kèm căn cứ, thời gian, phạm vi định danh và loại liên kết.
-  - Hai quan hệ có thể chung một gốc. Ví dụ: một quan hệ suy từ ảnh được chuyển tiếp, quan hệ kia suy từ kết quả OCR của chính ảnh đó. Khi đó không được đếm chúng thành hai căn cứ độc lập.
-  - Khi một căn cứ mất hiệu lực, kiểm lại các quan hệ phụ thuộc vào nó, và xét xem còn đường hỗ trợ nào khác còn hiệu lực không.
-- **Suy luận, tin cậy cao.** Thời điểm thông tin có hiệu lực và thời điểm Safeguard biết được nó là hai trục thời gian khác nhau (bitemporal). Cả hai đều cần cho một không gian thông tin biến đổi. [Thời gian hai trục](../../sources/temporal-database-jensen-1992.md).
+- **Đề xuất, tin cậy trung bình cho Safeguard.** Mô tả mỗi lần quan hệ xuất hiện bằng mã và phiên bản, loại quan hệ, thành phần theo vai trò, phạm vi định danh, khoảng hiệu lực và mốc biết hoặc thay đổi. Ghi từng căn cứ và phản chứng, các gốc chung, quy tắc hoặc phiên bản bộ sinh. Ví dụ, ảnh và OCR của chính ảnh đó chỉ tạo thêm đường dẫn xuất từ cùng gốc. Một bộ ba giống nhau có thể được nhiều nguồn phát biểu ở các mốc khác nhau. [Ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md), [RDF và thông tin nguồn](../../sources/n-ary-and-hyper-relational-graphs.md).
+- **Suy luận, tin cậy cao.** Tách lần nguồn cho rằng quan hệ có hiệu lực khỏi thời điểm Safeguard đủ thông tin để dùng quan hệ. Với bản sửa đến muộn, hỏi được cả “lúc đó hệ thống biết gì?” và “giờ hệ thống biết gì về lúc đó?”. Kết quả phụ thuộc phạm vi quan sát và phần lịch sử được phép giữ. [Thời gian hai trục](../../sources/temporal-database-jensen-1992.md), [đồ thị hai trục và truy vấn as-of](../../sources/rost-bitemporal-property-graph.md), [ví dụ tổng hợp](incremental-review.md#ví-dụ-tổng-hợp-với-hai-mốc-thời-gian).
+- **Suy luận.** Giữ bốn vai trò lôgic của thông tin khi chúng dùng chung một kho, gồm hiện vật quan sát, mệnh đề trích xuất, quan hệ suy diễn dùng chung và kết luận rủi ro của từng lần đánh giá. Trạng thái chưa kiểm, thiếu căn cứ, có tranh chấp và bị phản bác cần phân biệt. Độ tương đồng, độ tin cậy phép trích xuất và xác suất quan hệ đúng, nếu có, đo các đại lượng khác nhau. [Q-001, Q-015 và HYP-005](../fact-vs-interpretation/README.md), [factor graph](../../sources/kschischang-factor-graphs.md).
+
+### So sánh cấu trúc cho Q-003
+
+Tiêu chí chung gồm giữ vai trò quan hệ nhiều ngôi, truy vấn hai trục thời gian, truy nguyên và diễn đạt độ không chắc chắn, cùng chi phí đọc, ghi và thu hồi. Bảng nêu **Dữ kiện từ nguồn** về từng mô hình và **Suy luận** về đánh đổi khi áp dụng.
+
+| Cấu trúc | Cách giữ quan hệ và thời gian | Độ không chắc chắn và truy nguyên | Đánh đổi cần đo | Căn cứ |
+|---|---|---|---|---|
+| Đồ thị thuộc tính thời gian | Cạnh nhị phân có mã và hai khoảng thời gian trong TPGM của Gradoop. Với nhiều vai trò, thêm nút cho lần xảy ra quan hệ và các cạnh có nhãn vai trò. | Gắn phạm vi, phiên bản và trạng thái vào nút/cạnh; thêm liên kết từ kết quả đến từng căn cứ. | Đọc lân cận trực tiếp thuận cho liên kết cặp. Quan hệ nhiều ngôi thêm bước duyệt; nút bậc cao có thể khuếch đại chi phí khi thu hồi. | [TPGM](../../sources/rost-bitemporal-property-graph.md) |
+| Hypergraph có vai trò hoặc mệnh đề siêu quan hệ | Một hyperedge hoặc mệnh đề có nhiều thành phần. Giữ vai trò bằng nhãn ở từng chỗ gắn hoặc bằng bộ ba chính kèm qualifiers như StarE khi có quan hệ chính tự nhiên. Gắn riêng phiên bản và khoảng thời gian. | Mỗi lần quan hệ có thể gắn thêm metadata và căn cứ. Cần ngữ nghĩa riêng cho quan hệ suy ra, mâu thuẫn và xác suất. | Giữ ngữ cảnh chung của nhóm. Chiếu một quan hệ thành các cặp phải giữ mã quan hệ gốc nếu cần phục hồi nhóm và vai trò. Cần đo chi phí truy theo từng vai trò và sửa từng thành phần. | [W3C n-ngôi và StarE](../../sources/n-ary-and-hyper-relational-graphs.md) |
+| Đồ thị tri thức RDF có provenance | Định danh thực thể quan hệ n-ngôi và nối tới các vai trò. Named graph có thể nhóm dữ liệu theo nguồn theo quy ước ứng dụng. RDF 1.2, phát triển từ hướng RDF-star, có triple term và reifier cho phát biểu riêng. | PROV mô tả dẫn xuất. Tham chiếu một phát biểu giúp lưu việc một nguồn đưa ra phát biểu đó. Ngữ nghĩa nguồn, xác suất và hai trục thời gian cần mô tả thêm. | Có lợi khi cần từ vựng trao đổi rõ. Đọc theo thời gian và nguồn có thêm phép nối. RDF 1.2 Concepts đang là bản dự thảo Candidate Recommendation tại ngày đọc. | [RDF 1.1, RDF 1.2 và PROV](../../sources/n-ary-and-hyper-relational-graphs.md) |
+| Bản ghi quan hệ và bảng vai trò có phiên bản | Mốc đối chiếu để so sánh: một bản ghi cho lần quan hệ, các bảng vai trò, phiên bản và căn cứ, truy vấn theo hai trục. | Có thể ghi tường minh gốc, trạng thái hoặc điểm của từng lần sinh. | Kiểm hai trục và quyền bằng truy vấn xác định. Duyệt sâu theo liên kết tăng phép nối; so độ phức tạp truy vấn và độ trễ với các biểu diễn đồ thị. | [Quan hệ n-ngôi](../../sources/n-ary-and-hyper-relational-graphs.md), [thời gian hai trục](../../sources/temporal-database-jensen-1992.md) |
+| Factor graph | Factor nối một nhóm biến, chẳng hạn các khả năng định danh có chung nguồn. Có thể thêm biến theo thời gian nếu bài toán cần. | Cho phép mô hình hóa phụ thuộc xác suất bằng các factor đã định nghĩa. Cần liên kết ngoài ngữ nghĩa sum-product để truy nguồn, quản lý phiên bản và hiệu lực. | Phù hợp để thử suy luận trên một bài toán con có biến và tham số rõ. Sum-product chính xác trên đồ thị không chu trình theo mô hình, còn có vòng thường là xấp xỉ. | [Factor graph](../../sources/kschischang-factor-graphs.md) |
+| Đồ thị tri thức thời gian và mô hình hoàn thiện liên kết | TComplEx là ví dụ xếp hạng liên kết từ bộ bốn chủ thể, quan hệ, đối tượng, thời gian. Kiểu quan hệ và thời gian giúp ưu tiên ứng viên. | Điểm dự đoán chỉ có nghĩa theo mô hình và giao thức đánh giá. Hai trục, quan hệ nhiều vai trò và hỗ trợ khi thu hồi cần được biểu diễn thêm. | Cần có lịch sử phù hợp để huấn luyện, kiểm rò rỉ từ tương lai và đo chi phí cập nhật theo tải. Bài toán nhận ra liên kết quá khứ nhờ dữ kiện đến muộn khác với dự đoán cạnh tương lai. | [TComplEx, EdgeBank và TGB 2.0](../../sources/temporal-knowledge-graph-prediction.md) |
+
+**Đề xuất.** So các cách mã hóa trên cùng tập truy vấn: lấy đủ vai trò và nguồn của một phát biểu, hỏi tại một mốc hiệu lực với hai mốc biết, và thu hồi căn cứ mà vẫn giữ kết quả nếu còn hỗ trợ độc lập. Các hàng trong bảng trả lời những phần khác nhau của bài toán. Giữ được quan hệ nhiều ngôi chưa bảo đảm suy luận xác suất đúng hay cập nhật tăng dần nhanh.
+
+### Sinh ứng viên và xem lại chi tiết cũ cho Q-004
+
+- **Suy luận.** So mọi cặp không hướng trong một phạm vi có `n(n−1)/2` lần so khi có `n` mẩu tin. Với mỗi thay đổi, có thể tìm theo khóa đã chuẩn hóa, loại quan hệ, vai trò, phạm vi định danh và khoảng hiệu lực. Đây là dạng **blocking**, tức chỉ so các bản ghi chung khối. Khóa phổ biến vẫn có thể tạo khối lớn, còn khóa thiếu hoặc OCR sai làm rơi ứng viên. Dùng nhiều khóa bổ sung và kiểm số ứng viên so với độ thu hồi sau lọc. [Blocking](../../sources/blocking-and-ann.md).
+- **Đề xuất.** So thêm truy vấn lân cận có chọn lọc, tìm vector gần đúng (ANN) theo kho dữ liệu đủ quyền và điểm dự đoán liên kết theo thời gian. Dùng để đề cử và xếp hạng trước bước xác minh bằng căn cứ cụ thể. ANN có thể bỏ sót hàng xóm và không biết vai trò. Mô hình học cần vượt baseline khóa, lân cận và nhớ cạnh cũ trong điều kiện mẫu âm khó. [HNSW](../../sources/blocking-and-ann.md), [EdgeBank và TGB 2.0](../../sources/temporal-knowledge-graph-prediction.md).
+- **Đề xuất.** Một thay đổi có thể làm kết quả cũ mất hoặc có thêm hỗ trợ. Nó cũng có thể làm chi tiết chưa nối trở nên liên quan. Để rà kết quả cũ, dùng phụ thuộc ngược và tính lại phần bị tác động, theo các ý tưởng từ duy trì khung nhìn và truth maintenance. Để nối chi tiết mới nhận ra, tìm lại trong lịch sử theo dấu hiệu cũ lẫn mới. Giới hạn phạm vi, số bước mở rộng hoặc số ứng viên là đánh đổi phải đo. [DRed và ATMS](../../sources/incremental-maintenance-and-truth-maintenance.md), [các tình huống cập nhật](incremental-review.md#cập-nhật-theo-thông-tin-phát-sinh).
 
 ## Câu hỏi và giả thuyết
 
 ### Q-003 — Cấu trúc nào chứa được quan hệ nhiều chiều, có thời gian và có độ không chắc chắn?
-Trạng thái: phác thảo
+
+Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về khả năng biểu đạt với định danh lần xuất hiện, vai trò, nguồn và hai mốc thời gian. **Tin cậy trung bình** về cách bố trí các trường cho Safeguard. **Chưa biết** cách nào đạt chất lượng và chi phí phù hợp dưới tải mô phỏng.
+
+2026-12-05: phác thảo → mở (đối chiếu [các cấu trúc](#so-sánh-cấu-trúc-cho-q-003)).
 
 ### Q-004 — Sinh ứng viên quan hệ tiềm ẩn thế nào, và khi nào cần xem lại một chi tiết cũ?
-Trạng thái: phác thảo
+
+Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về khả năng giới hạn số phép so khi dùng phạm vi và ngân sách. **Tin cậy trung bình** về cơ chế phối hợp cập nhật quan hệ và tìm liên kết mới. **Chưa biết** độ thu hồi, chi phí khi khối phình và chất lượng ứng viên trong hội thoại.
+
+2026-12-05: phác thảo → mở (đối chiếu [các cách sinh ứng viên](#sinh-ứng-viên-và-xem-lại-chi-tiết-cũ-cho-q-004) và [phép đo đề xuất](incremental-review.md#đề-xuất-phép-đo-trên-nền-tảng-mô-phỏng)).
+
+### Q-018 — Giới hạn phạm vi xem lại nào giữ được liên kết có căn cứ đến muộn với chi phí phù hợp?
+
+Trạng thái: phác thảo. Xét riêng phạm vi định danh đủ quyền, giới hạn thời gian, số hàng xóm và số lần kiểm mỗi sự kiện. Liên quan Q-004 và các phép đo theo từng mốc biết.
+
+### HYP-006 — Tra lại theo khóa ngoài cửa sổ gần sẽ tìm được thêm liên kết lần đầu khi căn cứ đến muộn
+
+Trạng thái: phác thảo. **Giả thuyết.** Trong luồng mô phỏng có khóa ổn định và căn cứ đến sau cửa sổ gần, bổ sung tra lịch sử theo khóa và phạm vi sẽ tăng tỷ lệ tìm được liên kết lần đầu so với chỉ dùng cửa sổ gần, với cùng ngân sách ứng viên và cách xác minh. Chia kết quả theo độ phổ biến của khóa, mức nhiễu và khoảng cách thời gian.
+
+## Hệ quả cho các chủ đề khác
+
+- **Biểu diễn.** Giữ vai trò của thành phần, phạm vi định danh, phiên bản và gốc của dữ liệu trích xuất. Ứng viên ANN hoặc cặp chung khóa có thể lưu để kiểm tiếp với vai trò và nguồn rõ ràng. [Biểu diễn thông tin](../representation/README.md).
+- **Suy luận và vòng đời cảnh báo.** Rà mất căn cứ ở biểu diễn rồi đánh giá mới bằng các căn cứ đang được phép. Liên kết mất hỗ trợ khác với liên kết đã bị phản bác. Sau đánh giá mới mới so với cảnh báo cũ để quyết định thao tác hiển thị. [Suy luận](../reasoning/README.md), [vòng đời cảnh báo](../warning-lifecycle/README.md).
+- **Đo lường và mô phỏng.** Giữ riêng thời điểm hiệu lực, thời điểm hệ thống có thể biết và thời điểm sinh ứng viên. Chú giải cả quan hệ có căn cứ ở từng tiền tố. Tách độ phủ sinh ứng viên, chất lượng kiểm chứng, chi phí cập nhật và kết quả cảnh báo. [Đo lường](../evaluation/README.md), [nền tảng mô phỏng](../simulated-platform/README.md).
 
 ## Điều còn thiếu
 
-- Tổng quan về đồ thị động (dynamic graph) và về dự đoán liên kết (link prediction) theo thời gian.
+- **Chưa biết.** Mức chi tiết truy nguyên nào đủ, tập luật nào cần chạy tăng dần và khi nào tính lại toàn phần rẻ hơn. Cần kiểm tải có khối lớn, quan hệ đệ quy, nhiều phiên bản đến sai thứ tự và mất quyền.
+- **Chưa biết.** Baseline nào đủ cho đa số quan hệ, lúc nào ANN hoặc temporal link prediction giúp trên dữ liệu hội thoại. Chưa chạy mô phỏng, benchmark hoặc thử kho dữ liệu.
 
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo. Cùng ngày, theo D5, bổ sung ý không gian thông tin biến đổi.
 - 2026-12-04: thêm yêu cầu về căn cứ của quan hệ, gốc chung và thời gian hai trục, từ Q-001.
+- 2026-12-05: trả lời một phần Q-003 và Q-004 từ nguồn gốc. Tách cấu trúc lưu, cập nhật căn cứ và tìm ứng viên. Thêm Q-018, HYP-006 và bài con về rà lại quan hệ theo thời gian.

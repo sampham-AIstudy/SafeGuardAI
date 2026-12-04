@@ -1,0 +1,7 @@
+# Duy trì kết quả dẫn xuất tăng dần và các tập căn cứ
+
+Tóm tắt: duy trì khung nhìn tăng dần xử lý thay đổi đầu vào để cập nhật kết quả. Truth maintenance mô tả kết luận còn được hỗ trợ trong những tập tiền đề nào. Đọc ngày 2026-12-04.
+
+- **Dữ kiện.** Motik và cộng sự so sánh Counting, Delete/Rederive (DRed) và Forward/Backward/Forward (FBF) cho kết quả suy diễn Datalog được lưu sẵn. DRed xóa tạm các kết quả có thể bị ảnh hưởng, rồi suy diễn lại những kết quả còn được hỗ trợ. Cách đếm dẫn xuất đơn giản gặp khó khăn với đệ quy. Bài báo đưa ra biến thể đếm xử lý quy tắc đệ quy và ghi nhận chi phí tái suy diễn hoặc duyệt ngược phụ thuộc dữ liệu và tập luật. [Motik và cộng sự, Maintenance of Datalog Materialisations Revisited, §1 và §5–7](https://www.cs.ox.ac.uk/people/ian.horrocks/Publications/download/2019/MNPH19a.pdf).
+- **Dữ kiện.** Assumption-based TMS (ATMS) của de Kleer gắn nhãn cho mỗi nút bằng các tập giả định tối tiểu và nhất quán đủ để suy ra nút theo các biện minh đã khai báo. Nhiều tập hỗ trợ có thể tồn tại đồng thời; một tập bị loại vì không nhất quán không làm các tập còn hợp lệ mất đi. [de Kleer, An Assumption-Based TMS, §7–9](https://www.dekleer.org/Publications/An%20Assumption-Based%20TMS.pdf).
+- **Giới hạn nguồn.** Các bảo đảm áp dụng cho luật hoặc quan hệ phụ thuộc được cấp cho thuật toán. Các nhãn ATMS là tập giả định, không phải xác suất. Liệt kê các tập hỗ trợ tối tiểu có thể tốn nhiều bộ nhớ khi có nhiều cách kết hợp độc lập.

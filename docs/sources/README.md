@@ -32,3 +32,9 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [Şenol và cộng sự, 2025–2026](senol-conversational-fraud-drift-2026.md) | Phát hiện trong hội thoại và ảnh hưởng của việc dùng văn bản kiểm thử | [Họ lừa đảo giữ lại](../topics/reasoning/held-out-scam-families.md) |
 | [SCRIPTMIND, EACL 2026](scriptmind-scam-evaluation-2026.md) | Suy luận theo kịch bản và đánh giá cảnh báo trong mô phỏng | [Họ lừa đảo giữ lại](../topics/reasoning/held-out-scam-families.md) |
 | [SCAMBENCH, Findings EMNLP 2026](scambench-messages-2026.md) | Đánh giá lừa đảo ở cấp tin nhắn | [Họ lừa đảo giữ lại](../topics/reasoning/held-out-scam-families.md) |
+| [Rost và cộng sự, 2021](rost-bitemporal-property-graph.md) | Đồ thị thuộc tính hai trục thời gian và truy vấn as-of | [Mạng thông tin](../topics/information-network/README.md) |
+| [W3C và StarE](n-ary-and-hyper-relational-graphs.md) | Quan hệ n-ngôi, qualifier, RDF có provenance | [Mạng thông tin](../topics/information-network/README.md) |
+| [Kschischang, Frey và Loeliger, 2001](kschischang-factor-graphs.md) | Factor graph và phép tính phân phối biên | [Mạng thông tin](../topics/information-network/README.md) |
+| [Motik và cộng sự, de Kleer](incremental-maintenance-and-truth-maintenance.md) | Duy trì quan hệ dẫn xuất và các tập căn cứ thay thế | [Mạng thông tin](../topics/information-network/README.md) |
+| [Papadakis và cộng sự, Malkov và Yashunin](blocking-and-ann.md) | Blocking, meta-blocking và ANN | [Mạng thông tin](../topics/information-network/README.md) |
+| [Lacroix, Poursafaei, Gastinger và cộng sự](temporal-knowledge-graph-prediction.md) | Dự đoán liên kết thời gian, baseline và mẫu âm | [Mạng thông tin](../topics/information-network/README.md) |
