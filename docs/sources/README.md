@@ -12,3 +12,8 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [OASIS CAP 1.2](oasis-cap-1-2.md) | Sự kiện phát, cập nhật và hủy cảnh báo có tham chiếu | [Đo lường](../topics/evaluation/README.md) |
 | [ICFD-31k](icfd-31k-2026.md) | Hội thoại tổng hợp có nhãn theo đoạn và nhóm lừa đảo giữ lại | [Dữ liệu và nhãn](../topics/evaluation/temporal-evaluation.md#dữ-liệu-và-nhãn-cho-q-012) |
 | [PreScam](prescam-2026.md) | Tiến trình tái cấu trúc từ báo cáo lừa đảo và mốc dự báo sớm | [Đo lường](../topics/evaluation/README.md) |
+| [Telegram Bot API và bot được cấp quyền](telegram-bot-api.md) | Phạm vi chat, tệp, sự kiện sửa/xóa và quyền gửi tin | [Tích hợp và quyền riêng tư](../topics/integration-privacy/README.md) |
+| [Meta Messenger Platform](meta-messenger-platform.md) | Quyền Page, webhook, đọc tin và cửa sổ trả lời | [Tích hợp và quyền riêng tư](../topics/integration-privacy/README.md) |
+| [Meta WhatsApp Business Platform](meta-whatsapp-business-platform.md) | Cloud API, Groups API, media và điều kiện gửi | [Tích hợp và quyền riêng tư](../topics/integration-privacy/README.md) |
+| [Zalo OA OpenAPI](zalo-oa-openapi.md) | Quyền OA, webhook nhóm GMF và thời hạn gửi Tin Tư vấn | [Tích hợp và quyền riêng tư](../topics/integration-privacy/README.md) |
+| [E2EE và an toàn trong ứng dụng nhắn tin](messaging-e2ee-safety.md) | Metadata, báo cáo, chuyển tiếp và tra cứu URL có bảo vệ truy vấn | [Tích hợp và quyền riêng tư](../topics/integration-privacy/README.md) |
