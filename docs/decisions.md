@@ -61,3 +61,20 @@ Quyết định:
 Phương án đã xét: về commit, có hai phương án khác: commit cuối mỗi việc khi được phép, và hỏi riêng trước mỗi lần commit.
 Lý do: người dùng chọn phương án (a) trong kênh dự án ngày 2026-12-04. Commit thường xuyên giữ được lịch sử để truy nguyên.
 Phân tích: [documentation-system/README.md](documentation-system/README.md#phân-tích-cho-d3)
+
+## D7: Hướng tích hợp với nhà vận hành nền tảng; nghiên cứu trên một nền tảng nhắn tin mô phỏng
+Ngày: 2026-12-04 | Trạng thái: accepted
+Quyết định:
+- Safeguard hướng tới tích hợp với chính nhà vận hành nền tảng nhắn tin.
+- Trong nghiên cứu và phát triển hiện tại, nhóm không phụ thuộc vào việc nền tảng thực tế có cấp quyền hay không. Nhóm dùng một nền tảng nhắn tin mô phỏng (Simulated Messaging Platform) do mình kiểm soát, để nghiên cứu, thực nghiệm, đánh giá và trình diễn.
+- Môi trường mô phỏng chỉ là đối tượng tích hợp phục vụ nghiên cứu, không thuộc năng lực cốt lõi của Safeguard.
+- Kết quả nghiên cứu về giới hạn của nền tảng thực tế được lưu giữ, nhưng không phải ràng buộc mặc định.
+- Đây là định hướng, chưa phải yêu cầu xây dựng môi trường mô phỏng ngay.
+
+Phương án đã xét:
+- (b) Bot hoặc tài khoản doanh nghiệp được cấp quyền.
+- (c) Người dùng chủ động chuyển tiếp hoặc báo cáo nội dung.
+Cả hai chỉ thấy một phần hội thoại.
+
+Lý do: người dùng chọn trong kênh dự án ngày 2026-12-04, sau khi xem kết quả Q-010.
+Phân tích: [topics/integration-privacy/README.md](topics/integration-privacy/README.md#phân-tích-cho-d7)

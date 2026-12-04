@@ -44,6 +44,7 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 | [Vòng đời cảnh báo](../topics/warning-lifecycle/README.md) | Tạo, cập nhật, thu hồi cảnh báo theo căn cứ còn hiệu lực bằng cách nào? | Đã có lời giải ở dạng khác, cần chọn |
 | [Thu thập thêm thông tin](../topics/information-gathering/README.md) | Được thu thập gì, từ đâu, với quyền nào? | Cần làm rõ phạm vi |
 | [Tích hợp và quyền riêng tư](../topics/integration-privacy/README.md) | Nhận dữ liệu từ nền tảng thế nào, với ràng buộc bảo mật và riêng tư nào? | Ràng buộc nền tảng |
+| [Nền tảng mô phỏng](../topics/simulated-platform/README.md) | Môi trường nhắn tin mô phỏng cần tái hiện và kiểm soát những gì để nghiên cứu, đánh giá và trình diễn Safeguard? | Mới mở theo D7; không thuộc lõi Safeguard |
 | [Đo lường](../topics/evaluation/README.md) | Đo chất lượng, độ trễ, tài nguyên và hành vi cảnh báo theo thời gian bằng cách nào? | Còn mở, là vấn đề gốc |
 
 **Quan hệ chính (Suy luận):**
@@ -55,7 +56,7 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 - Đo lường kiểm chứng mọi phần.
 
 **Hiểu biết xuyên chủ đề (2026-12-04):**
-- **Phạm vi quan sát.** Theo tài liệu công khai của các nền tảng đã khảo sát (**Dữ kiện**), Safeguard chỉ thấy phần hội thoại mà một luồng tích hợp cụ thể được cấp quyền. Luồng đó có thể thiếu sự kiện sửa hoặc xóa, và bị giới hạn thời gian gửi phản hồi ([tích hợp](../topics/integration-privacy/README.md)). Vì vậy biểu diễn, suy luận và đo lường cần mô hình hóa cả *điều hệ thống không biết*: phạm vi quan sát, nguồn gốc và độ đầy đủ của dữ liệu (**Suy luận**).
+- **Phạm vi quan sát.** Với nền tảng thực tế qua API công khai, Safeguard chỉ thấy phần hội thoại được cấp quyền, có thể thiếu sự kiện sửa hoặc xóa, và bị giới hạn thời gian gửi (**Dữ kiện**, [tích hợp](../topics/integration-privacy/README.md)). Theo D7, đây không phải ràng buộc mặc định: nhóm nghiên cứu trên một [nền tảng mô phỏng](../topics/simulated-platform/README.md), nơi phạm vi quan sát là một điều kiện có thể cấu hình. Dù vậy, biểu diễn, suy luận và đo lường vẫn nên mô hình hóa được *điều hệ thống không biết*, vì kể cả khi tích hợp với nhà vận hành, dữ liệu vẫn có thể đến muộn, thiếu hoặc mất hiệu lực (**Suy luận**).
 - **Bốn vai trò của thông tin và hai trục thời gian.** Hiện vật quan sát, mệnh đề trích xuất, liên kết suy diễn dùng chung và kết luận của từng lần đánh giá có địa vị khác nhau. Cần ghi riêng lúc thông tin có hiệu lực và lúc Safeguard biết được. Chỉ tái tạo được từng kết quả là chưa đủ để chứng minh không có vòng tự củng cố (HYP-001 bị bác bỏ với tư cách điều kiện đủ); cần thêm phép thử đối chứng (HYP-005). Xem [ranh giới dữ kiện và diễn giải](../topics/fact-vs-interpretation/README.md).
 - **Hai lớp nhãn.** Kết luận hồi cứu về cả hội thoại khác với việc một cảnh báo có đủ căn cứ tại từng thời điểm ([đo lường](../topics/evaluation/README.md)). Cách hiểu này nối đo lường với [vòng đời cảnh báo](../topics/warning-lifecycle/README.md).
 
@@ -73,6 +74,8 @@ Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn gi�
   - Chưa viết code production.
 
 ## Lịch sử hiểu biết
+
+- 2026-12-04: theo D7, thêm chủ đề nền tảng mô phỏng; phạm vi quan sát hạn chế không còn là ràng buộc mặc định, mà là điều kiện có thể cấu hình.
 
 - 2026-12-04: thêm hiểu biết xuyên chủ đề về bốn vai trò của thông tin và hai trục thời gian (từ Q-001, HYP-001, HYP-005).
 

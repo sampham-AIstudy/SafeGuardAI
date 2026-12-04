@@ -19,7 +19,21 @@ Rà soát lần cuối: 2026-12-04
 - **Hệ quả:** các câu hỏi về quyền truy cập dữ liệu, mã hóa và riêng tư chuyển thành câu hỏi về điều nền tảng cho phép gửi lên máy chủ và với sự đồng ý nào.
 - **Căn cứ:** câu trả lời của người dùng ngày 2026-12-04.
 
+## Phân tích cho D7
+
+- **Bối cảnh.** Kết quả Q-010 dưới đây cho thấy có ba con đường tích hợp phía máy chủ:
+  - (a) qua chính nhà vận hành nền tảng;
+  - (b) qua bot hoặc tài khoản doanh nghiệp;
+  - (c) qua nội dung người dùng tự chuyển tiếp hoặc báo cáo.
+  Chỉ (a) có thể chạm tới chat cá nhân. Tuy nhiên chưa có căn cứ công khai rằng nền tảng cấp quyền này cho bên thứ ba.
+- **Lựa chọn của người dùng:** hướng tới (a). Trong nghiên cứu, nhóm dùng một nền tảng nhắn tin mô phỏng do nhóm kiểm soát để không phụ thuộc vào quyền của nền tảng thực tế.
+- **Hệ quả:**
+  - Các giới hạn trong mục "Hiểu biết hiện tại" là **tham khảo về nền tảng thực tế**, không phải ràng buộc mặc định của Safeguard. Ví dụ: chỉ thấy một phần chat, thiếu sự kiện sửa hoặc xóa, cửa sổ gửi giới hạn.
+  - Các giới hạn này vẫn có giá trị làm *kịch bản* để cấu hình trong môi trường mô phỏng, xem [nền tảng mô phỏng](../simulated-platform/README.md).
+
 ## Hiểu biết hiện tại
+
+> Mục này mô tả các nền tảng thực tế qua API công khai. Theo D7, đây là tham khảo, không phải ràng buộc mặc định.
 
 - **Dữ kiện.** Phạm vi chat là đơn vị xét đầu tiên: chat có bot, hộp thư doanh nghiệp, nhóm do doanh nghiệp quản lý, tập chat do chủ tài khoản cấp quyền, hoặc một phần nội dung do người dùng gửi. Định danh có thể chỉ có nghĩa trong phạm vi một Page, OA hay tài khoản doanh nghiệp. Webhook có thể mang nội dung trực tiếp hoặc cho mã/URL để lấy đính kèm bằng quyền riêng và trong thời hạn nhất định. [Telegram](../../sources/telegram-bot-api.md), [Messenger Platform](../../sources/meta-messenger-platform.md), [WhatsApp](../../sources/meta-whatsapp-business-platform.md), [Zalo OA](../../sources/zalo-oa-openapi.md).
 - **Dữ kiện.** Có ít nhất ba khả năng độc lập: nhận tin mới, nhận bản sửa và nhận thông báo xóa. Telegram công bố xóa tin cho kết nối Business; danh mục Bot API chung có sự kiện sửa nhưng thiếu sự kiện xóa tin thông thường. Messenger Page có sự kiện sửa. **Chưa biết** độ phủ sự kiện thu hồi trên Messenger Page, sửa hoặc thu hồi WhatsApp Cloud API 1:1 và Zalo OA/GMF. [Telegram](../../sources/telegram-bot-api.md), [Messenger Platform](../../sources/meta-messenger-platform.md), [WhatsApp](../../sources/meta-whatsapp-business-platform.md), [Zalo OA](../../sources/zalo-oa-openapi.md).
@@ -82,3 +96,4 @@ Trạng thái: phác thảo. **Giả thuyết.** Với cùng một kịch bản 
 
 - 2026-12-04: khởi tạo.
 - 2026-12-04: trả lời một phần Q-010 từ tài liệu chính thức về quyền truy cập, sự kiện biến đổi, ranh giới E2EE và đường gửi phản hồi. Bổ sung Q-014 và HYP-004 để nối với vòng đời cảnh báo và đo lường.
+- 2026-12-04: thêm phân tích cho D7; ghi rõ giới hạn của nền tảng thực tế là tham khảo, không phải ràng buộc mặc định.

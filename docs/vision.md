@@ -29,6 +29,7 @@ Tóm tắt: Safeguard là hệ thống chuyên biệt, tích hợp vào các n�
 
 **Ràng buộc đã chốt:**
 - **Vận hành phía máy chủ (D2).** Ràng buộc này chỉ xác định môi trường vận hành. Nó không mặc định kiến trúc, hạ tầng, giao thức tích hợp hay công nghệ. Quyền truy cập dữ liệu, mã hóa, bảo mật và quyền riêng tư vẫn cần nghiên cứu.
+- **Hướng tích hợp với nhà vận hành nền tảng (D7).** Trong nghiên cứu, Safeguard tích hợp với một nền tảng nhắn tin mô phỏng do nhóm kiểm soát. Môi trường này không thuộc năng lực cốt lõi của Safeguard.
 - **Không gắn với một ngôn ngữ hay một ứng dụng nhắn tin.** Có thể ưu tiên tiếng Việt trong nghiên cứu ban đầu. Zalo, Messenger và các nền tảng khác chỉ là đối tượng tích hợp tiềm năng, không phải cơ sở để xác định kiến trúc.
 
 ## 3. Năng lực mong muốn
@@ -69,3 +70,4 @@ Tóm tắt: Safeguard là hệ thống chuyên biệt, tích hợp vào các n�
   - Phân biệt biểu diễn với đánh giá không bắt buộc tách thành các thành phần kiến trúc riêng, và không cấm dùng suy luận khi xây dựng biểu diễn.
   - Tách rõ mục đích, định hướng, năng lực mong muốn và ý tưởng cần nghiên cứu.
   - Thêm quy tắc về loại thay đổi nào cần người dùng duyệt.
+- 2026-12-04: thêm hướng tích hợp theo D7, do người dùng quyết định.
