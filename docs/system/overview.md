@@ -1,0 +1,82 @@
+# Tổng thể Safeguard: năng lực, vấn đề và quan hệ
+
+Tóm tắt: theo cách nhóm hiểu hiện nay (**Suy luận**), lõi của Safeguard là bài toán **suy luận có thể rút lại kết luận trên một không gian thông tin nhiều dạng, liên tục biến đổi theo thời gian** (Evolving Information Space), chứ không phải bài toán phân loại hội thoại. Hệ thống có hai quá trình cần được phân biệt:
+- **Xây dựng biểu diễn bền vững:** tiếp nhận, biểu diễn và liên kết thông tin; giả thuyết và kết luận đánh giá không được chi phối nó theo hướng tự củng cố.
+- **Đánh giá độc lập:** đặt giả thuyết, tìm bằng chứng và phản chứng, rồi tạo, cập nhật hoặc thu hồi cảnh báo.
+
+Phân biệt hai quá trình không bắt buộc tách chúng thành các thành phần kiến trúc riêng, và không cấm dùng suy luận khi xây dựng biểu diễn ([vision.md](../vision.md), mục 4).
+
+Phần lớn các vấn đề lõi còn mở. Chưa có kết luận nào về tính khả thi.
+Bí danh: kiến trúc tổng thể, system overview, bản đồ vấn đề, problem map, tong the
+Rà soát lần cuối: 2026-12-04
+
+## Hai quá trình và các năng lực
+
+```mermaid
+graph LR
+  subgraph Biểu diễn bền vững
+    A[Tiếp nhận theo thời gian] --> B[Biểu diễn theo từng loại thông tin]
+    B --> C[Biểu diễn thống nhất / phối hợp]
+    C --> D[Mạng thông tin]
+  end
+  subgraph Đánh giá độc lập
+    E[Khai thác chủ động] --> F[Suy luận mở]
+    F --> G[Vòng đời cảnh báo]
+  end
+  D --> E
+  E -. thu thập thêm .-> A
+  H[Harness & đo lường] -.-> B & D & F & G
+  I[Tích hợp & quyền riêng tư] -.-> A & G
+```
+
+Mô tả từng năng lực ở [capabilities.md](capabilities.md).
+
+## Các chủ đề
+
+Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới đây là điểm xuất phát, lấy từ bản phân tích ngày 2026-12-04, và sẽ được thêm, tách, gộp hoặc tổ chức lại khi hiểu biết thay đổi.
+
+| Chủ đề | Câu hỏi lớn | Mức độ (Suy luận) |
+|---|---|---|
+| [Ranh giới dữ kiện và diễn giải](../topics/fact-vs-interpretation/README.md) | Phần nào của biểu diễn là dữ kiện, phần nào đã là diễn giải? | Còn mở, là vấn đề gốc |
+| [Biểu diễn thông tin](../topics/representation/README.md) | Thông tin có bản chất gì, phân loại thế nào, và biểu diễn ra sao để tính toán và so sánh được với nhau? | Còn mở |
+| [Mạng thông tin](../topics/information-network/README.md) | Cấu trúc nào chứa được quan hệ tường minh, tiềm ẩn, phát hiện muộn, trong một không gian thông tin liên tục biến đổi? | Còn mở |
+| [Suy luận và đánh giá](../topics/reasoning/README.md) | Suy luận mở, có hiệu chỉnh, độc lập giữa các lần, mà vẫn đủ nhanh, bằng cách nào? | Còn mở |
+| [Vòng đời cảnh báo](../topics/warning-lifecycle/README.md) | Tạo, cập nhật, thu hồi cảnh báo theo căn cứ còn hiệu lực bằng cách nào? | Đã có lời giải ở dạng khác, cần chọn |
+| [Thu thập thêm thông tin](../topics/information-gathering/README.md) | Được thu thập gì, từ đâu, với quyền nào? | Cần làm rõ phạm vi |
+| [Tích hợp và quyền riêng tư](../topics/integration-privacy/README.md) | Nhận dữ liệu từ nền tảng thế nào, với ràng buộc bảo mật và riêng tư nào? | Ràng buộc nền tảng |
+| [Đo lường](../topics/evaluation/README.md) | Đo chất lượng, độ trễ, tài nguyên và hành vi cảnh báo theo thời gian bằng cách nào? | Còn mở, là vấn đề gốc |
+
+**Quan hệ chính (Suy luận):**
+- Ranh giới dữ kiện và diễn giải quyết định cách biểu diễn.
+- Biểu diễn quyết định cấu trúc mạng.
+- Mạng thông tin là nền cho suy luận.
+- Suy luận quyết định vòng đời cảnh báo.
+- Tích hợp và quyền riêng tư đặt ra ngân sách tài nguyên, độ trễ và quyền truy cập cho mọi phần.
+- Đo lường kiểm chứng mọi phần.
+
+Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn giải**, **tích hợp và quyền riêng tư**, và **đo lường**.
+
+## Phân tích cho D1
+
+- **Bối cảnh:**
+  - Mã nguồn trên `g3m` có hai luồng xử lý song song, không thống nhất.
+  - Chưa từng đo chất lượng phát hiện.
+  - Người dùng đánh giá là đã xây dựng trước khi hiểu hệ thống cần gì. Xem [sources/g3m-codebase-2026-12-03.md](../sources/g3m-codebase-2026-12-03.md).
+- **Lựa chọn:** quay lại hiểu bài toán, để quyết định công nghệ hình thành dần từ tri thức và bằng chứng.
+- **Hệ quả:**
+  - Mã hiện có chỉ là tài liệu tham khảo.
+  - Chưa viết code production.
+
+## Lịch sử hiểu biết
+
+- 2026-12-04: theo D5, sửa cách diễn đạt về không gian thông tin biến đổi, về việc phân biệt biểu diễn với đánh giá, và câu hỏi của chủ đề biểu diễn và mạng thông tin.
+
+- 2026-12-04: khởi tạo từ bản phân tích của Research Lead (11 năng lực, 10 vấn đề) và các câu trả lời của người dùng. Mười vấn đề được gom vào 8 chủ đề:
+  - Biểu diễn thống nhất → biểu diễn thông tin.
+  - Ranh giới dữ kiện và diễn giải → giữ thành chủ đề riêng.
+  - Cấu trúc mạng và quan hệ tiềm ẩn → mạng thông tin.
+  - Suy luận mở và đánh giá độc lập → suy luận và đánh giá.
+  - Thu hồi cảnh báo → vòng đời cảnh báo.
+  - Thu thập thông tin → giữ thành chủ đề riêng.
+  - Tích hợp → tích hợp và quyền riêng tư.
+  - Đo lường → giữ thành chủ đề riêng.

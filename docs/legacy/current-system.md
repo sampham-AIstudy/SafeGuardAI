@@ -1,3 +1,5 @@
+> **Tài liệu cũ: chưa kiểm chứng, chỉ để tham khảo, không phải căn cứ.** Người dùng xác nhận ngày 2026-12-04 rằng tài liệu này không chính xác. Chuyển từ `docs/current-system.md` ngày 2026-12-04. Xem [docs/README.md](../README.md).
+
 # Hệ thống hiện tại
 
 Tài liệu ghi lại trạng thái mã tại commit `90da6e0` (2026-12-02), cập nhật ngày 2026-12-03. Đây là mô tả implementation, không phải kiến trúc đích.
