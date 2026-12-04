@@ -1,12 +1,7 @@
 # Suy luận mở, có hiệu chỉnh, độc lập giữa các lần đánh giá, mà vẫn đủ nhanh, bằng cách nào?
 
-Tóm tắt: hệ thống cần xét nhiều cách diễn giải, tìm cả bằng chứng lẫn phản chứng, không bị giới hạn ở các kịch bản lừa đảo đã biết, và không kế thừa kết luận cũ làm tiền đề. Có ba câu hỏi chính (**Suy luận**):
-- Mô hình ngôn ngữ lớn có thể suy luận tìm lời giải thích hợp lý nhất (abductive reasoning), nhưng độ tin cậy nó đưa ra có khớp với thực tế không (calibration)?
-- Đo khả năng phát hiện loại lừa đảo chưa từng thấy bằng cách nào?
-- Đánh giá lại toàn bộ sau mỗi tin nhắn thì độc lập nhưng tốn kém. Đánh giá nối tiếp thì rẻ nhưng dễ tự củng cố.
-
-Chưa có hiểu biết nào được kiểm chứng.
-Bí danh: ACH, competing hypotheses, reasoning, abductive, suy luận mở, calibration, hiệu chỉnh, bằng chứng và phản chứng, argumentation, suy luan
+Tóm tắt: **Suy luận, tin cậy cao về nguyên tắc.** Chỉ đọc điểm tự tin như xác suất khi đã xác định biến cố, mốc quan sát và tập dữ liệu tham chiếu. Khả năng phát hiện một họ lừa đảo được giữ lại phải đo riêng với khả năng nhận ra dữ liệu khác miền. **Đề xuất.** Dùng môi trường mô phỏng theo D7 để so các cách suy luận trên cùng luồng, có cả ca bình thường khó, và đo độ đúng của căn cứ cùng khả năng cảnh báo đúng hạn. Xem [hiệu chỉnh độ tin cậy](confidence-calibration.md) và [suy luận trên họ lừa đảo giữ lại](held-out-scam-families.md).
+Bí danh: ACH, competing hypotheses, reasoning, abductive reasoning, suy luận mở, suy luận, calibration, hiệu chỉnh, độ tin cậy, self-consistency, conformal prediction, bằng chứng và phản chứng, argumentation, suy luận dựa trên luận cứ, phát hiện ngoài phân phối, họ lừa đảo giữ lại, kiểu lừa đảo chưa thấy, OOD, held-out scam families, suy luan, suy luan mo, hieu chinh, do tin cay, bang chung, phan chung, suy luan dua tren luan cu, phat hien ngoai phan phoi, ho lua dao giu lai, kieu lua dao chua thay
 Rà soát lần cuối: 2026-12-04
 
 ## Vì sao quan trọng với Safeguard
@@ -15,15 +10,11 @@ Rà soát lần cuối: 2026-12-04
 - Kết quả suy luận quyết định [vòng đời cảnh báo](../warning-lifecycle/README.md).
 - Suy luận dựa trên [mạng thông tin](../information-network/README.md).
 
-## Các hướng tiếp cận cần so sánh
-
-- Mô hình ngôn ngữ lớn suy luận tìm lời giải thích hợp lý nhất.
-- Suy luận xác suất.
-- Suy luận dựa trên luận cứ (argumentation).
-- Kết hợp các hướng trên.
-
 ## Hiểu biết hiện tại
 
+- **Dữ kiện từ nguồn.** Tian và cộng sự thấy điểm tự tin được phát ra bằng lời cải thiện hiệu chỉnh so với xác suất token trên một số bài hỏi–đáp của mô hình đã tinh chỉnh theo phản hồi người. Xiong và cộng sự vẫn quan sát quá tự tin khi yêu cầu mô hình tự báo mức chắc. Đồng thuận giữa nhiều mẫu có ích trong một số phép thử, nhưng cùng mô hình có thể lặp lại cùng sai sót. [Tian](../../sources/tian-verbalized-confidence-2023.md), [Xiong](../../sources/xiong-confidence-elicitation-2024.md), [Farquhar và cộng sự](https://oatml.cs.ox.ac.uk/blog/2024/06/19/detecting_hallucinations_2024.html).
+- **Suy luận, tin cậy cao.** Cần tách xác suất một cảnh báo có đủ căn cứ tại mốc hiện tại, xác suất biến cố trong cửa sổ tương lai và xác suất một mệnh đề giải thích được nguồn hỗ trợ. Chúng có mẫu số và quy trình nhãn khác nhau. Xác suất cao cũng chưa xác nhận rằng căn cứ trích dẫn hợp lệ. [Định nghĩa điểm cho Q-005](confidence-calibration.md#định-nghĩa-điểm-và-nhãn).
+- **Dữ kiện từ nguồn.** Trong tác vụ dự đoán giai đoạn cuối của PreScam, các LLM zero-shot được thử đứng dưới đối chứng chỉ dùng số lượt theo hai chỉ số xếp hạng, trong khi thứ hạng theo cảnh báo sớm khác đi. ICFD-31k có tập họ lừa đảo giữ lại, trên cùng quy trình sinh dữ liệu. **Suy luận.** Cần giữ đối chứng theo số lượt, kiểm rò dữ liệu và chấm khả năng cảnh báo hữu ích trên họ giữ lại tại ngưỡng cố định. [PreScam](../../sources/prescam-2026.md), [ICFD-31k](../../sources/icfd-31k-2026.md), [giao thức Q-006](held-out-scam-families.md#thiết-kế-tập-thử-q-006).
 - **Đề xuất, tin cậy trung bình** (từ [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md#hệ-quả-cho-các-chủ-đề-khác)). Trả lời một phần Q-007:
   - Đánh giá độc lập được dùng lại biểu diễn đủ điều kiện, nhưng phải chấm lại nguy cơ từ đầu vào ở mốc mới.
   - Kết quả cũ chỉ được dùng *sau* lần đánh giá mới, để so trạng thái và quyết định gửi cập nhật hay thu hồi.
@@ -31,24 +22,46 @@ Rà soát lần cuối: 2026-12-04
 - **Đề xuất.** Có thể dùng thao tác so sánh các giả thuyết cạnh tranh (ACH) để bổ trợ việc tìm bằng chứng và phản chứng. Nghiên cứu thực nghiệm về hiệu quả của ACH cho kết quả pha trộn. [ACH](../../sources/analysis-of-competing-hypotheses.md).
 - Cơ chế chặn kết luận cũ quay lại qua đường gián tiếp và phép thử đối chứng nằm ở Q-015 và HYP-005 trong [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
 
+## Các hướng tiếp cận cần so sánh
+
+| Hướng đề xuất cho phép thử | Đánh đổi |
+|---|---|
+| Quy tắc, số lượt và bộ phân loại đơn giản | Mốc đối chứng để phát hiện lợi ích thực của tín hiệu và tách lợi ích khỏi dấu vết của bộ sinh. Có thể thiếu khả năng kết hợp bằng chứng ở xa. |
+| LLM đánh giá một lượt, trỏ tới căn cứ | Có thể đề xuất lời giải thích linh hoạt. Cần thẩm định mức hỗ trợ của từng trích dẫn và độ đúng của phản chứng, kể cả khi lời giải thích nghe hợp lý. |
+| Sinh vài giả thuyết rồi đối chiếu luận cứ | Có thể phát hiện cách diễn giải cạnh tranh và căn cứ bác bỏ. Tốn truy xuất và suy luận thêm, dễ bỏ sót đối thủ hoặc gán nhầm quan hệ. Xem [so sánh cơ chế](held-out-scam-families.md#so-sánh-cách-suy-luận). |
+| Chấm xác suất hoặc dùng tập dự đoán | Cho phép thử ngưỡng, hoãn kết luận và đo rủi ro. Cần nhãn, tập hiệu chỉnh riêng và kiểm lại khi đổi họ, tỷ lệ lớp, mô hình hay mức quan sát. [So sánh cách lấy điểm](confidence-calibration.md#so-sánh-cách-lấy-điểm). |
+
 ## Câu hỏi và giả thuyết
 
 ### Q-005 — Độ tin cậy mà mô hình đưa ra có khớp với tần suất đúng thực tế không?
-Trạng thái: phác thảo
+
+Trạng thái: mở, đã trả lời một phần. **Tin cậy cao** rằng chưa thể coi điểm tự báo, xác suất token hay tỷ lệ đồng thuận là xác suất đúng của Safeguard. **Tin cậy trung bình** về giao thức đề xuất. Chọn đích và mốc có nhãn độc lập, so điểm thô với điểm đã hiệu chỉnh trên tập riêng. Đo độ khớp giữa xác suất với tần suất quan sát, đồng thời kiểm độ phân biệt, độ phủ, căn cứ và lỗi theo từng lát.
+
+2026-12-04: phác thảo → mở ([bằng chứng và thiết kế đo](confidence-calibration.md)).
 
 ### Q-006 — Đo khả năng phát hiện lừa đảo chưa từng thấy bằng cách nào?
-Trạng thái: phác thảo. Liên quan [đo lường](../evaluation/README.md).
+
+Trạng thái: mở, đã trả lời một phần. **Tin cậy cao** về nhu cầu giữ lại theo họ, kiểm rò và có ca bình thường khác miền. **Tin cậy trung bình** về độ sâu thí nghiệm mô phỏng. Chốt prompt, ngưỡng và mọi nguồn được dùng trước khi mở phần giữ lại. Chấm phát hiện đúng hạn, gánh nặng cảnh báo sai, độ đúng của căn cứ và khả năng hiệu chỉnh, tách khỏi bài toán đặt tên kiểu mới.
+
+2026-12-04: phác thảo → mở ([thiết kế tập thử](held-out-scam-families.md#thiết-kế-tập-thử-q-006), [đo lường](../evaluation/temporal-evaluation.md)).
 
 ### Q-007 — Phần nào được dùng lại giữa các lần đánh giá (biểu diễn), phần nào bắt buộc làm lại (kết luận)?
 Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 2026-12-04: phác thảo → mở, đã trả lời một phần (xem "Hiểu biết hiện tại").
 
+## Hệ quả cho các chủ đề khác
+
+- **Đo lường.** Kiểm độ hiệu chỉnh theo thời điểm và theo họ. Đo riêng lỗi do không có căn cứ khả dụng, lỗi bỏ sót căn cứ có sẵn và lỗi suy ra sai. Giữ mẫu số toàn bộ cơ hội cảnh báo. [Giao thức hiện có](../evaluation/temporal-evaluation.md).
+- **Biểu diễn và mạng thông tin.** Giữ định danh phiên bản nguồn, phạm vi quan sát, các căn cứ cùng gốc và quan hệ phản bác. Những trường đó giúp kiểm tính độc lập của tín hiệu và đem kết luận về đúng thời điểm. [Ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
+- **Vòng đời cảnh báo và môi trường mô phỏng.** Kiểm ca thiếu dữ liệu, ca bổ sung hoặc thu hồi căn cứ, ca lạ nhưng lành tính và các lịch sử cảnh báo khác nhau. Nền tảng mô phỏng cung cấp luồng có kiểm soát theo [D7](../../decisions.md#d7-hướng-tích-hợp-với-nhà-vận-hành-nền-tảng-nghiên-cứu-trên-một-nền-tảng-nhắn-tin-mô-phỏng) để thử các trường hợp này. [Chủ đề môi trường mô phỏng](../simulated-platform/README.md), [vòng đời cảnh báo](../warning-lifecycle/README.md).
+
 ## Điều còn thiếu
 
-- Tổng quan về suy luận tìm lời giải thích hợp lý nhất bằng mô hình ngôn ngữ lớn, và về khả năng hiệu chỉnh của chúng.
-- Tổng quan về hệ suy luận dựa trên luận cứ.
+- **Chưa biết.** Mốc quan sát nào cần hiệu chỉnh riêng, bao nhiêu nhãn độc lập là đủ, ngưỡng cảnh báo sai chấp nhận được và phép gom họ kịch bản nào tương ứng với mục tiêu.
+- **Chưa kiểm.** Chưa chạy thử mô hình hoặc môi trường mô phỏng. Chưa biết hướng nào làm tăng cảnh báo đúng hạn và giảm căn cứ lỗi ở cùng gánh nặng cảnh báo sai. Chưa xác minh được độ chuyển giao sang hội thoại thật.
 
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo.
 - 2026-12-04: tổng hợp từ Q-001, Q-015, HYP-005: những gì được dùng lại và những gì phải làm lại giữa các lần đánh giá (Q-007 trả lời một phần), cùng ACH.
+- 2026-12-04: mở Q-005 và Q-006. Phân biệt xác suất, mức độ hỗ trợ của căn cứ và độ mới của dữ liệu. Thêm cách thử có đối chứng theo D7.

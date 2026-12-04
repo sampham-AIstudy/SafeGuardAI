@@ -24,3 +24,11 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [NIST SP 800-86](nist-forensic-process-sp800-86.md) | Thu giữ, toàn vẹn và phân tích chứng cứ số | [Ranh giới dữ kiện và diễn giải](../topics/fact-vs-interpretation/README.md) |
 | [Heuer và kiểm chứng của Dhami](analysis-of-competing-hypotheses.md) | Giả thuyết cạnh tranh, căn cứ phân biệt và giới hạn thực nghiệm | [Ngăn vòng tự củng cố](../topics/fact-vs-interpretation/evidence-lineage-and-feedback.md#ngăn-vòng-tự-củng-cố) |
 | [Sculley và cộng sự, 2015](sculley-ml-feedback-2015.md) | Vòng phản hồi trực tiếp và gián tiếp trong hệ thống học máy | [Ngăn vòng tự củng cố](../topics/fact-vs-interpretation/evidence-lineage-and-feedback.md#ngăn-vòng-tự-củng-cố) |
+| [Tian và cộng sự, 2023](tian-verbalized-confidence-2023.md) | Điểm tự tin bằng lời so với xác suất token | [Hiệu chỉnh độ tin cậy](../topics/reasoning/confidence-calibration.md) |
+| [Xiong và cộng sự, 2024](xiong-confidence-elicitation-2024.md) | Lấy điểm tự tin, độ quá tự tin và tổng hợp nhiều mẫu | [Hiệu chỉnh độ tin cậy](../topics/reasoning/confidence-calibration.md) |
+| [Angelopoulos–Bates và Quach](conformal-prediction-coverage.md) | Độ phủ của tập dự đoán và giả định hoán đổi | [So sánh cách lấy điểm](../topics/reasoning/confidence-calibration.md#so-sánh-cách-lấy-điểm) |
+| [Bhagavatula và cộng sự, ART](abductive-commonsense-reasoning-art.md) | Sinh và chọn lời giải thích cho quan sát | [So sánh cách suy luận](../topics/reasoning/held-out-scam-families.md#so-sánh-cách-suy-luận) |
+| [Koh và cộng sự, WILDS](wilds-distribution-shifts-2021.md) | Đánh giá dịch chuyển phân phối theo miền và nhóm | [Họ lừa đảo giữ lại](../topics/reasoning/held-out-scam-families.md) |
+| [Şenol và cộng sự, 2025–2026](senol-conversational-fraud-drift-2026.md) | Phát hiện trong hội thoại và ảnh hưởng của việc dùng văn bản kiểm thử | [Họ lừa đảo giữ lại](../topics/reasoning/held-out-scam-families.md) |
+| [SCRIPTMIND, EACL 2026](scriptmind-scam-evaluation-2026.md) | Suy luận theo kịch bản và đánh giá cảnh báo trong mô phỏng | [Họ lừa đảo giữ lại](../topics/reasoning/held-out-scam-families.md) |
+| [SCAMBENCH, Findings EMNLP 2026](scambench-messages-2026.md) | Đánh giá lừa đảo ở cấp tin nhắn | [Họ lừa đảo giữ lại](../topics/reasoning/held-out-scam-families.md) |
