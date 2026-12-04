@@ -62,6 +62,9 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 
 - **Một nền thực nghiệm chung.** Đo lường, suy luận, mạng thông tin, ranh giới dữ kiện và vòng đời cảnh báo đều cần cùng một thứ: luồng sự kiện có kiểm soát, phát lại được, có chú giải theo từng thời điểm. Nền tảng mô phỏng (D7) cùng giao thức đo là nền thực nghiệm chung cho cả nhóm ([nền tảng mô phỏng](../topics/simulated-platform/README.md#yêu-cầu-thực-nghiệm-đã-rút-ra-2026-12-05)).
 
+- **Phân loại thông tin theo nhiều chiều.** Thông tin không xếp được vào một cây phân loại duy nhất. Đề xuất với độ tin cậy trung bình gồm năm chiều có thể giao nhau: dạng tín hiệu, đơn vị giao tiếp, đối tượng hoặc giá trị, hành vi giao tiếp, và ngữ cảnh. Nguồn gốc và vai trò của căn cứ được ghi riêng. Tìm căn cứ tương tự, đối chiếu giá trị chính xác và xác minh mệnh đề là ba việc khác nhau, cần đo riêng ([biểu diễn](../topics/representation/README.md)).
+- **Ranh giới Safeguard với môi trường tích hợp.** Ranh giới được đề xuất theo *nghĩa* của sự kiện, quyền và kết quả cảnh báo. Khác biệt riêng của từng nền tảng do adapter xử lý. Kịch bản và nhãn nằm ở bộ thử, không đi vào Safeguard. Độ trung thực cần có của mô phỏng tùy theo kết luận cần rút ra: phát lại để kiểm logic, chạy với đồng hồ thật để đo độ trễ, và đối chiếu độc lập để nói về nền tảng thật ([nền tảng mô phỏng](../topics/simulated-platform/README.md)).
+
 Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn giải**, **tích hợp và quyền riêng tư**, và **đo lường**.
 
 ## Phân tích cho D1
@@ -76,6 +79,8 @@ Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn gi�
   - Chưa viết code production.
 
 ## Lịch sử hiểu biết
+
+- 2026-12-05: thêm hai hiểu biết xuyên chủ đề, từ Q-002, Q-016 và Q-017: thông tin nhiều chiều, và ranh giới Safeguard với môi trường tích hợp.
 
 - 2026-12-05: thêm hiểu biết xuyên chủ đề về một nền thực nghiệm chung (từ Q-003 tới Q-006).
 
