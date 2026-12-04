@@ -38,3 +38,9 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [Motik và cộng sự, de Kleer](incremental-maintenance-and-truth-maintenance.md) | Duy trì quan hệ dẫn xuất và các tập căn cứ thay thế | [Mạng thông tin](../topics/information-network/README.md) |
 | [Papadakis và cộng sự, Malkov và Yashunin](blocking-and-ann.md) | Blocking, meta-blocking và ANN | [Mạng thông tin](../topics/information-network/README.md) |
 | [Lacroix, Poursafaei, Gastinger và cộng sự](temporal-knowledge-graph-prediction.md) | Dự đoán liên kết thời gian, baseline và mẫu âm | [Mạng thông tin](../topics/information-network/README.md) |
+| [RFC 2046 và RFC 3986](rfc-media-and-uri.md) | Kiểu media, thông điệp ghép nhiều phần và các mức so URI | [Biểu diễn thông tin](../topics/representation/README.md) |
+| [OASIS STIX 2.1 và FBI IC3](stix-and-ic3-observations.md) | Quan sát, mẫu chỉ dấu và trường thông tin báo cáo sự việc | [Biểu diễn thông tin](../topics/representation/README.md) |
+| [Petukhova–Bunt và ISO 24617-2](dialogue-acts-iso-24617-2.md) | Đặc điểm bề mặt, hành vi hội thoại và quan hệ phụ thuộc | [Các chiều làm việc](../topics/representation/representation-dimensions.md#các-chiều-làm-việc) |
+| [Butavicius và cộng sự, Auton–Sturman](persuasion-in-phishing-experiments.md) | Thủ pháp thuyết phục và phán đoán liên kết trong thí nghiệm email | [Các chiều làm việc](../topics/representation/representation-dimensions.md#các-chiều-làm-việc) |
+| [ImageBind và thí nghiệm gắn thuộc tính của CLIP](multimodal-alignment-and-binding.md) | Tìm chéo phương thức và giới hạn gắn đúng thuộc tính hoặc quan hệ | [Phép so sánh và căn cứ](../topics/representation/representation-dimensions.md#phép-so-sánh-và-căn-cứ) |
+| [DocVQA và ColPali](visual-document-representation.md) | Đọc cấu trúc và tìm trang dựa trên đặc trưng thị giác | [Phép so sánh và căn cứ](../topics/representation/representation-dimensions.md#phép-so-sánh-và-căn-cứ) |

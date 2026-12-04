@@ -1,20 +1,14 @@
 # Thông tin có bản chất gì, phân loại thế nào, và biểu diễn ra sao để tính toán và so sánh được với nhau?
 
-Tóm tắt: tầm nhìn muốn có một biểu diễn toán học thống nhất, hoặc phối hợp được, cho mọi loại thông tin (Unified Mathematical Information Representation). Khó khăn chính (**Suy luận**): không gian vector chung cho nhiều loại dữ liệu (multimodal embedding) so sánh ngữ nghĩa tốt, nhưng dễ làm mất chi tiết chính xác như số tài khoản, số tiền, tên miền hay thời điểm. Trong khi đó, những chi tiết này thường lại là bằng chứng quyết định. Chưa có hiểu biết nào được kiểm chứng.
-Bí danh: vai trò thông tin, vai tro thong tin, unified representation, multimodal embedding, biểu diễn thống nhất, phân loại thông tin, information taxonomy, vector, bieu dien thong tin, phan loai
-Rà soát lần cuối: 2026-12-04
+Tóm tắt: **Đề xuất, tin cậy trung bình.** Mô tả thông tin hội thoại theo các chiều có thể giao nhau gồm dạng tín hiệu, đơn vị giao tiếp, đối tượng hoặc giá trị được nhắc tới, hành vi giao tiếp và ngữ cảnh. Giữ độc lập vai trò của căn cứ theo Q-001. Phân biệt ba phép toán là tìm tương đồng, đối chiếu chính xác và xác minh một mệnh đề. HYP-002 so sánh dữ kiện có kiểu kết hợp vector với các đối chứng đơn lớp trên luồng D7. [Phân tích và phép thử](representation-dimensions.md).
+Bí danh: vai trò thông tin, vai tro thong tin, unified representation, multimodal embedding, biểu diễn thống nhất, bieu dien thong nhat, bieu dien thong tin, phân loại thông tin, phan loai thong tin, information taxonomy, modality, dạng tín hiệu, dang tin hieu, đơn vị giao tiếp, don vi giao tiep, hành vi giao tiếp, hanh vi giao tiep, speech act, ngữ cảnh, ngu canh, dữ kiện có kiểu, du kien co kieu, định danh, dinh danh, vector
+Rà soát lần cuối: 2026-12-05
 
 ## Vì sao quan trọng với Safeguard
 
 - Mọi phép so sánh, tìm kiếm và suy luận về sau đều dựa trên biểu diễn.
 - Cách biểu diễn phụ thuộc vào [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
 - Cách biểu diễn quyết định cấu trúc của [mạng thông tin](../information-network/README.md).
-
-## Các hướng tiếp cận cần so sánh
-
-- Một không gian vector chung cho mọi loại thông tin.
-- Biểu diễn riêng cho từng loại, kèm cơ chế ánh xạ chéo giữa các loại.
-- Kết hợp hai lớp: lớp dữ kiện có kiểu để giữ chi tiết chính xác, và lớp vector để so sánh ngữ nghĩa (xem HYP-002).
 
 ## Hiểu biết hiện tại
 
@@ -24,21 +18,44 @@ Rà soát lần cuối: 2026-12-04
   - Liên kết suy diễn dùng chung có căn cứ.
   - Kết luận rủi ro của từng lần đánh giá. Phần này không thuộc biểu diễn dùng lại.
   Các vai trò này vẫn tách riêng kể cả khi dùng chung mô hình hoặc kho lưu. Cách phân tầng này độc lập với câu hỏi phân loại thông tin (Q-002).
+- **Dữ kiện từ nguồn.** MIME cho thấy một đơn vị mang nhiều phần có loại media khác nhau. Nghiên cứu về hành vi hội thoại phân biệt đặc điểm bề mặt với chức năng giao tiếp và mô tả phụ thuộc giữa lượt đáp và hành vi trước. STIX phân biệt thứ quan sát được, mẫu chỉ dấu và nhận định đã thấy chỉ dấu. Các nguồn trả lời những câu hỏi phân loại khác nhau. [MIME và URI](../../sources/rfc-media-and-uri.md), [hành vi hội thoại](../../sources/dialogue-acts-iso-24617-2.md), [STIX và IC3](../../sources/stix-and-ic3-observations.md).
+- **Dữ kiện từ nguồn.** ImageBind cho thấy truy xuất chéo phương thức trong các tác vụ đã thử. Thí nghiệm riêng với CLIP cho thấy độ chính xác giảm mạnh khi phải gắn đúng thuộc tính hoặc quan hệ với đối tượng trong bộ ảnh tổng hợp. DocVQA và ColPali cho thấy bố cục và đặc trưng ảnh có ích trong đọc hoặc tìm trang tài liệu. Mỗi kết quả có phạm vi tác vụ riêng. [ImageBind và CLIP](../../sources/multimodal-alignment-and-binding.md), [DocVQA và ColPali](../../sources/visual-document-representation.md).
+- **Suy luận, tin cậy cao về phân biệt phép toán.** Hai hiện vật có thể rất giống mà chỉ khác một giá trị có ý nghĩa. Hai mệnh đề chứa cùng định danh trong phạm vi so sánh cũng có thể mô tả cùng một giá trị được trích sai, hoặc là hai bản sao của cùng nguồn. Đối chiếu cần giữ giá trị, kiểu, phạm vi và căn cứ. Điểm gần trong vector giúp tìm ứng viên cần kiểm. [Cách biểu diễn và ví dụ](representation-dimensions.md#phép-so-sánh-và-căn-cứ).
+
+## Các hướng tiếp cận cần so sánh
+
+| Hướng | Phép toán phục vụ | Đánh đổi cần đo |
+|---|---|---|
+| Truy xuất bằng vector chung hoặc vector cục bộ | Tìm ứng viên giống về ngữ nghĩa, hình thức hoặc qua các phương thức | Độ nhạy với chi tiết và vai trò, chi phí lập chỉ mục và tìm lại theo phiên bản. Chất lượng xếp hạng phụ thuộc tác vụ. |
+| Biểu diễn có kiểu và trích xuất theo nguồn | So định danh theo phạm vi, so giá trị có đơn vị, nối bằng quan hệ và mốc thời gian | Lỗi trích xuất và chuẩn hóa truyền sang so sánh. So khóa và truy xuất từ vựng có thể bỏ qua một số cách diễn đạt hay biểu hiện mới. |
+| Kết hợp hai khả năng | Tìm rộng theo ngữ nghĩa rồi xác minh với nguồn, hoặc tra theo khóa rồi đối chiếu ngữ cảnh | Lợi ích so với đối chứng đơn lớp, sai khác giữa hai kết quả truy xuất, độ trễ, chi phí và đồng bộ khi cập nhật. Hai khả năng có thể cùng dùng một mô hình hoặc kho. |
 
 ## Câu hỏi và giả thuyết
 
-### HYP-002 — Cần kết hợp lớp dữ kiện có kiểu với lớp vector; chỉ dùng vector sẽ mất chi tiết quyết định
-Trạng thái: phác thảo
+### HYP-002 — Dữ kiện có kiểu kết hợp vector có thể cải thiện truy xuất căn cứ
+
+Trạng thái: mở. **Giả thuyết, căn cứ gián tiếp.** Với cùng quyền, luồng quan sát, ngân sách ứng viên và bộ kiểm chứng, phương án kết hợp giữ tỷ lệ đối chiếu chính xác của đối chứng dữ kiện có kiểu trong dung sai đã chốt. Trên nhóm cần nối khác phương thức hoặc cách diễn đạt, phương án kết hợp tìm được nhiều căn cứ hơn cả hai đối chứng đơn lớp. Phép thử sẽ đánh giá cả lỗi gộp nhầm và chi phí. [Đối chứng và điều kiện cập nhật giả thuyết](representation-dimensions.md#phép-thử-cho-hyp-002).
+
+2026-12-05: phác thảo → mở (đối chiếu nghiên cứu đa phương thức, giới hạn gắn thuộc tính và nhu cầu kiểm chứng giá trị).
 
 ### Q-002 — Thông tin liên quan tới hội thoại nên được phân loại theo những chiều nào, và đặc tính nào đáng khai thác cho việc phát hiện lừa đảo?
-Trạng thái: phác thảo. Ghi chú: văn bản, hình ảnh, âm thanh, tài liệu, tin nhắn, đường dẫn và metadata không cùng một cấp độ phân loại ([vision.md](../../vision.md), mục 5).
+Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về việc tách các câu hỏi như nội dung được mang bằng gì, đơn vị nào mang nó, nó nói về gì, nó đang làm gì trong hội thoại và hệ thống biết gì về ngữ cảnh. **Tin cậy trung bình** về bộ chiều làm việc và các đặc tính đề xuất cho Safeguard. Chưa biết chiều nào cải thiện cảnh báo đến mức nào. [Tầm nhìn, mục 5](../../vision.md#5-ý-tưởng-cần-nghiên-cứu), [bộ chiều và đặc tính](representation-dimensions.md#các-chiều-làm-việc).
+
+2026-12-05: phác thảo → mở (đối chiếu MIME, STIX, chú giải hội thoại và các tác vụ đa phương thức).
+
+## Hệ quả cho các chủ đề khác
+
+- **Mạng thông tin.** Tách lần xuất hiện của một định danh, đối tượng mà nó có thể chỉ tới và vai trò của đối tượng trong sự kiện. Giữ phạm vi khóa và gốc căn cứ khi tạo liên kết, kể cả khi ứng viên đến từ vector. [Q-003 và Q-004](../information-network/README.md).
+- **Suy luận và vòng đời cảnh báo.** Phân biệt độ giống, độ chắc của trích xuất và căn cứ xác minh. Kiểm lại bằng chứng có hiệu lực khi tài liệu hoặc định danh được sửa. [Suy luận](../reasoning/README.md), [vòng đời cảnh báo](../warning-lifecycle/README.md).
+- **Đo lường và môi trường mô phỏng.** Tạo cặp ca chỉ khác một chi tiết, ca bình thường có cùng hành vi giao tiếp và ca đủ căn cứ nhờ nối các phương thức. Đo riêng nhận dạng giá trị, tìm căn cứ và cảnh báo theo thời gian. [Đo lường](../evaluation/temporal-evaluation.md), [môi trường mô phỏng](../simulated-platform/README.md).
 
 ## Điều còn thiếu
 
-- Tổng quan về biểu diễn đa phương thức.
-- Tổng quan về cách biểu diễn định danh và giá trị chính xác.
+- **Chưa kiểm.** Chưa đo độ chính xác trích xuất, độ thu hồi căn cứ, lỗi liên kết, chất lượng cảnh báo và chi phí theo ngôn ngữ, dạng tín hiệu và quyền quan sát.
+- **Chưa biết.** Cần giữ chi tiết tới mức nào, khai thác thêm đặc trưng âm thanh hay hình ảnh nào, và khi nào đối chứng đơn lớp đã đáp ứng mục tiêu. Hệ thống còn ở giai đoạn nghiên cứu.
 
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo. Cùng ngày, theo D5, đổi câu hỏi lớn để gồm cả bản chất và cách phân loại thông tin.
 - 2026-12-04: tổng hợp bốn vai trò của thông tin từ Q-001.
+- 2026-12-05: đề xuất bộ chiều có thể giao nhau, tách phép tìm tương đồng khỏi đối chiếu và xác minh, mở phép thử HYP-002.
