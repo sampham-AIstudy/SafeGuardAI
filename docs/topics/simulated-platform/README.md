@@ -1,8 +1,8 @@
 # Môi trường nhắn tin mô phỏng cần tái hiện và kiểm soát những gì để nghiên cứu, đánh giá và trình diễn Safeguard?
 
-Tóm tắt: theo D7, nhóm nghiên cứu Safeguard trên một nền tảng nhắn tin mô phỏng (Simulated Messaging Platform) do nhóm kiểm soát. Môi trường này dùng để nghiên cứu, thực nghiệm, đánh giá và trình diễn. Nó là **đối tượng tích hợp**, không thuộc năng lực cốt lõi của Safeguard. Chưa có yêu cầu xây dựng (D7). Bài này ghi những gì đã biết về điều môi trường cần tái hiện, rút từ các chủ đề khác.
-Bí danh: simulated messaging platform, simulator, mô phỏng, nền tảng mô phỏng, môi trường thử nghiệm, testbed, demo, trình diễn, mo phong, nen tang mo phong, moi truong thu nghiem
-Rà soát lần cuối: 2026-12-04
+Tóm tắt: **Quyết định (D7).** Môi trường nhắn tin mô phỏng là đối tượng tích hợp để nghiên cứu, đánh giá và trình diễn. **Suy luận, tin cậy cao về nguyên tắc.** Độ trung thực cần xét theo kết luận muốn kiểm. Phát lại có chú giải giúp kiểm logic trong ca đã định. Chuyển giao sang nền tảng thật cần dữ liệu hoặc hành vi tham chiếu độc lập. **Đề xuất, tin cậy trung bình.** Dùng ranh giới theo nghĩa sự kiện, quyền và hiệu ứng cảnh báo để thay nguồn tích hợp. Giữ điều khiển mô phỏng và nhãn ở phía bộ thử. Q-016 và Q-017 đã trả lời một phần.
+Bí danh: simulated messaging platform, simulator, testbed, demo, sim-to-real, fidelity, deterministic replay, contract testing, ports and adapters, anti-corruption layer, CloudEvents, mô phỏng, nền tảng mô phỏng, môi trường thử nghiệm, độ trung thực, phát lại xác định, kiểm hợp đồng, ranh giới tích hợp, trình diễn, mo phong, nen tang mo phong, moi truong thu nghiem, do trung thuc, phat lai xac dinh, kiem hop dong, ranh gioi tich hop, trinh dien
+Rà soát lần cuối: 2026-12-05
 
 ## Vì sao quan trọng với Safeguard
 
@@ -13,12 +13,12 @@ Rà soát lần cuối: 2026-12-04
 ## Ranh giới với Safeguard
 
 - **Quyết định (D7).** Môi trường mô phỏng không thuộc năng lực cốt lõi của Safeguard.
-- **Suy luận.** Vì vậy, Safeguard không nên biết mình đang chạy trên mô phỏng. Phần giao tiếp giữa hai bên đóng vai trò như một điểm tích hợp với nhà vận hành nền tảng. Đây vừa là phép thử cho định hướng Integration-oriented Design trong [tầm nhìn](../../vision.md), vừa giữ cho kết quả không phụ thuộc vào chi tiết của mô phỏng.
+- **Đề xuất.** Lõi Safeguard xử lý dữ liệu và khả năng thực tế được mô tả qua ranh giới tích hợp. Cách xác thực, giao dữ liệu và ánh xạ khác nhau có thể nằm ở adapter. Bộ điều khiển mô phỏng cung cấp kịch bản và đáp án cho bộ thử. Thiết kế này cần được kiểm bằng việc thay nguồn mà giữ nghĩa tương tác. [Ports và adapters](../../sources/ports-and-integration-adapters.md), [kiểm khả năng thay môi trường](fidelity-and-boundary.md#kiểm-khả-năng-thay-môi-trường).
 
 ## Những gì môi trường có thể cần tái hiện (Suy luận, rút từ các chủ đề khác)
 
 - **Biến đổi của thông tin:** tin mới, tin bị sửa, xóa, thay thế, chuyển tiếp, thông tin mất hiệu lực. Xem [vision.md](../../vision.md), mục 5.3.
-- **Phạm vi quan sát và quyền truy cập, như các điều kiện có thể cấu hình:** đầy đủ như khi tích hợp với nhà vận hành, hoặc bị giới hạn như các nền tảng thực tế. Ví dụ: thiếu sự kiện xóa, cửa sổ gửi 24 giờ. Xem [tích hợp](../integration-privacy/README.md#so-sánh-các-mô-hình-tích-hợp).
+- **Phạm vi quan sát và quyền truy cập, như các điều kiện có thể cấu hình:** từ phạm vi rộng theo giả định thử tới các quyền giới hạn theo từng cấu hình. Quyền thực tế tại nhà vận hành còn phụ thuộc thỏa thuận và loại hội thoại. Ví dụ: thiếu sự kiện xóa, cửa sổ gửi 24 giờ. Xem [tích hợp](../integration-privacy/README.md#so-sánh-các-mô-hình-tích-hợp).
 - **Điều kiện vận hành:** sự kiện đến muộn, trùng, sai thứ tự, thiếu; đường dẫn tệp hết hạn; tải cao. Xem [tích hợp](../integration-privacy/README.md#hệ-quả-cho-các-chủ-đề-khác).
 - **Hai trục thời gian:** lúc sự kiện xảy ra, và lúc Safeguard được phép thấy. Xem [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
 - **Đường trả cảnh báo:** giao, cập nhật, gỡ cảnh báo, và quan sát được việc người xem đã thấy hay chưa. Xem [vòng đời cảnh báo](../warning-lifecycle/README.md).
@@ -29,7 +29,7 @@ Rà soát lần cuối: 2026-12-04
 
 Nhiều chủ đề cần cùng một thứ: **luồng sự kiện có kiểm soát, phát lại được, có chú giải theo từng tiền tố (prefix) của hội thoại** (**Suy luận, tin cậy cao**). Đây là lý do môi trường mô phỏng và giao thức đo nên được thiết kế cùng nhau. Các yêu cầu đã nêu:
 
-- **Ba mốc thời gian cho mỗi sự kiện:** lúc thông tin có hiệu lực, lúc Safeguard có thể biết, và lúc sinh ứng viên quan hệ. Nguồn: [mạng thông tin](../information-network/README.md#hệ-quả-cho-các-chủ-đề-khác), [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
+- **Ba loại mốc thời gian để đo** gồm lúc thông tin có hiệu lực, lúc Safeguard có thể biết, và lúc nó sinh ứng viên quan hệ nếu có. Hai mốc đầu liên quan nguồn và giao nhận, mốc sinh ứng viên thuộc dấu vết Safeguard. [Mạng thông tin](../information-network/README.md#hệ-quả-cho-các-chủ-đề-khác), [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
 - **Các loại kịch bản cần có** ([suy luận](../reasoning/README.md#hệ-quả-cho-các-chủ-đề-khác)):
   - Thiếu dữ liệu.
   - Căn cứ được bổ sung, hoặc bị thu hồi.
@@ -45,20 +45,56 @@ Nhiều chủ đề cần cùng một thứ: **luồng sự kiện có kiểm so
   - Kết quả cảnh báo.
   - Các loại lỗi: không có căn cứ khả dụng, bỏ sót căn cứ có sẵn, suy ra sai.
 
+## Hiểu biết hiện tại
+
+### Độ trung thực cần thiết cho từng phép đo
+
+- **Dữ kiện.** Nghiên cứu xác nhận mô hình của Sargent gắn độ chính xác với mục đích sử dụng và các biến đầu ra. Robotics kiểm biến thiên của ảnh mô phỏng bằng thử trên phần cứng, còn Sim2Rec đối chiếu với vận hành thật và thấy nhiều mô hình có thể cùng dự đoán sai phản ứng. **Suy luận.** Safeguard cần làm rõ kết luận nào thay đổi khi quyền, thời điểm có căn cứ, mẫu hội thoại hoặc phản hồi giao cảnh báo thay đổi. Một giao diện giống thật ít giá trị cho phép đo logic nếu luồng sự kiện khác thực tế. [Độ trung thực và chuyển giao](../../sources/simulation-validity-and-transfer.md).
+- **Đề xuất.** Bắt đầu từ phát lại có chủ đích để kiểm đúng mốc và chống dựa vào thông tin tương lai. Dùng kiểm thử mô phỏng xác định như FoundationDB làm căn cứ cho việc giữ lại điều kiện có thể tái hiện và gây lỗi có kiểm soát. Với tải thật, đo riêng độ trễ và tài nguyên. Với chất lượng phát hiện hoặc ảnh hưởng tới người dùng thật, đối chiếu trên ca hoặc thông số tham chiếu độc lập, trong phạm vi được phép. [FoundationDB](../../sources/foundationdb-deterministic-simulation.md), [bảng theo loại kết luận](fidelity-and-boundary.md#độ-trung-thực-theo-loại-kết-luận).
+- **Dữ kiện.** Matrix Complement kiểm hành vi giao thức nhắn tin hộp đen. SimulatorArena so độ giống hội thoại và mức khớp xếp hạng trợ lý với người chấm thật. ScamPilot mô phỏng hội thoại giữa hai tác nhân cho một nghiên cứu giáo dục, còn SCRIPTMIND dùng mô phỏng để xét mức nghi ngờ trước cảnh báo. **Suy luận.** Trình diễn, tương thích giao thức, phát hiện trên tiền tố và ảnh hưởng lên hành vi cần đối chứng riêng. Có thể dùng ca viết trước làm đối chứng và ca tương tác để thử độ nhạy với phản ứng, với tập cố định dùng để so các phương án. [Testbed nhắn tin và hội thoại](../../sources/messaging-and-dialogue-testbeds.md).
+
+### Ranh giới giao tiếp có thể thay thế
+
+- **Đề xuất.** Trao đổi ở mức thông tin được phép quan sát, yêu cầu đọc thêm nếu được phép, ý định tạo/sửa/gỡ cảnh báo và kết quả đích có thể xác nhận. Tách quyền xem hay tác động khỏi đặc điểm vận chuyển. Safeguard cần phân biệt sự kiện chưa nhận, sự kiện nguồn công bố xóa, tín hiệu chưa được cấp và thay đổi quyền đã được thông báo. Phiên bản sự kiện nghiệp vụ, phạm vi định danh và nghĩa các mốc thời gian cần nhất quán khi qua bộ chuyển. [Ports và lớp chuyển đổi](../../sources/ports-and-integration-adapters.md), [CloudEvents và kiểm hợp đồng](../../sources/cloudevents-and-contract-testing.md).
+- **Dữ kiện và suy luận.** Telegram công bố xóa tin trong kết nối Business và thiếu sự kiện xóa tin thường tương ứng trong danh mục Bot API. WhatsApp Cloud API có mã media và thử giao lại webhook. Zalo OA có cửa sổ gửi Tin Tư vấn, còn Messenger Page có sự kiện sửa tin. Những chênh lệch đó có thể thử bằng cách đổi khả năng và điều kiện giao. Hợp đồng cần giữ được sự khác nhau giữa “đã tiếp nhận”, “đã thực hiện” và “đã quan sát việc hiển thị hoặc gỡ”, theo tín hiệu từng đích cung cấp. Khả năng nội bộ do nhà vận hành chia sẻ theo D7 vẫn chưa biết. [So sánh các mô hình tích hợp](../integration-privacy/README.md#so-sánh-các-mô-hình-tích-hợp).
+- **Suy luận.** CloudEvents minh họa cách dùng định danh nguồn và sự kiện để nhận diện giao trùng và cách tách phiên bản vỏ khỏi lược đồ nội dung. Pact kiểm kỳ vọng giữa bên sử dụng và bên cung cấp. Cần thêm phép thử chuỗi sự kiện để xác nhận hành vi khi hết quyền, sửa đến trễ hoặc cảnh báo có hiệu lực ngoài hệ thống. Chạy cùng ca qua hai nguồn có nghĩa tương đương là một cách kiểm độc lập với mô phỏng. [CloudEvents và Pact](../../sources/cloudevents-and-contract-testing.md), [phép kiểm ranh giới](fidelity-and-boundary.md#kiểm-khả-năng-thay-môi-trường).
+- **Dữ kiện trong mã tham khảo ở `02e2c2f`.** `partner_demo.py` có demo cục bộ đi qua adapter demo. `service/http.py` phân tách nhận sự kiện, đọc cảnh báo và xác nhận vị trí đọc. `service/__main__.py` dùng `FixtureDecisions`. **Suy luận.** Hai luồng cung cấp ví dụ về giao diện và khác biệt giữa đã nhận dữ liệu với đã kết thúc một bước xử lý. Xác nhận vị trí đọc feed chưa chứng minh người dùng thấy cảnh báo. Chưa kiểm hai luồng thay thế được cho nhau hay phù hợp với D7. [Ghi chú mã hiện có](../../sources/g3m-codebase-2026-12-03.md).
+
 ## Câu hỏi và giả thuyết
 
 ### Q-016 — Môi trường mô phỏng cần độ trung thực tới đâu để kết quả nghiên cứu có giá trị với nền tảng thật?
-Trạng thái: phác thảo
+
+Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về nguyên tắc cần xác nhận theo mục đích và đầu ra. **Tin cậy trung bình** về các chiều độ trung thực đã xác định cho Safeguard. Chưa có đối chiếu với hệ đích được cấp quyền.
+
+2026-12-05: phác thảo → mở (đối chiếu [các chiều và điều kiện chuyển giao](fidelity-and-boundary.md#độ-trung-thực-theo-loại-kết-luận)).
 
 ### Q-017 — Ranh giới giao tiếp giữa Safeguard và môi trường mô phỏng nên là gì, để Safeguard không phụ thuộc vào mô phỏng?
-Trạng thái: phác thảo. Liên quan [tích hợp](../integration-privacy/README.md).
+
+Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** rằng mô phỏng thuộc phía tích hợp theo D7. **Tin cậy trung bình** về đề xuất đổi nguồn qua adapter và giữ tách bộ chấm. Chưa kiểm các năng lực bắt buộc, khả năng thay thế hoặc mức tổn thất ngữ nghĩa khi chuyển đổi.
+
+2026-12-05: phác thảo → mở (so [cách phân định trách nhiệm](fidelity-and-boundary.md#cách-phân-định-trách-nhiệm-ở-ranh-giới) với các giới hạn quan sát trong Q-010).
+
+### Q-019 — Khi có nguồn tham chiếu đích, sai lệch nào đủ lớn để đảo kết luận của phép thử?
+
+Trạng thái: phác thảo. Phụ thuộc Q-016 và [đo lường](../evaluation/README.md). Xét riêng sai lệch về tỷ lệ nền, độ phủ sửa/xóa, mốc đủ căn cứ và khả năng hiển thị hay gỡ.
+
+### HYP-007 — Cùng nghĩa tương tác và điều kiện nhận biết cho kết quả đánh giá tương đương khi thay môi trường
+
+Trạng thái: phác thảo. **Giả thuyết.** Hai nguồn thử độc lập cho cùng dữ kiện được phép, mốc khả dụng, khả năng giao nhận và phản hồi ngoài đã kiểm soát sẽ cho cùng đường căn cứ và ý định cảnh báo trong cấu hình có thể lặp lại, sau khi đối chiếu định danh. Thay riêng khả năng hoặc quyền tạo khác biệt đúng tại bước bị tác động. Liên quan [phép kiểm ranh giới](fidelity-and-boundary.md#kiểm-khả-năng-thay-môi-trường).
+
+## Hệ quả cho các chủ đề khác
+
+- **Đo lường.** Chấm theo điều Safeguard có thể biết, báo cả khoảng khác biệt giữa trạng thái gốc và trạng thái quan sát. Ghi riêng phát lại logic và kết quả đo trên môi trường có đồng hồ thật. [Giao thức đo](../evaluation/temporal-evaluation.md).
+- **Mạng thông tin và suy luận.** Giữ nghĩa các mốc hiệu lực và đã biết qua adapter. Nhãn hồi cứu giữ phía chấm, và bộ sinh kịch bản hoặc kết luận cũ chưa đủ để trở thành căn cứ. [Mạng thông tin](../information-network/README.md), [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
+- **Tích hợp và vòng đời cảnh báo.** Xác minh riêng quyền tác động và tín hiệu quan sát được việc giao, hiển thị hoặc gỡ. Báo phần đường giao nhận đã kiểm, nhất là khi chỉ quan sát được đến xác nhận tiếp nhận. [Tích hợp](../integration-privacy/README.md), [vòng đời cảnh báo](../warning-lifecycle/README.md).
 
 ## Điều còn thiếu
 
-- Khảo sát các môi trường mô phỏng hoặc testbed nhắn tin đã có, và cách các nghiên cứu khác mô phỏng hội thoại lừa đảo.
-- Mã hiện có trên `g3m` có một ứng dụng nhắn tin demo và một HTTP API dịch vụ ([ghi chú](../../sources/g3m-codebase-2026-12-03.md)). Chưa đánh giá phần nào có thể dùng làm tham khảo.
+- **Chưa biết.** Điều kiện và số liệu nào của nền tảng đích sẽ được dùng để xác nhận chuyển giao, đặc biệt là phân phối hội thoại, độ phủ sự kiện và ranh giới quan sát việc hiển thị.
+- **Chưa kiểm.** Chưa chạy mô phỏng, so hai nguồn tích hợp, thử tải, đo phản ứng người dùng hoặc thử API thật. Chưa chọn công nghệ, định dạng sự kiện hay giao thức.
 
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo theo D7.
 - 2026-12-05: tổng hợp yêu cầu thực nghiệm từ suy luận, mạng thông tin, ranh giới dữ kiện và đo lường.
+- 2026-12-05: trả lời một phần Q-016 và Q-017. Phân biệt độ trung thực theo kết luận, đối chiếu ranh giới theo nghĩa tương tác và bổ sung Q-019, HYP-007.

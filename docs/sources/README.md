@@ -44,3 +44,8 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [Butavicius và cộng sự, Auton–Sturman](persuasion-in-phishing-experiments.md) | Thủ pháp thuyết phục và phán đoán liên kết trong thí nghiệm email | [Các chiều làm việc](../topics/representation/representation-dimensions.md#các-chiều-làm-việc) |
 | [ImageBind và thí nghiệm gắn thuộc tính của CLIP](multimodal-alignment-and-binding.md) | Tìm chéo phương thức và giới hạn gắn đúng thuộc tính hoặc quan hệ | [Phép so sánh và căn cứ](../topics/representation/representation-dimensions.md#phép-so-sánh-và-căn-cứ) |
 | [DocVQA và ColPali](visual-document-representation.md) | Đọc cấu trúc và tìm trang dựa trên đặc trưng thị giác | [Phép so sánh và căn cứ](../topics/representation/representation-dimensions.md#phép-so-sánh-và-căn-cứ) |
+| [Sargent, Tobin, RecSim và Sim2Rec](simulation-validity-and-transfer.md) | Xác nhận mô phỏng theo mục đích và thử chuyển giao | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) |
+| [Zhou và cộng sự, FoundationDB](foundationdb-deterministic-simulation.md) | Mô phỏng xác định, tái hiện lỗi và tách phép đo hiệu năng | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) |
+| [Complement, SimulatorArena và ScamPilot](messaging-and-dialogue-testbeds.md) | Kiểm giao thức nhắn tin và mô phỏng hội thoại | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) |
+| [Cockburn và Microsoft](ports-and-integration-adapters.md) | Cổng tương tác, adapter và chuyển đổi ngữ nghĩa | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) |
+| [CloudEvents và Pact](cloudevents-and-contract-testing.md) | Định danh, phiên bản sự kiện và kiểm hợp đồng tích hợp | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) |
