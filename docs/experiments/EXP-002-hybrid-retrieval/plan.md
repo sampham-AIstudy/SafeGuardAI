@@ -1,6 +1,6 @@
 # EXP-002 — Kết hợp dữ kiện có kiểu với vector có tìm căn cứ tốt hơn mà không gộp nhầm nhiều hơn?
 
-Trạng thái: **planned**, bản sửa 2 (2026-12-05) sau FIX FIRST của Reviewer. Reviewer phải kiểm kế hoạch này và nó phải được commit *trước* lần chạy trên tập chấm. Mọi thay đổi sau khi chốt được ghi vào `log.md` kèm lý do.
+Trạng thái: **done** (2026-12-05). HYP-002 bị bác bỏ trong phạm vi; Reviewer đã chấp nhận. Xem [results.md](results.md). Bản kế hoạch là bản sửa 2 sau FIX FIRST của Reviewer. Reviewer phải kiểm kế hoạch này và nó phải được commit *trước* lần chạy trên tập chấm. Mọi thay đổi sau khi chốt được ghi vào `log.md` kèm lý do.
 Quyết định cho phép: D9, D11. Căn cứ kỹ thuật: [exp002-technical-options.md](../../topics/representation/exp002-technical-options.md). Giả thuyết: [HYP-002](../../topics/representation/README.md).
 Bí danh: EXP-002, HYP-002, truy xuất lai, hybrid retrieval, dữ kiện có kiểu, vector, gộp nhầm, truy xuat lai, du kien co kieu, gop nham
 

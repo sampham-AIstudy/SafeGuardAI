@@ -34,9 +34,21 @@ Rà soát lần cuối: 2026-12-05
 
 ### HYP-002 — Dữ kiện có kiểu kết hợp vector có thể cải thiện truy xuất căn cứ
 
-Trạng thái: mở. **Giả thuyết, căn cứ gián tiếp.** Với cùng quyền, luồng quan sát, ngân sách ứng viên và bộ kiểm chứng, phương án kết hợp giữ tỷ lệ đối chiếu chính xác của đối chứng dữ kiện có kiểu trong dung sai đã chốt. Trên nhóm cần nối khác phương thức hoặc cách diễn đạt, phương án kết hợp tìm được nhiều căn cứ hơn cả hai đối chứng đơn lớp. Phép thử sẽ đánh giá cả lỗi gộp nhầm và chi phí. [Đối chứng và điều kiện cập nhật giả thuyết](representation-dimensions.md#phép-thử-cho-hyp-002).
+Trạng thái: **bị bác bỏ trong phạm vi hẹp** (xem kết quả bên dưới). Phát biểu gốc: **Giả thuyết.** Với cùng quyền, luồng quan sát, ngân sách ứng viên và bộ kiểm chứng, phương án kết hợp giữ tỷ lệ đối chiếu chính xác của đối chứng dữ kiện có kiểu trong dung sai đã chốt. Trên nhóm cần nối khác phương thức hoặc cách diễn đạt, phương án kết hợp tìm được nhiều căn cứ hơn cả hai đối chứng đơn lớp. Phép thử sẽ đánh giá cả lỗi gộp nhầm và chi phí. [Đối chứng và điều kiện cập nhật giả thuyết](representation-dimensions.md#phép-thử-cho-hyp-002).
 
 2026-12-05: phác thảo → mở (đối chiếu nghiên cứu đa phương thức, giới hạn gắn thuộc tính và nhu cầu kiểm chứng giá trị).
+2026-12-05: mở → bị bác bỏ, trong phạm vi hẹp ([EXP-002](../../experiments/EXP-002-hybrid-retrieval/results.md); Reviewer đã chạy lại và chấp nhận).
+
+**Kết quả EXP-002 (Dữ kiện, phạm vi: 120 ca văn bản tiếng Việt hư cấu, E5 Small; BGE-M3 cho cùng kết luận).**
+- Lợi ích ≥10 điểm của kết hợp so với **quy tắc định tuyến đơn giản** (có khóa thì dùng dữ kiện có kiểu, thiếu khóa thì dùng vector) bị loại trừ: recall@5 ở ô mục tiêu 60/72 so với 58/72, +2,78 điểm, khoảng tin cậy 95% [0,00; +8,00].
+- **Không có nghĩa kết hợp vô ích.** So với nhánh đơn tốt nhất, kết hợp hơn +8,33 điểm với khoảng tin cậy không chứa 0. Với BGE-M3, kết hợp hơn định tuyến với khoảng tin cậy không chứa 0.
+- **Suy luận.** Trên dữ liệu này, phần lớn lợi ích của việc dùng cả hai lớp đã đạt được bằng định tuyến theo việc có khóa hay không. Cả hai lớp vẫn cần có; câu hỏi còn lại là cách phối hợp, không phải có cần cả hai không.
+
+**Giới hạn phải đọc kèm:**
+- **Bộ ca chạm trần:** nhánh có kiểu đạt 24/24 ở ba ô, nên C1 thực tế chỉ đo một ô (thiếu khóa, trùng từ thấp). Thực nghiệm sau cần các ô có khóa khó hơn: nhiều nhiễu cùng khóa, khóa bị đọc sai.
+- **Chỉ số gộp nhầm sau xác minh (0/120) gần như không mang thông tin,** vì bộ xác minh từ chối rất nhiều, kể cả 23–24/24 ca có căn cứ đúng ở ô thiếu khóa–trùng từ cao. Chỉ dựa vào chỉ số trước xác minh. Lần sau cần báo thêm tỷ lệ chấp nhận đúng từ đầu tới cuối.
+- Chưa kiểm ảnh, OCR, âm thanh, dữ liệu thật, khóa bị đọc sai, hay quy mô lớn.
+
 
 ### Q-002 — Thông tin liên quan tới hội thoại nên được phân loại theo những chiều nào, và đặc tính nào đáng khai thác cho việc phát hiện lừa đảo?
 Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về việc tách các câu hỏi như nội dung được mang bằng gì, đơn vị nào mang nó, nó nói về gì, nó đang làm gì trong hội thoại và hệ thống biết gì về ngữ cảnh. **Tin cậy trung bình** về bộ chiều làm việc và các đặc tính đề xuất cho Safeguard. Chưa biết chiều nào cải thiện cảnh báo đến mức nào. [Tầm nhìn, mục 5](../../vision.md#5-ý-tưởng-cần-nghiên-cứu), [bộ chiều và đặc tính](representation-dimensions.md#các-chiều-làm-việc).
@@ -59,3 +71,4 @@ Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về v
 - 2026-12-04: khởi tạo. Cùng ngày, theo D5, đổi câu hỏi lớn để gồm cả bản chất và cách phân loại thông tin.
 - 2026-12-04: tổng hợp bốn vai trò của thông tin từ Q-001.
 - 2026-12-05: đề xuất bộ chiều có thể giao nhau, tách phép tìm tương đồng khỏi đối chiếu và xác minh, mở phép thử HYP-002.
+- 2026-12-05: ghi kết quả EXP-002 cho HYP-002 và các giới hạn mà Reviewer yêu cầu.
