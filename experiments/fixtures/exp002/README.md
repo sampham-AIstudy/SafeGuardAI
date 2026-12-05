@@ -38,6 +38,13 @@ Chỉ giao đoạn cùng `access_scope` có `received_tick ≤ query.tick` và �
 
 Họ ca dùng ngữ cảnh, giọng văn và mẫu tài liệu viết riêng. Bốn biến thể là bốn ca độc lập về luồng nhưng có chung họ. Hai tập dùng bố cục và họ khác nhau, cùng từ vựng trường để so nhánh có kiểu trên một quy ước đọc chung. Biến thể có khóa ghi mã giả ở vai trò bên nhận trong câu hỏi. Biến thể thiếu khóa giữ thông tin mô tả và có thể ghi mã ở vai trò đơn vị phát hành. Trùng từ đo bằng tỷ lệ từ phân biệt của câu hỏi có mặt trong đoạn tham chiếu sau khi hạ chữ, bỏ mã `FICT-…` và chữ số, tách chuỗi chữ Unicode. Cao từ 0,65 trở lên. Thấp từ 0,40 trở xuống. Đây là phép kiểm bề mặt có thể lặp lại, chưa phải phân loại độ khó của E5 hay BM25.
 
-Mỗi ô dự kiến có 10 ca phát triển và 30 ca chấm, gồm tương ứng 2 và 6 ca không có đáp án. Bản sửa, hết hạn, thông báo đến muộn và tình huống thường được luân phiên giữa các ô. Ca thường là đối chiếu hồ sơ hợp lệ trong tác vụ hư cấu và vẫn có thể có căn cứ để truy xuất. Mỗi ca có các đoạn nhiễu về bên nhận, số tiền và phạm vi, cùng một đoạn ngoài quyền. Thứ tự đoạn và mã dòng không mã hóa nhãn.
+| Khóa đúng vai trò | Trùng từ | Ca phát triển | Ca chấm |
+|---|---|---:|---:|
+| Có | Cao | 10 (2 không có đáp án) | 30 (6 không có đáp án) |
+| Có | Thấp | 10 (2 không có đáp án) | 30 (6 không có đáp án) |
+| Thiếu | Cao | 10 (2 không có đáp án) | 30 (6 không có đáp án) |
+| Thiếu | Thấp | 10 (2 không có đáp án) | 30 (6 không có đáp án) |
+
+Tập phát triển có 10 họ, tập chấm có 30 họ. Ở mỗi tập, bốn loại tình huống (bản sửa, hết hạn, thông báo đến muộn, thông thường) có tổng số ca bằng nhau. Ca thông thường là đối chiếu hồ sơ trong tác vụ hư cấu, có thể có căn cứ hợp lệ để truy xuất. Mỗi ca có đoạn nhiễu về bên nhận, số tiền, phạm vi và vai trò, cùng một đoạn ngoài quyền. Đã kiểm số lượng, họ và mẫu tách giữa hai tập, mốc hiệu lực, nhãn theo tiền tố và hơn 10 ứng viên còn được xét tại mốc hỏi. Kiểm này dùng dữ liệu tĩnh, chưa chạy bất kỳ nhánh truy xuất nào.
 
 Với ca không có đáp án, lát trùng từ mô tả cặp truy vấn và đoạn tham chiếu đã chốt, còn recall chỉ có mẫu số khi `gold` khác rỗng. Báo đề xuất sai trên các ca `no_answer`. Khi lượng hóa bất định, bốn ca cùng họ có chung nội dung nền, nên dùng họ làm đơn vị lấy mẫu theo cặp. [Căn cứ kỹ thuật và cách cân bằng](../../../docs/topics/representation/exp002-technical-options.md#thiên-lệch-cần-chặn-từ-thiết-kế).
