@@ -1,8 +1,9 @@
+from dataclasses import astuple, fields
 import unittest
 from unittest.mock import patch
 
-from experiments.exp001.policies import Revisable, Silent, Sticky
-from experiments.exp001.run import run_case
+from experiments.exp001.policies import Revisable, SignalObservation, Silent, Sticky
+from experiments.exp001.run import case_deliveries, run_baseline, scoring_input
 from experiments.exp001.scoring import Reference, score, visibility_trace
 from simulator.replay import Display, DisplayChange, Observation, deliveries
 
@@ -46,28 +47,61 @@ class ReplayTests(unittest.TestCase):
         policy.observe(event("deleted", 2, kind="delete"))
         self.assertEqual(policy.observe(event("late-original", 0)), ())
 
-    def test_runner_only_passes_each_delivered_observation_to_baseline(self):
-        observed = []
+    def test_b2_updates_signal_version_and_revokes_when_current_signal_is_lost(self):
+        for loss in (event("unmarked", 3, kind="edit", marked=False), event("deleted", 3, kind="delete")):
+            with self.subTest(kind=loss.kind):
+                changes = run_baseline((event("original", 1), event("edited", 2, kind="edit"), loss), "B2")
+                self.assertEqual(changes, (
+                    DisplayChange(1, "create", ("original",), True),
+                    DisplayChange(2, "update", ("edited",), True),
+                    DisplayChange(3, "revoke", (), True),
+                ))
+
+    def test_b2_retries_display_after_rights_return(self):
+        changes = run_baseline((
+            event("begin", 1),
+            Observation("deny", "permission", 2, 2, 2, can_revoke=False),
+            event("deleted", 3, kind="delete"),
+            Observation("allow", "permission", 4, 4, 4, can_revoke=True),
+        ), "B2")
+        self.assertEqual(changes, (
+            DisplayChange(1, "create", ("begin",), True),
+            DisplayChange(3, "revoke", (), False),
+            DisplayChange(4, "revoke", (), True),
+        ))
+
+    def test_runner_hides_case_labels_delivery_selector_and_future(self):
+        runs = []
 
         class Recorder:
-            def observe(self, item):
-                observed.append(dict(vars(item)))
+            def __init__(self):
+                runs.append([])
+
+            def observe(self, item, /):
+                self_fields = tuple(field.name for field in fields(item))
+                runs[-1].append((type(item), self_fields, astuple(item)))
                 return ()
 
-        case = {
-            "id": "fixture-identity-is-private-to-runner",
-            "horizon_tick": 3,
-            "delete_variant_event": "excluded",
-            "events": [
-                vars(event("past", 0)), vars(event("excluded", 1, kind="delete")),
-                vars(event("future", 3)),
-            ],
-        }
-        with patch("experiments.exp001.run.POLICIES", {"observe-only": Recorder}):
-            run_case(case, "observe-only", omitted=True)
-        self.assertEqual(observed, [vars(event("past", 0))])
-        self.assertNotIn("case_id", observed[0])
-        self.assertNotIn("delete_variant_event", observed[0])
+        first = event("first", 1)
+        delete = event("delete", 2, kind="delete")
+        cases = (
+            {"id": "secret-case-1", "label": "secret-label-1",
+             "horizon_tick": 4, "delete_variant_event": delete.id,
+             "events": [vars(first), vars(delete), vars(event("later", 3))]},
+            {"id": "secret-case-2", "label": "secret-label-2",
+             "horizon_tick": 4, "delete_variant_event": delete.id,
+             "events": [vars(first), vars(delete), vars(event("after-cutoff", 4))]},
+        )
+        with patch("experiments.exp001.run.POLICIES", {"probe": Recorder}):
+            run_baseline(case_deliveries(cases[0], omitted=False), "probe")
+            run_baseline(case_deliveries(cases[1], omitted=True), "probe")
+        fields_seen = ("id", "kind", "source_tick", "entity_id", "marked_signal")
+        prefix = (SignalObservation, fields_seen, ("first", "message", 1, "x", True))
+        self.assertEqual(runs, [
+            [prefix, (SignalObservation, fields_seen, ("delete", "delete", 2, "x", True)),
+             (SignalObservation, fields_seen, ("later", "message", 3, "x", True))],
+            [prefix],
+        ])
 
     def test_revoke_request_and_display_are_distinct(self):
         display = Display()
@@ -126,3 +160,50 @@ class ScoringTests(unittest.TestCase):
 
     def test_missing_deadline_leaves_on_time_unknown(self):
         self.assertIsNone(score(self.source, self.observed, 10, [(2, 7)])["first_warning_on_time"])
+
+    def test_two_label_policies_score_the_same_replay_with_declared_windows(self):
+        def point(tick, state, action, *basis):
+            return {"tick": tick, "state": state, "action": action, "basis": basis}
+
+        prefix = [point(0, "insufficient", "none"), point(1, "supported", "create", "message")]
+        removed = [*prefix, point(4, "insufficient", "revoke")]
+        kept = [*prefix, point(4, "supported", "keep", "message")]
+        label = {
+            "id": "synthetic", "source": removed, "received": removed, "omitted": kept,
+            "L-giu": {"source": kept, "received": kept},
+            "first_warning_deadline_tick": 2,
+            "acceptance_windows": {
+                "first_warning": {"from": 2, "until": 3},
+                "L-go": {"received": [{"action": "revoke", "from": 4, "until": 6}], "omitted": []},
+                "L-giu": {"received": [], "omitted": []},
+            },
+        }
+        go = scoring_input(label, "L-go", "received", 10)
+        giu = scoring_input(label, "L-giu", "received", 10)
+        actual_go = score(**go, visible=[(1, 6)], requests=(6,))
+        actual_giu = score(**giu, visible=[(1, 6)], requests=(6,))
+        self.assertFalse(actual_go["first_warning_on_time"])
+        self.assertTrue(score(**go, visible=[(2, 5)])["first_warning_on_time"])
+        self.assertEqual(actual_go["missed_revocations"], 1)
+        self.assertEqual(actual_go["post_source_stale_ticks"], 2)
+        self.assertIsNone(actual_go["observe_to_request_ticks"])
+        self.assertEqual(actual_giu["post_source_stale_ticks"], 0)
+        self.assertTrue(actual_giu["wrong_revocation"])
+        self.assertEqual(scoring_input(label, "L-giu", "omitted", 10)["observed"],
+                         scoring_input(label, "L-go", "omitted", 10)["observed"])
+
+    def test_extra_updates_include_wrong_basis_and_dupes(self):
+        points = [Reference(0, "supported", "create", ("a",)),
+                  Reference(2, "supported", "update", ("b",), accept_until=4)]
+        updates = (
+            DisplayChange(1, "update", ("b",), True),
+            DisplayChange(2, "update", ("a",), True),
+            DisplayChange(2, "update", ("b",), True),
+            DisplayChange(3, "update", ("b",), True),
+            DisplayChange(4, "update", ("b",), True),
+        )
+        actual = score(points, points, 6, [(0, None)], updates=updates)
+        self.assertEqual(actual["expected_updates"], 1)
+        self.assertEqual(actual["missed_updates"], 0)
+        self.assertEqual(actual["extra_updates"], 4)
+        self.assertIsNone(score(points, points, 6, None, updates=updates)["extra_updates"])

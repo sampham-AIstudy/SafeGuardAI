@@ -12,6 +12,7 @@ class Reference:
     state: str
     action: str
     basis: tuple[str, ...] = ()
+    accept_until: int | None = None
 
 
 VisibilityTrace = list[tuple[int, int | None]] | None
@@ -59,7 +60,7 @@ def action_windows(rows: list[Reference], horizon: int, action: str):
     for index, row in enumerate(changes):
         if row.action == action and row.tick < horizon:
             end = changes[index + 1].tick if index + 1 < len(changes) else horizon
-            yield row, end
+            yield row, end if row.accept_until is None else row.accept_until
 
 
 def score(
@@ -67,6 +68,7 @@ def score(
     visible: VisibilityTrace, *, requests: tuple[int, ...] = (),
     updates: tuple[DisplayChange, ...] | tuple[int, ...] = (),
     hides: tuple[DisplayChange, ...] = (), deadline: int | None = None,
+    first_window: tuple[int, int] | None = None,
 ) -> dict:
     """Half-open durations. Missing visibility stays unknown, even for no warnings."""
     if horizon < 1 or not source or not observed:
@@ -107,7 +109,8 @@ def score(
                             if row.tick > source_start and row.tick < end
                             and row.state != "supported"), horizon)
         first_on_time = (first_warning is not None and source_start <= first_warning < support_end
-                         and first_warning <= deadline)
+                         and first_warning <= deadline
+                         and (first_window is None or first_window[0] <= first_warning < first_window[1]))
 
     request = next(iter(requests), None)
     observed_revokes = list(action_windows(observed, horizon, "revoke"))
@@ -131,11 +134,17 @@ def score(
         if visible_before(row.tick)
     ]
     revoke_windows = [(row, end) for row, end in observed_revokes if visible_before(row.tick)]
-    matched_updates = sum(any(
-        row.tick <= update < end if isinstance(update, int)
-        else row.tick <= update.tick < end and set(update.basis) == set(row.basis)
-        for update in updates
-    ) for row, end in expected_updates)
+    matched_updates = set()
+    for row, end in expected_updates:
+        match = next((
+            index for index, update in enumerate(updates)
+            if index not in matched_updates and (
+                row.tick <= update < end if isinstance(update, int)
+                else row.tick <= update.tick < end and set(update.basis) == set(row.basis)
+            )
+        ), None)
+        if match is not None:
+            matched_updates.add(match)
 
     missing = visible is None
     return {
@@ -152,7 +161,8 @@ def score(
         "request_to_hidden_ticks": None if hidden is None else hidden - request,
         "wrong_revocation": None if missing else wrong_revoke,
         "expected_updates": None if missing else len(expected_updates),
-        "missed_updates": None if missing else len(expected_updates) - matched_updates,
+        "missed_updates": None if missing else len(expected_updates) - len(matched_updates),
+        "extra_updates": None if missing else len(updates) - len(matched_updates),
         "expected_revocations": None if missing else len(revoke_windows),
         "missed_revocations": None if missing else sum(
             not any(row.tick <= end_tick < end for end_tick in close_ticks) for row, end in revoke_windows
