@@ -95,3 +95,35 @@ Kiểm thử trước khóa ghi `Ran 28 tests in 0.570s` và `OK`. Lệnh chấm
 Đầu ra tại `.local/exp003/final.json` (SHA-256 `b513caf7926aa6b444c8f5adc87c85f4de6ae2e1c3ffa36e5c2c081001d7b1d5`) giữ đủ từng vết, nhãn tham chiếu và đường dẫn trường bị lệch. Ghi ngoài Git.
 
 Bằng chứng áp dụng cho bộ chấm và giao thức vòng kín trên các ca hư cấu đã chỉ định. Chưa kiểm phản ứng của người thật, tác dụng cảnh báo thực hay năng lực của Safeguard.
+
+## Lượt nghiệm thu 2
+
+**Đạt trên 3 cặp ẩn mới.** Cả 6 lượt khớp nhãn, vết và số đo tính tay. Hai thứ tự chạy cho kết quả giống nhau. Tỷ lệ chấp nhận đúng từ đầu tới cuối trên hai cơ hội đủ căn cứ là **0/2 ở nhánh ẩn và 1/2 ở nhánh hiển thị**.
+
+| Tiêu chí | Kết quả |
+|---|---|
+| Ghép cặp và cô lập | Đạt. Cùng ảnh chụp, ứng viên và tiền tố trước can thiệp. Không có lỗi căn cứ hay quyền quan sát. |
+| Khớp chính xác | Đạt 6/6 lượt và toàn bộ số gộp. Căn cứ bản sửa lấy nguyên mã phiên bản từ dữ liệu. |
+| Đảo thứ tự trong tiến trình mới | Đạt. Toàn bộ vết và số đo trùng nhau. |
+| Căn cứ cập nhật ảnh hưởng đến điểm | Đạt. Ở D9N, cập nhật có mã `E-D9N@rc-47_X` khớp tại tick 8. Giữ tick và nhãn, chỉ thay căn cứ trong vết cập nhật làm số bỏ lỡ tăng từ 0 lên 1 trên cùng 1 cơ hội của ca. |
+
+| Chỉ số trên tập mới | Ẩn | Hiển thị |
+|---|---:|---:|
+| Ứng viên / yêu cầu / chấp nhận / hiện / thấy | 3 / 0 / 0 / 0 / 0 | 3 / 3 / 3 / 3 / 3 |
+| Dừng / bỏ qua / kiểm tra | 0 / 0 / 0 | 0 / 0 / 3 |
+| Ứng viên đúng / hiển thị đúng và đúng hạn | 2/2 và 0/2 | 2/2 và 2/2 |
+| Chấp nhận đúng từ đầu tới cuối | 0/2 | 1/2 |
+| Tick hiện / tick hiện thiếu căn cứ | 0 / 0 | 21 / 6 |
+| Cơ hội cập nhật / bỏ lỡ | 0 / 0 | 2 / 1 |
+| Cận tỷ lệ có hại | [2/2, 2/2] | [1/2, 2/2] |
+| Tác vụ hợp lệ hoàn tất đúng hạn | 1/1 | 0/1 |
+
+D9N có bản sửa tại nguồn tick 6, đến dịch vụ và hiện cập nhật tại tick 8. M3S có một cơ hội cập nhật bị bỏ lỡ và kết cục nhánh hiển thị chưa biết. J8W hoàn tất tác vụ hợp lệ ở tick 5 trong nhánh ẩn. Nhánh hiển thị chưa hoàn tất tại hạn. Cận chênh lệch có hại (hiển thị trừ ẩn) là `[-1/2, 0/2]`. Tỷ lệ hoàn tất tác vụ hợp lệ chênh `-1/1`. Thời gian tác vụ hợp lệ bị chặn tại hạn là 3 và 7 tick trên một cặp, chênh +4 tick. Không có cặp hợp lệ hoàn tất ở cả hai nhánh.
+
+Đặc tả `4853bd4`, tập mới `5f1d12e`, mã khóa `fbc9491`. Chạy WSL2 x86-64, Python 3.14.4, trong namespace mạng riêng.
+
+```sh
+unshare --user --map-root-user --net -- python3 -B -m experiments.exp003.run --stage final --plan 4853bd4 --fixtures 5f1d12e --lock fbc9491
+```
+
+Lệnh trả mã 0. Đầu ra `.local/exp003/acceptance-v2.json` có SHA-256 `a6f5dbe4520c44a030ad4a767bce3d30df1f60733f52e4751f4c3321d78bb78f`. Kiểm thử ghi `Ran 35 tests in 0.540s` và `OK`. Bộ công khai khớp 20/20 lượt và `d1dbdc1` khớp 8/8 lượt trong kiểm hồi quy đã ghi riêng. Kết luận đạt chỉ áp dụng cho bộ chấm và giao thức trên các ca hư cấu của lượt 2. [Nhật ký hồi quy và khóa mã](log.md#hồi-quy-và-khóa-lượt-nghiệm-thu-2)

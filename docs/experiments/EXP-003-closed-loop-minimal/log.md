@@ -20,6 +20,8 @@ Hồi quy chạy bằng `unshare --user --map-root-user --net -- python3 -B -m e
 
 Kiểm thử EXP-003 và EXP-001 trong namespace mạng riêng ghi `Ran 35 tests in 0.540s` và `OK`. Bộ test mới kiểm mã phiên bản phân biệt hoa thường, cửa sổ hiển thị/cập nhật, quyền truy cập hai tập và việc căn cứ sai làm tăng số cập nhật bỏ lỡ. Đối chiếu báo cáo và SHA-256 của đầu ra lượt 1 xác nhận giữ nguyên trước khi khóa.
 
+Chế độ nghiệm thu mở tập mới lần đầu với mã `fbc9491` và trả mã 0. Khớp 6/6 lượt, kể cả khi đảo thứ tự. Đổi riêng căn cứ cập nhật ở ca D9N làm số bỏ lỡ tăng một trên cùng một cơ hội. Đầu ra ghi riêng ở `.local/exp003/acceptance-v2.json`. Mã và fixture được giữ như tại thời điểm khóa. [Lượt nghiệm thu 2](results.md#lượt-nghiệm-thu-2)
+
 ## Lượt chấm đã khóa
 
 Đã chạy với mã `8c8ed82` sau khi gate xác nhận cả ba commit. Lệnh trả mã 1. Cả 20 lượt công khai và số gộp hai tập khớp. Một trong tám lượt ẩn phát khóa phiên bản `@v2` thay cho `@2`, làm nhãn bản sửa không khớp căn cứ trong vết. Đảo thứ tự cho cùng vết và số đo.
