@@ -56,6 +56,12 @@ Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậ
 - Đo vòng đời cảnh báo theo nhãn của từng tiền tố thực nhận. Đo tác động bằng hai lượt chạy từ cùng trạng thái, cùng hạn và cùng tập ca, với quyền quan sát và phản ứng được đặc tả. Kết cục là của chính sách đã chạy trong môi trường thử.
 - 2026-12-05: mở câu hỏi và đề xuất [phép thử vòng kín tối thiểu](closed-loop-evaluation.md#4-thiết-kế-vòng-kín-tối-thiểu-khả-thi). Chưa chạy và chưa kiểm khả năng chuyển kết quả sang người dùng thật.
 
+2026-12-05: vẫn mở, đã trả lời một phần nhờ [EXP-003](../../experiments/EXP-003-closed-loop-minimal/results.md).
+
+**Dữ kiện từ EXP-003 (Reviewer đã chạy lại và chấp nhận).** Bộ chấm vòng kín đo đúng trên ca hư cấu có hành vi biết trước: hai lượt từ cùng trạng thái, chỉ khác ở việc cảnh báo ẩn hay hiển thị; kết cục tới cùng hạn; tính cả cảnh báo không tới, không được thấy hoặc bị bỏ qua; dùng cận khi kết cục chưa biết; báo tỷ lệ chấp nhận đúng từ đầu tới cuối. Lượt nghiệm thu 1 **không đạt** vì hợp đồng dữ liệu chưa quy định mã bản sửa và code gắn cứng mã đó; kết quả này được giữ nguyên. Lượt 2 đạt: khớp chính xác 6/6 lượt trên 3 cặp ẩn mới, hồi quy 20/20 và 8/8, và bộ chấm nhạy với căn cứ của cập nhật.
+- **Giới hạn:** chỉ 3 cặp nghiệm thu, một cặp có cập nhật khớp, nên chưa nói được độ bền với nhiều dạng cập nhật. Việc chưa mở tập ẩn trước khi khóa code dựa vào nhật ký, Git không chứng minh được. Tác nhân theo quy tắc, không phải người thật; không nói gì về năng lực Safeguard.
+- **Bài học quy trình:** hợp đồng dữ liệu công khai phải quy định cả định dạng mã định danh; tập ẩn đã bị nhìn thấy thì không dùng lại để nghiệm thu.
+
 ## Điều còn thiếu
 
 - **Chưa biết.** Ngưỡng đủ căn cứ để hiển thị từng mức cảnh báo, hạn hữu ích theo tình huống, chi phí cảnh báo sai và mức chịu được khi trạng thái đổi nhiều lần.
@@ -71,3 +77,4 @@ Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậ
 - 2026-12-05: ghi rõ phạm vi vòng hở của giao thức đo (từ kiểm chéo của Reviewer).
 - 2026-12-05: ghi kết quả EXP-001 và các giới hạn mà Reviewer yêu cầu nêu kèm.
 - 2026-12-05: mở Q-020 về đo trong vòng kín, tách nhãn căn cứ và kết cục dưới mỗi chính sách.
+- 2026-12-05: ghi kết quả EXP-003 cho Q-020 và các giới hạn mà Reviewer yêu cầu.

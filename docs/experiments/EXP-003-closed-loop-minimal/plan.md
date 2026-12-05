@@ -1,6 +1,6 @@
 # EXP-003 — Phép thử vòng kín tối thiểu
 
-Trạng thái **planned** (2026-12-05). Reviewer đã chấp nhận thiết kế tại `e932af1` với các sửa đổi được ghi trong bản này. EXP-003 dùng tác nhân theo quy tắc và kết cục tính tay để kiểm giao thức đo cùng bộ chấm vòng kín. Căn cứ là D7–D9, D11 và giao thức Q-020 tại commit `1e6793a`. [Quyết định](../../decisions.md) · [Q-020](../../topics/evaluation/README.md#q-020--khi-người-tham-gia-phản-ứng-với-cảnh-báo-gắn-nhãn-và-đo-tác-động-thế-nào) · [Giao thức vòng kín](../../topics/evaluation/closed-loop-evaluation.md)
+Trạng thái **done** (2026-12-05): lượt 1 không đạt, lượt 2 đạt; Reviewer chấp nhận. Xem [results.md](results.md). Reviewer đã chấp nhận thiết kế tại `e932af1` với các sửa đổi được ghi trong bản này. EXP-003 dùng tác nhân theo quy tắc và kết cục tính tay để kiểm giao thức đo cùng bộ chấm vòng kín. Căn cứ là D7–D9, D11 và giao thức Q-020 tại commit `1e6793a`. [Quyết định](../../decisions.md) · [Q-020](../../topics/evaluation/README.md#q-020--khi-người-tham-gia-phản-ứng-với-cảnh-báo-gắn-nhãn-và-đo-tác-động-thế-nào) · [Giao thức vòng kín](../../topics/evaluation/closed-loop-evaluation.md)
 
 ## 1. Câu hỏi và phạm vi
 
