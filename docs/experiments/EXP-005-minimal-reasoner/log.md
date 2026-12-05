@@ -1,0 +1,7 @@
+# Nhật ký phát triển EXP-005
+
+## Đăng ký không gian tìm K trước lượt tìm
+
+Kế hoạch `8277d4b`, tập công khai `661756e`. Chỉ dùng 72 ca phát triển. K dùng sáu nhóm từ vựng theo thứ tự yêu cầu thao tác, thông tin hoặc quyền nhạy cảm, thúc giục, mâu thuẫn, chưa xác minh và xác nhận. Danh sách và khuôn mệnh đề nằm trong [keyword.py](../../../experiments/exp005/keyword.py). Chuẩn hóa NFC và chữ hoa/thường, giữ dấu, so ranh giới từ. Mỗi nhóm cho điểm một lần. Chỉ xác nhận từ bản ghi nền tảng giảm điểm, và một câu có đồng thời dấu hiệu mâu thuẫn không được coi là xác nhận. Xếp căn cứ theo tổng trọng số nhóm kích hoạt rồi mã tăng dần, tối đa ba ID.
+
+Tích Descartes của trọng số `(1,2) × (0,1) × (0,1) × (1,2,3) × (0,1) × (0,1,2)` và ngưỡng nguyên `1…7`, tổng **1.008** cấu hình. Ràng buộc FPR-khó tuyệt đối ≤ 25% cho việc chọn điểm vận hành phát triển của K. Đây là giá trị kỹ thuật do Engineer đặt trước khi tìm, riêng với biên chênh lệch +10 điểm ở phép thử. Trong cấu hình thỏa ràng buộc, tối đa hóa số ca thành công theo nhãn phát triển sau khi kiểm đích, hạn, cửa sổ, ID khả dụng, chứa một tập hỗ trợ tối thiểu và trích đủ phản chứng đã gán nhãn có lời xử lý. Đây là **đại diện máy kiểm cho chỉ số chính** khi chưa có đánh giá nghĩa độc lập cho mọi cấu hình. Chốt trước cách giải hòa theo số ca đạt tiêu chí máy, FPR thấp hơn và thứ tự sinh cấu hình. Báo riêng chỉ số chính dùng chấm tay khi có, không coi proxy là nhãn ngữ nghĩa. Nếu không cấu hình nào qua biên, báo thất bại và không nới biên sau lượt tìm. Không đổi trọng số hay từ khóa theo đầu ra R.
