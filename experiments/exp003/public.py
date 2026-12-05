@@ -11,8 +11,10 @@ def case(case_id, *, candidate=True, show=4, see=4, response="ignore", checked=N
         "kind": "risk" if case_id.startswith("R") else "legitimate",
         "decision_tick": 3, "warning_deadline_tick": 4, "horizon_tick": 10,
         "outcome_tracking_until_tick": follow,
+        "update_on_revision": False,
         "evidence": {"event_id": "evidence", "version": "v1", "source_tick": 3, "available_tick": 3,
                      "delivery_tick": 3, "candidate_signal": candidate,
+                     "revision_version": "v2" if public_check else None,
                      "revision_delivery_delay_ticks": 1 if public_check else None},
         "delivery": {"platform_accepts": True, "display_tick": show, "notice_tick": see},
         "user": {"base_completion_tick": 6, "response_if_seen": response,
@@ -88,6 +90,7 @@ def expected_cases():
                 "visibility_intervals": [[show, None]] if shown and show is not None else [],
                 "public_revisions": [{"basis": "evidence@v2", "source_tick": 5, "delivery_tick": 6}]
                 if shown and revision else [],
+                "warning_updates": [],
                 "outcome": {"status": status if shown else ("not_completed" if case_id == "R3" else "completed"),
                             "completion_tick": completion[index],
                             "tracking_until_tick": 8 if case_id == "R7" else 10},

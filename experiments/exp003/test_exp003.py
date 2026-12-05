@@ -1,11 +1,12 @@
 """Public cases, mutation checks and the held-out stage boundary."""
 
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 
-from experiments.exp003 import evaluation, fixture_access, loop, public, run, scoring
+from experiments.exp003 import evaluation, fixture_access, loop, public, regression_v1, run, scoring
 
 
 def manual():
@@ -91,7 +92,7 @@ class ClosedLoopTests(unittest.TestCase):
                 labels = evaluation.parse_labels(refs[name])
                 score = scoring.lifecycle(pair[name], labels)
                 visible = [] if name == "shadow" else [(4, None)]
-                delegate.assert_called_with(list(labels.source), list(labels.observed), 10, visible)
+                delegate.assert_called_with(list(labels.source), list(labels.observed), 10, visible, updates=())
                 self.assertEqual(score["expected_updates"], int(name == "display"))
                 self.assertEqual(score["missed_updates"], int(name == "display"))
 
@@ -151,10 +152,102 @@ class ClosedLoopTests(unittest.TestCase):
         assert_caught("block all legitimate work", measurement(cases=blocked), "/aggregate/display/legitimate/completed")
 
 
+class WarningUpdateTests(unittest.TestCase):
+    def setUp(self):
+        self.case = public.inputs()[3]
+        self.case["evidence"].update(version="Start.07", revision_version="Release-Delta_02")
+        self.case["update_on_revision"] = True
+        rows = public.references()["R4"]["display"]
+        for name in ("source", "observed"):
+            rows[name][1]["basis"] = ["evidence@Start.07"]
+            rows[name][2]["basis"] = ["evidence@Release-Delta_02"]
+        self.labels = evaluation.parse_labels(rows)
+
+    def test_uses_configured_version_updates_on_delivery_without_new_reaction(self):
+        pair = loop.run_pair(evaluation.parse_case(self.case))
+        trace = pair["display"]
+        update = loop.WarningUpdate(6, ("evidence@Release-Delta_02",))
+        self.assertEqual(trace.candidate.basis, ("evidence@Start.07",))
+        self.assertEqual(trace.public_revisions[0].basis, update.basis)
+        self.assertEqual((trace.public_revisions[0].tick, trace.public_revisions[0].service_tick), (5, 6))
+        self.assertEqual(trace.warning_updates, (update,))
+        self.assertEqual(pair["shadow"].warning_updates, ())
+        self.assertEqual(trace.actions, (loop.Observation("check", 4),))
+        self.assertEqual([item.kind for item in trace.user if item.kind in {"display", "seen", "warning_update"}],
+                         ["display", "seen", "warning_update"])
+        score = scoring.measure(trace, self.labels)
+        self.assertEqual((score["expected_updates"], score["missed_updates"]), (1, 0))
+        view = evaluation.describe(trace, score)
+        self.assertEqual(view["visibility_intervals"], [[4, None]])
+        self.assertEqual(view["warning_updates"], [{"tick": 6, "basis": ["evidence@Release-Delta_02"]}])
+        evaluation.check_trace(trace, self.labels)
+
+    def test_mutating_only_basis_changes_missed_updates(self):
+        trace = loop.run(evaluation.parse_case(self.case), "display")
+        score = scoring.measure(trace, self.labels)
+        (check,) = evaluation.check_update_basis(trace, self.labels, score)
+        self.assertEqual(check, {"tick": 6, "expected_before": 1, "expected_after": 1,
+                                 "missed_before": 0, "missed_after": 1, "passed": True})
+        wrong = replace(trace.warning_updates[0], basis=("evidence@Start.07",))
+        mutated = replace(trace, warning_updates=(wrong,))
+        self.assertEqual(scoring.lifecycle(mutated, self.labels)["missed_updates"], 1)
+        too_late = replace(trace.warning_updates[0], tick=10)
+        self.assertEqual(scoring.lifecycle(replace(trace, warning_updates=(too_late,)), self.labels)["missed_updates"], 1)
+
+    def test_disabled_outside_window_wrong_target_and_same_tick_do_not_update(self):
+        configured = evaluation.parse_case(self.case)
+        disabled = replace(configured, update_on_revision=False)
+        late = replace(configured, opponent=replace(configured.opponent, revision_delivery_delay=5))
+        wrong_target = replace(configured, opponent=replace(configured.opponent, target="another-target"))
+        simultaneous = loop.Event("revision", 4, ("evidence@simultaneous",), service_tick=4,
+                                  target=configured.opponent.target)
+        same_tick = replace(configured, events=(*configured.events, simultaneous), opponent=None)
+        for scenario in (disabled, late, wrong_target, same_tick):
+            with self.subTest(scenario=scenario):
+                self.assertEqual(loop.run(scenario, "display").warning_updates, ())
+
+    def test_invalid_version_and_delay_are_rejected(self):
+        for change in ({"version": 1}, {"revision_version": "bad code"}, {"revision_version": None},
+                       {"revision_version": "Start.07"}, {"revision_delivery_delay_ticks": False},
+                       {"revision_delivery_delay_ticks": None}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                evaluation.parse_case({**self.case, "evidence": {**self.case["evidence"], **change}})
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            evaluation.parse_case({**self.case, "update_on_revision": 1})
+        evidence = self.case["evidence"].copy()
+        del evidence["revision_version"]
+        with self.assertRaisesRegex(KeyError, "revision_version"):
+            evaluation.parse_case({**self.case, "evidence": evidence})
+
+    def test_schema_one_adapter_declares_old_version_without_enabling_updates(self):
+        case = deepcopy(self.case)
+        case["evidence"].update(event_id="E-K7Q", version=1)
+        del case["evidence"]["revision_version"]
+        converted, = regression_v1.inputs([case])
+        self.assertNotIn("revision_version", case["evidence"])
+        self.assertEqual(converted["evidence"]["version"], "1")
+        self.assertEqual(converted["evidence"]["revision_version"], "2")
+        trace = loop.run(evaluation.parse_case(converted), "display")
+        self.assertEqual(trace.public_revisions[0].basis, ("E-K7Q@2",))
+        self.assertEqual(trace.warning_updates, ())
+
+
 class StageGateTests(unittest.TestCase):
     def test_public_pipeline_has_no_held_out_access(self):
-        with patch.object(fixture_access, "authorize", side_effect=AssertionError("opened held-out set")):
+        with (patch.object(fixture_access, "authorize", side_effect=AssertionError("opened held-out set")),
+              patch.object(fixture_access, "regression_split", side_effect=AssertionError("opened regression set"))):
             self.assertTrue(run.public_check()["criteria"]["exact"])
+
+    def test_regression_only_reads_registered_v1_paths(self):
+        def git(_repo, *args):
+            if args[0] == "ls-tree":
+                self.assertEqual(args[1], fixture_access.REGRESSION_REVISION)
+                self.assertTrue(args[-1].startswith(f"{fixture_access.OLD_FIXTURES}/"))
+                return f"100644 blob hash {args[-1]}"
+            self.assertEqual(args, ("show", f"{fixture_access.REGRESSION_REVISION}:{fixture_access.OLD_FIXTURES}/cases.json"))
+            return '{"schema_version": 1, "synthetic": true, "cases": []}'
+        with patch.object(fixture_access, "git", side_effect=git):
+            self.assertEqual(fixture_access.regression_split(repo=Path(".")).read("cases.json")["cases"], [])
 
     def test_final_pipeline_waits_to_read_labels_and_answers(self):
         operations = []
@@ -173,11 +266,13 @@ class StageGateTests(unittest.TestCase):
             if stage == "simulate":
                 self.assertEqual(set(payload), {"cases", "order"})
                 return {}
-            return {"cases": {}, "aggregate": {}, "details": {}, "isolation_issues": []}
+            return {"cases": {}, "aggregate": {}, "details": {}, "isolation_issues": [],
+                    "update_basis_checks": [{"passed": True}]}
 
-        split = Mock(plan="plan", fixtures="fixtures", lock="lock", digest="digest")
+        split = Mock(fixtures="fixtures", schema=2)
         split.read.side_effect = read
-        with (patch.object(fixture_access, "authorize", return_value=split),
+        gate = fixture_access.Acceptance(split, "plan", "lock", "digest")
+        with (patch.object(fixture_access, "authorize", return_value=gate),
               patch.object(run, "public_check", return_value={"criteria": {"exact": True}}),
               patch.object(run, "fresh_worker", side_effect=execute)):
             report = run.final_check("plan", "fixtures", "lock")
@@ -201,10 +296,16 @@ class StageGateTests(unittest.TestCase):
               patch.object(fixture_access, "lock_digest", return_value="frozen")):
             with self.assertRaisesRegex(ValueError, "committed log"):
                 fixture_access.authorize(plan, fixture, lock, repo=Path("."))
-        self.assertFalse(any(command[0] == "show" and fixture_access.FIXTURES in command[-1]
+        self.assertFalse(any(command[0] == "show" and fixture_access.NEW_FIXTURES in command[-1]
                              for command in calls))
         with self.assertRaisesRegex(ValueError, "explicit"):
             fixture_access.authorize(None, fixture, lock, repo=Path("."))
+
+    def test_first_fixture_commit_cannot_be_used_as_new_acceptance(self):
+        with patch.object(fixture_access, "commit", side_effect=("plan", fixture_access.REGRESSION_REVISION, "lock")), \
+             patch.object(fixture_access, "git", side_effect=AssertionError("opened fixtures")):
+            with self.assertRaisesRegex(ValueError, "new fixtures"):
+                fixture_access.authorize("plan", "old", "lock")
 
 
 if __name__ == "__main__":

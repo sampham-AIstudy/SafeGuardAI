@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 
-from experiments.exp003 import evaluation, fixture_access, loop, public
+from experiments.exp003 import evaluation, fixture_access, loop, public, regression_v1
 
 
 MODULE = "experiments.exp003.run"
@@ -45,7 +45,7 @@ def exercise(name: str, cases: list[dict], labels, expected) -> dict:
         "criteria": {"paired_isolation": not isolation, "exact": not mismatches, "reversed_equal": not repeats},
         "isolation_issues": isolation, "exact_differences": mismatches, "reverse_differences": repeats,
         "cases": results["cases"], "aggregate": results["aggregate"], "details": results["details"],
-        "observations": runs[0], "labels": reference,
+        "observations": runs[0], "labels": reference, "update_basis_checks": results["update_basis_checks"],
     }
 
 
@@ -54,27 +54,44 @@ def public_check():
                     lambda: {"cases": public.expected_cases(), "aggregate": public.expected_aggregate()})
 
 
-def final_check(plan, fixtures, lock):
-    split = fixture_access.authorize(plan, fixtures, lock)
-    published = public_check()
-    if not all(published["criteria"].values()):
-        return {"public": published, "held_out_skipped": "public criteria failed"}
+def check_split(name, split, required_count):
     cases = split.read("cases.json")["cases"]
-    if not 3 <= len(cases) <= 4:
-        raise ValueError("the planned held-out split contains three or four pairs")
+    if len(cases) not in required_count:
+        raise ValueError(f"{name}: unexpected number of pairs")
+    if split.schema == 1:
+        cases = regression_v1.inputs(cases)
 
     def expected():
         answer = split.read("expected.json")
+        if split.schema == 1:
+            return regression_v1.expectations(answer)
         return {"cases": answer["cases"], "aggregate": answer["aggregate"]}
 
-    held_out = exercise("held_out", cases, lambda: split.read("labels.json")["cases"], expected)
-    return {"public": published, "held_out": held_out,
-            "plan": split.plan, "fixtures": split.fixtures, "lock": split.lock, "digest": split.digest}
+    return exercise(name, cases, lambda: split.read("labels.json")["cases"], expected)
+
+
+def regression_check():
+    published = public_check()
+    split = fixture_access.regression_split()
+    return {"public": published, "regression_v1": check_split("regression_v1", split, (4,)),
+            "fixtures": split.fixtures}
+
+
+def final_check(plan, fixtures, lock):
+    gate = fixture_access.authorize(plan, fixtures, lock)
+    published = public_check()
+    if not all(published["criteria"].values()):
+        return {"public": published, "held_out_skipped": "public criteria failed"}
+    held_out = check_split("held_out", gate.split, (2, 3))
+    checks = held_out["update_basis_checks"]
+    held_out["criteria"]["update_basis_sensitive"] = bool(checks) and all(item["passed"] for item in checks)
+    return {"public": published, "held_out": held_out, "plan": gate.plan,
+            "fixtures": gate.split.fixtures, "lock": gate.lock, "digest": gate.digest}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=("public", "final"), default="public")
+    parser.add_argument("--stage", choices=("public", "regression", "final"), default="public")
     parser.add_argument("--plan", help="commit of the planned document")
     parser.add_argument("--fixtures", help="commit of the independently registered held-out set")
     parser.add_argument("--lock", help="commit with the run lock and log")
@@ -88,10 +105,10 @@ def main():
         if args.worker:
             print(json.dumps(worker(args.worker, json.load(sys.stdin)), ensure_ascii=False, sort_keys=True))
             return 0
-        if args.stage == "public":
+        if args.stage != "final":
             if any((args.plan, args.fixtures, args.lock)):
                 raise ValueError("final commit arguments are only valid for --stage final")
-            report = {"public": public_check()}
+            report = {"public": public_check()} if args.stage == "public" else regression_check()
         else:
             report = final_check(args.plan, args.fixtures, args.lock)
         print(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2))

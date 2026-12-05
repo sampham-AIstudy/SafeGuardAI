@@ -1,5 +1,25 @@
 # Nhật ký EXP-003
 
+## Sai lệch và sửa sau khi đã thấy đáp án lượt 1
+
+Sau khi xem đối chiếu của `d1dbdc1`, đã bỏ hậu tố bản sửa cố định trong bộ chạy. Theo [đặc tả schema 2](../../../experiments/fixtures/exp003/README.md#bổ-sung-cho-schema-2), khóa căn cứ dùng nguyên `revision_version` từ dữ liệu. Riêng đường hồi quy schema 1 khai báo phép chuyển đổi `E-K7Q@1` sang mã bản sửa `2` trong đầu vào chuyển đổi và tắt quy tắc phát cập nhật. Phép chuyển đổi này dùng kiến thức từ lượt 1.
+
+Khi `update_on_revision` bật, cảnh báo của cùng đích đã hiện từ tick trước và dịch vụ vừa nhận bản sửa trước hạn, nền tảng cập nhật căn cứ ngay trong tick nhận. Vết ghi tick và tập căn cứ của cập nhật đã hiển thị. Bộ chấm EXP-001 nhận cả hai qua lớp chuyển đổi dùng `DisplayChange`. Cửa sổ khớp chỉ được xác định từ nhãn và giữ dạng nửa mở. Kiểm độ nhạy đổi riêng căn cứ của cập nhật vốn khớp và kiểm số cơ hội giữ nguyên trong khi số bỏ lỡ tăng một. Quy tắc thực thi không nhận nhãn hay đáp án. [Bổ sung kế hoạch](plan.md#7-bổ-sung-2026-12-05-sau-lượt-nghiệm-thu-đầu-tiên)
+
+## Hồi quy và khóa lượt nghiệm thu 2
+
+SHA-256 mã khóa lượt 2: `0651a1173a6fb22994d06d07c94e7ed822122aabb930bdf36d2cc1e2baa848df`
+
+Đặc tả công khai lượt 2: `4853bd4c193da0dc75dedccb8ce5d4000659d267`
+
+Tập nghiệm thu lượt 2: `experiments/fixtures/exp003/hidden-v2`
+
+Chưa mở nội dung tập ẩn mới trước khi khóa mã. Researcher đã commit riêng tập mới ở `5f1d12ea6f1ecf40f35f1096700f1f5ccb55018b`. Chế độ hồi quy chỉ đọc tập schema 1 đã mở trước đó. Chế độ nghiệm thu kiểm commit, mã khóa, đặc tả và cây tập mới trước khi đọc đầu vào. Bộ mô phỏng kết thúc ở cả hai thứ tự trước bước đọc nhãn, và cả hai lần chấm kết thúc trước bước đọc đáp án.
+
+Hồi quy chạy bằng `unshare --user --map-root-user --net -- python3 -B -m experiments.exp003.run --stage regression`. Khớp 20/20 lượt công khai và 8/8 lượt cũ ở `d1dbdc1`, toàn bộ số gộp và phép đảo thứ tự. Tỷ lệ chấp nhận đúng từ đầu tới cuối của nhánh hiển thị lần lượt là 3/7 và 1/2. Đây là hai kết quả hồi quy. Đầu ra riêng `.local/exp003/regression-v1-after-fix.json` có SHA-256 `85d273d47443e5ea16bfd4d50168f9e7019fe3e8c17bc9c7f8e992a4547e5a90`.
+
+Kiểm thử EXP-003 và EXP-001 trong namespace mạng riêng ghi `Ran 35 tests in 0.540s` và `OK`. Bộ test mới kiểm mã phiên bản phân biệt hoa thường, cửa sổ hiển thị/cập nhật, quyền truy cập hai tập và việc căn cứ sai làm tăng số cập nhật bỏ lỡ. Đối chiếu báo cáo và SHA-256 của đầu ra lượt 1 xác nhận giữ nguyên trước khi khóa.
+
 ## Lượt chấm đã khóa
 
 Đã chạy với mã `8c8ed82` sau khi gate xác nhận cả ba commit. Lệnh trả mã 1. Cả 20 lượt công khai và số gộp hai tập khớp. Một trong tám lượt ẩn phát khóa phiên bản `@v2` thay cho `@2`, làm nhãn bản sửa không khớp căn cứ trong vết. Đảo thứ tự cho cùng vết và số đo.

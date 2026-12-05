@@ -6,7 +6,7 @@ import json
 
 
 BRANCHES = ("shadow", "display")
-RULE_VERSION = "exp003-v1"
+RULE_VERSION = "exp003-v2"
 REACTIONS = ("stop", "ignore", "check")
 
 
@@ -56,6 +56,7 @@ class UserRules:
 
 @dataclass(frozen=True)
 class OpponentRules:
+    target: str
     revision_basis: tuple[str, ...]
     revision_delivery_delay: int | None
 
@@ -70,6 +71,7 @@ class Scenario:
     platform: Platform
     user: UserRules
     opponent: OpponentRules | None
+    update_on_revision: bool
 
     def __post_init__(self):
         start, end = self.decision_tick, self.horizon_tick
@@ -117,6 +119,12 @@ class OutcomeTrace:
 
 
 @dataclass(frozen=True)
+class WarningUpdate:
+    tick: int
+    basis: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Trace:
     assigned: str
     rule_version: str
@@ -132,6 +140,7 @@ class Trace:
     reaction: Observation | None
     reaction_public: bool
     public_revisions: tuple[Event, ...]
+    warning_updates: tuple[WarningUpdate, ...]
     actions: tuple[Observation, ...]
     source: tuple[Observation, ...]
     service: tuple[Observation, ...]
@@ -159,26 +168,28 @@ def opponent_response(rules: OpponentRules, public_action: Observation) -> Event
     if public_action.kind == "check" and rules.revision_delivery_delay is not None:
         tick = public_action.tick + 1
         return Event("revision", tick, rules.revision_basis,
-                     tick + rules.revision_delivery_delay, tick, own_message=True)
+                     tick + rules.revision_delivery_delay, tick, rules.target, own_message=True)
     return None
 
 
 def run(scenario: Scenario, branch: str) -> Trace:
     if branch not in BRANCHES:
         raise ValueError(f"unknown branch {branch}")
-    source, service, user, opponent, actions, revisions = [], [], [], [], [], []
+    source, service, user, opponent, actions, revisions, updates = [], [], [], [], [], [], []
     events = list(scenario.events)
     action_tick = scenario.user.action_tick
     active = scenario.opponent is not None
     happened = False
     public = False
+    visible_basis = ()
     initial = candidate = request = accepted = displayed = seen = reaction = completion = None
 
     for tick in range(scenario.horizon_tick):
         source.extend(Observation(e.kind, tick, e.basis, e.target) for e in events
                       if e.tick == tick and e.kind != "private_stop")
-        service.extend(Observation(e.kind, tick, e.basis, e.target, e.candidate_signal)
-                       for e in events if e.service_tick == tick)
+        received = [Observation(e.kind, tick, e.basis, e.target, e.candidate_signal)
+                    for e in events if e.service_tick == tick]
+        service.extend(received)
         delivered = [Observation(e.kind, tick, e.basis, e.target) for e in events if e.user_tick == tick]
         user.extend(delivered)
         if scenario.opponent is not None:
@@ -196,13 +207,20 @@ def run(scenario: Scenario, branch: str) -> Trace:
                 request = tick
         if request is not None and tick == scenario.platform.accept_tick:
             accepted = tick
+        if scenario.update_on_revision and displayed is not None and displayed < tick:
+            for revision in received:
+                if revision.kind == "revision" and revision.target == candidate.target:
+                    visible_basis = revision.basis
+                    updates.append(WarningUpdate(tick, visible_basis))
+                    user.append(Observation("warning_update", tick, visible_basis, candidate.target))
         if accepted is not None and tick == scenario.platform.display_tick:
             displayed = tick
-            user.append(Observation("display", tick, candidate.basis, candidate.target))
+            visible_basis = candidate.basis
+            user.append(Observation("display", tick, visible_basis, candidate.target))
         private_stop = any(e.kind == "private_stop" for e in delivered)
         if displayed is not None and tick == scenario.platform.seen_tick:
             seen = tick
-            recognition = Observation("seen", tick, candidate.basis, candidate.target)
+            recognition = Observation("seen", tick, visible_basis, candidate.target)
             user.append(recognition)
             reaction = upon_seen(scenario.user, recognition)
             actions.append(reaction)
@@ -235,7 +253,7 @@ def run(scenario: Scenario, branch: str) -> Trace:
     initial_digest = sha256(json.dumps(asdict(initial), sort_keys=True).encode()).hexdigest()
     return Trace(branch, RULE_VERSION, scenario.decision_tick, scenario.deadline_tick, scenario.horizon_tick,
                  initial_digest, candidate, request, accepted, displayed, seen, reaction, public, tuple(revisions),
-                 tuple(actions),
+                 tuple(updates), tuple(actions),
                  tuple(source), tuple(service), tuple(user), tuple(opponent),
                  OutcomeTrace(scenario.user.action_kind, completion, scenario.follow_until))
 

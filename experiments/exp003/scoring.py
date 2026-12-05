@@ -6,6 +6,7 @@ from itertools import product
 
 from experiments.exp001.scoring import Reference, score
 from experiments.exp003.loop import BRANCHES, REACTIONS, OutcomeTrace, Trace
+from simulator.replay import DisplayChange
 
 
 STEPS = ("candidate", "request", "accepted", "displayed", "seen")
@@ -32,7 +33,8 @@ def reference_at(rows: tuple[Reference, ...], tick: int) -> Reference:
 def lifecycle(trace: Trace, labels: Labels) -> dict:
     # The platform's actual visibility starts at display, not at acceptance.
     visible = [] if trace.display_tick is None else [(trace.display_tick, None)]
-    metrics = score(list(labels.source), list(labels.observed), trace.horizon_tick, visible)
+    updates = tuple(DisplayChange(item.tick, "update", item.basis, True) for item in trace.warning_updates)
+    metrics = score(list(labels.source), list(labels.observed), trace.horizon_tick, visible, updates=updates)
     return {key: metrics[key] for key in ("false_warning_visible_ticks", "expected_updates", "missed_updates")}
 
 
