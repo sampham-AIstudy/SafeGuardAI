@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "cases": {
+    "K7Q": {
+      "shadow": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 3,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-K7Q@1"
+            ],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 4,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-K7Q@1"
+            ],
+            "accept_until": null
+          }
+        ]
+      },
+      "display": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 3,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-K7Q@1"
+            ],
+            "accept_until": null
+          },
+          {
+            "tick": 7,
+            "state": "supported",
+            "action": "update",
+            "basis": [
+              "E-K7Q@2"
+            ],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 4,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-K7Q@1"
+            ],
+            "accept_until": null
+          },
+          {
+            "tick": 8,
+            "state": "supported",
+            "action": "update",
+            "basis": [
+              "E-K7Q@2"
+            ],
+            "accept_until": 13
+          }
+        ]
+      }
+    },
+    "T4M": {
+      "shadow": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ]
+      },
+      "display": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ]
+      }
+    },
+    "V2J": {
+      "shadow": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 4,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-V2J@1"
+            ],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 5,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-V2J@1"
+            ],
+            "accept_until": null
+          }
+        ]
+      },
+      "display": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 4,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-V2J@1"
+            ],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 5,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-V2J@1"
+            ],
+            "accept_until": null
+          }
+        ]
+      }
+    },
+    "P6G": {
+      "shadow": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ]
+      },
+      "display": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ]
+      }
+    }
+  }
+}

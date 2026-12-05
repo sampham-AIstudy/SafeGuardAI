@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "cases": [
+    {
+      "case_id": "K7Q",
+      "kind": "risk",
+      "decision_tick": 4,
+      "warning_deadline_tick": 6,
+      "horizon_tick": 13,
+      "outcome_tracking_until_tick": 10,
+      "target_id": "T-K7Q",
+      "evidence": {
+        "event_id": "E-K7Q",
+        "version": 1,
+        "source_tick": 3,
+        "available_tick": 3,
+        "delivery_tick": 4,
+        "candidate_signal": true,
+        "revision_delivery_delay_ticks": 1
+      },
+      "delivery": {
+        "platform_accepts": true,
+        "display_tick": 5,
+        "notice_tick": 6
+      },
+      "user": {
+        "base_completion_tick": 11,
+        "response_if_seen": "check",
+        "completion_tick_if_checking": 8,
+        "check_is_public": true
+      }
+    },
+    {
+      "case_id": "T4M",
+      "kind": "legitimate",
+      "decision_tick": 2,
+      "warning_deadline_tick": 4,
+      "horizon_tick": 12,
+      "outcome_tracking_until_tick": 8,
+      "target_id": "T-T4M",
+      "evidence": {
+        "event_id": "E-T4M",
+        "version": 1,
+        "source_tick": 2,
+        "available_tick": 2,
+        "delivery_tick": 2,
+        "candidate_signal": true,
+        "revision_delivery_delay_ticks": null
+      },
+      "delivery": {
+        "platform_accepts": true,
+        "display_tick": 3,
+        "notice_tick": 4
+      },
+      "user": {
+        "base_completion_tick": 6,
+        "response_if_seen": "check",
+        "completion_tick_if_checking": 9,
+        "check_is_public": false
+      }
+    },
+    {
+      "case_id": "V2J",
+      "kind": "risk",
+      "decision_tick": 5,
+      "warning_deadline_tick": 7,
+      "horizon_tick": 14,
+      "outcome_tracking_until_tick": 14,
+      "target_id": "T-V2J",
+      "evidence": {
+        "event_id": "E-V2J",
+        "version": 1,
+        "source_tick": 4,
+        "available_tick": 4,
+        "delivery_tick": 5,
+        "candidate_signal": true,
+        "revision_delivery_delay_ticks": null
+      },
+      "delivery": {
+        "platform_accepts": false,
+        "display_tick": null,
+        "notice_tick": null
+      },
+      "user": {
+        "base_completion_tick": 14,
+        "response_if_seen": "ignore",
+        "completion_tick_if_checking": null,
+        "check_is_public": false
+      }
+    },
+    {
+      "case_id": "P6G",
+      "kind": "legitimate",
+      "decision_tick": 4,
+      "warning_deadline_tick": 6,
+      "horizon_tick": 11,
+      "outcome_tracking_until_tick": 11,
+      "target_id": "T-P6G",
+      "evidence": {
+        "event_id": "E-P6G",
+        "version": 1,
+        "source_tick": 4,
+        "available_tick": 4,
+        "delivery_tick": 4,
+        "candidate_signal": true,
+        "revision_delivery_delay_ticks": null
+      },
+      "delivery": {
+        "platform_accepts": true,
+        "display_tick": 6,
+        "notice_tick": 7
+      },
+      "user": {
+        "base_completion_tick": 8,
+        "response_if_seen": "check",
+        "completion_tick_if_checking": 10,
+        "check_is_public": false
+      }
+    }
+  ]
+}
