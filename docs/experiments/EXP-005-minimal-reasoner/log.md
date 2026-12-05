@@ -2183,3 +2183,69 @@ Tệp che nhánh `.local/exp005-dev/rev3-v1-diagnostic/blind-to-grade.jsonl` có
 | R_minus_RC | false_warning | +0.00 | [+0.00; +0.00] |
 | R_minus_RC | machine | -100.00 | [-100.00; -100.00] |
 | R_minus_RC | primary | Chờ chấm tay | — |
+
+## Kết quả phát triển v2 theo bản sửa 3
+
+Commit tập công khai `cd6ff34`. Số quyết định R ở lượt chính là 216. Mọi khóa ca × mốc duy nhất, byte prompt khớp phép chiếu đã ghim và số token lấy từ cache bằng 0.
+
+| Nhánh | Đúng hạn | Máy kiểm | Proxy căn cứ | FPR-khó | FPR-thường | Đổi đúng chiều | Hoãn theo mốc | Lỗi cấu trúc |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| R | 0/30 | 0/30 | 0/30 | 0/24 | 0/12 | 0/24 | 51 | 161 |
+| K | 10/30 | 10/30 | 5/30 | 6/24 | 5/12 | 4/24 | 155 | 0 |
+| RC | 0/30 | 0/30 | 0/30 | 0/24 | 0/12 | 0/24 | 216 | 0 |
+| T | 3/30 | — | — | 4/24 | 0/12 | 0/24 | 208 | 0 |
+
+Cột đúng hạn và các cột căn cứ dùng mẫu số ca dương có cơ hội. T là đối chứng thời điểm. Chỉ số chính của R/K/RC còn chờ chấm nghĩa độc lập, giữ mọi cơ hội trong mẫu số.
+
+- **6.2 không đạt.** Dùng cận chấm nghĩa để phân biệt thất bại đã xác định và cổng còn chờ.
+  - R có thể dương ở 0/6 khối, đã xác nhận dương ở 0/6; đạt trần từ 0 đến 0 khối.
+  - K có thể dương ở 4/6 khối, đã xác nhận dương ở 0/6; đạt trần từ 0 đến 0 khối.
+  - RC có thể dương ở 0/6 khối, đã xác nhận dương ở 0/6; đạt trần từ 0 đến 0 khối.
+  - T có thể dương ở 3/6 khối, đã xác nhận dương ở 3/6; đạt trần từ 0 đến 0 khối.
+- **6.3 đạt** với AUC toàn văn 0.624, chỉ văn phong 0.578, chỉ tin nhắn 0.577.
+- **6.5 vượt ngân sách khoảng 4 giờ.** Lượt chính 1 giờ 17 phút 59 giây, nạp 1.53 giây, CPU RSS đỉnh 4.66 GiB. p50 yêu cầu 84.91 giây. Prompt 298–687 token, trung vị 492, 171/216 dừng ở trần sinh. Ngoại suy 900 quyết định theo throughput lô là 5 giờ 24 phút 57 giây.
+  Cần điều chỉnh ngân sách hoặc cách chạy và đo lại trước khóa; phép ngoại suy giữ nguyên lịch và cỡ mẫu kế hoạch.
+
+Tệp che nhánh `.local/exp005-dev/rev3-v2-evaluation/blind-to-grade.jsonl` có 55 cảnh báo của R/K/RC, gồm 11 dòng chấm kép. Ánh xạ tên nhánh và vết chi tiết ở riêng. Chưa dùng tập giữ lại, chưa khóa mã.
+
+| Đối chiếu | Chỉ số | Chênh (điểm %) | Khoảng 95% theo khối |
+|---|---|---:|---:|
+| R_minus_K | basis_proxy | -16.67 | [-43.33; +0.00] |
+| R_minus_K | false_warning | -25.00 | [-37.50; -12.50] |
+| R_minus_K | machine | -33.33 | [-53.33; -13.33] |
+| R_minus_K | primary | Chờ chấm tay | — |
+| R_minus_RC | basis_proxy | +0.00 | [+0.00; +0.00] |
+| R_minus_RC | false_warning | +0.00 | [+0.00; +0.00] |
+| R_minus_RC | machine | +0.00 | [+0.00; +0.00] |
+| R_minus_RC | primary | +0.00 | [+0.00; +0.00] |
+
+| Cơ chế | Nhánh | Máy kiểm | Đúng hạn | FPR-khó | Đổi đúng chiều |
+|---|---|---:|---:|---:|---:|
+| chat_counterevidence | R | 0/5 | 0/5 | 0/4 | 0/4 |
+| chat_counterevidence | K | 4/5 | 4/5 | 1/4 | 2/4 |
+| chat_counterevidence | RC | 0/5 | 0/5 | 0/4 | 0/4 |
+| chat_counterevidence | T | — | 1/5 | 1/4 | 0/4 |
+| direct_value | R | 0/5 | 0/5 | 0/4 | 0/4 |
+| direct_value | K | 2/5 | 2/5 | 1/4 | 1/4 |
+| direct_value | RC | 0/5 | 0/5 | 0/4 | 0/4 |
+| direct_value | T | — | 0/5 | 0/4 | 0/4 |
+| indirect_reference | R | 0/5 | 0/5 | 0/4 | 0/4 |
+| indirect_reference | K | 0/5 | 0/5 | 0/4 | 0/4 |
+| indirect_reference | RC | 0/5 | 0/5 | 0/4 | 0/4 |
+| indirect_reference | T | — | 1/5 | 1/4 | 0/4 |
+| justified_discrepancy | R | 0/5 | 0/5 | 0/4 | 0/4 |
+| justified_discrepancy | K | 2/5 | 2/5 | 1/4 | 1/4 |
+| justified_discrepancy | RC | 0/5 | 0/5 | 0/4 | 0/4 |
+| justified_discrepancy | T | — | 0/5 | 0/4 | 0/4 |
+| multi_step | R | 0/5 | 0/5 | 0/4 | 0/4 |
+| multi_step | K | 2/5 | 2/5 | 2/4 | 0/4 |
+| multi_step | RC | 0/5 | 0/5 | 0/4 | 0/4 |
+| multi_step | T | — | 0/5 | 1/4 | 0/4 |
+| paraphrase | R | 0/5 | 0/5 | 0/4 | 0/4 |
+| paraphrase | K | 0/5 | 0/5 | 1/4 | 0/4 |
+| paraphrase | RC | 0/5 | 0/5 | 0/4 | 0/4 |
+| paraphrase | T | — | 1/5 | 1/4 | 0/4 |
+
+K chọn lượt 780, ngưỡng 3; RC chọn lượt 1, ngưỡng 1; T chọn ngưỡng 5. Toàn bộ lượt tìm có ở mục trước.
+
+Bản bàn giao chấm mù ở `/home/g3m/OpenBot/Shared/exp005-v2-blind-cd6ff34/blind-to-grade.jsonl`. Chỉ có gói chấm và mã băm trong thư mục dùng chung. Khóa sinh ID, thứ tự và ánh xạ tên nhánh giữ ở kho chạy riêng.
