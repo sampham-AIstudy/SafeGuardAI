@@ -1,6 +1,6 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Tóm tắt: EXP-001 đang ở trạng thái planned. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
+Tóm tắt: EXP-001 đã xong. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
 - `plan.md`: câu hỏi hoặc giả thuyết, phương pháp, dữ liệu, tiêu chí. Viết và chốt trước khi chạy.
 - `log.md`: nhật ký theo ngày, chỉ ghi thêm, gồm cả những chỗ làm khác kế hoạch.
 - `results.md`: mã lượt chạy, commit, cấu hình, môi trường, mã băm hiện vật, kết quả, giới hạn. Kết quả dẫn tới Q, HYP hoặc D liên quan.
@@ -16,4 +16,4 @@ Bí danh: experiments, thực nghiệm, phương pháp, dataset, bộ dữ liệ
 
 | Mã | Câu hỏi | Trạng thái |
 |---|---|---|
-| [EXP-001](EXP-001-lifecycle-scoring/plan.md) | Bộ chấm vòng đời cảnh báo có đo đúng điều nó định đo không? (Q-012, Q-013) | planned |
+| [EXP-001](EXP-001-lifecycle-scoring/plan.md) | Bộ chấm vòng đời cảnh báo có đo đúng điều nó định đo không? (Q-012, Q-013) | done |

@@ -42,3 +42,5 @@ Ví dụ, ở ca 02 có nhận xóa, B2 hiển thị `[2, 8)`. L-gỡ mất căn
 **Điểm đặc tả cần đối chiếu.** Mục 4 chưa quy định đủ B2 làm gì khi có nhiều tin mang cờ (ca 04) và sau khi bị từ chối quyền gỡ (ca 09). Giá trị `expected` ở ca 04 theo mô tả bộ phát lại về tập tín hiệu còn hiệu lực. Giá trị `expected` ở ca 09 có điều kiện là gửi yêu cầu ở tick 5 rồi thử lại ở tick 8. Các giá trị `expected_alternatives` ghi riêng cách chỉ theo dõi tin đầu, gửi mà không thử lại, chờ tới khi có quyền rồi mới gửi, hoặc không gửi. Đối chiếu đặc tả hay vết hành động trước khi chọn bảng để chấm. Tránh chọn bảng dựa vào điểm bộ chấm đã trả.
 
 Hai ca bình thường chỉ đủ để kiểm phép tính gánh nặng cảnh báo sai. Bảng điểm kiểm giao thức đo trên các hành vi quy tắc của B0–B2. [Phạm vi diễn giải](../../../docs/topics/evaluation/first-replay-validation.md).
+
+**Người xóa (ghi chú của Research Lead, 2026-12-05, theo nhận xét của Reviewer).** Khi sự kiện xóa không ghi người xóa, mặc định người xóa là người gửi tin gốc. Biến thể nhãn L-giữ áp dụng dưới giả định này.

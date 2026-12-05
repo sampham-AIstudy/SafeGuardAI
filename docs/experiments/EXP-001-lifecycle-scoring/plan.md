@@ -1,6 +1,6 @@
 # EXP-001 — Bộ chấm vòng đời cảnh báo có đo đúng điều nó định đo không?
 
-Trạng thái: **planned**. Kế hoạch này phải được Reviewer kiểm và commit *trước* khi chạy lần đo đầu tiên. Mọi thay đổi sau khi chốt được ghi vào `log.md` kèm lý do.
+Trạng thái: **done** (2026-12-05, đạt 3/3 tiêu chí; Reviewer chấp nhận trong phạm vi, xem [results.md](results.md)). Kế hoạch này phải được Reviewer kiểm và commit *trước* khi chạy lần đo đầu tiên. Mọi thay đổi sau khi chốt được ghi vào `log.md` kèm lý do.
 Quyết định cho phép: D9. Mô tả nền thực nghiệm: [experiment-base.md](../../topics/simulated-platform/experiment-base.md).
 Bí danh: EXP-001, kiểm bộ chấm, scorer validation, known-answer test, vòng đời cảnh báo, kiem bo cham, vong doi canh bao
 

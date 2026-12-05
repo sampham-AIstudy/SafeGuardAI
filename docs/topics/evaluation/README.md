@@ -15,6 +15,11 @@ Rà soát lần cuối: 2026-12-04
 - **Suy luận, độ tin cậy cao.** Kết luận hồi cứu về một hội thoại và việc cảnh báo có căn cứ tại thời điểm cụ thể là hai nhãn khác nhau. Cảnh báo có thể hợp lý khi phát ra và cần thu hồi sau khi có phản chứng. Cảnh báo đặt quá sớm trên một hội thoại cuối cùng được xác nhận lừa đảo vẫn có thể thiếu căn cứ lúc phát.
 - **Suy luận, độ tin cậy cao.** Độ trễ cảnh báo gồm thời gian chờ đủ thông tin, thời gian hệ thống phản ứng và thời gian chuyển kết quả qua nền tảng. Chỉ số đếm lượt phản ánh lượng hội thoại đã diễn ra, còn đồng hồ vận hành phản ánh thời gian thực. Cần giữ các mốc riêng để biết nguyên nhân chậm.
 
+- **Dữ kiện từ EXP-001 (2026-12-05).** Trên 13 ca hư cấu, vòng hở, bộ chấm vòng đời cảnh báo khớp chính xác các giá trị được tính độc lập trước khi chạy: 9/9 vết tính tay; 78 lượt chạy của ba baseline đã biết hành vi, với 16 chỉ số, 2.496/2.496 giá trị, dưới cả hai biến thể nhãn ASM-002. Chạy lại cho kết quả giống từng byte. Reviewer đã chạy lại độc lập và chấp nhận. [Kết quả](../../experiments/EXP-001-lifecycle-scoring/results.md).
+  - **Kiểm được:** nhãn theo tiền tố có hạn và cửa sổ chấp nhận, và 16 chỉ số vòng đời (gồm độ trễ theo tick và thời gian cảnh báo ở trạng thái chưa xác định), tính được và tính đúng trên các ca này.
+  - **Chưa kiểm:** chỉ số cập nhật thừa (`extra_updates`) mới có test thành phần, chưa đối chiếu với giá trị độc lập. Các ca 04 và 09 chỉ xác nhận B2 nhất quán với hành vi đã mô tả, không kiểm các cách xử lý khác khi có nhiều tin mang cờ hoặc khi quyền gỡ được mở lại. Chưa kiểm các chế độ chỉ có metadata hoặc chỉ có nội dung được báo cáo. Bộ ca có ít hội thoại bình thường, nên chưa đọc được gánh nặng cảnh báo sai.
+  - **Không nói gì về:** năng lực Safeguard, HYP-004 trên hệ thống thật, vòng kín, độ trễ thật.
+
 ## Các hướng tiếp cận và đánh đổi
 
 | Hướng | Giá trị và giới hạn đối với Safeguard |
@@ -36,6 +41,8 @@ Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậ
 
 ### Q-013 — Bộ chỉ số nào phản ánh đúng mục tiêu của Safeguard?
 
+2026-12-05: vẫn mở, đã trả lời một phần. EXP-001 xác nhận 16 chỉ số vòng đời tính đúng trên ca hư cấu; chưa xác nhận chúng phản ánh đúng mục tiêu.
+
 Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậy cao** về các chiều cần đo riêng. **Đề xuất, độ tin cậy trung bình** về bộ chỉ số ban đầu.
 
 - Đo tỷ lệ phát hiện đúng hạn và độ trễ sau mốc đủ căn cứ, kèm số cảnh báo sai và thời gian người dùng chịu cảnh báo sai. Chấm cập nhật và thu hồi theo từng loại sự kiện, ghi cả hành động sai và bỏ sót.
@@ -55,3 +62,4 @@ Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậ
 - 2026-12-04: khởi tạo.
 - 2026-12-04: tách nhãn hồi cứu với căn cứ theo thời điểm, mở Q-012 và Q-013, bổ sung đối chứng cho vòng đời và phép đo vận hành.
 - 2026-12-05: ghi rõ phạm vi vòng hở của giao thức đo (từ kiểm chéo của Reviewer).
+- 2026-12-05: ghi kết quả EXP-001 và các giới hạn mà Reviewer yêu cầu nêu kèm.
