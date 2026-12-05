@@ -1,6 +1,6 @@
 # EXP-002 — Kết hợp dữ kiện có kiểu với vector có tìm căn cứ tốt hơn mà không gộp nhầm nhiều hơn?
 
-Trạng thái: **planned**. Reviewer phải kiểm kế hoạch này và nó phải được commit *trước* lần chạy trên tập chấm. Mọi thay đổi sau khi chốt được ghi vào `log.md` kèm lý do.
+Trạng thái: **planned**, bản sửa 2 (2026-12-05) sau FIX FIRST của Reviewer. Reviewer phải kiểm kế hoạch này và nó phải được commit *trước* lần chạy trên tập chấm. Mọi thay đổi sau khi chốt được ghi vào `log.md` kèm lý do.
 Quyết định cho phép: D9, D11. Căn cứ kỹ thuật: [exp002-technical-options.md](../../topics/representation/exp002-technical-options.md). Giả thuyết: [HYP-002](../../topics/representation/README.md).
 Bí danh: EXP-002, HYP-002, truy xuất lai, hybrid retrieval, dữ kiện có kiểu, vector, gộp nhầm, truy xuat lai, du kien co kieu, gop nham
 
@@ -59,11 +59,31 @@ Theo [căn cứ kỹ thuật](../../topics/representation/exp002-technical-optio
 - **Chi phí:** thời gian và bộ nhớ mỗi lượt.
 - Phân loại lỗi: không quan sát được, trích hoặc chuẩn hóa sai, truy xuất hụt, xác minh sai.
 
-**HYP-002 được coi là được ủng hộ trong phạm vi này nếu cả hai điều sau cùng đúng ở `K = 5`:**
-1. Recall@5 của nhánh kết hợp trên các ô **thiếu khóa hoặc trùng từ thấp** cao hơn nhánh đơn tốt nhất ít nhất **10 điểm phần trăm**, và khoảng tin cậy 95% của chênh lệch theo cặp (paired bootstrap, 10.000 lần lấy mẫu, seed cố định) không chứa 0.
-2. Tỷ lệ gộp nhầm của nhánh kết hợp **không vượt** nhánh có kiểu quá **2 điểm phần trăm**, trên toàn tập chấm.
+**Bản sửa 2026-12-05 sau khi Reviewer trả FIX FIRST.** Mục này thay tiêu chí cũ. Tham số kỹ thuật đã chốt trên tập phát triển nằm trong [log.md](log.md); kế hoạch dẫn tới đó, không chép lại.
 
-**HYP-002 bị bác bỏ trong phạm vi này** nếu nhánh kết hợp không cải thiện recall có ý nghĩa như điều 1, hoặc gộp nhầm vượt ngưỡng ở điều 2. **Chưa kết luận** nếu khoảng tin cậy quá rộng để quyết định; khi đó báo cỡ mẫu cần thêm.
+**Đơn vị và mẫu.** Đơn vị chấm là một ca, một truy vấn. Tập chấm có 120 ca trong 30 họ, mỗi ô 2×2 có 30 ca, trong đó 6 ca không có đáp án. Recall chỉ tính trên 96 ca có căn cứ hợp lệ; đề xuất sai tính riêng trên 24 ca không có đáp án. Mọi khoảng tin cậy là paired bootstrap **lấy mẫu lại theo họ ca** (10.000 lần, seed 2002, khoảng phân vị 95%), vì các biến thể cùng họ không độc lập.
+
+**Các nhánh so sánh.** Ba nhánh chính (có kiểu, vector, kết hợp) và **đối chứng định tuyến** cố định: có khóa bên nhận thì dùng nhánh có kiểu, thiếu khóa thì dùng nhánh vector. Định tuyến là phương án đơn giản mà kết hợp phải vượt mới có giá trị.
+
+**Ô mục tiêu** là ba ô thiếu khóa hoặc trùng từ thấp (có–thấp, thiếu–cao, thiếu–thấp), 72 ca có đáp án.
+
+**Tiêu chí tại K = 5:**
+- **C1 (lợi ích):** trên ô mục tiêu, recall@5 của kết hợp trừ recall@5 của **nhánh tốt nhất trong ba đối chứng** (có kiểu, vector, định tuyến; chọn lại trong từng lượt bootstrap) ≥ 10 điểm phần trăm, **và** cận dưới khoảng tin cậy > 0.
+- **C2 (không kém ở ô dễ):** trên ô có–cao, cận dưới khoảng tin cậy của (recall kết hợp − recall có kiểu) > −10 điểm phần trăm.
+- **C3 (gộp nhầm, không kém):** cận trên khoảng tin cậy của (tỷ lệ gộp nhầm kết hợp − tỷ lệ gộp nhầm có kiểu) < +5 điểm phần trăm, đo **cả hai mức**: trước xác minh (nhiễu khó đứng trên gold hoặc lọt vào top 5 khi gold vắng) và sau xác minh. Đo trước xác minh để bộ xác minh chặt không làm tiêu chí đạt một cách tầm thường. Bộ xác minh tách trường trực tiếp từ văn bản, không dùng mã trích khóa của nhánh có kiểu ([log.md](log.md)).
+
+**Kết luận, định nghĩa rõ:**
+- **Được ủng hộ** trong phạm vi này: C1, C2 và C3 cùng đạt.
+- **Bị bác bỏ** trong phạm vi này: cận **trên** khoảng tin cậy của chênh lệch ở C1 < +10 điểm phần trăm (lợi ích 10 điểm bị loại trừ), **hoặc** cận dưới ở C3 > +5 điểm phần trăm (gộp nhầm vượt ngưỡng một cách chắc chắn).
+- **Chưa kết luận:** mọi trường hợp còn lại. Khoảng tin cậy chứa 0 **không** có nghĩa là bác bỏ.
+
+**Cỡ mẫu và kỳ vọng nói trước.** Reviewer ước lượng với khoảng 72–90 ca mục tiêu: nếu chênh lệch thật là 10 điểm thì xác suất đạt C1 chỉ khoảng 50%; nếu là 15 điểm thì khoảng 85%. Trên tập phát triển, các nhánh chênh nhau 1–2 ca trên 32. Vì vậy **"chưa kết luận" là kết quả có khả năng cao** và được chấp nhận trước. Không mở rộng tập chấm sau khi đã thấy kết quả; nếu chưa kết luận, báo cỡ mẫu cần thêm và đề xuất EXP riêng.
+
+**Phân tích độ nhạy, đăng ký trước:**
+- K = 1, 3, 10, chỉ để mô tả, không dùng để kết luận.
+- **BGE-M3** thay E5 Small ở nhánh vector và kết hợp, chạy **chỉ khi** kết quả chính là bác bỏ hoặc chưa kết luận. Cùng bộ ca, tham số và tiêu chí; chỉ thay mô hình. Kết luận chính vẫn là kết quả E5; BGE-M3 chỉ cho biết kết luận có phụ thuộc mô hình không.
+
+**Phạm vi của kết luận.** Mọi khẳng định về nhánh vector và kết hợp chỉ đúng cho mô hình đã dùng. VN-MTEB, căn cứ chọn E5, độc lập với tác giả E5 nhưng chủ yếu dịch từ MTEB, và E5 Small không phải mô hình mạnh nhất trên VN-MTEB (BGE-M3 39,84 so với 34,12). Tách từ cho BM25 theo âm tiết, giữ dấu, Unicode NFC, không tách từ nhiều âm tiết ([log.md](log.md)); điều này ảnh hưởng trực tiếp tới nhánh có kiểu ở ca thiếu khóa và được ghi là giới hạn.
 
 Mọi kết quả đều được báo, kể cả khi nhánh đơn thắng.
 
