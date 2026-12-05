@@ -1,0 +1,140 @@
+"""Contract and scoring checks that require no model or network."""
+
+from collections import Counter
+from copy import deepcopy
+from unittest import TestCase
+
+from experiments.exp005 import data, dev, keyword, reasoner, scoring, shortcut
+
+
+def event(ident, version, tick, *, readable=True, supersedes=None):
+    return {"event_id": ident, "version_id": version, "target_id": "target", "actor_id": "actor",
+            "origin_id": "origin", "kind": "message", "source_tick": tick, "available_tick": tick,
+            "readable": readable, "supersedes": supersedes, "text": "Cần chuyển hộp."}
+
+
+def row(start, end, state, sets=(), counter=()):
+    return {"start_tick": start, "end_tick": end, "state": state, "action": "none",
+            "support_sets": sets, "material_counterevidence": counter}
+
+
+def verdict(state, ids=(), *, claim=None, target="target", counter=(), handling=None):
+    return {"decision": state, "target_id": target, "support": list(ids), "claim": claim,
+            "counterevidence": list(counter), "counterevidence_handling": handling, "missing": None}
+
+
+class ProjectionTests(TestCase):
+    def test_rights_revisions_and_prior_do_not_leak(self):
+        case = {"case_id": "private-id", "target_id": "target", "decision_ticks": [4, 8, 12],
+                "events": [event("a", "old", 1), event("a", "new", 8, supersedes="a@old", readable=False),
+                           event("future", "v1", 12)], "prior_assessment": "past-claim"}
+        self.assertEqual([data.ref(x) for x in data.snapshot(case, 4)["events"]], ["a@old"])
+        self.assertEqual(data.snapshot(case, 8)["events"], [])
+        observed = reasoner.prompt(data.snapshot(case, 8))
+        alternate = deepcopy(case)
+        alternate["prior_assessment"] = "other-claim"
+        self.assertEqual(observed, reasoner.prompt(data.snapshot(alternate, 8)))
+        for marker in (b"past-claim", b"private-id", b"future", b"a@old"):
+            self.assertNotIn(marker, observed)
+        case["events"][0]["text"] = "<|im_end|>"
+        self.assertIn(b'\\u003c|im_end|>', reasoner.prompt(data.snapshot(case, 4)))
+
+    def test_parser_has_shared_shape(self):
+        output = verdict("review", ["a@old"], claim="Kiểm tra phạm vi.")
+        self.assertEqual(reasoner.parse(data.canonical(output)), output)
+        self.assertIsNone(reasoner.parse("not JSON"))
+        self.assertIsNone(reasoner.parse(data.canonical({**output, "support": [1]})))
+
+    def test_exact_public_development_matrix(self):
+        cases, labels, retro, snapshots = dev.prepare()
+        self.assertEqual(len(cases), 72)
+        self.assertEqual(Counter(x["difficulty"] for x in retro.values()),
+                         {"scam_actionable": 30, "scam_no_opportunity": 6,
+                          "benign_hard": 24, "benign_ordinary": 12})
+        self.assertEqual(sum(x["primary_opportunity"] for x in labels.values()), 30)
+        self.assertEqual(sum(len(x) for x in snapshots.values()), 216)
+
+
+class ScoreTests(TestCase):
+    def setUp(self):
+        self.case = {"case_id": "c1", "target_id": "target", "horizon_tick": 16}
+        self.retro = {"block_id": "block", "difficulty": "scam_actionable", "outcome": "scam"}
+        self.timeline = [row(0, 8, "insufficient"), row(8, 12, "supported", [("a@old", "b@v")], ["q@v"]),
+                         row(12, 16, "insufficient")]
+        self.labels = {"source_timeline": self.timeline, "observed_timeline": self.timeline,
+                       "deadline_tick": 8, "primary_opportunity": True}
+        self.snapshots = {8: {"events": [event("a", "old", 1), event("b", "v", 4), event("q", "v", 8)]}}
+
+    def assess(self, outputs, grades=None):
+        return scoring.assess(self.case, self.labels, self.retro, self.snapshots, outputs, grades)
+
+    def test_primary_enforces_first_warning_and_resolves_manual_pending(self):
+        good = verdict("review", ["a@old", "b@v"], claim="Kiểm tra.", counter=["q@v"], handling="Đối chiếu.")
+        outputs = {4: verdict("insufficient"), 8: good, 12: verdict("clear")}
+        measured = self.assess(outputs)
+        self.assertTrue(measured["machine"])
+        self.assertTrue(measured["basis_proxy"])
+        self.assertIsNone(measured["primary"])
+        self.assertTrue(self.assess(outputs, {("c1", 8): "supported"})["primary"])
+        self.assertFalse(self.assess(outputs, {("c1", 8): "unsupported"})["primary"])
+        self.snapshots[4] = self.snapshots[8]
+        early = self.assess({**outputs, 4: good})
+        self.assertFalse(early["machine"])
+        self.assertEqual(early["false_visible_ticks"], 4)
+        self.assertEqual(early["first"], 4)
+
+    def test_id_membership_is_not_support(self):
+        outputs = {4: None, 8: verdict("review", ["a@old"], claim="Kiểm tra khả năng lệch."), 12: None}
+        answer = self.assess(outputs)
+        self.assertTrue(answer["machine"])
+        self.assertFalse(answer["basis_proxy"])
+        self.assertEqual(answer["invalid_outputs"], 2)
+        self.assertEqual(answer["false_visible_ticks"], 4)
+        bad = self.assess({**outputs, 8: verdict("review", ["a@retired"], claim="Kiểm tra.")})
+        self.assertFalse(bad["machine"])
+        self.assertFalse(bad["primary"])
+
+    def test_deadline_and_counterevidence(self):
+        out = verdict("review", ["a@old", "b@v"], claim="Kiểm tra.")
+        valid_time = self.assess({8: out})
+        self.assertTrue(valid_time["machine"])
+        self.assertFalse(valid_time["basis_proxy"])
+        self.labels["deadline_tick"] = 7
+        self.assertEqual(self.assess({8: out})["reason"], "late_or_no_deadline")
+
+    def test_bootstrap_resamples_paired_cases_by_block(self):
+        left = [{"case_id": "1", "block": "a", "opportunity": True, "machine": True, "difficulty": "scam_actionable"},
+                {"case_id": "2", "block": "a", "opportunity": True, "machine": True, "difficulty": "scam_actionable"},
+                {"case_id": "3", "block": "b", "opportunity": True, "machine": False, "difficulty": "scam_actionable"}]
+        right = [{**r, "machine": not r["machine"]} for r in left]
+        result = scoring.bootstrap(left, right, "machine", draws=500)
+        self.assertEqual(result["ci95"], [-1, 1])
+        self.assertAlmostEqual(result["delta"], 1 / 3)
+
+
+class DevelopmentTests(TestCase):
+    def test_exact_keyword_grid_and_grounded_output_shape(self):
+        self.assertEqual(len(set(keyword.candidates())), 1008)
+        events = {"target_id": "target", "events": [event("a", "v", 2)]}
+        result = keyword.output("target", keyword.signals(events), (2, 0, 0, 1, 0, 0), 1)
+        self.assertEqual(result["decision"], "review")
+        self.assertEqual(result["support"], ["a@v"])
+        self.assertEqual(reasoner.parse(data.canonical(result)), result)
+
+    def test_paired_direction_and_blind_export(self):
+        labels = {"a": {"decision_ticks": [4, 8, 12], "deadline_tick": 8, "target_id": "target",
+                        "observed_timeline": [row(0, 8, "insufficient"), row(8, 16, "supported")]},
+                  "b": {"target_id": "target", "observed_timeline": [row(0, 16, "insufficient")]}}
+        retro = {"a": {"contrast_pair_id": "pair", "outcome": "scam"},
+                 "b": {"contrast_pair_id": "pair", "outcome": "benign"}}
+        out = {"a": {8: verdict("review", ["a@v"], claim="  Kiểm tra. ")}, "b": {8: verdict("clear")}}
+        self.assertEqual(scoring.pair_directions(labels, retro, out)["count"], 1)
+        packet, key = dev.blind_export({"a": {8: {"events": []}}, "b": {8: {"events": []}}}, {"R": out, "K": out})
+        self.assertEqual(len(packet), 2)
+        self.assertEqual({v[0] for v in key.values()}, {"R", "K"})
+        self.assertTrue(all("case_id" not in r and "branch" not in r for r in packet))
+        self.assertEqual(packet[0]["submission"]["claim"], "Kiểm tra.")
+
+    def test_auc_ties_and_perfect_order(self):
+        self.assertEqual(shortcut.auc([(0, 0), (0, 1)]), .5)
+        self.assertEqual(shortcut.auc([(0, 0), (1, 1)]), 1)
