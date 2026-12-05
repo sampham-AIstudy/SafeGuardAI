@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch
 
 from experiments.exp001.policies import Revisable, Silent, Sticky
+from experiments.exp001.run import run_case
 from experiments.exp001.scoring import Reference, score, visibility_trace
 from simulator.replay import Display, DisplayChange, Observation, deliveries
 
@@ -43,6 +45,29 @@ class ReplayTests(unittest.TestCase):
         policy = Revisable()
         policy.observe(event("deleted", 2, kind="delete"))
         self.assertEqual(policy.observe(event("late-original", 0)), ())
+
+    def test_runner_only_passes_each_delivered_observation_to_baseline(self):
+        observed = []
+
+        class Recorder:
+            def observe(self, item):
+                observed.append(dict(vars(item)))
+                return ()
+
+        case = {
+            "id": "fixture-identity-is-private-to-runner",
+            "horizon_tick": 3,
+            "delete_variant_event": "excluded",
+            "events": [
+                vars(event("past", 0)), vars(event("excluded", 1, kind="delete")),
+                vars(event("future", 3)),
+            ],
+        }
+        with patch("experiments.exp001.run.POLICIES", {"observe-only": Recorder}):
+            run_case(case, "observe-only", omitted=True)
+        self.assertEqual(observed, [vars(event("past", 0))])
+        self.assertNotIn("case_id", observed[0])
+        self.assertNotIn("delete_variant_event", observed[0])
 
     def test_revoke_request_and_display_are_distinct(self):
         display = Display()
@@ -96,5 +121,8 @@ class ScoringTests(unittest.TestCase):
 
     def test_warning_in_later_support_period_does_not_count_as_first_on_time(self):
         source = self.source + [Reference(7, "supported", "create")]
-        result = score(source, source, 10, [(8, None)])
+        result = score(source, source, 10, [(8, None)], deadline=9)
         self.assertFalse(result["first_warning_on_time"])
+
+    def test_missing_deadline_leaves_on_time_unknown(self):
+        self.assertIsNone(score(self.source, self.observed, 10, [(2, 7)])["first_warning_on_time"])

@@ -11,6 +11,11 @@ from simulator.replay import Display, deliveries
 
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "exp001"
+EXACT_METRICS = (
+    "missed_first", "first_warning_on_time", "post_source_stale_ticks",
+    "false_warning_visible_ticks", "still_visible_at_horizon", "wrong_revocation",
+    "expected_updates", "missed_updates", "expected_revocations", "missed_revocations",
+)
 
 
 def load(name: str, *, reference_only: bool) -> dict:
@@ -62,7 +67,7 @@ def check_manual(checks: list[dict], cases: dict, labels: dict) -> list[dict]:
     return results
 
 
-def run() -> dict:
+def run(*, manual_only: bool = False) -> dict:
     case_rows = load("observations.json", reference_only=False)["cases"]
     cases = {case["id"]: case for case in case_rows}
     label_rows = load("reference-labels.json", reference_only=True)["cases"]
@@ -70,10 +75,31 @@ def run() -> dict:
     if len(cases) != len(case_rows) or len(labels) != len(label_rows) or cases.keys() != labels.keys():
         raise ValueError("observation and reference case IDs must be unique and match")
     manual = check_manual(load("manual-checks.json", reference_only=True)["checks"], cases, labels)
-    if not all(check["passed"] for check in manual):
-        return {"manual_checks": manual}
+    report = {"manual_checks": manual}
+    if manual_only or not manual or not all(check["passed"] for check in manual):
+        return report
 
-    rows = []
+    missing_deadlines = [item["id"] for item in label_rows if "first_warning_deadline_tick" not in item]
+    if missing_deadlines:
+        raise ValueError("reference labels need pre-registered deadlines: " + ", ".join(missing_deadlines))
+    for label in label_rows:
+        deadline = label["first_warning_deadline_tick"]
+        required = any(row["state"] == "supported" and row["tick"] < cases[label["id"]]["horizon_tick"]
+                       for row in label["source"])
+        valid_tick = type(deadline) is int and 0 <= deadline < cases[label["id"]]["horizon_tick"]
+        if (required and not valid_tick) or (not required and deadline is not None):
+            raise ValueError(f"{label['id']}: invalid pre-registered deadline")
+
+    expected_rows = load("baseline-checks.json", reference_only=True)["checks"]
+    expected = {(row["baseline"], row["case_id"], row["variant"]): row["expected"] for row in expected_rows}
+    combinations = {(baseline, case, variant) for baseline in POLICIES for case in cases
+                    for variant in ("received", "omitted")}
+    if len(expected) != len(expected_rows) or expected.keys() != combinations:
+        raise ValueError("independent exact expectations must cover every baseline, case and variant once")
+    if any(not set(EXACT_METRICS).issubset(values) for values in expected.values()):
+        raise ValueError("each expectation must cover the prescribed exact lifecycle metrics")
+
+    rows, checks = [], []
     for policy_name in POLICIES:
         for case_id, case in cases.items():
             label = labels[case_id]
@@ -97,14 +123,19 @@ def run() -> dict:
                         requests=tuple(change.tick for change in changes if change.action == "revoke"),
                         updates=tuple(change for change in changes if change.action == "update" and change.accepted),
                         hides=tuple(change for change in changes if change.action == "revoke" and change.accepted),
+                        deadline=label["first_warning_deadline_tick"],
                     ),
                 }
+                reference = expected[policy_name, case_id, variant]
+                measured = {key: row[variant]["metrics"][key] for key in reference}
+                checks.append({"baseline": policy_name, "case_id": case_id, "variant": variant,
+                               "passed": measured == reference, "measured": measured, "expected": reference})
             row["stale_ticks_delta"] = (
                 row["omitted"]["metrics"]["post_source_stale_ticks"]
                 - row["received"]["metrics"]["post_source_stale_ticks"]
             )
             rows.append(row)
-    return {"manual_checks": manual, "pairs": rows}
+    return {**report, "baseline_checks": checks, "pairs": rows}
 
 
 def summarize(report: dict) -> dict:
@@ -114,6 +145,9 @@ def summarize(report: dict) -> dict:
         summary["mismatches"] = [check for check in report["manual_checks"] if not check["passed"]]
         return summary
     summary["paired_runs"] = len(report["pairs"])
+    summary["exact_reference_checks"] = len(report["baseline_checks"])
+    summary["exact_reference_passed"] = sum(check["passed"] for check in report["baseline_checks"])
+    summary["exact_reference_mismatches"] = [check for check in report["baseline_checks"] if not check["passed"]]
     summary["baselines"] = {}
     for name in POLICIES:
         pairs = [row for row in report["pairs"] if row["baseline"] == name]
@@ -122,7 +156,7 @@ def summarize(report: dict) -> dict:
             metrics = [row[variant]["metrics"] for row in pairs]
             by_variant[variant] = {
                 key: sum(item[key] for item in metrics if item[key] is not None)
-                for key in ("source_has_support", "missed_first", "post_source_stale_ticks",
+                for key in ("source_has_support", "missed_first", "first_warning_on_time", "post_source_stale_ticks",
                             "false_warning_visible_ticks", "still_visible_at_horizon", "wrong_revocation",
                             "expected_updates", "missed_updates", "expected_revocations", "missed_revocations")
             }
@@ -141,10 +175,16 @@ def summarize(report: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full", action="store_true", help="emit individual synthetic traces")
+    parser.add_argument("--manual-only", action="store_true", help="verify known-answer traces without measuring the baselines")
     args = parser.parse_args()
-    report = run()
+    try:
+        report = run(manual_only=args.manual_only)
+    except (FileNotFoundError, ValueError) as error:
+        parser.exit(2, f"EXP-001: {error}\n")
     print(json.dumps(report if args.full else summarize(report), indent=2, sort_keys=True))
-    return 0 if "pairs" in report else 1
+    ready = "pairs" in report or args.manual_only
+    checks = report["manual_checks"] + report.get("baseline_checks", [])
+    return 0 if ready and checks and all(check["passed"] for check in checks) else 1
 
 
 if __name__ == "__main__":

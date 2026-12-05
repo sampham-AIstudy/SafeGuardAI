@@ -102,12 +102,12 @@ def score(
                           if start < (end if end is not None else horizon)), None)
     at_cut = None if visible is None else any(end is None for _, end in visible)
     first_on_time = None
-    if source_start is not None and visible is not None:
+    if source_start is not None and visible is not None and deadline is not None:
         support_end = next((row.tick for row, end in source_intervals
                             if row.tick > source_start and row.tick < end
                             and row.state != "supported"), horizon)
         first_on_time = (first_warning is not None and source_start <= first_warning < support_end
-                         and (deadline is None or first_warning <= deadline))
+                         and first_warning <= deadline)
 
     request = next(iter(requests), None)
     observed_revokes = list(action_windows(observed, horizon, "revoke"))
