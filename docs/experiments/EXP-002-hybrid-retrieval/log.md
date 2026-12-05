@@ -1,5 +1,15 @@
 # Nhật ký EXP-002
 
+## Cấu hình lượt kiểm độ nhạy BGE-M3
+
+Đăng ký trước khi mở tập chấm `77ee631`, sau khi Reviewer chấp nhận kế hoạch bản sửa 2 ở `458fe17`. Chỉ chạy lượt này nếu kết quả chính với E5 Small là bị bác bỏ hoặc chưa kết luận. Giữ bộ chấm, tập ca, ngân sách K, truy xuất có kiểu, RRF và bộ xác minh như lượt chính. Định tuyến dùng BGE-M3 ở các ca thiếu khóa.
+
+- `BAAI/bge-m3`, ONNX FP32 do BAAI phát hành, revision `5617a9f61b028005a4858fdac845db406aefb181`, giấy phép MIT. [Thẻ mô hình tại revision đã ghim](https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/README.md)
+- SHA-256 của `onnx/model.onnx`: `f84251230831afb359ab26d9fd37d5936d4d9bb5d1d5410e66442f630f24435b`. SHA-256 của `onnx/model.onnx_data`: `1eebfb28493f67bba03ce0ef64bfdc7fc5a3bd9d7493f818bb1d78cd798416b4`. [SHA-256 do Hub công bố trong cây ONNX](https://huggingface.co/api/models/BAAI/bge-m3/tree/5617a9f61b028005a4858fdac845db406aefb181/onnx)
+- SHA-256 của `tokenizer.json`: `21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08`. Kiểm cả ba tệp trước khi nạp. [SHA-256 do Hub công bố trong cây gốc](https://huggingface.co/api/models/BAAI/bge-m3/tree/5617a9f61b028005a4858fdac845db406aefb181)
+- Dùng vector dense của token đầu `<s>` từ lớp cuối (CLS pooling), 1.024 chiều, chuẩn hóa L2 FP32 và xếp hạng cosine. Giữ nguyên văn bản truy vấn và tài liệu, không thêm tiền tố. Giới hạn 512 token bao gồm token đặc biệt, cắt từ bên phải, đệm bên phải theo batch 8. ONNX Runtime CPU dùng 4 luồng nội toán tử và 1 liên toán tử. [Cấu hình pooling của BAAI](https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/1_Pooling/config.json)
+- Tệp mô hình và môi trường ở `.local/exp002-probe/`, ngoài Git. [Lượt chạy độ nhạy](../../../experiments/exp002/sensitivity/bge_m3.py) lấy lại quy trình chấm đã chốt. Thử nạp và mã hóa câu mẫu trong namespace mạng riêng trước lượt độ nhạy để kiểm bộ nhớ dưới giới hạn nhóm tiến trình.
+
 ## 2026-12-05 · Chốt nguyên mẫu trên tập phát triển
 
 SHA-256 tham số: `a8396236457e4bd29c8de65c2fce5df66a2440416aadb31dfc50a5135f29ac43`
