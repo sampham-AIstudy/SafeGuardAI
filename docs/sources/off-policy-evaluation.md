@@ -1,0 +1,7 @@
+# Đánh giá một chính sách bằng log của chính sách khác
+
+Tóm tắt: mô hình kết cục và trọng số theo xác suất hành động đều có điều kiện áp dụng. Đọc ngày 2026-12-05.
+
+- **Dữ kiện.** Dudík, Langford và Li, *Doubly Robust Policy Evaluation and Learning*, ICML 2011. Trong bài toán contextual bandit, log ghi bối cảnh, hành động đã chọn và phần thưởng của hành động đó. Phương pháp doubly robust kết hợp dự báo phần thưởng với số hiệu chỉnh dựa trên xác suất chọn hành động. Mục 3 phân tích sai lệch và phương sai nếu mô hình xác suất ghi log hoặc mô hình kết cục bị sai. Đã mở PDF và đọc mục 2, công thức 1 và phần lập luận về điều kiện. [Bài báo](https://icml.cc/2011/papers/554_icmlpaper.pdf).
+- **Dữ kiện.** Jiang và Li, *Doubly Robust Off-policy Value Evaluation for Reinforcement Learning*, PMLR, ICML tháng 6/2016. Với quỹ đạo hữu hạn, mục 3.2 mô tả tỷ số xác suất theo bước và tích lũy qua nhiều bước. Mục 4 xây dựng ước lượng doubly robust tuần tự. Bài cũng chỉ ra giới hạn phương sai khi quỹ đạo dài. Đã mở PDF và đọc các phần về tỷ số, mô hình chuyển trạng thái và bảo đảm phương sai. [Bài báo](https://proceedings.mlr.press/v48/jiang16.html), [PDF](https://proceedings.mlr.press/v48/jiang16.pdf).
+- **Giới hạn.** Bảo đảm toán học trong hai bài đặt trong mô hình bandit hoặc quá trình quyết định tuần tự đã mô tả. Một hành động có xác suất bằng 0 trong log không có dữ liệu thực hiện để cân trọng số. Giả định ngoại suy của mô hình kết cục vẫn cần được kiểm.

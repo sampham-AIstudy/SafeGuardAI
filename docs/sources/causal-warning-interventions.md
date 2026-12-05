@@ -1,0 +1,7 @@
+# Cách xác định tác động của một chính sách can thiệp
+
+Tóm tắt: khung thử nghiệm mục tiêu đặc tả cách can thiệp và cách so sánh. Mô hình tác nhân có thể chạy hai điều kiện và biểu diễn ảnh hưởng chéo. Đọc ngày 2026-12-05.
+
+- **Dữ kiện.** Hernán và Robins, *Using Big Data to Emulate a Target Trial When a Randomized Trial Is Not Available*, American Journal of Epidemiology, Oxford University Press, 2016-03-18. Bảng 1 tách tiêu chí đủ điều kiện, chiến lược, cách phân nhóm, thời hạn theo dõi, kết cục, đối chiếu nhân quả và cách phân tích. Phân tích theo nhóm được phân (intention-to-treat) và theo việc thực hiện đúng chiến lược (per-protocol) trả lời hai câu hỏi khác nhau. Đã mở bản PDF của bài và đọc Bảng 1 cùng phần về đối chiếu nhân quả. [Ấn phẩm](https://doi.org/10.1093/aje/kwv254), [bản PDF](https://dfcm.utoronto.ca/sites/default/files/inline-files/emulating_randomized_trials.pdf).
+- **Dữ kiện.** Perdomo, Zrnic, Mendler-Dünner và Hardt, *Performative Prediction*, PMLR, ICML tháng 7/2020. Định nghĩa phân phối đầu vào và kết cục phụ thuộc vào dự báo khi quyết định dựa trên dự báo đó làm thay đổi môi trường. Đã mở PDF và đọc phần 1. Các điều kiện hội tụ trong bài thuộc khuôn khổ lý thuyết của tác giả. [Bài báo](https://proceedings.mlr.press/v119/perdomo20a/perdomo20a.pdf).
+- **Giới hạn đọc.** Bản sách *Causal Inference: What If* chứa các chương liên quan nhưng máy đọc không mở được PDF tại trang tác giả. Các luận điểm ở đây dựa trên hai bài báo đã mở.

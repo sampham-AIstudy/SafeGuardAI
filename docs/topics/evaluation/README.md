@@ -1,8 +1,8 @@
 # Đo chất lượng, độ trễ, tài nguyên và hành vi cảnh báo theo thời gian bằng cách nào?
 
 Tóm tắt: **Suy luận, độ tin cậy cao về nguyên tắc.** Để chấm cả vòng đời cảnh báo, cần phát lại những gì hệ thống có thể biết tại từng thời điểm và gắn nhãn khi nào cảnh báo có căn cứ, cần đổi hoặc cần thu hồi. Nên đo riêng khả năng cảnh báo đúng lúc, gánh nặng cảnh báo sai, chất lượng cập nhật và thu hồi, cùng độ trễ xử lý và tài nguyên. Các ngưỡng vận hành còn mở. Xem [giao thức đo sơ bộ](temporal-evaluation.md).
-Bí danh: evaluation, benchmark, harness, metric, đo lường, nhãn theo thời gian, phát hiện sớm, false positive, alert fatigue, thu hồi, hiệu chỉnh, calibration, độ trễ, do luong
-Rà soát lần cuối: 2026-12-04
+Bí danh: evaluation, benchmark, harness, metric, đo lường, nhãn theo thời gian, phát hiện sớm, false positive, alert fatigue, thu hồi, hiệu chỉnh, calibration, độ trễ, do luong, vòng kín, vong kin, closed loop, tac dong canh bao
+Rà soát lần cuối: 2026-12-05
 
 ## Vì sao quan trọng với Safeguard
 
@@ -49,13 +49,20 @@ Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậ
 - Báo cáo độ đúng của căn cứ, hiệu chỉnh nếu có xác suất được định nghĩa, chênh lệch trên nhóm giữ lại và chi phí vận hành theo tải. [Bảng chỉ số và mẫu số](temporal-evaluation.md#bộ-chỉ-số-cho-q-013) mô tả cách tính đề xuất.
 - 2026-12-04: phác thảo → mở ([eRisk](../../sources/erisk-early-detection.md), [chấm theo khoảng](../../sources/tatbul-range-precision-recall-2018.md) và giao thức đề xuất).
 
+### Q-020 — Khi người tham gia phản ứng với cảnh báo, gắn nhãn và đo tác động thế nào?
+
+Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậy cao** về việc tách nhãn đủ căn cứ khỏi kết cục dưới mỗi chính sách. **Đề xuất, độ tin cậy trung bình** về phép thử vòng kín tối thiểu.
+
+- Đo vòng đời cảnh báo theo nhãn của từng tiền tố thực nhận. Đo tác động bằng hai lượt chạy từ cùng trạng thái, cùng hạn và cùng tập ca, với quyền quan sát và phản ứng được đặc tả. Kết cục là của chính sách đã chạy trong môi trường thử.
+- 2026-12-05: mở câu hỏi và đề xuất [phép thử vòng kín tối thiểu](closed-loop-evaluation.md#4-thiết-kế-vòng-kín-tối-thiểu-khả-thi). Chưa chạy và chưa kiểm khả năng chuyển kết quả sang người dùng thật.
+
 ## Điều còn thiếu
 
 - **Chưa biết.** Ngưỡng đủ căn cứ để hiển thị từng mức cảnh báo, hạn hữu ích theo tình huống, chi phí cảnh báo sai và mức chịu được khi trạng thái đổi nhiều lần.
 - **Chưa kiểm.** Khả năng gắn nhãn nhất quán, quyền tiếp cận luồng có sửa hoặc xóa, và độ phù hợp của dữ liệu tiếng Việt có nhiều loại thông tin. Phụ thuộc [nguồn và quyền truy cập](../integration-privacy/README.md).
 - **Đề xuất.** Liên kết nghiên cứu về [vòng đời cảnh báo](../warning-lifecycle/README.md) với các ca giữ nguyên cảnh báo khi mất một căn cứ và các ca phải thu hồi khi hết căn cứ. [Q-005 về hiệu chỉnh](../reasoning/README.md#q-005--độ-tin-cậy-mà-mô-hình-đưa-ra-có-khớp-với-tần-suất-đúng-thực-tế-không), [Q-006 về kiểu chưa thấy](../reasoning/README.md#q-006--đo-khả-năng-phát-hiện-lừa-đảo-chưa-từng-thấy-bằng-cách-nào) có thể dùng chung giao thức. Chưa có lần đo hệ thống trong đợt nghiên cứu này.
 
-- **Phạm vi (bổ sung 2026-12-05).** Giao thức phát lại và nhãn theo thời điểm hiện giả định **vòng hở**, tức cảnh báo không làm đổi hội thoại. Kết quả chỉ có giá trị trong phạm vi này. Đo trong **vòng kín**, khi người dùng và kẻ gian phản ứng với cảnh báo, cần nhánh thử và nhãn riêng. [Nền tảng mô phỏng](../simulated-platform/README.md#bổ-sung-sau-kiểm-chéo-2026-12-05).
+- **Phạm vi.** EXP-001 dùng **vòng hở**, với hội thoại giữ nguyên khi có cảnh báo. [Giao thức đo vòng kín](closed-loop-evaluation.md) đề xuất nhãn và các phép đo khi người tham gia phản ứng. [Nền tảng mô phỏng](../simulated-platform/README.md#bổ-sung-sau-kiểm-chéo-2026-12-05).
 
 ## Lịch sử hiểu biết
 
@@ -63,3 +70,4 @@ Trạng thái: mở, đã trả lời một phần. **Suy luận, độ tin cậ
 - 2026-12-04: tách nhãn hồi cứu với căn cứ theo thời điểm, mở Q-012 và Q-013, bổ sung đối chứng cho vòng đời và phép đo vận hành.
 - 2026-12-05: ghi rõ phạm vi vòng hở của giao thức đo (từ kiểm chéo của Reviewer).
 - 2026-12-05: ghi kết quả EXP-001 và các giới hạn mà Reviewer yêu cầu nêu kèm.
+- 2026-12-05: mở Q-020 về đo trong vòng kín, tách nhãn căn cứ và kết cục dưới mỗi chính sách.

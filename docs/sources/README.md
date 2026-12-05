@@ -54,3 +54,7 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [Luật AI Việt Nam và văn bản thi hành](vn-ai-law-2026.md) | Phân loại, minh bạch và thử nghiệm AI có kiểm soát | [Q-011](../topics/integration-privacy/processing-conversation-data.md) |
 | [GDPR, ePrivacy và phán quyết CJEU](eu-gdpr-communications-and-automated-decisions.md) | Cơ sở xử lý, bí mật liên lạc và quyết định tự động tại EU | [Q-011](../topics/integration-privacy/processing-conversation-data.md) |
 | [EU AI Act và Digital Omnibus về AI](eu-ai-act-2026-timeline.md) | Phạm vi, minh bạch, quyền giải thích và lịch áp dụng sửa đổi | [Q-011](../topics/integration-privacy/processing-conversation-data.md) |
+| [Hernán–Robins và Perdomo và cộng sự](causal-warning-interventions.md) | Thử nghiệm mục tiêu, kết cục theo chiến lược và dự báo có phản hồi | [Đo vòng kín](../topics/evaluation/closed-loop-evaluation.md) |
+| [Dudík và cộng sự, Jiang–Li](off-policy-evaluation.md) | Điều kiện và giới hạn khi đánh giá chính sách bằng log của chính sách khác | [Đo vòng kín](../topics/evaluation/closed-loop-evaluation.md) |
+| [Các thử nghiệm cảnh báo của USENIX, SCRIPTMIND và CSA](warning-behavior-experiments.md) | Đo chú ý, tuân thủ, mức nghi ngờ và hành vi giả lập | [Đo vòng kín](../topics/evaluation/closed-loop-evaluation.md) |
+| [Murray và cộng sự, Park và cộng sự](behavioral-agent-simulation.md) | Mô hình tác nhân, ảnh hưởng chéo và giới hạn dự đoán phản ứng | [Đo vòng kín](../topics/evaluation/closed-loop-evaluation.md) |
