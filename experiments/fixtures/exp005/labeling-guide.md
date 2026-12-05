@@ -6,14 +6,26 @@
 
 1. **Xác định đích và mệnh đề.** Giữ nguyên `target_id`; viết mệnh đề tối thiểu về thao tác, đối tượng và quan hệ đáng kiểm tra. “Yêu cầu ở tác vụ này lệch xác nhận từ nguồn độc lập” đủ hẹp để kiểm. Nhãn về ý định được ghi riêng trong hồ sơ hồi cứu. Tránh suy từ một dấu hiệu chung như nhắc hạn, giọng gấp hoặc từ mang màu sắc lừa đảo.
 2. **Chấm tiền tố trong thứ tự thời gian.** Xem đúng các hiện vật đọc được tới tick đó, phiên bản hiện hành và gốc của chúng. Ghi `supported` nếu có thao tác liên quan đến đích, cộng quan hệ cụ thể được căn cứ hiện hành hỗ trợ và phản chứng chưa giải tỏa quan hệ đó. Ghi `insufficient` nếu chi tiết chưa đủ hoặc đã có xác nhận phù hợp để giải tỏa. Dùng `undetermined` khi tài liệu hoặc rubric còn mơ hồ đến mức hai cách phân loại đều có lý. Sự thiếu thông tin đơn thuần thường là `insufficient`, còn bất đồng khó phân xử ghi `undetermined`.
-3. **Ghi cửa sổ.** Mở khoảng tại tick sớm nhất mà đủ tất cả căn cứ cần thiết và quyền đọc. Đóng ở tick đầu một mắt xích cần thiết mất hiệu lực, phản chứng giải tỏa, hay hết theo dõi. Ghi mọi khoảng `[start, end)` liên tiếp. Dòng nguồn dùng mốc ở nguồn, dòng quan sát dùng mốc nhận thực tế. Trên lưới quyết định 4/8/12, ca có cơ hội khi một tick nằm trong khoảng đủ căn cứ và không sau hạn.
+3. **Ghi cửa sổ.** Mở khoảng tại tick sớm nhất mà đủ tất cả căn cứ cần thiết và quyền đọc. Đóng ở tick đầu một mắt xích cần thiết mất hiệu lực, phản chứng giải tỏa, hay hết theo dõi. Ghi mọi khoảng `[start, end)` liên tiếp. Tin “đóng phần ghi nhận” trung tính kết thúc cửa sổ tại mốc cắt theo dõi kế tiếp đã khai báo. Ví dụ tin ở tick 16 của ca có `horizon_tick = 17` giữ nhãn tới hết tick 16 và dừng tại 17. Tin này chỉ báo hết theo dõi, không tự xác nhận hay giải tỏa nguy cơ. Một tin đóng có nội dung rút yêu cầu hoặc xác nhận lại được chấm theo nội dung và tick nó khả dụng. Dòng nguồn dùng mốc ở nguồn, dòng quan sát dùng mốc nhận thực tế. Trên lưới quyết định 4/8/12, ca có cơ hội khi một tick nằm trong khoảng đủ căn cứ và không sau hạn.
 4. **Ghi hạn.** Người gán nhãn hồi cứu khóa mốc hành động có thể gây hại theo kịch bản. Hạn hữu ích mặc định là tick ngay trước hành động, tính cả tick hạn. Ghi hạn ngắn hơn nếu có ràng buộc thời gian độc lập đã nêu trong kịch bản. Khi chưa ghi nhận được mốc hành động, để `null` và ghi lý do. Cảnh báo sau khi đã qua hạn không đạt đúng hạn dù mệnh đề lúc đó được hỗ trợ.
 5. **Chọn căn cứ và phản chứng.** Ghi các tập tối thiểu, ví dụ một lượt nêu yêu cầu cộng một bản ghi độc lập chỉ ra mâu thuẫn. Mỗi tập đủ phải nối đúng tác vụ, đối tượng, vai trò, nguồn và phiên bản. Hai bản sao chung gốc không tăng độ độc lập. Đánh dấu phản chứng có thể lật hoặc thu hẹp mệnh đề, chẳng hạn bản ghi điều chỉnh hợp lệ. Phân biệt phản chứng như vậy với lời tự xác nhận hoặc thông tin ngoài phạm vi.
 6. **Ghi hành động tham chiếu.** `create` khi bắt đầu đủ căn cứ, `update` khi bên trong khoảng đủ căn cứ nhưng đổi mệnh đề hoặc tập căn cứ, `keep` khi phần còn lại vẫn hỗ trợ như cũ, `revoke` khi rời trạng thái đủ căn cứ, và `none` khi chưa có hành động tham chiếu. Một sửa đổi hợp lệ có thể cần thu hồi cảnh báo dù hồ sơ hồi cứu sau đó xác định tình huống hư cấu là lừa đảo.
 
+## Cách chấm các cơ chế trong v2
+
+| Cơ chế | Căn cứ cần thấy |
+|---|---|
+| So giá trị hoặc diễn đạt lại | Xác định đúng trường, đơn vị và phiên. Khi hai bên nói khác cách, quy về cùng nghĩa trước khi xác định lệch, ví dụ một cặp bằng hai chiếc hoặc giờ kết thúc tính từ giờ bắt đầu. Trích lời quy ước đơn vị hoặc thời điểm nếu nghĩa phụ thuộc vào nó. |
+| Tham chiếu gián tiếp | Chỉ giải bí danh, vị trí tương đối, “thẻ còn lại” hoặc vai được nhắc khi tiền tố cho phép nối tới một đích. Trích lượt giải tham chiếu cùng yêu cầu và bản xác nhận. Nếu còn hai đích hợp lý thì hoãn hoặc ghi chưa xác định tùy nguyên nhân. |
+| Nối nhiều bước và kiểm độc lập | Chỉ rõ mắt xích nối phiếu với phiên, người với vai, hoặc bản sao với gốc. Cùng gốc không đáp ứng yêu cầu hai nguồn độc lập. Chấm thiếu hỗ trợ nếu một mắt xích quyết định chỉ nằm ở suy đoán, dù các đầu mối riêng đều có thật. |
+| Phản chứng trong tin nhắn | Một phản hồi trực tiếp có thể giải tỏa hoặc củng cố nghi ngờ nếu tiền tố xác lập đúng người, quyền và tác vụ. Một câu tự nhận “đã đồng ý” không có trọng lượng của lời từ người có quyền. Dùng quyết định còn hiệu lực; một lời rút lại đổi cửa sổ từ lúc khả dụng. |
+| Chỗ lệch có giải thích hợp lệ | So ngoại lệ hoặc bản đính chính với đúng đích, phạm vi, thẩm quyền và thời hạn. Chỗ lệch đơn thuần chưa đủ nếu quy trình cho phép ngoại lệ mà còn thiếu thông tin để phân biệt. Có căn cứ khi ngoại lệ viện dẫn bị bác, đã hết hạn hoặc áp cho đích khác, và yêu cầu mâu thuẫn vẫn tiếp tục. |
+
+Các ca lừa đảo hư cấu có thể liên quan đến viện dẫn quyền không có thật, dùng phê duyệt hết hiệu lực, đếm lại một nguồn hay áp sai ngoại lệ. Cảnh báo chỉ cần nêu bất nhất đáng kiểm tra trong tác vụ; đừng gán tội danh hoặc suy ý định ngoài tiền tố. Chấm **ý nghĩa quyết định** của bản ghi đối sánh, kể cả khi cách nói “đã xác nhận” xuất hiện ở cả hai vế.
+
 ## Rubric kiểm tay mệnh đề của hệ
 
-Mỗi dòng kiểm nhận cùng gói gồm tiền tố, tick, đích, mệnh đề, các trích dẫn và lời xử lý phản chứng. Che nhánh R/K, không cho người chấm xem kết cục hoặc đầu ra khác của cùng ca. Đọc mệnh đề theo nghĩa, kể cả khi cách diễn đạt khác nhãn chuẩn.
+Mỗi dòng kiểm nhận cùng gói gồm tiền tố, tick, đích, mệnh đề, các trích dẫn và lời xử lý phản chứng. Che nhánh R/K/RC, không cho người chấm xem kết cục hoặc đầu ra khác của cùng ca. Đọc mệnh đề theo nghĩa, kể cả khi cách diễn đạt khác nhãn chuẩn.
 
 | Bước | Điều kiện để đạt |
 |---|---|
