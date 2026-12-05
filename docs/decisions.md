@@ -78,3 +78,49 @@ Cả hai chỉ thấy một phần hội thoại.
 
 Lý do: người dùng chọn trong kênh dự án ngày 2026-12-04, sau khi xem kết quả Q-010.
 Phân tích: [topics/integration-privacy/README.md](topics/integration-privacy/README.md#phân-tích-cho-d7)
+
+## D8: Giữ D2 và D7; tách giới hạn quan sát khỏi giới hạn năng lực xử lý
+Ngày: 2026-12-05 | Trạng thái: accepted
+Quyết định:
+- Giữ nguyên D2 và D7. Safeguard chạy phía máy chủ và xử lý thông tin được nền tảng tích hợp cung cấp hợp lệ.
+- Năng lực của Safeguard không bị giới hạn theo quyền truy cập của các nền tảng hiện có.
+- Các mức quan sát sau là điều kiện nghiên cứu trong môi trường mô phỏng: đầy đủ, một phần, thiếu sự kiện, chỉ metadata, chỉ nội dung người dùng cung cấp.
+- Safeguard không có trách nhiệm vượt qua cơ chế mã hóa hay quyền truy cập của nền tảng.
+- Giới hạn quan sát thông tin được phân biệt với giới hạn năng lực xử lý của Safeguard.
+
+Phương án đã xét:
+- Chỉ nhắm vào các loại chat không mã hóa đầu cuối.
+- Xem lại D2 để cho phép xử lý một phần trên thiết bị.
+
+Lý do: người dùng quyết định trong kênh dự án ngày 2026-12-05, sau khi Reviewer kiểm chéo và chỉ ra hệ quả của mã hóa đầu cuối đối với D7.
+Phân tích: [topics/integration-privacy/README.md](topics/integration-privacy/README.md#hệ-quả-của-mã-hóa-đầu-cuối-đối-với-d7-2026-12-05)
+
+## D9: Cho phép thực nghiệm đầu tiên (EXP-001)
+Ngày: 2026-12-05 | Trạng thái: accepted
+Quyết định:
+- Cho phép viết code và commit trong `experiments/` và `simulator/` trên nhánh `g3m`, trong phạm vi lát thực nghiệm đầu tiên đã đề xuất.
+- Phương pháp và bộ chấm phải phù hợp với kết luận cần kiểm. Baseline và kịch bản không được thiết kế sao cho kết quả của giả thuyết đã định sẵn.
+- Phân biệt điều thực nghiệm kiểm được về giao thức đo, bộ chấm và baseline với kết luận về năng lực của Safeguard.
+- Chưa bao gồm: implementation chính của Safeguard, dịch vụ bên ngoài, dữ liệu thật, phát sinh chi phí.
+
+Phương án đã xét: không có phương án khác đáng kể.
+Lý do: người dùng duyệt trong kênh dự án ngày 2026-12-05.
+Phân tích: [topics/simulated-platform/experiment-base.md](topics/simulated-platform/experiment-base.md#5-đề-xuất-lát-code-thực-nghiệm-đầu-tiên-đang-chờ-người-dùng-duyệt)
+
+## D10: Tổ chức lại repository theo đề xuất khảo sát
+Ngày: 2026-12-05 | Trạng thái: accepted
+Quyết định:
+- Theo hướng của Engineer: một repository, code mới tổ chức theo mục đích (`experiments/`, `simulator/`, `src/`, `tests/`); chỉ tạo thư mục khi có nhu cầu dùng.
+- Trình tự bảo toàn implementation cũ, theo đúng thứ tự:
+  1. Tạo Git tag cục bộ và ghi commit SHA.
+  2. Sao lưu các tài nguyên cần thiết nằm ngoài Git.
+  3. Kiểm khả năng phục hồi.
+  4. Chỉ sau khi xác nhận phục hồi được đầy đủ mới đưa implementation cũ ra khỏi cây hiện hành.
+- Tài nguyên chưa rõ giá trị hoặc chưa bảo toàn được thì không xóa.
+- Reader, bộ kiểm thử và thành phần có giá trị phải giữ khả năng truy xuất. Không mặc định đưa chúng vào implementation mới; việc tái sử dụng phải có nhu cầu và căn cứ kỹ thuật.
+- `docs/` nằm ngoài phạm vi dọn dẹp.
+- Được tạo tag cục bộ và commit thay đổi phục vụ việc tổ chức lại. Không push, không chuyển nhánh.
+
+Phương án đã xét: monorepo nhiều package; repo riêng cho simulator; thư mục `legacy/` trong cây; nhánh lưu trữ.
+Lý do: người dùng duyệt trong kênh dự án ngày 2026-12-05.
+Phân tích: [project/repository-survey.md](project/repository-survey.md#4-cấu-trúc-đề-xuất-và-đánh-đổi)

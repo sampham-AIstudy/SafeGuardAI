@@ -1,6 +1,6 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Tóm tắt: chưa có thực nghiệm nào. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
+Tóm tắt: EXP-001 đang ở trạng thái planned. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
 - `plan.md`: câu hỏi hoặc giả thuyết, phương pháp, dữ liệu, tiêu chí. Viết và chốt trước khi chạy.
 - `log.md`: nhật ký theo ngày, chỉ ghi thêm, gồm cả những chỗ làm khác kế hoạch.
 - `results.md`: mã lượt chạy, commit, cấu hình, môi trường, mã băm hiện vật, kết quả, giới hạn. Kết quả dẫn tới Q, HYP hoặc D liên quan.
@@ -11,3 +11,9 @@ Bí danh: experiments, thực nghiệm, phương pháp, dataset, bộ dữ liệ
 ## Dữ liệu hiện có (chưa kiểm chứng)
 
 `evaluation/datasets.md` ở gốc repo là sổ dữ liệu cũ, chưa kiểm chứng. Mỗi bộ dữ liệu được kiểm lại khi lần đầu cần dùng, rồi mới ghi vào `datasets.md` ở đây. Dữ liệu thô nằm ngoài git. Không chép nội dung dữ liệu vào tài liệu; xem quy tắc riêng tư ở [docs/README.md](../README.md#riêng-tư-và-an-toàn).
+
+## Danh mục
+
+| Mã | Câu hỏi | Trạng thái |
+|---|---|---|
+| [EXP-001](EXP-001-lifecycle-scoring/plan.md) | Bộ chấm vòng đời cảnh báo có đo đúng điều nó định đo không? (Q-012, Q-013) | planned |

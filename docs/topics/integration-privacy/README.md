@@ -42,6 +42,7 @@ Bổ sung sau khi Reviewer kiểm chéo. Mục "Phân tích cho D7" ở trên đ
   - nội dung ở các loại chat không mã hóa đầu cuối.
 - **Hệ quả.** "Mức nhìn thấy nội dung" là một chiều cần nghiên cứu và mô phỏng, với ít nhất ba mức: bản rõ; chỉ metadata; chỉ phần được báo cáo. [Nền tảng mô phỏng](../simulated-platform/README.md#yêu-cầu-thực-nghiệm-đã-rút-ra-2026-12-05).
 - **Cần người dùng biết.** Điểm này chạm tới giả định chung của D2 và D7. Research Lead đã báo trong kênh ngày 2026-12-05.
+- **Đã quyết định (D8).** Người dùng giữ nguyên D2 và D7. Mức quan sát là điều kiện nghiên cứu trong mô phỏng, không phải giới hạn năng lực của Safeguard. Safeguard không có trách nhiệm vượt qua cơ chế mã hóa hay quyền truy cập.
 
 ## Hiểu biết hiện tại
 
