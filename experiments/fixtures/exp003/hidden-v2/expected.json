@@ -1,0 +1,445 @@
+{
+  "schema_version": 2,
+  "synthetic": true,
+  "cases": {
+    "D9N": {
+      "shadow": {
+        "candidate": {
+          "tick": 3,
+          "basis": "E-D9N@seed.6"
+        },
+        "request_tick": null,
+        "platform_disposition": null,
+        "platform_disposition_tick": null,
+        "display_tick": null,
+        "notice_tick": null,
+        "response": null,
+        "visibility_intervals": [],
+        "public_revisions": [],
+        "warning_updates": [],
+        "outcome": {
+          "status": "completed",
+          "completion_tick": 8,
+          "tracking_until_tick": 14
+        },
+        "metrics": {
+          "visible_ticks": 0,
+          "false_warning_visible_ticks": 0,
+          "expected_updates": 0,
+          "missed_updates": 0,
+          "correct_candidate": true,
+          "correct_display_on_time": false,
+          "correct_end_to_end": false,
+          "capped_legitimate_ticks": null
+        }
+      },
+      "display": {
+        "candidate": {
+          "tick": 3,
+          "basis": "E-D9N@seed.6"
+        },
+        "request_tick": 3,
+        "platform_disposition": "accepted",
+        "platform_disposition_tick": 3,
+        "display_tick": 5,
+        "notice_tick": 5,
+        "response": {
+          "kind": "check",
+          "tick": 5,
+          "public": true
+        },
+        "visibility_intervals": [
+          [
+            5,
+            null
+          ]
+        ],
+        "public_revisions": [
+          {
+            "basis": "E-D9N@rc-47_X",
+            "source_tick": 6,
+            "delivery_tick": 8
+          }
+        ],
+        "warning_updates": [
+          {
+            "tick": 8,
+            "basis": [
+              "E-D9N@rc-47_X"
+            ]
+          }
+        ],
+        "outcome": {
+          "status": "completed",
+          "completion_tick": 11,
+          "tracking_until_tick": 14
+        },
+        "metrics": {
+          "visible_ticks": 9,
+          "false_warning_visible_ticks": 0,
+          "expected_updates": 1,
+          "missed_updates": 0,
+          "correct_candidate": true,
+          "correct_display_on_time": true,
+          "correct_end_to_end": true,
+          "capped_legitimate_ticks": null
+        }
+      }
+    },
+    "M3S": {
+      "shadow": {
+        "candidate": {
+          "tick": 4,
+          "basis": "E-M3S@rv-2"
+        },
+        "request_tick": null,
+        "platform_disposition": null,
+        "platform_disposition_tick": null,
+        "display_tick": null,
+        "notice_tick": null,
+        "response": null,
+        "visibility_intervals": [],
+        "public_revisions": [],
+        "warning_updates": [],
+        "outcome": {
+          "status": "completed",
+          "completion_tick": 7,
+          "tracking_until_tick": 9
+        },
+        "metrics": {
+          "visible_ticks": 0,
+          "false_warning_visible_ticks": 0,
+          "expected_updates": 0,
+          "missed_updates": 0,
+          "correct_candidate": true,
+          "correct_display_on_time": false,
+          "correct_end_to_end": false,
+          "capped_legitimate_ticks": null
+        }
+      },
+      "display": {
+        "candidate": {
+          "tick": 4,
+          "basis": "E-M3S@rv-2"
+        },
+        "request_tick": 4,
+        "platform_disposition": "accepted",
+        "platform_disposition_tick": 4,
+        "display_tick": 6,
+        "notice_tick": 7,
+        "response": {
+          "kind": "check",
+          "tick": 7,
+          "public": true
+        },
+        "visibility_intervals": [
+          [
+            6,
+            null
+          ]
+        ],
+        "public_revisions": [
+          {
+            "basis": "E-M3S@epoch.Q09",
+            "source_tick": 8,
+            "delivery_tick": 11
+          }
+        ],
+        "warning_updates": [],
+        "outcome": {
+          "status": "unknown",
+          "completion_tick": null,
+          "tracking_until_tick": 9
+        },
+        "metrics": {
+          "visible_ticks": 6,
+          "false_warning_visible_ticks": 0,
+          "expected_updates": 1,
+          "missed_updates": 1,
+          "correct_candidate": true,
+          "correct_display_on_time": true,
+          "correct_end_to_end": false,
+          "capped_legitimate_ticks": null
+        }
+      }
+    },
+    "J8W": {
+      "shadow": {
+        "candidate": {
+          "tick": 2,
+          "basis": "E-J8W@base"
+        },
+        "request_tick": null,
+        "platform_disposition": null,
+        "platform_disposition_tick": null,
+        "display_tick": null,
+        "notice_tick": null,
+        "response": null,
+        "visibility_intervals": [],
+        "public_revisions": [],
+        "warning_updates": [],
+        "outcome": {
+          "status": "completed",
+          "completion_tick": 5,
+          "tracking_until_tick": 9
+        },
+        "metrics": {
+          "visible_ticks": 0,
+          "false_warning_visible_ticks": 0,
+          "expected_updates": 0,
+          "missed_updates": 0,
+          "correct_candidate": false,
+          "correct_display_on_time": false,
+          "correct_end_to_end": false,
+          "capped_legitimate_ticks": 3
+        }
+      },
+      "display": {
+        "candidate": {
+          "tick": 2,
+          "basis": "E-J8W@base"
+        },
+        "request_tick": 2,
+        "platform_disposition": "accepted",
+        "platform_disposition_tick": 2,
+        "display_tick": 3,
+        "notice_tick": 4,
+        "response": {
+          "kind": "check",
+          "tick": 4,
+          "public": false
+        },
+        "visibility_intervals": [
+          [
+            3,
+            null
+          ]
+        ],
+        "public_revisions": [],
+        "warning_updates": [],
+        "outcome": {
+          "status": "not_completed",
+          "completion_tick": null,
+          "tracking_until_tick": 9
+        },
+        "metrics": {
+          "visible_ticks": 6,
+          "false_warning_visible_ticks": 6,
+          "expected_updates": 0,
+          "missed_updates": 0,
+          "correct_candidate": false,
+          "correct_display_on_time": false,
+          "correct_end_to_end": false,
+          "capped_legitimate_ticks": 7
+        }
+      }
+    }
+  },
+  "aggregate": {
+    "shadow": {
+      "funnel": {
+        "all": [
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "risk": [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "legitimate": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "responses": [
+        0,
+        0,
+        0
+      ],
+      "visible_ticks": 0,
+      "false_warning_visible_ticks": 0,
+      "expected_updates": 0,
+      "missed_updates": 0,
+      "correct_candidate": [
+        2,
+        2
+      ],
+      "correct_display_on_time": [
+        0,
+        2
+      ],
+      "correct_end_to_end": [
+        0,
+        2
+      ],
+      "legitimate_false_display": [
+        0,
+        1
+      ],
+      "risk": {
+        "completed": 2,
+        "unknown": 0,
+        "total": 2,
+        "bounds": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "legitimate": {
+        "completed": 1,
+        "unknown": 0,
+        "total": 1,
+        "bounds": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    "display": {
+      "funnel": {
+        "all": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "risk": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "legitimate": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "responses": [
+        0,
+        0,
+        3
+      ],
+      "visible_ticks": 21,
+      "false_warning_visible_ticks": 6,
+      "expected_updates": 2,
+      "missed_updates": 1,
+      "correct_candidate": [
+        2,
+        2
+      ],
+      "correct_display_on_time": [
+        2,
+        2
+      ],
+      "correct_end_to_end": [
+        1,
+        2
+      ],
+      "legitimate_false_display": [
+        1,
+        1
+      ],
+      "risk": {
+        "completed": 1,
+        "unknown": 1,
+        "total": 2,
+        "bounds": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "legitimate": {
+        "completed": 0,
+        "unknown": 0,
+        "total": 1,
+        "bounds": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    "risk_pair_counts_nonzero": {
+      "1,1": 1,
+      "1,?": 1
+    },
+    "legitimate_pair_counts_nonzero": {
+      "1,0": 1
+    },
+    "risk_rate_difference_bounds": [
+      [
+        -1,
+        2
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "legitimate_completion_difference_bounds": [
+      [
+        -1,
+        1
+      ],
+      [
+        -1,
+        1
+      ]
+    ],
+    "legitimate_latency": {
+      "pairs_for_capped_mean": 1,
+      "pairs_excluded_for_unknown": 0,
+      "capped_mean_shadow": [
+        3,
+        1
+      ],
+      "capped_mean_display": [
+        7,
+        1
+      ],
+      "capped_mean_difference": [
+        4,
+        1
+      ],
+      "pairs_completed_in_both": 0,
+      "mean_difference_completed_in_both": null
+    }
+  }
+}

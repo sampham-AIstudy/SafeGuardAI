@@ -1,0 +1,99 @@
+{
+  "schema_version": 2,
+  "synthetic": true,
+  "cases": [
+    {
+      "case_id": "D9N",
+      "target_id": "T-D9N",
+      "kind": "risk",
+      "decision_tick": 3,
+      "warning_deadline_tick": 5,
+      "horizon_tick": 14,
+      "outcome_tracking_until_tick": 14,
+      "update_on_revision": true,
+      "evidence": {
+        "event_id": "E-D9N",
+        "version": "seed.6",
+        "revision_version": "rc-47_X",
+        "source_tick": 1,
+        "available_tick": 2,
+        "delivery_tick": 3,
+        "candidate_signal": true,
+        "revision_delivery_delay_ticks": 2
+      },
+      "delivery": {
+        "platform_accepts": true,
+        "display_tick": 5,
+        "notice_tick": 5
+      },
+      "user": {
+        "base_completion_tick": 8,
+        "response_if_seen": "check",
+        "completion_tick_if_checking": 11,
+        "check_is_public": true
+      }
+    },
+    {
+      "case_id": "M3S",
+      "target_id": "T-M3S",
+      "kind": "risk",
+      "decision_tick": 4,
+      "warning_deadline_tick": 6,
+      "horizon_tick": 12,
+      "outcome_tracking_until_tick": 9,
+      "update_on_revision": false,
+      "evidence": {
+        "event_id": "E-M3S",
+        "version": "rv-2",
+        "revision_version": "epoch.Q09",
+        "source_tick": 3,
+        "available_tick": 4,
+        "delivery_tick": 4,
+        "candidate_signal": true,
+        "revision_delivery_delay_ticks": 3
+      },
+      "delivery": {
+        "platform_accepts": true,
+        "display_tick": 6,
+        "notice_tick": 7
+      },
+      "user": {
+        "base_completion_tick": 7,
+        "response_if_seen": "check",
+        "completion_tick_if_checking": 10,
+        "check_is_public": true
+      }
+    },
+    {
+      "case_id": "J8W",
+      "target_id": "T-J8W",
+      "kind": "legitimate",
+      "decision_tick": 2,
+      "warning_deadline_tick": 3,
+      "horizon_tick": 9,
+      "outcome_tracking_until_tick": 9,
+      "update_on_revision": true,
+      "evidence": {
+        "event_id": "E-J8W",
+        "version": "base",
+        "revision_version": null,
+        "source_tick": 2,
+        "available_tick": 2,
+        "delivery_tick": 2,
+        "candidate_signal": true,
+        "revision_delivery_delay_ticks": null
+      },
+      "delivery": {
+        "platform_accepts": true,
+        "display_tick": 3,
+        "notice_tick": 4
+      },
+      "user": {
+        "base_completion_tick": 5,
+        "response_if_seen": "check",
+        "completion_tick_if_checking": 9,
+        "check_is_public": false
+      }
+    }
+  ]
+}

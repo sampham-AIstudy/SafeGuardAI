@@ -1,0 +1,240 @@
+{
+  "schema_version": 2,
+  "synthetic": true,
+  "cases": {
+    "D9N": {
+      "shadow": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 1,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-D9N@seed.6"
+            ],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 3,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-D9N@seed.6"
+            ],
+            "accept_until": null
+          }
+        ]
+      },
+      "display": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 1,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-D9N@seed.6"
+            ],
+            "accept_until": null
+          },
+          {
+            "tick": 6,
+            "state": "supported",
+            "action": "update",
+            "basis": [
+              "E-D9N@rc-47_X"
+            ],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 3,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-D9N@seed.6"
+            ],
+            "accept_until": null
+          },
+          {
+            "tick": 8,
+            "state": "supported",
+            "action": "update",
+            "basis": [
+              "E-D9N@rc-47_X"
+            ],
+            "accept_until": 9
+          }
+        ]
+      }
+    },
+    "M3S": {
+      "shadow": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 3,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-M3S@rv-2"
+            ],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 4,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-M3S@rv-2"
+            ],
+            "accept_until": null
+          }
+        ]
+      },
+      "display": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 3,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-M3S@rv-2"
+            ],
+            "accept_until": null
+          },
+          {
+            "tick": 8,
+            "state": "supported",
+            "action": "update",
+            "basis": [
+              "E-M3S@epoch.Q09"
+            ],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          },
+          {
+            "tick": 4,
+            "state": "supported",
+            "action": "create",
+            "basis": [
+              "E-M3S@rv-2"
+            ],
+            "accept_until": null
+          },
+          {
+            "tick": 11,
+            "state": "supported",
+            "action": "update",
+            "basis": [
+              "E-M3S@epoch.Q09"
+            ],
+            "accept_until": 12
+          }
+        ]
+      }
+    },
+    "J8W": {
+      "shadow": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ]
+      },
+      "display": {
+        "source": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ],
+        "observed": [
+          {
+            "tick": 0,
+            "state": "insufficient",
+            "action": "none",
+            "basis": [],
+            "accept_until": null
+          }
+        ]
+      }
+    }
+  }
+}
