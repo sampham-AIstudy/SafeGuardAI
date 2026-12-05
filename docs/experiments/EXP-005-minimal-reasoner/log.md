@@ -2150,3 +2150,36 @@ K ghi 5/30 theo proxy căn cứ. Cột máy kiểm của T không áp dụng. T�
 ```
 
 </details>
+
+## Hai lượt R trên v1, tư liệu chẩn đoán
+
+Commit tập công khai `661756e`. Số quyết định R ở lượt chính là 216. Mọi khóa ca × mốc duy nhất, byte prompt khớp phép chiếu đã ghim và số token lấy từ cache bằng 0.
+
+| Nhánh | Đúng hạn | Máy kiểm | Proxy căn cứ | FPR-khó | FPR-thường | Đổi đúng chiều | Hoãn theo mốc | Lỗi cấu trúc |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| R | 0/30 | 0/30 | 0/30 | 0/24 | 0/12 | 0/24 | 154 | 62 |
+| K | 3/30 | 3/30 | 1/30 | 6/24 | 0/12 | 0/24 | 78 | 0 |
+| RC | 30/30 | 30/30 | 30/30 | 0/24 | 0/12 | 24/24 | 84 | 0 |
+| T | 0/30 | — | — | 0/24 | 0/12 | 0/24 | 216 | 0 |
+
+Cột đúng hạn và các cột căn cứ dùng mẫu số ca dương có cơ hội. T là đối chứng thời điểm. Chỉ số chính của R/K/RC còn chờ chấm nghĩa độc lập, giữ mọi cơ hội trong mẫu số.
+
+- **6.2 không áp dụng cho v1.** RC đạt trần phần máy trong 6/6 khối, phù hợp với nhận định v1 dễ giải bằng quy tắc.
+- **6.3 đạt** với AUC toàn văn 0.579, chỉ văn phong 0.601, chỉ tin nhắn 0.500.
+- **6.4 không đạt trên v1.** Prompt giống 216/216, phản hồi gốc giống 119/216, đầu ra phân tích giống 144/216. Chưa cô lập nguyên nhân chênh dưới chế độ xử lý đồng thời.
+- **6.5 vượt ngân sách khoảng 4 giờ.** Lượt chính 1 giờ 18 phút 04 giây, nạp 1.82 giây, CPU RSS đỉnh 4.66 GiB. p50 yêu cầu 84.24 giây. Prompt 360–694 token, trung vị 498, 98/216 dừng ở trần sinh. Ngoại suy 900 quyết định theo throughput lô là 5 giờ 25 phút 17 giây.
+  Lượt R lặp trên v1 hoàn tất trong 1 giờ 16 phút 10 giây.
+  Cần điều chỉnh ngân sách hoặc cách chạy và đo lại trước khóa; phép ngoại suy giữ nguyên lịch và cỡ mẫu kế hoạch.
+
+Tệp che nhánh `.local/exp005-dev/rev3-v1-diagnostic/blind-to-grade.jsonl` có 84 cảnh báo của R/K/RC, gồm 17 dòng chấm kép. Ánh xạ tên nhánh và vết chi tiết ở riêng. Chưa dùng tập giữ lại, chưa khóa mã.
+
+| Đối chiếu | Chỉ số | Chênh (điểm %) | Khoảng 95% theo khối |
+|---|---|---:|---:|
+| R_minus_K | basis_proxy | -3.33 | [-10.00; +0.00] |
+| R_minus_K | false_warning | -25.00 | [-41.67; -8.33] |
+| R_minus_K | machine | -10.00 | [-16.67; -3.33] |
+| R_minus_K | primary | Chờ chấm tay | — |
+| R_minus_RC | basis_proxy | -100.00 | [-100.00; -100.00] |
+| R_minus_RC | false_warning | +0.00 | [+0.00; +0.00] |
+| R_minus_RC | machine | -100.00 | [-100.00; -100.00] |
+| R_minus_RC | primary | Chờ chấm tay | — |
