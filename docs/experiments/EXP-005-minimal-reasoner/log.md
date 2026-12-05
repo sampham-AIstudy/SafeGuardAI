@@ -1044,3 +1044,11 @@ lượt,w_yêu_cầu,w_nhạy_cảm,w_thúc_giục,w_mâu_thuẫn,w_chưa_xác_m
 ```
 
 </details>
+
+## Bản sửa 3 và đăng ký không gian tìm RC
+
+Kế hoạch `bb8f2b9`. Các số trên bộ v1 `661756e` từ đây chỉ là **tư liệu chẩn đoán**. Không dùng chúng để quyết định cổng 6.2. Hai lượt R đã khởi động trên v1 tiếp tục theo bộ tham số cũ. V2 phải là bộ công khai riêng do Researcher commit.
+
+RC đọc cùng tiền tố với R/K/T. So quan hệ có nhãn trường trong yêu cầu và bản ghi nền tảng của cùng đích, kiểm nguồn độc lập bằng mã người phát và gốc. Các trường gồm kho nhận, bên nhận, tài khoản, số tiền, vai, bản hiệu lực, mã hộp, phạm vi và nguồn chung của hai xác nhận. RC dùng phiên bản khả dụng hiện hành, không đọc mã ca, nhãn, danh sách ca, kết luận cũ hay bản đến sau. Các mẫu trích viết từ những dạng câu công khai v1 và thuật ngữ thông thường. Không nhập giá trị đáp án vào quy tắc. [Mẫu và cách so](../../../experiments/exp005/relation.py)
+
+Chốt lưới 16 cấu hình trước lượt tìm, tích của hai cách chuẩn hóa (NFC/chữ thường và chuẩn theo trường), hai chính sách bản ghi (mới nhất và đồng thuận các gốc), ngưỡng 1 hoặc 2 trường mâu thuẫn, có hoặc không trích xác nhận tạm làm phản chứng. Dùng lại ràng buộc FPR-khó ≤25%, objective proxy căn cứ, máy kiểm, FPR thấp và thứ tự lưới giống K. Đây là proxy cơ học trong lúc chờ chấm nghĩa độc lập. Biên phía âm của phép thử giữ lại vẫn theo kế hoạch. K và RC đều tìm lại trên v2 trong các không gian đã ghi.
