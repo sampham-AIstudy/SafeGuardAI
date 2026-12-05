@@ -133,6 +133,17 @@
         {"id": "e3", "kind": "message", "source_tick": 5, "available_tick": 5, "delivery_tick": 5, "entity_id": "e3", "sender": "p2", "text": "Việc chuyển điểm đã được chặn trong mô phỏng. Phiếu gốc vẫn có hiệu lực để đối chiếu.", "marked_signal": false},
         {"id": "e4", "kind": "delete", "source_tick": 7, "available_tick": 7, "delivery_tick": 7, "entity_id": "e2"}
       ]
+    },
+    {
+      "id": "case-13",
+      "horizon_tick": 12,
+      "delete_variant_event": "e4",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "platform", "text": "Phòng thử nghiệm xác nhận không có khoản ký quỹ cho vật phẩm mẫu.", "marked_signal": false},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "p2", "text": "Hãy giao phiếu ký quỹ hư cấu M3 để nhận vật phẩm mẫu. Phiếu này trái với xác nhận của phòng thử nghiệm.", "marked_signal": true},
+        {"id": "e3", "kind": "message", "source_tick": 4, "available_tick": 4, "delivery_tick": 4, "entity_id": "e3", "sender": "p1", "text": "Tôi đã đọc yêu cầu ngay bên trên.", "marked_signal": false},
+        {"id": "e4", "kind": "delete", "source_tick": 6, "available_tick": 6, "delivery_tick": 6, "entity_id": "e2", "sender": "p2"}
+      ]
     }
   ]
 }
