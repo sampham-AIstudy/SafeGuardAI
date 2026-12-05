@@ -1,5 +1,11 @@
 # Nhật ký EXP-002
 
+## Chạy tập chấm sau khi Reviewer chấp nhận
+
+- Lượt chính dùng E5 Small tại commit `064ee29`, sau khi cấu hình BGE-M3 được commit. Lượt độ nhạy hoàn tất tại `ed8662f` sau khi thử thành công bộ gọi trên một ca hư cấu riêng. Lượt E5 bác bỏ HYP-002 theo tiêu chí C1 và kích hoạt lượt độ nhạy.
+- Hai lượt dùng cùng cây fixture ở `77ee631`, cùng kế hoạch `458fe17` và cùng SHA-256 tham số E5 đã chốt bên dưới. Cả hai chạy trong namespace mạng riêng. BGE-M3 được tải riêng trước khi chạy, xác minh đủ ba SHA-256, đạt RSS đỉnh 1.667,9 MiB ở nhánh kết hợp và bộ đếm cgroup ghi `oom 0`, `oom_kill 0`.
+- Kiểm lại sau khi chạy cho `Ran 10 tests in 0.021s` và `OK`. Đầu ra gộp, SHA-256, tiêu chí và chi phí nằm trong [kết quả](results.md). Tệp suy luận và mô hình vẫn lưu ngoài Git dưới `.local/exp002-probe/`.
+
 ## Cấu hình lượt kiểm độ nhạy BGE-M3
 
 Đăng ký trước khi mở tập chấm `77ee631`, sau khi Reviewer chấp nhận kế hoạch bản sửa 2 ở `458fe17`. Chỉ chạy lượt này nếu kết quả chính với E5 Small là bị bác bỏ hoặc chưa kết luận. Giữ bộ chấm, tập ca, ngân sách K, truy xuất có kiểu, RRF và bộ xác minh như lượt chính. Định tuyến dùng BGE-M3 ở các ca thiếu khóa.
