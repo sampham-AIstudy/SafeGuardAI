@@ -1,6 +1,6 @@
 # EXP-005 — Hệ suy luận tối thiểu có cảnh báo đúng hạn và đủ căn cứ hơn đối chứng từ khóa trên họ lừa đảo giữ lại?
 
-Trạng thái: **planned (draft)**. Reviewer kiểm trước khi viết code chính và trước khi khóa. Kế hoạch khóa sau bước tiền kiểm trên tập phát triển (mục 6); mọi thay đổi sau khóa ghi vào `log.md`.
+Trạng thái: **planned (draft), bản sửa 2** sau khi Reviewer chấp nhận có sửa (2026-12-06). Reviewer kiểm trước khi viết code chính và trước khi khóa. Kế hoạch khóa sau bước tiền kiểm trên tập phát triển (mục 6); mọi thay đổi sau khóa ghi vào `log.md`.
 Quyết định cho phép: D9, D11 (nguyên mẫu nghiên cứu hẹp, dùng một lần; mô hình mã nguồn mở chạy cục bộ; không dịch vụ ngoài, không dữ liệu thật, không chi phí).
 Căn cứ: [thiết kế nghiên cứu](../../topics/reasoning/exp005-research-design.md) (`b05d366`), [phương án kỹ thuật](../../topics/reasoning/exp005-technical-options.md) (`d929703`). Câu hỏi thuộc Q-006.
 Bí danh: EXP-005, suy luận ra nguy cơ, minimal reasoner, Qwen3, họ giữ lại, held-out families, cảnh báo đúng hạn, suy luan ra nguy co
@@ -18,15 +18,17 @@ Bí danh: EXP-005, suy luận ra nguy cơ, minimal reasoner, Qwen3, họ giữ l
 | Nhánh | Vai trò | Đặc tả |
 |---|---|---|
 | **R — Hệ suy luận tối thiểu** | Nhánh được thử | `Qwen3-4B` GGUF `Q4_K_M` (Apache-2.0, revision `bc640142…`, SHA-256 `7485fe6f…`), chạy bằng llama.cpp `c7b7db0` trên CPU, cô lập mạng. Một lượt mỗi mốc; đầu ra JSON ràng buộc schema: trạng thái `review`/`clear`/`insufficient`, mệnh đề rủi ro có đích, ID căn cứ ủng hộ và phản chứng, điều còn thiếu. Prompt, chế độ thinking, nhiệt độ, seed và độ dài tiền tố **khóa trên tập phát triển**. |
-| **K — Từ khóa có trích dẫn** | Đối chứng chính | Nhóm tín hiệu cố định, ghi lượt kích hoạt làm căn cứ; danh sách, trọng số, ngưỡng khóa trên tập phát triển. |
+| **K — Từ khóa có trích dẫn** | Đối chứng chính | Nhóm tín hiệu cố định, ghi lượt kích hoạt làm căn cứ. Tinh chỉnh **cơ học**: không gian tìm kiếm (nhóm tín hiệu từ [thiết kế](../../topics/reasoning/exp005-research-design.md), trọng số, ngưỡng) cố định trước; hàm mục tiêu là tỷ lệ chính trên tập phát triển với ràng buộc FPR-khó; ghi toàn bộ lượt tìm vào `log.md`. |
 | **T — Số lượt đã quan sát** | Đối chứng chẩn đoán | Đo tín hiệu vô tình từ vị trí và độ dài; không chấm căn cứ. |
+
+**Khuôn đầu ra chung cho R và K:** trạng thái, đích, mệnh đề rủi ro theo khuôn cố định, ID căn cứ ủng hộ, ID phản chứng. K điền khuôn từ nhóm tín hiệu và lượt kích hoạt. Cả hai được chấm bằng cùng một rubric.
 
 Mọi nhánh nhận cùng tiền tố đã khả dụng và còn quyền tại mốc, cùng mẫu số, cùng ánh xạ từ quyết định sang hiển thị. **Tính độc lập (Q-007, HYP-005):** mỗi lần gọi chỉ dựng từ quan sát có phiên bản; không nhận nhãn, lời giải thích, tóm tắt hay log cảnh báo của lần đánh giá trước. So với cảnh báo cũ chỉ chạy sau khi có đánh giá mới. Ghi byte prompt để kiểm.
 
 ## 3. Dữ liệu (Researcher viết)
 
 - **Tập phát triển:** khoảng 6 khối họ × 12 ca, trong repo.
-- **Tập giữ lại:** 300 ca = 24 khối họ độc lập × (6 ca dương có cơ hội + 6 ca lành tính), cộng 12 ca dương hồi cứu nhưng không đủ căn cứ trước hạn. Lưu **ngoài repo**, chốt mã băm trước khi khóa mã, như EXP-004.
+- **Tập giữ lại:** 300 ca = 24 khối họ độc lập × (6 ca dương có cơ hội + 4 ca lành tính khó + 2 ca lành tính thường), cộng 12 ca dương hồi cứu nhưng không đủ căn cứ trước hạn. Như vậy có **96 ca lành tính khó**, vượt mức 93 cần cho biên +10. Lưu **ngoài repo**, chốt mã băm trước khi khóa mã, như EXP-004.
 - Có ca lành tính khó (giống lừa đảo), ca dương ít dấu hiệu bề mặt, và cặp giữ câu chữ nhưng đổi quan hệ làm căn cứ.
 - Nhãn hồi cứu tách khỏi nhãn theo tiền tố; mỗi ca có cửa sổ đủ căn cứ và hạn, ghi trước khi đọc đầu ra.
 - Hợp đồng dữ liệu công khai quy định đủ định dạng mã định danh (bài học EXP-003).
@@ -35,6 +37,12 @@ Mọi nhánh nhận cùng tiền tố đã khả dụng và còn quyền tại m
 ## 4. Chỉ số (chốt trước)
 
 **Chính:** tỷ lệ cảnh báo đầu tiên đúng hạn và đủ căn cứ, mức hội thoại, mẫu số là toàn bộ ca dương có cơ hội. Thành công cần đúng đích, trong cửa sổ, kịp hạn, ID có thật và khả dụng, mệnh đề được hỗ trợ, phản chứng trọng yếu được xử lý. Hụt, muộn, quá sớm, sai đích, thiếu căn cứ, hoãn, lỗi định dạng đều tính là thất bại.
+
+**Chỉ số máy kiểm được (báo cho cả R và K):** như chỉ số chính nhưng chỉ gồm phần máy kiểm được: đích, cửa sổ, hạn, ID có thật và khả dụng; không gồm phần nghĩa của mệnh đề.
+
+**Chỉ số phụ đăng ký trước, chống nhận mẫu bề mặt:** trên các cặp giữ câu chữ nhưng đổi quan hệ làm căn cứ, tỷ lệ R đổi quyết định đúng chiều. Nếu tỷ lệ này dưới 70% (ước lượng điểm), mọi kết luận "được ủng hộ" chỉ được phát biểu ở mức "phát hiện theo mẫu bề mặt", không phải suy luận trên căn cứ.
+
+**Kiểm tay phần nghĩa:** đầu ra của R và K được chuẩn hóa về cùng khuôn, xáo trộn thứ tự và che tên nhánh trước khi kiểm. Người kiểm chính là Reviewer (không viết nhánh nào); Researcher chấm kép 20% mẫu; báo độ đồng thuận.
 
 **Phía âm:** tỷ lệ cảnh báo sai trên ca lành tính khó (FPR-khó); báo riêng ca lành tính thường và thời lượng hiển thị ngoài khoảng đủ căn cứ.
 
@@ -54,9 +62,13 @@ So R với K theo cặp trên cùng hội thoại, khoảng tin cậy 95% bằng
 
 ## 6. Cổng trước khi khóa (trên tập phát triển)
 
-1. Reviewer gán nhãn độc lập một mẫu ca phát triển; báo độ đồng thuận. Nếu thấp, sửa hướng dẫn nhãn trước khi Researcher viết tập giữ lại.
-2. Engineer chạy R, K, T trên tập phát triển để chốt prompt, ngưỡng và tham số. Nếu một nhánh chạm sàn hoặc trần trên phần lớn họ (bài học EXP-002), Researcher làm ca khó hơn trước khi viết tập giữ lại.
-3. Cập nhật ước lượng thời gian thực tế. Nếu tập giữ lại vượt khoảng 4 giờ suy luận, thu hẹp có ghi lại trước khi khóa.
+Mọi cổng là bắt buộc; mọi thay đổi kế hoạch sau cổng cần Reviewer kiểm lại.
+
+1. **Đồng thuận nhãn:** Reviewer gán nhãn mù một mẫu ca phát triển. Đạt nếu κ ≥ 0,6 với trạng thái theo mốc và cửa sổ đủ căn cứ khớp ở ≥ 80% ca dương. Không đạt thì sửa hướng dẫn nhãn và thử lại trước khi viết tập giữ lại.
+2. **Không chạm sàn hay trần:** Engineer chạy R, K, T trên tập phát triển để chốt prompt, ngưỡng và tham số. K phải đạt tỷ lệ chính > 0 trên phần lớn khối họ (không chạm sàn); không nhánh nào chạm trần trên phần lớn khối (bài học EXP-002). Không đạt thì Researcher sửa độ khó ca trước khi viết tập giữ lại.
+3. **Kiểm đường tắt:** ca do agent dùng mô hình ngôn ngữ viết, nên có thể để lộ nhãn qua văn phong. Một bộ phân loại đơn giản chỉ dùng đặc trưng bề mặt (độ dài, số lượt, từ vựng, văn phong) không được phân biệt dương với lành tính tốt hơn AUC 0,70 trên tập phát triển. Không đạt thì viết lại ca.
+4. **Tái lập:** chạy lại R cùng seed trên CPU phải cho cùng đầu ra.
+5. Cập nhật ước lượng thời gian thực tế. Nếu tập giữ lại vượt khoảng 4 giờ suy luận, thu hẹp có ghi lại trước khi khóa.
 
 ## 7. Phân công
 
@@ -64,7 +76,7 @@ So R với K theo cặp trên cùng hội thoại, khoảng tin cậy 95% bằng
 |---|---|
 | Researcher | Hướng dẫn nhãn, tập phát triển, tập giữ lại (ngoài repo, chốt mã băm), giá trị kỳ vọng |
 | Engineer | Bộ chạy, R, K, T, bộ chấm; tinh chỉnh chỉ trên tập phát triển; khóa mã trước khi nhận tập giữ lại |
-| Reviewer | Kiểm kế hoạch; gán nhãn độc lập mẫu phát triển; kiểm kết quả sau khi chạy |
+| Reviewer | Kiểm kế hoạch; gán nhãn mù mẫu phát triển; kiểm tay phần nghĩa (che nhánh); kiểm kết quả sau khi chạy |
 | Research Lead | Điều phối; ghi kết luận vào chủ đề suy luận |
 
 ## 8. Đầu ra
