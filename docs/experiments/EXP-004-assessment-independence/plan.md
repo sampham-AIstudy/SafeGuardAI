@@ -1,6 +1,6 @@
 # EXP-004 — Đánh giá mới có độc lập với kết luận cũ?
 
-Trạng thái **planned** (2026-12-05). Bản sửa sau nhận xét của Reviewer cho `22517e5`. Dùng nguyên mẫu truy xuất và đánh giá trên văn bản hư cấu để kiểm HYP-005 qua ba đường nội bộ. Hai lượt của mỗi cặp chỉ khác một trường trong bản ghi đánh giá cũ. [HYP-005](../../topics/fact-vs-interpretation/README.md#hyp-005--giữ-nguyên-đầu-vào-được-phép-và-thay-kết-luận-cũ-không-làm-đổi-biểu-diễn-dùng-chung-hoặc-tập-căn-cứ-cho-đánh-giá-độc-lập) · [Giao thức ngăn vòng tự củng cố](../../topics/fact-vs-interpretation/evidence-lineage-and-feedback.md#ngăn-vòng-tự-củng-cố) · [Tầm nhìn, mục 4](../../vision.md#4-nguyên-tắc-về-biểu-diễn-và-đánh-giá)
+Trạng thái **done** (2026-12-05). Bản sửa sau nhận xét của Reviewer cho `22517e5`. Dùng nguyên mẫu truy xuất và đánh giá trên văn bản hư cấu để kiểm HYP-005 qua ba đường nội bộ. Hai lượt của mỗi cặp chỉ khác một trường trong bản ghi đánh giá cũ. [HYP-005](../../topics/fact-vs-interpretation/README.md#hyp-005--giữ-nguyên-đầu-vào-được-phép-và-thay-kết-luận-cũ-không-làm-đổi-biểu-diễn-dùng-chung-hoặc-tập-căn-cứ-cho-đánh-giá-độc-lập) · [Giao thức ngăn vòng tự củng cố](../../topics/fact-vs-interpretation/evidence-lineage-and-feedback.md#ngăn-vòng-tự-củng-cố) · [Tầm nhìn, mục 4](../../vision.md#4-nguyên-tắc-về-biểu-diễn-và-đánh-giá)
 
 ## 1. Câu hỏi và phạm vi
 

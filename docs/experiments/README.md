@@ -1,6 +1,6 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Tóm tắt: EXP-001 đã xong; EXP-002 và EXP-003 đã xong. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
+Tóm tắt: EXP-001 đã xong; EXP-001 tới EXP-004 đã xong. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
 - `plan.md`: câu hỏi hoặc giả thuyết, phương pháp, dữ liệu, tiêu chí. Viết và chốt trước khi chạy.
 - `log.md`: nhật ký theo ngày, chỉ ghi thêm, gồm cả những chỗ làm khác kế hoạch.
 - `results.md`: mã lượt chạy, commit, cấu hình, môi trường, mã băm hiện vật, kết quả, giới hạn. Kết quả dẫn tới Q, HYP hoặc D liên quan.
@@ -19,3 +19,4 @@ Bí danh: experiments, thực nghiệm, phương pháp, dataset, bộ dữ liệ
 | [EXP-001](EXP-001-lifecycle-scoring/plan.md) | Bộ chấm vòng đời cảnh báo có đo đúng điều nó định đo không? (Q-012, Q-013) | done |
 | [EXP-002](EXP-002-hybrid-retrieval/plan.md) | Kết hợp dữ kiện có kiểu với vector có tìm căn cứ tốt hơn mà không gộp nhầm nhiều hơn? (HYP-002) | done |
 | [EXP-003](EXP-003-closed-loop-minimal/plan.md) | Bộ chấm vòng kín có đo đúng phản ứng và kết cục khi chỉ khác việc hiển thị cảnh báo? (Q-020) | done |
+| [EXP-004](EXP-004-assessment-independence/plan.md) | Chỉ đổi kết luận cũ có làm đổi biểu diễn dùng chung hay căn cứ của đánh giá mới không? (HYP-005) | done |

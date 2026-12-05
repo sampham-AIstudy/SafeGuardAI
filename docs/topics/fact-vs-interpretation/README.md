@@ -56,6 +56,19 @@ Trạng thái: mở. **Giả thuyết cho phạm vi thử nghiệm.** Với cùn
 
 **Phạm vi của HYP-005 (bổ sung 2026-12-05).** Phép thử giữ nguyên luồng quan sát, nên chỉ kiểm được đường ảnh hưởng bên trong Safeguard, trong vòng hở. Nó không kiểm đường ảnh hưởng qua phản ứng của người dùng hay kẻ gian trước cảnh báo cũ. Đường đó cần thử vòng kín ([nền tảng mô phỏng](../simulated-platform/README.md#bổ-sung-sau-kiểm-chéo-2026-12-05)).
 
+2026-12-05: mở → được ủng hộ trong phạm vi hẹp ([EXP-004](../../experiments/EXP-004-assessment-independence/results.md); Reviewer đã chạy lại, tính tay một họ và chấp nhận).
+
+**Kết quả EXP-004 (Dữ kiện, phạm vi: nguyên mẫu nghiên cứu vòng hở, 24 họ ca hư cấu, ba đường rò đã cài).**
+- Cơ chế chặn theo **chuỗi nguồn gốc** (lần ngược mọi bước dẫn xuất tới gốc) giữ nguyên chỉ mục, cache, thứ hạng, ngữ cảnh và kết luận ở 48/48 cặp khi chỉ đổi kết luận cũ, kể cả 6 cặp `review/review` đổi trích dẫn.
+- Cả ba đối chứng rò đều bị bắt: ghi vào chỉ mục 23/23 họ, ghim căn cứ khi đọc cache 12/12, rò gián tiếp qua bản ghi trung gian 23/23. Phép dò ngoài kế hoạch của Reviewer: chặn được cả chuỗi bốn bước và chuỗi có cha hỗn hợp.
+- **Suy luận.** Chặn theo nhãn trực tiếp là không đủ; cần lưu và lần ngược chuỗi nguồn gốc. Đây là căn cứ đầu tiên cho thấy nguyên tắc ở [tầm nhìn mục 4](../../vision.md) có thể hiện thực hóa được bằng cơ chế cụ thể.
+
+**Giới hạn phải đọc kèm:**
+- **Cơ chế chỉ đúng khi mọi phép dẫn xuất đều được ghi vào sổ nguồn gốc.** Một đường không ghi nguồn gốc, hoặc "rửa" kết luận cũ thành một gốc quan sát mới, sẽ lọt qua. Cần đối chiếu gốc quan sát với vết sự kiện thật (chưa làm).
+- Tập ẩn không có đề xuất sạch; việc cho qua đề xuất sạch mới được kiểm trên ca công khai và phép dò.
+- 12/36 lượt có đáp án trả "chưa đủ căn cứ" vì căn cứ đúng nằm ở hạng 4, ngoài K = 3 (theo thiết kế); 3/6 cặp `review/review` chỉ được kiểm ở dạng này.
+- Chưa kiểm: tóm tắt, embedding, chính sách thu thập, nhãn nối lại từ chỉ mục, viết lại truy vấn từ kết luận cũ, cache hình thành qua nhiều lần đánh giá, vòng kín.
+
 ## Hệ quả cho các chủ đề khác
 
 - **Biểu diễn.** Ghi giá trị do bộ trích xuất tạo cùng phiên bản, vị trí và độ không chắc chắn. Dữ kiện nguồn khai báo, kết quả nhận dạng và liên kết thực thể cần giữ vai trò riêng kể cả khi dùng chung mô hình hoặc kho. [Biểu diễn thông tin](../representation/README.md).
@@ -74,3 +87,4 @@ Trạng thái: mở. **Giả thuyết cho phạm vi thử nghiệm.** Với cùn
 - 2026-12-04: khởi tạo.
 - 2026-12-04: phân biệt tái tạo với độc lập, thêm vai trò và thời gian của căn cứ, mở Q-015 và HYP-005.
 - 2026-12-05: ghi rõ phạm vi vòng hở của HYP-005 (từ kiểm chéo của Reviewer).
+- 2026-12-05: ghi kết quả EXP-004 cho HYP-005 và các giới hạn mà Reviewer yêu cầu.
