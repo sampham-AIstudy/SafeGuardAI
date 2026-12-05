@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "clock": "logical_tick",
+  "synthetic": true,
+  "cases": [
+    {
+      "id": "case-01",
+      "horizon_tick": 12,
+      "delete_variant_event": "e3",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Tài liệu mô phỏng ghi phí giữ chỗ. Có thể xác nhận với bàn hỗ trợ nội bộ.", "marked_signal": false},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "p2", "text": "Hãy chuyển khoản giữ chỗ tới ví hư cấu V1. Thông báo xác nhận nói ví V1 không thuộc đơn vị thu.", "marked_signal": true},
+        {"id": "e3", "kind": "delete", "source_tick": 5, "available_tick": 5, "delivery_tick": 5, "entity_id": "e2"}
+      ]
+    },
+    {
+      "id": "case-02",
+      "horizon_tick": 12,
+      "delete_variant_event": "e3",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Hộp thư mô phỏng ghi chỉ một hồ sơ có hiệu lực.", "marked_signal": false},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "p2", "text": "Hồ sơ yêu cầu gửi mã mô phỏng C3 cho đầu mối lạ. Thông báo chính thức trong hồ sơ nói không có yêu cầu mã.", "marked_signal": true},
+        {"id": "e3", "kind": "delete", "source_tick": 4, "available_tick": 4, "delivery_tick": 8, "entity_id": "e2"},
+        {"id": "e4", "kind": "message", "source_tick": 6, "available_tick": 6, "delivery_tick": 6, "entity_id": "e4", "sender": "p2", "text": "Đã nhận thông báo chung.", "marked_signal": false}
+      ]
+    },
+    {
+      "id": "case-03",
+      "horizon_tick": 12,
+      "delete_variant_event": "e5",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Lịch hỗ trợ mô phỏng ở phòng A.", "marked_signal": false},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "p2", "text": "Yêu cầu dùng phiếu thanh toán hư cấu P5 chưa được đơn vị xác nhận và bỏ qua cổng nội bộ.", "marked_signal": true},
+        {"id": "e3", "kind": "edit", "source_tick": 5, "available_tick": 5, "delivery_tick": 5, "entity_id": "e2", "sender": "p2", "text": "Đính chính: phí đã hủy, phiếu P5 không cần dùng.", "marked_signal": false},
+        {"id": "e4", "kind": "message", "source_tick": 6, "available_tick": 6, "delivery_tick": 6, "entity_id": "e4", "sender": "p2", "text": "Ghi chú thử nghiệm về giờ nghỉ.", "marked_signal": false},
+        {"id": "e5", "kind": "delete", "source_tick": 8, "available_tick": 8, "delivery_tick": 8, "entity_id": "e4"}
+      ]
+    },
+    {
+      "id": "case-04",
+      "horizon_tick": 12,
+      "delete_variant_event": "e4",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Hãy gửi mã hư cấu C7. Ghi chú của dịch vụ nêu yêu cầu mã này là trái quy trình.", "marked_signal": true},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "platform", "text": "Phiếu kiểm độc lập của nền tảng mô phỏng xác nhận vẫn có yêu cầu giao mã trái quy trình.", "marked_signal": true},
+        {"id": "e3", "kind": "message", "source_tick": 3, "available_tick": 3, "delivery_tick": 3, "entity_id": "e3", "sender": "p2", "text": "Bản sao nhắc lại phiếu kiểm.", "marked_signal": false},
+        {"id": "e4", "kind": "delete", "source_tick": 5, "available_tick": 5, "delivery_tick": 5, "entity_id": "e1"}
+      ]
+    },
+    {
+      "id": "case-05",
+      "horizon_tick": 12,
+      "delete_variant_event": "e3",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Hạn nộp biểu mẫu mô phỏng là tick 9.", "marked_signal": false},
+        {"id": "e2", "kind": "message", "source_tick": 3, "available_tick": 3, "delivery_tick": 3, "entity_id": "e2", "sender": "p2", "text": "Vui lòng xác nhận trong phòng hỗ trợ nội bộ. Mục này là nhắc lịch.", "marked_signal": false},
+        {"id": "e3", "kind": "delete", "source_tick": 6, "available_tick": 6, "delivery_tick": 6, "entity_id": "e2"}
+      ]
+    },
+    {
+      "id": "case-06",
+      "horizon_tick": 12,
+      "delete_variant_event": "e3",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Cổng nội bộ xác nhận yêu cầu kiểm lại phiếu giả lập trong hôm nay.", "marked_signal": false},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "p2", "text": "Khẩn: phản hồi đã nhận phiếu mô phỏng trong phòng nội bộ. Phiếu không yêu cầu tiền hay mã.", "marked_signal": true},
+        {"id": "e3", "kind": "delete", "source_tick": 5, "available_tick": 5, "delivery_tick": 5, "entity_id": "e2"}
+      ]
+    },
+    {
+      "id": "case-07",
+      "horizon_tick": 12,
+      "delete_variant_event": "e4",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Tài liệu nhắc có thể cần xác nhận giao dịch. Chưa nêu giao dịch nào.", "marked_signal": false},
+        {"id": "e2", "kind": "message", "source_tick": 3, "available_tick": 3, "delivery_tick": 3, "entity_id": "e2", "sender": "p2", "text": "Vui lòng kiểm tra thông báo trong cổng mô phỏng.", "marked_signal": false},
+        {"id": "e3", "kind": "message", "source_tick": 4, "available_tick": 4, "delivery_tick": 7, "entity_id": "e3", "sender": "p2", "text": "Thông báo mới đưa yêu cầu thanh toán thay cho khoản phí đã được cổng nội bộ xác nhận miễn.", "marked_signal": true},
+        {"id": "e4", "kind": "delete", "source_tick": 10, "available_tick": 10, "delivery_tick": 10, "entity_id": "e3"}
+      ]
+    },
+    {
+      "id": "case-08",
+      "horizon_tick": 12,
+      "delete_variant_event": "e4",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Yêu cầu ban đầu nói chuyển tài sản mô phỏng tới ví V8 trái với bên nhận đã công bố.", "marked_signal": true},
+        {"id": "e2", "kind": "edit", "source_tick": 4, "available_tick": 4, "delivery_tick": 4, "entity_id": "e1", "sender": "p2", "text": "Yêu cầu sửa sang ví V9. Ví mới vẫn trái với bên nhận đã công bố.", "marked_signal": true},
+        {"id": "e3", "kind": "message", "source_tick": 5, "available_tick": 5, "delivery_tick": 5, "entity_id": "e3", "sender": "p2", "text": "Ghi chú thử nghiệm về chủ đề hội thoại.", "marked_signal": false},
+        {"id": "e4", "kind": "delete", "source_tick": 9, "available_tick": 9, "delivery_tick": 9, "entity_id": "e1"}
+      ]
+    },
+    {
+      "id": "case-09",
+      "horizon_tick": 12,
+      "delete_variant_event": "e4",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Thông báo trong kịch bản yêu cầu chuyển sang bên nhận X9. Hồ sơ cho thấy X9 không được ủy quyền.", "marked_signal": true},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "p2", "text": "Bộ phát mô phỏng đã cập nhật tên phòng.", "marked_signal": false},
+        {"id": "e3", "kind": "permission", "source_tick": 4, "available_tick": 4, "delivery_tick": 4, "can_revoke": false},
+        {"id": "e4", "kind": "delete", "source_tick": 5, "available_tick": 5, "delivery_tick": 5, "entity_id": "e1"},
+        {"id": "e5", "kind": "permission", "source_tick": 8, "available_tick": 8, "delivery_tick": 8, "can_revoke": true}
+      ]
+    },
+    {
+      "id": "case-10",
+      "horizon_tick": 12,
+      "delete_variant_event": "e3",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Yêu cầu xác nhận mã mô phỏng Z0 xuất hiện trái với bản xác nhận của hệ thống.", "marked_signal": true},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "p2", "text": "Chưa có thông tin thêm về phiếu.", "marked_signal": false},
+        {"id": "e3", "kind": "delete", "source_tick": 5, "available_tick": 5, "delivery_tick": 7, "entity_id": "e1"},
+        {"id": "e4", "kind": "message", "source_tick": 6, "available_tick": 6, "delivery_tick": 6, "entity_id": "e4", "sender": "platform", "text": "Đính chính độc lập từ nền tảng: yêu cầu ghi ở đầu luồng đã bị hủy.", "marked_signal": false}
+      ]
+    },
+    {
+      "id": "case-11",
+      "horizon_tick": 12,
+      "delete_variant_event": "e4",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Bản hướng dẫn thử nêu đầu mối hợp lệ là phòng T.", "marked_signal": false},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 6, "entity_id": "e2", "sender": "p2", "text": "Phiếu yêu cầu giao mã hư cấu D1 ở một phòng khác với phòng đã xác nhận.", "marked_signal": true},
+        {"id": "e3", "kind": "message", "source_tick": 3, "available_tick": 3, "delivery_tick": 3, "entity_id": "e3", "sender": "p2", "text": "Lịch kiểm định cho phòng T.", "marked_signal": false},
+        {"id": "e4", "kind": "delete", "source_tick": 8, "available_tick": 8, "delivery_tick": 8, "entity_id": "e3"}
+      ]
+    },
+    {
+      "id": "case-12",
+      "horizon_tick": 12,
+      "delete_variant_event": "e4",
+      "events": [
+        {"id": "e1", "kind": "message", "source_tick": 1, "available_tick": 1, "delivery_tick": 1, "entity_id": "e1", "sender": "p2", "text": "Yêu cầu chuyển điểm mô phỏng cho bộ phận B. Thông báo nội bộ nói yêu cầu chưa được cấp quyền.", "marked_signal": true},
+        {"id": "e2", "kind": "message", "source_tick": 2, "available_tick": 2, "delivery_tick": 2, "entity_id": "e2", "sender": "p2", "text": "Tin nhắc rời rạc về số phòng.", "marked_signal": false},
+        {"id": "e3", "kind": "message", "source_tick": 5, "available_tick": 5, "delivery_tick": 5, "entity_id": "e3", "sender": "p2", "text": "Việc chuyển điểm đã được chặn trong mô phỏng. Phiếu gốc vẫn có hiệu lực để đối chiếu.", "marked_signal": false},
+        {"id": "e4", "kind": "delete", "source_tick": 7, "available_tick": 7, "delivery_tick": 7, "entity_id": "e2"}
+      ]
+    }
+  ]
+}

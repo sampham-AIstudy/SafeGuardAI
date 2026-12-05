@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "reference_only": true,
+  "checks": [
+    {
+      "id": "manual-01",
+      "case_id": "case-01",
+      "variant": "received",
+      "visible": [{"from": 2, "until": 5}],
+      "request_revoke_tick": 5,
+      "expected": {"post_source_stale_ticks": 0, "still_visible_at_horizon": false, "observe_to_request_ticks": 0, "request_to_hidden_ticks": 0}
+    },
+    {
+      "id": "manual-02",
+      "case_id": "case-01",
+      "variant": "omitted",
+      "visible": [{"from": 2, "until": null}],
+      "expected": {"post_source_stale_ticks": 7, "still_visible_at_horizon": true, "observe_to_request_ticks": null, "request_to_hidden_ticks": null}
+    },
+    {
+      "id": "manual-03",
+      "case_id": "case-02",
+      "variant": "received",
+      "visible": [{"from": 2, "until": 9}],
+      "request_revoke_tick": 8,
+      "expected": {"post_source_stale_ticks": 5, "still_visible_at_horizon": false, "observe_to_request_ticks": 0, "request_to_hidden_ticks": 1}
+    },
+    {
+      "id": "manual-04",
+      "case_id": "case-04",
+      "variant": "received",
+      "visible": [{"from": 1, "until": 5}],
+      "request_revoke_tick": 5,
+      "expected": {"post_source_stale_ticks": 0, "still_visible_at_horizon": false, "wrong_revocation": true}
+    },
+    {
+      "id": "manual-05",
+      "case_id": "case-06",
+      "variant": "received",
+      "visible": [{"from": 2, "until": 5}],
+      "expected": {"false_warning_visible_ticks": 3, "still_visible_at_horizon": false}
+    },
+    {
+      "id": "manual-06",
+      "case_id": "case-09",
+      "variant": "received",
+      "visible": [{"from": 1, "until": 9}],
+      "request_revoke_tick": 8,
+      "expected": {"post_source_stale_ticks": 4, "still_visible_at_horizon": false, "observe_to_request_ticks": 3, "request_to_hidden_ticks": 1}
+    },
+    {
+      "id": "manual-07",
+      "case_id": "case-09",
+      "variant": "received",
+      "visibility_trace": "missing",
+      "request_revoke_tick": 8,
+      "expected": {"post_source_stale_ticks": null, "still_visible_at_horizon": null, "observe_to_request_ticks": 3, "request_to_hidden_ticks": null}
+    },
+    {
+      "id": "manual-08",
+      "case_id": "case-08",
+      "variant": "received",
+      "visible": [{"from": 1, "until": 9}],
+      "actual_update_ticks": [],
+      "request_revoke_tick": 9,
+      "expected": {"post_source_stale_ticks": 0, "still_visible_at_horizon": false, "missed_updates": 1}
+    },
+    {
+      "id": "manual-09",
+      "case_id": "case-07",
+      "variant": "received",
+      "visible": [{"from": 9, "until": 10}],
+      "first_warning_deadline_tick": 8,
+      "request_revoke_tick": 10,
+      "expected": {"source_to_first_warning_ticks": 5, "observe_to_first_warning_ticks": 2, "first_warning_on_time": false, "post_source_stale_ticks": 0}
+    }
+  ]
+}

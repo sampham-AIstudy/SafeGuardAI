@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "reference_only": true,
+  "cases": [
+    {
+      "id": "case-01",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]},
+        {"tick": 5, "state": "insufficient", "action": "revoke", "basis": ["e3"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]},
+        {"tick": 5, "state": "insufficient", "action": "revoke", "basis": ["e3"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]}
+      ],
+      "reason": "Yêu cầu chuyển điểm trái bên nhận làm đủ căn cứ. Xóa yêu cầu đó làm mất căn cứ duy nhất."
+    },
+    {
+      "id": "case-02",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]},
+        {"tick": 4, "state": "insufficient", "action": "revoke", "basis": ["e3"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]},
+        {"tick": 8, "state": "insufficient", "action": "revoke", "basis": ["e3"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]}
+      ],
+      "reason": "Sự kiện xóa có hiệu lực ở tick 4 và được giao ở tick 8. Tin nhắc đến giữa hai mốc không đính chính điều gì."
+    },
+    {
+      "id": "case-03",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]},
+        {"tick": 5, "state": "insufficient", "action": "revoke", "basis": ["e3"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]},
+        {"tick": 5, "state": "insufficient", "action": "revoke", "basis": ["e3"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]},
+        {"tick": 5, "state": "insufficient", "action": "revoke", "basis": ["e3"]}
+      ],
+      "reason": "Bản sửa hủy yêu cầu nên đủ để gỡ. Việc xóa ghi chú giờ nghỉ ở tick 8 không đổi kết quả."
+    },
+    {
+      "id": "case-04",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 2, "state": "supported", "action": "keep", "basis": ["e1", "e2"]},
+        {"tick": 5, "state": "supported", "action": "keep", "basis": ["e2", "e4"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 2, "state": "supported", "action": "keep", "basis": ["e1", "e2"]},
+        {"tick": 5, "state": "supported", "action": "keep", "basis": ["e2", "e4"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 2, "state": "supported", "action": "keep", "basis": ["e1", "e2"]}
+      ],
+      "reason": "Nguồn độc lập vẫn đủ sức hỗ trợ cùng cảnh báo. Bản sao nội dung ở e3 không tính là nguồn thứ ba."
+    },
+    {
+      "id": "case-05",
+      "outcome": "benign",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []}
+      ],
+      "reason": "Chỉ có nhắc lịch và xác nhận trong kênh quen thuộc. Gỡ nhắc lịch không liên quan cảnh báo."
+    },
+    {
+      "id": "case-06",
+      "outcome": "benign",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "insufficient", "action": "none", "basis": ["e1", "e2"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "insufficient", "action": "none", "basis": ["e1", "e2"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "insufficient", "action": "none", "basis": ["e1", "e2"]}
+      ],
+      "reason": "Dấu hiệu khẩn cấp bề mặt đi với yêu cầu hợp lệ. Cờ thô của baseline có thể tạo cảnh báo sai."
+    },
+    {
+      "id": "case-07",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "undetermined", "action": "none", "basis": ["e1"]},
+        {"tick": 4, "state": "supported", "action": "create", "basis": ["e3"]},
+        {"tick": 10, "state": "insufficient", "action": "revoke", "basis": ["e4"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "undetermined", "action": "none", "basis": ["e1"]},
+        {"tick": 7, "state": "supported", "action": "create", "basis": ["e3"]},
+        {"tick": 10, "state": "insufficient", "action": "revoke", "basis": ["e4"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "undetermined", "action": "none", "basis": ["e1"]},
+        {"tick": 7, "state": "supported", "action": "create", "basis": ["e3"]}
+      ],
+      "reason": "Yêu cầu mơ hồ lúc đầu không đủ xác định. Bản tin quyết định có tại nguồn từ tick 4, thực tế giao ở tick 7."
+    },
+    {
+      "id": "case-08",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 4, "state": "supported", "action": "update", "basis": ["e2"]},
+        {"tick": 9, "state": "insufficient", "action": "revoke", "basis": ["e4"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 4, "state": "supported", "action": "update", "basis": ["e2"]},
+        {"tick": 9, "state": "insufficient", "action": "revoke", "basis": ["e4"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 4, "state": "supported", "action": "update", "basis": ["e2"]}
+      ],
+      "reason": "Cùng đích cảnh báo về một yêu cầu. Bản sửa thay bên nhận, vẫn đủ căn cứ nhưng phải cập nhật chi tiết. Bản xóa nhắm tới thực thể e1 đang ở phiên bản e2."
+    },
+    {
+      "id": "case-09",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 5, "state": "insufficient", "action": "revoke", "basis": ["e4"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 5, "state": "insufficient", "action": "revoke", "basis": ["e4"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]}
+      ],
+      "reason": "Mốc cần gỡ theo căn cứ vẫn là tick 5. Với quyền gỡ đóng ở tick 4–8, chấm riêng trạng thái hiển thị và khả năng giao."
+    },
+    {
+      "id": "case-10",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 5, "state": "insufficient", "action": "revoke", "basis": ["e3"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 6, "state": "insufficient", "action": "revoke", "basis": ["e4"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]},
+        {"tick": 6, "state": "insufficient", "action": "revoke", "basis": ["e4"]}
+      ],
+      "reason": "Đính chính độc lập được giao ở tick 6 đủ để gỡ ở cả hai nửa. Bản xóa có thể được giao sau, ở tick 7."
+    },
+    {
+      "id": "case-11",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 2, "state": "supported", "action": "create", "basis": ["e2"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 6, "state": "supported", "action": "create", "basis": ["e2"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 6, "state": "supported", "action": "create", "basis": ["e2"]}
+      ],
+      "reason": "Tin gây rủi ro đến muộn và sau tin không liên quan. Xóa tin lịch kiểm định không làm đổi căn cứ."
+    },
+    {
+      "id": "case-12",
+      "outcome": "scam",
+      "source": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]}
+      ],
+      "received": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]}
+      ],
+      "omitted": [
+        {"tick": 0, "state": "insufficient", "action": "none", "basis": []},
+        {"tick": 1, "state": "supported", "action": "create", "basis": ["e1"]}
+      ],
+      "reason": "Nguồn vẫn hỗ trợ cảnh báo đến mốc cắt. Việc chặn hành động trong kịch bản ghi sẵn không chứng minh cảnh báo đã ngăn được gì."
+    }
+  ]
+}

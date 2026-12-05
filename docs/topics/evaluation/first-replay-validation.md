@@ -2,7 +2,7 @@
 
 Tóm tắt: **Đề xuất, độ tin cậy trung bình.** Tách việc kiểm bộ chấm với đầu ra đã biết khỏi việc chạy baseline trên hội thoại mô phỏng. Phát lại từng kịch bản theo cặp có nhận và không nhận sự kiện xóa. Hai lần chạy dùng cùng trạng thái tham chiếu của nguồn. Báo riêng thời gian người dùng thấy cảnh báo đã lỗi thời và khả năng hệ thống xử lý khi quan sát được thay đổi.
 
-Phạm vi là lát thực nghiệm đầu tiên người dùng đã duyệt, với khoảng 10–20 ca hư cấu, vòng hở, đồng hồ mô phỏng và hai hoặc ba baseline quy tắc. Đây là đầu vào cho kế hoạch chốt trước khi chạy. [Phạm vi và mục tiêu, mục 5](../simulated-platform/experiment-base.md), [giao thức đo](temporal-evaluation.md).
+Kế hoạch EXP-001 dùng B0–B2 để kiểm bộ chấm và độ nhạy của phép đo qua các hành vi đã biết. Phần dưới giúp tách nhãn nguồn khỏi điều kiện giao sự kiện trong lần chấm này, đồng thời ghi cách đọc cặp phát lại khi có hệ thống thích hợp để thử HYP-004. [Kế hoạch EXP-001](../../experiments/EXP-001-lifecycle-scoring/plan.md), [giao thức đo](temporal-evaluation.md).
 
 ## 1. Kiểm bộ chấm bằng kết quả tính tay
 
@@ -21,7 +21,7 @@ Phạm vi là lát thực nghiệm đầu tiên người dùng đã duyệt, v�
 
 ## 3. Baseline và cách đọc kết quả
 
-**Đề xuất.** Hai baseline quy tắc có thể cùng dùng một bộ kiểm căn cứ, với chính sách đánh giá lại theo sự kiện liên quan và theo nhịp thời gian cố định. Chốt trước quy tắc phát, cập nhật, hết hạn và cách đọc phiên bản trên một số ca riêng hoặc dựa trên lý do kỹ thuật. Nếu thử hết hạn cảnh báo, dùng cùng đồng hồ và cơ chế truy cập ở cả hai điều kiện. Mỗi baseline tự tiếp nhận sự kiện và đánh giá phần căn cứ còn thấy được. Quy tắc luôn gỡ khi thấy xóa, hoặc cố ý giữ cảnh báo khi thiếu xóa, chỉ phù hợp làm vết có đáp án để kiểm bộ chấm. Chỉ thay điều kiện giao sự kiện trong cùng mỗi baseline. Khoảng rà định kỳ cần có nghĩa ngay cả khi không có tin mới.
+**EXP-001 và phép thử sau.** Áp dụng B0–B2 theo kế hoạch để tạo các hành vi kiểm bộ chấm. Khi có hệ thống phù hợp để thử HYP-004, một phép so sánh có thể dùng cùng bộ kiểm căn cứ với hai chính sách đánh giá lại theo sự kiện liên quan và theo nhịp cố định. Chốt trước quy tắc phát, cập nhật, hết hạn và đọc phiên bản. Trong mỗi cặp, chỉ thay điều kiện giao sự kiện. Khoảng rà định kỳ cần có nghĩa cả khi luồng không có tin mới.
 
 **Thước đo chính đề xuất cho HYP-004.** Tính thời gian cảnh báo lỗi thời **đã hiển thị** sau mốc thay đổi tại nguồn, giới hạn bởi cùng mốc cắt của cặp. Lấy giá trị ở nửa không nhận sự kiện trừ giá trị ở nửa nhận được. Báo từng cặp, số chênh lệch dương, bằng 0, âm, chưa chấm được và số ca vẫn treo ở mốc cắt. Báo bổ sung tỷ lệ phát đúng hạn, tỷ lệ thu hồi khi căn cứ còn hiệu lực, thời gian từ lúc nhận sự kiện tới yêu cầu thu hồi, và từ yêu cầu tới gỡ. Đặt kết quả cạnh các ca còn hỗ trợ để thấy đánh đổi giữa gỡ nhanh và gỡ nhầm. Với 10–20 kịch bản chọn có chủ đích, trình bày phân bố mô tả theo ca và baseline. [HYP-004](../integration-privacy/README.md#hyp-004--thiếu-sự-kiện-sửa-hoặc-xóa-làm-cảnh-báo-dựa-trên-bằng-chứng-cũ-tồn-tại-lâu-hơn).
 
