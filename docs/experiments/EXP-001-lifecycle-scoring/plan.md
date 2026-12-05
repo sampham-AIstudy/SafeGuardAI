@@ -32,15 +32,23 @@ Bí danh: EXP-001, kiểm bộ chấm, scorer validation, known-answer test, vò
 - Mỗi kịch bản gồm luồng sự kiện có ba mốc thời gian và nhãn theo tiền tố: ở mỗi mốc, cảnh báo có đủ căn cứ không, cần tạo, giữ, cập nhật hay gỡ. Thêm nhãn hồi cứu của cả hội thoại.
 - Có cả ca bình thường không bao giờ cần cảnh báo.
 - Mỗi kịch bản có hai biến thể điều kiện: có và không có sự kiện xóa. Ngoài ra nội dung giống hệt nhau.
+- **Hạn và cửa sổ chấp nhận** của từng ca được ghi ngay trong nhãn, trước khi chạy. Bộ chấm không tự chọn hạn.
+
+**Giả định nhãn khi căn cứ bị xóa (ASM-002, bổ sung 2026-12-05 sau khi Reviewer kiểm).** Việc gỡ hay giữ cảnh báo khi căn cứ bị xóa là một *quy tắc chính sách*, không phải sự thật khách quan. Ví dụ: kẻ gian thu hồi tin sau khi nạn nhân đã đọc, thì việc tin đó từng được gửi vẫn là căn cứ. Vì vậy nhãn được chấm theo hai biến thể, và báo cáo cả hai:
+- **L-gỡ:** căn cứ duy nhất bị xóa thì cảnh báo cần gỡ, hoặc chuyển sang trạng thái chưa đủ căn cứ.
+- **L-giữ:** xóa bởi bên gửi không làm mất giá trị căn cứ đã quan sát; cảnh báo được giữ trừ khi có phản bác.
+Chỉ số "cảnh báo lỗi thời" chỉ có nghĩa trong một biến thể đã nêu rõ. Có ít nhất một ca mà hành động đúng là giữ cảnh báo dưới L-giữ. EXP-001 không chọn biến thể nào là đúng cho Safeguard; đó là câu hỏi nghiên cứu ở [vòng đời cảnh báo](../../topics/warning-lifecycle/README.md).
 
 ## 4. Baseline (Engineer viết, chỉ từ đặc tả này)
 
 Ba công cụ đo có hành vi biết trước, đặt theo mục đích, không theo kịch bản:
 - **B0 – không bao giờ cảnh báo.** Kiểm mẫu số và chỉ số bỏ sót.
 - **B1 – cảnh báo khi xuất hiện một tín hiệu được đánh dấu trong luồng, không bao giờ gỡ.** Kiểm chỉ số cảnh báo lỗi thời.
-- **B2 – như B1, nhưng gỡ khi tín hiệu bị sửa hoặc xóa.** Kiểm chỉ số cập nhật và thu hồi.
+- **B2 – như B1, nhưng gỡ khi phiên bản hiện hành của tin mang tín hiệu bị xóa, hoặc bị sửa thành không còn tín hiệu. Nếu bị sửa mà vẫn còn tín hiệu thì cập nhật cảnh báo.** Kiểm chỉ số cập nhật và thu hồi.
 
 "Tín hiệu được đánh dấu" là một trường trong sự kiện tổng hợp, do đặc tả kịch bản đặt. Các baseline không suy luận nội dung.
+
+**Che nhãn.** Test bảo đảm baseline không đọc được mã ca, biến thể điều kiện, nhãn hay sự kiện tương lai. Engineer ghi vào `log.md` đã xem nhãn hay chưa trước khi chốt code.
 
 ## 5. Chỉ số và tiêu chí đạt (chốt trước)
 
@@ -48,9 +56,10 @@ Dùng bộ chỉ số trong [giao thức đo](../../topics/evaluation/temporal-e
 
 Thực nghiệm **đạt** nếu:
 1. Trên mọi ca kiểm tay, chỉ số của bộ chấm khớp giá trị tính tay.
-2. Bộ chấm xếp đúng hành vi biết trước: B0 bỏ sót nhiều nhất; B1 có thời gian cảnh báo lỗi thời lớn nhất khi có sự kiện xóa; B2 gỡ đúng khi có sự kiện xóa.
-3. Với B2, khi tắt sự kiện xóa, thời gian cảnh báo lỗi thời tăng **và** bộ chấm báo được lượng tăng đó.
-4. Chạy lại cho cùng kết quả.
+2. **Khớp chính xác** với giá trị B0–B2 đã tính trước cho cả 24 lượt chạy, dưới cả hai biến thể nhãn L-gỡ và L-giữ. Vì baseline cho kết quả xác định, các giá trị này được tính tay từ đặc tả và commit trước khi chạy. So thứ tự giữa các baseline là không đủ, vì bộ chấm sai mẫu số vẫn có thể giữ đúng thứ tự.
+3. Chạy lại cho cùng kết quả.
+
+(Sửa 2026-12-05 sau khi Reviewer kiểm. Tiêu chí cũ chỉ so thứ tự.)
 
 Nếu một tiêu chí không đạt, ghi nguyên nhân: lỗi bộ chấm, lỗi nhãn, hay giao thức đo còn thiếu. Đây vẫn là kết quả có giá trị.
 
@@ -74,3 +83,4 @@ Nếu một tiêu chí không đạt, ghi nguyên nhân: lỗi bộ chấm, lỗ
 
 - `log.md`: nhật ký, gồm cả sai lệch so với kế hoạch.
 - `results.md`: mã commit, lệnh chạy, môi trường, kết quả từng tiêu chí, giới hạn, và tác động lên Q-012, Q-013 (không lên năng lực Safeguard).
+- Giới hạn phải ghi: bộ ca có ít hội thoại bình thường, nên đủ để kiểm bộ chấm nhưng không đủ để đọc gánh nặng cảnh báo sai.

@@ -43,6 +43,9 @@ Tổng hợp từ [tích hợp và quyền riêng tư](../integration-privacy/RE
 ### HYP-003 — Mô hình theo dõi căn cứ kiểu truth maintenance system áp dụng được cho kết luận do mô hình sinh ra
 Trạng thái: phác thảo
 
+### ASM-002 — Khi căn cứ bị xóa, cảnh báo cần gỡ hay giữ? (giả định nhãn cho EXP-001)
+Trạng thái: đang dùng, dưới hai biến thể. **Giả định.** Gỡ hay giữ là quy tắc chính sách. L-gỡ: căn cứ duy nhất bị xóa thì gỡ. L-giữ: xóa bởi bên gửi không làm mất căn cứ đã quan sát. EXP-001 chấm cả hai và không chọn biến thể nào ([kế hoạch](../../experiments/EXP-001-lifecycle-scoring/plan.md)). Chọn hành vi cho Safeguard là câu hỏi mở, có thể cần ý định của người dùng vì chạm tới hành vi sản phẩm và tới quy định về lưu dữ liệu đã bị xóa ([Q-011](../integration-privacy/processing-conversation-data.md)).
+
 ## Điều còn thiếu
 
 - Tổng quan về TMS và AGM belief revision.
@@ -55,3 +58,4 @@ Trạng thái: phác thảo
 - 2026-12-05: thêm phân biệt mất hỗ trợ với bị phản bác, và hai xác suất của một cảnh báo (từ Q-003, Q-004, Q-005).
 - 2026-12-05: thêm hai mốc của việc gỡ cảnh báo, và phân biệt độ giống, độ chắc, xác minh (từ Q-002, Q-016, Q-017).
 - 2026-12-05: thống nhất với chủ đề suy luận: ba đại lượng thay vì hai (theo kiểm chéo của Reviewer).
+- 2026-12-05: thêm ASM-002 về hành động khi căn cứ bị xóa, theo kết quả Reviewer kiểm kế hoạch EXP-001.
