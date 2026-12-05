@@ -65,10 +65,12 @@ class Encoder:
                 "token_type_ids": [item.type_ids for item in batch],
             }
             inputs = {name: np.asarray(fields[name], dtype=np.int64) for name in self.inputs}
-            hidden, = self.session.run(["last_hidden_state"], inputs)
+            hidden, = self.session.run(["token_embeddings"], inputs)
             cls = hidden[:, 0, :]
             norms = np.linalg.norm(cls, axis=1, keepdims=True)
-            if cls.shape[1] != DIMENSION or not np.isfinite(norms).all() or (norms == 0).any():
+            if hidden.dtype != np.float32 or cls.shape[1] != DIMENSION:
+                raise ValueError("unexpected BGE-M3 embedding format")
+            if not np.isfinite(norms).all() or (norms == 0).any():
                 raise ValueError("invalid BGE-M3 embedding")
             vectors.append(cls / norms)
         return np.concatenate(vectors, axis=0) if vectors else np.empty((0, DIMENSION), dtype=np.float32)

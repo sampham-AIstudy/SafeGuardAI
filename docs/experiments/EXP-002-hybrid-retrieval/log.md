@@ -10,6 +10,8 @@
 - Dùng vector dense của token đầu `<s>` từ lớp cuối (CLS pooling), 1.024 chiều, chuẩn hóa L2 FP32 và xếp hạng cosine. Giữ nguyên văn bản truy vấn và tài liệu, không thêm tiền tố. Giới hạn 512 token bao gồm token đặc biệt, cắt từ bên phải, đệm bên phải theo batch 8. ONNX Runtime CPU dùng 4 luồng nội toán tử và 1 liên toán tử. [Cấu hình pooling của BAAI](https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/1_Pooling/config.json)
 - Tệp mô hình và môi trường ở `.local/exp002-probe/`, ngoài Git. [Lượt chạy độ nhạy](../../../experiments/exp002/sensitivity/bge_m3.py) lấy lại quy trình chấm đã chốt. Thử nạp và mã hóa câu mẫu trong namespace mạng riêng trước lượt độ nhạy để kiểm bộ nhớ dưới giới hạn nhóm tiến trình.
 
+Sau lượt E5 và trước khi mã hóa tập chấm bằng BGE-M3, đã đối chiếu đồ thị ONNX với bộ nạp. Bản xuất của BAAI đặt tên tensor lớp cuối là `token_embeddings`. Bộ nạp dùng tên đó để lấy token đầu và chuẩn hóa L2 theo cấu hình đã chốt. Đây là sửa tên đầu ra trong bộ nạp BGE-M3.
+
 ## 2026-12-05 · Chốt nguyên mẫu trên tập phát triển
 
 SHA-256 tham số: `a8396236457e4bd29c8de65c2fce5df66a2440416aadb31dfc50a5135f29ac43`
