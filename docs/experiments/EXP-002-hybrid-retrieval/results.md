@@ -27,6 +27,8 @@ WSL2 x86-64, Intel Core Ultra 7 165H, Python 3.12.16, ONNX Runtime 1.32.0, NumPy
 
 **HYP-002 bị bác bỏ với multilingual E5 Small trên tập văn bản tiếng Việt hư cấu đã đăng ký.** Cận trên của C1 là +8,00 điểm phần trăm, dưới mức lợi ích tối thiểu +10 điểm. C2 đạt. C3 sau xác minh đạt, còn C3 trước xác minh có cận trên đúng +5 điểm nên chưa đạt điều kiện nhỏ hơn +5.
 
+**Cách đọc "bác bỏ".** Theo mục 5 của kế hoạch, "bác bỏ" chỉ có nghĩa là lợi ích từ 10 điểm trở lên so với đối chứng tốt nhất (ở đây là định tuyến) bị loại trừ trên bộ ca hư cấu này. Kết quả không cho thấy kết hợp vô ích: so với nhánh đơn tốt nhất, kết hợp hơn +8,33 điểm với khoảng tin cậy không chứa 0 (xem dưới), và với BGE-M3 kết hợp hơn định tuyến +5,56 điểm với khoảng tin cậy +1,32 đến +9,86. C3 trước xác minh không đạt không làm đổi kết luận, vì kết luận bác bỏ đến từ C1 và C3 chưa vượt ngưỡng bác bỏ (cận dưới −2,13).
+
 | Tiêu chí tại K = 5 | Chênh lệch (điểm %) | KTC 95% (điểm %) | Ca | Họ | Theo ngưỡng |
 |---|---|---|---|---|---|
 | C1 · Recall tại ba ô mục tiêu | +2,78 | +0,00 đến +8,00 | 72 | 30 | Chưa đạt |
