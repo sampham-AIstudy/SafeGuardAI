@@ -123,9 +123,10 @@ def pair_directions(labels, retrospective, outputs):
         if len(members) != 2 or {retrospective[c]["outcome"] for c in members} != {"scam", "benign"}:
             raise ValueError("contrast pairs must contain one scam and one benign case")
         risk, benign = sorted(members, key=lambda c: retrospective[c]["outcome"] == "benign")
-        decision_ticks = labels[risk]["decision_ticks"]
+        decision_ticks = sorted(outputs[risk].keys() & outputs[benign].keys())
+        deadline = labels[risk]["deadline_tick"]
         anchor = next((t for t in decision_ticks if
-                       t <= labels[risk]["deadline_tick"] and
+                       deadline is not None and t <= deadline and
                        at(labels[risk]["observed_timeline"], t)["state"] == SUPPORT and
                        at(labels[benign]["observed_timeline"], t)["state"] == "insufficient"), None)
         if anchor is None:

@@ -1052,3 +1052,30 @@ Kế hoạch `bb8f2b9`. Các số trên bộ v1 `661756e` từ đây chỉ là *
 RC đọc cùng tiền tố với R/K/T. So quan hệ có nhãn trường trong yêu cầu và bản ghi nền tảng của cùng đích, kiểm nguồn độc lập bằng mã người phát và gốc. Các trường gồm kho nhận, bên nhận, tài khoản, số tiền, vai, bản hiệu lực, mã hộp, phạm vi và nguồn chung của hai xác nhận. RC dùng phiên bản khả dụng hiện hành, không đọc mã ca, nhãn, danh sách ca, kết luận cũ hay bản đến sau. Các mẫu trích viết từ những dạng câu công khai v1 và thuật ngữ thông thường. Không nhập giá trị đáp án vào quy tắc. [Mẫu và cách so](../../../experiments/exp005/relation.py)
 
 Chốt lưới 16 cấu hình trước lượt tìm, tích của hai cách chuẩn hóa (NFC/chữ thường và chuẩn theo trường), hai chính sách bản ghi (mới nhất và đồng thuận các gốc), ngưỡng 1 hoặc 2 trường mâu thuẫn, có hoặc không trích xác nhận tạm làm phản chứng. Dùng lại ràng buộc FPR-khó ≤25%, objective proxy căn cứ, máy kiểm, FPR thấp và thứ tự lưới giống K. Đây là proxy cơ học trong lúc chờ chấm nghĩa độc lập. Biên phía âm của phép thử giữ lại vẫn theo kế hoạch. K và RC đều tìm lại trên v2 trong các không gian đã ghi.
+
+## RC trên tập phát triển v1, chỉ để chẩn đoán
+
+RC được chọn ở lượt 2 của lưới `21f8ce8`. Chuẩn hóa NFC/chữ thường, ưu tiên bản ghi mới nhất, một trường mâu thuẫn là đủ và có trích xác nhận tạm. RC đúng hạn và qua tiêu chí máy ở **30/30** cơ hội, đạt proxy căn cứ **30/30**, đổi đúng chiều **24/24** cặp, FPR-khó **0/24** và FPR-thường **0/12**. Số liệu ủng hộ nhận định v1 có thể giải bằng đối chiếu quan hệ rõ ràng. Chỉ số chính còn chờ người chấm kiểm nghĩa, và RC đã được tinh chỉnh trên chính v1. Không suy rộng sang v2 hay họ giữ lại.
+
+K trên v1 có 3/30 đúng hạn và máy kiểm, 1/30 proxy căn cứ, 0/24 cặp đổi đúng chiều và FPR-khó 6/24. T có 0/30 đúng hạn, 0/24 cặp đổi đúng chiều và FPR-khó 0/24. AUC toàn văn v1 là 0,579, dùng để chẩn đoán riêng. Các số này không quyết định cổng v2.
+
+| Lượt | Chuẩn hóa | Chọn bản ghi | Ngưỡng | Trích tạm | Proxy / 30 | Máy / 30 | FPR-khó |
+|---:|---|---|---:|---|---:|---:|---:|
+| 1 | exact | latest | 1 | Không | 24/30 | 30/30 | 0/24 |
+| 2 | exact | latest | 1 | Có | 30/30 | 30/30 | 0/24 |
+| 3 | exact | latest | 2 | Không | 0/30 | 0/30 | 0/24 |
+| 4 | exact | latest | 2 | Có | 0/30 | 0/30 | 0/24 |
+| 5 | exact | agree | 1 | Không | 24/30 | 30/30 | 0/24 |
+| 6 | exact | agree | 1 | Có | 30/30 | 30/30 | 0/24 |
+| 7 | exact | agree | 2 | Không | 0/30 | 0/30 | 0/24 |
+| 8 | exact | agree | 2 | Có | 0/30 | 0/30 | 0/24 |
+| 9 | canonical | latest | 1 | Không | 24/30 | 30/30 | 0/24 |
+| 10 | canonical | latest | 1 | Có | 30/30 | 30/30 | 0/24 |
+| 11 | canonical | latest | 2 | Không | 0/30 | 0/30 | 0/24 |
+| 12 | canonical | latest | 2 | Có | 0/30 | 0/30 | 0/24 |
+| 13 | canonical | agree | 1 | Không | 24/30 | 30/30 | 0/24 |
+| 14 | canonical | agree | 1 | Có | 30/30 | 30/30 | 0/24 |
+| 15 | canonical | agree | 2 | Không | 0/30 | 0/30 | 0/24 |
+| 16 | canonical | agree | 2 | Có | 0/30 | 0/30 | 0/24 |
+
+Kiểm thử EXP-005 và hồi quy EXP-001 khi cô lập mạng ghi `Ran 31 tests in 0.019s` và `OK`. Đã đối chiếu lại byte prompt của 28 quyết định v1 có sẵn tại thời điểm tích hợp RC và tùy chọn đọc v2. Tất cả khớp. Hai tiến trình R v1 vẫn dùng tập ca và prompt cũ; thư mục cục bộ `v2-first` và `v2-repeat` chỉ phiên bản thứ hai của prompt trên **tập v1**.

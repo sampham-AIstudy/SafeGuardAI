@@ -9,18 +9,17 @@ import base64
 import json
 from statistics import median
 
-from experiments.exp005 import data, keyword, reasoner, scoring, shortcut
+from experiments.exp005 import data, keyword, reasoner, relation, scoring, shortcut
 
 BLIND_SEED = 50218
 
 
-def prepare():
-    cases = data.load("cases")
-    labels = data.load("prefix-labels")
-    retro = data.load("retrospective-labels")
+def prepare(revision=None, fixture_directory="development-v2"):
+    cases, labels, retro = (data.load(name, revision, fixture_directory)
+                            for name in ("cases", "prefix-labels", "retrospective-labels"))
     if cases.keys() != labels.keys() or cases.keys() != retro.keys():
         raise ValueError("development inputs and labels do not match")
-    snapshots = {k: {tick: data.snapshot(case, tick) for tick in data.TICKS} for k, case in cases.items()}
+    snapshots = {k: {tick: data.snapshot(case, tick) for tick in data.decision_ticks(case)} for k, case in cases.items()}
     for key, case in cases.items():
         label = labels[key]
         if label["target_id"] != case["target_id"] or label["decision_ticks"] != case["decision_ticks"]:
@@ -32,7 +31,7 @@ def prepare():
                 raise ValueError(f"label timeline gaps or overlaps: {key}")
         deadline = label["deadline_tick"]
         opportunity = retro[key]["outcome"] == "scam" and deadline is not None and any(
-            t <= deadline and data.at(label["observed_timeline"], t)["state"] == "supported" for t in data.TICKS
+            t <= deadline and data.at(label["observed_timeline"], t)["state"] == "supported" for t in snapshots[key]
         )
         if opportunity != label["primary_opportunity"]:
             raise ValueError(f"primary opportunity mismatch: {key}")
@@ -99,10 +98,39 @@ def tune(prepared):
     }
 
 
+def tune_rc(prepared):
+    snapshots = prepared[-1]
+    analyses = {mode: {key: {tick: relation.analyze(seen, mode) for tick, seen in ticks.items()}
+                       for key, ticks in snapshots.items()} for mode in ("exact", "canonical")}
+    trials, best = [], None
+    for i, (mode, policy, threshold, provisional) in enumerate(relation.candidates(), 1):
+        outputs = {
+            key: {tick: relation.output(seen["target_id"], analyses[mode][key][tick],
+                                        policy, threshold, provisional)
+                  for tick, seen in ticks.items()}
+            for key, ticks in snapshots.items()
+        }
+        report = scoring.summarize(assess_all(prepared, outputs))
+        row = {
+            "trial": i, "normalization": mode, "record_policy": policy,
+            "threshold": threshold, "cite_provisional": provisional,
+            "basis": report["basis_proxy"]["count"], "machine": report["machine"]["count"],
+            "timely": report["on_time"]["count"], "false": report["hard_fpr"]["count"],
+            "eligible": report["hard_fpr"]["rate"] <= keyword.MAX_HARD_FPR,
+        }
+        trials.append(row)
+        objective = (row["basis"], row["machine"], -row["false"], -i)
+        if row["eligible"] and (best is None or objective > best[0]):
+            best = (objective, row, outputs)
+    if best is None:
+        raise ValueError("no RC candidate met the predetermined FPR constraint")
+    return {"RC": best[1], "RC_search": trials, "outputs": {"RC": best[2]}}
+
+
 def read_r(path, snapshots):
     records = [json.loads(line) for line in path.read_text().splitlines()]
     keyed = {(row["case_id"], row["tick"]): row for row in records}
-    expected = {(key, tick) for key in snapshots for tick in data.TICKS}
+    expected = {(key, tick) for key, ticks in snapshots.items() for tick in ticks}
     if set(keyed) != expected or len(records) != len(expected):
         raise ValueError("R requires one record for every development decision")
     for (key, tick), row in keyed.items():
@@ -117,7 +145,7 @@ def read_r(path, snapshots):
 def blind_export(snapshots, branches):
     rng = Random(BLIND_SEED)
     packet, mapping = [], {}
-    for branch in ("R", "K"):
+    for branch in (name for name in ("R", "K", "RC") if name in branches):
         for case_id, ticks in snapshots.items():
             for tick, seen in ticks.items():
                 out = branches[branch][case_id][tick]
@@ -161,9 +189,13 @@ def compare_r(first, repeat):
             "normalized_matches": normalized_matches, "passed": prompt_matches == raw_matches == len(first)}
 
 
-def evaluate(prepared, tuning, first, repeat, runtime, directory, grade_path=None):
+def merge_tuning(tuning, rc):
+    return {**tuning, **rc, "outputs": {**tuning["outputs"], **rc["outputs"]}}
+
+
+def evaluate(prepared, tuning, first, repeat, runtime, directory, grade_path=None, *, diagnostic_v1=True):
     _, labels, retro, snapshots = prepared
-    r = {k: {t: first[k, t]["output"] for t in data.TICKS} for k in snapshots}
+    r = {k: {t: first[k, t]["output"] for t in ticks} for k, ticks in snapshots.items()}
     baselines = {name: {key: {int(t): out for t, out in ticks.items()} for key, ticks in outputs.items()}
                  for name, outputs in tuning["outputs"].items()}
     branches = {"R": r, **baselines}
@@ -179,22 +211,34 @@ def evaluate(prepared, tuning, first, repeat, runtime, directory, grade_path=Non
             block: scoring.summarize([r for r in rows if r["block"] == block], timing_only=name == "T")
             for block in sorted({r["block"] for r in rows})
         }
-    blocks = results["K"]["blocks"]
-    positive_upper = sum(b["primary_lower_upper"][1] > 0 for b in blocks.values())
-    floor_proxy = sum(b["basis_proxy"]["count"] > 0 for b in blocks.values())
-    ceilings = {name: sum((b["on_time"] if name == "T" else b["machine"])["rate"] == 1
-                          for b in report["blocks"].values()) for name, report in results.items()}
-    floor_confirmed = sum(b["primary_lower_upper"][0] > 0 for b in blocks.values())
-    majority = len(blocks) / 2
-    failed = positive_upper <= majority or any(n > majority for n in ceilings.values())
-    diagnostic = {
-        "passed": False if failed else True if floor_confirmed > majority else None,
-        "K_positive_blocks_upper": positive_upper, "K_positive_blocks_proxy": floor_proxy,
-        "K_positive_blocks_confirmed": floor_confirmed, "ceilings_machine_or_T_timing": ceilings,
-        "total_blocks": len(blocks),
-    }
-    differences = {field: scoring.bootstrap(rows_by_branch["R"], rows_by_branch["K"], field)
-                   for field in ("primary", "machine", "basis_proxy", "false_warning")}
+    floors, ceilings = {}, {}
+    for name, report in results.items():
+        blocks = report["blocks"].values()
+        if name == "T":
+            upper = confirmed = sum(block["on_time"]["count"] > 0 for block in blocks)
+            possible_ceiling = definite_ceiling = sum(block["on_time"]["rate"] == 1 for block in blocks)
+        else:
+            upper = sum(block["primary_lower_upper"][1] > 0 for block in blocks)
+            confirmed = sum(block["primary_lower_upper"][0] > 0 for block in blocks)
+            possible_ceiling = sum(block["primary_lower_upper"][1] == block["on_time"]["n"] and
+                                   block["on_time"]["n"] > 0 for block in blocks)
+            definite_ceiling = sum(block["primary_lower_upper"][0] == block["on_time"]["n"] and
+                                   block["on_time"]["n"] > 0 for block in blocks)
+        floors[name] = {"blocks_with_possible_success": upper, "blocks_with_confirmed_success": confirmed}
+        ceilings[name] = {"possible": possible_ceiling, "confirmed": definite_ceiling}
+    total_blocks = len(results["K"]["blocks"])
+    majority = total_blocks / 2
+    failed = (any(item["blocks_with_possible_success"] <= majority for item in floors.values())
+              or any(item["confirmed"] > majority for item in ceilings.values()))
+    passed = (all(item["blocks_with_confirmed_success"] > majority for item in floors.values())
+              and all(item["possible"] <= majority for item in ceilings.values()))
+    diagnostic = {"passed": None if diagnostic_v1 else False if failed else True if passed else None,
+                  "diagnostic_v1": diagnostic_v1, "floors": floors, "ceilings": ceilings,
+                  "total_blocks": total_blocks}
+    differences = {f"R_minus_{other}": {
+        field: scoring.bootstrap(rows_by_branch["R"], rows_by_branch[other], field)
+        for field in ("primary", "machine", "basis_proxy", "false_warning")
+    } for other in ("K", "RC") if other in rows_by_branch}
     shortcuts = {"all_text": shortcut.cross_validate(snapshots, retro),
                  "style_only": shortcut.cross_validate(snapshots, retro, lexical=False),
                  "message_text": shortcut.cross_validate(snapshots, retro, messages_only=True)}
@@ -205,7 +249,7 @@ def evaluate(prepared, tuning, first, repeat, runtime, directory, grade_path=Non
     runtime_gate = {**runtime, "estimated_900_seconds": estimate, "request_median": median(times),
                     "request_min": min(times), "request_max": max(times), "passed": estimate <= 4 * 3600}
     summary = {"branches": results, "6.2": diagnostic, "6.3": shortcuts,
-               "6.4": compare_r(first, repeat), "6.5": runtime_gate, "bootstrap_R_minus_K": differences,
+               "6.4": None if repeat is None else compare_r(first, repeat), "6.5": runtime_gate, "bootstrap": differences,
                "manual_items": len(packet), "manual_double_grade": sum(r.get("double_grade", False) for r in packet)}
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
     for filename, obj in (("summary", summary), ("rows-private", rows_by_branch),
@@ -219,28 +263,45 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--tune-only", action="store_true")
+    parser.add_argument("--rc-only", action="store_true")
+    parser.add_argument("--rc", type=Path)
     parser.add_argument("--tuning", type=Path)
     parser.add_argument("--first", type=Path)
     parser.add_argument("--repeat", type=Path)
     parser.add_argument("--grades", type=Path)
+    data.add_split_options(parser)
     args = parser.parse_args()
-    prepared = prepare()
+    prepared = prepare(args.fixture_revision, args.fixture_directory)
+    if args.rc_only:
+        result = tune_rc(prepared)
+        args.directory.mkdir(parents=True, exist_ok=False, mode=0o700)
+        (args.directory / "RC.json").write_text(data.canonical(result) + "\n")
+        report = scoring.summarize(assess_all(prepared, result["outputs"]["RC"]))
+        print(data.canonical({"RC": result["RC"], "report": report, "pairs": scoring.pair_directions(
+            prepared[1], prepared[2], result["outputs"]["RC"])}))
+        return
     if args.tune_only:
         if args.first or args.repeat or args.grades or args.tuning:
             parser.error("--tune-only does not accept other options")
         result = tune(prepared)
+        if args.fixture_revision:
+            result = merge_tuning(result, tune_rc(prepared))
         args.directory.mkdir(parents=True, exist_ok=False, mode=0o700)
         (args.directory / "K-T.json").write_text(data.canonical(result) + "\n")
         for lexical in (True, False):
             print(data.canonical(shortcut.cross_validate(prepared[-1], prepared[2], lexical=lexical)))
         print(data.canonical({"K": result["K"], "T": result["T"], "trials": len(result["search"])}))
         return
-    if not (args.first and args.repeat and args.tuning):
-        parser.error("provide both R runs and the preregistered tuning output")
+    if not (args.first and args.tuning) or (not args.fixture_revision and not args.repeat):
+        parser.error("provide the tuning output and R run(s): v1 requires a repeat")
     tuning = json.loads(args.tuning.read_text())
-    first, repeat = (read_r(path, prepared[-1]) for path in (args.first, args.repeat))
+    if args.rc:
+        tuning = merge_tuning(tuning, json.loads(args.rc.read_text()))
+    first = read_r(args.first, prepared[-1])
+    repeat = read_r(args.repeat, prepared[-1]) if args.repeat else None
     runtime = json.loads(args.first.with_name("runtime.json").read_text())
-    print(data.canonical(evaluate(prepared, tuning, first, repeat, runtime, args.directory, args.grades)))
+    print(data.canonical(evaluate(prepared, tuning, first, repeat, runtime, args.directory, args.grades,
+                                 diagnostic_v1=args.fixture_revision is None)))
 
 
 if __name__ == "__main__":

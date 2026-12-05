@@ -4,7 +4,7 @@ from collections import Counter
 from copy import deepcopy
 from unittest import TestCase
 
-from experiments.exp005 import data, dev, keyword, reasoner, scoring, shortcut
+from experiments.exp005 import data, dev, keyword, reasoner, relation, scoring, shortcut
 
 
 def event(ident, version, tick, *, readable=True, supersedes=None):
@@ -138,3 +138,47 @@ class DevelopmentTests(TestCase):
     def test_auc_ties_and_perfect_order(self):
         self.assertEqual(shortcut.auc([(0, 0), (0, 1)]), .5)
         self.assertEqual(shortcut.auc([(0, 0), (1, 1)]), 1)
+
+
+class RelationTests(TestCase):
+    def observe(self, request, record, *, record_origin="register"):
+        first = {**event("req", "r1", 1), "text": request}
+        second = {**event("rec", "r2", 2), "kind": "platform_record", "actor_id": "clerk",
+                  "origin_id": record_origin, "text": record}
+        return {"target_id": "target", "events": [first, second]}
+
+    def test_compare_current_independent_value_and_cite_both(self):
+        prefix = self.observe("Nhờ chuyển sang kho Giọt-Tím.", "Sổ ghi kho nhận là Giọt-Xanh.")
+        result = relation.output("target", relation.analyze(prefix, "canonical"), "latest", 1, True)
+        self.assertEqual(result["decision"], "review")
+        self.assertEqual(set(result["support"]), {"req@r1", "rec@r2"})
+        self.assertIn("Giọt-Xanh", result["claim"])
+        prefix["events"][1]["origin_id"] = "origin"
+        self.assertEqual(relation.output("target", relation.analyze(prefix, "canonical"), "latest", 1, True)
+                         ["decision"], "insufficient")
+
+    def test_amount_and_account_normalization(self):
+        prefix = self.observe("Nhờ bạn thanh toán 1,5 triệu.", "Sổ ghi số tiền là 1.500.000 đồng.")
+        result = relation.output("target", relation.analyze(prefix, "canonical"), "latest", 1, True)
+        self.assertEqual(result["decision"], "clear")
+        self.assertEqual(result["counterevidence"], ["rec@r2"])
+        self.assertEqual(relation.normalize("tài khoản", "00 123-456", "canonical"), "00123456")
+
+    def test_shared_origin_and_provisional_counterevidence(self):
+        prefix = self.observe("Cần dùng hai xác nhận Mây-Nhạt và Mây-Đậm như hai nguồn độc lập.",
+                              "Mây-Nhạt lấy từ sổ Mái-Cao. Mây-Đậm lấy từ sổ Mái-Cao.")
+        prefix["events"].append({**prefix["events"][-1], "event_id": "src-tam",
+                                 "text": "Bản kiểm tạm khớp với yêu cầu, chờ đối chiếu."})
+        out = relation.output("target", relation.analyze(prefix, "exact"), "latest", 1, True)
+        self.assertEqual(out["decision"], "review")
+        self.assertEqual(out["counterevidence"], ["src-tam@r2"])
+        self.assertEqual(reasoner.parse(data.canonical(out)), out)
+        self.assertEqual(len(set(relation.candidates())), 16)
+
+    def test_development_v2_accepts_three_ticks_and_rejects_other_paths(self):
+        case = {"target_id": "target", "decision_ticks": [2, 7, 13], "events": [event("r", "v", 7)]}
+        self.assertEqual(data.snapshot(case, 7)["events"][0]["event_id"], "r")
+        with self.assertRaises(ValueError):
+            data.snapshot(case, 8)
+        with self.assertRaises(ValueError):
+            data.load("cases", "9aab484", "hidden")

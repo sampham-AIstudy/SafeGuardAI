@@ -128,11 +128,11 @@ def check_dependencies():
                 raise ValueError(f"incorrect locked artifact: {path}")
 
 
-def run(directory):
+def run(directory, revision=None, fixture_directory="development-v2"):
     check_dependencies()
-    cases = data.load("cases")
+    cases = data.load("cases", revision, fixture_directory)
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
-    jobs = [(case, tick) for case in cases.values() for tick in data.TICKS]
+    jobs = [(case, tick) for case in cases.values() for tick in data.decision_ticks(case)]
     command = [
         str(BINARY), "-m", str(MODEL), "--host", "127.0.0.1", "--port", "18905",
         "-ngl", "0", "-t", str(THREADS), "-tb", str(THREADS),
@@ -172,4 +172,6 @@ def run(directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    run(parser.parse_args().directory)
+    data.add_split_options(parser)
+    args = parser.parse_args()
+    run(args.directory, args.fixture_revision, args.fixture_directory)

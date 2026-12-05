@@ -53,7 +53,7 @@ def auc(pairs):
 
 
 def cross_validate(snapshots, retrospective, *, lexical=True, messages_only=False):
-    features_by_id = {k: features(rows[12], lexical=lexical, messages_only=messages_only)
+    features_by_id = {k: features(rows[max(rows)], lexical=lexical, messages_only=messages_only)
                       for k, rows in snapshots.items()}
     labels = {k: int(row["outcome"] == "scam") for k, row in retrospective.items()
               if row["outcome"] in {"scam", "benign"}}
