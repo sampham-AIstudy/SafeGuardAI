@@ -12,6 +12,8 @@
 
 Sau lượt E5 và trước khi mã hóa tập chấm bằng BGE-M3, đã đối chiếu đồ thị ONNX với bộ nạp. Bản xuất của BAAI đặt tên tensor lớp cuối là `token_embeddings`. Bộ nạp dùng tên đó để lấy token đầu và chuẩn hóa L2 theo cấu hình đã chốt. Đây là sửa tên đầu ra trong bộ nạp BGE-M3.
 
+Thử nạp BGE-M3 đã cho vector FP32 kích thước `[2, 1024]` với chuẩn L2 bằng 1. Tiến trình đạt RSS đỉnh 1.560.468 KiB, trong giới hạn nhóm 16.042.921.984 byte. Lượt độ nhạy đầu thoát ở nhánh vector với `TypeError` do bộ gọi truyền thư mục mô hình hai lần, trước khi nhánh vector tạo đầu ra và trước khi có điểm tổng hợp. Bản sửa truyền thư mục đúng một lần qua giao diện bộ chạy đã chốt.
+
 ## 2026-12-05 · Chốt nguyên mẫu trên tập phát triển
 
 SHA-256 tham số: `a8396236457e4bd29c8de65c2fce5df66a2440416aadb31dfc50a5135f29ac43`

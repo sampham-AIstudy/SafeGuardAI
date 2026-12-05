@@ -1,7 +1,6 @@
 """Run the preregistered BGE-M3 sensitivity check with the frozen scorer."""
 
 import argparse
-from functools import partial
 from hashlib import file_digest
 import json
 import subprocess
@@ -92,7 +91,7 @@ def main():
                           "peak_rss_kib": run.resource.getrusage(run.resource.RUSAGE_SELF).ru_maxrss}))
         return
     if args.worker:
-        with patch.object(run.embedding, "Encoder", partial(Encoder, MODEL_DIR)):
+        with patch.object(run.embedding, "Encoder", Encoder), patch.object(run, "MODEL", MODEL_DIR):
             print(json.dumps(run.worker(args.worker), ensure_ascii=False))
         return
 
