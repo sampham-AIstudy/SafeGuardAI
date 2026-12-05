@@ -50,4 +50,6 @@ Tóm tắt: **Đề xuất.** Phát lại luồng chỉ với thông tin đã kh
 
 **Đề xuất.** Trước khi tối ưu, dùng một tập nhỏ có nhãn theo thời điểm để kiểm khả năng đồng thuận của người gán nhãn và kiểm bộ chấm bằng các hành vi đối chứng gồm luôn cảnh báo, không cảnh báo và chỉ phát lần đầu. So sánh thêm một ca tới trễ, một ca còn căn cứ độc lập và một ca nhãn chưa rõ. Mở rộng quy mô nếu phân biệt được các kiểu lỗi và xác định được những mốc có thể quan sát qua nền tảng.
 
+Lát thực nghiệm đầu tiên có [đề xuất phép kiểm bộ chấm và cặp phát lại HYP-004](first-replay-validation.md), gồm nhãn tham chiếu chung cho hai điều kiện và ví dụ tính tay về thời gian cảnh báo lỗi thời.
+
 **Phạm vi kiểm chứng.** Đã mở nguồn công khai và các ghi chú dự án được giao ngày 2026-12-04. Không dùng trích đoạn tìm kiếm làm căn cứ. Chưa đọc scorer hay dữ liệu cục bộ của SGC-250 hoặc ICFD-31k, chưa chạy benchmark, chưa ước lượng ngưỡng, tỷ lệ nền hoặc chất lượng triển khai.
