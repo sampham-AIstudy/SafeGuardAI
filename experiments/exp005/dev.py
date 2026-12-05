@@ -3,7 +3,8 @@
 from collections import defaultdict
 from hashlib import sha256
 from pathlib import Path
-from random import Random
+from hmac import digest
+from secrets import token_bytes
 import argparse
 import base64
 import json
@@ -11,7 +12,6 @@ from statistics import median
 
 from experiments.exp005 import data, keyword, reasoner, relation, scoring, shortcut
 
-BLIND_SEED = 50218
 
 
 def prepare(revision=None, fixture_directory="development-v2"):
@@ -142,8 +142,10 @@ def read_r(path, snapshots):
     return keyed
 
 
-def blind_export(snapshots, branches):
-    rng = Random(BLIND_SEED)
+def blind_export(snapshots, branches, blind_key=None):
+    blind_key = token_bytes(32) if blind_key is None else blind_key
+    if len(blind_key) != 32:
+        raise ValueError("blind export key must be 32 bytes")
     packet, mapping = [], {}
     for branch in (name for name in ("R", "K", "RC") if name in branches):
         for case_id, ticks in snapshots.items():
@@ -151,7 +153,8 @@ def blind_export(snapshots, branches):
                 out = branches[branch][case_id][tick]
                 if out is None or out["decision"] != "review":
                     continue
-                opaque = f"{rng.getrandbits(96):024x}"
+                message = data.canonical([branch, case_id, tick]).encode()
+                opaque = digest(blind_key, b"id:" + message, "sha256")[:16].hex()
                 clean = {field: out[field] for field in reasoner.FIELDS}
                 for field in ("support", "counterevidence"):
                     clean[field] = sorted(set(clean[field]))
@@ -160,7 +163,7 @@ def blind_export(snapshots, branches):
                         clean[field] = " ".join(clean[field].split())
                 packet.append({"review_id": opaque, "input": seen, "submission": clean})
                 mapping[opaque] = [branch, case_id, tick]
-    rng.shuffle(packet)
+    packet.sort(key=lambda row: digest(blind_key, b"order:" + row["review_id"].encode(), "sha256"))
     for row in packet[:round(len(packet) * 0.2)]:
         row["double_grade"] = True
     return packet, mapping
@@ -193,24 +196,45 @@ def merge_tuning(tuning, rc):
     return {**tuning, **rc, "outputs": {**tuning["outputs"], **rc["outputs"]}}
 
 
-def evaluate(prepared, tuning, first, repeat, runtime, directory, grade_path=None, *, diagnostic_v1=True):
-    _, labels, retro, snapshots = prepared
+def branch_report(prepared, outputs, grades=None, *, timing_only=False):
+    _, labels, retro, _ = prepared
+    rows = assess_all(prepared, outputs, grades, timing_only=timing_only)
+    result = scoring.summarize(rows, timing_only=timing_only)
+    result["pair_direction"] = scoring.pair_directions(labels, retro, outputs)
+    result["blocks"] = {
+        block: scoring.summarize([r for r in rows if r["block"] == block], timing_only=timing_only)
+        for block in sorted({r["block"] for r in rows})
+    }
+    mechanisms = defaultdict(list)
+    for row in rows:
+        mechanism = retro[row["case_id"]].get("mechanism")
+        if mechanism is not None:
+            mechanisms[mechanism].append(row)
+    result["mechanisms"] = {}
+    for mechanism, group in sorted(mechanisms.items()):
+        keys = {row["case_id"] for row in group}
+        result["mechanisms"][mechanism] = {
+            **scoring.summarize(group, timing_only=timing_only),
+            "pair_direction": scoring.pair_directions(labels, {key: retro[key] for key in sorted(keys)}, outputs),
+        }
+    return result, rows
+
+
+def evaluate(prepared, tuning, first, repeat, runtime, directory, grade_path=None, *,
+             diagnostic_v1=True, blind_key=None):
+    _, _, retro, snapshots = prepared
     r = {k: {t: first[k, t]["output"] for t in ticks} for k, ticks in snapshots.items()}
     baselines = {name: {key: {int(t): out for t, out in ticks.items()} for key, ticks in outputs.items()}
                  for name, outputs in tuning["outputs"].items()}
     branches = {"R": r, **baselines}
-    packet, mapping = blind_export(snapshots, branches)
+    blind_key = token_bytes(32) if blind_key is None else blind_key
+    packet, mapping = blind_export(snapshots, branches, blind_key)
     grades = read_grades(grade_path, mapping)
     results, rows_by_branch = {}, {}
     for name, outputs in branches.items():
-        rows = assess_all(prepared, outputs, grades.get(name), timing_only=name == "T")
-        rows_by_branch[name] = rows
-        results[name] = scoring.summarize(rows, timing_only=name == "T")
-        results[name]["pair_direction"] = scoring.pair_directions(labels, retro, outputs)
-        results[name]["blocks"] = {
-            block: scoring.summarize([r for r in rows if r["block"] == block], timing_only=name == "T")
-            for block in sorted({r["block"] for r in rows})
-        }
+        results[name], rows_by_branch[name] = branch_report(
+            prepared, outputs, grades.get(name), timing_only=name == "T"
+        )
     floors, ceilings = {}, {}
     for name, report in results.items():
         blocks = report["blocks"].values()
@@ -228,12 +252,18 @@ def evaluate(prepared, tuning, first, repeat, runtime, directory, grade_path=Non
         ceilings[name] = {"possible": possible_ceiling, "confirmed": definite_ceiling}
     total_blocks = len(results["K"]["blocks"])
     majority = total_blocks / 2
-    failed = (any(item["blocks_with_possible_success"] <= majority for item in floors.values())
+    # K has the additional plan requirement of success on strictly more than half.
+    floor_required = {name: (total_blocks // 2 + 1 if name == "K" else (total_blocks + 1) // 2)
+                      for name in floors}
+    failed = (any(item["blocks_with_possible_success"] < floor_required[name]
+                  for name, item in floors.items())
               or any(item["confirmed"] > majority for item in ceilings.values()))
-    passed = (all(item["blocks_with_confirmed_success"] > majority for item in floors.values())
+    passed = (all(item["blocks_with_confirmed_success"] >= floor_required[name]
+                  for name, item in floors.items())
               and all(item["possible"] <= majority for item in ceilings.values()))
     diagnostic = {"passed": None if diagnostic_v1 else False if failed else True if passed else None,
                   "diagnostic_v1": diagnostic_v1, "floors": floors, "ceilings": ceilings,
+                  "floor_required": floor_required,
                   "total_blocks": total_blocks}
     differences = {f"R_minus_{other}": {
         field: scoring.bootstrap(rows_by_branch["R"], rows_by_branch[other], field)
@@ -252,6 +282,7 @@ def evaluate(prepared, tuning, first, repeat, runtime, directory, grade_path=Non
                "6.4": None if repeat is None else compare_r(first, repeat), "6.5": runtime_gate, "bootstrap": differences,
                "manual_items": len(packet), "manual_double_grade": sum(r.get("double_grade", False) for r in packet)}
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
+    (directory / "blind-secret-private").write_bytes(blind_key)
     for filename, obj in (("summary", summary), ("rows-private", rows_by_branch),
                           ("blind-key-private", mapping), ("K-T", tuning)):
         (directory / f"{filename}.json").write_text(data.canonical(obj) + "\n")
@@ -269,8 +300,11 @@ def main():
     parser.add_argument("--first", type=Path)
     parser.add_argument("--repeat", type=Path)
     parser.add_argument("--grades", type=Path)
+    parser.add_argument("--blind-key", type=Path, help="original private key from the blind export")
     data.add_split_options(parser)
     args = parser.parse_args()
+    if args.grades and not args.blind_key:
+        parser.error("--grades requires the original --blind-key")
     prepared = prepare(args.fixture_revision, args.fixture_directory)
     if args.rc_only:
         result = tune_rc(prepared)
@@ -301,7 +335,8 @@ def main():
     repeat = read_r(args.repeat, prepared[-1]) if args.repeat else None
     runtime = json.loads(args.first.with_name("runtime.json").read_text())
     print(data.canonical(evaluate(prepared, tuning, first, repeat, runtime, args.directory, args.grades,
-                                 diagnostic_v1=args.fixture_revision is None)))
+                                 diagnostic_v1=args.fixture_revision is None,
+                                 blind_key=args.blind_key.read_bytes() if args.blind_key else None)))
 
 
 if __name__ == "__main__":

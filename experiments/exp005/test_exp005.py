@@ -182,3 +182,25 @@ class RelationTests(TestCase):
             data.snapshot(case, 8)
         with self.assertRaises(ValueError):
             data.load("cases", "9aab484", "hidden")
+
+
+
+class MechanismAndBlindTests(TestCase):
+    def test_mechanism_breakdown_and_private_shuffle(self):
+        prepared = dev.prepare("cd6ff34")
+        cases, _, retro, snapshots = prepared
+        outputs = {
+            key: {tick: verdict("review", ["a@v"], claim="Kiểm tra.", target=case["target_id"])
+                  for tick in snapshots[key]}
+            for key, case in cases.items()
+        }
+        report, _ = dev.branch_report(prepared, outputs)
+        self.assertEqual(len(report["mechanisms"]), 6)
+        self.assertTrue(all(group["on_time"]["n"] == 5 and group["hard_fpr"]["n"] == 4
+                            and group["pair_direction"]["n"] == 4
+                            for group in report["mechanisms"].values()))
+        first, private = dev.blind_export(snapshots, {"R": outputs}, b"A" * 32)
+        self.assertEqual((first, private), dev.blind_export(snapshots, {"R": outputs}, b"A" * 32))
+        second, _ = dev.blind_export(snapshots, {"R": outputs}, b"B" * 32)
+        self.assertTrue({x["review_id"] for x in first}.isdisjoint(x["review_id"] for x in second))
+        self.assertTrue(all(set(row) <= {"review_id", "input", "submission", "double_grade"} for row in first))
