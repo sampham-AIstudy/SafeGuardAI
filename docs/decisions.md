@@ -124,3 +124,15 @@ Quyết định:
 Phương án đã xét: monorepo nhiều package; repo riêng cho simulator; thư mục `legacy/` trong cây; nhánh lưu trữ.
 Lý do: người dùng duyệt trong kênh dự án ngày 2026-12-05.
 Phân tích: [project/repository-survey.md](project/repository-survey.md#4-cấu-trúc-đề-xuất-và-đánh-đổi)
+
+## D11: Research Lead tự phân công và quyết việc vận hành; thực nghiệm tiếp theo theo cùng giới hạn của D9
+Ngày: 2026-12-05 | Trạng thái: accepted
+Quyết định:
+- Research Lead phân công và tự quyết các việc vận hành thông thường.
+- Chỉ dừng lại hỏi người dùng với quyết định quan trọng: tầm nhìn và nguyên tắc; vượt quyền đã cấp; chi phí; dịch vụ ngoài; dữ liệu thật; push; xóa tài nguyên chưa rõ giá trị; lựa chọn hành vi sản phẩm.
+- Các thực nghiệm tiếp theo trong `experiments/` và `simulator/` được tiến hành theo kế hoạch chốt trước và Reviewer kiểm, với cùng giới hạn của D9: không implementation chính của Safeguard, không dịch vụ ngoài, không dữ liệu thật, không chi phí.
+- Nguyên mẫu nghiên cứu hẹp, dùng một lần trong `experiments/`, được coi là code thực nghiệm. Tải trọng số mô hình mã nguồn mở để chạy cục bộ, không trả phí, được coi là thuộc phạm vi này; nguồn và giấy phép của mô hình phải được ghi lại.
+
+Phương án đã xét: hỏi người dùng trước mỗi thực nghiệm.
+Lý do: chỉ dẫn của người dùng trong kênh dự án ngày 2026-12-05.
+Phân tích: không có.
