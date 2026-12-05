@@ -1,5 +1,11 @@
 # Nhật ký EXP-003
 
+## Lượt chấm đã khóa
+
+Đã chạy với mã `8c8ed82` sau khi gate xác nhận cả ba commit. Lệnh trả mã 1. Cả 20 lượt công khai và số gộp hai tập khớp. Một trong tám lượt ẩn phát khóa phiên bản `@v2` thay cho `@2`, làm nhãn bản sửa không khớp căn cứ trong vết. Đảo thứ tự cho cùng vết và số đo.
+
+Kết quả gốc lưu tại `.local/exp003/final.json`. SHA-256 là `b513caf7926aa6b444c8f5adc87c85f4de6ae2e1c3ffa36e5c2c081001d7b1d5`. Giữ nguyên mã khóa và fixture sau lượt chấm. [Đối chiếu từng tiêu chí và theo ca](results.md)
+
 ## Khóa trước lượt chấm
 
 SHA-256 mã khóa: `3522bc7489b82e239ac1576efafa669b7ee0d3d2ec58349bb10ab3d9633dbfdf`
