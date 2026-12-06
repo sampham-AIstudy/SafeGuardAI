@@ -21,4 +21,4 @@ Bí danh: experiments, thực nghiệm, phương pháp, dataset, bộ dữ liệ
 | [EXP-003](EXP-003-closed-loop-minimal/plan.md) | Bộ chấm vòng kín có đo đúng phản ứng và kết cục khi chỉ khác việc hiển thị cảnh báo? (Q-020) | done |
 | [EXP-004](EXP-004-assessment-independence/plan.md) | Chỉ đổi kết luận cũ có làm đổi biểu diễn dùng chung hay căn cứ của đánh giá mới không? (HYP-005) | done |
 | [EXP-005](EXP-005-minimal-reasoner/plan.md) | Hệ suy luận tối thiểu có cảnh báo đúng hạn và đủ căn cứ hơn đối chứng từ khóa trên họ lừa đảo giữ lại? (Q-006) | stopped at dev gate ([kết quả](EXP-005-minimal-reasoner/results.md)) |
-| [EXP-006](EXP-006-relation-extraction/plan.md) | Tách trích quan hệ khỏi kết luận có tăng cảnh báo đúng hạn và đủ căn cứ trong biên báo nhầm? (Q-006) | đã qua Reviewer, đã áp sửa |
+| [EXP-006](EXP-006-relation-extraction/plan.md) | Tách trích quan hệ khỏi kết luận có tăng cảnh báo đúng hạn và đủ căn cứ trong biên báo nhầm? (Q-006) | dừng ở tập phát triển, chưa kiểm câu hỏi chính ([kết quả](EXP-006-relation-extraction/results.md)) |
