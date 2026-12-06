@@ -1,6 +1,6 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Tóm tắt: EXP-001 đã xong; EXP-001 tới EXP-004 đã xong. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
+Tóm tắt: EXP-001 tới EXP-004 đã xong; EXP-005 đang chuẩn bị (kiểm cổng trên tập phát triển). Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
 - `plan.md`: câu hỏi hoặc giả thuyết, phương pháp, dữ liệu, tiêu chí. Viết và chốt trước khi chạy.
 - `log.md`: nhật ký theo ngày, chỉ ghi thêm, gồm cả những chỗ làm khác kế hoạch.
 - `results.md`: mã lượt chạy, commit, cấu hình, môi trường, mã băm hiện vật, kết quả, giới hạn. Kết quả dẫn tới Q, HYP hoặc D liên quan.
