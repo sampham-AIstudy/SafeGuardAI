@@ -18,7 +18,8 @@ Rà soát lần cuối: 2026-12-04
 - **Đề xuất, tin cậy trung bình** (từ [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md#hệ-quả-cho-các-chủ-đề-khác)). Trả lời một phần Q-007:
   - Đánh giá độc lập được dùng lại biểu diễn đủ điều kiện, nhưng phải chấm lại nguy cơ từ đầu vào ở mốc mới.
   - Kết quả cũ chỉ được dùng *sau* lần đánh giá mới, để so trạng thái và quyết định gửi cập nhật hay thu hồi.
-  - Thiếu quan sát là một điều kiện bất định cần tính tới, không phải bằng chứng.
+  - Phần không quan sát được (do phạm vi xem, quyền hay độ trễ) là điều kiện bất định, không phải bằng chứng.
+  - Thiếu vắng một điều lẽ ra phải có có thể là căn cứ khi có kỳ vọng rõ và phạm vi quan sát xác định (F5; R7).
 - **Đề xuất.** Có thể dùng thao tác so sánh các giả thuyết cạnh tranh (ACH) để bổ trợ việc tìm bằng chứng và phản chứng. Nghiên cứu thực nghiệm về hiệu quả của ACH cho kết quả pha trộn. [ACH](../../sources/analysis-of-competing-hypotheses.md).
 - Cơ chế chặn kết luận cũ quay lại qua đường gián tiếp và phép thử đối chứng nằm ở Q-015 và HYP-005 trong [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
 
@@ -67,5 +68,5 @@ Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 - 2026-12-04: mở Q-005 và Q-006. Phân biệt xác suất, mức độ hỗ trợ của căn cứ và độ mới của dữ liệu. Thêm cách thử có đối chứng theo D7.
 - 2026-12-06: EXP-005 dừng ở cổng tập phát triển (6.2 không đạt sau hai lượt chọn R). Câu hỏi chính của Q-006 chưa được kiểm.
 - 2026-12-06: thăm dò trần bằng Jev trên v2 (đã qua Reviewer): cùng câu hỏi chọn nhãn, Jev tách ca dương khỏi ca lành tính khó tốt hơn rõ Qwen3-4B (AUC 0,81 so với 0,39); Qwen3-4B ở mức ngẫu nhiên với cả hai cách hỏi. Chỉ là tín hiệu phát hiện, không về căn cứ hay cỡ mô hình. [Chi tiết](jev-ceiling-probe-plan.md#kết-quả-sau-phiếu-reviewer).
-- 2026-12-07: EXP-006 dừng ở tập phát triển theo quyết định người dùng (đã qua Reviewer). Trong điều kiện thử (một mô hình chỉ chọn phương án, khuôn mệnh đề dùng chung), cả hai cách đặt bài hiếm khi cho cảnh báo đủ căn cứ (3/36 và 4/36); ngay cả khi được cấp quan hệ chuẩn, chỉ 6/36 cảnh báo đủ chuỗi căn cứ. Khâu lập chuỗi căn cứ đầy đủ là chỗ hụt, chưa tách được phần do trích với phần do khuôn. [Kết quả](../../experiments/EXP-006-relation-extraction/results.md).
+- 2026-12-07: EXP-006 dừng ở tập phát triển theo quyết định người dùng (đã qua Reviewer). Trong điều kiện thử (một mô hình chỉ chọn phương án, khuôn mệnh đề dùng chung), cả hai cách đặt bài hiếm khi cho cảnh báo đủ căn cứ (3/36 và 4/36); ngay cả khi được cấp quan hệ chuẩn, chỉ 6/36 cảnh báo đủ chuỗi căn cứ. Suy luận, chưa kiểm: trên bộ ca tra chuỗi tường minh của EXP-006 (dạng F1), khâu nối đủ các mắt và nêu căn cứ là chỗ hụt; chưa tách được phần do trích với phần do khuôn. [Kết quả](../../experiments/EXP-006-relation-extraction/results.md).
 - 2026-12-07: thêm [tổng hợp tài liệu về dạng căn cứ, năng lực cần có và các họ phương pháp](evidence-forms-capabilities-methods.md); nêu chỗ tài liệu hiện có cần điều chỉnh (chưa sửa).

@@ -24,7 +24,7 @@ Cổng sàn/trần §6.2 đạt sát biên ở cả A và C. Lỗi chính của 
 ## Hiểu được gì
 
 - **Dữ kiện (tập phát triển, lạc quan).** Trong điều kiện thử — 84 ca hư cấu, một mô hình chỉ trả xác suất trên các phương án khai báo sẵn, mệnh đề dựng bằng khuôn dùng chung — cả hai cách đặt bài hiếm khi cho cảnh báo đúng hạn và đủ căn cứ: 3/36 khi mô hình trích quan hệ rồi quy tắc kết luận (A), 4/36 khi mô hình tự kết luận (C). Về phát hiện đúng hạn, C cao hơn A (19/36 so với 8/36). Khi được cấp quan hệ chuẩn, cùng quy tắc kết luận đúng trạng thái ở 252/252 mốc và cảnh báo đúng hạn 36/36 ca dương, nhưng chỉ 6/36 cảnh báo có đủ chuỗi căn cứ theo kiểm cấu trúc (chưa chấm nghĩa).
-- **Suy luận (chưa kiểm).** Năng lực "cảnh báo có căn cứ" hụt ở khâu lập chuỗi căn cứ đầy đủ: nối đủ mắt và nêu được mệnh đề. Khâu này gồm cả bước trích quan hệ lẫn cách vết luật và khuôn mệnh đề trích dẫn căn cứ; kết quả O cho thấy phần sau cũng hụt khi đầu vào đúng. Thực nghiệm chưa tách được phần do bước trích với phần do khuôn và vết dùng chung.
+- **Suy luận (chưa kiểm).** Trên bộ ca tra chuỗi tường minh này, cảnh báo đủ căn cứ hụt ở khâu lập chuỗi căn cứ đầy đủ: nối đủ mắt và nêu được mệnh đề. Khâu này gồm cả bước trích quan hệ lẫn cách vết luật và khuôn mệnh đề trích dẫn căn cứ; kết quả O cho thấy phần sau cũng hụt khi đầu vào đúng. Thực nghiệm chưa tách được phần do bước trích với phần do khuôn và vết dùng chung.
 - **Không suy ra được.** Hai cách đặt bài khác nhau thế nào về căn cứ (3/36 so với 4/36 trên 6 khối là quá ít). Bất cứ điều gì về mô hình hay phương pháp khác, đặc biệt mô hình sinh văn bản tự do; về dữ liệu thật; về họ lừa đảo mới; về năng lực của Safeguard. Không có so sánh mô hình trích với luật viết tay (B ở sàn, không chỉnh), cũng không so với từ khóa (K đã bỏ).
 
 ## Giới hạn
@@ -35,6 +35,8 @@ Cổng sàn/trần §6.2 đạt sát biên ở cả A và C. Lỗi chính của 
 - Dao động giữa hai lượt gọi: A đổi 361/4284 lựa chọn, C đổi 107/1512; cảnh báo đổi ở 7/252 tiền tố mỗi nhánh.
 - Chấm nghĩa: một người chấm, không chấm kép. 24 mục không có mệnh đề (đều của C) lộ nhánh trước khi chấm; các mục này được chấm không căn cứ theo rubric bất kể nhánh. O chưa chấm nghĩa nên cổng O chưa chốt.
 - Ca do đội tự viết, mỗi bước là tra chuỗi tường minh, không có ca mơ hồ (κ = 1,00); 36 ca dương trong 6 khối.
+- Các kiểu quan hệ (yêu cầu, xác nhận, vai, tham chiếu, phản chứng) là lược đồ của thực nghiệm này, không phải lược đồ của mạng thông tin (Q-003, Q-004).
+- Giả định của bộ chấm EXP-005/006: mỗi ca dương có một mốc xác định mà căn cứ trở nên đủ. Giả định này hợp với F1, không hợp với căn cứ tích dần (F2, F4, F6); phép đo cho các dạng đó cần cách chấm khác.
 - 84 ca hư cấu được xử lý tại máy chủ ở Mỹ khi ZDR chưa bật. Chi phí cộng dồn 0,126 USD.
 
 Phiếu Reviewer: CHẤP NHẬN CÓ SỬA (`/home/g3m/OpenBot/Shared/exp006-review/results-draft-review.md`); đã áp toàn bộ câu chữ sửa.

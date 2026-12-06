@@ -39,6 +39,8 @@ Tăng cỡ mô hình chủ yếu dời điểm vận hành, không cải thiện
 
 Hai lượt chọn R trên cùng tập phát triển, với không gian lượt 2 chốt sau khi xem thăm dò. Mẫu thăm dò chỉ có 4 cặp. Các cảnh báo R của lượt 2 chưa được chấm nghĩa. Trên lưới đã đăng ký, chấm thêm không thể đưa R qua sàn. Nhưng điểm R dồn dưới 0,01: kiểm ngoài đăng ký của Reviewer trên chính đầu ra lượt 2 cho thấy 4B ở ngưỡng khoảng 1e-4 đến 6e-5 có cận trên 3–5/6 khối, với FPR-khó 3–6/24, FPR thường 1–3/12, proxy căn cứ 0/30 và nghĩa chưa chấm. Vì vậy R chạm sàn là kết quả của thủ tục đã đăng ký, không phải bằng chứng rằng không ngưỡng nào qua sàn. Phép kiểm này không phải lượt chọn và không đổi quyết định dừng. Hiện vật: `log.md`; `.local/exp005-dev/` và `.local/exp005-probe/` (ngoài git); gói chấm mù `/home/g3m/OpenBot/Shared/exp005-v2-blind-cd6ff34-rc2-r1-r2/` (SHA-256 `502d819d…`).
 
+Giả định của bộ chấm EXP-005/006: mỗi ca dương có một mốc xác định mà căn cứ trở nên đủ. Giả định này hợp với F1, không hợp với căn cứ tích dần (F2, F4, F6); phép đo cho các dạng đó cần cách chấm khác.
+
 ## Bước tiếp theo (cần người dùng quyết)
 
 Không mở thêm lượt chọn R nào trên v2 khi người dùng chưa quyết (mục 9.5). Các phương án do Research Lead trình trong kênh ngày 2026-12-06.

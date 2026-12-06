@@ -44,6 +44,8 @@ Tổng hợp từ [tích hợp và quyền riêng tư](../integration-privacy/RE
 ### HYP-003 — Mô hình theo dõi căn cứ kiểu truth maintenance system áp dụng được cho kết luận do mô hình sinh ra
 Trạng thái: phác thảo
 
+Đây là một ứng viên cho R5 và R8; lập luận có phản bác (họ D) là ứng viên khác chưa so ([tổng hợp](../reasoning/evidence-forms-capabilities-methods.md)).
+
 ### ASM-002 — Khi căn cứ bị xóa, cảnh báo cần gỡ hay giữ? (giả định nhãn cho EXP-001)
 Trạng thái: đang dùng, dưới hai biến thể; **chỉ là một cách đặt vấn đề**, không phải khung bắt buộc (xem [thay đổi của thông tin và căn cứ](information-change.md): "xóa" tách theo tác nhân và theo quyền dùng, nên L-gỡ và L-giữ là hai chính sách trong số nhiều). **Giả định.** Gỡ hay giữ là quy tắc chính sách. L-gỡ: căn cứ duy nhất bị xóa thì gỡ. L-giữ: xóa bởi bên gửi không làm mất căn cứ đã quan sát. EXP-001 chấm cả hai và không chọn biến thể nào ([kế hoạch](../../experiments/EXP-001-lifecycle-scoring/plan.md)). Chọn hành vi cho Safeguard là câu hỏi mở, có thể cần ý định của người dùng vì chạm tới hành vi sản phẩm và tới quy định về lưu dữ liệu đã bị xóa ([Q-011](../integration-privacy/processing-conversation-data.md)).
 

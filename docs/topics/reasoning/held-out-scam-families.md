@@ -2,6 +2,8 @@
 
 Tóm tắt: **Đề xuất.** Để trả lời [Q-006](README.md#q-006--đo-khả-năng-phát-hiện-lừa-đảo-chưa-từng-thấy-bằng-cách-nào), khóa các họ tình huống và quan sát được phép trước lần chấm cuối. So cảnh báo đúng hạn và căn cứ có hiệu lực ở cùng mục tiêu cảnh báo sai. Đo riêng khả năng báo tín hiệu khác miền và khả năng đặt tên kiểu mới.
 
+Ở EXP-005/006, 'họ' và 'khối' chia theo cơ chế nối (vai, bản sửa, tham chiếu …), không theo loại lừa đảo (đầu tư, giả danh, hẹn hò …). Kết luận về 'họ mới' theo loại lừa đảo chưa được kiểm.
+
 ## Tách ba đích đánh giá
 
 | Đích | Điều gì được tính là thành công |

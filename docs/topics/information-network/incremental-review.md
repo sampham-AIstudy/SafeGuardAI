@@ -26,6 +26,8 @@ Giả sử hai hiện vật A và B được phép đối chiếu trong cùng ph
 | 10:09 | Bản đính chính A2 nói mã đúng của A là J, hiệu lực từ 10:02. Bản OCR trích từ A1 có cùng gốc A1. | Ở mốc biết 10:09, liên kết mã K mất hỗ trợ tại 10:04. Mốc biết 10:07 vẫn phản ánh điều từng được biết, trong phạm vi lịch sử được phép giữ. |
 | Biến thể ở 10:09 | Một nguồn đã cấp quyền ngoài A1 xác nhận A còn nhắc K tại 10:04 và có thể chứng minh điều này độc lập với A1. | Phải kiểm ngữ nghĩa của đính chính và nguồn mới. Nếu A2 chỉ sửa một lần nhắc riêng, nguồn mới có thể giữ liên kết. Nếu các nguồn mâu thuẫn về đúng cùng một lần nhắc, cần ghi mâu thuẫn để rà tiếp. |
 
+Ví dụ chỉ minh họa một kiểu liên kết (đồng nhất qua định danh); các kiểu khác như bất thường theo ngữ cảnh hay thiếu vắng chưa có ví dụ.
+
 ## Đề xuất phép đo trên nền tảng mô phỏng
 
 1. **Tính đúng theo sự kiện.** Dùng luồng ngắn có căn cứ độc lập và trùng gốc, bản sửa đến muộn, xóa, hết hiệu lực, hai định danh giống nhau ở hai phạm vi, mất quyền, bản phát lại trùng và vòng phụ thuộc mất gốc. Ở mỗi mốc biết, đối chiếu tập quan hệ dẫn xuất xác định, lịch sử hiệu lực và gốc căn cứ với tính lại đầy đủ chỉ dùng dữ liệu có thể biết ở mốc đó. Ghi số quan hệ đáng ra thu hồi nhưng còn hiển thị trong khung nhìn, và số quan hệ bị bỏ khi vẫn còn căn cứ.

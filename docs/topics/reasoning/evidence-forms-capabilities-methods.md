@@ -1,6 +1,6 @@
 # Căn cứ của đánh giá nguy cơ, năng lực cần có và các họ phương pháp
 
-Tóm tắt: **Tổng hợp tài liệu bước 1, 2026-12-07; chưa chạy hay đo gì.** Căn cứ của một đánh giá nguy cơ có ít nhất tám dạng khác nhau. Các thực nghiệm đã làm chỉ chạm hai dạng, và cả hai chỉ ở dạng tường minh trên ca hư cấu. Mười yêu cầu năng lực dưới đây viết không gắn công nghệ. Không họ phương pháp nào đáp ứng đủ: mỗi họ mạnh ở vài yêu cầu và yếu ở vài yêu cầu khác. **Đề xuất:** coi thông tin trong không gian biến đổi là tập căn cứ nhiều dạng, có kiểu và nguồn, rồi chọn phương pháp theo từng yêu cầu thay vì chọn một cấu trúc chung.
+Tóm tắt: **Tổng hợp tài liệu bước 1, 2026-12-07; chưa chạy hay đo gì.** Căn cứ của một đánh giá nguy cơ có ít nhất tám dạng khác nhau. Các thực nghiệm đã làm chỉ chạm hai dạng, và cả hai chỉ ở dạng tường minh trên ca hư cấu. Mười yêu cầu năng lực dưới đây viết không gắn công nghệ. Không họ phương pháp nào đáp ứng đủ: mỗi họ mạnh ở vài yêu cầu và yếu ở vài yêu cầu khác. **Đề xuất:** coi thông tin trong không gian biến đổi là tập căn cứ nhiều dạng, có kiểu và nguồn (một lựa chọn biểu diễn; không phải kết luận về cấu trúc của bài toán), rồi chọn phương pháp theo từng yêu cầu thay vì chọn một cấu trúc chung.
 Bí danh: dạng căn cứ, evidence forms, năng lực cần có, họ phương pháp, argumentation, lập luận có phản bác, bằng chứng tích lũy, subjective logic, bất thường theo ngữ cảnh, căn cứ thiếu vắng, dang can cu, nang luc can co, ho phuong phap
 Rà soát lần cuối: 2026-12-07
 
@@ -13,7 +13,7 @@ Rà soát lần cuối: 2026-12-07
 | # | Dạng | Điều tài liệu nói (dữ kiện) | Thực nghiệm đã chạm, và phạm vi | Chưa chạm |
 |---|---|---|---|---|
 | F1 | **Mâu thuẫn hoặc phù hợp giữa các phát biểu và nguồn** | FEVER tách Supported, Refuted, NotEnoughInfo; kappa 0,68 giữa người. ACH đề nghị tìm căn cứ phân biệt giả thuyết. | EXP-005 và EXP-006: mâu thuẫn tường minh giữa yêu cầu và bản ghi qua giá trị, vai, người nhận, bản sửa, tham chiếu gián tiếp, nối nhiều bước; ca hư cấu do đội viết, hai người gán nhãn khớp hoàn toàn. | Mâu thuẫn mơ hồ hoặc nhiều nguồn tranh chấp; nguồn có thẩm quyền khác nhau; mâu thuẫn không nằm trong cùng phạm vi tra. |
-| F2 | **Thủ pháp thao túng** (gấp gáp, quyền uy, bí mật, thiện cảm) | Bảy nguyên lý của Stajano và Wilson (Time, Social Compliance, Need and Greed...); Butavicius thấy viện dẫn quyền uy khiến người ta tin liên kết an toàn hơn; Whitty mô tả foot-in-the-door, khủng hoảng, door-in-the-face. Đều mô tả người bị lừa, không đo bộ phát hiện. | Chỉ gián tiếp: nhánh từ khóa K (EXP-005) và đường tắt bề mặt T (EXP-006, AUC 0,553) là đối chứng, không phải căn cứ. Không thực nghiệm nào dùng thủ pháp làm căn cứ. | Toàn bộ. Thủ pháp có ở cả tin hợp lệ (nhắc hạn thật), nên là căn cứ yếu một mình. |
+| F2 | **Thủ pháp thao túng** (gấp gáp, quyền uy, bí mật, thiện cảm) | Bảy nguyên lý của Stajano và Wilson (Time, Social Compliance, Need and Greed...); [Butavicius](../../sources/persuasion-in-phishing-experiments.md) thấy viện dẫn quyền uy khiến người ta tin liên kết an toàn hơn; Whitty mô tả foot-in-the-door, khủng hoảng, door-in-the-face. Đều mô tả người bị lừa, không đo bộ phát hiện. | Chỉ gián tiếp: nhánh từ khóa K (EXP-005) và đường tắt bề mặt T (EXP-006, AUC 0,553) là đối chứng, không phải căn cứ. Không thực nghiệm nào dùng thủ pháp làm căn cứ. | Toàn bộ. Thủ pháp có ở cả tin hợp lệ (nhắc hạn thật), nên là căn cứ yếu một mình. |
 | F3 | **Bất thường so với ngữ cảnh hay lịch sử** | Chandola phân bất thường điểm, theo ngữ cảnh, tập thể; “ngữ cảnh phải được chỉ rõ như một phần của việc đặt bài toán”. | Không. | Toàn bộ; cần đường cơ sở theo người dùng hoặc cuộc trò chuyện, có hệ quả riêng tư. |
 | F4 | **Diễn tiến theo thời gian và giai đoạn** | Whitty: grooming rồi mới xin tiền, quay lại grooming nếu chưa sẵn sàng. PreScam: đối chứng chỉ dùng số lượt vượt các LLM zero-shot được thử. | EXP-005 và EXP-006: ba mốc cắt cố định; EXP-001 và EXP-003 đo vòng đời cảnh báo và vòng kín, không phải giai đoạn của lừa đảo. | Giai đoạn như căn cứ; thứ tự và nhịp của yêu cầu; ca nhiều ngày. |
 | F5 | **Thiếu vắng điều lẽ ra phải có** | SEP: suy luận từ không thấy là bác bỏ được và phụ thuộc quy ước; FEVER có NotEnoughInfo. Schum xếp chứng cứ vắng mặt thành một loại (qua trang thứ cấp). | Chỉ nhãn `insufficient` ở EXP-005, là nhãn quyết định chứ không phải dạng căn cứ. | Cần kỳ vọng rõ (điều gì lẽ ra có) và phạm vi quan sát (D8: đầy đủ, một phần, chỉ metadata). |
@@ -23,20 +23,31 @@ Rà soát lần cuối: 2026-12-07
 
 **Suy luận.** Chuỗi yêu cầu, bản ghi, mâu thuẫn là một trường hợp của F1 (kèm một phần F7) trong điều kiện ca tường minh, không phải cấu trúc chung của mọi căn cứ. Hai dạng F2 và F6 thường không có điểm xác định nơi “đã đủ căn cứ”; khác với F1.
 
+Phản chứng và mất hỗ trợ (xem [thay đổi thông tin](../warning-lifecycle/information-change.md)) là quan hệ giữa một căn cứ và một kết luận, không phải dạng căn cứ; mọi dạng F1–F8 đều có thể đóng vai ủng hộ hay phản chứng.
+
 ## 2. Năng lực cần có
 
 **Đề xuất.** Viết thành yêu cầu kiểm được, không gắn phương pháp. Mỗi yêu cầu nêu điều một phép thử phải quan sát. Đánh số R1–R10 để so ở mục 3.
 
-- **R1. Phân vai và truy nguồn.** Mỗi mẩu mang vai (quan sát, lời khẳng định của một nguồn, suy diễn, kết luận) cùng nguồn gốc. *Kiểm:* đổi kết luận cũ không đổi biểu diễn dùng chung (đã có, HYP-005, EXP-004).
-- **R2. Chứa đủ dạng căn cứ.** Biểu diễn F1–F8 mà không ép về một dạng, giữ nội dung, nguồn, thời điểm quan sát và hiệu lực, phạm vi, bất định, độc lập. *Kiểm:* với mỗi dạng có một mẫu đại diện biểu diễn và truy lại được đủ trường.
+- **R1. Phân vai và truy nguồn.** Mỗi mẩu mang vai (quan sát, lời khẳng định của một nguồn, suy diễn, kết luận) cùng nguồn gốc. *Kiểm:* đổi kết luận cũ không đổi biểu diễn dùng chung (đã thử trong phạm vi hẹp, vòng hở: HYP-005, EXP-004).
+- **R2. Dùng được mọi dạng căn cứ.** Mỗi dạng F1–F8 có thể là căn cứ của một đánh giá, và truy lại được nội dung, nguồn, thời điểm quan sát và hiệu lực, phạm vi, độ bất định và độ độc lập của nó.
 - **R3. Khám phá quan hệ chưa tường minh.** Đưa ra ứng viên liên quan trong ngân sách cố định và nhận ra quan hệ thật. *Kiểm:* độ phủ ứng viên và độ đúng của phán định tách riêng (Q-004).
-- **R4. Liên kết muộn hai chiều.** Một căn cứ đến sau làm căn cứ cũ thành ủng hộ hay bị bác bỏ. *Kiểm:* phát lại từng tiền tố; chi phí không tăng bậc hai theo độ dài ([liên kết muộn](../information-network/late-linking.md)).
+- **R4. Liên kết muộn hai chiều.** Một căn cứ đến sau làm căn cứ cũ thành ủng hộ hay bị bác bỏ. *Kiểm:* phát lại từng tiền tố ([liên kết muộn](../information-network/late-linking.md)).
 - **R5. Phân biệt các loại thay đổi.** Xóa, sửa, hết hiệu lực, mất hỗ trợ, phản chứng, mất quyền đọc là các sự kiện khác nhau với hiệu ứng khai báo được lên biểu diễn, quan hệ, đánh giá và cảnh báo; không mặc định giữ hay thu hồi (ASM-002). *Kiểm:* mỗi loại có hiệu ứng ghi rõ và tái hiện được.
 - **R6. Kết hợp căn cứ yếu mà không đếm trùng.** Nhân đôi cùng một nguồn không tăng điểm; hai nguồn độc lập thì tăng. *Kiểm:* thử nhân bản và thử độc lập.
 - **R7. Phân biệt chưa biết, không có và không được xem.** *Kiểm:* ba trạng thái cho cùng một khoảng trống cho ba kết quả đánh giá có thể khác nhau (D8).
 - **R8. Giải thích và phản biện được.** Mỗi kết luận chỉ ra căn cứ ủng hộ, phản chứng, giải thích lành tính, và cho biết kết luận đổi thế nào nếu một căn cứ bị bỏ. *Kiểm:* người chấm xác nhận căn cứ thật hỗ trợ mệnh đề; bỏ một căn cứ đổi kết luận đúng như khai báo.
 - **R9. Điểm có nghĩa xác định.** Phân biệt xác suất đủ căn cứ, xác suất biến cố và mức hỗ trợ của mệnh đề (Q-005). *Kiểm:* hiệu chỉnh theo từng đại lượng.
-- **R10. Chi phí, độ trễ và quyền riêng tư giới hạn.** Chi phí mỗi sự kiện không phụ thuộc cả độ dài hội thoại; dữ liệu rời hệ thống tối thiểu; xóa kéo theo dẫn xuất. *Kiểm:* đo theo độ dài và số thay đổi.
+- **R10. Chi phí, độ trễ và quyền riêng tư giới hạn.** Chi phí mỗi sự kiện không phụ thuộc cả độ dài hội thoại; dữ liệu rời hệ thống tối thiểu; xóa kéo theo dẫn xuất. *Kiểm:* đo theo độ dài và số thay đổi; chi phí không tăng bậc hai theo độ dài.
+
+R1–R10 là khung năng lực chung và [V1–V8](../warning-lifecycle/information-change.md#4-yêu-cầu-năng-lực-kiểm-được) là phần chi tiết về vòng đời cảnh báo.
+
+| R (khung chung) | V (chi tiết vòng đời) |
+|---|---|
+| R1 phân vai và truy nguồn | V1 |
+| R5 phân biệt loại thay đổi | V2, V4 |
+| R8 giải thích và phản biện | V1, V3, V7 |
+| R10 chi phí, độ trễ, quyền riêng tư | V5, V6, V8 |
 
 ## 3. Các họ phương pháp
 
@@ -51,7 +62,7 @@ Rà soát lần cuối: 2026-12-07
 | **E. Thống kê bất thường theo ngữ cảnh** | F3, F6 một phần | R8; căn cứ có nguồn gốc | Mỗi họ có giả định riêng; ngữ cảnh phải được chỉ rõ; cần đường cơ sở theo người, vấn đề riêng tư. | [Chandola](../../sources/anomaly-detection-survey-chandola-2009.md) |
 | **F. Vector và truy xuất ngữ nghĩa** | R3 (ứng viên), R10 (chi phí truy vấn) | R1, R6, R8; gắn giá trị vào đúng vai | EXP-002: kết hợp với định tuyến theo khóa chỉ hơn +2,78 điểm (khoảng tin cậy [0; 8]), ca văn bản. LoCoMo-Plus: các hệ truy xuất mất 23–30 điểm khi gợi ý và câu sau ít trùng từ. | [EXP-002](../../experiments/EXP-002-hybrid-retrieval/results.md), [LoCoMo](../../sources/conversational-memory-and-multi-turn-benchmarks.md) |
 | **G. Mô hình ngôn ngữ** (đọc, trích, giải thích) | R2 (trích dữ kiện có kiểu), R3 (phán định), R8 (giải thích), F2, F5 | R6, R9 nếu đứng riêng; ổn định khi thông tin đến dần | Laban: giảm trung bình 39% khi thông tin đến theo lượt, đưa đáp án sớm; EXP-005: R với Qwen3 ≤ 8B gần như không có cảnh báo có căn cứ; EXP-006 (điều kiện thử một mô hình chỉ chọn phương án): 3/36 và 4/36 đủ căn cứ. Đọc lại tiền tố tốn `n(n+1)/2` lần đọc. | [bộ nhớ hội thoại](../../sources/conversational-memory-and-multi-turn-benchmarks.md), [EXP-006](../../experiments/EXP-006-relation-extraction/results.md) |
-| **H. Kết hợp** (mô hình trích dữ kiện có kiểu rồi lưu và suy luận bằng họ A–E) | Về nguyên tắc cả R1–R10, mỗi yêu cầu giao cho họ phù hợp | Lỗi nhân qua các tầng | EXP-006 nhánh A là một ca hẹp: ngay cả với quan hệ chuẩn chỉ 6/36 cảnh báo đủ chuỗi, nên tầng diễn đạt căn cứ là một biến riêng. ArgLLM là ca hẹp khác. Chưa có so sánh các tổ hợp. | EXP-006, ArgLLM |
+| **H. Kết hợp** (mô hình trích dữ kiện có kiểu rồi lưu và suy luận bằng họ A–E) | Về nguyên tắc cả R1–R10, mỗi yêu cầu giao cho họ phù hợp | Lỗi nhân qua các tầng | EXP-006 nhánh A là một ca hẹp; với quan hệ chuẩn (nhánh O) chỉ 6/36 cảnh báo đủ chuỗi theo kiểm cấu trúc, chưa chấm nghĩa, nên tầng diễn đạt căn cứ là một biến riêng. ArgLLM là ca hẹp khác. Chưa có so sánh các tổ hợp. | EXP-006, ArgLLM |
 
 ## 4. Chỗ cần điều chỉnh trong tài liệu hiện có
 
