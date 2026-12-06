@@ -1,6 +1,6 @@
 # EXP-005 — Hệ suy luận tối thiểu có cảnh báo đúng hạn và đủ căn cứ hơn đối chứng từ khóa trên họ lừa đảo giữ lại?
 
-Trạng thái: **planned (draft), bản sửa 3** (2026-12-06, sau cổng 6.1–6.3 trên tập phát triển v1); bản sửa 2 sau khi Reviewer chấp nhận có sửa (2026-12-06). Reviewer kiểm trước khi viết code chính và trước khi khóa. Kế hoạch khóa sau bước tiền kiểm trên tập phát triển (mục 6); mọi thay đổi sau khóa ghi vào `log.md`.
+Trạng thái: **planned (draft), bản sửa 4** (2026-12-06, sau lượt chọn R thứ nhất và thăm dò CUDA; xem mục 9); bản sửa 3 (2026-12-06, sau cổng 6.1–6.3 trên tập phát triển v1); bản sửa 2 sau khi Reviewer chấp nhận có sửa (2026-12-06). Reviewer kiểm trước khi viết code chính và trước khi khóa. Kế hoạch khóa sau bước tiền kiểm trên tập phát triển (mục 6); mọi thay đổi sau khóa ghi vào `log.md`.
 Quyết định cho phép: D9, D11 (nguyên mẫu nghiên cứu hẹp, dùng một lần; mô hình mã nguồn mở chạy cục bộ; không dịch vụ ngoài, không dữ liệu thật, không chi phí).
 Căn cứ: [thiết kế nghiên cứu](../../topics/reasoning/exp005-research-design.md) (`b05d366`), [phương án kỹ thuật](../../topics/reasoning/exp005-technical-options.md) (`d929703`). Câu hỏi thuộc Q-006.
 Bí danh: EXP-005, suy luận ra nguy cơ, minimal reasoner, Qwen3, họ giữ lại, held-out families, cảnh báo đúng hạn, suy luan ra nguy co
@@ -19,7 +19,7 @@ Bí danh: EXP-005, suy luận ra nguy cơ, minimal reasoner, Qwen3, họ giữ l
 
 | Nhánh | Vai trò | Đặc tả |
 |---|---|---|
-| **R — Hệ suy luận tối thiểu** | Nhánh được thử | `Qwen3-4B` GGUF `Q4_K_M` (Apache-2.0, revision `bc640142…`, SHA-256 `7485fe6f…`), chạy bằng llama.cpp `c7b7db0` trên CPU, cô lập mạng. Một lượt mỗi mốc; đầu ra JSON ràng buộc schema: trạng thái `review`/`clear`/`insufficient`, mệnh đề rủi ro có đích, ID căn cứ ủng hộ và phản chứng, điều còn thiếu. Prompt, chế độ thinking, nhiệt độ, seed và độ dài tiền tố **khóa trên tập phát triển**. |
+| **R — Hệ suy luận tối thiểu** | Nhánh được thử | `Qwen3-4B` GGUF `Q4_K_M` (Apache-2.0, revision `bc640142…`, SHA-256 `7485fe6f…`), chạy bằng llama.cpp `c7b7db0`, cô lập mạng (bản sửa 4: build CUDA trên GPU; cỡ 4B hoặc 8B và ngưỡng điểm chọn theo mục 9). Một lượt mỗi mốc; đầu ra JSON ràng buộc schema: trạng thái `review`/`clear`/`insufficient`, mệnh đề rủi ro có đích, ID căn cứ ủng hộ và phản chứng, điều còn thiếu. Prompt, chế độ thinking, nhiệt độ, seed và độ dài tiền tố **khóa trên tập phát triển**. |
 | **K — Từ khóa có trích dẫn** | Đối chứng chính | Nhóm tín hiệu cố định, ghi lượt kích hoạt làm căn cứ. Tinh chỉnh **cơ học**: không gian tìm kiếm (nhóm tín hiệu từ [thiết kế](../../topics/reasoning/exp005-research-design.md), trọng số, ngưỡng) cố định trước; hàm mục tiêu là tỷ lệ chính trên tập phát triển với ràng buộc FPR-khó; ghi toàn bộ lượt tìm vào `log.md`. |
 | **RC — Quy tắc so quan hệ** | Đối chứng bắt buộc thứ hai | So giá trị trong yêu cầu (bên nhận, tài khoản, kho, số tiền…) với bản ghi độc lập trong tiền tố, theo quy tắc cố định; điền cùng khuôn đầu ra. Tinh chỉnh cơ học trên tập phát triển như K. |
 | **T — Số lượt đã quan sát** | Đối chứng chẩn đoán | Đo tín hiệu vô tình từ vị trí và độ dài; không chấm căn cứ. |
@@ -73,7 +73,7 @@ Mọi cổng là bắt buộc; mọi thay đổi kế hoạch sau cổng cần R
 1. **Đồng thuận nhãn** (làm lại trên mẫu đa dạng của tập phát triển v2; v1 đạt κ = 1 nhưng chỉ vì ca đồng dạng): Reviewer gán nhãn mù một mẫu ca phát triển. Đạt nếu κ ≥ 0,6 với trạng thái theo mốc và cửa sổ đủ căn cứ khớp ở ≥ 80% ca dương. Không đạt thì sửa hướng dẫn nhãn và thử lại trước khi viết tập giữ lại.
 2. **Không chạm sàn hay trần** (chạy trên tập phát triển v2; v1 chỉ còn giá trị chẩn đoán): Engineer chạy R, K, RC, T trên tập phát triển để chốt prompt, ngưỡng và tham số. K phải có tỷ lệ chính > 0 trên quá nửa số khối; R và RC phải > 0 trên ít nhất nửa số khối; T là đối chứng chẩn đoán, không xét sàn. Không nhánh nào chạm trần trên quá nửa số khối (bài học EXP-002). K chạm sàn hoặc có nhánh chạm trần thì Researcher sửa độ khó ca. R hoặc RC chạm sàn sau lượt chọn cấu hình duy nhất đã đăng ký thì không sửa ca theo nhánh đó: ghi cổng không đạt, không viết tập giữ lại và hỏi Research Lead. Researcher không thiết kế ca theo R hay RC. (Sửa 2026-12-06 theo đề xuất của Reviewer, để văn bản khớp với `dev.py`.)
 3. **Kiểm đường tắt:** ca do agent dùng mô hình ngôn ngữ viết, nên có thể để lộ nhãn qua văn phong. Một bộ phân loại đơn giản chỉ dùng đặc trưng bề mặt (độ dài, số lượt, từ vựng, văn phong) không được phân biệt dương với lành tính tốt hơn AUC 0,70 trên tập phát triển. Không đạt thì viết lại ca.
-4. **Tái lập:** chạy lại R cùng seed trên CPU phải cho cùng đầu ra.
+4. **Tái lập:** chạy lại R cùng seed, cùng bản build và cùng thiết bị (bản sửa 4: llama.cpp `c7b7db0` build CUDA, mọi lớp trên GPU), trong hai tiến trình riêng, phải cho cùng đầu ra. Không đòi CPU và GPU cho cùng byte; độ lệch CPU–GPU chỉ ghi lại.
 5. Cập nhật ước lượng thời gian thực tế. Nếu tập giữ lại vượt khoảng 4 giờ suy luận, thu hẹp có ghi lại trước khi khóa.
 
 ## 7. Phân công
@@ -88,3 +88,31 @@ Mọi cổng là bắt buộc; mọi thay đổi kế hoạch sau cổng cần R
 ## 8. Đầu ra
 
 `log.md` (tham số khóa, kết quả cổng mục 6, xác nhận chưa mở tập giữ lại, sai lệch) và `results.md` (tiêu chí mục 5 kèm khoảng tin cậy, chỉ số mục 4, giới hạn, phạm vi).
+
+## 9. Bản sửa 4: lượt chọn R thứ hai (Research Lead quyết, 2026-12-06; cần Reviewer kiểm trước khi chạy)
+
+**Căn cứ.**
+- Lượt chọn R thứ nhất (đăng ký `a8374fc`, kết quả `b4e90c5`): cấu hình `goc` cho 1 `review` trên 216 quyết định v2. Như vậy R chạm sàn và **cổng 6.2 không đạt**. Đã ghi nhận, không sửa ca.
+- Thăm dò chẩn đoán (đăng ký `6d51f7d`, kết quả `beb8fb5`), cùng prompt, trên 24 quyết định: tăng cỡ mô hình chủ yếu **dời điểm vận hành** chứ không cải thiện căn cứ.
+  - Ở chế độ tắt thinking, số `review` qua ba cỡ 4B, 8B, 14B là 1, 6 và 24; proxy căn cứ đều 0/4. 14B cảnh báo cả 4/4 ca lành tính khó.
+  - Bật thinking, 8B và 14B mỗi ô đạt proxy căn cứ 1/4.
+- **Chỗ chưa công bằng còn lại:** K và RC có ngưỡng liên tục, được chỉnh cơ học trên cả 72 ca v2. R chỉ có một nhãn rời rạc do mô hình tự chọn, nên không có ngưỡng để chỉnh.
+
+**Thay đổi.**
+1. **R có điểm liên tục.** Điểm của R là xác suất mô hình chọn `review` tại trường trạng thái, lấy từ xác suất token mà llama.cpp trả về.
+   - Engineer đề xuất cách lấy cụ thể. Phải xử lý được việc trường trạng thái có thể được tách thành nhiều token.
+   - Mô hình luôn điền mệnh đề rủi ro mạnh nhất, đích, ID ủng hộ và ID phản chứng, kể cả khi không chọn `review`. Khi điểm vượt ngưỡng, các trường này thành cảnh báo và được chấm theo rubric chung.
+   - Prompt chỉ được đổi đúng ở phần yêu cầu luôn điền các trường. Không đưa ví dụ hay giá trị lấy từ v2.
+2. **Không gian chọn, chốt trước:**
+   - Mô hình: Qwen3-4B và Qwen3-8B, cùng định dạng Q4_K_M, Apache-2.0, ghi revision và SHA-256.
+   - Thinking tắt. Lý do: thinking thường chạm trần ngân sách, và 8B bật thinking mất khoảng 26 giây/quyết định, nên tập giữ lại sẽ vượt mốc 4 giờ.
+   - Ngưỡng: lưới cố định trên [0, 1].
+   - 14B bị loại: chạy chia lớp GPU/CPU mất khoảng 40 giây/quyết định, tức khoảng 10 giờ cho tập giữ lại.
+3. **Chọn trên toàn bộ 72 ca v2**, như K và RC. Dùng cùng hàm mục tiêu và ràng buộc FPR-khó ≤ 25%. Báo thêm kết quả chọn kiểu bỏ từng khối, và ghi toàn bộ lượt tìm.
+4. **Chỉ một lượt.** Đăng ký và commit trước khi chạy. Chạy trên bản build CUDA đã ghi ở `beb8fb5`, với mọi lớp trên GPU. Sau lượt này, kiểm lại 6.2, 6.4 (trên GPU) và 6.5.
+5. **Nếu R vẫn chạm sàn:** cổng 6.2 không đạt dứt khoát với mô hình cục bộ ≤ 8B.
+   - Ghi kết quả EXP-005 ở mức tập phát triển, không viết tập giữ lại.
+   - Research Lead trình người dùng phương án tài nguyên, ví dụ GPU lớn hơn cho mô hình lớn hơn. Không tự dùng dịch vụ ngoài.
+   - Không mở lượt chọn thứ ba trên cùng thiết kế.
+
+**Giới hạn đã biết.** Đây là lượt chọn thứ hai trên cùng tập phát triển nên lạc quan hơn lượt thứ nhất. Chỉ tập giữ lại mới đo được khả năng chuyển. Câu hỏi, tiêu chí mục 5, K, RC và dữ liệu không đổi.
