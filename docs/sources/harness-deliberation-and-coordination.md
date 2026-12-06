@@ -1,0 +1,20 @@
+# Điều phối năng lực khi thời gian và tài nguyên có hạn
+
+**Phạm vi đọc ngày 2026-12-07.** Bài gốc và bản tác giả. Ghi cơ chế có thể đối chiếu với [Harness](../topics/harness/README.md). Những liên hệ với Safeguard là suy luận, chưa thử.
+
+## Chọn phép tính và thời điểm dừng
+
+- **Viola và Jones, CVPR 2001, mục 4.** Cascade sàng lọc cửa sổ ảnh bằng các tầng phân loại nối tiếp. Chỉ cửa sổ đi qua tầng hiện tại mới tiêu thêm phép tính ở tầng sau. Điều kiện để tiết kiệm là đủ nhiều cửa sổ dừng sớm và tầng đầu hiếm loại nhầm đối tượng cần giữ lại. Lỗi loại sớm không được tầng sau sửa. Bài đo trên phát hiện mặt, không cấp ngưỡng cho bài toán khác. [Rapid Object Detection using a Boosted Cascade of Simple Features](https://www.cs.columbia.edu/~jebara/4995/papers/violaJones_CVPR2001.pdf).
+- **Zilberstein, IJCAI 1995, mục 1–3.** Một thuật toán theo ngân sách định trước (*contract*) nhận thời lượng trước khi chạy. Mô tả hiệu năng có điều kiện trong bài ánh xạ chất lượng đầu vào và thời gian chạy sang phân phối chất lượng đầu ra. Bài dùng các mô tả đó để chia thời gian giữa các phép tính phụ thuộc nhau, với tiện ích còn phụ thuộc lúc kết quả đến. Bài không cho cách ước lượng sẵn chất lượng của đầu ra Safeguard. [Optimizing Decision Quality with Contract Algorithms](https://ijcai.org/proceedings/1995/203).
+- **Hansen và Zilberstein, AAAI 1996, phần đặt vấn đề và mô hình điều khiển.** Thuật toán *anytime* có thể bị ngắt và trả nghiệm tốt nhất đang có. Theo dõi tiến triển giúp cập nhật giá trị kỳ vọng của việc chạy tiếp nhưng chính việc kiểm tiến triển cũng tốn tài nguyên. Bài xét cả thời điểm dừng lẫn khoảng cách giữa các lần kiểm. [Monitoring the Progress of Anytime Problem-Solving](https://cdn.aaai.org/AAAI/1996/AAAI96-182.pdf).
+- **Russell và Wefald, 1991, tóm tắt của bài gốc.** Metareasoning cung cấp cơ sở để chọn các hành động tính toán. Toàn văn tạp chí chưa mở được qua trình đọc. Phần liên hệ giữa giá trị của phép tính, hạn trả lời và chi phí quan sát dựa thêm vào hai bài toàn văn trên. [Principles of Metareasoning](https://doi.org/10.1016/0004-3702(91)90015-C).
+
+**Suy luận cho Safeguard.** Điểm do năng lực trả, mức chắc rằng phép đọc đúng và giá trị của việc làm tiếp là các đại lượng khác nhau. Có thể dùng dự báo định tính về phép kiểm nào phân biệt được hai cách hiểu, trong khi giữ quyền và hạn trả kết quả làm điều kiện bắt buộc. Dự báo như vậy chưa phải chính sách tối ưu hay đã hiệu chỉnh.
+
+## Ba cơ chế điều phối theo ngữ cảnh
+
+- **Erman, Hayes-Roth, Lesser và Reddy, 1980, phần II–IV.** Hearsay-II dùng bảng chung chứa giả thuyết ở nhiều mức. Thay đổi trên bảng kích hoạt nguồn tri thức có điều kiện thích hợp. Bộ lập lịch chọn trong số hành động đã sẵn sàng dựa trên khả năng đóng góp. Kết quả từng phần do đó có thể định hướng xử lý ở mức khác. [The Hearsay-II Speech-Understanding System](https://mas.cs.umass.edu/Documents/Erman_Hearsay80.pdf).
+- **Smith, 1980, phần phân vai và mô tả thông điệp.** Contract Net công bố việc cùng tiêu chí đủ điều kiện, thông tin chào nhận và hạn trả lời. Các nút tự xét năng lực rồi gửi đề nghị, bên giao chọn người nhận. Bên nhận có thể chia việc tiếp. Cơ chế phân việc dùng tri thức cục bộ, phụ thuộc chất lượng thông tin mà các nút cung cấp và tiêu tốn thông điệp thương lượng. [The Contract Net Protocol](https://reidgsmith.com/The_Contract_Net_Protocol_Dec-1980.pdf).
+- **Yao và cộng sự, ICLR 2023, mục 2–3.** ReAct xen kẽ bước suy xét bằng văn bản với hành động và quan sát do môi trường trả. Quan sát mới có thể đổi đường tìm tiếp. Bài đưa ví dụ truy vấn Wikipedia và thực nghiệm tác vụ khác. Bảo đảm về quyền, tính hiện hành và nguồn gốc khi quan sát được ghi lại nằm ngoài cơ chế được kiểm. [ReAct](https://arxiv.org/pdf/2210.03629).
+
+**Suy luận cho Safeguard.** Có thể mượn cách đưa tác vụ vào hàng đợi của blackboard, mô tả năng lực của Contract Net hoặc vòng gọi công cụ của ReAct. Quyền thực hiện, điều kiện một kết quả trở thành căn cứ và ngân sách toàn cục cần được quy định riêng. Cơ chế xử lý luồng bổ sung cách theo dõi tiến độ và cập nhật trạng thái. [Ghi chú dataflow và hợp đồng](harness-versioned-computation-and-contracts.md).
