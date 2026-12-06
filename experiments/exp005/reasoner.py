@@ -68,13 +68,17 @@ def schema(snapshot):
     }
 
 
-def prompt(snapshot, system=SYSTEM, *, thought=None):
-    # None renders Qwen3 non-thinking. An empty string opens a thinking block.
+def render_state(snapshot):
     events = [[data.ref(e), e["target_id"], e["actor_id"], e["origin_id"],
                "M" if e["kind"] == "message" else "P", e["source_tick"], e["available_tick"], e["text"]]
               for e in snapshot["events"]]
     fields = {"target_id": snapshot["target_id"], "e": events, "tick": snapshot["tick"]}
-    body = json.dumps(fields, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    return json.dumps(fields, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def prompt(snapshot, system=SYSTEM, *, thought=None):
+    # None renders Qwen3 non-thinking. An empty string opens a thinking block.
+    body = render_state(snapshot)
     opening = (f"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{body}<|im_end|>\n"
                "<|im_start|>assistant\n<think>\n")
     if thought == "":

@@ -88,6 +88,19 @@ class Scorer:
             raise ValueError("empty token sequence")
         return tokens
 
+    def force_labels(self, prefix_ids):
+        common = {"seed": reasoner.SEED, "cache_prompt": False, "stream": False, "temperature": 0}
+        logprobs = {}
+        for label, ids in self.label_ids.items():
+            forced = self.request("/completion", {
+                **common, "prompt": prefix_ids, "grammar": "root ::= " + json.dumps(label),
+                "n_predict": len(ids), "n_probs": 1, "post_sampling_probs": False,
+                "return_tokens": True, "samplers": ["temperature"],
+                "logit_bias": [[ident, 1_000_000.0] for ident in dict.fromkeys(ids)],
+            })
+            logprobs[label] = forced_logprobs(forced, label, ids)
+        return logprobs
+
     def predict(self, snapshot):
         started = time.monotonic()
         prompt = reasoner.prompt(snapshot, SYSTEM).decode()
@@ -109,15 +122,7 @@ class Scorer:
             # All alternatives see identical context, even if a native token
             # straddled the boundary before the label.
             prefix_ids = self.tokenize(prompt, chat=True) + self.tokenize(prefix)
-            label_logprobs = {}
-            for label, ids in self.label_ids.items():
-                forced = self.request("/completion", {
-                    **common, "prompt": prefix_ids, "grammar": "root ::= " + json.dumps(label),
-                    "n_predict": len(ids), "n_probs": 1, "post_sampling_probs": False,
-                    "return_tokens": True, "samplers": ["temperature"],
-                    "logit_bias": [[ident, 1_000_000.0] for ident in dict.fromkeys(ids)],
-                })
-                label_logprobs[label] = forced_logprobs(forced, label, ids)
+            label_logprobs = self.force_labels(prefix_ids)
             probabilities = status_probabilities(label_logprobs)
         return {
             "prompt": prompt, "state_prefix": prefix, "status_probabilities": probabilities,
