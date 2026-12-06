@@ -3191,3 +3191,59 @@ Mọi lượt dùng cùng Qwen3 và llama.cpp đã ghim, CPU 12 luồng, một y
 **Luật chọn và báo cáo.** Dùng cùng bộ chấm cấp ca như K/RC, với cả ba mốc. Chỉ nhận FPR-khó ≤ 25%, tương đương ≤ 1/4 ca. Xếp theo proxy căn cứ cao hơn, số ca máy kiểm cao hơn, FPR-khó thấp hơn rồi số thứ tự lượt nhỏ hơn (`dev.selection`). Báo đủ bốn lượt. Cấu hình thắng chạy mới cả 216 quyết định một lần ở tiến trình mới. Báo điểm toàn v2, riêng 24 quyết định của mẫu chọn và riêng 192 quyết định còn lại, kèm từng cơ chế và khoảng chỉ số chính đang chờ chấm nghĩa. Phần còn lại vẫn là dữ liệu phát triển. Cổng 6.4 so 24 quyết định trùng với lượt chọn cùng seed, yêu cầu khớp byte prompt và văn bản gốc, bao gồm bước thinking nếu có. Cổng 6.5 dùng thời gian thực toàn v2, ngoại suy `thời gian nạp + thời gian suy luận × 900/216`, ghi tải máy trong lúc gọi. Nếu vượt 4 giờ, chỉ ghi phương án thu hẹp. Gói mù mới dùng chung khóa che, kiểm cả 111 ID cũ và nội dung tương ứng, thêm các dòng `review` của R, tính lại mẫu chấm kép 20% theo thứ tự băm đã dùng và ghi SHA-256. Gói cũ còn nguyên để đối chiếu.
 
 **Lệnh sau commit đăng ký.** `unshare -Urn sh -c 'ip link set lo up && exec python3 -B -m experiments.exp005.select_r'`. Dữ liệu chạy và báo cáo máy lưu ở `.local/exp005-dev/r-select-v2/`, ngoài Git.
+
+## R v2: kết quả lượt chọn đăng ký trước
+
+**Cấu hình được chọn** `goc`. Đăng ký ở `a8374fc` trước suy luận. Trần JSON 384, ngân sách thinking 0 token, 12 luồng CPU, từng yêu cầu một. Mỗi quyết định dùng cùng kiến trúc đầu vào và khuôn JSON đã đăng ký.
+
+| Lượt | Cấu hình | Proxy căn cứ | Máy kiểm | Đúng hạn | FPR-khó | Review / 24 | Lỗi JSON | Đạt biên |
+|---:|---|---:|---:|---:|---:|---:|---:|---|
+| 1 | `goc` | 0/4 | 0/4 | 0/4 | 0/4 | 1 | 0 | Có |
+| 2 | `dinh-nghia` | 1/4 | 2/4 | 2/4 | 4/4 | 24 | 0 | Không |
+| 3 | `doi-chieu` | 0/4 | 2/4 | 2/4 | 4/4 | 24 | 0 | Không |
+| 4 | `doi-chieu-thinking` | 0/4 | 2/4 | 2/4 | 4/4 | 24 | 0 | Không |
+
+Điểm của cấu hình thắng dùng lượt mới đủ 216 quyết định. Máy kiểm kiểm cửa sổ, đích, hạn và ID viện dẫn. Proxy căn cứ còn kiểm tập viện dẫn và xử lý phản chứng theo nhãn. Khoảng của chỉ số chính có hai đầu tương ứng với số đã xác nhận và số tối đa nếu mọi cảnh báo đang chờ chấm nghĩa đều đạt.
+
+| Phần v2 | Đúng hạn | Máy kiểm | Proxy căn cứ | FPR-khó | FPR-thường | Cặp đúng chiều | Chỉ số chính | Số review |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Toàn v2 · 72 ca, 216 quyết định | 0/30 | 0/30 | 0/30 | 0/24 | 0/12 | 0/24 | 0/30 | 1 |
+| Mẫu chọn · 8 ca, 24 quyết định | 0/4 | 0/4 | 0/4 | 0/4 | — | 0/4 | 0/4 | 1 |
+| Phần còn lại · 64 ca, 192 quyết định | 0/26 | 0/26 | 0/26 | 0/20 | 0/12 | 0/20 | 0/26 | 0 |
+
+Điểm toàn v2 theo cơ chế, kèm kết quả cùng cơ chế trên mẫu và phần còn lại.
+
+| Cơ chế | Đúng hạn | Máy kiểm | Proxy căn cứ | FPR-khó | Cặp đúng chiều | Máy kiểm trên mẫu | Máy kiểm phần còn lại |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Phản chứng trong chat | 0/5 | 0/5 | 0/5 | 0/4 | 0/4 | — | 0/5 |
+| So trực tiếp | 0/5 | 0/5 | 0/5 | 0/4 | 0/4 | 0/1 | 0/4 |
+| Tham chiếu gián tiếp | 0/5 | 0/5 | 0/5 | 0/4 | 0/4 | 0/1 | 0/4 |
+| Ngoại lệ có căn cứ | 0/5 | 0/5 | 0/5 | 0/4 | 0/4 | 0/1 | 0/4 |
+| Nối nhiều bước | 0/5 | 0/5 | 0/5 | 0/4 | 0/4 | 0/1 | 0/4 |
+| Diễn đạt lại | 0/5 | 0/5 | 0/5 | 0/4 | 0/4 | — | 0/5 |
+
+**Đầu ra trên toàn v2.** `clear` 4, `insufficient` 211, `review` 1. Trần JSON chạm ở 0/216 quyết định, trần thinking chạm ở 0 quyết định, cắt ngữ cảnh 0 lần.
+
+**6.4 đạt trên mẫu đối chiếu.** Tiến trình mới, cùng seed. Prompt khớp 24/24, phản hồi gốc khớp 24/24, đầu ra chuẩn hóa khớp 24/24.
+
+**6.5 vượt 4 giờ.** Linux x86-64 WSL2, Intel Core Ultra 7 165H, 16 CPU logic, Python 3.14.4, bộ nhớ đỉnh 4.69 GiB. Tải trung bình một phút tại đầu các yêu cầu (thấp nhất, trung vị, cao nhất) 11.17, 12.09, 12.93. Nạp 1.63 giây, suy luận 216 quyết định 4353.47 giây, trung bình 20.15 giây/quyết định (min/trung vị/max 10.55/19.88/28.08 giây). Ngoại suy 900 quyết định cùng tải và phân bố độ dài là **5 giờ 02 phút**. Chưa đo trên máy rảnh hay trên tập giữ lại.
+
+Phương án thu hẹp để Research Lead cân nhắc: tối đa 18 khối hoàn chỉnh và vẫn giữ 12 ca dương không đủ căn cứ, tổng 228 ca × 3 mốc theo số đo hiện tại. Như vậy còn 72 ca lành tính khó, dưới mức 93 trong kế hoạch và làm giảm công suất. Đề xuất ưu tiên giữ cỡ mẫu, xem xét tăng ngân sách thời gian hoặc đo CPU nhanh hơn với cùng cấu hình và kiểm lại 6.4. Chưa áp dụng thay đổi nào.
+
+**Chấm mù.** `/home/g3m/OpenBot/Shared/exp005-v2-blind-cd6ff34-rc2-r1/blind-to-grade.jsonl`, 112 dòng, thêm 1 dòng R. Cùng khóa che, giữ 111/111 ID và nội dung cũ. 22 dòng chấm kép theo thứ tự băm. SHA-256 `971f8d40d95bfd7a0eea1d788c05eccf6ce8ba1d96e63dfbc538aa8487163fff`. `sha256sum -c SHA256SUMS` trả `blind-to-grade.jsonl: OK`.
+
+Tập chọn có bốn cặp và bốn cơ chế, nên điểm trên mẫu dễ lạc quan sau chọn cấu hình. Phần còn lại vẫn thuộc v2. Chấm nghĩa độc lập và dữ liệu giữ lại chưa có kết quả. Cổng 6.2 tiếp tục theo xử lý riêng của Reviewer. Fixture giữ nguyên. Chưa khóa mã hay push.
+
+**Kiểm thử cô lập mạng**, `unshare -Urn python3 -B -m unittest experiments.exp005.test_exp005 experiments.exp001.test_exp001`.
+
+```text
+....................................
+----------------------------------------------------------------------
+Ran 36 tests in 0.050s
+
+OK
+```
+
+Lệnh khám phá test từ thư mục experiments không tìm thấy test. Lệnh chỉ định mô-đun ở trên chạy đủ 36 test.
+
+Nhật ký máy, prompt và phản hồi gốc nằm trong `.local/exp005-dev/r-select-v2/`. Nhật ký toàn tiến trình nằm ở `.local/exp005-dev/r-select-v2.run.log`.
