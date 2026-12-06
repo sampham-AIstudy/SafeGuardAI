@@ -58,7 +58,7 @@ Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 ## Điều còn thiếu
 
 - **Chưa biết.** Mốc quan sát nào cần hiệu chỉnh riêng, bao nhiêu nhãn độc lập là đủ, ngưỡng cảnh báo sai chấp nhận được và phép gom họ kịch bản nào tương ứng với mục tiêu.
-- **Chưa kiểm.** EXP-005 dừng ở cổng tập phát triển: Qwen3 ≤ 8B một lượt gần như không cảnh báo có căn cứ, trong khi một quy tắc so quan hệ có ([kết quả](../../experiments/EXP-005-minimal-reasoner/results.md)). Chưa thử mô hình lớn hơn hay cách đặt bài tách trích quan hệ khỏi kết luận. Chưa biết hướng nào làm tăng cảnh báo đúng hạn và giảm căn cứ lỗi ở cùng gánh nặng cảnh báo sai. Chưa xác minh được độ chuyển giao sang hội thoại thật.
+- **Chưa kiểm.** EXP-005 dừng ở cổng tập phát triển: Qwen3 ≤ 8B một lượt, trên lưới ngưỡng đã đăng ký, gần như không phát cảnh báo qua kiểm (proxy căn cứ 0/30, chưa chấm nghĩa); một quy tắc so quan hệ viết sau khi đọc v2 có cảnh báo có căn cứ ở 5/6 khối (lạc quan) ([kết quả](../../experiments/EXP-005-minimal-reasoner/results.md)). Chưa thử mô hình lớn hơn hay cách đặt bài tách trích quan hệ khỏi kết luận. Chưa biết hướng nào làm tăng cảnh báo đúng hạn và giảm căn cứ lỗi ở cùng gánh nặng cảnh báo sai. Chưa xác minh được độ chuyển giao sang hội thoại thật.
 
 ## Lịch sử hiểu biết
 
