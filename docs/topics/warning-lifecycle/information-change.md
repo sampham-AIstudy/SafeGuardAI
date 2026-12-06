@@ -1,6 +1,6 @@
 # Khi thông tin và căn cứ thay đổi: năm loại thay đổi và hệ quả cho cảnh báo
 
-Tóm tắt: **Đề xuất, dựa trên tài liệu; chưa chạy thực nghiệm nào.** "Căn cứ bị xóa" là một nhóm sự kiện chứ không phải một sự kiện. Xóa, sửa, mất hiệu lực, mất hỗ trợ và phản chứng đổi bốn thứ khác nhau: điều đúng ngoài đời, điều hệ biết, quyền được dùng, và sức nặng của căn cứ. Vì vậy chúng không dẫn tới cùng một hành động với cảnh báo, và không thể chọn "gỡ" hay "giữ" cho cả nhóm. Luật xóa của Việt Nam và EU đặt thêm một yêu cầu riêng, "không còn dùng được", độc lập với "không còn đúng". Các hướng giải có sẵn (sửa đổi niềm tin, TMS, lập luận có phản bác, provenance, hai trục thời gian, duy trì khung nhìn, unlearning, luật xóa) mỗi hướng phủ một phần; chưa hướng nào phủ cả bốn trục. Bài nêu yêu cầu năng lực kiểm được, chỗ chúng xung đột, và quyết định nào không thuộc về kỹ thuật.
+Tóm tắt: **Đề xuất, dựa trên tài liệu; chưa chạy thực nghiệm nào.** "Căn cứ bị xóa" là một nhóm sự kiện chứ không phải một sự kiện. Xóa, sửa, mất hiệu lực, mất hỗ trợ và phản chứng đổi bốn thứ khác nhau: điều đúng ngoài đời, điều hệ biết, quyền được dùng, và sức nặng của căn cứ. Vì vậy chúng không dẫn tới cùng một hành động với cảnh báo, và không thể chọn "gỡ" hay "giữ" cho cả nhóm. Luật xóa của Việt Nam và EU đặt thêm yêu cầu về quyền sử dụng, kể cả với thông tin vẫn đúng. Các hướng giải có sẵn (sửa đổi niềm tin, TMS, lập luận có phản bác, provenance, hai trục thời gian, duy trì khung nhìn, unlearning, luật xóa) mỗi hướng phủ một phần; chưa hướng nào phủ cả bốn trục. Bài nêu yêu cầu năng lực kiểm được, chỗ chúng xung đột, và quyết định nào không thuộc về kỹ thuật.
 Bí danh: thay đổi căn cứ, căn cứ bị xóa, xóa theo yêu cầu, quyền xóa, mất hiệu lực, mất hỗ trợ, phản chứng, retraction, deletion, erasure, right to be forgotten, thay doi can cu, quyen xoa
 Rà soát lần cuối: 2026-12-07
 
@@ -8,7 +8,7 @@ Rà soát lần cuối: 2026-12-07
 
 ## 1. Ngữ nghĩa: mỗi loại thay đổi đổi điều gì
 
-**Suy luận (khung).** Bốn trục độc lập:
+**Suy luận (khung).** Bốn trục:
 - **T, sự thật.** Mệnh đề về thế giới có còn đúng không.
 - **K, điều hệ biết.** Hệ đã biết gì, từ lúc nào, và có biết về thay đổi không.
 - **Q, quyền.** Hệ có còn được giữ và dùng mục này, và được hiện nó cho ai.
@@ -83,26 +83,33 @@ Rà soát lần cuối: 2026-12-07
 | Điểm | Việt Nam (Luật 91, Nghị định 356) | GDPR |
 |---|---|---|
 | Xóa | Điều 4(1)d, Điều 14; khi chủ thể yêu cầu **và chấp nhận rủi ro, thiệt hại có thể xảy ra** với mình, khi xong mục đích, hết hạn lưu, quyết định cơ quan, thỏa thuận | Điều 17(1): sáu căn cứ, không có điều kiện "chấp nhận rủi ro" |
-| Không phải xóa | Điều 14(2): các trường hợp Điều 19, gồm bảo vệ quyền, lợi ích chính đáng một cách cần thiết (bên xử lý chứng minh), phòng chống tội phạm và vi phạm pháp luật | Điều 17(3): nghĩa vụ pháp lý, lợi ích công, nghiên cứu, **yêu sách pháp lý**, v.v. |
-| Hạn chế xử lý | Điều 10: khi nghi ngờ phạm vi, mục đích hay tính chính xác; **không hồi tố** với xử lý trước yêu cầu (khoản 4) | Điều 18: đang xác minh, hoặc muốn hạn chế thay vì xóa; còn **lưu trữ**, hạn chế dùng |
+| Không phải xóa | Điều 14(2): không thực hiện khi thuộc Điều 19 hoặc khi việc xóa vi phạm Điều 4(3). Điều 19 gồm bảo vệ quyền, lợi ích chính đáng một cách cần thiết và phòng chống tội phạm, vi phạm pháp luật. Theo Điều 19(1)(a), bên kiểm soát, bên xử lý, bên kiểm soát và xử lý, bên thứ ba có trách nhiệm chứng minh. | Điều 17(3): nghĩa vụ pháp lý, lợi ích công, nghiên cứu, **yêu sách pháp lý**, v.v. |
+| Hạn chế xử lý | Luật 91 Điều 10: có thể yêu cầu hạn chế khi nghi ngờ phạm vi, mục đích hay tính chính xác. Theo khoản 4, việc rút lại đồng ý hoặc hạn chế xử lý không áp dụng cho hoạt động xử lý trước thời điểm có yêu cầu. Điều này nói về rút đồng ý và hạn chế, không nói về xóa. | Điều 18: đang xác minh, hoặc muốn hạn chế thay vì xóa; còn **lưu trữ**, hạn chế dùng |
 | Chỉnh sửa | Điều 13; Điều 3(3) | Điều 16; Điều 5(1)(d) |
-| Thời hạn | Phản hồi 2 ngày làm việc; **xóa 20 ngày, 30 ngày nếu cần bên xử lý hoặc bên thứ ba**; gia hạn một lần đến 20 ngày (NĐ 356 Điều 5) | Không chậm trễ, trong một tháng, gia hạn thêm hai tháng (Điều 12(3)) |
+| Thời hạn | Phản hồi 2 ngày làm việc; **xóa 20 ngày, 30 ngày nếu cần bên xử lý hoặc bên thứ ba**; gia hạn một lần đến 20 ngày (NĐ 356 Điều 5). Với hạn xóa, văn bản không ghi rõ ngày làm việc hay ngày lịch. | Không chậm trễ, trong một tháng, gia hạn thêm hai tháng (Điều 12(3)) |
 | Bên nhận, bên thứ ba | Điều 14(3): yêu cầu bên xử lý, bên thứ ba xóa; không xóa được vì lý do chính đáng thì thông báo chủ thể (khoản 5) | Điều 19: thông báo cho từng bên nhận, trừ khi không thể hoặc nỗ lực không tương xứng |
-| Dữ liệu suy ra | Điều 2(6): "xử lý" gồm phân tích, tổng hợp. NĐ 356 Điều 10(2): kết quả suy luận AI giúp xác định người thì phải bảo vệ. **Điều 10(6): quyền chỉnh sửa, ẩn danh, xóa "hồ sơ nhận dạng"**, kể cả khi lưu lịch sử hành vi. | Không nói thẳng; Garg và cộng sự đọc là chỉ đòi xóa dữ liệu, không đòi xóa cái suy ra |
+| Dữ liệu suy ra | Điều 2(6): "xử lý" gồm phân tích, tổng hợp. NĐ 356 Điều 10 (bảo vệ dữ liệu trong hệ thống trí tuệ nhân tạo, vũ trụ ảo): khoản 2, dữ liệu từ kết quả suy luận AI có thể giúp xác định một người phải được bảo vệ như dữ liệu cá nhân; khoản 6, chủ thể có quyền chỉnh sửa, ẩn danh, xóa "hồ sơ nhận dạng", kể cả khi nền tảng lưu lịch sử hành vi. | Không nói thẳng; Garg và cộng sự đọc là chỉ đòi xóa dữ liệu, không đòi xóa cái suy ra |
 | Ẩn danh | Khử nhận dạng thì không còn là dữ liệu cá nhân; không được tái nhận dạng (Điều 2(1), 14(6)) | Mở đầu 26: thông tin ẩn danh ngoài phạm vi; xét mọi phương tiện hợp lý |
 
 **Suy luận từ bảng.**
-- Ba chỗ Việt Nam khác GDPR có ảnh hưởng thiết kế: thời hạn tính theo ngày cố định và dài hơn khi có bên thứ ba; điều kiện chấp nhận rủi ro; điều khoản về "hồ sơ nhận dạng" có thể phủ cả hồ sơ rủi ro của một người, nếu Safeguard lập chúng (chưa xác định).
+- Ba chỗ Việt Nam khác GDPR có ảnh hưởng thiết kế: thời hạn ghi theo số ngày và dài hơn khi cần bên xử lý hoặc bên thứ ba; điều kiện chấp nhận rủi ro; điều khoản về "hồ sơ nhận dạng" trong ngữ cảnh hệ thống trí tuệ nhân tạo, vũ trụ ảo có thể phủ cả hồ sơ rủi ro của một người, nếu Safeguard lập chúng (chưa xác định).
 - Văn bản không trả lời: phải xóa điểm số và quan hệ suy ra khi xóa dữ liệu gốc không; luồng chống lừa đảo của nhà cung cấp tư nhân có thuộc Điều 19 không; bản sao lưu; bản đã gửi nhà cung cấp mô hình ngoài; yêu cầu xóa của một người trong hội thoại có nhiều bên.
-- **Đối chiếu [integration-privacy](../integration-privacy/processing-conversation-data.md#dữ-liệu-nhạy-cảm-bản-gốc-và-lịch-sử).** Phù hợp với đề xuất ở đó về ba nhóm dữ liệu và dò từ bản gốc tới dẫn xuất. Bài đó chưa nêu: (i) thời hạn cụ thể 20 và 30 ngày; (ii) quyền không hồi tố ở Điều 10(4); (iii) điều kiện "chấp nhận rủi ro" ở Điều 14(1)(a); (iv) Điều 10(6) NĐ 356 về hồ sơ nhận dạng. Chưa sửa bài đó; đề xuất bổ sung bốn điểm này khi Research Lead rà.
+- **Đối chiếu [integration-privacy](../integration-privacy/processing-conversation-data.md#dữ-liệu-nhạy-cảm-bản-gốc-và-lịch-sử).** Phù hợp với đề xuất ở đó về ba nhóm dữ liệu và dò từ bản gốc tới dẫn xuất. Bài đó nêu thêm thời hạn, phạm vi của yêu cầu rút lại đồng ý hoặc hạn chế xử lý, điều kiện xóa và hồ sơ nhận dạng trong ngữ cảnh hệ thống trí tuệ nhân tạo, vũ trụ ảo.
 
 ## 4. Yêu cầu năng lực kiểm được
 
-**Đề xuất.** Viết theo năng lực, không gắn phương pháp; mỗi yêu cầu nêu điều một phép thử phải quan sát. Đánh số V1–V8 (vòng đời) để không lẫn với R1–R10 của bài [dạng căn cứ](../reasoning/evidence-forms-capabilities-methods.md).
+**Đề xuất.** Viết theo năng lực, không gắn phương pháp; mỗi yêu cầu nêu điều một phép thử phải quan sát. R1–R10 trong bài [dạng căn cứ](../reasoning/evidence-forms-capabilities-methods.md) là khung năng lực chung và V1–V8 là phần chi tiết về vòng đời cảnh báo.
+
+| R (khung chung) | V (chi tiết vòng đời) |
+|---|---|
+| R1 phân vai và truy nguồn | V1 |
+| R5 phân biệt loại thay đổi | V2, V4 |
+| R8 giải thích và phản biện | V1, V3, V7 |
+| R10 chi phí, độ trễ, quyền riêng tư | V5, V6, V8 |
 
 - **V1. Truy được cảnh báo dựa trên gì.** Với mỗi cảnh báo, liệt kê được các mục đang ủng hộ và các phản chứng đã xét, cùng mốc biết. *Kiểm:* bỏ một mục trong tập thử thì chỉ ra đúng các cảnh báo bị ảnh hưởng, không thừa, không sót.
-- **V2. Phân loại sự kiện thay đổi.** Mỗi sự kiện gán được một loại, kèm ai gây ra (bên gửi, bên nhận, chủ thể, nền tảng, hệ) và hiệu ứng trên T, K, Q, S. *Kiểm:* bộ thử có đủ năm loại và các tác nhân; hiệu ứng khai báo trước khi chạy.
-- **V3. Đánh giá lại tương đương.** Sau mỗi thay đổi, kết quả bằng kết quả tính lại từ đầu trên các mục còn được dùng, tại mốc biết đó. *Kiểm:* so với phép tính lại đầy đủ làm mốc ([tìm liên kết mới](../information-network/incremental-review.md)).
+- **V2. Phân loại sự kiện thay đổi.** Mỗi sự kiện gán được một loại, kèm ai gây ra (bên gửi, bên nhận, chủ thể, nền tảng, hệ) và hiệu ứng trên T, K, Q, S, kể cả mất quyền đọc (chỉ đổi trục Q). *Kiểm:* bộ thử có đủ năm loại và các tác nhân; hiệu ứng khai báo trước khi chạy.
+- **V3. Đánh giá lại tương đương.** Với bộ đánh giá tất định, sau mỗi thay đổi, kết quả bằng kết quả tính lại từ đầu trên các mục còn được dùng, tại mốc biết đó. *Kiểm:* so với phép tính lại đầy đủ làm mốc ([tìm liên kết mới](../information-network/incremental-review.md)). Với bộ đánh giá không tất định, so phân phối kết quả trên các lần chạy lặp, kèm dung sai khai báo trước.
 - **V4. Ba trạng thái khác nhau cho cảnh báo mất căn cứ.** (a) *chưa đủ căn cứ* (mất hỗ trợ), (b) *bị bác* (phản chứng), (c) *còn tin nhưng không còn giải thích được* (căn cứ không còn được dùng). *Kiểm:* ca thử cho ra ba trạng thái khác nhau từ ba loại thay đổi khác nhau.
 - **V5. Xóa theo yêu cầu không để lại dấu vết trong phạm vi định nghĩa.** Sau xóa, các nơi lưu và quan hệ suy ra thuộc phạm vi tương đương trạng thái nếu mục đó chưa từng đến. *Kiểm:* chạy hai lần, một lần có mục và yêu cầu xóa, một lần không có mục; so trạng thái và đầu ra trong phạm vi đã khai báo. Đây là cách đọc yêu cầu theo định nghĩa của Garg và cộng sự; **phạm vi** (có gồm điểm số, vector, bản gửi ra ngoài, sao lưu) là quyết định pháp lý, xem mục 5.
 - **V6. Dò ngược để xóa.** Từ một mục dữ liệu, tìm được mọi bản sao, bản trích, chỉ mục và quan hệ dẫn xuất, và bên nhận đã được gửi. *Kiểm:* chèn mục có dấu hiệu nhận biết vào dữ liệu thử, xóa, rồi quét mọi nơi lưu. Hoàn thành trong thời hạn luật (20 hoặc 30 ngày, mục 3.2).
@@ -129,21 +136,22 @@ Rà soát lần cuối: 2026-12-07
 | Tin do bên gửi gỡ có còn là căn cứ không? | Sản phẩm, pháp lý | (a) coi như mất căn cứ; (b) giữ trong một cửa sổ; (c) coi việc gỡ là tín hiệu riêng | (a) dễ bị lợi dụng; (b) cần cơ sở giữ; (c) thêm một dạng căn cứ chưa được kiểm |
 | Xóa theo luật bỏ căn cứ duy nhất thì cảnh báo ra sao? | Sản phẩm | gỡ; hạ về chưa đủ; giữ nhưng không viện dẫn; hỏi người dùng | Tin cậy vào cảnh báo, rủi ro bỏ sót, rủi ro cảnh báo không giải thích được |
 | Phạm vi xóa: có gồm điểm số, quan hệ suy ra, vector, nhật ký, bản gửi ngoài, sao lưu | Pháp lý (chính), kỹ thuật (chi phí) | chỉ dữ liệu gốc; thêm dẫn xuất xác định; thêm mọi dẫn xuất | Phạm vi rộng hơn an toàn pháp lý hơn nhưng đắt, và có thể phá khả năng giải thích |
-| Căn cứ giữ lại dù có yêu cầu xóa (Điều 19, GDPR 17(3)) | Pháp lý, nhà vận hành | không dựa; dựa với hạn chế dùng; dựa với thời hạn | Chưa xác định luồng chống lừa đảo thuộc điều nào; bên chứng minh là bên xử lý (Điều 19(1)a) |
+| Căn cứ giữ lại dù có yêu cầu xóa (Điều 19, GDPR 17(3)) | Pháp lý, nhà vận hành | không dựa; dựa với hạn chế dùng; dựa với thời hạn | Chưa xác định luồng chống lừa đảo thuộc điều nào; các bên xử lý dữ liệu phải chứng minh (Điều 19(1)(a)) |
 | Ai được yêu cầu xóa trong hội thoại nhiều bên, kể cả bên bị nghi lừa đảo | Pháp lý, sản phẩm | theo người gửi; theo từng chủ thể; theo nền tảng | Có thể bị lợi dụng; hoặc cản quyền hợp pháp của chủ thể |
 | Hạn lưu mặc định và cửa sổ phát lại | Pháp lý, nhà vận hành | không lưu bản gốc; lưu ngắn; lưu theo diện | Tái hiện và đo lường với hạn lưu tối thiểu |
-| Nội dung hiển thị khi cảnh báo đổi; có thông báo "đã gỡ" không | Sản phẩm, pháp lý (giải thích theo NĐ 356 Điều 10(3)) | im lặng; thông báo ngắn; thông báo có lý do | Ảnh hưởng kéo dài; tin cậy; lộ thông tin |
+| Nội dung hiển thị khi cảnh báo đổi; có thông báo "đã gỡ" không | Sản phẩm, pháp lý (giải thích theo NĐ 356 Điều 10(3), trong ngữ cảnh hệ thống trí tuệ nhân tạo, vũ trụ ảo) | im lặng; thông báo ngắn; thông báo có lý do | Ảnh hưởng kéo dài; tin cậy; lộ thông tin |
 | Gửi nội dung tới nhà cung cấp mô hình ngoài | Nhà vận hành, pháp lý | không gửi; gửi có thỏa thuận xóa; gửi sau khi khử nhận dạng | Mất khả năng xóa khỏi bên ngoài nếu không có thỏa thuận (Garg, NĐ 356 Điều 12) |
 | Biểu diễn lịch sử: chỉ thêm kèm thao tác cắt, hay kho không giữ lịch sử | Kỹ thuật | chỉ thêm với cắt riêng; kho hiện tại; hỗn hợp theo loại dữ liệu | Tái hiện với xóa sạch |
 | Đánh giá lại: tính lại đầy đủ hay tăng dần | Kỹ thuật | tính lại tiền tố; duy trì tăng dần có kiểm tương đương (V3) | Chi phí với rủi ro sai lệch |
 
 ## 6. Câu hỏi mở và khả năng đo
 
-**Suy luận.** ID tạm dùng tiếp sau Q-020; Research Lead đánh số chính thức nếu nhận.
+**Suy luận.**
+
 - **Q-021.** Tin bị bên gửi gỡ có nên được coi là căn cứ? Không có đáp án khách quan: là chính sách. Thực nghiệm chỉ đo hệ quả của từng chính sách, không chọn đúng sai.
 - **Q-022.** Luật VN có buộc xóa dữ liệu dẫn xuất (điểm số, quan hệ) khi xóa gốc không, và "hồ sơ nhận dạng" có gồm hồ sơ rủi ro không? Pháp lý; không thể thực nghiệm.
-- **Q-023.** Đạt V5 với chi phí nào trên một biểu diễn cụ thể (kho, chỉ mục, vector, cache, bản gửi ngoài)? **Có thể thực nghiệm** trên dữ liệu hư cấu, sau khi có biểu diễn ứng viên; thử so hai lần chạy. Chưa nên làm trước khi biểu diễn được chọn.
-- **Q-024.** Mô hình sinh có phân biệt được mất hỗ trợ, phản chứng và xóa khi đánh giá lại không? **Có thể thực nghiệm**, nhưng bộ dữ liệu và bộ chấm phải có nhãn riêng cho từng loại; EXP-006 chưa đo việc này.
+- **Q-023.** Đạt V5 với chi phí nào trên một biểu diễn cụ thể (kho, chỉ mục, vector, cache, bản gửi ngoài)? **Có thể thực nghiệm** trên ca hư cấu có dấu nhận biết, sau khi có biểu diễn ứng viên.
+- **Q-024.** Mô hình sinh có phân biệt được mất hỗ trợ, phản chứng và xóa khi đánh giá lại không? **Có thể thực nghiệm** trên ca hư cấu nếu mỗi ca gắn nhãn loại thay đổi và trạng thái V4.
 - **Q-025.** Cảnh báo đổi hiển thị thế nào để người xem không giữ niềm tin cũ? Cần thử với người, vượt ngoài dữ liệu hư cấu; không có nguồn trực tiếp.
 - **Q-026.** Tần suất và phân bố thực tế của từng loại thay đổi (bên gửi gỡ tin, sửa, hết hạn) trên nền tảng thật. Không có dữ liệu; không thể đo bằng dữ liệu hư cấu.
 - **Q-027.** Quyền của bên nhận với bên gửi và E2EE: hệ chỉ thấy phần người dùng cung cấp thì sự kiện xóa và quyền dùng được biết thế nào? Gắn [Q-010 và Q-014](../integration-privacy/README.md).
@@ -156,12 +164,12 @@ Rà soát lần cuối: 2026-12-07
 - V4 (ba trạng thái), V5 và V6 (không dấu vết và dò ngược), V7 (nội dung hiển thị), V8 (nhật ký);
 - hội thoại nhiều bên và nhiều tác nhân xóa.
 
-Vì vậy kết quả EXP-001 không được đọc như đo năng lực của mục 4, chỉ như đo của một chính sách nhãn trên một bộ ca đã đưa vào. Nếu về sau cần thực nghiệm cho Q-023 hay Q-024, câu hỏi đầu tiên là dữ liệu và bộ chấm hiện có có chứa loại thay đổi đó không; theo bảng trên thì phần lớn chưa.
+Vì vậy kết quả EXP-001 không được đọc như đo năng lực của mục 4, chỉ như đo của một chính sách nhãn trên một bộ ca đã đưa vào. Bộ ca và bộ chấm cũ không đại diện được Q-023 và Q-024. Bộ chấm EXP-001 và bộ ca EXP-005/006 không có nhãn loại thay đổi và trạng thái V4 cần cho Q-024.
 
 ## 7. Giới hạn của bài
 
 - Chỉ đọc tài liệu; không chạy mã, không dùng dữ liệu dự án, không gửi gì lên web.
 - Nguồn chỉ mở được tóm tắt: Bourtoule (SISA), Shastri (GDPR và cơ sở dữ liệu), Ecker (ảnh hưởng kéo dài). Chưa đọc: bài gốc của Doyle và de Kleer ngoài ghi chú đã có; Katsuno và Mendelzon (qua mục 7.1 của SEP); động học lập luận (Researcher cũng chưa mở được).
 - Phần luật đã đọc nguyên văn ở các điều nêu trong ghi chú; chưa đọc thông tư hướng dẫn, án lệ, hay hướng dẫn riêng của EDPB về dữ liệu dẫn xuất. Không phải ý kiến pháp lý; cần xác nhận.
-- Bảng ở mục 1–2 là khung suy luận của người viết, chưa Reviewer kiểm.
+- Bảng ở mục 1–2 là khung suy luận của người viết.
 - Chưa kiểm: nền tảng thực tế có gửi sự kiện xóa của bên gửi không; điều này thuộc [Q-010](../integration-privacy/README.md).
