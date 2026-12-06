@@ -249,6 +249,17 @@ class BranchTests(unittest.TestCase):
         self.assertEqual(schema["properties"]["request"]["enum"], list(scene.candidates.options("id")))
 
 
+class LocalPromptTests(unittest.TestCase):
+    def test_long_value_list_is_printed_once_and_schema_keeps_each_field(self):
+        text = " ".join(f"Dùng kiểu màu{n} bọc vải cạnh bàn." for n in range(40))
+        scene = prepared(event("O01", text), event("O02", "Sổ ghi kiểu màu3 bọc vải.", source="S2", kind="record"))
+        request = local.local_request(scene)
+        self.assertEqual(request["prompt"].count('"kiểu màu3 bọc vải"'), 1)  # one quoted list entry, not one per question
+        values = scene.candidates.options("value")
+        for field in ("requested_value", "confirmed_value", "second_value", "reference_value", "counter_value"):
+            self.assertEqual(request["json_schema"]["properties"][field]["enum"], list(values))
+
+
 class Transport:
     def __init__(self, outcomes):
         self.outcomes = iter(outcomes)
