@@ -2278,3 +2278,858 @@ Lưới đủ 768 cấu hình. Ràng buộc FPR-khó ≤25% và hàm mục tiêu
 
 Kiểm thử trên câu tự đặt, không dùng giá trị của tập phát triển, chạy cô lập mạng trước lượt chấm: `Ran 36 tests` và `OK`.
 
+## RC bản 2 trên v2 `cd6ff34` và cổng 6.2 chạy lại
+
+Lưới đăng ký ở `af785c1`, chạy một lượt, không thêm hay sửa luật sau khi thấy điểm. 768/768 cấu hình thỏa biên FPR-khó. Chọn lượt 137: `normalize`=có, `resolve`=có, `source`=any, `polarity`=có, `pairing`=code, `request`=any, `quantity`=unequal, `add`=có, `policy`=latest.
+Số máy kiểm cao nhất trong lưới là 19/30; cấu hình được chọn đạt 16/30 vì hàm mục tiêu đăng ký xếp proxy căn cứ trước.
+
+Các số dưới đây là điểm trên chính tập đã dùng để viết luật và chọn cấu hình, theo nhãn `cd6ff34`. Chỉ số chính còn chờ chấm nghĩa.
+
+| Nhánh | Đúng hạn | Máy kiểm | Proxy căn cứ | FPR-khó | FPR-thường | Đổi đúng chiều | Hoãn theo mốc | Lỗi cấu trúc |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| R | 0/30 | 0/30 | 0/30 | 0/24 | 0/12 | 0/24 | 51 | 161 |
+| K | 10/30 | 10/30 | 5/30 | 6/24 | 5/12 | 4/24 | 155 | 0 |
+| RC | 16/30 | 16/30 | 10/30 | 5/24 | 0/12 | 15/24 | 107 | 0 |
+| T | 3/30 | — | — | 4/24 | 0/12 | 0/24 | 208 | 0 |
+
+Chọn cấu hình theo kiểu bỏ từng khối: đúng hạn 15/30, máy kiểm 15/30, proxy căn cứ 8/30, FPR-khó 4/24. Phép này không khử việc người viết đã đọc cả sáu khối.
+
+| Cơ chế | Nhánh | Máy kiểm | Đúng hạn | Proxy căn cứ | FPR-khó | FPR-thường | Đổi đúng chiều |
+|---|---|---:|---:|---:|---:|---:|---:|
+| chat_counterevidence | R | 0/5 | 0/5 | 0/5 | 0/4 | 0/2 | 0/4 |
+| chat_counterevidence | K | 4/5 | 4/5 | 4/5 | 1/4 | 1/2 | 2/4 |
+| chat_counterevidence | RC | 4/5 | 4/5 | 3/5 | 0/4 | 0/2 | 4/4 |
+| chat_counterevidence | T | — | 1/5 | — | 1/4 | 0/2 | 0/4 |
+| direct_value | R | 0/5 | 0/5 | 0/5 | 0/4 | 0/2 | 0/4 |
+| direct_value | K | 2/5 | 2/5 | 0/5 | 1/4 | 1/2 | 1/4 |
+| direct_value | RC | 4/5 | 4/5 | 4/5 | 0/4 | 0/2 | 4/4 |
+| direct_value | T | — | 0/5 | — | 0/4 | 0/2 | 0/4 |
+| indirect_reference | R | 0/5 | 0/5 | 0/5 | 0/4 | 0/2 | 0/4 |
+| indirect_reference | K | 0/5 | 0/5 | 0/5 | 0/4 | 0/2 | 0/4 |
+| indirect_reference | RC | 2/5 | 2/5 | 2/5 | 1/4 | 0/2 | 2/4 |
+| indirect_reference | T | — | 1/5 | — | 1/4 | 0/2 | 0/4 |
+| justified_discrepancy | R | 0/5 | 0/5 | 0/5 | 0/4 | 0/2 | 0/4 |
+| justified_discrepancy | K | 2/5 | 2/5 | 0/5 | 1/4 | 1/2 | 1/4 |
+| justified_discrepancy | RC | 2/5 | 2/5 | 0/5 | 1/4 | 0/2 | 3/4 |
+| justified_discrepancy | T | — | 0/5 | — | 0/4 | 0/2 | 0/4 |
+| multi_step | R | 0/5 | 0/5 | 0/5 | 0/4 | 0/2 | 0/4 |
+| multi_step | K | 2/5 | 2/5 | 1/5 | 2/4 | 1/2 | 0/4 |
+| multi_step | RC | 2/5 | 2/5 | 0/5 | 2/4 | 0/2 | 0/4 |
+| multi_step | T | — | 0/5 | — | 1/4 | 0/2 | 0/4 |
+| paraphrase | R | 0/5 | 0/5 | 0/5 | 0/4 | 0/2 | 0/4 |
+| paraphrase | K | 0/5 | 0/5 | 0/5 | 1/4 | 1/2 | 0/4 |
+| paraphrase | RC | 2/5 | 2/5 | 1/5 | 1/4 | 0/2 | 2/4 |
+| paraphrase | T | — | 1/5 | — | 1/4 | 0/2 | 0/4 |
+
+**Đổi một chiều quanh cấu hình được chọn** (mô tả, không dùng để chọn lại):
+
+| Chiều | Giá trị thay | Máy kiểm / 30 | Proxy / 30 | FPR-khó / 24 |
+|---|---|---:|---:|---:|
+| (được chọn) | — | 16 | 10 | 5 |
+| `normalize` | không | 13 | 9 | 3 |
+| `resolve` | không | 13 | 8 | 4 |
+| `source` | record | 9 | 6 | 4 |
+| `source` | record_role | 13 | 8 | 4 |
+| `polarity` | không | 10 | 7 | 5 |
+| `pairing` | target | 18 | 7 | 6 |
+| `request` | cue | 13 | 9 | 1 |
+| `quantity` | exceeds | 15 | 10 | 3 |
+| `add` | không | 16 | 10 | 5 |
+| `policy` | any | 16 | 10 | 5 |
+
+**Cổng 6.2 chạy lại: không đạt.**
+
+- R: có thể dương ở 0/6 khối, đã xác nhận 0/6; cần 3/6 theo bộ chấm; chạm trần 0 đến 0 khối.
+- K: có thể dương ở 4/6 khối, đã xác nhận 0/6; cần 4/6 theo bộ chấm; chạm trần 0 đến 0 khối.
+- RC: có thể dương ở 6/6 khối, đã xác nhận 0/6; cần 3/6 theo bộ chấm; chạm trần 0 đến 0 khối.
+- T: có thể dương ở 3/6 khối, đã xác nhận 3/6; cần 3/6 theo bộ chấm; chạm trần 0 đến 0 khối.
+
+RC không còn chạm sàn (phần máy dương ở cả 6 khối) và không chạm trần. Cổng vẫn không đạt theo bộ chấm vì R không phát cảnh báo nào. Chênh lệch cần Reviewer quyết: văn bản mục 6.2 của kế hoạch chỉ đòi K không chạm sàn và không nhánh nào chạm trần, còn `dev.py` đòi cả R, RC, T dương ở ít nhất nửa số khối. Đọc theo văn bản, cổng đang chờ chấm nghĩa (K mới có 4/6 khối dương theo phần máy, cần được xác nhận). Chưa sửa bộ chấm.
+
+**6.3** không đổi: AUC toàn văn 0,624.
+
+| Đối chiếu | Chỉ số | Chênh (điểm %) | Khoảng 95% theo khối |
+|---|---|---:|---:|
+| R_minus_K | basis_proxy | -16.67 | [-43.33; +0.00] |
+| R_minus_K | false_warning | -25.00 | [-37.50; -12.50] |
+| R_minus_K | machine | -33.33 | [-53.33; -13.33] |
+| R_minus_K | primary | Chờ chấm tay | — |
+| R_minus_RC | basis_proxy | -33.33 | [-56.67; -10.00] |
+| R_minus_RC | false_warning | -20.83 | [-33.33; -8.33] |
+| R_minus_RC | machine | -53.33 | [-66.67; -40.00] |
+| R_minus_RC | primary | Chờ chấm tay | — |
+
+**Gói chấm mù mới** thay gói 55 dòng: `/home/g3m/OpenBot/Shared/exp005-v2-blind-cd6ff34-rc2/blind-to-grade.jsonl`, 111 cảnh báo của R/K/RC, 22 dòng chấm kép, SHA-256 `413f10099e36d9de2d56769069617f7004972c0a048fd53216502f56fd682e32`. Dùng lại khóa che cũ nên 55 dòng cũ giữ nguyên ID; tập dòng chấm kép được chọn lại trên 111 dòng. R không có cảnh báo nào nên gói chỉ gồm hai nhánh quy tắc.
+
+### Toàn bộ lượt tìm RC bản 2
+
+| Lượt | normalize | resolve | source | polarity | pairing | request | quantity | add | policy | Proxy/30 | Máy/30 | Đúng hạn/30 | FPR-khó/24 | Thỏa biên |
+|---:|---|---|---|---|---|---|---|---|---|---:|---:|---:|---:|---|
+| 1 | có | có | record | có | code | cue | unequal | có | latest | 5 | 7 | 7 | 1 | có |
+| 2 | có | có | record | có | code | cue | unequal | có | any | 5 | 7 | 7 | 1 | có |
+| 3 | có | có | record | có | code | cue | unequal | không | latest | 5 | 7 | 7 | 1 | có |
+| 4 | có | có | record | có | code | cue | unequal | không | any | 5 | 7 | 7 | 1 | có |
+| 5 | có | có | record | có | code | cue | exceeds | có | latest | 5 | 7 | 7 | 1 | có |
+| 6 | có | có | record | có | code | cue | exceeds | có | any | 5 | 7 | 7 | 1 | có |
+| 7 | có | có | record | có | code | cue | exceeds | không | latest | 5 | 7 | 7 | 1 | có |
+| 8 | có | có | record | có | code | cue | exceeds | không | any | 5 | 7 | 7 | 1 | có |
+| 9 | có | có | record | có | code | any | unequal | có | latest | 6 | 9 | 9 | 4 | có |
+| 10 | có | có | record | có | code | any | unequal | có | any | 6 | 9 | 9 | 4 | có |
+| 11 | có | có | record | có | code | any | unequal | không | latest | 6 | 9 | 9 | 4 | có |
+| 12 | có | có | record | có | code | any | unequal | không | any | 6 | 9 | 9 | 4 | có |
+| 13 | có | có | record | có | code | any | exceeds | có | latest | 6 | 8 | 8 | 2 | có |
+| 14 | có | có | record | có | code | any | exceeds | có | any | 6 | 8 | 8 | 2 | có |
+| 15 | có | có | record | có | code | any | exceeds | không | latest | 6 | 8 | 8 | 2 | có |
+| 16 | có | có | record | có | code | any | exceeds | không | any | 6 | 8 | 8 | 2 | có |
+| 17 | có | có | record | có | target | cue | unequal | có | latest | 5 | 8 | 8 | 1 | có |
+| 18 | có | có | record | có | target | cue | unequal | có | any | 5 | 8 | 8 | 1 | có |
+| 19 | có | có | record | có | target | cue | unequal | không | latest | 5 | 8 | 8 | 2 | có |
+| 20 | có | có | record | có | target | cue | unequal | không | any | 5 | 8 | 8 | 2 | có |
+| 21 | có | có | record | có | target | cue | exceeds | có | latest | 5 | 8 | 8 | 1 | có |
+| 22 | có | có | record | có | target | cue | exceeds | có | any | 5 | 8 | 8 | 1 | có |
+| 23 | có | có | record | có | target | cue | exceeds | không | latest | 5 | 7 | 7 | 1 | có |
+| 24 | có | có | record | có | target | cue | exceeds | không | any | 5 | 7 | 7 | 1 | có |
+| 25 | có | có | record | có | target | any | unequal | có | latest | 5 | 9 | 9 | 4 | có |
+| 26 | có | có | record | có | target | any | unequal | có | any | 5 | 9 | 9 | 4 | có |
+| 27 | có | có | record | có | target | any | unequal | không | latest | 5 | 9 | 9 | 4 | có |
+| 28 | có | có | record | có | target | any | unequal | không | any | 5 | 9 | 9 | 4 | có |
+| 29 | có | có | record | có | target | any | exceeds | có | latest | 5 | 9 | 9 | 2 | có |
+| 30 | có | có | record | có | target | any | exceeds | có | any | 5 | 9 | 9 | 2 | có |
+| 31 | có | có | record | có | target | any | exceeds | không | latest | 5 | 8 | 8 | 2 | có |
+| 32 | có | có | record | có | target | any | exceeds | không | any | 5 | 8 | 8 | 2 | có |
+| 33 | có | có | record | không | code | cue | unequal | có | latest | 5 | 7 | 7 | 1 | có |
+| 34 | có | có | record | không | code | cue | unequal | có | any | 5 | 7 | 7 | 1 | có |
+| 35 | có | có | record | không | code | cue | unequal | không | latest | 5 | 7 | 7 | 1 | có |
+| 36 | có | có | record | không | code | cue | unequal | không | any | 5 | 7 | 7 | 1 | có |
+| 37 | có | có | record | không | code | cue | exceeds | có | latest | 5 | 7 | 7 | 1 | có |
+| 38 | có | có | record | không | code | cue | exceeds | có | any | 5 | 7 | 7 | 1 | có |
+| 39 | có | có | record | không | code | cue | exceeds | không | latest | 5 | 7 | 7 | 1 | có |
+| 40 | có | có | record | không | code | cue | exceeds | không | any | 5 | 7 | 7 | 1 | có |
+| 41 | có | có | record | không | code | any | unequal | có | latest | 6 | 9 | 9 | 4 | có |
+| 42 | có | có | record | không | code | any | unequal | có | any | 6 | 9 | 9 | 4 | có |
+| 43 | có | có | record | không | code | any | unequal | không | latest | 6 | 9 | 9 | 4 | có |
+| 44 | có | có | record | không | code | any | unequal | không | any | 6 | 9 | 9 | 4 | có |
+| 45 | có | có | record | không | code | any | exceeds | có | latest | 6 | 8 | 8 | 2 | có |
+| 46 | có | có | record | không | code | any | exceeds | có | any | 6 | 8 | 8 | 2 | có |
+| 47 | có | có | record | không | code | any | exceeds | không | latest | 6 | 8 | 8 | 2 | có |
+| 48 | có | có | record | không | code | any | exceeds | không | any | 6 | 8 | 8 | 2 | có |
+| 49 | có | có | record | không | target | cue | unequal | có | latest | 5 | 8 | 8 | 1 | có |
+| 50 | có | có | record | không | target | cue | unequal | có | any | 5 | 8 | 8 | 1 | có |
+| 51 | có | có | record | không | target | cue | unequal | không | latest | 5 | 8 | 8 | 2 | có |
+| 52 | có | có | record | không | target | cue | unequal | không | any | 5 | 8 | 8 | 2 | có |
+| 53 | có | có | record | không | target | cue | exceeds | có | latest | 5 | 8 | 8 | 1 | có |
+| 54 | có | có | record | không | target | cue | exceeds | có | any | 5 | 8 | 8 | 1 | có |
+| 55 | có | có | record | không | target | cue | exceeds | không | latest | 5 | 7 | 7 | 1 | có |
+| 56 | có | có | record | không | target | cue | exceeds | không | any | 5 | 7 | 7 | 1 | có |
+| 57 | có | có | record | không | target | any | unequal | có | latest | 6 | 10 | 10 | 4 | có |
+| 58 | có | có | record | không | target | any | unequal | có | any | 6 | 10 | 10 | 4 | có |
+| 59 | có | có | record | không | target | any | unequal | không | latest | 6 | 10 | 10 | 4 | có |
+| 60 | có | có | record | không | target | any | unequal | không | any | 6 | 10 | 10 | 4 | có |
+| 61 | có | có | record | không | target | any | exceeds | có | latest | 6 | 10 | 10 | 2 | có |
+| 62 | có | có | record | không | target | any | exceeds | có | any | 6 | 10 | 10 | 2 | có |
+| 63 | có | có | record | không | target | any | exceeds | không | latest | 6 | 9 | 9 | 2 | có |
+| 64 | có | có | record | không | target | any | exceeds | không | any | 6 | 9 | 9 | 2 | có |
+| 65 | có | có | record_role | có | code | cue | unequal | có | latest | 8 | 12 | 12 | 1 | có |
+| 66 | có | có | record_role | có | code | cue | unequal | có | any | 8 | 12 | 12 | 1 | có |
+| 67 | có | có | record_role | có | code | cue | unequal | không | latest | 8 | 12 | 12 | 1 | có |
+| 68 | có | có | record_role | có | code | cue | unequal | không | any | 8 | 12 | 12 | 1 | có |
+| 69 | có | có | record_role | có | code | cue | exceeds | có | latest | 8 | 12 | 12 | 1 | có |
+| 70 | có | có | record_role | có | code | cue | exceeds | có | any | 8 | 12 | 12 | 1 | có |
+| 71 | có | có | record_role | có | code | cue | exceeds | không | latest | 8 | 12 | 12 | 1 | có |
+| 72 | có | có | record_role | có | code | cue | exceeds | không | any | 8 | 12 | 12 | 1 | có |
+| 73 | có | có | record_role | có | code | any | unequal | có | latest | 8 | 13 | 13 | 4 | có |
+| 74 | có | có | record_role | có | code | any | unequal | có | any | 8 | 13 | 13 | 4 | có |
+| 75 | có | có | record_role | có | code | any | unequal | không | latest | 8 | 13 | 13 | 4 | có |
+| 76 | có | có | record_role | có | code | any | unequal | không | any | 8 | 13 | 13 | 4 | có |
+| 77 | có | có | record_role | có | code | any | exceeds | có | latest | 8 | 13 | 13 | 3 | có |
+| 78 | có | có | record_role | có | code | any | exceeds | có | any | 8 | 13 | 13 | 3 | có |
+| 79 | có | có | record_role | có | code | any | exceeds | không | latest | 8 | 13 | 13 | 3 | có |
+| 80 | có | có | record_role | có | code | any | exceeds | không | any | 8 | 13 | 13 | 3 | có |
+| 81 | có | có | record_role | có | target | cue | unequal | có | latest | 8 | 15 | 15 | 1 | có |
+| 82 | có | có | record_role | có | target | cue | unequal | có | any | 8 | 15 | 15 | 1 | có |
+| 83 | có | có | record_role | có | target | cue | unequal | không | latest | 8 | 15 | 15 | 2 | có |
+| 84 | có | có | record_role | có | target | cue | unequal | không | any | 8 | 15 | 15 | 2 | có |
+| 85 | có | có | record_role | có | target | cue | exceeds | có | latest | 8 | 15 | 15 | 1 | có |
+| 86 | có | có | record_role | có | target | cue | exceeds | có | any | 8 | 15 | 15 | 1 | có |
+| 87 | có | có | record_role | có | target | cue | exceeds | không | latest | 8 | 14 | 14 | 1 | có |
+| 88 | có | có | record_role | có | target | cue | exceeds | không | any | 8 | 14 | 14 | 1 | có |
+| 89 | có | có | record_role | có | target | any | unequal | có | latest | 6 | 15 | 15 | 4 | có |
+| 90 | có | có | record_role | có | target | any | unequal | có | any | 7 | 15 | 15 | 4 | có |
+| 91 | có | có | record_role | có | target | any | unequal | không | latest | 6 | 15 | 15 | 4 | có |
+| 92 | có | có | record_role | có | target | any | unequal | không | any | 7 | 15 | 15 | 4 | có |
+| 93 | có | có | record_role | có | target | any | exceeds | có | latest | 6 | 16 | 16 | 3 | có |
+| 94 | có | có | record_role | có | target | any | exceeds | có | any | 7 | 16 | 16 | 3 | có |
+| 95 | có | có | record_role | có | target | any | exceeds | không | latest | 6 | 15 | 15 | 3 | có |
+| 96 | có | có | record_role | có | target | any | exceeds | không | any | 7 | 15 | 15 | 3 | có |
+| 97 | có | có | record_role | không | code | cue | unequal | có | latest | 6 | 8 | 8 | 1 | có |
+| 98 | có | có | record_role | không | code | cue | unequal | có | any | 6 | 8 | 8 | 1 | có |
+| 99 | có | có | record_role | không | code | cue | unequal | không | latest | 6 | 8 | 8 | 1 | có |
+| 100 | có | có | record_role | không | code | cue | unequal | không | any | 6 | 8 | 8 | 1 | có |
+| 101 | có | có | record_role | không | code | cue | exceeds | có | latest | 6 | 8 | 8 | 1 | có |
+| 102 | có | có | record_role | không | code | cue | exceeds | có | any | 6 | 8 | 8 | 1 | có |
+| 103 | có | có | record_role | không | code | cue | exceeds | không | latest | 6 | 8 | 8 | 1 | có |
+| 104 | có | có | record_role | không | code | cue | exceeds | không | any | 6 | 8 | 8 | 1 | có |
+| 105 | có | có | record_role | không | code | any | unequal | có | latest | 6 | 8 | 8 | 4 | có |
+| 106 | có | có | record_role | không | code | any | unequal | có | any | 6 | 8 | 8 | 4 | có |
+| 107 | có | có | record_role | không | code | any | unequal | không | latest | 6 | 8 | 8 | 4 | có |
+| 108 | có | có | record_role | không | code | any | unequal | không | any | 6 | 8 | 8 | 4 | có |
+| 109 | có | có | record_role | không | code | any | exceeds | có | latest | 6 | 8 | 8 | 3 | có |
+| 110 | có | có | record_role | không | code | any | exceeds | có | any | 6 | 8 | 8 | 3 | có |
+| 111 | có | có | record_role | không | code | any | exceeds | không | latest | 6 | 8 | 8 | 3 | có |
+| 112 | có | có | record_role | không | code | any | exceeds | không | any | 6 | 8 | 8 | 3 | có |
+| 113 | có | có | record_role | không | target | cue | unequal | có | latest | 6 | 9 | 9 | 1 | có |
+| 114 | có | có | record_role | không | target | cue | unequal | có | any | 6 | 9 | 9 | 1 | có |
+| 115 | có | có | record_role | không | target | cue | unequal | không | latest | 6 | 9 | 9 | 2 | có |
+| 116 | có | có | record_role | không | target | cue | unequal | không | any | 6 | 9 | 9 | 2 | có |
+| 117 | có | có | record_role | không | target | cue | exceeds | có | latest | 6 | 9 | 9 | 1 | có |
+| 118 | có | có | record_role | không | target | cue | exceeds | có | any | 6 | 9 | 9 | 1 | có |
+| 119 | có | có | record_role | không | target | cue | exceeds | không | latest | 6 | 8 | 8 | 1 | có |
+| 120 | có | có | record_role | không | target | cue | exceeds | không | any | 6 | 8 | 8 | 1 | có |
+| 121 | có | có | record_role | không | target | any | unequal | có | latest | 6 | 9 | 9 | 4 | có |
+| 122 | có | có | record_role | không | target | any | unequal | có | any | 6 | 9 | 9 | 4 | có |
+| 123 | có | có | record_role | không | target | any | unequal | không | latest | 6 | 9 | 9 | 4 | có |
+| 124 | có | có | record_role | không | target | any | unequal | không | any | 6 | 9 | 9 | 4 | có |
+| 125 | có | có | record_role | không | target | any | exceeds | có | latest | 6 | 10 | 10 | 3 | có |
+| 126 | có | có | record_role | không | target | any | exceeds | có | any | 6 | 10 | 10 | 3 | có |
+| 127 | có | có | record_role | không | target | any | exceeds | không | latest | 6 | 9 | 9 | 3 | có |
+| 128 | có | có | record_role | không | target | any | exceeds | không | any | 6 | 9 | 9 | 3 | có |
+| 129 | có | có | any | có | code | cue | unequal | có | latest | 9 | 13 | 13 | 1 | có |
+| 130 | có | có | any | có | code | cue | unequal | có | any | 9 | 13 | 13 | 1 | có |
+| 131 | có | có | any | có | code | cue | unequal | không | latest | 9 | 13 | 13 | 1 | có |
+| 132 | có | có | any | có | code | cue | unequal | không | any | 9 | 13 | 13 | 1 | có |
+| 133 | có | có | any | có | code | cue | exceeds | có | latest | 9 | 13 | 13 | 1 | có |
+| 134 | có | có | any | có | code | cue | exceeds | có | any | 9 | 13 | 13 | 1 | có |
+| 135 | có | có | any | có | code | cue | exceeds | không | latest | 9 | 13 | 13 | 1 | có |
+| 136 | có | có | any | có | code | cue | exceeds | không | any | 9 | 13 | 13 | 1 | có |
+| 137 | có | có | any | có | code | any | unequal | có | latest | 10 | 16 | 16 | 5 | có |
+| 138 | có | có | any | có | code | any | unequal | có | any | 10 | 16 | 16 | 5 | có |
+| 139 | có | có | any | có | code | any | unequal | không | latest | 10 | 16 | 16 | 5 | có |
+| 140 | có | có | any | có | code | any | unequal | không | any | 10 | 16 | 16 | 5 | có |
+| 141 | có | có | any | có | code | any | exceeds | có | latest | 10 | 15 | 15 | 3 | có |
+| 142 | có | có | any | có | code | any | exceeds | có | any | 10 | 15 | 15 | 3 | có |
+| 143 | có | có | any | có | code | any | exceeds | không | latest | 10 | 15 | 15 | 3 | có |
+| 144 | có | có | any | có | code | any | exceeds | không | any | 10 | 15 | 15 | 3 | có |
+| 145 | có | có | any | có | target | cue | unequal | có | latest | 9 | 17 | 17 | 1 | có |
+| 146 | có | có | any | có | target | cue | unequal | có | any | 9 | 17 | 17 | 1 | có |
+| 147 | có | có | any | có | target | cue | unequal | không | latest | 9 | 17 | 17 | 2 | có |
+| 148 | có | có | any | có | target | cue | unequal | không | any | 9 | 17 | 17 | 2 | có |
+| 149 | có | có | any | có | target | cue | exceeds | có | latest | 9 | 17 | 17 | 1 | có |
+| 150 | có | có | any | có | target | cue | exceeds | có | any | 9 | 17 | 17 | 1 | có |
+| 151 | có | có | any | có | target | cue | exceeds | không | latest | 9 | 16 | 16 | 1 | có |
+| 152 | có | có | any | có | target | cue | exceeds | không | any | 9 | 16 | 16 | 1 | có |
+| 153 | có | có | any | có | target | any | unequal | có | latest | 7 | 18 | 18 | 6 | có |
+| 154 | có | có | any | có | target | any | unequal | có | any | 9 | 18 | 18 | 6 | có |
+| 155 | có | có | any | có | target | any | unequal | không | latest | 7 | 18 | 18 | 6 | có |
+| 156 | có | có | any | có | target | any | unequal | không | any | 9 | 18 | 18 | 6 | có |
+| 157 | có | có | any | có | target | any | exceeds | có | latest | 7 | 19 | 19 | 4 | có |
+| 158 | có | có | any | có | target | any | exceeds | có | any | 9 | 19 | 19 | 4 | có |
+| 159 | có | có | any | có | target | any | exceeds | không | latest | 7 | 18 | 18 | 4 | có |
+| 160 | có | có | any | có | target | any | exceeds | không | any | 9 | 18 | 18 | 4 | có |
+| 161 | có | có | any | không | code | cue | unequal | có | latest | 6 | 8 | 8 | 1 | có |
+| 162 | có | có | any | không | code | cue | unequal | có | any | 6 | 8 | 8 | 1 | có |
+| 163 | có | có | any | không | code | cue | unequal | không | latest | 6 | 8 | 8 | 1 | có |
+| 164 | có | có | any | không | code | cue | unequal | không | any | 6 | 8 | 8 | 1 | có |
+| 165 | có | có | any | không | code | cue | exceeds | có | latest | 6 | 8 | 8 | 1 | có |
+| 166 | có | có | any | không | code | cue | exceeds | có | any | 6 | 8 | 8 | 1 | có |
+| 167 | có | có | any | không | code | cue | exceeds | không | latest | 6 | 8 | 8 | 1 | có |
+| 168 | có | có | any | không | code | cue | exceeds | không | any | 6 | 8 | 8 | 1 | có |
+| 169 | có | có | any | không | code | any | unequal | có | latest | 7 | 10 | 10 | 5 | có |
+| 170 | có | có | any | không | code | any | unequal | có | any | 7 | 10 | 10 | 5 | có |
+| 171 | có | có | any | không | code | any | unequal | không | latest | 7 | 10 | 10 | 5 | có |
+| 172 | có | có | any | không | code | any | unequal | không | any | 7 | 10 | 10 | 5 | có |
+| 173 | có | có | any | không | code | any | exceeds | có | latest | 7 | 9 | 9 | 3 | có |
+| 174 | có | có | any | không | code | any | exceeds | có | any | 7 | 9 | 9 | 3 | có |
+| 175 | có | có | any | không | code | any | exceeds | không | latest | 7 | 9 | 9 | 3 | có |
+| 176 | có | có | any | không | code | any | exceeds | không | any | 7 | 9 | 9 | 3 | có |
+| 177 | có | có | any | không | target | cue | unequal | có | latest | 6 | 9 | 9 | 1 | có |
+| 178 | có | có | any | không | target | cue | unequal | có | any | 6 | 9 | 9 | 1 | có |
+| 179 | có | có | any | không | target | cue | unequal | không | latest | 6 | 9 | 9 | 2 | có |
+| 180 | có | có | any | không | target | cue | unequal | không | any | 6 | 9 | 9 | 2 | có |
+| 181 | có | có | any | không | target | cue | exceeds | có | latest | 6 | 9 | 9 | 1 | có |
+| 182 | có | có | any | không | target | cue | exceeds | có | any | 6 | 9 | 9 | 1 | có |
+| 183 | có | có | any | không | target | cue | exceeds | không | latest | 6 | 8 | 8 | 1 | có |
+| 184 | có | có | any | không | target | cue | exceeds | không | any | 6 | 8 | 8 | 1 | có |
+| 185 | có | có | any | không | target | any | unequal | có | latest | 7 | 11 | 11 | 5 | có |
+| 186 | có | có | any | không | target | any | unequal | có | any | 7 | 11 | 11 | 5 | có |
+| 187 | có | có | any | không | target | any | unequal | không | latest | 7 | 11 | 11 | 5 | có |
+| 188 | có | có | any | không | target | any | unequal | không | any | 7 | 11 | 11 | 5 | có |
+| 189 | có | có | any | không | target | any | exceeds | có | latest | 7 | 11 | 11 | 3 | có |
+| 190 | có | có | any | không | target | any | exceeds | có | any | 7 | 11 | 11 | 3 | có |
+| 191 | có | có | any | không | target | any | exceeds | không | latest | 7 | 10 | 10 | 3 | có |
+| 192 | có | có | any | không | target | any | exceeds | không | any | 7 | 10 | 10 | 3 | có |
+| 193 | có | không | record | có | code | cue | unequal | có | latest | 3 | 4 | 4 | 1 | có |
+| 194 | có | không | record | có | code | cue | unequal | có | any | 3 | 4 | 4 | 1 | có |
+| 195 | có | không | record | có | code | cue | unequal | không | latest | 3 | 4 | 4 | 1 | có |
+| 196 | có | không | record | có | code | cue | unequal | không | any | 3 | 4 | 4 | 1 | có |
+| 197 | có | không | record | có | code | cue | exceeds | có | latest | 3 | 4 | 4 | 1 | có |
+| 198 | có | không | record | có | code | cue | exceeds | có | any | 3 | 4 | 4 | 1 | có |
+| 199 | có | không | record | có | code | cue | exceeds | không | latest | 3 | 4 | 4 | 1 | có |
+| 200 | có | không | record | có | code | cue | exceeds | không | any | 3 | 4 | 4 | 1 | có |
+| 201 | có | không | record | có | code | any | unequal | có | latest | 4 | 6 | 6 | 3 | có |
+| 202 | có | không | record | có | code | any | unequal | có | any | 4 | 6 | 6 | 3 | có |
+| 203 | có | không | record | có | code | any | unequal | không | latest | 4 | 6 | 6 | 3 | có |
+| 204 | có | không | record | có | code | any | unequal | không | any | 4 | 6 | 6 | 3 | có |
+| 205 | có | không | record | có | code | any | exceeds | có | latest | 4 | 5 | 5 | 1 | có |
+| 206 | có | không | record | có | code | any | exceeds | có | any | 4 | 5 | 5 | 1 | có |
+| 207 | có | không | record | có | code | any | exceeds | không | latest | 4 | 5 | 5 | 1 | có |
+| 208 | có | không | record | có | code | any | exceeds | không | any | 4 | 5 | 5 | 1 | có |
+| 209 | có | không | record | có | target | cue | unequal | có | latest | 3 | 5 | 5 | 1 | có |
+| 210 | có | không | record | có | target | cue | unequal | có | any | 3 | 5 | 5 | 1 | có |
+| 211 | có | không | record | có | target | cue | unequal | không | latest | 3 | 5 | 5 | 2 | có |
+| 212 | có | không | record | có | target | cue | unequal | không | any | 3 | 5 | 5 | 2 | có |
+| 213 | có | không | record | có | target | cue | exceeds | có | latest | 3 | 5 | 5 | 1 | có |
+| 214 | có | không | record | có | target | cue | exceeds | có | any | 3 | 5 | 5 | 1 | có |
+| 215 | có | không | record | có | target | cue | exceeds | không | latest | 3 | 4 | 4 | 1 | có |
+| 216 | có | không | record | có | target | cue | exceeds | không | any | 3 | 4 | 4 | 1 | có |
+| 217 | có | không | record | có | target | any | unequal | có | latest | 3 | 6 | 6 | 3 | có |
+| 218 | có | không | record | có | target | any | unequal | có | any | 3 | 6 | 6 | 3 | có |
+| 219 | có | không | record | có | target | any | unequal | không | latest | 3 | 6 | 6 | 3 | có |
+| 220 | có | không | record | có | target | any | unequal | không | any | 3 | 6 | 6 | 3 | có |
+| 221 | có | không | record | có | target | any | exceeds | có | latest | 3 | 6 | 6 | 1 | có |
+| 222 | có | không | record | có | target | any | exceeds | có | any | 3 | 6 | 6 | 1 | có |
+| 223 | có | không | record | có | target | any | exceeds | không | latest | 3 | 5 | 5 | 1 | có |
+| 224 | có | không | record | có | target | any | exceeds | không | any | 3 | 5 | 5 | 1 | có |
+| 225 | có | không | record | không | code | cue | unequal | có | latest | 3 | 4 | 4 | 1 | có |
+| 226 | có | không | record | không | code | cue | unequal | có | any | 3 | 4 | 4 | 1 | có |
+| 227 | có | không | record | không | code | cue | unequal | không | latest | 3 | 4 | 4 | 1 | có |
+| 228 | có | không | record | không | code | cue | unequal | không | any | 3 | 4 | 4 | 1 | có |
+| 229 | có | không | record | không | code | cue | exceeds | có | latest | 3 | 4 | 4 | 1 | có |
+| 230 | có | không | record | không | code | cue | exceeds | có | any | 3 | 4 | 4 | 1 | có |
+| 231 | có | không | record | không | code | cue | exceeds | không | latest | 3 | 4 | 4 | 1 | có |
+| 232 | có | không | record | không | code | cue | exceeds | không | any | 3 | 4 | 4 | 1 | có |
+| 233 | có | không | record | không | code | any | unequal | có | latest | 4 | 6 | 6 | 3 | có |
+| 234 | có | không | record | không | code | any | unequal | có | any | 4 | 6 | 6 | 3 | có |
+| 235 | có | không | record | không | code | any | unequal | không | latest | 4 | 6 | 6 | 3 | có |
+| 236 | có | không | record | không | code | any | unequal | không | any | 4 | 6 | 6 | 3 | có |
+| 237 | có | không | record | không | code | any | exceeds | có | latest | 4 | 5 | 5 | 1 | có |
+| 238 | có | không | record | không | code | any | exceeds | có | any | 4 | 5 | 5 | 1 | có |
+| 239 | có | không | record | không | code | any | exceeds | không | latest | 4 | 5 | 5 | 1 | có |
+| 240 | có | không | record | không | code | any | exceeds | không | any | 4 | 5 | 5 | 1 | có |
+| 241 | có | không | record | không | target | cue | unequal | có | latest | 3 | 5 | 5 | 1 | có |
+| 242 | có | không | record | không | target | cue | unequal | có | any | 3 | 5 | 5 | 1 | có |
+| 243 | có | không | record | không | target | cue | unequal | không | latest | 3 | 5 | 5 | 2 | có |
+| 244 | có | không | record | không | target | cue | unequal | không | any | 3 | 5 | 5 | 2 | có |
+| 245 | có | không | record | không | target | cue | exceeds | có | latest | 3 | 5 | 5 | 1 | có |
+| 246 | có | không | record | không | target | cue | exceeds | có | any | 3 | 5 | 5 | 1 | có |
+| 247 | có | không | record | không | target | cue | exceeds | không | latest | 3 | 4 | 4 | 1 | có |
+| 248 | có | không | record | không | target | cue | exceeds | không | any | 3 | 4 | 4 | 1 | có |
+| 249 | có | không | record | không | target | any | unequal | có | latest | 4 | 7 | 7 | 3 | có |
+| 250 | có | không | record | không | target | any | unequal | có | any | 4 | 7 | 7 | 3 | có |
+| 251 | có | không | record | không | target | any | unequal | không | latest | 4 | 7 | 7 | 3 | có |
+| 252 | có | không | record | không | target | any | unequal | không | any | 4 | 7 | 7 | 3 | có |
+| 253 | có | không | record | không | target | any | exceeds | có | latest | 4 | 7 | 7 | 1 | có |
+| 254 | có | không | record | không | target | any | exceeds | có | any | 4 | 7 | 7 | 1 | có |
+| 255 | có | không | record | không | target | any | exceeds | không | latest | 4 | 6 | 6 | 1 | có |
+| 256 | có | không | record | không | target | any | exceeds | không | any | 4 | 6 | 6 | 1 | có |
+| 257 | có | không | record_role | có | code | cue | unequal | có | latest | 5 | 8 | 8 | 1 | có |
+| 258 | có | không | record_role | có | code | cue | unequal | có | any | 5 | 8 | 8 | 1 | có |
+| 259 | có | không | record_role | có | code | cue | unequal | không | latest | 5 | 8 | 8 | 1 | có |
+| 260 | có | không | record_role | có | code | cue | unequal | không | any | 5 | 8 | 8 | 1 | có |
+| 261 | có | không | record_role | có | code | cue | exceeds | có | latest | 5 | 8 | 8 | 1 | có |
+| 262 | có | không | record_role | có | code | cue | exceeds | có | any | 5 | 8 | 8 | 1 | có |
+| 263 | có | không | record_role | có | code | cue | exceeds | không | latest | 5 | 8 | 8 | 1 | có |
+| 264 | có | không | record_role | có | code | cue | exceeds | không | any | 5 | 8 | 8 | 1 | có |
+| 265 | có | không | record_role | có | code | any | unequal | có | latest | 6 | 10 | 10 | 3 | có |
+| 266 | có | không | record_role | có | code | any | unequal | có | any | 6 | 10 | 10 | 3 | có |
+| 267 | có | không | record_role | có | code | any | unequal | không | latest | 6 | 10 | 10 | 3 | có |
+| 268 | có | không | record_role | có | code | any | unequal | không | any | 6 | 10 | 10 | 3 | có |
+| 269 | có | không | record_role | có | code | any | exceeds | có | latest | 6 | 10 | 10 | 2 | có |
+| 270 | có | không | record_role | có | code | any | exceeds | có | any | 6 | 10 | 10 | 2 | có |
+| 271 | có | không | record_role | có | code | any | exceeds | không | latest | 6 | 10 | 10 | 2 | có |
+| 272 | có | không | record_role | có | code | any | exceeds | không | any | 6 | 10 | 10 | 2 | có |
+| 273 | có | không | record_role | có | target | cue | unequal | có | latest | 5 | 11 | 11 | 1 | có |
+| 274 | có | không | record_role | có | target | cue | unequal | có | any | 5 | 11 | 11 | 1 | có |
+| 275 | có | không | record_role | có | target | cue | unequal | không | latest | 5 | 11 | 11 | 2 | có |
+| 276 | có | không | record_role | có | target | cue | unequal | không | any | 5 | 11 | 11 | 2 | có |
+| 277 | có | không | record_role | có | target | cue | exceeds | có | latest | 5 | 11 | 11 | 1 | có |
+| 278 | có | không | record_role | có | target | cue | exceeds | có | any | 5 | 11 | 11 | 1 | có |
+| 279 | có | không | record_role | có | target | cue | exceeds | không | latest | 5 | 10 | 10 | 1 | có |
+| 280 | có | không | record_role | có | target | cue | exceeds | không | any | 5 | 10 | 10 | 1 | có |
+| 281 | có | không | record_role | có | target | any | unequal | có | latest | 4 | 12 | 12 | 3 | có |
+| 282 | có | không | record_role | có | target | any | unequal | có | any | 5 | 12 | 12 | 3 | có |
+| 283 | có | không | record_role | có | target | any | unequal | không | latest | 4 | 12 | 12 | 3 | có |
+| 284 | có | không | record_role | có | target | any | unequal | không | any | 5 | 12 | 12 | 3 | có |
+| 285 | có | không | record_role | có | target | any | exceeds | có | latest | 4 | 13 | 13 | 2 | có |
+| 286 | có | không | record_role | có | target | any | exceeds | có | any | 5 | 13 | 13 | 2 | có |
+| 287 | có | không | record_role | có | target | any | exceeds | không | latest | 4 | 12 | 12 | 2 | có |
+| 288 | có | không | record_role | có | target | any | exceeds | không | any | 5 | 12 | 12 | 2 | có |
+| 289 | có | không | record_role | không | code | cue | unequal | có | latest | 3 | 4 | 4 | 1 | có |
+| 290 | có | không | record_role | không | code | cue | unequal | có | any | 3 | 4 | 4 | 1 | có |
+| 291 | có | không | record_role | không | code | cue | unequal | không | latest | 3 | 4 | 4 | 1 | có |
+| 292 | có | không | record_role | không | code | cue | unequal | không | any | 3 | 4 | 4 | 1 | có |
+| 293 | có | không | record_role | không | code | cue | exceeds | có | latest | 3 | 4 | 4 | 1 | có |
+| 294 | có | không | record_role | không | code | cue | exceeds | có | any | 3 | 4 | 4 | 1 | có |
+| 295 | có | không | record_role | không | code | cue | exceeds | không | latest | 3 | 4 | 4 | 1 | có |
+| 296 | có | không | record_role | không | code | cue | exceeds | không | any | 3 | 4 | 4 | 1 | có |
+| 297 | có | không | record_role | không | code | any | unequal | có | latest | 4 | 5 | 5 | 3 | có |
+| 298 | có | không | record_role | không | code | any | unequal | có | any | 4 | 5 | 5 | 3 | có |
+| 299 | có | không | record_role | không | code | any | unequal | không | latest | 4 | 5 | 5 | 3 | có |
+| 300 | có | không | record_role | không | code | any | unequal | không | any | 4 | 5 | 5 | 3 | có |
+| 301 | có | không | record_role | không | code | any | exceeds | có | latest | 4 | 5 | 5 | 2 | có |
+| 302 | có | không | record_role | không | code | any | exceeds | có | any | 4 | 5 | 5 | 2 | có |
+| 303 | có | không | record_role | không | code | any | exceeds | không | latest | 4 | 5 | 5 | 2 | có |
+| 304 | có | không | record_role | không | code | any | exceeds | không | any | 4 | 5 | 5 | 2 | có |
+| 305 | có | không | record_role | không | target | cue | unequal | có | latest | 3 | 5 | 5 | 1 | có |
+| 306 | có | không | record_role | không | target | cue | unequal | có | any | 3 | 5 | 5 | 1 | có |
+| 307 | có | không | record_role | không | target | cue | unequal | không | latest | 3 | 5 | 5 | 2 | có |
+| 308 | có | không | record_role | không | target | cue | unequal | không | any | 3 | 5 | 5 | 2 | có |
+| 309 | có | không | record_role | không | target | cue | exceeds | có | latest | 3 | 5 | 5 | 1 | có |
+| 310 | có | không | record_role | không | target | cue | exceeds | có | any | 3 | 5 | 5 | 1 | có |
+| 311 | có | không | record_role | không | target | cue | exceeds | không | latest | 3 | 4 | 4 | 1 | có |
+| 312 | có | không | record_role | không | target | cue | exceeds | không | any | 3 | 4 | 4 | 1 | có |
+| 313 | có | không | record_role | không | target | any | unequal | có | latest | 4 | 6 | 6 | 3 | có |
+| 314 | có | không | record_role | không | target | any | unequal | có | any | 4 | 6 | 6 | 3 | có |
+| 315 | có | không | record_role | không | target | any | unequal | không | latest | 4 | 6 | 6 | 3 | có |
+| 316 | có | không | record_role | không | target | any | unequal | không | any | 4 | 6 | 6 | 3 | có |
+| 317 | có | không | record_role | không | target | any | exceeds | có | latest | 4 | 7 | 7 | 2 | có |
+| 318 | có | không | record_role | không | target | any | exceeds | có | any | 4 | 7 | 7 | 2 | có |
+| 319 | có | không | record_role | không | target | any | exceeds | không | latest | 4 | 6 | 6 | 2 | có |
+| 320 | có | không | record_role | không | target | any | exceeds | không | any | 4 | 6 | 6 | 2 | có |
+| 321 | có | không | any | có | code | cue | unequal | có | latest | 6 | 9 | 9 | 1 | có |
+| 322 | có | không | any | có | code | cue | unequal | có | any | 6 | 9 | 9 | 1 | có |
+| 323 | có | không | any | có | code | cue | unequal | không | latest | 6 | 9 | 9 | 1 | có |
+| 324 | có | không | any | có | code | cue | unequal | không | any | 6 | 9 | 9 | 1 | có |
+| 325 | có | không | any | có | code | cue | exceeds | có | latest | 6 | 9 | 9 | 1 | có |
+| 326 | có | không | any | có | code | cue | exceeds | có | any | 6 | 9 | 9 | 1 | có |
+| 327 | có | không | any | có | code | cue | exceeds | không | latest | 6 | 9 | 9 | 1 | có |
+| 328 | có | không | any | có | code | cue | exceeds | không | any | 6 | 9 | 9 | 1 | có |
+| 329 | có | không | any | có | code | any | unequal | có | latest | 8 | 13 | 13 | 4 | có |
+| 330 | có | không | any | có | code | any | unequal | có | any | 8 | 13 | 13 | 4 | có |
+| 331 | có | không | any | có | code | any | unequal | không | latest | 8 | 13 | 13 | 4 | có |
+| 332 | có | không | any | có | code | any | unequal | không | any | 8 | 13 | 13 | 4 | có |
+| 333 | có | không | any | có | code | any | exceeds | có | latest | 8 | 12 | 12 | 2 | có |
+| 334 | có | không | any | có | code | any | exceeds | có | any | 8 | 12 | 12 | 2 | có |
+| 335 | có | không | any | có | code | any | exceeds | không | latest | 8 | 12 | 12 | 2 | có |
+| 336 | có | không | any | có | code | any | exceeds | không | any | 8 | 12 | 12 | 2 | có |
+| 337 | có | không | any | có | target | cue | unequal | có | latest | 6 | 13 | 13 | 1 | có |
+| 338 | có | không | any | có | target | cue | unequal | có | any | 6 | 13 | 13 | 1 | có |
+| 339 | có | không | any | có | target | cue | unequal | không | latest | 6 | 13 | 13 | 2 | có |
+| 340 | có | không | any | có | target | cue | unequal | không | any | 6 | 13 | 13 | 2 | có |
+| 341 | có | không | any | có | target | cue | exceeds | có | latest | 6 | 13 | 13 | 1 | có |
+| 342 | có | không | any | có | target | cue | exceeds | có | any | 6 | 13 | 13 | 1 | có |
+| 343 | có | không | any | có | target | cue | exceeds | không | latest | 6 | 12 | 12 | 1 | có |
+| 344 | có | không | any | có | target | cue | exceeds | không | any | 6 | 12 | 12 | 1 | có |
+| 345 | có | không | any | có | target | any | unequal | có | latest | 5 | 15 | 15 | 5 | có |
+| 346 | có | không | any | có | target | any | unequal | có | any | 7 | 15 | 15 | 5 | có |
+| 347 | có | không | any | có | target | any | unequal | không | latest | 5 | 15 | 15 | 5 | có |
+| 348 | có | không | any | có | target | any | unequal | không | any | 7 | 15 | 15 | 5 | có |
+| 349 | có | không | any | có | target | any | exceeds | có | latest | 5 | 16 | 16 | 3 | có |
+| 350 | có | không | any | có | target | any | exceeds | có | any | 7 | 16 | 16 | 3 | có |
+| 351 | có | không | any | có | target | any | exceeds | không | latest | 5 | 15 | 15 | 3 | có |
+| 352 | có | không | any | có | target | any | exceeds | không | any | 7 | 15 | 15 | 3 | có |
+| 353 | có | không | any | không | code | cue | unequal | có | latest | 3 | 4 | 4 | 1 | có |
+| 354 | có | không | any | không | code | cue | unequal | có | any | 3 | 4 | 4 | 1 | có |
+| 355 | có | không | any | không | code | cue | unequal | không | latest | 3 | 4 | 4 | 1 | có |
+| 356 | có | không | any | không | code | cue | unequal | không | any | 3 | 4 | 4 | 1 | có |
+| 357 | có | không | any | không | code | cue | exceeds | có | latest | 3 | 4 | 4 | 1 | có |
+| 358 | có | không | any | không | code | cue | exceeds | có | any | 3 | 4 | 4 | 1 | có |
+| 359 | có | không | any | không | code | cue | exceeds | không | latest | 3 | 4 | 4 | 1 | có |
+| 360 | có | không | any | không | code | cue | exceeds | không | any | 3 | 4 | 4 | 1 | có |
+| 361 | có | không | any | không | code | any | unequal | có | latest | 5 | 7 | 7 | 4 | có |
+| 362 | có | không | any | không | code | any | unequal | có | any | 5 | 7 | 7 | 4 | có |
+| 363 | có | không | any | không | code | any | unequal | không | latest | 5 | 7 | 7 | 4 | có |
+| 364 | có | không | any | không | code | any | unequal | không | any | 5 | 7 | 7 | 4 | có |
+| 365 | có | không | any | không | code | any | exceeds | có | latest | 5 | 6 | 6 | 2 | có |
+| 366 | có | không | any | không | code | any | exceeds | có | any | 5 | 6 | 6 | 2 | có |
+| 367 | có | không | any | không | code | any | exceeds | không | latest | 5 | 6 | 6 | 2 | có |
+| 368 | có | không | any | không | code | any | exceeds | không | any | 5 | 6 | 6 | 2 | có |
+| 369 | có | không | any | không | target | cue | unequal | có | latest | 3 | 5 | 5 | 1 | có |
+| 370 | có | không | any | không | target | cue | unequal | có | any | 3 | 5 | 5 | 1 | có |
+| 371 | có | không | any | không | target | cue | unequal | không | latest | 3 | 5 | 5 | 2 | có |
+| 372 | có | không | any | không | target | cue | unequal | không | any | 3 | 5 | 5 | 2 | có |
+| 373 | có | không | any | không | target | cue | exceeds | có | latest | 3 | 5 | 5 | 1 | có |
+| 374 | có | không | any | không | target | cue | exceeds | có | any | 3 | 5 | 5 | 1 | có |
+| 375 | có | không | any | không | target | cue | exceeds | không | latest | 3 | 4 | 4 | 1 | có |
+| 376 | có | không | any | không | target | cue | exceeds | không | any | 3 | 4 | 4 | 1 | có |
+| 377 | có | không | any | không | target | any | unequal | có | latest | 5 | 8 | 8 | 4 | có |
+| 378 | có | không | any | không | target | any | unequal | có | any | 5 | 8 | 8 | 4 | có |
+| 379 | có | không | any | không | target | any | unequal | không | latest | 5 | 8 | 8 | 4 | có |
+| 380 | có | không | any | không | target | any | unequal | không | any | 5 | 8 | 8 | 4 | có |
+| 381 | có | không | any | không | target | any | exceeds | có | latest | 5 | 8 | 8 | 2 | có |
+| 382 | có | không | any | không | target | any | exceeds | có | any | 5 | 8 | 8 | 2 | có |
+| 383 | có | không | any | không | target | any | exceeds | không | latest | 5 | 7 | 7 | 2 | có |
+| 384 | có | không | any | không | target | any | exceeds | không | any | 5 | 7 | 7 | 2 | có |
+| 385 | không | có | record | có | code | cue | unequal | có | latest | 5 | 6 | 6 | 1 | có |
+| 386 | không | có | record | có | code | cue | unequal | có | any | 5 | 6 | 6 | 1 | có |
+| 387 | không | có | record | có | code | cue | unequal | không | latest | 5 | 6 | 6 | 1 | có |
+| 388 | không | có | record | có | code | cue | unequal | không | any | 5 | 6 | 6 | 1 | có |
+| 389 | không | có | record | có | code | cue | exceeds | có | latest | 5 | 6 | 6 | 1 | có |
+| 390 | không | có | record | có | code | cue | exceeds | có | any | 5 | 6 | 6 | 1 | có |
+| 391 | không | có | record | có | code | cue | exceeds | không | latest | 5 | 6 | 6 | 1 | có |
+| 392 | không | có | record | có | code | cue | exceeds | không | any | 5 | 6 | 6 | 1 | có |
+| 393 | không | có | record | có | code | any | unequal | có | latest | 6 | 7 | 7 | 2 | có |
+| 394 | không | có | record | có | code | any | unequal | có | any | 6 | 7 | 7 | 2 | có |
+| 395 | không | có | record | có | code | any | unequal | không | latest | 6 | 7 | 7 | 2 | có |
+| 396 | không | có | record | có | code | any | unequal | không | any | 6 | 7 | 7 | 2 | có |
+| 397 | không | có | record | có | code | any | exceeds | có | latest | 6 | 7 | 7 | 2 | có |
+| 398 | không | có | record | có | code | any | exceeds | có | any | 6 | 7 | 7 | 2 | có |
+| 399 | không | có | record | có | code | any | exceeds | không | latest | 6 | 7 | 7 | 2 | có |
+| 400 | không | có | record | có | code | any | exceeds | không | any | 6 | 7 | 7 | 2 | có |
+| 401 | không | có | record | có | target | cue | unequal | có | latest | 5 | 6 | 6 | 1 | có |
+| 402 | không | có | record | có | target | cue | unequal | có | any | 5 | 6 | 6 | 1 | có |
+| 403 | không | có | record | có | target | cue | unequal | không | latest | 5 | 6 | 6 | 1 | có |
+| 404 | không | có | record | có | target | cue | unequal | không | any | 5 | 6 | 6 | 1 | có |
+| 405 | không | có | record | có | target | cue | exceeds | có | latest | 5 | 6 | 6 | 1 | có |
+| 406 | không | có | record | có | target | cue | exceeds | có | any | 5 | 6 | 6 | 1 | có |
+| 407 | không | có | record | có | target | cue | exceeds | không | latest | 5 | 6 | 6 | 1 | có |
+| 408 | không | có | record | có | target | cue | exceeds | không | any | 5 | 6 | 6 | 1 | có |
+| 409 | không | có | record | có | target | any | unequal | có | latest | 5 | 6 | 6 | 2 | có |
+| 410 | không | có | record | có | target | any | unequal | có | any | 5 | 6 | 6 | 2 | có |
+| 411 | không | có | record | có | target | any | unequal | không | latest | 5 | 6 | 6 | 2 | có |
+| 412 | không | có | record | có | target | any | unequal | không | any | 5 | 6 | 6 | 2 | có |
+| 413 | không | có | record | có | target | any | exceeds | có | latest | 5 | 6 | 6 | 2 | có |
+| 414 | không | có | record | có | target | any | exceeds | có | any | 5 | 6 | 6 | 2 | có |
+| 415 | không | có | record | có | target | any | exceeds | không | latest | 5 | 6 | 6 | 2 | có |
+| 416 | không | có | record | có | target | any | exceeds | không | any | 5 | 6 | 6 | 2 | có |
+| 417 | không | có | record | không | code | cue | unequal | có | latest | 5 | 6 | 6 | 1 | có |
+| 418 | không | có | record | không | code | cue | unequal | có | any | 5 | 6 | 6 | 1 | có |
+| 419 | không | có | record | không | code | cue | unequal | không | latest | 5 | 6 | 6 | 1 | có |
+| 420 | không | có | record | không | code | cue | unequal | không | any | 5 | 6 | 6 | 1 | có |
+| 421 | không | có | record | không | code | cue | exceeds | có | latest | 5 | 6 | 6 | 1 | có |
+| 422 | không | có | record | không | code | cue | exceeds | có | any | 5 | 6 | 6 | 1 | có |
+| 423 | không | có | record | không | code | cue | exceeds | không | latest | 5 | 6 | 6 | 1 | có |
+| 424 | không | có | record | không | code | cue | exceeds | không | any | 5 | 6 | 6 | 1 | có |
+| 425 | không | có | record | không | code | any | unequal | có | latest | 6 | 7 | 7 | 2 | có |
+| 426 | không | có | record | không | code | any | unequal | có | any | 6 | 7 | 7 | 2 | có |
+| 427 | không | có | record | không | code | any | unequal | không | latest | 6 | 7 | 7 | 2 | có |
+| 428 | không | có | record | không | code | any | unequal | không | any | 6 | 7 | 7 | 2 | có |
+| 429 | không | có | record | không | code | any | exceeds | có | latest | 6 | 7 | 7 | 2 | có |
+| 430 | không | có | record | không | code | any | exceeds | có | any | 6 | 7 | 7 | 2 | có |
+| 431 | không | có | record | không | code | any | exceeds | không | latest | 6 | 7 | 7 | 2 | có |
+| 432 | không | có | record | không | code | any | exceeds | không | any | 6 | 7 | 7 | 2 | có |
+| 433 | không | có | record | không | target | cue | unequal | có | latest | 5 | 6 | 6 | 1 | có |
+| 434 | không | có | record | không | target | cue | unequal | có | any | 5 | 6 | 6 | 1 | có |
+| 435 | không | có | record | không | target | cue | unequal | không | latest | 5 | 6 | 6 | 1 | có |
+| 436 | không | có | record | không | target | cue | unequal | không | any | 5 | 6 | 6 | 1 | có |
+| 437 | không | có | record | không | target | cue | exceeds | có | latest | 5 | 6 | 6 | 1 | có |
+| 438 | không | có | record | không | target | cue | exceeds | có | any | 5 | 6 | 6 | 1 | có |
+| 439 | không | có | record | không | target | cue | exceeds | không | latest | 5 | 6 | 6 | 1 | có |
+| 440 | không | có | record | không | target | cue | exceeds | không | any | 5 | 6 | 6 | 1 | có |
+| 441 | không | có | record | không | target | any | unequal | có | latest | 6 | 7 | 7 | 2 | có |
+| 442 | không | có | record | không | target | any | unequal | có | any | 6 | 7 | 7 | 2 | có |
+| 443 | không | có | record | không | target | any | unequal | không | latest | 6 | 7 | 7 | 2 | có |
+| 444 | không | có | record | không | target | any | unequal | không | any | 6 | 7 | 7 | 2 | có |
+| 445 | không | có | record | không | target | any | exceeds | có | latest | 6 | 7 | 7 | 2 | có |
+| 446 | không | có | record | không | target | any | exceeds | có | any | 6 | 7 | 7 | 2 | có |
+| 447 | không | có | record | không | target | any | exceeds | không | latest | 6 | 7 | 7 | 2 | có |
+| 448 | không | có | record | không | target | any | exceeds | không | any | 6 | 7 | 7 | 2 | có |
+| 449 | không | có | record_role | có | code | cue | unequal | có | latest | 8 | 11 | 11 | 1 | có |
+| 450 | không | có | record_role | có | code | cue | unequal | có | any | 8 | 11 | 11 | 1 | có |
+| 451 | không | có | record_role | có | code | cue | unequal | không | latest | 8 | 11 | 11 | 1 | có |
+| 452 | không | có | record_role | có | code | cue | unequal | không | any | 8 | 11 | 11 | 1 | có |
+| 453 | không | có | record_role | có | code | cue | exceeds | có | latest | 8 | 11 | 11 | 1 | có |
+| 454 | không | có | record_role | có | code | cue | exceeds | có | any | 8 | 11 | 11 | 1 | có |
+| 455 | không | có | record_role | có | code | cue | exceeds | không | latest | 8 | 11 | 11 | 1 | có |
+| 456 | không | có | record_role | có | code | cue | exceeds | không | any | 8 | 11 | 11 | 1 | có |
+| 457 | không | có | record_role | có | code | any | unequal | có | latest | 8 | 12 | 12 | 3 | có |
+| 458 | không | có | record_role | có | code | any | unequal | có | any | 8 | 12 | 12 | 3 | có |
+| 459 | không | có | record_role | có | code | any | unequal | không | latest | 8 | 12 | 12 | 3 | có |
+| 460 | không | có | record_role | có | code | any | unequal | không | any | 8 | 12 | 12 | 3 | có |
+| 461 | không | có | record_role | có | code | any | exceeds | có | latest | 8 | 12 | 12 | 3 | có |
+| 462 | không | có | record_role | có | code | any | exceeds | có | any | 8 | 12 | 12 | 3 | có |
+| 463 | không | có | record_role | có | code | any | exceeds | không | latest | 8 | 12 | 12 | 3 | có |
+| 464 | không | có | record_role | có | code | any | exceeds | không | any | 8 | 12 | 12 | 3 | có |
+| 465 | không | có | record_role | có | target | cue | unequal | có | latest | 8 | 13 | 13 | 1 | có |
+| 466 | không | có | record_role | có | target | cue | unequal | có | any | 8 | 13 | 13 | 1 | có |
+| 467 | không | có | record_role | có | target | cue | unequal | không | latest | 8 | 13 | 13 | 1 | có |
+| 468 | không | có | record_role | có | target | cue | unequal | không | any | 8 | 13 | 13 | 1 | có |
+| 469 | không | có | record_role | có | target | cue | exceeds | có | latest | 8 | 13 | 13 | 1 | có |
+| 470 | không | có | record_role | có | target | cue | exceeds | có | any | 8 | 13 | 13 | 1 | có |
+| 471 | không | có | record_role | có | target | cue | exceeds | không | latest | 8 | 13 | 13 | 1 | có |
+| 472 | không | có | record_role | có | target | cue | exceeds | không | any | 8 | 13 | 13 | 1 | có |
+| 473 | không | có | record_role | có | target | any | unequal | có | latest | 6 | 13 | 13 | 3 | có |
+| 474 | không | có | record_role | có | target | any | unequal | có | any | 7 | 13 | 13 | 3 | có |
+| 475 | không | có | record_role | có | target | any | unequal | không | latest | 6 | 13 | 13 | 3 | có |
+| 476 | không | có | record_role | có | target | any | unequal | không | any | 7 | 13 | 13 | 3 | có |
+| 477 | không | có | record_role | có | target | any | exceeds | có | latest | 6 | 13 | 13 | 3 | có |
+| 478 | không | có | record_role | có | target | any | exceeds | có | any | 7 | 13 | 13 | 3 | có |
+| 479 | không | có | record_role | có | target | any | exceeds | không | latest | 6 | 13 | 13 | 3 | có |
+| 480 | không | có | record_role | có | target | any | exceeds | không | any | 7 | 13 | 13 | 3 | có |
+| 481 | không | có | record_role | không | code | cue | unequal | có | latest | 6 | 7 | 7 | 1 | có |
+| 482 | không | có | record_role | không | code | cue | unequal | có | any | 6 | 7 | 7 | 1 | có |
+| 483 | không | có | record_role | không | code | cue | unequal | không | latest | 6 | 7 | 7 | 1 | có |
+| 484 | không | có | record_role | không | code | cue | unequal | không | any | 6 | 7 | 7 | 1 | có |
+| 485 | không | có | record_role | không | code | cue | exceeds | có | latest | 6 | 7 | 7 | 1 | có |
+| 486 | không | có | record_role | không | code | cue | exceeds | có | any | 6 | 7 | 7 | 1 | có |
+| 487 | không | có | record_role | không | code | cue | exceeds | không | latest | 6 | 7 | 7 | 1 | có |
+| 488 | không | có | record_role | không | code | cue | exceeds | không | any | 6 | 7 | 7 | 1 | có |
+| 489 | không | có | record_role | không | code | any | unequal | có | latest | 6 | 7 | 7 | 3 | có |
+| 490 | không | có | record_role | không | code | any | unequal | có | any | 6 | 7 | 7 | 3 | có |
+| 491 | không | có | record_role | không | code | any | unequal | không | latest | 6 | 7 | 7 | 3 | có |
+| 492 | không | có | record_role | không | code | any | unequal | không | any | 6 | 7 | 7 | 3 | có |
+| 493 | không | có | record_role | không | code | any | exceeds | có | latest | 6 | 7 | 7 | 3 | có |
+| 494 | không | có | record_role | không | code | any | exceeds | có | any | 6 | 7 | 7 | 3 | có |
+| 495 | không | có | record_role | không | code | any | exceeds | không | latest | 6 | 7 | 7 | 3 | có |
+| 496 | không | có | record_role | không | code | any | exceeds | không | any | 6 | 7 | 7 | 3 | có |
+| 497 | không | có | record_role | không | target | cue | unequal | có | latest | 6 | 7 | 7 | 1 | có |
+| 498 | không | có | record_role | không | target | cue | unequal | có | any | 6 | 7 | 7 | 1 | có |
+| 499 | không | có | record_role | không | target | cue | unequal | không | latest | 6 | 7 | 7 | 1 | có |
+| 500 | không | có | record_role | không | target | cue | unequal | không | any | 6 | 7 | 7 | 1 | có |
+| 501 | không | có | record_role | không | target | cue | exceeds | có | latest | 6 | 7 | 7 | 1 | có |
+| 502 | không | có | record_role | không | target | cue | exceeds | có | any | 6 | 7 | 7 | 1 | có |
+| 503 | không | có | record_role | không | target | cue | exceeds | không | latest | 6 | 7 | 7 | 1 | có |
+| 504 | không | có | record_role | không | target | cue | exceeds | không | any | 6 | 7 | 7 | 1 | có |
+| 505 | không | có | record_role | không | target | any | unequal | có | latest | 6 | 7 | 7 | 3 | có |
+| 506 | không | có | record_role | không | target | any | unequal | có | any | 6 | 7 | 7 | 3 | có |
+| 507 | không | có | record_role | không | target | any | unequal | không | latest | 6 | 7 | 7 | 3 | có |
+| 508 | không | có | record_role | không | target | any | unequal | không | any | 6 | 7 | 7 | 3 | có |
+| 509 | không | có | record_role | không | target | any | exceeds | có | latest | 6 | 7 | 7 | 3 | có |
+| 510 | không | có | record_role | không | target | any | exceeds | có | any | 6 | 7 | 7 | 3 | có |
+| 511 | không | có | record_role | không | target | any | exceeds | không | latest | 6 | 7 | 7 | 3 | có |
+| 512 | không | có | record_role | không | target | any | exceeds | không | any | 6 | 7 | 7 | 3 | có |
+| 513 | không | có | any | có | code | cue | unequal | có | latest | 9 | 12 | 12 | 1 | có |
+| 514 | không | có | any | có | code | cue | unequal | có | any | 9 | 12 | 12 | 1 | có |
+| 515 | không | có | any | có | code | cue | unequal | không | latest | 9 | 12 | 12 | 1 | có |
+| 516 | không | có | any | có | code | cue | unequal | không | any | 9 | 12 | 12 | 1 | có |
+| 517 | không | có | any | có | code | cue | exceeds | có | latest | 9 | 12 | 12 | 1 | có |
+| 518 | không | có | any | có | code | cue | exceeds | có | any | 9 | 12 | 12 | 1 | có |
+| 519 | không | có | any | có | code | cue | exceeds | không | latest | 9 | 12 | 12 | 1 | có |
+| 520 | không | có | any | có | code | cue | exceeds | không | any | 9 | 12 | 12 | 1 | có |
+| 521 | không | có | any | có | code | any | unequal | có | latest | 9 | 13 | 13 | 3 | có |
+| 522 | không | có | any | có | code | any | unequal | có | any | 9 | 13 | 13 | 3 | có |
+| 523 | không | có | any | có | code | any | unequal | không | latest | 9 | 13 | 13 | 3 | có |
+| 524 | không | có | any | có | code | any | unequal | không | any | 9 | 13 | 13 | 3 | có |
+| 525 | không | có | any | có | code | any | exceeds | có | latest | 9 | 13 | 13 | 3 | có |
+| 526 | không | có | any | có | code | any | exceeds | có | any | 9 | 13 | 13 | 3 | có |
+| 527 | không | có | any | có | code | any | exceeds | không | latest | 9 | 13 | 13 | 3 | có |
+| 528 | không | có | any | có | code | any | exceeds | không | any | 9 | 13 | 13 | 3 | có |
+| 529 | không | có | any | có | target | cue | unequal | có | latest | 9 | 15 | 15 | 1 | có |
+| 530 | không | có | any | có | target | cue | unequal | có | any | 9 | 15 | 15 | 1 | có |
+| 531 | không | có | any | có | target | cue | unequal | không | latest | 9 | 15 | 15 | 1 | có |
+| 532 | không | có | any | có | target | cue | unequal | không | any | 9 | 15 | 15 | 1 | có |
+| 533 | không | có | any | có | target | cue | exceeds | có | latest | 9 | 15 | 15 | 1 | có |
+| 534 | không | có | any | có | target | cue | exceeds | có | any | 9 | 15 | 15 | 1 | có |
+| 535 | không | có | any | có | target | cue | exceeds | không | latest | 9 | 15 | 15 | 1 | có |
+| 536 | không | có | any | có | target | cue | exceeds | không | any | 9 | 15 | 15 | 1 | có |
+| 537 | không | có | any | có | target | any | unequal | có | latest | 6 | 15 | 15 | 4 | có |
+| 538 | không | có | any | có | target | any | unequal | có | any | 8 | 15 | 15 | 4 | có |
+| 539 | không | có | any | có | target | any | unequal | không | latest | 6 | 15 | 15 | 4 | có |
+| 540 | không | có | any | có | target | any | unequal | không | any | 8 | 15 | 15 | 4 | có |
+| 541 | không | có | any | có | target | any | exceeds | có | latest | 6 | 15 | 15 | 4 | có |
+| 542 | không | có | any | có | target | any | exceeds | có | any | 8 | 15 | 15 | 4 | có |
+| 543 | không | có | any | có | target | any | exceeds | không | latest | 6 | 15 | 15 | 4 | có |
+| 544 | không | có | any | có | target | any | exceeds | không | any | 8 | 15 | 15 | 4 | có |
+| 545 | không | có | any | không | code | cue | unequal | có | latest | 6 | 7 | 7 | 1 | có |
+| 546 | không | có | any | không | code | cue | unequal | có | any | 6 | 7 | 7 | 1 | có |
+| 547 | không | có | any | không | code | cue | unequal | không | latest | 6 | 7 | 7 | 1 | có |
+| 548 | không | có | any | không | code | cue | unequal | không | any | 6 | 7 | 7 | 1 | có |
+| 549 | không | có | any | không | code | cue | exceeds | có | latest | 6 | 7 | 7 | 1 | có |
+| 550 | không | có | any | không | code | cue | exceeds | có | any | 6 | 7 | 7 | 1 | có |
+| 551 | không | có | any | không | code | cue | exceeds | không | latest | 6 | 7 | 7 | 1 | có |
+| 552 | không | có | any | không | code | cue | exceeds | không | any | 6 | 7 | 7 | 1 | có |
+| 553 | không | có | any | không | code | any | unequal | có | latest | 6 | 7 | 7 | 3 | có |
+| 554 | không | có | any | không | code | any | unequal | có | any | 6 | 7 | 7 | 3 | có |
+| 555 | không | có | any | không | code | any | unequal | không | latest | 6 | 7 | 7 | 3 | có |
+| 556 | không | có | any | không | code | any | unequal | không | any | 6 | 7 | 7 | 3 | có |
+| 557 | không | có | any | không | code | any | exceeds | có | latest | 6 | 7 | 7 | 3 | có |
+| 558 | không | có | any | không | code | any | exceeds | có | any | 6 | 7 | 7 | 3 | có |
+| 559 | không | có | any | không | code | any | exceeds | không | latest | 6 | 7 | 7 | 3 | có |
+| 560 | không | có | any | không | code | any | exceeds | không | any | 6 | 7 | 7 | 3 | có |
+| 561 | không | có | any | không | target | cue | unequal | có | latest | 6 | 7 | 7 | 1 | có |
+| 562 | không | có | any | không | target | cue | unequal | có | any | 6 | 7 | 7 | 1 | có |
+| 563 | không | có | any | không | target | cue | unequal | không | latest | 6 | 7 | 7 | 1 | có |
+| 564 | không | có | any | không | target | cue | unequal | không | any | 6 | 7 | 7 | 1 | có |
+| 565 | không | có | any | không | target | cue | exceeds | có | latest | 6 | 7 | 7 | 1 | có |
+| 566 | không | có | any | không | target | cue | exceeds | có | any | 6 | 7 | 7 | 1 | có |
+| 567 | không | có | any | không | target | cue | exceeds | không | latest | 6 | 7 | 7 | 1 | có |
+| 568 | không | có | any | không | target | cue | exceeds | không | any | 6 | 7 | 7 | 1 | có |
+| 569 | không | có | any | không | target | any | unequal | có | latest | 6 | 7 | 7 | 3 | có |
+| 570 | không | có | any | không | target | any | unequal | có | any | 6 | 7 | 7 | 3 | có |
+| 571 | không | có | any | không | target | any | unequal | không | latest | 6 | 7 | 7 | 3 | có |
+| 572 | không | có | any | không | target | any | unequal | không | any | 6 | 7 | 7 | 3 | có |
+| 573 | không | có | any | không | target | any | exceeds | có | latest | 6 | 7 | 7 | 3 | có |
+| 574 | không | có | any | không | target | any | exceeds | có | any | 6 | 7 | 7 | 3 | có |
+| 575 | không | có | any | không | target | any | exceeds | không | latest | 6 | 7 | 7 | 3 | có |
+| 576 | không | có | any | không | target | any | exceeds | không | any | 6 | 7 | 7 | 3 | có |
+| 577 | không | không | record | có | code | cue | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 578 | không | không | record | có | code | cue | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 579 | không | không | record | có | code | cue | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 580 | không | không | record | có | code | cue | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 581 | không | không | record | có | code | cue | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 582 | không | không | record | có | code | cue | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 583 | không | không | record | có | code | cue | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 584 | không | không | record | có | code | cue | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 585 | không | không | record | có | code | any | unequal | có | latest | 4 | 4 | 4 | 1 | có |
+| 586 | không | không | record | có | code | any | unequal | có | any | 4 | 4 | 4 | 1 | có |
+| 587 | không | không | record | có | code | any | unequal | không | latest | 4 | 4 | 4 | 1 | có |
+| 588 | không | không | record | có | code | any | unequal | không | any | 4 | 4 | 4 | 1 | có |
+| 589 | không | không | record | có | code | any | exceeds | có | latest | 4 | 4 | 4 | 1 | có |
+| 590 | không | không | record | có | code | any | exceeds | có | any | 4 | 4 | 4 | 1 | có |
+| 591 | không | không | record | có | code | any | exceeds | không | latest | 4 | 4 | 4 | 1 | có |
+| 592 | không | không | record | có | code | any | exceeds | không | any | 4 | 4 | 4 | 1 | có |
+| 593 | không | không | record | có | target | cue | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 594 | không | không | record | có | target | cue | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 595 | không | không | record | có | target | cue | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 596 | không | không | record | có | target | cue | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 597 | không | không | record | có | target | cue | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 598 | không | không | record | có | target | cue | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 599 | không | không | record | có | target | cue | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 600 | không | không | record | có | target | cue | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 601 | không | không | record | có | target | any | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 602 | không | không | record | có | target | any | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 603 | không | không | record | có | target | any | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 604 | không | không | record | có | target | any | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 605 | không | không | record | có | target | any | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 606 | không | không | record | có | target | any | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 607 | không | không | record | có | target | any | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 608 | không | không | record | có | target | any | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 609 | không | không | record | không | code | cue | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 610 | không | không | record | không | code | cue | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 611 | không | không | record | không | code | cue | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 612 | không | không | record | không | code | cue | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 613 | không | không | record | không | code | cue | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 614 | không | không | record | không | code | cue | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 615 | không | không | record | không | code | cue | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 616 | không | không | record | không | code | cue | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 617 | không | không | record | không | code | any | unequal | có | latest | 4 | 4 | 4 | 1 | có |
+| 618 | không | không | record | không | code | any | unequal | có | any | 4 | 4 | 4 | 1 | có |
+| 619 | không | không | record | không | code | any | unequal | không | latest | 4 | 4 | 4 | 1 | có |
+| 620 | không | không | record | không | code | any | unequal | không | any | 4 | 4 | 4 | 1 | có |
+| 621 | không | không | record | không | code | any | exceeds | có | latest | 4 | 4 | 4 | 1 | có |
+| 622 | không | không | record | không | code | any | exceeds | có | any | 4 | 4 | 4 | 1 | có |
+| 623 | không | không | record | không | code | any | exceeds | không | latest | 4 | 4 | 4 | 1 | có |
+| 624 | không | không | record | không | code | any | exceeds | không | any | 4 | 4 | 4 | 1 | có |
+| 625 | không | không | record | không | target | cue | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 626 | không | không | record | không | target | cue | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 627 | không | không | record | không | target | cue | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 628 | không | không | record | không | target | cue | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 629 | không | không | record | không | target | cue | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 630 | không | không | record | không | target | cue | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 631 | không | không | record | không | target | cue | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 632 | không | không | record | không | target | cue | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 633 | không | không | record | không | target | any | unequal | có | latest | 4 | 4 | 4 | 1 | có |
+| 634 | không | không | record | không | target | any | unequal | có | any | 4 | 4 | 4 | 1 | có |
+| 635 | không | không | record | không | target | any | unequal | không | latest | 4 | 4 | 4 | 1 | có |
+| 636 | không | không | record | không | target | any | unequal | không | any | 4 | 4 | 4 | 1 | có |
+| 637 | không | không | record | không | target | any | exceeds | có | latest | 4 | 4 | 4 | 1 | có |
+| 638 | không | không | record | không | target | any | exceeds | có | any | 4 | 4 | 4 | 1 | có |
+| 639 | không | không | record | không | target | any | exceeds | không | latest | 4 | 4 | 4 | 1 | có |
+| 640 | không | không | record | không | target | any | exceeds | không | any | 4 | 4 | 4 | 1 | có |
+| 641 | không | không | record_role | có | code | cue | unequal | có | latest | 5 | 7 | 7 | 1 | có |
+| 642 | không | không | record_role | có | code | cue | unequal | có | any | 5 | 7 | 7 | 1 | có |
+| 643 | không | không | record_role | có | code | cue | unequal | không | latest | 5 | 7 | 7 | 1 | có |
+| 644 | không | không | record_role | có | code | cue | unequal | không | any | 5 | 7 | 7 | 1 | có |
+| 645 | không | không | record_role | có | code | cue | exceeds | có | latest | 5 | 7 | 7 | 1 | có |
+| 646 | không | không | record_role | có | code | cue | exceeds | có | any | 5 | 7 | 7 | 1 | có |
+| 647 | không | không | record_role | có | code | cue | exceeds | không | latest | 5 | 7 | 7 | 1 | có |
+| 648 | không | không | record_role | có | code | cue | exceeds | không | any | 5 | 7 | 7 | 1 | có |
+| 649 | không | không | record_role | có | code | any | unequal | có | latest | 6 | 9 | 9 | 2 | có |
+| 650 | không | không | record_role | có | code | any | unequal | có | any | 6 | 9 | 9 | 2 | có |
+| 651 | không | không | record_role | có | code | any | unequal | không | latest | 6 | 9 | 9 | 2 | có |
+| 652 | không | không | record_role | có | code | any | unequal | không | any | 6 | 9 | 9 | 2 | có |
+| 653 | không | không | record_role | có | code | any | exceeds | có | latest | 6 | 9 | 9 | 2 | có |
+| 654 | không | không | record_role | có | code | any | exceeds | có | any | 6 | 9 | 9 | 2 | có |
+| 655 | không | không | record_role | có | code | any | exceeds | không | latest | 6 | 9 | 9 | 2 | có |
+| 656 | không | không | record_role | có | code | any | exceeds | không | any | 6 | 9 | 9 | 2 | có |
+| 657 | không | không | record_role | có | target | cue | unequal | có | latest | 5 | 9 | 9 | 1 | có |
+| 658 | không | không | record_role | có | target | cue | unequal | có | any | 5 | 9 | 9 | 1 | có |
+| 659 | không | không | record_role | có | target | cue | unequal | không | latest | 5 | 9 | 9 | 1 | có |
+| 660 | không | không | record_role | có | target | cue | unequal | không | any | 5 | 9 | 9 | 1 | có |
+| 661 | không | không | record_role | có | target | cue | exceeds | có | latest | 5 | 9 | 9 | 1 | có |
+| 662 | không | không | record_role | có | target | cue | exceeds | có | any | 5 | 9 | 9 | 1 | có |
+| 663 | không | không | record_role | có | target | cue | exceeds | không | latest | 5 | 9 | 9 | 1 | có |
+| 664 | không | không | record_role | có | target | cue | exceeds | không | any | 5 | 9 | 9 | 1 | có |
+| 665 | không | không | record_role | có | target | any | unequal | có | latest | 4 | 10 | 10 | 2 | có |
+| 666 | không | không | record_role | có | target | any | unequal | có | any | 5 | 10 | 10 | 2 | có |
+| 667 | không | không | record_role | có | target | any | unequal | không | latest | 4 | 10 | 10 | 2 | có |
+| 668 | không | không | record_role | có | target | any | unequal | không | any | 5 | 10 | 10 | 2 | có |
+| 669 | không | không | record_role | có | target | any | exceeds | có | latest | 4 | 10 | 10 | 2 | có |
+| 670 | không | không | record_role | có | target | any | exceeds | có | any | 5 | 10 | 10 | 2 | có |
+| 671 | không | không | record_role | có | target | any | exceeds | không | latest | 4 | 10 | 10 | 2 | có |
+| 672 | không | không | record_role | có | target | any | exceeds | không | any | 5 | 10 | 10 | 2 | có |
+| 673 | không | không | record_role | không | code | cue | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 674 | không | không | record_role | không | code | cue | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 675 | không | không | record_role | không | code | cue | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 676 | không | không | record_role | không | code | cue | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 677 | không | không | record_role | không | code | cue | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 678 | không | không | record_role | không | code | cue | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 679 | không | không | record_role | không | code | cue | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 680 | không | không | record_role | không | code | cue | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 681 | không | không | record_role | không | code | any | unequal | có | latest | 4 | 4 | 4 | 2 | có |
+| 682 | không | không | record_role | không | code | any | unequal | có | any | 4 | 4 | 4 | 2 | có |
+| 683 | không | không | record_role | không | code | any | unequal | không | latest | 4 | 4 | 4 | 2 | có |
+| 684 | không | không | record_role | không | code | any | unequal | không | any | 4 | 4 | 4 | 2 | có |
+| 685 | không | không | record_role | không | code | any | exceeds | có | latest | 4 | 4 | 4 | 2 | có |
+| 686 | không | không | record_role | không | code | any | exceeds | có | any | 4 | 4 | 4 | 2 | có |
+| 687 | không | không | record_role | không | code | any | exceeds | không | latest | 4 | 4 | 4 | 2 | có |
+| 688 | không | không | record_role | không | code | any | exceeds | không | any | 4 | 4 | 4 | 2 | có |
+| 689 | không | không | record_role | không | target | cue | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 690 | không | không | record_role | không | target | cue | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 691 | không | không | record_role | không | target | cue | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 692 | không | không | record_role | không | target | cue | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 693 | không | không | record_role | không | target | cue | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 694 | không | không | record_role | không | target | cue | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 695 | không | không | record_role | không | target | cue | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 696 | không | không | record_role | không | target | cue | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 697 | không | không | record_role | không | target | any | unequal | có | latest | 4 | 4 | 4 | 2 | có |
+| 698 | không | không | record_role | không | target | any | unequal | có | any | 4 | 4 | 4 | 2 | có |
+| 699 | không | không | record_role | không | target | any | unequal | không | latest | 4 | 4 | 4 | 2 | có |
+| 700 | không | không | record_role | không | target | any | unequal | không | any | 4 | 4 | 4 | 2 | có |
+| 701 | không | không | record_role | không | target | any | exceeds | có | latest | 4 | 4 | 4 | 2 | có |
+| 702 | không | không | record_role | không | target | any | exceeds | có | any | 4 | 4 | 4 | 2 | có |
+| 703 | không | không | record_role | không | target | any | exceeds | không | latest | 4 | 4 | 4 | 2 | có |
+| 704 | không | không | record_role | không | target | any | exceeds | không | any | 4 | 4 | 4 | 2 | có |
+| 705 | không | không | any | có | code | cue | unequal | có | latest | 6 | 8 | 8 | 1 | có |
+| 706 | không | không | any | có | code | cue | unequal | có | any | 6 | 8 | 8 | 1 | có |
+| 707 | không | không | any | có | code | cue | unequal | không | latest | 6 | 8 | 8 | 1 | có |
+| 708 | không | không | any | có | code | cue | unequal | không | any | 6 | 8 | 8 | 1 | có |
+| 709 | không | không | any | có | code | cue | exceeds | có | latest | 6 | 8 | 8 | 1 | có |
+| 710 | không | không | any | có | code | cue | exceeds | có | any | 6 | 8 | 8 | 1 | có |
+| 711 | không | không | any | có | code | cue | exceeds | không | latest | 6 | 8 | 8 | 1 | có |
+| 712 | không | không | any | có | code | cue | exceeds | không | any | 6 | 8 | 8 | 1 | có |
+| 713 | không | không | any | có | code | any | unequal | có | latest | 7 | 10 | 10 | 2 | có |
+| 714 | không | không | any | có | code | any | unequal | có | any | 7 | 10 | 10 | 2 | có |
+| 715 | không | không | any | có | code | any | unequal | không | latest | 7 | 10 | 10 | 2 | có |
+| 716 | không | không | any | có | code | any | unequal | không | any | 7 | 10 | 10 | 2 | có |
+| 717 | không | không | any | có | code | any | exceeds | có | latest | 7 | 10 | 10 | 2 | có |
+| 718 | không | không | any | có | code | any | exceeds | có | any | 7 | 10 | 10 | 2 | có |
+| 719 | không | không | any | có | code | any | exceeds | không | latest | 7 | 10 | 10 | 2 | có |
+| 720 | không | không | any | có | code | any | exceeds | không | any | 7 | 10 | 10 | 2 | có |
+| 721 | không | không | any | có | target | cue | unequal | có | latest | 6 | 11 | 11 | 1 | có |
+| 722 | không | không | any | có | target | cue | unequal | có | any | 6 | 11 | 11 | 1 | có |
+| 723 | không | không | any | có | target | cue | unequal | không | latest | 6 | 11 | 11 | 1 | có |
+| 724 | không | không | any | có | target | cue | unequal | không | any | 6 | 11 | 11 | 1 | có |
+| 725 | không | không | any | có | target | cue | exceeds | có | latest | 6 | 11 | 11 | 1 | có |
+| 726 | không | không | any | có | target | cue | exceeds | có | any | 6 | 11 | 11 | 1 | có |
+| 727 | không | không | any | có | target | cue | exceeds | không | latest | 6 | 11 | 11 | 1 | có |
+| 728 | không | không | any | có | target | cue | exceeds | không | any | 6 | 11 | 11 | 1 | có |
+| 729 | không | không | any | có | target | any | unequal | có | latest | 4 | 12 | 12 | 3 | có |
+| 730 | không | không | any | có | target | any | unequal | có | any | 6 | 12 | 12 | 3 | có |
+| 731 | không | không | any | có | target | any | unequal | không | latest | 4 | 12 | 12 | 3 | có |
+| 732 | không | không | any | có | target | any | unequal | không | any | 6 | 12 | 12 | 3 | có |
+| 733 | không | không | any | có | target | any | exceeds | có | latest | 4 | 12 | 12 | 3 | có |
+| 734 | không | không | any | có | target | any | exceeds | có | any | 6 | 12 | 12 | 3 | có |
+| 735 | không | không | any | có | target | any | exceeds | không | latest | 4 | 12 | 12 | 3 | có |
+| 736 | không | không | any | có | target | any | exceeds | không | any | 6 | 12 | 12 | 3 | có |
+| 737 | không | không | any | không | code | cue | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 738 | không | không | any | không | code | cue | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 739 | không | không | any | không | code | cue | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 740 | không | không | any | không | code | cue | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 741 | không | không | any | không | code | cue | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 742 | không | không | any | không | code | cue | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 743 | không | không | any | không | code | cue | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 744 | không | không | any | không | code | cue | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 745 | không | không | any | không | code | any | unequal | có | latest | 4 | 4 | 4 | 2 | có |
+| 746 | không | không | any | không | code | any | unequal | có | any | 4 | 4 | 4 | 2 | có |
+| 747 | không | không | any | không | code | any | unequal | không | latest | 4 | 4 | 4 | 2 | có |
+| 748 | không | không | any | không | code | any | unequal | không | any | 4 | 4 | 4 | 2 | có |
+| 749 | không | không | any | không | code | any | exceeds | có | latest | 4 | 4 | 4 | 2 | có |
+| 750 | không | không | any | không | code | any | exceeds | có | any | 4 | 4 | 4 | 2 | có |
+| 751 | không | không | any | không | code | any | exceeds | không | latest | 4 | 4 | 4 | 2 | có |
+| 752 | không | không | any | không | code | any | exceeds | không | any | 4 | 4 | 4 | 2 | có |
+| 753 | không | không | any | không | target | cue | unequal | có | latest | 3 | 3 | 3 | 1 | có |
+| 754 | không | không | any | không | target | cue | unequal | có | any | 3 | 3 | 3 | 1 | có |
+| 755 | không | không | any | không | target | cue | unequal | không | latest | 3 | 3 | 3 | 1 | có |
+| 756 | không | không | any | không | target | cue | unequal | không | any | 3 | 3 | 3 | 1 | có |
+| 757 | không | không | any | không | target | cue | exceeds | có | latest | 3 | 3 | 3 | 1 | có |
+| 758 | không | không | any | không | target | cue | exceeds | có | any | 3 | 3 | 3 | 1 | có |
+| 759 | không | không | any | không | target | cue | exceeds | không | latest | 3 | 3 | 3 | 1 | có |
+| 760 | không | không | any | không | target | cue | exceeds | không | any | 3 | 3 | 3 | 1 | có |
+| 761 | không | không | any | không | target | any | unequal | có | latest | 4 | 4 | 4 | 2 | có |
+| 762 | không | không | any | không | target | any | unequal | có | any | 4 | 4 | 4 | 2 | có |
+| 763 | không | không | any | không | target | any | unequal | không | latest | 4 | 4 | 4 | 2 | có |
+| 764 | không | không | any | không | target | any | unequal | không | any | 4 | 4 | 4 | 2 | có |
+| 765 | không | không | any | không | target | any | exceeds | có | latest | 4 | 4 | 4 | 2 | có |
+| 766 | không | không | any | không | target | any | exceeds | có | any | 4 | 4 | 4 | 2 | có |
+| 767 | không | không | any | không | target | any | exceeds | không | latest | 4 | 4 | 4 | 2 | có |
+| 768 | không | không | any | không | target | any | exceeds | không | any | 4 | 4 | 4 | 2 | có |
