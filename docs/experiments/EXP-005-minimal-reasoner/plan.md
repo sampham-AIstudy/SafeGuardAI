@@ -100,7 +100,7 @@ Mọi cổng là bắt buộc; mọi thay đổi kế hoạch sau cổng cần R
 
 **Thay đổi.**
 1. **R có điểm liên tục.** Điểm của R là xác suất mô hình chọn `review` tại trường trạng thái, lấy từ xác suất token mà llama.cpp trả về.
-   - Engineer đề xuất cách lấy cụ thể. Phải xử lý được việc trường trạng thái có thể được tách thành nhiều token.
+   - Điểm = P(`review`) chuẩn hóa trên ba nhãn hợp lệ. Mỗi nhãn tính bằng tích xác suất thô (trước sampler) của mọi token trong nhãn, ép lần lượt từng nhãn tại trường trạng thái; không dùng top-n. Trường trạng thái đặt sau mệnh đề, đích, ID ủng hộ, ID phản chứng và điều còn thiếu. Gói chấm mù không chứa điểm hay nhãn gốc của mô hình. (Sửa theo Reviewer.)
    - Mô hình luôn điền mệnh đề rủi ro mạnh nhất, đích, ID ủng hộ và ID phản chứng, kể cả khi không chọn `review`. Khi điểm vượt ngưỡng, các trường này thành cảnh báo và được chấm theo rubric chung.
    - Prompt chỉ được đổi đúng ở phần yêu cầu luôn điền các trường. Không đưa ví dụ hay giá trị lấy từ v2.
 2. **Không gian chọn, chốt trước:**
@@ -110,9 +110,10 @@ Mọi cổng là bắt buộc; mọi thay đổi kế hoạch sau cổng cần R
    - 14B bị loại: chạy chia lớp GPU/CPU mất khoảng 40 giây/quyết định, tức khoảng 10 giờ cho tập giữ lại.
 3. **Chọn trên toàn bộ 72 ca v2**, như K và RC. Dùng cùng hàm mục tiêu và ràng buộc FPR-khó ≤ 25%. Báo thêm kết quả chọn kiểu bỏ từng khối, và ghi toàn bộ lượt tìm.
 4. **Chỉ một lượt.** Đăng ký và commit trước khi chạy. Chạy trên bản build CUDA đã ghi ở `beb8fb5`, với mọi lớp trên GPU. Sau lượt này, kiểm lại 6.2, 6.4 (trên GPU) và 6.5.
-5. **Nếu R vẫn chạm sàn:** cổng 6.2 không đạt dứt khoát với mô hình cục bộ ≤ 8B.
+5. **Điểm dừng:** nếu không ngưỡng nào trong lưới vừa đạt FPR-khó ≤ 25% vừa cho R > 0 trên ít nhất nửa số khối, hoặc cấu hình chọn không đạt 6.4 trên GPU hay 6.5, thì cổng 6.2 không đạt với Qwen3 ≤ 8B tắt thinking, cùng prompt và khuôn hiện tại.
    - Ghi kết quả EXP-005 ở mức tập phát triển, không viết tập giữ lại.
    - Research Lead trình người dùng phương án tài nguyên, ví dụ GPU lớn hơn cho mô hình lớn hơn. Không tự dùng dịch vụ ngoài.
-   - Không mở lượt chọn thứ ba trên cùng thiết kế.
+   - Không mở thêm lượt chọn R nào trên v2 khi người dùng chưa quyết.
+6. **Tái lập trên GPU (bổ sung 6.4):** phản hồi gốc trùng từng byte, điểm R lệch ≤ 1e-6. Ghi phiên bản driver, CUDA và GPU; đổi một trong ba trước lượt chạy tập giữ lại thì kiểm lại 6.4.
 
-**Giới hạn đã biết.** Đây là lượt chọn thứ hai trên cùng tập phát triển nên lạc quan hơn lượt thứ nhất. Chỉ tập giữ lại mới đo được khả năng chuyển. Câu hỏi, tiêu chí mục 5, K, RC và dữ liệu không đổi.
+**Giới hạn đã biết.** Đây là lượt chọn thứ hai trên cùng tập phát triển nên lạc quan hơn lượt thứ nhất. Không gian chọn được chốt sau khi xem thăm dò trên 24 quyết định v2. Kết quả v2 của R báo kèm số lượt chọn (2) và kết quả bỏ từng khối, chỉ dùng cho cổng, không dùng làm bằng chứng so sánh. Loại 14B và thinking có căn cứ chính là 14B tắt thinking đã có FPR-khó 4/4 và thinking chạm trần ngân sách ở 22–24/24 lượt; vì vậy kết luận chỉ áp dụng cho cấu hình tắt thinking. Chỉ tập giữ lại mới đo được khả năng chuyển. Câu hỏi, tiêu chí mục 5, K, RC và dữ liệu không đổi.
