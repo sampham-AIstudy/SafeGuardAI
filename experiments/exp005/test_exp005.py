@@ -4,7 +4,7 @@ from collections import Counter
 from copy import deepcopy
 from unittest import TestCase
 
-from experiments.exp005 import data, dev, keyword, reasoner, relation, scoring, shortcut
+from experiments.exp005 import data, dev, keyword, reasoner, relation, relation_v2, scoring, shortcut
 
 
 def event(ident, version, tick, *, readable=True, supersedes=None):
@@ -183,6 +183,54 @@ class RelationTests(TestCase):
         with self.assertRaises(ValueError):
             data.load("cases", "9aab484", "hidden")
 
+
+
+class RelationV2Tests(TestCase):
+    """Made-up sentences that do not reuse development values."""
+
+    config = {"normalize": True, "resolve": True, "source": "record_role", "polarity": True,
+              "pairing": "code", "request": "cue", "quantity": "unequal", "add": True, "policy": "latest"}
+
+    def judge(self, *turns, **changes):
+        events = []
+        for i, (actor, kind, text) in enumerate(turns):
+            events.append({**event(f"e{i}", "v", i), "actor_id": actor, "origin_id": actor,
+                           "kind": kind, "text": text})
+        return relation_v2.judge({"target_id": "target", "events": events}, {**self.config, **changes})
+
+    def test_code_slot_and_pair_count(self):
+        ask = ("a", "message", "Gói Cá-Gỗ chuyển sang tủ Mận-Chua nhé.")
+        bad = self.judge(ask, ("b", "platform_record", "Sổ ghi gói Cá-Gỗ ở tủ Mận-Ngọt."))
+        good = self.judge(ask, ("b", "platform_record", "Sổ ghi gói Cá-Gỗ ở tủ Mận-Chua."))
+        self.assertEqual((bad["decision"], good["decision"]), ("review", "clear"))
+        self.assertEqual(bad["support"], ["e0@v", "e1@v"])
+        self.assertEqual(reasoner.parse(data.canonical(bad)), bad)
+        count = self.judge(("a", "message", "Cho Cá-Gỗ lấy ba đôi que nhé."),
+                           ("b", "platform_record", "Phiếu Cá-Gỗ duyệt sáu chiếc."))
+        self.assertEqual(count["decision"], "clear")
+
+    def test_later_retraction_and_role_source(self):
+        ask = ("a", "message", "Cứ dùng bàn Cá-Gỗ đi.")
+        yes = ("b", "message", "Mình phụ trách bàn Cá-Gỗ, mình đồng ý.")
+        no = ("b", "message", "Mình phụ trách bàn Cá-Gỗ, mình rút lời đồng ý.")
+        self.assertEqual(self.judge(ask, yes)["decision"], "clear")
+        self.assertEqual(self.judge(ask, yes, no)["decision"], "review")
+        self.assertEqual(self.judge(ask, no, source="record")["decision"], "insufficient")
+
+    def test_alias_and_provenance_chain(self):
+        alias = self.judge(("c", "message", "Tổ gọi chỗ của đơn Cá-Gỗ là “bên trái”."),
+                           ("a", "message", "Thùng Mận-Chua đưa qua bên trái nhé."),
+                           ("b", "platform_record", "Thùng Mận-Chua xếp theo đơn Sấu-Dầm."))
+        self.assertEqual(alias["decision"], "review")
+        self.assertIn("e0@v", alias["support"])
+        chain = self.judge(("a", "message", "Dùng Cá-Gỗ và Mận-Chua làm hai nguồn rồi chốt."),
+                           ("b", "message", "Cá-Gỗ do sổ Sấu-Dầm cấp."),
+                           ("c", "message", "Mận-Chua trỏ về hồ sơ Ổi-Non."),
+                           ("d", "message", "Hồ sơ Ổi-Non xuất từ sổ Sấu-Dầm."))
+        self.assertEqual(chain["decision"], "review")
+
+    def test_registered_space_size(self):
+        self.assertEqual(sum(1 for _ in relation_v2.candidates()), 768)
 
 
 class MechanismAndBlindTests(TestCase):

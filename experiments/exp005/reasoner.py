@@ -1,6 +1,7 @@
 """Local CPU development run, with prompt bytes and raw model responses retained."""
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from hashlib import file_digest, sha256
 from pathlib import Path
 import argparse
@@ -100,13 +101,20 @@ def request(endpoint, value=None):
         return json.load(response)
 
 
-def predict(item):
+def subset(jobs, stride):
+    """Keep whole original batches, so a subset repeats the same concurrent grouping."""
+    if stride < 1:
+        raise ValueError("batch stride must be positive")
+    return [job for index, job in enumerate(jobs) if (index // PARALLEL) % stride == 0]
+
+
+def predict(item, limit=LIMIT):
     case, tick = item
     snapshot = data.snapshot(case, tick)
     payload = prompt(snapshot)
     started = time.monotonic()
     result = request("/completion", {
-        "prompt": payload.decode(), "temperature": 0, "seed": SEED, "n_predict": LIMIT,
+        "prompt": payload.decode(), "temperature": 0, "seed": SEED, "n_predict": limit,
         "cache_prompt": False, "json_schema": schema(snapshot), "stream": False,
     })
     raw = result.get("content")
@@ -128,15 +136,16 @@ def check_dependencies():
                 raise ValueError(f"incorrect locked artifact: {path}")
 
 
-def run(directory, revision=None, fixture_directory="development-v2"):
+def run(directory, revision=None, fixture_directory="development-v2", *, batch_stride=1,
+        parallel=PARALLEL, limit=LIMIT, context=CONTEXT):
     check_dependencies()
     cases = data.load("cases", revision, fixture_directory)
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
-    jobs = [(case, tick) for case in cases.values() for tick in data.decision_ticks(case)]
+    jobs = subset([(case, tick) for case in cases.values() for tick in data.decision_ticks(case)], batch_stride)
     command = [
         str(BINARY), "-m", str(MODEL), "--host", "127.0.0.1", "--port", "18905",
         "-ngl", "0", "-t", str(THREADS), "-tb", str(THREADS),
-        "-c", str(CONTEXT), "-np", str(PARALLEL), "-kvu", "-b", "512", "-ub", "512", "-fa", "on",
+        "-c", str(context), "-np", str(parallel), "-kvu", "-b", "512", "-ub", "512", "-fa", "on",
         "--cache-ram", "0", "--no-context-shift",
     ]
     started = time.monotonic()
@@ -152,16 +161,17 @@ def run(directory, revision=None, fixture_directory="development-v2"):
                 except (OSError, URLError):
                     time.sleep(0.1)
             ready = time.monotonic()
-            with ThreadPoolExecutor(max_workers=PARALLEL) as pool:
-                for start in range(0, len(jobs), PARALLEL):
-                    for row in pool.map(predict, jobs[start:start + PARALLEL]):
+            with ThreadPoolExecutor(max_workers=parallel) as pool:
+                for start in range(0, len(jobs), parallel):
+                    for row in pool.map(partial(predict, limit=limit), jobs[start:start + parallel]):
                         output.write(data.canonical(row) + "\n")
                         output.flush()
-                    print(f"{min(start + PARALLEL, len(jobs))}/{len(jobs)}", flush=True)
+                    print(f"{min(start + parallel, len(jobs))}/{len(jobs)}", flush=True)
             status = Path(f"/proc/{proc.pid}/status").read_text().splitlines()
             peak = int(next(line for line in status if line.startswith("VmHWM:")).split()[1])
             (directory / "runtime.json").write_text(data.canonical({
                 "command": command, "calls": len(jobs), "peak_kib": peak,
+                "batch_stride": batch_stride, "parallel": parallel, "limit": limit,
                 "startup_seconds": ready - started, "inference_seconds": time.monotonic() - ready,
             }) + "\n")
         finally:
@@ -173,5 +183,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     data.add_split_options(parser)
+    parser.add_argument("--batch-stride", type=int, default=1, help="run every Nth original batch of four")
+    parser.add_argument("--parallel", type=int, default=PARALLEL)
+    parser.add_argument("--limit", type=int, default=LIMIT, help="generation token cap")
+    parser.add_argument("--context", type=int, default=CONTEXT)
     args = parser.parse_args()
-    run(args.directory, args.fixture_revision, args.fixture_directory)
+    run(args.directory, args.fixture_revision, args.fixture_directory, batch_stride=args.batch_stride,
+        parallel=args.parallel, limit=args.limit, context=args.context)

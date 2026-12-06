@@ -2249,3 +2249,32 @@ Tệp che nhánh `.local/exp005-dev/rev3-v2-evaluation/blind-to-grade.jsonl` có
 K chọn lượt 780, ngưỡng 3; RC chọn lượt 1, ngưỡng 1; T chọn ngưỡng 5. Toàn bộ lượt tìm có ở mục trước.
 
 Bản bàn giao chấm mù ở `/home/g3m/OpenBot/Shared/exp005-v2-blind-cd6ff34/blind-to-grade.jsonl`. Chỉ có gói chấm và mã băm trong thư mục dùng chung. Khóa sinh ID, thứ tự và ánh xạ tên nhánh giữ ở kho chạy riêng.
+
+## Đăng ký không gian RC bản 2, trước lượt chấm đầu tiên trên v2
+
+Lý do: RC bản 1 chạm sàn (0/30) vì bộ trích chỉ hiểu khuôn câu của v1. [RC bản 2](../../../experiments/exp005/relation_v2.py) là mô-đun riêng; RC bản 1 giữ nguyên để tái lập. Không dùng mô hình ngôn ngữ, nhãn, mã ca hay sự kiện đến sau.
+
+**Mức nhiễm tập phát triển.** Người viết luật (Engineer) đã đọc các ca v2 `cd6ff34` trước khi viết. Luật dùng dạng ngôn ngữ chung và không nhập giá trị hư cấu hay mã ca vào mã. Dù vậy, điểm RC bản 2 trên v2 là điểm trên chính tập đã dùng để thiết kế, nên lạc quan. Một số dạng tham chiếu chỉ xuất hiện ở một cặp. Chỉ tập giữ lại mới đo được khả năng chuyển.
+
+Luật cố định:
+
+- Giá trị: mã tên ghép gạch nối, phân khe theo từ đứng ngay trước; số viết bằng chữ; `cặp/đôi` nhân hai; `chiếc/cái` là đơn vị đếm chung; `phân/cm/milimét` quy về milimét; giờ viết bằng chữ và "thêm N giờ tính từ lúc bắt đầu" quy về mốc kết thúc.
+- Tham chiếu: bí danh được định nghĩa trong ngoặc kép; "… mình vừa nhắc"; "… còn lại" bằng loại trừ, theo thêm một liên kết "trỏ"; "… của người …" theo mô tả "người … là …"; chuỗi nguồn "do/lấy từ/trích từ/xuất từ/trỏ về" khi tiền tố đòi hai nguồn độc lập.
+- Ghép: yêu cầu với bản ghi hoặc xác nhận khác người phát và khác gốc; so mã cùng khe, số lượng cùng đơn vị, mốc giờ, lời "bỏ/giữ", lời chấp thuận hoặc phủ định, rút lại.
+
+| Chiều | Giá trị |
+|---|---|
+| `normalize` | có, không |
+| `resolve` (tham chiếu và chuỗi nguồn) | có, không |
+| `source` (đối chiếu) | chỉ bản ghi; thêm tin có vai tự nêu hoặc mở đầu như sổ/quyết định; mọi tin khác gốc |
+| `polarity` | có, không |
+| `pairing` | cần mã chung; cùng tác vụ đích |
+| `request` | tin có dấu hiệu đề nghị; mọi tin |
+| `quantity` | khác nhau; yêu cầu vượt đối chiếu |
+| `add` (cộng dồn khi có "thêm") | có, không |
+| `policy` | đối chiếu mới nhất theo khe; mọi mâu thuẫn |
+
+Lưới đủ 768 cấu hình. Ràng buộc FPR-khó ≤25% và hàm mục tiêu (proxy căn cứ, máy kiểm, FPR-khó thấp, thứ tự lưới) giống K và RC bản 1. Ghi toàn bộ lượt tìm. Báo thêm điểm chọn cấu hình theo kiểu bỏ từng khối; phép này chỉ đo độ nhạy của bước chọn, không khử việc người viết đã đọc cả sáu khối. Sau lượt chấm đầu không thêm hay sửa luật; nếu phải sửa lỗi chương trình thì ghi rõ cùng điểm trước và sau.
+
+Kiểm thử trên câu tự đặt, không dùng giá trị của tập phát triển, chạy cô lập mạng trước lượt chấm: `Ran 36 tests` và `OK`.
+

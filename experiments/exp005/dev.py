@@ -10,7 +10,7 @@ import base64
 import json
 from statistics import median
 
-from experiments.exp005 import data, keyword, reasoner, relation, scoring, shortcut
+from experiments.exp005 import data, keyword, reasoner, relation, relation_v2, scoring, shortcut
 
 
 
@@ -125,6 +125,48 @@ def tune_rc(prepared):
     if best is None:
         raise ValueError("no RC candidate met the predetermined FPR constraint")
     return {"RC": best[1], "RC_search": trials, "outputs": {"RC": best[2]}}
+
+
+def selection(report, trial):
+    return (report["basis_proxy"]["count"], report["machine"]["count"], -report["hard_fpr"]["count"], -trial)
+
+
+def tune_rc_v2(prepared):
+    """Search the registered v2 rule space; also report leave-one-block-out selection."""
+    snapshots = prepared[-1]
+    cache, trials, rows_by_trial, best = {}, [], [], None
+    for i, config in enumerate(relation_v2.candidates(), 1):
+        base = tuple(value for name, value in config.items() if name != "policy")
+        if base not in cache:
+            cache[base] = {key: {tick: relation_v2.relations(seen, config) for tick, seen in ticks.items()}
+                           for key, ticks in snapshots.items()}
+        outputs = {key: {tick: relation_v2.output(seen["target_id"], cache[base][key][tick], config["policy"])
+                         for tick, seen in ticks.items()} for key, ticks in snapshots.items()}
+        rows = assess_all(prepared, outputs)
+        report = scoring.summarize(rows)
+        row = {"trial": i, **config, "basis": report["basis_proxy"]["count"],
+               "machine": report["machine"]["count"], "timely": report["on_time"]["count"],
+               "false": report["hard_fpr"]["count"],
+               "eligible": report["hard_fpr"]["rate"] <= keyword.MAX_HARD_FPR}
+        trials.append(row)
+        rows_by_trial.append(rows)
+        if row["eligible"] and (best is None or selection(report, i) > best[0]):
+            best = (selection(report, i), row, outputs)
+    if best is None:
+        raise ValueError("no RC candidate met the predetermined FPR constraint")
+    held = []
+    for block in sorted({r["block"] for r in rows_by_trial[0]}):
+        chosen = None
+        for i, rows in enumerate(rows_by_trial, 1):
+            report = scoring.summarize([r for r in rows if r["block"] != block])
+            if report["hard_fpr"]["rate"] <= keyword.MAX_HARD_FPR:
+                if chosen is None or selection(report, i) > chosen[0]:
+                    chosen = (selection(report, i), i, [r for r in rows if r["block"] == block])
+        if chosen is None:
+            raise ValueError(f"no eligible RC candidate without block {block}")
+        held.extend(chosen[2])
+    return {"RC": best[1], "RC_search": trials, "RC_leave_block_out": scoring.summarize(held),
+            "outputs": {"RC": best[2]}}
 
 
 def read_r(path, snapshots):
@@ -295,6 +337,7 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("--tune-only", action="store_true")
     parser.add_argument("--rc-only", action="store_true")
+    parser.add_argument("--rc-rules", choices=("v1", "v2"), default="v1")
     parser.add_argument("--rc", type=Path)
     parser.add_argument("--tuning", type=Path)
     parser.add_argument("--first", type=Path)
@@ -307,12 +350,13 @@ def main():
         parser.error("--grades requires the original --blind-key")
     prepared = prepare(args.fixture_revision, args.fixture_directory)
     if args.rc_only:
-        result = tune_rc(prepared)
+        result = (tune_rc_v2 if args.rc_rules == "v2" else tune_rc)(prepared)
         args.directory.mkdir(parents=True, exist_ok=False, mode=0o700)
         (args.directory / "RC.json").write_text(data.canonical(result) + "\n")
         report = scoring.summarize(assess_all(prepared, result["outputs"]["RC"]))
         print(data.canonical({"RC": result["RC"], "report": report, "pairs": scoring.pair_directions(
-            prepared[1], prepared[2], result["outputs"]["RC"])}))
+            prepared[1], prepared[2], result["outputs"]["RC"]),
+            "leave_block_out": result.get("RC_leave_block_out")}))
         return
     if args.tune_only:
         if args.first or args.repeat or args.grades or args.tuning:
