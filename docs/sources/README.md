@@ -69,3 +69,6 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [PhoWhisper](phowhisper-vietnamese-asr.md) | Nhận dạng tiếng nói tiếng Việt, kích cỡ, dữ liệu và WER | [Thông tin ngoài văn bản](../topics/representation/non-text-information.md) |
 | [GPT4o-Receipt, IMDL-BenCo, DocQT](document-forgery-and-fake-receipt-detection.md) | Phát hiện biên lai giả và ảnh tài liệu bị sửa, độ bền khi đổi miền và nén lại | [Thông tin ngoài văn bản](../topics/representation/non-text-information.md) |
 | [EMVCo QR người bán hiển thị](emvco-merchant-presented-qr.md) | Cấu trúc dữ liệu và CRC của mã QR thanh toán; giải mã QR | [Thông tin ngoài văn bản](../topics/representation/non-text-information.md) |
+| [Nguồn danh tiếng URL và RDAP](url-and-domain-reputation-sources.md) | Safe Browsing, Web Risk, URLhaus, PhishTank, OpenPhish, RDAP và tên miền `.vn` | [Thu thập thông tin](../topics/information-gathering/README.md) |
+| [Dịch vụ tra cứu lừa đảo và tên chủ tài khoản ở Việt Nam](vietnam-scam-lookup-services.md) | tinnhiemmang.vn, API tra tên chủ tài khoản, NAPAS FastFund 247 | [Thu thập thông tin](../topics/information-gathering/README.md) |
+| [Vòng đời phishing và né tránh](phishing-lifecycle-and-evasion.md) | Độ trễ phát hiện của danh sách chặn và việc kẻ gian thử trang | [Thu thập thông tin](../topics/information-gathering/README.md) |
