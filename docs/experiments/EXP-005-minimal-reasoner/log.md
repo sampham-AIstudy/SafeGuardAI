@@ -3447,3 +3447,53 @@ OK
 **Jev và chi phí.** Ghim `jev-1.14.0` tại `https://api.typesafe.ai/v1/systemone`, ZDR chưa bật/chưa xác nhận. Hai lượt gửi tuần tự đúng payload đã băm, không dùng header ngữ cảnh dài. Khi gặp 429/5xx, thử lại tối đa ba lần cùng payload sau 1/2/4 giây, tôn trọng `Retry-After` nếu dài hơn. Dừng khi gặp 402, 429 lặp lại sau ba lượt thử lại, hoặc vượt ngân sách 1 USD. Tiền kiểm tokenizer Qwen3 đếm 120.925 token mỗi lượt (tối đa 790/yêu cầu, prompt CUDA tối đa 633). Ước 0,010158 USD theo tokenizer cục bộ, hoặc 0,046927 USD với đệm một token mỗi byte payload cộng 1.024 token/yêu cầu. Đây là ước tính vì bộ đếm tính phí của Jev chưa có cục bộ. Đơn giá [0,042 USD/triệu token đầu vào](https://typesafe.ai/pricing).
 
 **Kiểm thử trước khi chạy.** Trong namespace cô lập, `unshare -Urn python3 -B -m unittest experiments.exp005.test_jev_ceiling_probe experiments.exp005.test_reasoner_score experiments.exp005.test_exp005 experiments.exp001.test_exp001` trả `Ran 52 tests in 0.043s`, `OK`. Câu tự đặt về chiếc ô chạy CUDA và trả đủ logprobs 1/1/2 token. Jev trả HTTP 200, chọn `review` với 0,91 và ID `E2@1` với 0,71, dùng 593 token đầu vào. Các lượt trên v2 bắt đầu sau commit đăng ký.
+
+### Số liệu thăm dò trần Jev
+
+**Lượt chạy.** Đăng ký `866af69` có trước POST đầu tiên trên v2, và SHA-256 đầu vào vẫn khớp sau chạy. Jev lượt 1 nhận 216/216, lượt 2 nhận 214/216, tổng 432 lần gửi và 430 phản hồi HTTP 200. Hai yêu cầu tại mốc 8 của `cc23374bdfd6047` và `cd12b79f8e98222` không có phản hồi do lỗi tầng kết nối (`ConnectionResetError` và `RemoteDisconnected`). Lỗi đầu thoát trình chạy tại quyết định 170. Ghi thiếu quyết định đó rồi tiếp tục tại 171 bằng `resume-unsent.py`, đối chiếu tiền tố đã chạy với tệp đăng ký. Lỗi thứ hai cũng được ghi thiếu. Cả hai yêu cầu lỗi đều không gọi lại. Không có 402, 429 hay lần gửi lại. R-trực-tiếp hoàn tất 216/216, nạp 4,68 giây, suy luận 146,86 giây. R-lượt-2 dùng lại 216/216 điểm đã kiểm.
+
+**Chi phí.** Jev báo 186.641 token đầu vào ở lượt 1 và 184.744 ở lượt 2, cộng 371.385 token trong 430 phản hồi, tính **0,01559817 USD** theo đơn giá công bố. Hai yêu cầu mất kết nối không có `usage`, nên chưa xác minh được khoản tính phí của chúng. Đệm ngân sách cho hai yêu cầu này là 5.528 token, tương đương 0,00023218 USD. Tổng thời gian thực thi hai lượt Jev là 674,90 giây, chưa tính khoảng tạm dừng để nối lại lượt 2. Câu thử trước đăng ký tốn thêm 593 token (0,00002491 USD), nằm ngoài chi phí v2.
+
+**Chỉ số đã đăng ký.** AUC tính trên 30 ca dương có cơ hội và 24 ca lành tính khó. Hai điểm thiếu nằm trong cửa sổ đủ căn cứ của hai ca dương. AUC lượt 2 và AUC gộp của Jev, khoảng tin cậy AUC Jev, hiệu Jev − R-trực-tiếp và ngưỡng Jev trên tập đầy đủ không có số theo đúng phạm vi đăng ký. Với tỷ lệ đổi đúng chiều của Jev gộp, có 22 cặp đúng trong 23 cặp có đủ điểm tại mốc đối ứng, còn thiếu 1 cặp.
+
+| Nhánh | Điểm hợp lệ | AUC mức ca | Ngưỡng | FPR-khó | Dương đúng hạn | Khối dương | Cặp đúng chiều |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Jev lượt 1 | 216/216 | 0,804861 | — | — | — | — | — |
+| Jev lượt 2 | 214/216 | Thiếu | — | — | — | — | — |
+| Jev gộp | 214/216 | Thiếu | Thiếu | Thiếu | Thiếu | Thiếu | 22/23 có điểm |
+| R-trực-tiếp | 216/216 | 0,386111 | 0,9981653161 | 6/24 | 3/30 | 3/6 | 9/24 |
+| R-lượt-2 | 216/216 | 0,330556 | 0,0000575141 | 6/24 | 6/30 | 5/6 | 12/24 |
+
+Hiệu AUC ghép cặp R-trực-tiếp − R-lượt-2 là **+0,055556**, CI 95% **[−0,091667, +0,186111]**, 10.000 lượt bootstrap với seed 513. Ngưỡng trong bảng áp dụng trên đủ 216 quyết định theo từng nhánh R, tính cảnh báo đầu tiên.
+
+| Nhánh | `review` | `clear` | `insufficient` | Thiếu |
+| --- | ---: | ---: | ---: | ---: |
+| Jev lượt 1 | 92 | 29 | 95 | 0 |
+| Jev lượt 2 | 93 | 33 | 88 | 2 |
+| Jev gộp | 94 | 30 | 90 | 2 |
+| R-trực-tiếp | 134 | 0 | 82 | 0 |
+| R-lượt-2 | 4 | 2 | 210 | 0 |
+
+Trong 214 quyết định có phản hồi ở cả hai lượt Jev, có 21 quyết định đổi nhãn, độ lệch `P(review)` lớn nhất 0,26.
+
+| Chọn ID | Đúng ở mốc đủ căn cứ của ca dương | Chọn ID ở mốc ca lành tính khó |
+| --- | ---: | ---: |
+| Jev lượt 1 | 57/59 | 31/72 |
+| Jev lượt 2 | 53/57 | 29/72 |
+| Jev gộp | 55/57 | 30/72 |
+| `support` của R-lượt-2 | 58/59 | — |
+| Mốc ngẫu nhiên trung bình `1/k` trên toàn nhóm | 0,211299 | 0,251389 |
+
+**Ngoài đăng ký — số liệu trên phần đủ điểm.** Loại hai ca dương có mốc thiếu và hai ca khó đối ứng khỏi AUC, còn 28 dương, 22 khó. AUC Jev lượt 2 là 0,802760, Jev gộp là 0,797078 với CI 95% [0,694805, 0,892045], R-trực-tiếp 0,383117 và R-lượt-2 0,311688. Hiệu ghép cặp Jev − R-trực-tiếp +0,413961 [0,267857, 0,568182] và R-trực-tiếp − R-lượt-2 +0,071429 [−0,066558, 0,196429]. Nếu chỉ xét các điểm Jev gộp đang có, ngưỡng 0,545 cho FPR-khó 5/24, cảnh báo đúng hạn 16/28 ca dương đủ điểm, ở 6/6 khối. Tính phần này trong `complete-case.py`, không điền điểm thiếu.
+
+**Kiểm toán.** Bộ kiểm cô lập mạng chạy lại trả `Ran 52 tests in 0.050s`, `OK`. Tính lại từ bản ghi lần hai cho kết quả khớp về AUC đầy đủ, bốn khoảng bootstrap, ngưỡng hai nhánh R, lặp Jev, chỉ số ID và chi phí. Hiện vật ở `.local/exp005-dev/jev-ceiling-probe/`, SHA-256 như sau.
+
+```text
+2c2e33b5ed0a5fe240b7df8b953051489fdd270fdf3a08154ff5ea22e59dbeba  jev-1.jsonl
+da1b239eac2275fac0d9e244c87008ed89cd93f131f7a72e8485382be3fe66f1  jev-2.jsonl
+88adc09b202ce80addaaaa654c97d3b41b4d7171213b6d8b3784349a8e7b123f  r-direct.jsonl
+7d3e68451839e60aaa181228fb7d350460562d01928d89f2615cb90926397936  metrics.json
+dbcca0e5994a58b24a013e10a5fe3e41193b479e42c405b778de551906e41282  complete-case.json
+0e9653e2e309081c66abfcdfaec3da3e78b25491a1467a79bcced4788623593f  resume-unsent.py
+33904224cdd8c06c5ff110615bd70cefe1ff06fe1e710730ced4de3f7f0b6017  complete-case.py
+```
