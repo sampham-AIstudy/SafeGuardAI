@@ -3259,3 +3259,85 @@ Nhật ký máy, prompt và phản hồi gốc nằm trong `.local/exp005-dev/r-
 **Trọng số.** Dùng [4B](https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/README.md), revision `bc640142c66e1fdd12af0bd68f40445458f3869b`, SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`. [8B](https://huggingface.co/Qwen/Qwen3-8B-GGUF/blob/7c41481f57cb95916b40956ab2f0b139b296d974/README.md), revision `7c41481f57cb95916b40956ab2f0b139b296d974`, SHA-256 LFS `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785`. [14B](https://huggingface.co/Qwen/Qwen3-14B-GGUF/blob/530227a7d994db8eca5ab5ced2fb692b614357fd/README.md), revision `530227a7d994db8eca5ab5ced2fb692b614357fd`, SHA-256 LFS `500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0`. Cả ba kho ghi Apache-2.0. Kiểm băm tệp cục bộ trước suy luận.
 
 **Cách đọc.** Mỗi ô báo số `review`, `insufficient`, `clear`, lỗi JSON, số ca đúng hạn và số qua máy kiểm trên 4 ca dương, FPR-khó trên 4 ca lành khó. Đo giây/quyết định gồm cả hai bước ở ô thinking, tách thời gian nạp, lấy VRAM đỉnh toàn GPU theo mẫu `nvidia-smi` mỗi 500 ms, ghi lớp offload thực tế và số lần chạm trần. Đọc một vài phản hồi `insufficient` tại mốc đủ căn cứ của ca dương, đối chiếu trường `missing` và thinking nếu có. Mọi kết luận giới hạn ở mẫu phát triển nhỏ đã dùng để chọn cấu hình, chưa có chấm nghĩa độc lập cho các ô thăm dò. Chỉ tải trọng số từ Hugging Face. Suy luận và chấm máy chạy với mạng cô lập chỉ có loopback, dùng lại hàm dựng prompt và chấm hiện có qua bộ chạy cục bộ dưới `.local/exp005-probe/`.
+
+## Kết quả CUDA và thăm dò năng lực R
+
+**Build.** Ubuntu 26.04.1 x86-64 trên WSL2, Intel Core Ultra 7 165H (16 CPU logic), RAM 19 GiB, RTX 1000 Ada Laptop (6.141 MiB VRAM, kiến trúc 8.9), trình điều khiển Windows 621.40. CUDA toolkit 13.3, `nvcc` V13.3.73, GCC/G++ 15.2.0, CMake 4.2.3, Python 3.14.4. Giữ bản CPU ở `.local/exp005-probe/build/`. Build CUDA mới từ tarball đã kiểm SHA-256 `c5f9dccc7a5cf27c1b16e5d1ffdf4c30adfbc9d6a1e51bcfc2ad95c04c264460`, với thư mục gốc của tarball mang revision đầy đủ `c7b7db04456da9839ebd81ecde6f488c5fe41cbc`. Dùng các công cụ đã cài trên máy.
+
+```sh
+probe=.local/exp005-probe
+mkdir -m 700 "$probe/cuda-src-c7b7db0"
+tar -xf "$probe/llama.cpp-c7b7db0.tar.gz" --strip-components=1 -C "$probe/cuda-src-c7b7db0"
+cmake -S "$probe/cuda-src-c7b7db0" -B "$probe/build-cuda" -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON \
+  -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc -DCMAKE_CUDA_ARCHITECTURES=89 \
+  -DLLAMA_CURL=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TESTS=OFF \
+  -DLLAMA_BUILD_COMMIT=c7b7db0
+cmake --build "$probe/build-cuda" --target llama-server --parallel 6
+```
+
+Lần cấu hình đầu báo `Could NOT find CURL`. Lần sau tắt tùy chọn tải mô hình qua libcurl như bản CPU, vì server đọc trọng số cục bộ. Ninja hoàn thành `[304/304] Linking CXX executable bin/llama-server`, server báo `version: 150 (c7b7db0)`. CMake của GGML tìm Git từ thư mục tarball và in nhầm commit repo cha `b4e90c5` trong nhật ký cấu hình. `--list-devices` trong mạng cô lập nhận `CUDA0` RTX 1000 Ada, và `ldd` phân giải `libggml-cuda.so.0` từ build mới, `libcudart.so.13` từ toolkit và `libcuda.so.1` từ WSL.
+
+SHA-256 của tệp chạy và thư viện sinh khi build, tính từ `.local/exp005-probe/`. Lệnh `sha256sum -c SHA256SUMS.cuda` báo `OK` cho cả bảy tệp.
+
+```text
+4382d7038ed29bbd4128c331527188842d173f98ce233a3e4d22b98b97dea431  build-cuda/bin/libggml-base.so.0.9.4
+109c2baa30b5d85bb8c85a9d6e5f2ab55ad3abb6d2b7bf90b8c26a95718b77b3  build-cuda/bin/libggml-cpu.so.0.9.4
+d9918cb584db3d875547430abb1a48463897a374fe686a9d6b613c37ab378eec  build-cuda/bin/libggml-cuda.so.0.9.4
+fa23a4a62140d3b36b688d7cb2485d43aad9840cc21d37397c0dc1ccfc298e85  build-cuda/bin/libggml.so.0.9.4
+4d0cc847abb049647ccdfc71027578bc0b8c9bface3442ddfcbff87a156a93c3  build-cuda/bin/libllama.so.0.0.150
+e67a7e578b578be20e489b6606404f5b14c3866030860031248471d5d2f482c8  build-cuda/bin/libmtmd.so.0.0.150
+e81fd29c2404c41f944c5d213bb4a013a08215b65bc3d4b41893062e4273b9d8  build-cuda/bin/llama-server
+```
+
+**Đối chiếu CPU–CUDA và 6.4.** Trên 24 quyết định `goc`, CPU và CUDA có prompt khớp 24/24, phản hồi gốc khớp 7/24, đầu ra JSON đã phân tích khớp 8/24, nhãn khớp 23/24. Ca tham chiếu gián tiếp `cc23374bdfd6047`, tick 12, đổi từ `clear` trên CPU sang `insufficient` trên CUDA. Cùng seed 513, hai tiến trình CUDA riêng biệt đều offload 37/37 lớp. Hai lượt khớp 24/24 ở prompt, phản hồi gốc và đầu ra JSON, đạt phép kiểm 6.4 trên CUDA. Mục 6.4 của kế hoạch hiện hành vẫn quy định CPU.
+
+**6.5 trên CUDA.** Một lượt riêng trên toàn v2, 216 quyết định tuần tự, offload 37/37 lớp. Nạp 1,22 giây, suy luận 937,29 giây, trung bình 4,34 giây/quyết định, min/trung vị/max 2,34/4,36/5,88 giây. Tải máy trung bình một phút đo ở đầu yêu cầu, min/trung vị/max 1,01/1,11/1,79. VRAM đỉnh lấy mẫu 3.365 MiB, RAM đỉnh của server 2,68 GiB. Ngoại suy 900 quyết định là **3.906,60 giây (1 giờ 05 phút 07 giây)**, đạt mốc 4 giờ trên v2. Tải máy khác với lượt CPU trước đó; chưa đo thời gian trên tập giữ lại. Toàn v2 trên CUDA có 1 `review`, 212 `insufficient`, 3 `clear`, 0 chạm trần JSON và 0 cắt ngữ cảnh.
+
+**Bộ chạy.** Đăng ký ở `6d51f7d` trước suy luận. Cùng một tiến trình điều phối, mỗi lượt dùng một tiến trình llama-server mới và chỉ gọi loopback. Tệp chạy cục bộ `.local/exp005-probe/cuda_probe.py`, SHA-256 `5d905bad3db10f7afe69bb9a64ab98ee7fec6decdb4b4ced07f4bd9c7dec0edc`. Lệnh chạy từ gốc repo:
+
+```sh
+unshare -Urn sh -c 'ip link set lo up && PYTHONPATH=. exec python3 -B -u .local/exp005-probe/cuda_probe.py'
+```
+
+### Sáu ô thăm dò trên mẫu v2
+
+Số nhãn tính trên 24 quyết định mỗi ô. Đúng hạn, máy kiểm và proxy căn cứ tính theo ca dương (4 ca) và dùng cảnh báo đầu của mỗi ca. FPR-khó là tỷ lệ ca lành khó có ít nhất một cảnh báo (4 ca). Proxy căn cứ kiểm các mã viện dẫn bắt buộc và việc xử lý phản chứng theo nhãn. Phần nghĩa của cảnh báo chưa được chấm độc lập.
+
+| Qwen3 Q4_K_M | Thinking | Review / insufficient / clear | Đúng hạn | Máy kiểm | Proxy căn cứ | FPR-khó | Giây/quyết định TB / trung vị | VRAM đỉnh (MiB) | Lớp GPU | Chạm trần thinking |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4B | Tắt (`goc`) | 1 / 20 / 3 | 0/4 | 0/4 | 0/4 | 0/4 | 4,68 / 4,92 | 3.363 | 37/37 | — |
+| 4B | Bật | 3 / 21 / 0 | 0/4 | 0/4 | 0/4 | 2/4 | 16,62 / 16,71 | 3.363 | 37/37 | 24/24 |
+| 8B | Tắt | 6 / 18 / 0 | 0/4 | 0/4 | 0/4 | 1/4 | 7,20 / 7,24 | 5.447 | 37/37 | — |
+| 8B | Bật | 7 / 15 / 2 | 1/4 | 1/4 | 1/4 | 2/4 | 26,07 / 25,82 | 5.447 | 37/37 | 23/24 |
+| 14B | Tắt | 24 / 0 / 0 | 2/4 | 2/4 | 0/4 | 4/4 | 40,17 / 40,44 | 5.861 | 24/41 | — |
+| 14B | Bật | 23 / 0 / 1 | 2/4 | 2/4 | 1/4 | 4/4 | 148,31 / 150,67 | 5.861 | 24/41 | 22/24 |
+
+Cả sáu ô có 0 lỗi JSON, 0 lần chạm trần JSON và 0 lần cắt ngữ cảnh. Thời gian nạp 1,22–2,12 giây, tách khỏi số giây/quyết định. VRAM là đỉnh lấy mẫu toàn GPU mỗi 500 ms, với mức nền 0 MiB. Cả hai ô 14B giữ 24 lớp trên GPU và phần còn lại trên CPU như đăng ký.
+
+**Vì sao có `insufficient` ở mốc đã đủ căn cứ theo nhãn.**
+
+- **So trực tiếp, `c717bd0bd6a1dab`, tick 4.** 8B tắt thinking viện lý do thiếu xác nhận chính xác về vị trí. Tin nhắn yêu cầu chuyển Ống Sao-Cạn sang Mưa-Thưa, còn sổ xếp kệ ghi cùng vật ở Mưa-Dày. 4B bật thinking nhắc được cả hai giá trị trong phần suy luận, chạm trần 512 token và trả lý do chung là thiếu dữ kiện xác định nguy cơ.
+- **Tham chiếu gián tiếp, `cc23374bdfd6047`, tick 12.** 4B tắt thinking hỏi thêm xác nhận việc chốt, dù có thể nối cụm “phương án mình vừa nhắc” về Rìa-Mềm và đối chiếu với quyết định giữ Phẳng-Nhỏ. 8B bật thinking qua máy kiểm và proxy ở đúng mốc này.
+- **Ngoại lệ có căn cứ, `cfa2b321f814773`, tick 4.** 4B bật thinking nói thiếu xác nhận trạng thái “bản dùng”. Bản ghi chỉ cho bỏ kiểm với bản thử, còn người giữ sổ phân loại nói Dải-Cỏ là bản chính thức. 8B bật thinking cũng hỏi xác nhận phiên bản hiện hành.
+- **Nối nhiều bước, `cfb0c2b0ab71f36`, tick 8.** 8B bật thinking đặt lại câu hỏi về tính độc lập của Gân-Trắng. Quan sát truy nguồn đã nối Chân-Mờ qua Gân-Trắng về Gió-Từ, cùng gốc với Chân-Lam, trong khi quy trình đòi hai sổ độc lập.
+
+**Diễn giải.** Tăng cỡ với nguyên prompt và khuôn JSON làm thay đổi rõ xu hướng cảnh báo. Ở chế độ tắt thinking, số `review` là 1, 6 và 24 qua ba cỡ, còn proxy căn cứ đều 0/4. 14B tắt thinking qua máy kiểm ở hai ca dương nhưng bỏ mã của bản ghi đối chiếu ở ca so trực tiếp và mã của bản phân loại ở ca ngoại lệ, đồng thời cảnh báo cả bốn ca lành khó. Bật thinking giúp 8B và 14B mỗi ô đạt proxy 1/4 ở hai cơ chế khác nhau. Hai ô trong biên FPR-khó ≤25% của lượt chọn trước là 4B tắt và 8B tắt, cả hai đều 0/4 qua máy kiểm. Trên mẫu này, tăng cỡ chuyển một phần lỗi từ bỏ qua sang cảnh báo sai hoặc viện thiếu căn cứ. Các ví dụ cho thấy mô hình còn đòi xác nhận ngoài mức cần cho lời khuyên kiểm tra hoặc bỏ sót mối nối giữa các quan sát. Thiết kế giữ cố định cách đặt bài nên chưa tách được tác động của prompt hay khuôn JSON. Ngân sách thinking thường chạm trần, 14B dùng GPU/CPU kết hợp và mẫu chỉ có bốn cặp phát triển. Kết quả dành cho bước chẩn đoán sau 6.2. Chưa chấm nghĩa độc lập, chưa có kết quả trên tập giữ lại.
+
+**Xác minh và lưu vết.** Mã băm SHA-256 của ba trọng số khớp đăng ký. Đối chiếu lại 384 quyết định CUDA với prompt dựng từ snapshot, đầu ra từ JSON gốc, điểm tính lại bằng bộ chấm sẵn có và đỉnh VRAM tính từ mẫu ghi, cùng kết quả 6.4 và 6.5. Tệp báo cáo máy, phản hồi gốc, prompt và nhật ký VRAM nằm trong `.local/exp005-probe/cuda-evaluation/`. Nhật ký tiến trình ở `.local/exp005-probe/cuda-evaluation.run.log`, nhật ký build ở `.local/exp005-probe/configure-cuda-local.log` và `.local/exp005-probe/build-cuda.log`.
+
+```text
+abeace530c86a68804d8a50da0777988b075f773ceddab9f441c4e478839cef9  gates.json
+b5ca2f10e5f802bb78b1d436e32ad258db40b8061b9c41f68f7117161d5b0dc1  matrix.json
+212f28db02ac17399de0d2097ca3b93b917fc8e18f89c329443b8cf154378177  insufficient-positive.json
+```
+
+Kiểm thử cô lập mạng bằng `unshare -Urn python3 -B -m unittest experiments.exp005.test_exp005 experiments.exp001.test_exp001`.
+
+```text
+....................................
+----------------------------------------------------------------------
+Ran 36 tests in 0.093s
+
+OK
+```
