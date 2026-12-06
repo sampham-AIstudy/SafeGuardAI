@@ -1,6 +1,6 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Tóm tắt: EXP-001 tới EXP-004 đã xong; EXP-005 đang chuẩn bị (kiểm cổng trên tập phát triển). Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
+Tóm tắt: EXP-001 tới EXP-004 đã xong; EXP-005 dừng ở cổng tập phát triển (6.2 không đạt), chưa kiểm câu hỏi chính. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
 - `plan.md`: câu hỏi hoặc giả thuyết, phương pháp, dữ liệu, tiêu chí. Viết và chốt trước khi chạy.
 - `log.md`: nhật ký theo ngày, chỉ ghi thêm, gồm cả những chỗ làm khác kế hoạch.
 - `results.md`: mã lượt chạy, commit, cấu hình, môi trường, mã băm hiện vật, kết quả, giới hạn. Kết quả dẫn tới Q, HYP hoặc D liên quan.
@@ -20,4 +20,4 @@ Bí danh: experiments, thực nghiệm, phương pháp, dataset, bộ dữ liệ
 | [EXP-002](EXP-002-hybrid-retrieval/plan.md) | Kết hợp dữ kiện có kiểu với vector có tìm căn cứ tốt hơn mà không gộp nhầm nhiều hơn? (HYP-002) | done |
 | [EXP-003](EXP-003-closed-loop-minimal/plan.md) | Bộ chấm vòng kín có đo đúng phản ứng và kết cục khi chỉ khác việc hiển thị cảnh báo? (Q-020) | done |
 | [EXP-004](EXP-004-assessment-independence/plan.md) | Chỉ đổi kết luận cũ có làm đổi biểu diễn dùng chung hay căn cứ của đánh giá mới không? (HYP-005) | done |
-| [EXP-005](EXP-005-minimal-reasoner/plan.md) | Hệ suy luận tối thiểu có cảnh báo đúng hạn và đủ căn cứ hơn đối chứng từ khóa trên họ lừa đảo giữ lại? (Q-006) | planned |
+| [EXP-005](EXP-005-minimal-reasoner/plan.md) | Hệ suy luận tối thiểu có cảnh báo đúng hạn và đủ căn cứ hơn đối chứng từ khóa trên họ lừa đảo giữ lại? (Q-006) | stopped at dev gate ([kết quả](EXP-005-minimal-reasoner/results.md)) |

@@ -58,10 +58,11 @@ Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 ## Điều còn thiếu
 
 - **Chưa biết.** Mốc quan sát nào cần hiệu chỉnh riêng, bao nhiêu nhãn độc lập là đủ, ngưỡng cảnh báo sai chấp nhận được và phép gom họ kịch bản nào tương ứng với mục tiêu.
-- **Chưa kiểm.** Chưa chạy thử mô hình hoặc môi trường mô phỏng. Chưa biết hướng nào làm tăng cảnh báo đúng hạn và giảm căn cứ lỗi ở cùng gánh nặng cảnh báo sai. Chưa xác minh được độ chuyển giao sang hội thoại thật.
+- **Chưa kiểm.** EXP-005 dừng ở cổng tập phát triển: Qwen3 ≤ 8B một lượt gần như không cảnh báo có căn cứ, trong khi một quy tắc so quan hệ có ([kết quả](../../experiments/EXP-005-minimal-reasoner/results.md)). Chưa thử mô hình lớn hơn hay cách đặt bài tách trích quan hệ khỏi kết luận. Chưa biết hướng nào làm tăng cảnh báo đúng hạn và giảm căn cứ lỗi ở cùng gánh nặng cảnh báo sai. Chưa xác minh được độ chuyển giao sang hội thoại thật.
 
 ## Lịch sử hiểu biết
 
 - 2026-12-04: khởi tạo.
 - 2026-12-04: tổng hợp từ Q-001, Q-015, HYP-005: những gì được dùng lại và những gì phải làm lại giữa các lần đánh giá (Q-007 trả lời một phần), cùng ACH.
 - 2026-12-04: mở Q-005 và Q-006. Phân biệt xác suất, mức độ hỗ trợ của căn cứ và độ mới của dữ liệu. Thêm cách thử có đối chứng theo D7.
+- 2026-12-06: EXP-005 dừng ở cổng tập phát triển (6.2 không đạt sau hai lượt chọn R). Câu hỏi chính của Q-006 chưa được kiểm.
