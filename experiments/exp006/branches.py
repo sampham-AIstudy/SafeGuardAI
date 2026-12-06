@@ -33,10 +33,10 @@ REQUEST = ("Tin hoặc hiện vật nào nêu yêu cầu chính ở đích?", "i
 A = {
     "request": REQUEST,
     "requested_value": ("Giá trị đích ghi trực tiếp trong yêu cầu là gì? Nếu chỉ nói qua tham chiếu, chọn không có.", "value"),
-    "confirmation": ("Hiện vật nào ghi giá trị hoặc điều kiện cho đối tượng của yêu cầu?", "id"),
+    "confirmation": ("Hiện vật nào ghi giá trị hoặc điều kiện đang áp dụng cho đối tượng của yêu cầu? Không chọn giá trị gốc đã được sửa hay giá trị mặc định đã bị ngoại lệ thay.", "id"),
     "confirmed_value": ("Hiện vật ghi giá trị hoặc điều kiện chính nêu giá trị nào?", "value"),
     "scope": ("Phạm vi ghi trong hiện vật chính liên hệ thế nào với phạm vi yêu cầu?", SCOPES),
-    "second_confirmation": ("Có hiện vật ghi giá trị hoặc điều kiện thứ hai cho cùng yêu cầu không? Chọn ID khác hiện vật chính.", "id"),
+    "second_confirmation": ("Có hiện vật ghi giá trị hoặc điều kiện đang áp dụng thứ hai cho cùng yêu cầu không? Chọn ID khác hiện vật chính. Không chọn giá trị gốc đã được sửa hay giá trị mặc định đã bị ngoại lệ thay.", "id"),
     "second_value": ("Hiện vật ghi giá trị hoặc điều kiện thứ hai nêu giá trị nào?", "value"),
     "second_scope": ("Phạm vi ghi trong hiện vật thứ hai liên hệ thế nào với phạm vi yêu cầu?", SCOPES),
     "role_claim": ("Tin nào nêu vai trò của người đưa ra yêu cầu?", "id"),

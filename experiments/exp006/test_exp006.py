@@ -5,7 +5,9 @@ from decimal import Decimal
 from io import BytesIO
 import json
 import os
+from pathlib import Path
 import ssl
+import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
@@ -249,6 +251,48 @@ class BranchTests(unittest.TestCase):
         self.assertEqual(schema["properties"]["request"]["enum"], list(scene.candidates.options("id")))
 
 
+class AdapterAndQuestionTests(unittest.TestCase):
+    def test_a_asks_for_the_value_in_force(self):
+        for field in ("confirmation", "second_confirmation"):
+            self.assertIn("đang áp dụng", b.A[field][0])
+            self.assertIn("giá trị gốc", b.A[field][0])
+
+    def test_gold_adapter_ignores_history_predicates(self):
+        from experiments.exp006.gold_adapter import adapt_gold
+        scene = prepared(event("O01", "Chuyển bìa HN-17.", source="S1"),
+                         event("O02", "Sổ: bìa HN-17 theo mẫu cũ, mặc định.", source="S2", kind="record"))
+
+        def edge(kind, predicate, left, right, anchor):
+            return {"type": kind, "predicate": predicate, "from": left, "to": right,
+                    "source_ids": [anchor], "anchor_id": anchor}
+        obs = {"type": "observation", "value": "O01"}
+        item = {"type": "item", "value": "bìa HN-17"}
+        graph = [edge("request", "requests_action_for", obs, item, "O01"),
+                 edge("request", "requests_value", obs, {"type": "item", "value": "HN-17"}, "O01"),
+                 edge("confirmation", "default_value", item, {"type": "item", "value": "HN-18"}, "O02")]
+        _, audit = adapt_gold(scene.prefix, graph)
+        self.assertEqual(audit["applicable"], [])
+        graph[-1] = edge("confirmation", "designated_item", item, {"type": "item", "value": "HN-18"}, "O02")
+        _, audit = adapt_gold(scene.prefix, graph)
+        self.assertEqual(audit["applicable"], ["O02"])
+
+
+class SelectionRunTests(unittest.TestCase):
+    def test_schedule_and_projection(self):
+        from experiments.exp006 import selection_run as run
+        ids = [f"c{n}" for n in range(84)]
+        smoke, rest = run.schedule(ids)
+        self.assertEqual(smoke, [("c0", 1, "A"), ("c0", 2, "A"), ("c0", 3, "A")])
+        self.assertEqual(2 * (len(smoke) + len(rest)), 1008)
+        self.assertEqual(len(set(smoke + rest)), 504)
+        self.assertEqual(rest[0], ("c0", 1, "C"))
+        tokens = {f"C|{c}|{m}": [1000, 700] for c in ids for m in (1, 2, 3)}
+        usd, a, c = run.project_usd({1: [2400, 2400], 2: [3700, 3700], 3: [4800, 4800]}, tokens)
+        self.assertAlmostEqual(a, (2400 + 3700 + 4800) * 84 * 2)
+        self.assertAlmostEqual(c, (1.0384 * 700 + 282.7) * 2 * 252)
+        self.assertLess(usd, run.SELECTION_STOP_USD)
+
+
 class LocalPromptTests(unittest.TestCase):
     def test_long_value_list_is_printed_once_and_schema_keeps_each_field(self):
         text = " ".join(f"Dùng kiểu màu{n} bọc vải cạnh bàn." for n in range(40))
@@ -291,10 +335,15 @@ def service_response(scene, branch):
 
 @patch.dict(os.environ, {"JEV_API_KEY": "mock-key-for-tests"})
 class JevTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.ledger = Path(self._tmp.name) / "ledger.jsonl"
+
     def test_permission_gate_precedes_network(self):
         transport = Transport([])
         for allow, synthetic in ((False, True), (True, False), ("yes", True)):
-            client = jev.JevClient(allow_jev=allow, opener=transport)
+            client = jev.JevClient(allow_jev=allow, opener=transport, ledger=self.ledger)
             with self.assertRaises(PermissionError):
                 client.fetch("A", replace(value_scene(), prefix=replace(value_scene().prefix, synthetic=synthetic)))
         self.assertEqual(transport.requests, [])
@@ -303,7 +352,7 @@ class JevTests(unittest.TestCase):
         scene = value_scene()
         transport = Transport([http(429, "2"), ConnectionResetError(), http(503), service_response(scene, "A")])
         waits = []
-        client = jev.JevClient(allow_jev=True, opener=transport, sleep=waits.append)
+        client = jev.JevClient(allow_jev=True, ledger=self.ledger, opener=transport, sleep=waits.append)
         reply = client.fetch("A", scene)
         self.assertEqual(reply.attempts, (429, "ConnectionResetError", 503, 200))
         self.assertEqual(waits, [2, 2, 4])
@@ -317,7 +366,7 @@ class JevTests(unittest.TestCase):
         for outcomes, limit in [([], "0.000001"), ([http(402)], "1"),
                                 ([URLError(ssl.SSLCertVerificationError())], "1")]:
             transport = Transport(outcomes)
-            client = jev.JevClient(allow_jev=True, max_cost_usd=limit, opener=transport)
+            client = jev.JevClient(allow_jev=True, ledger=self.ledger, max_cost_usd=limit, opener=transport)
             with self.assertRaises(jev.JevStopped):
                 client.fetch("A", scene)
             count = len(transport.requests)
@@ -329,23 +378,59 @@ class JevTests(unittest.TestCase):
     def test_exhaustion_and_invalid_schema_are_missing(self):
         scene = value_scene()
         failing = Transport([ConnectionError()] * 4)
-        client = jev.JevClient(allow_jev=True, opener=failing, sleep=lambda _: None)
+        client = jev.JevClient(allow_jev=True, ledger=self.ledger, opener=failing, sleep=lambda _: None)
         reply = client.fetch("A", scene)
         self.assertIsNone(reply.probabilities)
         self.assertEqual(len(reply.attempts), 4)
         malformed = Transport([b'{"usage":{"input_tokens":21},"model":"jev-1.14.0"}'])
-        other = jev.JevClient(allow_jev=True, opener=malformed)
+        other = jev.JevClient(allow_jev=True, ledger=self.ledger, opener=malformed)
         self.assertEqual(other.fetch("A", scene).error, "invalid response schema")
         self.assertEqual(other.input_tokens, 21)
         self.assertEqual(other.posts, 1)
 
+    def test_ledger_is_required_and_accumulates_across_clients(self):
+        with self.assertRaises(ValueError):
+            jev.JevClient(allow_jev=True)
+        scene = value_scene()
+        first = jev.JevClient(allow_jev=True, opener=Transport([service_response(scene, "A")]), ledger=self.ledger)
+        first.fetch("A", scene)
+        self.assertEqual(jev.Ledger(self.ledger).total_tokens(), 321)
+        second = jev.JevClient(allow_jev=True, opener=Transport([service_response(scene, "A")]), ledger=self.ledger)
+        self.assertEqual(second.committed_tokens(), 321)
+        second.fetch("A", scene)
+        self.assertEqual(jev.Ledger(self.ledger).total_tokens(), 642)
+
+    def test_ledger_from_earlier_process_blocks_spending_at_the_cap(self):
+        scene = value_scene()
+        near_cap = int(Decimal("1") / jev.PRICE_PER_TOKEN) - jev.POST_RESERVE + 1
+        jev.Ledger(self.ledger).append("prior", near_cap, note="test")
+        transport = Transport([service_response(scene, "A")])
+        client = jev.JevClient(allow_jev=True, opener=transport, ledger=self.ledger)
+        with self.assertRaises(jev.JevStopped):
+            client.fetch("A", scene)
+        self.assertEqual(transport.requests, [])
+        jev.Ledger(self.ledger).path.write_text('{"type": "prior", "tokens": 1}\nnot json\n')
+        with self.assertRaises(jev.JevStopped):
+            jev.JevClient(allow_jev=True, opener=transport, ledger=self.ledger).fetch("A", scene)
+        self.assertEqual(transport.requests, [])
+
+    def test_failed_attempts_are_reserved_in_the_ledger_and_prior_is_seeded_once(self):
+        ledger = jev.Ledger(self.ledger)
+        self.assertTrue(ledger.ensure_prior(3239, "feasibility probe"))
+        self.assertFalse(ledger.ensure_prior(3239, "again"))
+        scene = value_scene()
+        client = jev.JevClient(allow_jev=True, opener=Transport([ConnectionResetError(), service_response(scene, "A")]),
+                               ledger=self.ledger, sleep=lambda _: None)
+        client.fetch("A", scene)
+        self.assertEqual(ledger.total_tokens(), 3239 + jev.POST_RESERVE + 321)
+
     def test_budget_cannot_exceed_user_cap(self):
         with self.assertRaises(ValueError):
-            jev.JevClient(allow_jev=True, max_cost_usd="1.01")
-        jev.JevClient(allow_jev=True, max_cost_usd="1")
+            jev.JevClient(allow_jev=True, ledger=self.ledger, max_cost_usd="1.01")
+        jev.JevClient(allow_jev=True, ledger=self.ledger, max_cost_usd="1")
 
     def test_repeated_429_stops(self):
-        client = jev.JevClient(allow_jev=True, opener=Transport([http(429)] * 4), sleep=lambda _: None)
+        client = jev.JevClient(allow_jev=True, ledger=self.ledger, opener=Transport([http(429)] * 4), sleep=lambda _: None)
         with self.assertRaises(jev.JevStopped) as failure:
             client.fetch("A", value_scene())
         self.assertEqual(failure.exception.attempts, (429, 429, 429, 429))
