@@ -3341,3 +3341,33 @@ Ran 36 tests in 0.093s
 
 OK
 ```
+
+## Đăng ký chính thức: lượt chọn R thứ hai
+
+**Căn cứ và phạm vi.** Áp dụng mục 9 bản sửa 4 đã tiếp thu Reviewer tại `822a9e6`. Đây là lượt chọn thứ **2** trên tập phát triển v2 ở `cd6ff34b43f806cc1305b9b42fefac041501a916` (72 ca, 216 quyết định). Không gian chọn được định sau khi xem thăm dò trên 24 quyết định v2. Các điểm v2 và bỏ từng khối chỉ dùng để chẩn đoán cổng. Tập giữ lại chưa có mặt trong lượt chạy.
+
+**Mô hình.** Qwen3 Q4_K_M Apache-2.0, tắt thinking. Giữ nguyên phần mô tả tác vụ và quan sát của `goc`. Phần đầu ra yêu cầu luôn điền mệnh đề rủi ro mạnh nhất, đích và các ID ủng hộ/phản chứng. Trường `claim` phải có nội dung. Schema có thứ tự cố định `claim, target_id, support, counterevidence, counterevidence_handling, missing, decision`. `c7b7db0` nhận `ordered_json` và bộ chuyển schema tạo grammar theo thứ tự thuộc tính bắt buộc. Bảo toàn khuôn chấm chung. Cả hai mô hình chạy bằng build CUDA của `beb8fb5` và kiểm lại mã băm tệp trước lúc chạy.
+
+| Mô hình | Revision GGUF | SHA-256 tệp |
+|---|---|---|
+| Qwen3-4B | `bc640142c66e1fdd12af0bd68f40445458f3869b` | `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5` |
+| Qwen3-8B | `7c41481f57cb95916b40956ab2f0b139b296d974` | `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785` |
+
+**Điểm R.** Sinh JSON gốc bằng grammar của schema với nhiệt độ 0, seed 513, trần 384 token. Lấy đúng các byte JSON đến trước nhãn trong trường `decision` cuối. Nối token của prompt Qwen3 với token của đoạn JSON theo văn bản nguyên dạng, tách điểm cắt ngay trước nhãn và xử lý dấu hiệu token đặc biệt như văn bản thường trong phần JSON. Cả ba nhãn dùng chung chuỗi ngữ cảnh này. Token hóa từng nhãn riêng, bỏ dấu phân cách JSON và ép nguyên chuỗi token bằng GBNF của nhãn và logit bias. Kiểm ID, byte và số token thực tế. Với mỗi nhãn, cộng logprob thô từng token (tương đương nhân xác suất) rồi dùng softmax trên ba tổng logprob. Điểm là khối lượng chuẩn hóa của `review`. JSON lỗi giữ trạng thái lỗi, không gán điểm. Nếu có JSON hợp lệ mà trace ép nhãn sai, thiếu hoặc mất xác suất do số quá nhỏ, dừng phân tích và ghi lỗi.
+
+**Xác minh API.** Ở `tools/server/server.cpp` của `c7b7db0`, nhánh `populate_token_probs(..., false, ...)` tìm ID của token thực sinh trong toàn bộ từ vựng trước khi tạo danh sách riêng `top_logprobs`. `get_token_probabilities` trong `tools/server/utils.hpp` lấy `llama_get_logits_ith` và softmax toàn từ vựng. Bộ lấy điểm đặt `post_sampling_probs=false`, dùng `n_probs=1` để bật trả trường `completion_probabilities[].logprob` của token thực sinh, và bỏ qua toàn bộ `top_logprobs`. Vì vậy phép ép chỉ xác định token cần đọc, không tác động xác suất thô được dùng. Hai câu tự đặt trong mạng cô lập xác nhận 4B và 8B đều trả một logprob cho `review`, một cho `clear`, hai cho `insufficient`. Kiểm thử cô lập `Ran 33 tests in 0.014s`, `OK`.
+
+**Lưới và chọn.** Duyệt 4B rồi 8B, mỗi mô hình ngưỡng `i/100` tăng dần với `i = 0, …, 100`, tổng 202 tổ hợp. Điểm ≥ ngưỡng phát cảnh báo, giữ nguyên mệnh đề/đích/ID từ JSON gốc. Dưới ngưỡng giữ `clear`/`insufficient` và hạ nhãn `review` gốc xuống `insufficient`. Đo suy luận trên đủ v2 một lượt mỗi mô hình. Chấm lại từ bản ghi, dùng `dev.selection` như K và RC. Lọc FPR-khó ≤25% theo ca, ưu tiên lần lượt số ca qua proxy căn cứ, số qua máy kiểm, ít ca báo nhầm, thứ tự tổ hợp. Ghi cả lưới và kết quả theo cơ chế. Với từng khối, dùng đúng lưới và tiêu chí để chọn trên phần còn lại, rồi chấm trên khối đã bỏ và gộp số liệu.
+
+**Môi trường và cổng.** WSL RTX 1000 Ada Laptop, driver 621.40, CUDA toolkit 13.3 V13.3.73. `-ngl 999 -t 12 -tb 12 -c 4096 -np 1 -kvu -b 512 -ub 512 -fa on --cache-ram 0 --no-context-shift`, offload 37/37 lớp. Mô hình chỉ nghe loopback trong namespace cô lập. Chọn xong chạy lại cấu hình thắng trên đủ 216 quyết định bằng tiến trình CUDA riêng. 6.4 yêu cầu cùng build và môi trường, prompt và JSON gốc trùng từng byte, điểm lệch tối đa 1e-6 và đầu ra sau ngưỡng trùng. 6.5 dùng thời gian nạp và cả bốn lượt gọi sinh mỗi quyết định trên lượt lặp. Ngoại suy `nạp + suy luận × 900/216` so với 4 giờ. Báo VRAM đỉnh lấy mẫu, tải và thời gian.
+
+**6.2, chấm mù và điểm dừng.** Chạy bộ chấm 6.2 nguyên trạng, tái dùng chấm nghĩa K/RC đã lưu và ghi cận dưới/trên theo khối cho R. Đối chiếu ngưỡng sàn của toàn lưới bằng số khối còn có thể có tỷ lệ chính dương. Nếu không tổ hợp nào vừa đạt FPR-khó ≤25% vừa có thể dương ở ít nhất nửa số khối, hoặc cấu hình thắng trượt 6.4 hay 6.5, ghi 6.2 không đạt và dừng theo 9.5. Nếu cận trên còn cho phép đạt mà cận dưới chưa đủ, ghi chờ chấm nghĩa. Gói mù dùng cùng khóa che, giữ 112 ID và nội dung của gói r1, dùng miền ID riêng cho dòng của lượt 2 để tránh va chạm ở cùng ca/mốc. Xuất JSON đã áp ngưỡng với các trường rubric, không xuất điểm hay nhãn mô hình. Ghi SHA-256 và giữ gói cũ để đối chiếu. Không chọn lại dựa trên kết quả cổng.
+
+**Lệnh chạy sau commit đăng ký và dữ liệu cục bộ.**
+
+```sh
+registration="$(git rev-parse HEAD)"
+unshare -Urn sh -c 'ip link set lo up && exec python3 -B -m experiments.exp005.select_r_second --registration "$1"' sh "$registration"
+```
+
+Lưu nhật ký, đầu ra đã khóa SHA-256 theo gói chấm, danh sách ứng viên và số liệu cổng ngoài Git dưới `.local/exp005-dev/r-select-v2-second/`. Gói mù mới dưới `/home/g3m/OpenBot/Shared/exp005-v2-blind-cd6ff34-rc2-r1-r2/`.

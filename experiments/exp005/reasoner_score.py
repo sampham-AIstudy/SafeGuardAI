@@ -1,7 +1,8 @@
 """Continuous R scores with llama-server c7b7db0 and the Qwen3 non-thinking prompt."""
 
 import json
-from math import fsum, isclose
+from math import exp, fsum, isfinite
+import re
 import time
 
 from experiments.exp005 import reasoner
@@ -16,63 +17,54 @@ SYSTEM = reasoner.SYSTEM_INPUT + (
 ) + reasoner.SYSTEM_DETAILS
 
 LABELS = ("review", "clear", "insufficient")
-LITERALS = {label: (label + '"').encode("ascii") for label in LABELS}
-STATUS_PREFIX = '{"decision":"'
-STATUS_GRAMMAR = "root ::= " + " | ".join(json.dumps(literal.decode()) for literal in LITERALS.values())
-TOP_PROBS = 128
+FIELDS = ("claim", "target_id", "support", "counterevidence", "counterevidence_handling", "missing", "decision")
+STATUS = re.compile(r'("decision"\s*:\s*")(review|clear|insufficient)"\s*}\s*\Z')
 RESULT_LIMIT = 384
 THRESHOLDS = tuple(i / 100 for i in range(101))
-STOP_MARKER = "<|im_end|>"
 
 
-def status_probabilities(result):
-    """Sum first-token mass by label in the distribution constrained by STATUS_GRAMMAR.
+def schema(snapshot):
+    result = reasoner.schema(snapshot)
+    properties = result["properties"]
+    properties["claim"] = {"type": "string", "minLength": 1, "maxLength": 112}
+    result["properties"] = {name: properties[name] for name in FIELDS}
+    result["required"] = list(FIELDS)
+    return result
 
-    Each admissible byte piece is a nonempty prefix of one label literal. Their first
-    bytes differ, so every later token on a path stays in that label. This includes
-    alternate segmentations and tokens that already include the closing quote.
-    """
+
+def forced_logprobs(result, label, expected_ids):
+    """Read each sampled token's pre-sampler logprob, independent of its rank."""
     steps = result.get("completion_probabilities", [])
-    if result.get("truncated") or len(steps) != 1:
-        raise ValueError("status probe requires one untruncated token distribution")
-    step = steps[0]
-    candidates = step.get("top_probs", [])
-    # On c7b7db0 these candidates are sorted by probability. A zero at the tail
-    # proves no positive candidate was omitted by the response limit.
-    if not candidates or candidates[-1]["prob"] != 0:
-        raise ValueError("status token distribution has no zero-probability tail")
-    masses = {label: [] for label in LABELS}
-    seen = set()
-    positive = set()
-    previous = 1.0
-    for candidate in candidates:
-        ident, prob = candidate["id"], candidate["prob"]
-        if ident in seen or not 0 <= prob <= previous:
-            raise ValueError("status token distribution is invalid or unsorted")
-        seen.add(ident)
-        previous = prob
-        if prob == 0:
-            continue
-        piece = bytes(candidate["bytes"])
-        labels = [label for label, literal in LITERALS.items() if piece and literal.startswith(piece)]
-        if len(labels) != 1:
-            raise ValueError("positive token is outside the status grammar")
-        masses[labels[0]].append(prob)
-        positive.add(ident)
-    weights = {label: fsum(values) for label, values in masses.items()}
+    if (result.get("truncated") or result.get("content") != label
+            or result.get("tokens") != expected_ids
+            or [step["id"] for step in steps] != expected_ids
+            or b"".join(bytes(step["bytes"]) for step in steps) != label.encode("ascii")):
+        raise ValueError(f"forced label did not emit its exact token sequence: {label}")
+    values = [step.get("logprob") for step in steps]
+    # c7b7db0 serializes zero softmax mass as float::lowest(), not -inf.
+    if any(not isinstance(value, (float, int)) or not isfinite(value) or not -3e38 < value <= 0
+           for value in values):
+        raise ValueError(f"missing or underflowed pre-sampler logprob for {label}")
+    return values
+
+
+def status_probabilities(label_logprobs):
+    log_weights = {label: fsum(label_logprobs[label]) for label in LABELS}
+    peak = max(log_weights.values())
+    weights = {label: exp(weight - peak) for label, weight in log_weights.items()}
     total = fsum(weights.values())
-    if step.get("id") not in positive or not isclose(total, 1.0, rel_tol=0, abs_tol=1e-6):
-        raise ValueError("status token probabilities are incomplete")
     return {label: weight / total for label, weight in weights.items()}
 
 
 def threshold_output(record, threshold):
     """Apply the threshold to the alert label while retaining the model's evidence."""
     score, output = record["score"], record["output"]
-    if not (0 <= threshold <= 1 and 0 <= score <= 1):
-        raise ValueError("score and threshold must be probabilities")
-    if output is None:
+    if not 0 <= threshold <= 1:
+        raise ValueError("threshold must be a probability")
+    if output is None and score is None:
         return None
+    if output is None or score is None or not 0 <= score <= 1:
+        raise ValueError("a valid output must have a continuous score")
     decision = output["decision"]
     if score >= threshold:
         decision = "review"
@@ -86,40 +78,50 @@ class Scorer:
 
     def __init__(self, request=reasoner.request):
         self.request = request
-        tokens = request("/tokenize", {"content": STOP_MARKER, "parse_special": True})["tokens"]
-        if len(tokens) != 1:
-            raise ValueError("status probe expects the Qwen3 chat terminator as one token")
-        self.stop_token = tokens[0]
+        self.label_ids = {label: self.tokenize(label) for label in LABELS}
+
+    def tokenize(self, text, *, chat=False):
+        tokens = self.request("/tokenize", {
+            "content": text, "add_special": chat, "parse_special": chat,
+        })["tokens"]
+        if not tokens:
+            raise ValueError("empty token sequence")
+        return tokens
 
     def predict(self, snapshot):
         started = time.monotonic()
         prompt = reasoner.prompt(snapshot, SYSTEM).decode()
-        common = {"seed": reasoner.SEED, "cache_prompt": False, "stream": False}
-        # c7b7db0 first samples without grammar. The boosted EOG token causes that
-        # draw to fail, and the second draw masks it before softmax. Only temperature
-        # 1 and the grammar affect probabilities of admissible tokens.
-        status = self.request("/completion", {
-            **common, "prompt": prompt + STATUS_PREFIX, "grammar": STATUS_GRAMMAR,
-            "n_predict": 1, "n_probs": TOP_PROBS, "post_sampling_probs": True,
-            "temperature": 1.0, "samplers": ["temperature"],
-            "logit_bias": [[self.stop_token, 1_000_000.0]],
-        })
-        probabilities = status_probabilities(status)
-
-        schema = reasoner.schema(snapshot)
-        schema["properties"]["claim"] = {"type": "string", "minLength": 1, "maxLength": 112}
+        common = {"seed": reasoner.SEED, "cache_prompt": False, "stream": False, "temperature": 0}
         result = self.request("/completion", {
-            **common, "prompt": prompt, "json_schema": schema,
-            "n_predict": RESULT_LIMIT, "temperature": 0,
+            **common, "prompt": prompt, "json_schema": schema(snapshot), "n_predict": RESULT_LIMIT,
         })
         raw = result.get("content")
         output = reasoner.parse(raw)
-        if result.get("truncated") or output is not None and not (output["claim"] or "").strip():
+        probabilities, label_logprobs, prefix = None, None, None
+        if result.get("truncated") or output is None or not (output["claim"] or "").strip():
             output = None
+        else:
+            match = STATUS.search(raw)
+            if tuple(output) != FIELDS or match is None or match[2] != output["decision"]:
+                raise ValueError("status must follow every evidence field")
+            prefix = raw[:match.start(2)]
+            # Retokenize the exact emitted prefix bytes as literal assistant text.
+            # All alternatives see identical context, even if a native token
+            # straddled the boundary before the label.
+            prefix_ids = self.tokenize(prompt, chat=True) + self.tokenize(prefix)
+            label_logprobs = {}
+            for label, ids in self.label_ids.items():
+                forced = self.request("/completion", {
+                    **common, "prompt": prefix_ids, "grammar": "root ::= " + json.dumps(label),
+                    "n_predict": len(ids), "n_probs": 1, "post_sampling_probs": False,
+                    "return_tokens": True, "samplers": ["temperature"],
+                    "logit_bias": [[ident, 1_000_000.0] for ident in dict.fromkeys(ids)],
+                })
+                label_logprobs[label] = forced_logprobs(forced, label, ids)
+            probabilities = status_probabilities(label_logprobs)
         return {
-            "prompt": prompt, "status_probabilities": probabilities, "score": probabilities["review"],
-            "status_tokens": [token for token in status["completion_probabilities"][0]["top_probs"]
-                              if token["prob"] > 0],
+            "prompt": prompt, "state_prefix": prefix, "status_probabilities": probabilities,
+            "score": probabilities["review"] if probabilities else None, "label_logprobs": label_logprobs,
             "raw": raw, "output": output, "truncated": result.get("truncated"),
             "stop_type": result.get("stop_type"), "seconds": time.monotonic() - started,
         }
