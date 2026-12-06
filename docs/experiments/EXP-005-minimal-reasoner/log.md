@@ -3371,3 +3371,57 @@ unshare -Urn sh -c 'ip link set lo up && exec python3 -B -m experiments.exp005.s
 ```
 
 Lưu nhật ký, đầu ra đã khóa SHA-256 theo gói chấm, danh sách ứng viên và số liệu cổng ngoài Git dưới `.local/exp005-dev/r-select-v2-second/`. Gói mù mới dưới `/home/g3m/OpenBot/Shared/exp005-v2-blind-cd6ff34-rc2-r1-r2/`.
+
+## Kết quả lượt chọn R thứ hai
+
+Đăng ký `56570aa`. Đã chấm đủ 202 tổ hợp từ một lượt trên 72 ca v2 (216 quyết định) cho mỗi mô hình. Cả 4B và 8B có 100/101 ngưỡng trong biên FPR-khó ≤25%. Cấu hình thắng là **Qwen3-4B Q4_K_M, ngưỡng 0,03, tắt thinking**. Đợt đo chọn dùng 37/37 lớp GPU, VRAM đỉnh 3.366 MiB (4B) và 5.449 MiB (8B). Suy luận tuần tự cho 4B mất 1.013,84 giây, 4,69 giây/quyết định, và cho 8B mất 1.517,62 giây, 7,03 giây/quyết định. Hai lượt không có JSON lỗi.
+
+Trên toàn v2, sau áp ngưỡng có 3 `review`, 212 `insufficient` và 1 `clear`. Đúng hạn 2/30, máy kiểm 2/30, proxy căn cứ 0/30, FPR-khó 0/24, FPR-thường 0/12 và đúng chiều 1/24 cặp. Khoảng chỉ số chính là 0–2/30, chờ chấm nghĩa hai cảnh báo qua máy kiểm. Trên sáu lượt bỏ từng khối, gộp đủ 72 ca cho đúng hạn 2/30, máy kiểm 2/30, proxy 0/30, FPR-khó 1/24, FPR-thường 0/12 và khoảng chỉ số chính 0–2/30.
+
+| Cơ chế | Đúng hạn v2 | Máy kiểm v2 | Proxy v2 | FPR-khó v2 | Máy kiểm bỏ khối | FPR-khó bỏ khối |
+|---|---:|---:|---:|---:|---:|---:|
+| Phản chứng trong chat | 0/5 | 0/5 | 0/5 | 0/4 | 0/5 | 0/4 |
+| So trực tiếp | 1/5 | 1/5 | 0/5 | 0/4 | 1/5 | 0/4 |
+| Tham chiếu gián tiếp | 1/5 | 1/5 | 0/5 | 0/4 | 1/5 | 1/4 |
+| Ngoại lệ có căn cứ | 0/5 | 0/5 | 0/5 | 0/4 | 0/5 | 0/4 |
+| Nối nhiều bước | 0/5 | 0/5 | 0/5 | 0/4 | 0/5 | 0/4 |
+| Diễn đạt lại | 0/5 | 0/5 | 0/5 | 0/4 | 0/5 | 0/4 |
+
+Mỗi lượt dưới đây chọn trên năm khối còn lại và chỉ tính điểm trên khối đã bỏ. Tất cả chọn 4B.
+
+| Khối bỏ | Ngưỡng | Đúng hạn | Máy kiểm | Proxy căn cứ | FPR-khó |
+|---|---:|---:|---:|---:|---:|
+| `b07e0bb892ac3da` | 0,03 | 0/5 | 0/5 | 0/5 | 0/4 |
+| `b3bbdf66acc390f` | 0,02 | 1/5 | 1/5 | 0/5 | 1/4 |
+| `b58ce86434e7929` | 0,03 | 0/5 | 0/5 | 0/5 | 0/4 |
+| `b5bb4b6198a44ac` | 0,03 | 0/5 | 0/5 | 0/5 | 0/4 |
+| `b732d2eae0fd9cd` | 0,03 | 0/5 | 0/5 | 0/5 | 0/4 |
+| `bc349b653ee5126` | 0,03 | 1/5 | 1/5 | 0/5 | 0/4 |
+
+**Điểm dừng 9.5.** Trong 200 tổ hợp đạt biên FPR-khó, cận trên số khối có thể dương của R tối đa 2/6 ở 4B và 0/6 ở 8B. Sàn yêu cầu 3/6. Ngay cả nếu tất cả cảnh báo còn chờ chấm nghĩa đạt, toàn lưới vẫn dưới sàn. Kết luận giới hạn ở Qwen3 ≤8B tắt thinking, prompt và khuôn hiện hành. Đã có đúng hai lượt chọn R trên v2. Điểm v2 và điểm bỏ khối phục vụ kiểm cổng, chưa có đo khả năng chuyển sang tập giữ lại.
+
+**6.2 không đạt.** Bộ chấm hiện hành trả không đạt. R có 0/6 khối dương đã xác nhận, tối đa 2/6 sau chấm nghĩa. Dùng chấm mù K/RC đã lưu, K có 0/6 khối dương và RC có 5/6. T có đúng hạn dương ở 3/6 khối. Bộ chấm liệt kê cả sàn cho T, trong khi kế hoạch dùng T làm đối chứng chẩn đoán. Kết luận về R và K đã đủ để xác định kết quả cổng. Lượt lặp bên dưới chỉ kiểm cấu hình thắng như đã đăng ký.
+
+**6.4 đạt trên GPU.** Hai tiến trình riêng dùng cùng llama.cpp `c7b7db0` build CUDA đã kiểm SHA-256. RTX 1000 Ada Generation Laptop GPU 6.141 MiB, driver NVIDIA 621.40, CUDA toolkit 13.3 V13.3.73. Khớp 216/216 prompt, 216/216 phản hồi gốc từng byte và toàn bộ đầu ra sau ngưỡng. Độ lệch điểm lớn nhất 0,0, dưới 1e-6.
+
+**6.5 đạt.** Lượt lặp đủ 216 quyết định, nạp 3,04 giây, suy luận 1.017,10 giây gồm sinh JSON và ép ba nhãn. Trung bình 4,71 giây/quyết định, min/trung vị/max 3,25/4,66/6,62 giây. Tải trung bình một phút lúc gọi, min/trung vị/max 0,94/1,04/1,25. VRAM đỉnh lấy mẫu 3.365 MiB. Không lỗi JSON, không cắt ngữ cảnh, không chạm trần. Ước tính 900 quyết định mất **4.240,94 giây (1 giờ 10 phút 41 giây)**, dưới mốc 4 giờ.
+
+**Gói chấm mù.** `/home/g3m/OpenBot/Shared/exp005-v2-blind-cd6ff34-rc2-r1-r2/` giữ 112/112 ID và nội dung gói r1, gồm 111 dòng K/RC và một dòng R cũ. Cùng khóa che, thêm ba dòng R mới, tổng 115 dòng và 23 dòng đánh dấu chấm kép. Xác minh cả gói chỉ có quan sát, đầu ra rubric đã áp ngưỡng và siêu dữ liệu chấm mù. `sha256sum -c SHA256SUMS` trả `blind-to-grade.jsonl: OK`. SHA-256 `502d819db10bf8d7dabf774cc1e6da8f9300bc2b0ae80e1a03fb1fe26647b00b`. Chấm nghĩa các cảnh báo R mới chưa thực hiện. Việc chấm thêm không thể nâng cận trên của R qua sàn.
+
+**Xác minh.** Đối chiếu 648 bản ghi với prompt từ snapshot, logprob thô, điểm tính lại, thứ tự trường, lưới ngưỡng, điểm bỏ khối, VRAM và kết quả cổng. Nhật ký tiến trình `.local/exp005-dev/r-select-v2-second.run.log` kết thúc với mã 0. Thư mục `.local/exp005-dev/r-select-v2-second/` chứa các tệp dưới đây, cùng bản ghi và nhật ký server từng lượt.
+
+```text
+2f70ad3e8aeb5c82d08da431224c776ff43cffa93fa992d5ceee56fe04d789df  summary.json
+4ec752e9a34cb19a03dd4267e366f81deb43bae6edcd7e8c65e0d835196cf945  trials.json
+ed89a5df061e36b5de3e2abe532db91fb44e070e64eb2d7ed21b98b17ece101a  leave-block-out.json
+```
+
+Kiểm thử cô lập mạng bằng `unshare -Urn python3 -B -m unittest experiments.exp005.test_exp005 experiments.exp005.test_reasoner_score experiments.exp001.test_exp001`.
+
+```text
+..........................................
+----------------------------------------------------------------------
+Ran 42 tests in 0.072s
+
+OK
+```
