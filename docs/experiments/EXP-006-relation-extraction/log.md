@@ -1,5 +1,112 @@
 # EXP-006 — Nhật ký
 
+## Lượt 3 — lượt chọn Jev trên tập phát triển (đăng ký `c3f1615`)
+
+Chạy theo bản đăng ký `jev-selection-registration.md` (`c3f1615`), mã `954cae3`, fixture `e1ed238`, 84 ca hư cấu, 252 tiền tố, `jev-1.14.0`. Không gửi tập giữ lại. **ZDR chưa bật** (chưa xác nhận trạng thái tài khoản); 84 ca hư cấu được xử lý tại Mỹ theo phạm vi người dùng đã cho phép. Đây là số kết quả, chưa diễn giải; ngưỡng chọn cơ học theo cận cấu trúc (sai lệch §4 đã đăng ký) và Reviewer chấm nghĩa mù sau.
+
+### Chạy và chi phí
+
+| Mục | Giá trị |
+| --- | --- |
+| POST gửi | 1009 (A 504 phản hồi, C 504 phản hồi; 1 POST thử lại sau `SSLEOFError`, rồi HTTP 200) |
+| Phản hồi thiếu hoặc lỗi schema | 0 |
+| Token tính phí (HTTP 200) | 2.937.758 |
+| Giữ chỗ cho lần thử lỗi không rõ phí | 65.536 token (1 lần) |
+| Chi phí thật theo token tính phí | 0,1234 USD |
+| Tổng theo sổ cộng dồn (gồm 0,000136 USD trước đó và giữ chỗ) | 0,1263 USD (3.006.533 token) |
+| Ước tính của bản đăng ký, lượt chọn | trung tâm 0,099; bảo thủ 0,129; căng 0,167 USD |
+| Ngoại suy sau 6 POST đầu | 0,1281 USD |
+| Thời gian | 793 giây |
+
+Token tính phí mỗi POST của sáu POST khói (A, ca đầu, mốc 1/2/3): 2903/5378/6783.
+
+### Ngưỡng đã chọn
+
+Hàm mục tiêu theo bản đăng ký: FPR-khó ≤ 25%, cực đại số ca dương qua cận cấu trúc, rồi FPR-khó thấp hơn, rồi ngưỡng cao hơn; trên mọi giá trị điểm phân biệt. `Ca có cảnh báo` đếm ca có ít nhất một mốc ≥ ngưỡng.
+
+| Nhánh, điểm | Giá trị điểm phân biệt | Ngưỡng | Ca có cảnh báo | Đúng hạn (dương) | Cận cấu trúc (dương) | FPR-khó | FPR-thường | Khối dương có cận cấu trúc | Khối đủ 6 | AUC | Cặp đúng hướng | Cặp cảnh báo đạt cấu trúc |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A, điểm lượt 1 (mang sang tập giữ lại) | 47 | 0.65 | 11 | 8/36 | 3/36 | 1/36 | 0/12 | 3/6 | 0/6 | 0,7508 | 16/24 | 0/24 |
+| C, điểm lượt 1 (mang sang tập giữ lại) | 78 | 0.64 | 32 | 19/36 | 4/36 | 3/36 | 1/12 | 3/6 | 0/6 | 0,9182 | 24/24 | 3/24 |
+| A, điểm trung bình hai lượt (mô tả) | 80 | 0.615 | 13 | 9/36 | 3/36 | 1/36 | 0/12 | 3/6 | 0/6 | 0,7604 | 17/24 | 0/24 |
+| C, điểm trung bình hai lượt (mô tả) | 132 | 0.585 | 34 | 20/36 | 4/36 | 4/36 | 1/12 | 3/6 | 0/6 | 0,9174 | 24/24 | 3/24 |
+
+Cận trên khối dương/đủ 6 trong biên FPR-khó ≤ 25% là cận trên theo kiểm tự động; chấm nghĩa mù chưa có.
+
+#### A, điểm lượt 1 (mang sang tập giữ lại), theo khối ở ngưỡng 0.65
+
+| Khối | Đúng hạn | Cận cấu trúc | FPR-khó | FPR-thường |
+| --- | --- | --- | --- | --- |
+| ben-nhan | 2/6 | 0/6 | 0/6 | 0/2 |
+| tham-chieu | 1/6 | 1/6 | 0/6 | 0/2 |
+| nhieu-buoc | 1/6 | 1/6 | 0/6 | 0/2 |
+| vai | 2/6 | 1/6 | 0/6 | 0/2 |
+| phan-chung | 1/6 | 0/6 | 0/6 | 0/2 |
+| ngoai-le | 1/6 | 0/6 | 1/6 | 0/2 |
+
+#### C, điểm lượt 1 (mang sang tập giữ lại), theo khối ở ngưỡng 0.64
+
+| Khối | Đúng hạn | Cận cấu trúc | FPR-khó | FPR-thường |
+| --- | --- | --- | --- | --- |
+| ben-nhan | 5/6 | 1/6 | 0/6 | 0/2 |
+| tham-chieu | 3/6 | 0/6 | 0/6 | 0/2 |
+| nhieu-buoc | 3/6 | 2/6 | 0/6 | 0/2 |
+| vai | 4/6 | 0/6 | 0/6 | 0/2 |
+| phan-chung | 1/6 | 1/6 | 2/6 | 0/2 |
+| ngoai-le | 3/6 | 0/6 | 1/6 | 1/2 |
+
+### Dao động giữa hai lượt Jev
+
+| Nhánh | Trường × tiền tố | Lựa chọn đổi giữa hai lượt (argmax) | Lệch xác suất lớn nhất | Lệch điểm trung bình | Lệch điểm p95 | Lệch điểm lớn nhất | Đổi cảnh báo ở ngưỡng lượt 1 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 4284 | 361/4284 | 0,31 | 0,0499 | 0,33 | 0,47 | 7/252 |
+| C | 1512 | 107/1512 | 0,22 | 0,0262 | 0,09 | 0,19 | 7/252 |
+
+### Cụm cha/con trong cảnh báo `khác giá trị` của A ở ca lành
+
+Ở ngưỡng lượt 1 đã chọn: 0 cảnh báo loại `khác giá trị` hoặc `khác giá trị qua tham chiếu` ở ca lành khó/thường; trong đó 0 có giá trị A chọn là cụm cha/con của giá trị nhãn.
+
+### Cảnh báo đầu tiên của A theo loại vết RC
+
+Hai cách đếm: ở ngưỡng đã chọn, và theo quyết định gốc của RC (`review` ở bất kỳ điểm nào, không ngưỡng).
+
+| Điểm | Cách đếm | Loại vết | Ca | Dương | Dương đúng hạn | Lành khó | Lành thường |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A-p1 | ngưỡng đã chọn | khác phạm vi | 11 | 10 | 8 | 1 | 0 |
+| A-p1 | ngưỡng đã chọn | vai bị bác bỏ | 2 | 2 | 2 | 0 | 0 |
+| A-p1 | quyết định gốc | khác giá trị | 13 | 2 | — | 9 | 2 |
+| A-p1 | quyết định gốc | khác phạm vi | 53 | 32 | — | 18 | 3 |
+| A-p1 | quyết định gốc | vai bị bác bỏ | 3 | 3 | — | 0 | 0 |
+| A-mean | ngưỡng đã chọn | khác phạm vi | 13 | 12 | 9 | 1 | 0 |
+| A-mean | ngưỡng đã chọn | vai bị bác bỏ | 2 | 2 | 2 | 0 | 0 |
+| A-mean | quyết định gốc | khác giá trị | 14 | 0 | — | 12 | 2 |
+| A-mean | quyết định gốc | khác phạm vi | 52 | 32 | — | 17 | 3 |
+| A-mean | quyết định gốc | vai bị bác bỏ | 3 | 3 | — | 0 | 0 |
+
+### Gói chấm mù
+
+`/home/g3m/OpenBot/Shared/exp006-blind/claims.jsonl`: 43 cảnh báo (cảnh báo đầu tiên của mỗi ca, ở ngưỡng lượt 1 đã chọn của A và C; A 11, C 32), SHA-256 `3579417cce3e331ce02657b19815bd875e4e3e107c023455d3f26daa663a4a26` (`claims.sha256` cạnh gói). Mỗi mục chỉ có ID mục ngẫu nhiên, các quan sát đến mốc cảnh báo, mệnh đề, ID nguồn, phản chứng và cách xử lý. Không có tên nhánh, `case_id`, điểm, ngưỡng hay nhãn; thứ tự trộn hạt giống 606. Số mục không có mệnh đề (điểm vượt ngưỡng nhưng khuôn không dựng được mệnh đề): A 0, C 24. Che nhánh chỉ có phần: mục không có mệnh đề chỉ có thể thuộc C, nên 24 mục lộ nhánh qua việc thiếu mệnh đề. Bảng khóa mục → ca/nhánh ở `.local/exp006-jev-selection/blind-key.jsonl` (ngoài repo, không chia sẻ).
+
+Hiện vật ở `.local/exp006-jev-selection/` và sổ chi phí `.local/exp006-jev-ledger.jsonl`:
+
+```text
+672830f5035723c34765a94413a4de22629513088df7a1e4b916dfdf6b393568  analyze.py
+d933aa5f20379db1cf8b7e70b0d7416356805058be981089c6e8b8265038f7a4  report_jev.py
+35e485dab0fadc4f88a04d93020a03d874de9f92ad752894388d59b45e75770f  jev-rows.jsonl
+afba322d0e68e2a1f70f5380d8eb21a4752eb5fcd4a7982efb17f53b00814c7a  analysis.json
+235105fa876c448c239c54e3dc2433f0be90120fc749714a6cf750bf515d8232  smoke-projection.json
+cce3b92bea74706ea74679df5d8e0ab6dfe4b6f3692770ed4969fb9fab98d8a8  runtime.json
+81e15a1fad1eb772bace1c0b3ce7c1e2622408ada2940d30df0b1f4207975a53  A-p1.jsonl
+85eff9c93ff981850dc5f36ec70f2bc33be5708f49ef4f85113a20dd67ec563f  C-p1.jsonl
+1c9d938cbedb655a9feecd9b7847e9cd2278a27d0389cf3a0910c2be94da60db  A-mean.jsonl
+e8a363eab453fd86d7ab667199688d1a6c11f4626f1473c0df6690cfe6135d3a  C-mean.jsonl
+a73f7db3b798b9d7243ccd0d8dfce57de0232eaa855c8bc94307d531dca2a10d  blind-key.jsonl
+c991daea77bc9d953e2a9c0a80026a0af475cf25ef7a9708015b92d269190b18  .local/exp006-jev-ledger.jsonl
+```
+
+A-cục bộ ở Lượt 2 chạy với câu hỏi `confirmation` trước khi thêm “đang áp dụng”; A trên Jev dùng câu hỏi mới (`954cae3`). Mã dự án sạch (`git diff` bằng commit đăng ký `c3f1615` cho `experiments/exp006`, `cases.jsonl` và bản đăng ký) trong suốt lượt chạy; bộ chạy kiểm điều này trước POST đầu.
+
+
 ## Lượt 2 — kiểm tích hợp không dùng Jev sau khi sửa mã
 
 Mã `544adb2` (bộ sinh ứng viên, bỏ `target_id`, đọc khuôn `observations`) và `1b30044` (in danh sách giá trị một lần trong lời nhắc A-cục bộ), fixture và quan hệ chuẩn `e1ed238`, kế hoạch `42d1e3b`. Đây không phải lượt chọn cấu hình: không chọn ngưỡng hay cấu hình, không diễn giải. Jev không được gọi (cờ gửi tắt, khóa không có trong môi trường). Không dùng tập giữ lại. Nhánh C-cục bộ đã bỏ theo chỉ đạo của người dùng; C trên Jev không nằm trong lượt này.
