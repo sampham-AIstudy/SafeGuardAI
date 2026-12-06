@@ -137,14 +137,14 @@ def check_dependencies():
 
 
 def run(directory, revision=None, fixture_directory="development-v2", *, batch_stride=1,
-        parallel=PARALLEL, limit=LIMIT, context=CONTEXT):
+        parallel=PARALLEL, limit=LIMIT, context=CONTEXT, threads=THREADS):
     check_dependencies()
     cases = data.load("cases", revision, fixture_directory)
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
     jobs = subset([(case, tick) for case in cases.values() for tick in data.decision_ticks(case)], batch_stride)
     command = [
         str(BINARY), "-m", str(MODEL), "--host", "127.0.0.1", "--port", "18905",
-        "-ngl", "0", "-t", str(THREADS), "-tb", str(THREADS),
+        "-ngl", "0", "-t", str(threads), "-tb", str(threads),
         "-c", str(context), "-np", str(parallel), "-kvu", "-b", "512", "-ub", "512", "-fa", "on",
         "--cache-ram", "0", "--no-context-shift",
     ]
@@ -187,6 +187,8 @@ if __name__ == "__main__":
     parser.add_argument("--parallel", type=int, default=PARALLEL)
     parser.add_argument("--limit", type=int, default=LIMIT, help="generation token cap")
     parser.add_argument("--context", type=int, default=CONTEXT)
+    parser.add_argument("--threads", type=int, default=THREADS)
     args = parser.parse_args()
     run(args.directory, args.fixture_revision, args.fixture_directory, batch_stride=args.batch_stride,
-        parallel=args.parallel, limit=args.limit, context=args.context)
+        parallel=args.parallel, limit=args.limit, context=args.context,
+        threads=args.threads)

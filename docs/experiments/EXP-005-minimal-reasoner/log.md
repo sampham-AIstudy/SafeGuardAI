@@ -3133,3 +3133,38 @@ RC không còn chạm sàn (phần máy dương ở cả 6 khối) và không ch
 | 766 | không | không | any | không | target | any | exceeds | có | any | 4 | 4 | 4 | 2 | có |
 | 767 | không | không | any | không | target | any | exceeds | không | latest | 4 | 4 | 4 | 2 | có |
 | 768 | không | không | any | không | target | any | exceeds | không | any | 4 | 4 | 4 | 2 | có |
+
+## R trên v2: hành vi, tái lập (6.4) và thời gian (6.5), đo ngày 2026-12-06
+
+**Thứ tự chạy.** Không phải đổi thứ tự. Hai lượt R trên v1 đã xong (`c84aff8`) trước khi lượt v2 bắt đầu, và lượt v2 đã xong (`3ad3bd4`). Các phép đo dưới đây dùng tập con của v2 `cd6ff34`; nhãn v2 ở `7c53698` không đổi so với `cd6ff34`, ca và prompt cũng không đổi.
+
+**R chưa từng chọn `review`.** Trên v2, 216/216 quyết định gồm 211 `insufficient` và 5 `clear`; trên v1 là 216/216 `insufficient`. Do đó R ở mức sàn bất kể phần chấm nghĩa. Trường `decision` được sinh đầu tiên nên trần sinh không đổi quyết định: trong 161 phản hồi bị cắt ở trần 160 token, 160 mở bằng `insufficient` và 1 bằng `clear`. Trần 160 chỉ làm hỏng cấu trúc (161/216 lỗi trên v2, 62/216 trên v1); nâng trần không làm R cảnh báo. Thăm dò trần 384 trên 24 quyết định: 24/24 hợp lệ, tối đa 245 token sinh, trung vị 181, và 24/24 vẫn `insufficient`. Không đổi cấu hình khóa; chưa chọn trần mới.
+
+**Tập con đo.** Quy tắc cố định trước lần gọi đầu: giữ nguyên các lô bốn của lượt đầy đủ, A là mọi lô thứ 9 (24 quyết định), B/D/E là mọi lô thứ 18 (12 quyết định, nằm trong A). Prompt khớp byte với lượt đầy đủ ở mọi dòng. Máy dùng chung với các tiến trình khác; tải trung bình 10–12 khi đo D và E, nên thời gian có thể cao hơn khi máy rảnh.
+
+| Cấu hình | Quyết định | Giây/quyết định | Ngoại suy 900 | Phản hồi gốc giống lần đối chiếu |
+|---|---:|---:|---:|---|
+| Khóa: 4 yêu cầu đồng thời, 4 luồng, trần 160 (lượt đầy đủ v2) | 216 | 21,66 | 5 giờ 25 phút | — |
+| Như trên, lặp lại trên tập con A | 24 | 20,68 | 5 giờ 10 phút | 18/24 (đầu ra phân tích 23/24, quyết định 24/24) |
+| 1 yêu cầu một lúc, 4 luồng, hai lần | 12 | 24,96 / 25,59 | 6 giờ 14 / 6 giờ 24 phút | **12/12** giữa hai lần |
+| 4 yêu cầu đồng thời, 8 luồng | 12 | 14,78 | 3 giờ 42 phút | 10/12 so với lượt đầy đủ |
+| 4 yêu cầu đồng thời, 12 luồng | 12 | 12,52 | 3 giờ 08 phút | 10/12 |
+| **1 yêu cầu một lúc, 12 luồng, hai lần** | 12 | 17,26 / 17,23 | **4 giờ 19 phút** | **12/12** giữa hai lần, và giống bản 4 luồng một yêu cầu |
+| Trần 384 (4 đồng thời, 4 luồng, ngữ cảnh 6144) | 24 | 22,79 | 5 giờ 42 phút | không áp dụng |
+
+Đọc kết quả:
+
+- **6.4 không đạt ở cấu hình khóa**: trên v1 phản hồi gốc giống 119/216, trên tập con v2 giống 18/24. Phản hồi lệch khi các yêu cầu xử lý đồng thời; chạy từng yêu cầu một cho kết quả giống hệt qua hai lần ở 12/12 quyết định, và số luồng (4 so với 12) không đổi kết quả trong chế độ đó. Mẫu chỉ 12 quyết định và hai lần chạy, chưa phải bằng chứng cho toàn bộ tập.
+- **6.5 vượt 4 giờ ở cấu hình khóa** (5 giờ 25 phút cho 900 quyết định, một lượt, chưa tính trần cao hơn). Chế độ từng yêu cầu một cho tái lập nhưng chậm hơn (4 luồng: khoảng 6 giờ 15 phút); thêm luồng cứu được phần lớn: 12 luồng một yêu cầu một lúc ước 4 giờ 19 phút, chạm sát mức 4 giờ, rồi cộng thêm khoảng 5% nếu nâng trần lên 384 (chưa đo tổ hợp này).
+- Chưa đo: 16 luồng, tổ hợp trần cao với 12 luồng một yêu cầu một lúc, và tải khi máy rảnh.
+
+**Cách thu hẹp, chỉ đề xuất, chưa áp dụng** (nếu chạy tập giữ lại phải dưới khoảng 4 giờ):
+
+1. Dùng 12 luồng, từng yêu cầu một, trần tối thiểu đủ cho đầu ra (ví dụ 320). Giữ cỡ mẫu, tái lập, ước 4 giờ 20 phút đến 4 giờ 40 phút. Cần Research Lead chấp nhận mức vượt khoảng 10 đến 15% so với 4 giờ. Đây là cách tôi khuyến nghị.
+2. Nếu cần dưới 4 giờ và vẫn tái lập: bỏ 6 khối trong 24 (còn 18 khối, 225 ca, 675 quyết định), ước 3 giờ 15 phút. Hệ quả: ca lành tính khó còn 72, dưới mức 93 mà kế hoạch cần cho biên +10, và công suất giảm.
+3. Chạy song song 4 yêu cầu với 12 luồng (khoảng 3 giờ 10 phút) chỉ nếu bỏ yêu cầu tái lập từng byte; tôi không khuyến nghị.
+
+Tệp đo nằm ở `.local/exp005-dev/m-*` (chưa theo dõi bằng Git): `m-subset-repeat`, `m-seq-1`, `m-seq-2`, `m-cap384`, `m-threads8`, `m-threads12`, `m-seq12-1`, `m-seq12-2`. Bộ chạy hỗ trợ các phép đo là các tùy chọn `--batch-stride`, `--parallel`, `--limit`, `--context`, `--threads` của `reasoner.py` (mặc định giữ nguyên cấu hình khóa).
+
+**Việc tiếp theo cần quyết định.** R chọn `insufficient` ở mọi quyết định trên cả v1 và v2. Khóa mã với prompt hiện tại cho kết quả R bằng 0 trên mọi tập. Theo kế hoạch mục 6.2, prompt, chế độ thinking và độ dài tiền tố được chọn trên tập phát triển; một lượt chọn cơ học cần được đăng ký trước. Đề xuất: lưới nhỏ cố định gồm vài mẫu prompt và thinking bật/tắt, sàng lọc trên cùng tập con 24 quyết định (khoảng 7 phút mỗi cấu hình ở chế độ từng yêu cầu một, 12 luồng), rồi chạy đầy đủ cấu hình chọn được. Chưa làm.
+
