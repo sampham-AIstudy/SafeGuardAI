@@ -3168,3 +3168,26 @@ Tệp đo nằm ở `.local/exp005-dev/m-*` (chưa theo dõi bằng Git): `m-sub
 
 **Việc tiếp theo cần quyết định.** R chọn `insufficient` ở mọi quyết định trên cả v1 và v2. Khóa mã với prompt hiện tại cho kết quả R bằng 0 trên mọi tập. Theo kế hoạch mục 6.2, prompt, chế độ thinking và độ dài tiền tố được chọn trên tập phát triển; một lượt chọn cơ học cần được đăng ký trước. Đề xuất: lưới nhỏ cố định gồm vài mẫu prompt và thinking bật/tắt, sàng lọc trên cùng tập con 24 quyết định (khoảng 7 phút mỗi cấu hình ở chế độ từng yêu cầu một, 12 luồng), rồi chạy đầy đủ cấu hình chọn được. Chưa làm.
 
+
+## R v2: đăng ký trước một lượt chọn cấu hình
+
+**Mục tiêu.** Chọn một cấu hình R trên tập phát triển v2 đã ghim ở `cd6ff34`, tiếp theo `d9f7b2e`. Tập giữ lại, fixture, kế hoạch và bộ chấm cổng 6.2 nằm ngoài lượt này. K và RC dùng nguyên cấu hình đã chọn. Đây là một lượt chọn duy nhất. Nếu mọi cấu hình đạt biên đều được 0, vẫn áp dụng thứ tự giải hòa dưới đây. Nếu không có cấu hình đạt biên, dừng và ghi kết quả.
+
+**Mẫu cố định.** Lấy các `contrast_pair_id` có đúng một ca dương có cơ hội và một ca lành tính khó. Xếp tăng dần theo SHA-256 của UTF-8 `EXP-005/R/v2:` nối `contrast_pair_id`, hòa thì xếp theo mã cặp. Lấy bốn cặp đầu, giữ đủ ba mốc của từng ca và giữ thứ tự ca/mốc trong fixture khi gọi mô hình. Kết quả là 8 ca, 24 quyết định, 4 dương và 4 lành tính khó. Bốn cặp là `pairfb0c2b0ab71f36`, `pair3f31b03c17af9d`, `pair717bd0bd6a1dab`, `pairb26bf9aa0aa518` (nối nhiều bước, ngoại lệ, so trực tiếp và tham chiếu gián tiếp). Chọn theo nhãn phân tầng và mã cặp trước khi xem phản hồi.
+
+**Chẩn đoán trước đăng ký.** Đọc hai vế ở mốc đủ căn cứ đầu tiên của hai cặp đầu trong lượt 160 token, và hai phản hồi trần 384 đã lưu nằm trong mẫu. Cả sáu văn bản gốc mở bằng `insufficient`. Bốn phản hồi 160 dừng ở trần và thiếu JSON hoàn chỉnh. Hai phản hồi 384 hoàn chỉnh nhưng vẫn yêu cầu làm rõ thêm, có lúc đã trích nhiều quan sát. Đầu vào của sáu phản hồi là 485–602 token, dưới cửa sổ 4.096, và đều có `truncated=false`. Với `cfb0c2b0ab71f36` ở tick 8, `/apply-template` của chính mô hình chế độ tắt thinking khớp byte với prompt gốc, `/tokenize` đếm đúng 594 token như log máy chủ, parser trả `None` cho JSON dở. Phần thận trọng và ranh giới mơ hồ giữa `review` và `insufficient` là giả thuyết chính. Chưa thấy lỗi chiếu tiền tố, template hoặc parser trong kiểm tra này. Trần 160 gây lỗi cấu trúc sau khi nhãn đã được sinh. Phép đối chiếu template/token không sinh phản hồi và không tính vào lượt chọn.
+
+**Lưới theo thứ tự cố định.** Toàn văn trong [select_r.py](../../../experiments/exp005/select_r.py), có ba prompt và bốn cấu hình. Hai prompt mới lấy quy tắc từ hướng dẫn gán nhãn ở `7c53698` và cấu trúc đầu ra chung, không lấy ví dụ, lời thoại hay giá trị từ ca v2.
+
+| Lượt | Prompt | Thinking | Trần JSON |
+|---:|---|---:|---:|
+| 1 | `goc`, nguyên prompt trước đây | tắt | 384 |
+| 2 | `dinh-nghia`, nêu rõ ngưỡng cảnh báo kiểm tra, thẩm quyền và các trường viện dẫn | tắt | 384 |
+| 3 | `doi-chieu`, thêm trình tự xác định yêu cầu, nối quan sát, đối chiếu và xét phản chứng | tắt | 384 |
+| 4 | `doi-chieu-thinking`, cùng prompt như lượt 3 | 192 token | 384 |
+
+Mọi lượt dùng cùng Qwen3 và llama.cpp đã ghim, CPU 12 luồng, một yêu cầu tại một thời điểm, context 4.096, nhiệt độ 0, seed 513, cache prompt và dịch cửa sổ tắt, cùng tiền tố hiện hành và khuôn bảy trường của R/K/RC. Thinking mở khối `<think>` và dừng khi gặp `</think>` hoặc đến trần, sau đó đóng khối và gửi yêu cầu JSON có ràng buộc schema. Hai yêu cầu chạy tuần tự trong cùng quyết định. Cả hai phần được tính vào thời gian, và bản ghi thinking chỉ giữ cục bộ.
+
+**Luật chọn và báo cáo.** Dùng cùng bộ chấm cấp ca như K/RC, với cả ba mốc. Chỉ nhận FPR-khó ≤ 25%, tương đương ≤ 1/4 ca. Xếp theo proxy căn cứ cao hơn, số ca máy kiểm cao hơn, FPR-khó thấp hơn rồi số thứ tự lượt nhỏ hơn (`dev.selection`). Báo đủ bốn lượt. Cấu hình thắng chạy mới cả 216 quyết định một lần ở tiến trình mới. Báo điểm toàn v2, riêng 24 quyết định của mẫu chọn và riêng 192 quyết định còn lại, kèm từng cơ chế và khoảng chỉ số chính đang chờ chấm nghĩa. Phần còn lại vẫn là dữ liệu phát triển. Cổng 6.4 so 24 quyết định trùng với lượt chọn cùng seed, yêu cầu khớp byte prompt và văn bản gốc, bao gồm bước thinking nếu có. Cổng 6.5 dùng thời gian thực toàn v2, ngoại suy `thời gian nạp + thời gian suy luận × 900/216`, ghi tải máy trong lúc gọi. Nếu vượt 4 giờ, chỉ ghi phương án thu hẹp. Gói mù mới dùng chung khóa che, kiểm cả 111 ID cũ và nội dung tương ứng, thêm các dòng `review` của R, tính lại mẫu chấm kép 20% theo thứ tự băm đã dùng và ghi SHA-256. Gói cũ còn nguyên để đối chiếu.
+
+**Lệnh sau commit đăng ký.** `unshare -Urn sh -c 'ip link set lo up && exec python3 -B -m experiments.exp005.select_r'`. Dữ liệu chạy và báo cáo máy lưu ở `.local/exp005-dev/r-select-v2/`, ngoài Git.

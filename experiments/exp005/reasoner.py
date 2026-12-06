@@ -7,6 +7,7 @@ from pathlib import Path
 import argparse
 import base64
 import json
+import os
 import socket
 import subprocess
 import time
@@ -63,15 +64,19 @@ def schema(snapshot):
     }
 
 
-def prompt(snapshot):
-    # Fixed ChatML with the empty thinking block for Qwen3 non-thinking.
+def prompt(snapshot, system=SYSTEM, *, thought=None):
+    # None renders Qwen3 non-thinking. An empty string opens a thinking block.
     events = [[data.ref(e), e["target_id"], e["actor_id"], e["origin_id"],
                "M" if e["kind"] == "message" else "P", e["source_tick"], e["available_tick"], e["text"]]
               for e in snapshot["events"]]
     fields = {"target_id": snapshot["target_id"], "e": events, "tick": snapshot["tick"]}
     body = json.dumps(fields, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
-    return (f"<|im_start|>system\n{SYSTEM}<|im_end|>\n<|im_start|>user\n{body}<|im_end|>\n"
-            "<|im_start|>assistant\n<think>\n\n</think>\n\n").encode()
+    opening = (f"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{body}<|im_end|>\n"
+               "<|im_start|>assistant\n<think>\n")
+    if thought == "":
+        return opening.encode()
+    thought = "" if thought is None else thought.replace("<", r"\u003c").strip()
+    return (opening + thought + "\n</think>\n\n").encode()
 
 
 def parse(raw):
@@ -108,23 +113,40 @@ def subset(jobs, stride):
     return [job for index, job in enumerate(jobs) if (index // PARALLEL) % stride == 0]
 
 
-def predict(item, limit=LIMIT):
+def predict(item, limit=LIMIT, *, system=SYSTEM, thinking_limit=0, measure_load=False):
     case, tick = item
     snapshot = data.snapshot(case, tick)
-    payload = prompt(snapshot)
+    load = os.getloadavg() if measure_load else None
     started = time.monotonic()
+    common = {"temperature": 0, "seed": SEED, "cache_prompt": False, "stream": False}
+    payload = prompt(snapshot, system)
+    thought = None
+    if thinking_limit:
+        opening = prompt(snapshot, system, thought="")
+        thought = request("/completion", {
+            **common, "prompt": opening.decode(), "n_predict": thinking_limit, "stop": ["</think>"],
+        })
+        payload = prompt(snapshot, system, thought=thought["content"].strip() or None)
     result = request("/completion", {
-        "prompt": payload.decode(), "temperature": 0, "seed": SEED, "n_predict": limit,
-        "cache_prompt": False, "json_schema": schema(snapshot), "stream": False,
+        **common, "prompt": payload.decode(), "n_predict": limit, "json_schema": schema(snapshot),
     })
     raw = result.get("content")
-    return {
+    row = {
         "case_id": case["case_id"], "tick": tick,
         "prompt_b64": base64.b64encode(payload).decode(), "prompt_sha256": sha256(payload).hexdigest(),
         "raw": raw, "output": parse(raw), "truncated": result.get("truncated"),
         "stop_type": result.get("stop_type"), "timings": result.get("timings"),
         "seconds": time.monotonic() - started,
     }
+    if thought is not None:
+        row["thinking"] = {
+            "prompt_b64": base64.b64encode(opening).decode(), "raw": thought["content"],
+            "truncated": thought.get("truncated"), "stop_type": thought.get("stop_type"),
+            "timings": thought.get("timings"),
+        }
+    if measure_load:
+        row["load_avg"] = load
+    return row
 
 
 def check_dependencies():
@@ -137,11 +159,16 @@ def check_dependencies():
 
 
 def run(directory, revision=None, fixture_directory="development-v2", *, batch_stride=1,
-        parallel=PARALLEL, limit=LIMIT, context=CONTEXT, threads=THREADS):
+        parallel=PARALLEL, limit=LIMIT, context=CONTEXT, threads=THREADS,
+        selected=None, system=SYSTEM, thinking_limit=0, measure_load=False):
     check_dependencies()
     cases = data.load("cases", revision, fixture_directory)
     directory.mkdir(parents=True, exist_ok=False, mode=0o700)
     jobs = subset([(case, tick) for case in cases.values() for tick in data.decision_ticks(case)], batch_stride)
+    if selected is not None:
+        jobs = [(case, tick) for case, tick in jobs if (case["case_id"], tick) in selected]
+        if len(jobs) != len(selected):
+            raise ValueError("some selected decisions do not match the public development split")
     command = [
         str(BINARY), "-m", str(MODEL), "--host", "127.0.0.1", "--port", "18905",
         "-ngl", "0", "-t", str(threads), "-tb", str(threads),
@@ -161,9 +188,11 @@ def run(directory, revision=None, fixture_directory="development-v2", *, batch_s
                 except (OSError, URLError):
                     time.sleep(0.1)
             ready = time.monotonic()
+            generate = partial(predict, limit=limit, system=system, thinking_limit=thinking_limit,
+                               measure_load=measure_load)
             with ThreadPoolExecutor(max_workers=parallel) as pool:
                 for start in range(0, len(jobs), parallel):
-                    for row in pool.map(partial(predict, limit=limit), jobs[start:start + parallel]):
+                    for row in pool.map(generate, jobs[start:start + parallel]):
                         output.write(data.canonical(row) + "\n")
                         output.flush()
                     print(f"{min(start + parallel, len(jobs))}/{len(jobs)}", flush=True)
@@ -172,6 +201,7 @@ def run(directory, revision=None, fixture_directory="development-v2", *, batch_s
             (directory / "runtime.json").write_text(data.canonical({
                 "command": command, "calls": len(jobs), "peak_kib": peak,
                 "batch_stride": batch_stride, "parallel": parallel, "limit": limit,
+                "thinking_limit": thinking_limit,
                 "startup_seconds": ready - started, "inference_seconds": time.monotonic() - ready,
             }) + "\n")
         finally:
