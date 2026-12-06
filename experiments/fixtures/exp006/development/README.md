@@ -34,3 +34,21 @@ Mỗi cặp giữ nguyên lịch, nguồn, văn cảnh và phát biểu ở năm
 Tác giả chỉ dựa trên kế hoạch và phiếu Reviewer. Không dùng v2 để biên soạn. Tách dữ liệu ca, hướng dẫn và đáp án để Reviewer có thể gán mù trên `cases.jsonl` trước rồi mới đối chiếu. Thư mục này chưa có tập giữ lại.
 
 Kiểm cấu trúc trước commit đã đối chiếu 84 ID ca, 252 mốc, nguồn không xuất hiện trước mốc, đúng một bản ghi đổi ở mỗi cặp và 90 lượt bỏ từng nguồn trên đồ thị của 30 ca dương đa hiện vật. Chờ Reviewer gán nhãn mù để kiểm nghĩa và đồng thuận.
+
+## Sửa quan hệ chuẩn sau cổng nhãn lần đầu
+
+Đã rà cả 84 ca theo phiếu `dev-labels-and-code-review-f8030cd.md`. Đếm một quan hệ một lần ở mốc 3, nơi đồ thị đã tích lũy đủ. So với `2637ea1`, cả 76 quan hệ thêm và 200 quan hệ sửa nằm trong 74 ca. 10 ca còn lại đã qua đối chiếu. Tệp nhãn đồng bộ kiểu đầu mút ở `decision_basis` của 47 ca.
+
+| Khối | Ca đã rà | Ca đổi quan hệ | Quan hệ thêm | Quan hệ sửa |
+|---|---:|---:|---:|---:|
+| `ben-nhan` | 14 | 12 | 7 | 34 |
+| `tham-chieu` | 14 | 12 | 7 | 34 |
+| `nhieu-buoc` | 14 | 12 | 5 | 45 |
+| `vai` | 14 | 10 | 6 | 24 |
+| `phan-chung` | 14 | 14 | 29 | 31 |
+| `ngoai-le` | 14 | 14 | 22 | 32 |
+| **Tổng** | **84** | **74** | **76** | **200** |
+
+- Bổ sung ghép đối ứng, chuỗi tham chiếu và giá trị gốc/mặc định có căn cứ. Ghi các giá trị gốc/mặc định bằng `confirmation` với `original_value` hoặc `default_value`, tách khỏi giá trị được xác nhận áp dụng.
+- Chuẩn hóa kiểu đầu mút và sửa bốn vị ngữ trong số 200 quan hệ. Dùng `designated_item` cho bảng vật tư thường ở `E6-cd68…`. Ba xác nhận thiết lập thường dùng `designated_value`. Đối chiếu `authorized_delegate` theo hướng phạm vi hoặc vật đến người, `requests_value` trong ca vai đi đến `actor`, và nguồn của `replaces_recorded_value` gồm cả hai quan sát.
+- Kiểm tệp hội thoại trùng từng byte. Giữ nguyên 252 trạng thái theo mốc, 36 cửa sổ dương và các tập ID căn cứ. Kiểm thời điểm khả dụng của mọi nguồn, 24 cặp đổi quan hệ và 90 phép bỏ từng nguồn trên đồ thị. Chờ Reviewer gán nhãn mù lại 12 ca mới để đo đồng thuận.
