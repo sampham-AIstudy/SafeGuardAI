@@ -15,7 +15,7 @@ from experiments.exp006.branches import MODEL, validate_probabilities
 
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
 PRICE_PER_TOKEN = Decimal("0.000000042")
-MAX_BUDGET = Decimal("2")
+MAX_BUDGET = Decimal("1")  # user cap for all of EXP-006, 2026-12-06
 # Standard 64k context. Reserve the binary interpretation of 64k so a POST
 # fits even when the provider's exact metering is unavailable beforehand.
 POST_RESERVE = 65_536
@@ -65,7 +65,7 @@ class JevClient:
                  max_retry_wait=60.0, opener=None, sleep=time.sleep):
         limit = Decimal(str(max_cost_usd))
         if not limit.is_finite() or not 0 < limit <= MAX_BUDGET:
-            raise ValueError("EXP-006 requires a finite budget in (0, 2] USD")
+            raise ValueError("EXP-006 requires a finite budget in (0, 1] USD")
         if not 0 < timeout <= 300 or not 0 < max_retry_wait <= 300:
             raise ValueError("timeouts and retry waits must be in (0, 300] seconds")
         self._allowed = allow_jev is True

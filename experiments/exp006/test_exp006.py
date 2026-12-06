@@ -314,8 +314,8 @@ class JevTests(unittest.TestCase):
 
     def test_global_stop_on_cost_credit_and_certificate(self):
         scene = value_scene()
-        for outcomes, limit in [([], "0.000001"), ([http(402)], "2"),
-                                ([URLError(ssl.SSLCertVerificationError())], "2")]:
+        for outcomes, limit in [([], "0.000001"), ([http(402)], "1"),
+                                ([URLError(ssl.SSLCertVerificationError())], "1")]:
             transport = Transport(outcomes)
             client = jev.JevClient(allow_jev=True, max_cost_usd=limit, opener=transport)
             with self.assertRaises(jev.JevStopped):
@@ -338,6 +338,11 @@ class JevTests(unittest.TestCase):
         self.assertEqual(other.fetch("A", scene).error, "invalid response schema")
         self.assertEqual(other.input_tokens, 21)
         self.assertEqual(other.posts, 1)
+
+    def test_budget_cannot_exceed_user_cap(self):
+        with self.assertRaises(ValueError):
+            jev.JevClient(allow_jev=True, max_cost_usd="1.01")
+        jev.JevClient(allow_jev=True, max_cost_usd="1")
 
     def test_repeated_429_stops(self):
         client = jev.JevClient(allow_jev=True, opener=Transport([http(429)] * 4), sleep=lambda _: None)
