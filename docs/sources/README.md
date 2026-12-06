@@ -61,3 +61,7 @@ Bí danh: sources, references, tài liệu tham khảo, nguon
 | [Dudík và cộng sự, Jiang–Li](off-policy-evaluation.md) | Điều kiện và giới hạn khi đánh giá chính sách bằng log của chính sách khác | [Đo vòng kín](../topics/evaluation/closed-loop-evaluation.md) |
 | [Các thử nghiệm cảnh báo của USENIX, SCRIPTMIND và CSA](warning-behavior-experiments.md) | Đo chú ý, tuân thủ, mức nghi ngờ và hành vi giả lập | [Đo vòng kín](../topics/evaluation/closed-loop-evaluation.md) |
 | [Murray và cộng sự, Park và cộng sự](behavioral-agent-simulation.md) | Mô hình tác nhân, ảnh hưởng chéo và giới hạn dự đoán phản ứng | [Đo vòng kín](../topics/evaluation/closed-loop-evaluation.md) |
+| [Gruenheid, Dong và Srivastava, 2014](gruenheid-incremental-record-linkage-2014.md) | Phân giải thực thể tăng dần: gộp và tách cụm cũ khi dữ liệu đổi | [Liên kết muộn](../topics/information-network/late-linking.md) |
+| [Zep và Graphiti, 2025](zep-graphiti-temporal-memory-2025.md) | Đồ thị tri thức thời gian làm bộ nhớ hội thoại; hết hiệu lực cạnh khi tin sau mâu thuẫn | [Liên kết muộn](../topics/information-network/late-linking.md) |
+| [LoCoMo, LoCoMo-Plus và Laban](conversational-memory-and-multi-turn-benchmarks.md) | Mô hình dùng thông tin rải trên nhiều lượt; khoảng cách khi gợi ý và câu hỏi ít trùng từ | [Liên kết muộn](../topics/information-network/late-linking.md) |
+| [Sửa đổi niềm tin AGM, mục từ SEP](belief-revision-agm-sep.md) | Mở rộng, thu hẹp, sửa đổi và cơ sở niềm tin | [Liên kết muộn](../topics/information-network/late-linking.md) |

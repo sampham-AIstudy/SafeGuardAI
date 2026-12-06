@@ -1,0 +1,11 @@
+# Gruenheid, Dong và Srivastava (2014), phân giải thực thể tăng dần
+
+Tóm tắt: bài báo duy trì kết quả gom cụm bản ghi khi dữ liệu thêm, xóa hoặc đổi, và cho phép tách hoặc gộp lại cụm cũ khi có bằng chứng mới. Đọc ngày 2026-12-06. [Incremental Record Linkage, PVLDB 7(9), 2014](https://www.vldb.org/pvldb/vol7/p697-gruenheid.pdf).
+
+**Phạm vi đã đọc.** Mở tệp PDF của VLDB và trích văn bản thô từ các luồng nén, nên có ký tự lỗi. Đã đọc mục 1–2 (đóng góp, định nghĩa bài toán, ví dụ), phần mở đầu mục 5 và mục 7. Chưa đọc kỹ chứng minh và thuật toán ở mục 3–4. Con số chạy thực nghiệm lấy từ phần mô tả kết quả ở mục 5, chưa đối chiếu với bảng và hình.
+
+- **Dữ kiện.** Có ba phép cập nhật là thêm, xóa và đổi giá trị của một bản ghi. Mục tiêu là nhanh hơn nhiều so với chạy lại toàn bộ khi cập nhật nhỏ, và cho kết quả có độ chính xác, độ phủ tương tự chạy lại toàn bộ (mục 2.1).
+- **Dữ kiện.** Hệ duy trì đồ thị tương đồng giữa các bản ghi và gom cụm tăng dần. Thuật toán tham lam gộp, tách các cụm nối với bản ghi vừa đổi và chuyển bản ghi giữa các cụm, với thời gian đa thức (mục 1). Kết luận của bài nhấn mạnh việc dùng bằng chứng mới để sửa cụm đã có, không chỉ gắn bản ghi mới vào cụm cũ (mục 7).
+- **Dữ kiện.** Ví dụ mở đầu: các bản ghi đến sau làm kết quả gom cụm trước đó trở nên sai, và các lần cập nhật sau sửa lại thành 6 cụm đúng. Đây chính là hiện tượng “thông tin đến sau làm đổi ý nghĩa của thông tin cũ” ở mức định danh thực thể (mục 2.1, Hình 1–2).
+- **Dữ kiện.** Thực nghiệm trên hai tập thật và một tập tổng hợp. Với gom cụm tương quan, thời gian giảm 76,7% đến 95,7% so với chạy lại toàn bộ. Với gom cụm theo chỉ số DB, giảm ba đến gần năm bậc độ lớn, trong khi chạy lại toàn bộ mất trung bình 3,8 giờ mỗi lần chụp dữ liệu. Thuật toán ngây thơ cạnh tranh được với cập nhật nhỏ nhưng chi phí tăng bậc hai theo cỡ cập nhật (mục 5). Tập dữ liệu ứng với từng con số chưa kiểm.
+- **Giới hạn nguồn.** Đơn vị là bản ghi dạng bảng với hàm tương đồng cặp cho trước. Bài không xử lý quan hệ có hướng hoặc có vai trò như “bác bỏ”, “ủy quyền”, và không có bước nhận ra tương đồng bằng mô hình ngôn ngữ. Giả định mỗi lần cập nhật hợp lệ. Chi phí của hàm tương đồng cặp không nằm trong phép đo. Tác giả cho rằng cách làm áp dụng cho mọi bài toán mô hình hóa thực thể là nút và tương đồng là cạnh; đây là nhận định của tác giả, chưa được thử ngoài dữ liệu bảng.

@@ -2,7 +2,7 @@
 
 Tóm tắt: Q-003 và Q-004 đã trả lời một phần. **Suy luận, tin cậy cao về khả năng biểu đạt.** Nhiều họ mô hình chứa được một quan hệ có định danh, nhiều vai trò, hai trục thời gian và căn cứ, với mức công sức khác nhau. **Đề xuất, tin cậy trung bình.** Khi thông tin đổi, vừa rà các quan hệ phụ thuộc, vừa tìm lại chi tiết cũ theo khóa và ngữ cảnh bị tác động. Điểm xếp hạng ứng viên, bằng chứng của liên kết và kết luận rủi ro cần có ngữ nghĩa riêng. Chưa đo chi phí hoặc chọn công nghệ.
 Bí danh: information network, evolving information space, knowledge graph, temporal graph, temporal property graph, RDF-star, hypergraph, factor graph, bitemporal, provenance, truth maintenance, incremental view maintenance, blocking, entity resolution, ANN, link prediction, không gian thông tin biến đổi, quan hệ nhiều ngôi, quan hệ muộn, xem lại căn cứ, mang thong tin, khong gian thong tin bien doi, do thi, do thi thoi gian, do thi tri thuc, quan he nhieu ngoi, quan he muon, hai truc thoi gian, truyen nguyen can cu, sinh ung vien, du doan lien ket, xem lai can cu
-Rà soát lần cuối: 2026-12-05
+Rà soát lần cuối: 2026-12-06
 
 ## Vì sao quan trọng với Safeguard
 
@@ -35,6 +35,8 @@ Tiêu chí chung gồm giữ vai trò quan hệ nhiều ngôi, truy vấn hai tr
 - **Suy luận.** So mọi cặp không hướng trong một phạm vi có `n(n−1)/2` lần so khi có `n` mẩu tin. Với mỗi thay đổi, có thể tìm theo khóa đã chuẩn hóa, loại quan hệ, vai trò, phạm vi định danh và khoảng hiệu lực. Đây là dạng **blocking**, tức chỉ so các bản ghi chung khối. Khóa phổ biến vẫn có thể tạo khối lớn, còn khóa thiếu hoặc OCR sai làm rơi ứng viên. Dùng nhiều khóa bổ sung và kiểm số ứng viên so với độ thu hồi sau lọc. [Blocking](../../sources/blocking-and-ann.md).
 - **Đề xuất.** So thêm truy vấn lân cận có chọn lọc, tìm vector gần đúng (ANN) theo kho dữ liệu đủ quyền và điểm dự đoán liên kết theo thời gian. Dùng để đề cử và xếp hạng trước bước xác minh bằng căn cứ cụ thể. ANN có thể bỏ sót hàng xóm và không biết vai trò. Mô hình học cần vượt baseline khóa, lân cận và nhớ cạnh cũ trong điều kiện mẫu âm khó. [HNSW](../../sources/blocking-and-ann.md), [EdgeBank và TGB 2.0](../../sources/temporal-knowledge-graph-prediction.md).
 - **Đề xuất.** Một thay đổi có thể làm kết quả cũ mất hoặc có thêm hỗ trợ. Nó cũng có thể làm chi tiết chưa nối trở nên liên quan. Để rà kết quả cũ, dùng phụ thuộc ngược và tính lại phần bị tác động, theo các ý tưởng từ duy trì khung nhìn và truth maintenance. Để nối chi tiết mới nhận ra, tìm lại trong lịch sử theo dấu hiệu cũ lẫn mới. Giới hạn phạm vi, số bước mở rộng hoặc số ứng viên là đánh đổi phải đo. [DRed và ATMS](../../sources/incremental-maintenance-and-truth-maintenance.md), [các tình huống cập nhật](incremental-review.md#cập-nhật-theo-thông-tin-phát-sinh).
+
+**Liên kết đến muộn (2026-12-06).** Khảo sát các hướng phân giải thực thể tăng dần, bộ nhớ đồ thị thời gian, duy trì nhất quán, sửa đổi niềm tin và đo LLM trên hội thoại dài nằm ở [ghi chú liên kết muộn](late-linking.md). **Đề xuất:** chưa cần thực nghiệm riêng; chú giải khoảng cách và hướng muộn khi viết tập giữ lại EXP-006, rồi nếu cần đo độ phủ ứng viên theo khoảng cách mà không gọi mô hình.
 
 ## Câu hỏi và giả thuyết
 
@@ -74,3 +76,4 @@ Trạng thái: phác thảo. **Giả thuyết.** Trong luồng mô phỏng có k
 - 2026-12-04: khởi tạo. Cùng ngày, theo D5, bổ sung ý không gian thông tin biến đổi.
 - 2026-12-04: thêm yêu cầu về căn cứ của quan hệ, gốc chung và thời gian hai trục, từ Q-001.
 - 2026-12-05: trả lời một phần Q-003 và Q-004 từ nguồn gốc. Tách cấu trúc lưu, cập nhật căn cứ và tìm ứng viên. Thêm Q-018, HYP-006 và bài con về rà lại quan hệ theo thời gian.
+- 2026-12-06: thêm [ghi chú liên kết thông tin đến muộn](late-linking.md): các hướng đã có, phần không cần đo, phiên bản nhỏ nhất nếu cần, và nới lỏng lỗ hổng gốc quan sát của EXP-004 (giả thuyết).
