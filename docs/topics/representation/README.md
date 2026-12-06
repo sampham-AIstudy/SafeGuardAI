@@ -2,7 +2,7 @@
 
 Tóm tắt: **Đề xuất, tin cậy trung bình.** Mô tả thông tin hội thoại theo các chiều có thể giao nhau gồm dạng tín hiệu, đơn vị giao tiếp, đối tượng hoặc giá trị được nhắc tới, hành vi giao tiếp và ngữ cảnh. Giữ độc lập vai trò của căn cứ theo Q-001. Phân biệt ba phép toán là tìm tương đồng, đối chiếu chính xác và xác minh một mệnh đề. HYP-002 so sánh dữ kiện có kiểu kết hợp vector với các đối chứng đơn lớp trên luồng D7. [Phân tích và phép thử](representation-dimensions.md).
 Bí danh: vai trò thông tin, vai tro thong tin, unified representation, multimodal embedding, biểu diễn thống nhất, bieu dien thong nhat, bieu dien thong tin, phân loại thông tin, phan loai thong tin, information taxonomy, modality, dạng tín hiệu, dang tin hieu, đơn vị giao tiếp, don vi giao tiep, hành vi giao tiếp, hanh vi giao tiep, speech act, ngữ cảnh, ngu canh, dữ kiện có kiểu, du kien co kieu, định danh, dinh danh, vector
-Rà soát lần cuối: 2026-12-05
+Rà soát lần cuối: 2026-12-06
 
 ## Vì sao quan trọng với Safeguard
 
@@ -21,6 +21,8 @@ Rà soát lần cuối: 2026-12-05
 - **Dữ kiện từ nguồn.** MIME cho thấy một đơn vị mang nhiều phần có loại media khác nhau. Nghiên cứu về hành vi hội thoại phân biệt đặc điểm bề mặt với chức năng giao tiếp và mô tả phụ thuộc giữa lượt đáp và hành vi trước. STIX phân biệt thứ quan sát được, mẫu chỉ dấu và nhận định đã thấy chỉ dấu. Các nguồn trả lời những câu hỏi phân loại khác nhau. [MIME và URI](../../sources/rfc-media-and-uri.md), [hành vi hội thoại](../../sources/dialogue-acts-iso-24617-2.md), [STIX và IC3](../../sources/stix-and-ic3-observations.md).
 - **Dữ kiện từ nguồn.** ImageBind cho thấy truy xuất chéo phương thức trong các tác vụ đã thử. Thí nghiệm riêng với CLIP cho thấy độ chính xác giảm mạnh khi phải gắn đúng thuộc tính hoặc quan hệ với đối tượng trong bộ ảnh tổng hợp. DocVQA và ColPali cho thấy bố cục và đặc trưng ảnh có ích trong đọc hoặc tìm trang tài liệu. Mỗi kết quả có phạm vi tác vụ riêng. [ImageBind và CLIP](../../sources/multimodal-alignment-and-binding.md), [DocVQA và ColPali](../../sources/visual-document-representation.md).
 - **Suy luận, tin cậy cao về phân biệt phép toán.** Hai hiện vật có thể rất giống mà chỉ khác một giá trị có ý nghĩa. Hai mệnh đề chứa cùng định danh trong phạm vi so sánh cũng có thể mô tả cùng một giá trị được trích sai, hoặc là hai bản sao của cùng nguồn. Đối chiếu cần giữ giá trị, kiểu, phạm vi và căn cứ. Điểm gần trong vector giúp tìm ứng viên cần kiểm. [Cách biểu diễn và ví dụ](representation-dimensions.md#phép-so-sánh-và-căn-cứ).
+
+- **Ảnh, tiếng nói và QR (2026-12-06).** Khảo sát năng lực OCR, mô hình thị giác–ngôn ngữ, ASR, phát hiện ảnh sửa và QR nằm ở [ghi chú thông tin ngoài văn bản](non-text-information.md). **Đề xuất:** chuyển thành dữ kiện có kiểu kèm gốc và độ không chắc chắn, kiểm nhất quán bằng quy tắc (kể cả so QR với chữ); chưa cần thực nghiệm đo năng lực, chưa có số công bố cho ảnh chụp màn hình ngân hàng Việt Nam.
 
 ## Các hướng tiếp cận cần so sánh
 
@@ -72,3 +74,4 @@ Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về v
 - 2026-12-04: tổng hợp bốn vai trò của thông tin từ Q-001.
 - 2026-12-05: đề xuất bộ chiều có thể giao nhau, tách phép tìm tương đồng khỏi đối chiếu và xác minh, mở phép thử HYP-002.
 - 2026-12-05: ghi kết quả EXP-002 cho HYP-002 và các giới hạn mà Reviewer yêu cầu.
+- 2026-12-06: thêm [ghi chú thông tin ngoài văn bản](non-text-information.md): năng lực công bố của OCR, ASR, phát hiện ảnh sửa và QR; khuyến nghị chưa cần thực nghiệm.
