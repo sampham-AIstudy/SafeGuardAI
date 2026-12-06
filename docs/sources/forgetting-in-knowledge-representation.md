@@ -1,0 +1,10 @@
+# Eiter và Kern-Isberner (2019), khảo sát "quên" trong biểu diễn tri thức và suy luận
+
+Tóm tắt: khảo sát các phép "quên" (forgetting) trong logic mệnh đề, vị từ, answer set programming và logic mô thức; phân biệt hai loại và liên hệ với thu hẹp niềm tin (contraction). Đọc ngày 2026-12-07. [A Brief Survey on Forgetting from a Knowledge Representation and Reasoning Perspective, KI 33(1), 2019](https://doi.org/10.1007/s13218-018-0564-6), đọc bản tác giả (bản sau bình duyệt, trước biên tập) [tại TU Wien](https://haendel.kr.tuwien.ac.at/staff/eiter/et-archive/files/forgetting_ki_aam.pdf).
+
+**Phạm vi đã đọc.** Phần giới thiệu, mục về phép "quên" kiểu 1 và kiểu 2, và đoạn về logic mô tả. Chưa đọc kỹ phần answer set programming và logic mô thức.
+
+- **Dữ kiện.** Hai loại. **Kiểu 1:** loại một ký hiệu (biến, vị từ, cá thể) khỏi ngôn ngữ của cơ sở tri thức, giữ lại mọi hệ quả không nhắc ký hiệu đó; không thêm mô hình mới, chỉ làm các mô hình hiện có "thờ ơ" với ký hiệu đó. **Kiểu 2:** tương ứng thu hẹp niềm tin (contraction) trong lý thuyết AGM, làm một niềm tin không còn suy ra được mà không đổi ngôn ngữ (mục 1).
+- **Dữ kiện.** Ví dụ trong bài: với KB = {w∨r, f→w, b→r}, thu hẹp f theo AGM không đổi gì vì f không suy ra được, còn "quên" biến f cho {w∨r, b→r}. Nếu thêm ¬f→w, KB suy ra w; quên f giữ nguyên ngữ nghĩa, còn thu hẹp f→w buộc w không còn suy ra được. Các tác giả kết luận quan hệ giữa quên và thu hẹp "phức tạp, cần nghiên cứu thêm".
+- **Dữ kiện.** Trong logic mô tả, bài nói phép "quên" khó: kết quả ở dạng cú pháp có thể không tồn tại trong chính logic đó, bài ghi việc này có thể thậm chí không quyết định được cho vài logic, và việc quyết định kết quả có tồn tại hay không tốn thời gian mũ cho các lớp taxonomy ALC và EL. Bài trích kết quả từ các nguồn gốc mà ghi chú này chưa mở.
+- **Giới hạn nguồn.** Đây là khảo sát lý thuyết trên cơ sở tri thức logic. Không nói về dữ liệu hội thoại, nhúng vector hay mô hình học. Việc đặt tương ứng với "xóa theo yêu cầu" là suy luận của người viết tài liệu này, không phải của nguồn.
