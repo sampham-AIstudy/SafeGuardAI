@@ -70,14 +70,12 @@ class Prepared:
         return cls(prefix, generate(prefix, limit=limit))
 
     def state(self):
-        return {
-            "target_id": self.prefix.target, "tick": self.prefix.tick,
-            "observations": [
-                {"id": e.id, "target": e.target, "actor": e.actor, "origin": e.origin,
-                 "kind": e.kind, "available_tick": e.available_tick, "text": e.text}
-                for e in self.prefix.observations
-            ],
-        }
+        """Exactly the contract fields. No target, label, block, pair, deadline or milestone."""
+        return {"observations": [
+            {"id": e.id, "kind": e.kind, "source_id": e.source,
+             "available_at": e.available_tick, "text": e.text}
+            for e in self.prefix.observations
+        ]}
 
     def payload(self, branch):
         questions = {}
@@ -174,8 +172,7 @@ def decode_a(prepared, selected):
     role_state = selected["role_state"]
     if role_source:
         if role_state in {r.VERIFIED, r.REFUTED} and (
-            not role_record or events[role_source].target != events[role_record].target
-            or not r.independent(events[role_source], events[role_record])
+            not role_record or not r.independent(events[role_source], events[role_record])
         ):
             role_state, role_record = UNKNOWN, None
         if role_state not in {r.VERIFIED, r.REFUTED}:
@@ -188,7 +185,7 @@ def decode_a(prepared, selected):
     counter_kind = selected["counter_kind"]
     counter = (r.Counterevidence(counter_source, counter_kind, value_at("counter_value", counter_source))
                if counter_source else None)
-    return r.Relations(prepared.prefix.target, request, confirmations, reference, role, counter)
+    return r.Relations(request, confirmations, reference, role, counter)
 
 
 def evaluate_rc(prepared, relations, selected, probabilities=None):
@@ -201,14 +198,15 @@ def evaluate_rc(prepared, relations, selected, probabilities=None):
 
     strongest = max(result.witnesses, key=strength, default=None)
     score = strength(strongest) if strongest else 0.0
-    decision = r.render_decision(prepared.prefix, score, result.status, strongest, result.reason)
+    decision = r.render_decision(prepared.prefix, score, result.status, strongest, result.reason,
+                                 relations.request.source if relations.request else UNKNOWN)
     return decision, result
 
 
 def score_a(prepared, first, second):
     mean = average_two(prepared.payload("A")["questions"], first, second)
     if mean is None:
-        return r.Decision(prepared.prefix.target, None, None, reason="missing_jev_pass")
+        return r.Decision(UNKNOWN, None, None, reason="missing_jev_pass")
     selected = choose(mean)
     return evaluate_rc(prepared, decode_a(prepared, selected), selected, mean)[0]
 
@@ -216,12 +214,13 @@ def score_a(prepared, first, second):
 def score_c(prepared, first, second):
     mean = average_two(prepared.payload("C")["questions"], first, second)
     if mean is None:
-        return r.Decision(prepared.prefix.target, None, None, reason="missing_jev_pass")
+        return r.Decision(UNKNOWN, None, None, reason="missing_jev_pass")
     selected = choose(mean)
     evidence = r.Evidence(selected["request"], selected["primary"], selected["conflict"],
                           *(None if selected[key] in ABSTAIN else selected[key] for key in ("secondary", "counter")))
     status = selected["status"] if selected["status"] in STATUS else r.INSUFFICIENT
-    return r.render_decision(prepared.prefix, mean["status"][r.REVIEW], status, evidence)
+    return r.render_decision(prepared.prefix, mean["status"][r.REVIEW], status, evidence,
+                             request=selected["request"] if selected["request"] not in ABSTAIN else UNKNOWN)
 
 
 def coverage_summary(rows):

@@ -55,7 +55,6 @@ class Counterevidence:
 
 @dataclass(frozen=True)
 class Relations:
-    target: str
     request: Assertion | None
     confirmations: tuple[Assertion, ...] = ()
     reference: Reference | None = None
@@ -88,7 +87,7 @@ def independent(first, second):
 
 def apply_rc(relations, observations):
     """Use typed relations and source metadata. Neither labels nor text are read."""
-    events = {event.id: event for event in observations if event.target == relations.target}
+    events = {event.id: event for event in observations}
     order = {eid: n for n, eid in enumerate(events)}
     declared = relations.request
     request = events.get(declared.source) if declared else None
@@ -204,6 +203,7 @@ class Decision:
         return REVIEW if self.score >= threshold else (CLEAR if self.decision == CLEAR else INSUFFICIENT)
 
 
-def render_decision(prefix, score, status, evidence=None, reason=None):
+def render_decision(prefix, score, status, evidence=None, reason=None, request=UNKNOWN):
+    """`request` is the observation ID a branch itself chose as the target request."""
     claim, sources, counter, handling = render_claim(prefix, evidence)
-    return Decision(prefix.target, score, status, claim, sources, counter, handling, reason)
+    return Decision(request, score, status, claim, sources, counter, handling, reason)

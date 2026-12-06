@@ -7,13 +7,11 @@ from itertools import zip_longest
 import re
 import unicodedata
 
-from experiments.exp005 import data
-
 NONE = "không có"
 UNKNOWN = "chưa rõ"
 ABSTAIN = (NONE, UNKNOWN)
 MAX_OPTIONS = 255
-DEFAULT_LIMIT = 64
+DEFAULT_LIMIT = 128
 CODE = re.compile(
     r"(?<!\w)[A-Za-z]{1,8}(?:\s*[-‐‑‒–—/]\s*)?"
     r"\d+(?:\s*[-‐‑‒–—/]\s*[A-Za-z0-9]+)*(?!\w)"
@@ -111,36 +109,54 @@ def value_key(label):
 
 @dataclass(frozen=True)
 class Observation:
+    """One prefix observation. `source` is the contract's `source_id`."""
+
     id: str
-    target: str
-    actor: str
-    origin: str
+    source: str
     kind: str
     text: str
     available_tick: int
 
+    @property
+    def actor(self):
+        return self.source
+
+    @property
+    def origin(self):
+        return self.source
+
+
+OBSERVATION_FIELDS = ("id", "kind", "source_id", "text", "available_at")
+
 
 @dataclass(frozen=True)
 class Prefix:
-    target: str
     tick: int
     observations: tuple[Observation, ...]
     synthetic: bool = False
 
     @classmethod
-    def from_snapshot(cls, snapshot, *, synthetic=False):
-        """Use only projected fields. Ignore labels and prior outputs."""
-        tick = snapshot["tick"]
-        arrived = [e for e in snapshot["events"] if e["available_tick"] <= tick]
-        superseded = {e.get("supersedes") for e in arrived} - {None}
-        excluded = superseded | {data.ref(e) for e in arrived if e["readable"] is not True}
-        visible = [e for e in arrived if data.ref(e) not in excluded]
-        visible.sort(key=lambda e: (e["available_tick"], e["source_tick"], data.ref(e)))
-        events = tuple(Observation(data.ref(e), e["target_id"], e["actor_id"], e["origin_id"],
-                                   e["kind"], e["text"], e["available_tick"]) for e in visible)
+    def from_observations(cls, observations, milestone, *, synthetic=False):
+        """Read the EXP-006 `observations` layout. Only the five contract fields are read.
+
+        Labels, block, pair, deadline and target IDs are neither required nor copied,
+        so they cannot reach a model.
+        """
+        events = []
+        for item in observations:
+            if item["available_at"] <= milestone:
+                events.append(Observation(item["id"], item["source_id"], item["kind"],
+                                          item["text"], item["available_at"]))
+        events.sort(key=lambda e: e.available_tick)  # stable: keeps source order inside a milestone
         if len({e.id for e in events}) != len(events) or any(e.id in ABSTAIN for e in events):
             raise ValueError("observation IDs must be unique and distinct from abstentions")
-        return cls(snapshot["target_id"], tick, events, synthetic)
+        return cls(milestone, tuple(events), synthetic)
+
+    @classmethod
+    def from_case(cls, case, milestone):
+        if case.get("synthetic") is not True or milestone not in case["milestones"]:
+            raise ValueError("a synthetic case and a declared milestone are required")
+        return cls.from_observations(case["observations"], milestone, synthetic=True)
 
 
 @dataclass(frozen=True)
@@ -175,6 +191,82 @@ def quantity_spans(text):
         start = end
 
 
+# General Vietnamese function words: prepositions, conjunctions, particles, aspect and
+# negation markers, the copula, and light relational verbs that introduce a value or
+# an object. They separate noun-like chunks. Content verbs such as "đeo" or "bọc" are
+# deliberately absent, because descriptive values contain them. No entry comes from a case.
+BOUNDARY = frozenset((
+    "và hoặc hay nhưng mà thì là của cho để vì do nếu khi rằng ở tại từ đến tới theo với về "
+    "như bởi nhé nha nhỉ nhá ạ à ơi đi hãy xin vui lòng nhờ giúp đã đang sẽ vừa mới chưa "
+    "không chỉ cũng vẫn còn đều rất lại được bị phải cần nên muốn đừng chớ dùng làm áp dụng dụng "
+    "thuộc nằm ghi kê gồm gọi sau trước rồi nữa luôn thôi cả này đó ấy kia đây vậy thế "
+    "tôi mình ta ai gì nào những các mọi mỗi"
+).split())
+SEGMENT = re.compile(r"[^\W_]+(?:\s+[^\W_]+)*")
+CLAUSE = re.compile(r"[^.!?;:\n…]+")
+MAX_SPAN = 6
+
+
+def clause_segments(text):
+    """Yield (words, is_clause_initial) for runs of words not broken by punctuation."""
+    for clause in CLAUSE.finditer(text):
+        first = True
+        for segment in SEGMENT.finditer(clause[0]):
+            words = segment[0].split()
+            yield words, first and not clause[0][:segment.start()].strip()
+            first = False
+
+
+def chunk_spans(words, initial=False):
+    """Noun-like chunks between function words, with spans that touch a chunk edge.
+
+    A chunk can start with an imperative or relational verb or end with a trailing word, so
+    edge-touching sub-spans of two or more words are also offered. Short chunks give
+    all of their edge spans; long chunks stop at MAX_SPAN words.
+    """
+    start = 0
+    for end in range(len(words) + 1):
+        if end < len(words) and words[end].casefold() not in BOUNDARY:
+            continue
+        chunk = words[start:end]
+        start = end + 1
+        if not chunk:
+            continue
+        if len(chunk) == 1:
+            grammatical_capital = initial and end == 1 and chunk[0][:1].isupper()
+            if not chunk[0][:1].isdigit() and not grammatical_capital:
+                yield chunk[0]
+            continue
+        top = min(len(chunk), MAX_SPAN)
+        seen = set()
+        for length in range(top, 1, -1):
+            for left in dict.fromkeys((0, len(chunk) - length)):
+                span = " ".join(chunk[left:left + length])
+                if span not in seen:
+                    seen.add(span)
+                    yield span
+        if len(chunk) > MAX_SPAN:
+            yield " ".join(chunk)
+
+
+def capitalized_names(text):
+    """Capitalized runs, except a lone clause-initial word, whose capital is only grammar."""
+    for words, initial in clause_segments(text):
+        run = []
+        for position, word in enumerate(words + [""]):
+            if word[:1].isupper() and not word.isupper():
+                run.append((position, word))
+                continue
+            if run:
+                parts = [w for _, w in run]
+                if not (len(parts) == 1 and initial and run[0][0] == 0):
+                    for length in range(min(len(parts), 4), 0, -1):
+                        yield " ".join(parts[:length]), "name"
+                    for part in parts[1:]:
+                        yield part, "name"
+            run = []
+
+
 def mentions(text):
     text = tidy(text)
     codes = list(CODE.finditer(text))
@@ -188,29 +280,11 @@ def mentions(text):
         yield next(fragment for fragment in match.groups() if fragment is not None), "name"
     for match in TARGET_CUE.finditer(text):
         yield match[1].strip(), "phrase"
-
-    # Proper-name spans and their individual titlecased parts preserve common variants.
-    words = list(WORD.finditer(plain))
-    name_parts = []
-    previous_end = 0
-    for word in words:
-        token = word[0]
-        if name_parts and not plain[previous_end:word.start()].isspace():
-            yield " ".join(name_parts), "name"
-            name_parts = []
-        previous_end = word.end()
-        if not token[:1].isupper():
-            if name_parts:
-                yield " ".join(name_parts), "name"
-            name_parts = []
-            continue
-        if len(name_parts) == 4:
-            yield " ".join(name_parts), "name"
-            name_parts = []
-        name_parts.append(token)
-        yield token, "name"
-    if len(name_parts) > 1:
-        yield " ".join(name_parts), "name"
+    broken = CODE.sub(lambda m: "|" * len(m[0]), text)
+    yield from capitalized_names(broken)
+    for words, initial in clause_segments(broken):
+        for span in chunk_spans(words, initial):
+            yield span, "span"
 
 
 @dataclass(frozen=True)

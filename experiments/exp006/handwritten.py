@@ -31,8 +31,8 @@ def real_value(label):
 def select_b(prepared):
     selected = dict.fromkeys(A, NONE)
     offered = set(prepared.candidates.ids)
-    events = [e for e in prepared.prefix.observations if e.id in offered and e.target == prepared.prefix.target]
-    request = next((e for e in reversed(events) if e.kind == "message" and REQUEST.search(e.text)), None)
+    events = [e for e in prepared.prefix.observations if e.id in offered]
+    request = next((e for e in reversed(events) if e.kind == "chat" and REQUEST.search(e.text)), None)
     if request is None:
         return selected
     selected["request"] = request.id
