@@ -1,6 +1,6 @@
 # Nguồn dữ liệu lừa đảo tiếng Việt và điều kiện sử dụng
 
-**Khảo sát ngày 2026-12-07.** Chưa xác minh được bộ chat lừa đảo thật, nhiều lượt, tiếng Việt có quyền tái sử dụng rõ, ca lành đối chứng và nhãn kết cục. Bộ SMS của Trần Nguyễn Thái Tuấn và cộng sự giúp khảo sát dấu hiệu trong từng tin. Cảnh báo công khai giúp lập danh mục thủ đoạn. Dữ liệu đối tác có triển vọng cho đo diễn tiến và hiệu chỉnh nguy cơ. [Phiếu nguồn và phạm vi đã đọc](../../sources/vietnamese-scam-data-source-audit-2026-12-07.md).
+**Khảo sát ngày 2026-12-07.** Chưa xác minh được bộ chat lừa đảo thật, nhiều lượt, tiếng Việt có quyền tái sử dụng rõ, ca lành đối chứng và nhãn kết cục. Bộ SMS của Trần Nguyễn Thái Tuấn và cộng sự giúp khảo sát dấu hiệu trong từng tin. Cảnh báo công khai giúp lập danh mục thủ đoạn. Dữ liệu đối tác, nếu có ca lành, tiền tố và kết cục xác minh, là nguồn duy nhất trong khảo sát có thể đo diễn tiến và hiệu chỉnh. [Phiếu nguồn và phạm vi đã đọc](../../sources/vietnamese-scam-data-source-audit-2026-12-07.md).
 
 ## Nguồn đã đối chiếu
 
@@ -8,7 +8,7 @@ Hai cột sau ghi **dữ kiện công bố** và **suy luận về khả năng d
 
 | Nguồn | Dạng, cỡ, độ mới, nhãn và quyền | Câu hỏi có thể hỗ trợ và thiên lệch |
 |---|---|---|
-| SMS của Trần Nguyễn Thái Tuấn và cộng sự [S1] | 2.991 SMS tiếng Việt (08/2026), nhãn hợp lệ/rác–lừa đảo. Mẫu 300 SMS (07/2026) chưa rõ mức trùng với bản đầy đủ. Tác giả báo tin thật, người đóng góp đồng ý và định danh đã được che. CC BY 4.0, phải ghi công. Chưa kiểm kỳ thu, quyền của người xuất hiện trong tin và khả năng tái nhận dạng. | Q-A ở mức từng tin. Lớp dương gộp rác với lừa đảo. Mẫu tự nguyện, thiếu ngữ cảnh và diễn tiến. |
+| SMS của Trần Nguyễn Thái Tuấn và cộng sự [S1] | 2.991 SMS tiếng Việt (08/2026), nhãn hợp lệ/rác–lừa đảo. Mẫu 300 SMS (07/2026) chưa rõ mức trùng với bản đầy đủ. Tác giả báo tin thật, người đóng góp đồng ý và định danh đã được che. README nêu miễn thẩm định đạo đức (IRB exemption, mã `IRB-2026-NLP-0428`) của một "Hội đồng Đạo đức của tổ chức" không nêu tên. CC BY 4.0, phải ghi công. Chưa kiểm kỳ thu, quyền của người xuất hiện trong tin và khả năng tái nhận dạng. | Q-A ở mức từng tin. Lớp dương gộp rác với lừa đảo. Mẫu tự nguyện, thiếu ngữ cảnh và diễn tiến. Tệp đầy đủ có trường `date` ở từng tin, làm tăng khả năng tái nhận dạng. |
 | Scam_Message_9_Language [S2] | 12.800 tin trong chín ngôn ngữ có tiếng Việt (08/2026), một tập train, nhãn thường/rác. Thẻ ghi MIT, còn tệp phải đăng nhập, chấp nhận điều kiện và được duyệt. Chưa rõ cỡ lát tiếng Việt, nguồn gốc, thời điểm thu và quyền từ nguồn gốc. | Cho Q-A về độ bao phủ từ ngữ nếu xác minh được nguồn. Thiếu ngữ cảnh, nhãn kết cục và kiểm sai lệch giữa ngôn ngữ. |
 | SGC-250 và ICFD-31k [S3] | **SGC-250** `synthetic-v1` có 250 chat chữ 1–1 tiếng Việt, 125 lừa đảo/125 bình thường, ngoài Git, nội bộ và cần quyền đọc. Danh mục 03/12/2026 chưa ghi ngày phát hành. **ICFD-31k** (IJCAI 2026) có 31.000 cuộc gọi tổng hợp Anh/Hinglish, nhãn cuối và theo đoạn tích lũy. Truy cập có kiểm soát, chỉ dùng nghiên cứu, giáo dục và đánh giá phục vụ phòng thủ, phải trích dẫn. Triển khai thương mại cần phép bằng văn bản. | Dùng kiểm cách đo hay so phương pháp có kiểm soát (Q-F), không suy ra Q-A/B/C/H ngoài thực tế. Audit bản ICFD đã ghim thấy tập test 4.477/4.500 ca dương và nhãn đoạn theo quy tắc từ khóa/thời gian. SGC cân bằng theo thiết kế. |
 | ViScamDial [S4] | Hồ sơ phản biện ARR 2026 mô tả 12.886 hội thoại cuộc gọi tiếng Việt tổng hợp, tác vụ nhị phân theo lượt và đa lớp kịch bản. Kho cung cấp 200 ca tổng hợp, mô tả mẫu 63 cuộc gọi thật chỉ để xem định dạng. Tập thật đầy đủ giữ riêng. Bản cho phản biện ẩn danh, chưa thấy quyền tái sử dụng. | Đầu mối cho Q-A/B ở kênh gọi. Chưa rõ cách chọn mẫu, nhãn của mẫu thật hay mức chuyển giao sang chat. |
@@ -38,12 +38,17 @@ Hai cột sau ghi **dữ kiện công bố** và **suy luận về khả năng d
 
 [S11]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s11-pháp-lý-và-quyền-riêng-tư
 
-## Ba phương án để quyết định
+## Phương án để quyết định
 
 | Đề xuất | Lợi ích và câu hỏi | Rủi ro và chi phí tương đối |
 |---|---|---|
-| **A. Không dùng dữ liệu thật.** Dùng ca hư cấu tự viết. Chỉ cân nhắc bộ hiện có khi khớp phép đo. | Kiểm cơ chế cộng dồn, khoảng trống và so phương pháp trong điều kiện kiểm soát (Q-B/C/F ở mức cơ chế). Q-A, Q-H và các kết luận thực địa cho Q-B/C/F vẫn mở. | Thấp về quyền riêng tư và truy cập. Tốn công viết, soát ca và gán nhãn. Dễ bỏ qua tín hiệu chưa biết hoặc lặp thiên lệch của bộ ca. |
-| **B. Đọc mô tả công khai và tái dựng ca.** Chỉ giữ mô tả tổng hợp, không sao chép lời thoại. Có thể duyệt riêng bộ SMS S1 nếu cần nghiên cứu ngôn ngữ của từng tin. | Khảo sát Q-A định tính và chọn biến thể cho thử kiểm soát Q-B/C/F. SMS có thể cho thấy dạng câu thực tế ở một lát hẹp. Q-H vẫn mở. | Thấp đến vừa, chủ yếu đọc, đối chiếu nguồn và gán nhãn. Thiên lệch báo cáo và suy diễn của người tái dựng. SMS cần kiểm thêm quyền và mức khử nhận dạng. |
+| **A. Không dùng dữ liệu thật.** Dùng ca hư cấu tự viết. Chỉ cân nhắc bộ hiện có khi khớp phép đo. | Kiểm cơ chế cộng dồn, khoảng trống và so phương pháp trong điều kiện kiểm soát (Q-B/C/F ở mức cơ chế). Q-A, Q-H và các kết luận thực địa cho Q-B/C/F vẫn mở. | Thấp về quyền riêng tư và truy cập. Tốn công viết, soát ca và gán nhãn. Dễ bỏ qua tín hiệu chưa biết hoặc lặp thiên lệch của bộ ca. Kết quả phụ thuộc giả định của người viết ca về dạng căn cứ; không cho biết dạng căn cứ nào phổ biến hay quyết định ngoài thực tế (Q-A). |
+| **B. Đọc mô tả công khai và tái dựng ca.** Chỉ giữ mô tả tổng hợp, không sao chép lời thoại. Không dùng dữ liệu cá nhân. | Khảo sát Q-A định tính và chọn biến thể cho thử kiểm soát Q-B/C/F. Q-H vẫn mở. | Thấp đến vừa, chủ yếu đọc, đối chiếu nguồn và gán nhãn. Thiên lệch báo cáo và suy diễn của người tái dựng. |
+| **B+ (tùy chọn, cần người dùng duyệt riêng). Phân tích bộ SMS S1.** Đây là xử lý tin nhắn thật có dữ liệu của người thứ ba, dù giấy phép là CC BY 4.0. | Chỉ trả lời Q-A ở mức từng tin; lớp dương gộp rác với lừa đảo. | Cần kiểm quyền xử lý, mức khử nhận dạng (tệp có trường ngày) và cơ sở đạo đức mà tác giả nêu trước khi tải. |
 | **C. Khảo sát hợp tác có kiểm soát.** Nếu được duyệt, ưu tiên phân tích tại đối tác với cả hội thoại lành và kết cục kiểm chứng. | Có thể trả lời Q-A/B/C trong phạm vi mẫu và tạo cơ sở so Q-F. Q-H cần tỷ lệ nền, cách lấy mẫu và kết cục. | Cao nhất, gồm thỏa thuận, thẩm định quyền, chuẩn bị môi trường và chú giải. Có rủi ro tái nhận dạng, chọn lệch và thiếu phần ngoài nền tảng. Chưa có căn cứ định lượng chi phí. |
+
+Không phương án nào trả lời Q-H nếu không có kết cục xác minh và tỷ lệ nền; chỉ C có thể tạo điều kiện cho việc đó.
+
+**Reviewer chưa kiểm ở lượt này.** Luật 91 Điều 16, 20–22, 27, 29(5) và Nghị định 356 Điều 7 (không trích được PDF). PhishVN v5, ViScamDial, PreScam và các trang cơ quan nhà nước, ngân hàng.
 
 **Phạm vi khảo sát.** Chỉ đọc tài liệu mô tả, bài báo, giấy phép, văn bản luật và báo cáo audit tổng hợp. Không tải, mở hay lưu hội thoại thật. Không đăng ký, liên hệ, chi tiền hay chạy thực nghiệm. Truy vấn web có dùng tên SGC-250, không gửi nội dung repo hay mẫu dữ liệu.
