@@ -66,3 +66,4 @@ Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 - 2026-12-04: tổng hợp từ Q-001, Q-015, HYP-005: những gì được dùng lại và những gì phải làm lại giữa các lần đánh giá (Q-007 trả lời một phần), cùng ACH.
 - 2026-12-04: mở Q-005 và Q-006. Phân biệt xác suất, mức độ hỗ trợ của căn cứ và độ mới của dữ liệu. Thêm cách thử có đối chứng theo D7.
 - 2026-12-06: EXP-005 dừng ở cổng tập phát triển (6.2 không đạt sau hai lượt chọn R). Câu hỏi chính của Q-006 chưa được kiểm.
+- 2026-12-06: thăm dò trần bằng Jev trên v2 (đã qua Reviewer): cùng câu hỏi chọn nhãn, Jev tách ca dương khỏi ca lành tính khó tốt hơn rõ Qwen3-4B (AUC 0,81 so với 0,39); Qwen3-4B ở mức ngẫu nhiên với cả hai cách hỏi. Chỉ là tín hiệu phát hiện, không về căn cứ hay cỡ mô hình. [Chi tiết](jev-ceiling-probe-plan.md#kết-quả-sau-phiếu-reviewer).

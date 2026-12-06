@@ -1,6 +1,6 @@
 # Thăm dò trần bằng Jev trên tập phát triển v2 — bản đăng ký nháp
 
-Trạng thái: **nháp đã qua Reviewer (CHẤP NHẬN CÓ SỬA), đã áp 6 sửa** (2026-12-06); chờ Engineer đăng ký chính thức trong `log.md`. Chưa gửi ca nào lên Jev. Đây là phép chẩn đoán cho câu hỏi còn mở của [EXP-005](../../experiments/EXP-005-minimal-reasoner/results.md), không phải lượt chọn R thứ ba và không đổi quyết định dừng của EXP-005. Kết quả chỉ dùng để thiết kế EXP-006.
+Trạng thái: **đã chạy và đã qua Reviewer** (2026-12-06). Đăng ký `866af69`, số liệu `a0ae3f3`, phiếu kiểm kết quả CHẤP NHẬN CÓ SỬA (`/home/g3m/OpenBot/Shared/exp005-review/jev-probe-results-review-a0ae3f3.md`). Kết quả ở mục cuối. Chưa gửi ca nào lên Jev. Đây là phép chẩn đoán cho câu hỏi còn mở của [EXP-005](../../experiments/EXP-005-minimal-reasoner/results.md), không phải lượt chọn R thứ ba và không đổi quyết định dừng của EXP-005. Kết quả chỉ dùng để thiết kế EXP-006.
 
 ## Câu hỏi
 
@@ -47,3 +47,13 @@ Theo [ghi chú năng lực API Jev](jev-api-capabilities.md) (`a49fada`): Jev ch
 ## Quy trình
 
 Reviewer kiểm bản nháp này → Engineer viết code (test trên câu tự đặt) → đăng ký chính thức trong `log.md`, commit → chạy → Reviewer kiểm kết quả → mới ghi kết luận vào chủ đề suy luận và báo trong kênh.
+
+## Kết quả (sau phiếu Reviewer)
+
+Trên 72 ca phát triển v2 (đã dùng hai lần để chọn R), cùng câu hỏi chọn nhãn, Jev (`jev-1.14.0`) tách ca dương khỏi ca lành tính khó tốt hơn rõ Qwen3-4B: AUC mức ca 0,81 so với 0,39, hiệu +0,43 (CI 95% 0,29–0,57), và cảnh báo đúng hạn ở 6/6 khối với FPR-khó ≤ 6/24. Theo cách đọc đã chốt, đây là ô "năng lực mô hình là nút thắt" cho **tín hiệu phát hiện**; không nói về cỡ mô hình riêng (Jev khác Qwen3 ở cả họ, huấn luyện và cỡ chưa công bố), không nói về căn cứ của cảnh báo (Jev không viết mệnh đề), và chỉ trên ca hư cấu của v2. Với Qwen3-4B, đổi cách hỏi từ "viết mệnh đề rồi chấm" sang "chọn nhãn trực tiếp" không phân định được (hiệu +0,06, CI −0,09 đến +0,18). AUC dưới 0,5 của hai nhánh R đến từ cách lấy điểm cao nhất không đối xứng giữa hai nhóm; khi so cùng mốc, R ở mức ngẫu nhiên. Điểm Jev dùng trung bình các lượt có phản hồi cho 2 quyết định mất kết nối (ngoài đăng ký); kết quả không đổi khi chỉ dùng lượt 1 hoặc chỉ ca đủ điểm.
+
+Chọn ID: Jev 57/59, R-lượt-2 `support` 58/59, mức ngẫu nhiên trúng tập ID khoảng 0,55. Chỉ số không phân biệt được các nhánh; chỉ mô tả. (Mức 0,21 trong bản đăng ký là công thức sai.)
+
+Sai lệch so với đăng ký: hai lỗi mất kết nối không được thử lại vì quy tắc chỉ nêu 429/5xx. Chi phí 0,0156 USD.
+
+**Bài học cho EXP-006:** cách lấy điểm cao nhất theo ca phải đối xứng giữa hai nhóm (cùng tập mốc); quy tắc thử lại phải gồm lỗi kết nối.
