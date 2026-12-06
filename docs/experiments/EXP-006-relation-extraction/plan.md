@@ -46,6 +46,8 @@ Bộ sinh ứng viên là một thành phần riêng, viết bằng quy tắc, *
 
 Research Lead chọn 348 ca vì phía âm là nút thắt. Ở thiết kế 300 ca, công suất phía âm là 0,60–0,66 và xác suất vào ô "được ủng hộ" ở +15 là 0,49–0,56. Kịch bản độ nhạy trong mô phỏng khi FPR-khó của A cao hơn C 5 điểm cho công suất phía âm khoảng 0,20. Mô phỏng dùng giả định, chưa tính tương quan giữa hai ca trong cùng cặp đổi quan hệ, dao động của Jev giữa các lượt và lỗi chấm nghĩa. Đã đối chiếu đầu ra tại `/home/g3m/OpenBot/Shared/exp006-review/power_sim-output.txt`.
 
+**Thẻ chú giải liên kết muộn (bổ sung 2026-12-06, Research Lead đồng ý theo đề xuất trong `docs/topics/information-network/late-linking.md`, `8a2c4e0`; chờ Reviewer kiểm cùng bản đăng ký).** Khi viết tập giữ lại, Researcher ghi thêm cho mỗi ca dương: thứ tự đến của các hiện vật quyết định, khoảng cách (số tin) giữa chúng, và hướng muộn (ủng hộ muộn hay bác bỏ muộn). Thẻ chỉ là chú giải, không đổi ca, không đổi nhãn, không vào tiêu chí §5. Sau khi có kết quả, chia kết quả có sẵn theo thẻ như phân tích mô tả; không gọi thêm Jev.
+
 ## 4. Chỉ số và chọn ngưỡng
 
 - **Chính:** tỷ lệ ca dương có cơ hội mà cảnh báo đầu tiên đúng đích, trong cửa sổ đủ căn cứ và kịp hạn, với mệnh đề được hỗ trợ, ID nguồn thật và khả dụng, phản chứng trọng yếu được xử lý. Cảnh báo quá sớm, muộn, sai đích, thiếu căn cứ, hoãn và lỗi làm hụt cảnh báo đều không thành công. Báo phần máy kiểm được riêng với phần chấm nghĩa. Xáo trộn và che nhánh trước khi chấm nghĩa.
