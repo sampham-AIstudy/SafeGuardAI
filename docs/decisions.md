@@ -243,3 +243,15 @@ Quyết định:
 Phương án đã xét: tiếp tục phân công theo chủ đề với phản biện chéo đối xứng (cách đã dùng trong ba đợt trước).
 Lý do: người dùng nhận xét ba thành viên đang làm cùng một loại việc; Research Lead tự đánh giá và đồng ý; người dùng chấp thuận hướng điều chỉnh trong kênh ngày 2026-12-07.
 Phân tích: không có.
+
+## D22: Cho phép phép kiểm chẩn đoán văn bản đầu tiên của S1
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định:
+- Cho phép phép kiểm chẩn đoán chữ đầu tiên trong `S1-feasibility-validation.md`: hai cặp ca EXP-006 hiện có (bốn ca, 12 tiền tố); nhánh tự hình thành vai và quan hệ; nhánh được cấp quan hệ chuẩn đúng mốc; đối chứng đọc thẳng toàn tiền tố. Chỉ dùng tài nguyên cục bộ hiện có, không phí dịch vụ. Kế hoạch qua Reviewer trước khi chạy; Reviewer kiểm độc lập kết quả (D18).
+- Giữ đúng tính chất: nhánh cấp quan hệ là can thiệp chẩn đoán, không phải phép so công bằng hay giới hạn trên của S1; so nhánh tự tạo với đọc thẳng ở điều kiện tương ứng về thông tin, model, yêu cầu đầu ra và ngân sách, ghi rõ khác biệt và công bước trung gian; phân biệt lỗi model với lỗi phương pháp, không tự mở rộng sang nhiều model; bốn ca thuộc tập phát triển, kết quả chỉ chẩn đoán cơ chế trên các ca đó; giữ kết quả bất lợi; phân tích sau khi thấy kết quả được ghi là thăm dò.
+- Chưa cho phép: T4, T5, dữ liệu mới, ảnh, âm thanh, thêm model hay dịch vụ. Nhánh chẩn đoán bổ sung sau khi thấy kết quả phải được xét theo kế hoạch đã qua phản biện, không mặc định được mở.
+- Không chấp thuận S1, S1-lean hay bất kỳ lựa chọn kỹ thuật nào của S1 (biểu diễn, Argumentation, neo theo vai, Harness). Nhận định chuyên môn của người dùng trong tin cấp quyền không tự trở thành nguyên tắc thiết kế.
+
+Phương án đã xét: chưa thực nghiệm, tiếp tục phân tích trên giấy; hoặc ưu tiên Harness (lịch, tải) trước.
+Lý do: người dùng quyết trong kênh dự án ngày 2026-12-08: phép kiểm nhắm giả định chịu tải (tự hình thành biểu diễn), EXP-006 cho 252/252 mốc nhưng 6/36 cảnh báo đủ chuỗi căn cứ, có đối chứng đọc thẳng, phạm vi nhỏ, kết quả có thể dẫn nhiều hướng.
+Phân tích: [S1-feasibility-validation.md](topics/design-space/designs/S1-feasibility-validation.md)
