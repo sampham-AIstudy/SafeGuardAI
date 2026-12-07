@@ -1,6 +1,8 @@
 # Bức tranh hệ thống: các cơ chế phối hợp thế nào trên không gian thông tin biến đổi
 
-**Trạng thái, 2026-12-07.** Tổng hợp của Research Lead từ các tài liệu dưới đây, theo nhận xét của người dùng (kênh, seq 2465). Phân tích trên giấy, **chưa phản biện độc lập**, chưa đo. Không có thiết kế, cơ chế hay tiêu chí nào ở đây được người dùng chấp thuận (D20).
+**Trạng thái, 2026-12-07.** Tổng hợp của Research Lead theo nhận xét của người dùng (kênh, seq 2465). Engineer đã phản biện độc lập: CHẤP NHẬN CÓ SỬA, tám mục S1–S8 (`/home/g3m/OpenBot/Shared/round7/review/system-picture-db50042.md`). Các sửa đã áp ở bản này.
+
+Đây là phân tích trên giấy, chưa đo. Không có thiết kế, luồng, cơ chế hay tiêu chí nào ở đây được người dùng chấp thuận (D20). Các luồng chỉ là minh họa, không phải yêu cầu chung.
 
 Nguồn:
 - [Ba ứng viên](README.md#6-ba-thiết-kế-ứng-viên-tích-hợp-và-so-sánh-2026-12-07)
@@ -10,135 +12,191 @@ Nguồn:
 - [Giá trị của tích lũy](value-of-accumulation.md)
 - [Khả năng và quyền](capability-vs-permission.md)
 - [Tiêu chí đủ căn cứ](../warning-lifecycle/alert-sufficiency.md)
-- [Mô hình đối thủ](adversary-model.md), đang sửa theo phiếu kiểm độc lập
+- [Mô hình đối thủ](adversary-model.md)
 
 ## 1. Ba ứng viên quyết định những câu hỏi khác nhau
 
 **Nhận định của người dùng đứng vững.** Ba ứng viên nhấn ba phương diện. Mỗi phương diện trả lời một câu hỏi thiết kế riêng:
 
-| Ứng viên | Câu hỏi nó thực sự trả lời | Lựa chọn nó đưa ra |
+| Ứng viên | Câu hỏi nó trả lời | Lựa chọn nó đưa ra |
 |---|---|---|
-| Tri thức tích lũy | **Cái gì tồn tại giữa các lần đánh giá, và cấu trúc hình thành lúc nào** | Đọc và nối trước, giữ lại có vết kiểm |
-| Điều tra theo giả thuyết | **Cái gì được xem xét, theo thứ tự nào, và cân ra sao** | Giả thuyết cạnh tranh dẫn việc đọc, tìm, hỏi; giả thuyết không vào trạng thái dùng chung |
-| Sự kiện tăng dần | **Thay đổi nào kích hoạt tính lại, và kết quả còn hợp lệ không** | Lan thay đổi theo phụ thuộc; chặn dùng khi nguồn hay quyền đổi |
+| Tri thức tích lũy (A) | **Cái gì tồn tại giữa các lần đánh giá, và cấu trúc hình thành lúc nào** | Đọc và nối trước, giữ lại có vết kiểm |
+| Điều tra theo giả thuyết (H) | **Cái gì được xem xét, theo thứ tự nào, và cân ra sao** | Giả thuyết cạnh tranh dẫn việc đọc, tìm, hỏi; giả thuyết không vào trạng thái dùng chung |
+| Sự kiện tăng dần (E) | **Thay đổi nào kích hoạt tính lại, và kết quả còn hợp lệ không** | Lan thay đổi theo phụ thuộc; chặn dùng khi nguồn hay quyền đổi |
 
-**Chỉnh thêm (suy luận):** ba phương diện không trực giao. Chọn ở một phương diện kéo theo cam kết ở phương diện khác:
-- Điều tra theo giả thuyết sinh kết quả có điều kiện theo giả thuyết và không tất định. Phần đó **không duy trì tăng dần được** theo nghĩa V3; chỉ phần trung tính, tất định mới duy trì được.
-- Duy trì tăng dần chỉ có việc để làm khi có dẫn xuất bền. Vì vậy nó phụ thuộc vào câu hỏi "giữ gì" của tích lũy.
-- Tích lũy chỉ có giá trị khám phá khi có dịp xem lại thứ đã giữ. Điều đó phụ thuộc vào kích hoạt và lịch, tức phần việc của Harness.
+**Ba phương diện không trực giao:**
+- **H và tính tăng dần.** Phần đọc hay truy vấn có điều kiện theo giả thuyết vẫn duy trì cục bộ được, nếu điều kiện, miền nguồn, quy tắc và quyền được định phiên bản và có phép cập nhật phù hợp. V3 khi đó so với tính lại trên cùng đầu vào được phép, cùng mốc biết và cùng điều kiện.
+  - Với phần không tất định, cần tiêu chí so phân phối khai báo trước.
+  - Nếu chỉ cố định bản đọc mờ, phép so chỉ bao quát phần hạ lưu trên bản đó.
+  - Việc cho kết quả vào phần dùng chung là câu hỏi riêng, về địa vị và quyền dùng.
+- **E và trạng thái.** Tính tăng dần cần một trạng thái trung gian đáng dùng lại. Trạng thái đó có thể là chỉ mục cơ học, tập ứng viên, kết quả trong một lượt, hay dẫn xuất giữ qua nhiều lượt. Có thể làm mới toàn bộ một miền đọc chung mà vẫn cập nhật tăng dần giữa các miền.
+- **A và cơ hội xem lại.** Tích lũy chỉ có giá trị khám phá khi có dịp xem lại thứ đã giữ. Điều đó phụ thuộc kích hoạt và lịch.
 
-### Xung đột đã thấy khi ghép
+### Điều kiện tương thích và đánh đổi khi ghép
 
-1. **Tích lũy × điều tra theo giả thuyết → kho lệch về phía nghi ngờ.** Quan hệ được nâng lên dùng chung phần lớn đến từ các cuộc tìm do nghi ngờ dẫn dắt. Từng quan hệ đều đúng, nhưng tập trong kho lệch. Cổng theo từng mục không bắt được lỗi này. Muốn giảm, phải ghi ai hay quy tắc nào đã chọn, và có đường rà không theo nghi ngờ.
-2. **Tăng dần × đọc chung phạm vi rộng.** Phạm vi suy luận chung càng rộng, một thay đổi càng chạm nhiều thứ. Khi đó tính lại gần như toàn bộ, và lợi thế tăng dần biến mất.
-3. **Tích lũy × xóa và quyền.** Giữ càng nhiều thì càng nhiều thứ phải vô hiệu khi người gửi xóa tin hay quyền bị thu hồi. Lựa chọn "giữ cảnh báo dựa trên bản đã lưu" đòi quyền lưu. Quyền đó tùy từng môi trường tích hợp.
-4. **Điều tra theo giả thuyết × khởi động.** Hệ chỉ dẫn bởi giả thuyết thì mù với ca không có gì kích hoạt (T5). Nó cần một đường kích hoạt không dựa giả thuyết, từ sự kiện hay từ phần đã tích lũy.
+Sáu điểm dưới đây thuộc các loại khác nhau: lệch tập quan sát, đánh đổi chi phí, điều kiện quyền, điều kiện khởi động, nghĩa ở ranh giới, thứ tự ghi và công bố. **Không có căn cứ để coi chúng là bất tương thích bắt buộc.** Việc có một điều kiện chưa thỏa cũng chưa cho biết cặp ghép nào có lợi ròng.
 
-**Kết luận có điều kiện:** khả năng ghép về khái niệm có thật, nhưng mỗi cặp ghép mang theo một xung đột cụ thể. Chưa có căn cứ để hợp nhất. Ghép cái gì nên quyết theo điều kiện vận hành: điều kiện quan sát, quyền giữ, khả năng đọc lại, hạn chót.
+1. **A × H: tập giữ lại có thể lệch.** Nếu các lượt do nghi ngờ dẫn dắt đóng góp nhiều vào kho dùng chung, tập được giữ có thể lệch dù từng mục đúng. Mức đóng góp đó chưa biết. Có thể giảm lệch bằng cách:
+   - giữ lý do chọn;
+   - kiểm ứng viên bị bỏ;
+   - rà theo lịch;
+   - có một đường lấy căn cứ ngoài tập đã tuyển.
+2. **E × đọc chung phạm vi rộng.** Lợi ích tăng dần phụ thuộc độ lan của thay đổi và chi phí theo dõi phụ thuộc. Khi nhiều kết quả cùng phụ thuộc phần đổi, hoặc bộ đọc chỉ trả được cả miền, có thể phải tính lại cả miền đó. Phần ngoài miền vẫn dùng lại được theo hợp đồng phiên bản và quyền.
+3. **A × xóa và quyền.** Thu hồi tại nguồn, mất quyền dùng, hết hạn lưu và đích đã gỡ hiển thị là bốn trạng thái khác nhau. Nền tảng có thể không báo việc thu hồi.
+   - Khi biết nguồn đã thu hồi hay quyền đổi, xác định phần còn được giữ, được dùng và được tiết lộ. Dẫn xuất liên quan có thể phải chặn, tính lại hay xóa.
+   - Cảnh báo dựa trên bản cũ còn cần đủ căn cứ cho nội dung phát đi, và cần quyền dùng bản đó.
+   - Sửa hay gỡ cảnh báo đã phát phụ thuộc khả năng và quyền của nơi hiển thị.
+4. **H × khởi động.** Ca chưa được kích hoạt nằm ngoài đường điều tra. H đã đề xuất một tầng kích hoạt riêng, nhưng độ phủ của tầng đó chưa biết. Có thể so kích hoạt theo sự kiện, theo lịch, theo yêu cầu và theo đầu mối đã giữ.
+5. **Nghĩa của kết quả ở ranh giới** (Engineer bổ sung).
+   - Một kết quả đúng dưới giả định "Z thu hộ cho khoản này" sẽ sai nghĩa khi ghi thành cạnh dài hạn "Z là bên thu hộ".
+   - Lưu riêng từng giá trị vai và tham chiếu mà bỏ các tổ hợp còn tương thích có thể ghép ra cách đọc nguồn chưa từng hỗ trợ.
+   - Kết quả qua ranh giới cần giữ điều kiện suy ra, miền quyền, phiên bản, vết nguồn và phần tương quan có thể đổi mệnh đề. Nếu giao diện làm mất các thông tin đó, giữ phép đọc cục bộ hoặc chuyển kết quả có phạm vi hẹp hơn.
+6. **Thứ tự cập nhật và công bố khi chạy đồng thời** (Engineer bổ sung). Ví dụ: H vừa đọc xong xác nhận thu hộ, E nhận thu hồi quyền, A còn kết quả cũ trong kho.
+   - Cần nêu điều kiện chấp nhận kết quả tại ranh giới ghi hay công bố, và mức xác nhận mà nơi nhận hỗ trợ.
+   - Lượt cũ về muộn phải đối chiếu phụ thuộc và quyền còn hiệu lực.
+   - Tác vụ gấp có thể bị chậm vì quét nền hay đợt làm mới lớn, dù từng luồng có lợi khi xét riêng.
 
-## 2. Không gian thông tin không nhất thiết là một kho
+**Kết luận có điều kiện:** ghép được về khái niệm, nhưng mỗi cặp ghép kèm điều kiện cụ thể. Chưa có căn cứ để hợp nhất. Ghép cái gì nên quyết theo điều kiện vận hành: điều kiện quan sát, quyền giữ, khả năng đọc lại, hạn chót và tải.
 
-E1 cho thấy một điều quan trọng: **"không gian thông tin" có thể là ảo**, dựng lại trong từng lượt từ hiện vật được phép, cộng một chỉ mục khóa cơ học và bản ghi công bố. Có hai cách hiểu, và chúng là hai lựa chọn thiết kế chứ không phải một sự thật về hệ:
-- không gian thông tin là một cấu trúc bền được duy trì;
-- không gian thông tin là một cách nhìn được dựng theo nhu cầu.
+## 2. Không gian thông tin và Harness
 
-### Các cơ chế phối hợp thế nào (đề xuất khái niệm)
+**Có thể dựng theo nhu cầu một khung nhìn dẫn xuất** của phần thông tin được phép xét.
+- E1 giữ nguồn hay đường đọc nguồn, chỉ mục và vết công bố phù hợp với tích hợp, rồi dựng dẫn xuất trong từng lượt.
+- Các thiết kế khác có thể giữ lâu dài một phần biểu diễn và dựng phần còn lại khi cần.
+- "Giữ hết" và "dựng hết" là hai đầu của một phổ; các tổ hợp trung gian vẫn mở.
+- Mức tái dựng được phụ thuộc khả năng đọc lại, quyền, phiên bản và hạn. Thiếu nguồn lịch sử, thiếu sự kiện hay thiếu quyền đọc lại thì khung nhìn chỉ dựng được phần còn quan sát hợp lệ.
 
-Đây không phải pipeline bắt buộc. Mỗi khâu có nhiều lựa chọn, và nhiều khâu có thể lặp.
+### Một tổ hợp minh họa
 
-1. **Tiếp nhận sự kiện:** tin mới, sửa, xóa, đổi quyền, kết quả công cụ. Mỗi sự kiện mang nguồn, phiên bản, mốc hiệu lực, mốc hệ biết và quyền. Đây là phần mọi phương án cần (hợp đồng chung).
-2. **Cảm nhận và cách đọc:** giải mã giá trị; giữ cách đọc thay thế khi một lựa chọn có thể đổi kết luận; neo về vùng hay đoạn nguồn.
+Luồng dưới đây minh họa một tổ hợp, không phải pipeline bắt buộc.
+- Ở mỗi ranh giới, giữ phần nguồn, phiên bản, quyền và mốc mà kết quả cần, **kể cả trạng thái chưa biết** khi môi trường không cung cấp đủ trường.
+- Chọn phép nối theo miền và tải.
+- Giữ các cách đọc tương quan khi chúng có thể đổi kết luận; một quan sát trực tiếp đã rõ có thể trả một giá trị có vết.
+- Đánh giá lại khi có tín hiệu có thể gây ảnh hưởng. Đăng ký mở lại theo phụ thuộc là một cách; E1 đánh giá lại từ nguồn khi có dịp xử lý.
+
+Các bước:
+1. **Tiếp nhận sự kiện:** tin mới, sửa, xóa, đổi quyền, kết quả công cụ. Mang nguồn, phiên bản, mốc hiệu lực, mốc hệ biết và quyền khi có, trạng thái chưa biết khi không có.
+2. **Cảm nhận và cách đọc:** giải mã giá trị, neo về vùng hay đoạn nguồn, giữ cách đọc thay thế khi lựa chọn có thể đổi kết luận.
 3. **Hình thành quan hệ:**
-   - quan hệ theo khóa cơ học (cùng tài khoản, cùng số) luôn rẻ và cần cho T3;
-   - quan hệ ngữ nghĩa (vai, tham chiếu, cam kết) hoặc tích lũy trước, hoặc dựng khi có câu hỏi. Đây chính là chỗ các ứng viên khác nhau.
-4. **Kích hoạt:** sự kiện cơ học, điểm hành động của nền tảng, thay đổi, yêu cầu của người dùng, phát hiện từ phần đã tích lũy.
-   - Kích hoạt quyết định *cái gì được xem*. Đây là nơi giá trị khám phá thật sự sinh ra hay mất đi (§3).
-5. **Hiểu tập trung:** đọc chung trong phạm vi khai báo, mở rộng theo neo quan hệ khi thiếu ràng buộc. Trả tập cách đọc còn tương quan, không trả một phán quyết.
+   - phép nối theo khóa chính xác (cùng tài khoản, cùng số) rẻ để lấy ứng viên và là một cách cho T3. Kiểm toàn bộ nhóm của một khóa nóng thì không rẻ;
+   - phép rà hay quan hệ có kiểu được kiểm lại cũng tạo được ứng viên;
+   - quan hệ ngữ nghĩa (vai, tham chiếu, cam kết) hoặc giữ trước, hoặc dựng khi có câu hỏi. Đây là chỗ các ứng viên khác nhau.
+4. **Kích hoạt:** sự kiện cơ học, điểm hành động của nền tảng, thay đổi, yêu cầu người dùng, đầu mối đã giữ, lịch rà.
+5. **Hiểu tập trung:** đọc chung trong phạm vi khai báo, mở rộng theo neo quan hệ khi thiếu ràng buộc.
 6. **Sinh giả thuyết và cân căn cứ:**
    - giả thuyết cạnh tranh dẫn phép kiểm;
-   - cân theo phụ thuộc giữa căn cứ. Phụ thuộc gồm cơ chế sinh, và khi xác nhận có thể do đối thủ tạo, bên kiểm soát. Công thức cụ thể đang sửa (§6);
-   - so với các cách giải thay thế là phần cấu tạo của việc cân mệnh đề diễn giải (Reviewer). Nhưng đối ứng lành tính mạnh nhất **không** phải cổng chung.
-7. **Nguy cơ theo hành động:** đánh giá nguy cơ gắn với từng hành động có thể gây hại. Không đòi xác lập trước một mệnh đề "đây là lừa đảo".
-8. **Quyết định và truyền đạt:** tính đủ căn cứ tương ứng với **nội dung thực sự truyền đạt và hành động đề xuất** (§5).
-9. **Công bố và vòng đời:** chặn dùng khi nguồn hay quyền đổi; mở lại câu hỏi phụ thuộc; ghi riêng các mốc hoàn tất.
+   - cân có tính phụ thuộc giữa căn cứ: theo cơ chế sinh, và khi xác nhận có thể do đối thủ tạo, theo bên kiểm soát (§6);
+   - với mệnh đề diễn giải, so với các cách giải thay thế là phần cấu tạo của việc cân căn cứ (Reviewer). Đối ứng lành tính mạnh nhất không phải cổng chung.
+7. **Nguy cơ theo hành động:** không đòi xác lập trước một mệnh đề "đây là lừa đảo".
+8. **Quyết định và truyền đạt:** đủ căn cứ tương ứng với nội dung truyền đạt và hành động đề xuất (§5).
+9. **Công bố và vòng đời:** chặn dùng khi nguồn hay quyền đổi; ghi riêng các mốc hoàn tất.
 
-**Harness** đi xuyên suốt. Nó quyết định:
-- xem gì, khi nào, đào sâu tới đâu trước hạn;
-- kết quả muộn còn dùng được không;
-- cô lập tải.
+### Harness
 
-Theo các tài liệu mới, việc Harness quan trọng nhất không phải duy trì tính toán. Nó là **phân bổ sự chú ý**: cái gì được xem, khi nào, với lý do gì. Đây cũng là đường mà thiên lệch đi vào hệ (xung đột 1).
+Harness phối hợp ba việc:
+- chọn phép kiểm trước hạn;
+- kiểm kết quả còn đủ điều kiện sử dụng: phiên bản, quyền, nhất quán tại ranh giới dùng và công bố;
+- điều phối tải.
+
+**Phân bổ sự chú ý** định hình độ phủ khám phá và có thể đưa thiên lệch vào tập đã xét. Nhưng không có căn cứ để xếp nó lên trên tính đúng khi dùng kết quả. Phản ví dụ T1: chỉ có một QR cần kiểm, việc chọn đã rõ, nhưng nếu không gắn được kết quả với phiên bản hiện hành, hệ vẫn có thể hiển thị đánh giá cho nhầm đích. Thu hồi quyền hàng loạt ở T3 cũng có thể bị giới hạn bởi khả năng chặn và cô lập tải.
 
 ## 3. Ba loại giá trị của tích lũy
 
-Theo [phân tích của Researcher](value-of-accumulation.md) và mô hình chi phí của Engineer.
+Theo [phân tích của Researcher](value-of-accumulation.md), mô hình chi phí của Engineer, và phản ví dụ của Engineer.
 
-- **Giá trị tính toán:** tái dùng phép đọc và phép nối.
-  - Có lợi khi phần dùng lại được lớn so với chi phí đứng của trạng thái.
-  - Mất lợi khi quyền đổi nhiều, đánh giá thưa, hay vùng đọc ngắn.
-  - Chưa có bằng chứng đo nào: mã EXP-004 dựng lại chỉ mục ở mỗi lượt.
-- **Giá trị khám phá:**
-  - Khi cùng đầu vào hợp lệ, đủ thời gian, có kích hoạt và nguồn còn đọc lại được, E1 dựng lại được cấu trúc trong lượt. Chênh lệch chủ yếu là công.
-  - Chênh lệch về **năng lực** chỉ xuất hiện khi:
-    - nguồn giữa chừng không còn đọc lại được dù có quyền giữ lịch sử;
-    - không có kích hoạt hay không kịp hạn;
-    - khám phá sớm làm phát sinh một quan sát mới (hỏi, kiểm) mà hệ kia không có.
-  - **Suy luận của mình:** trong một hội thoại, quan sát đầy đủ, nguồn đọc lại được, giá trị riêng của tích lũy phần lớn là tính toán và thời điểm. Giá trị khám phá đặc thù nằm ở **liên hội thoại và liên nạn nhân**, như E2 chỉ ra: cùng đích nhận tiền lặp lại qua nhiều nạn nhân. Nó cũng nằm ở các điều kiện không đọc lại được.
-- **Giá trị suy luận:** có khi phần tích lũy cung cấp đúng tiền đề hay ràng buộc còn hiệu lực mà không dựng lại kịp. Hai ví dụ: sổ cam kết qua nhiều lượt, và điều kiện mở lại đã ghi.
-- **Khi tích lũy gây hại:**
-  - kho lệch về phía nghi ngờ;
-  - nhầm "đã từng đúng" với "đang đúng";
-  - thiên lệch đo và vòng tự củng cố;
-  - bị đối thủ đầu độc, khuếch đại quan hệ giả.
+### Giá trị tính toán
+- **Có lợi khi:** phần dùng lại lớn so với chi phí đứng của trạng thái.
+- **Mất lợi khi:** quyền đổi nhiều, đánh giá thưa, vùng đọc ngắn. Thứ hạng chi phí có thể đảo theo tải: luồng hỏi ít thì chỉ mục bền có thể dư; luồng lặp nhiều trên cùng dữ liệu thì duy trì dẫn xuất có thể rẻ hơn.
+- **Bằng chứng:** EXP-004 dựng lại chỉ mục ở mỗi lượt, nên chưa đo được lợi ích của duy trì sai phân.
+- **Vai trò của E1:** đối chứng về công và độ trễ với ít dẫn xuất bền, **không phải mặc định**. So các mức giữ trạng thái trên cùng nhiệm vụ, quyền, chất lượng đầu ra và hạn.
 
-**Hệ quả thiết kế (đề xuất):** câu hỏi "giữ gì" nên trả lời theo từng loại giá trị và từng điều kiện, không trả lời một lần cho cả hệ.
-- Mặc định rẻ nhất là hiện vật, khóa cơ học và bản ghi công bố, như E1.
-- Mỗi thứ giữ thêm phải chỉ ra loại giá trị nó mang và cách nó có thể gây hại.
+### Giá trị khám phá
+
+Trên cùng miền và cùng phép tìm, nếu thông tin và cấu trúc cần thiết đều dựng lại được trước hạn, phần chênh do lưu thường nằm ở công và đường găng. Nhưng đọc lại được nội dung **chưa bảo đảm có cùng độ phủ phép tìm**.
+
+**Phản ví dụ trong một hội thoại** (Engineer):
+- Bối cảnh: hội thoại dài về hồ sơ hoàn tiền. Tin đầu có ảnh ghi tên đơn vị cấp hoàn tiền và một cam kết có điều kiện. Lượt sau nói "xác minh khoản đó qua bộ phận nhận hồ sơ", không nhắc lại tên hay mã.
+- E1, với vùng đọc gần và phép lấy ứng viên theo khóa, có thể chưa tìm ra cam kết liên quan.
+- Một cấu hình duy trì neo theo vai, điều kiện và vị trí hồ sơ có thể mở ứng viên nối ngữ nghĩa, rồi kiểm ảnh gốc.
+  - Tìm được mối nối là **giá trị khám phá** tại hạn.
+  - Mối nối loại được một cách đọc về điều kiện hoàn tiền là **giá trị suy luận**.
+- Ví dụ này chưa cô lập lợi ích *chỉ do lưu*. Khác biệt có thể đến từ phép tìm theo vai. Nếu cùng phép tìm mà chỉ cấu hình tích lũy kịp mở vùng đọc dưới hạn, thì tiết kiệm công chính là cơ chế tạo ra lợi ích khám phá. "Thời điểm" vì vậy không chỉ là một chỉ tiêu hiệu năng.
+
+**Các điều kiện có thể làm chênh lệch lớn hơn:**
+- nguồn khó đọc lại;
+- quan sát mới do phép kiểm sớm;
+- phép so liên người dùng.
+
+**Nguyên tắc so:** xét riêng phần chênh do lưu, do lịch, và do biểu diễn hay phép tìm.
+
+### Giá trị suy luận
+- Sổ cam kết đã kiểm có thể trực tiếp hỗ trợ suy luận.
+- Điều kiện mở lại chủ yếu hỗ trợ điều phối hay khám phá, rồi gián tiếp giúp suy luận khi phép kiểm cung cấp tiền đề.
+
+### Khi tích lũy gây hại
+- kho lệch;
+- nhầm "đã từng đúng" với "đang đúng";
+- thiên lệch đo và vòng tự củng cố;
+- bị đối thủ đầu độc hay khuếch đại quan hệ giả.
+
+**Hệ quả thiết kế (đề xuất):** trả lời câu hỏi "giữ gì" theo từng loại giá trị và từng điều kiện, không một lần cho cả hệ. Mỗi thứ được giữ cần chỉ ra loại giá trị nó mang và cách nó có thể gây hại.
 
 ## 4. E2 và E3 làm lộ hai giả định
 
-Theo phân tích của Reviewer (`38b46da`). Đây là nhận định của tác giả E2, E3, **chưa kiểm độc lập**.
+Theo phân tích của Reviewer (`38b46da`), là tác giả của E2, E3. Phần này **chưa kiểm độc lập**.
 
-- **E2, phát hiện theo hạ tầng ở cấp quần thể**, làm lộ giả định **lấy hội thoại làm đơn vị** của mạng thông tin.
-  - Ba ứng viên chưa dùng một tín hiệu khó né bằng câu chữ: cùng đích nhận lặp lại qua nhiều nạn nhân.
-  - Cái giá: phụ thuộc quyền liên người dùng, một quyết định sản phẩm và pháp lý; dễ bị đầu độc hay vu cáo; bất lợi với tài khoản mới.
-  - E2 gợi một trục chưa có: **đơn vị của mạng** (hội thoại, người dùng, quần thể).
-- **E3, bộ phát hiện học được cộng bộ kiểm căn cứ sau**, làm lộ giả định **phát hiện phải đi qua lập luận tường minh**.
-  - E3 đo được sức phân biệt không nói ra được, đúng phần mà giả định "phân rã được thành câu hỏi trung tính" có thể bỏ sót.
-  - E3 tách ước nguy cơ khỏi điều được truyền đạt, khớp với §5.
-  - Rủi ro: bộ kiểm sau chỉ tìm căn cứ để hợp lý hóa điều bộ học đã nghi. Ngoài ra, E3 cần dữ liệu có nhãn mà D19 chưa có.
+### E2: phát hiện theo hạ tầng ở cấp quần thể
+- A, E, H đã xét đích trùng qua nhiều hội thoại trong T3, trong phạm vi quyền được cấp.
+- E2 đưa **thống kê lặp ở cấp hạ tầng và quần thể** lên làm hướng phát hiện chính, và lấy hạ tầng, cụm tác nhân làm đối tượng phân tích.
+- Sức phân biệt và độ bền của tín hiệu này còn mở. Đích lặp tự nó chưa cho biết các lần xuất hiện thuộc những nạn nhân khác nhau, và chưa loại được bên thu hộ hợp lệ.
+- Cái giá: phụ thuộc quyền liên người dùng; dễ bị đầu độc hay vu cáo; bất lợi với tài khoản mới.
+- E2 gợi một chiều thiết kế chưa có: **đơn vị phân tích** (hội thoại, người dùng, hạ tầng hay quần thể).
 
-## 5. Tiêu chí cảnh báo: đã sửa theo kiểm độc lập
+### E3: bộ phát hiện học được, cộng bộ kiểm căn cứ sau
+- E3 gợi một đối chứng cho giả định A1 của H: sức phân biệt có phân rã được thành câu hỏi trung tính không.
+- E3 cũng gợi cách tách ước nguy cơ khỏi điều được phép nói ra.
+- Phép so cần cùng dữ liệu quan sát, mục tiêu, ngân sách và cách chấm. Chưa xác lập được nguồn dữ liệu phù hợp để đánh giá khả năng khái quát.
+- Rủi ro: bộ kiểm sau chỉ tìm căn cứ để hợp lý hóa điều bộ học đã nghi.
 
-[`alert-sufficiency.md`](../warning-lifecycle/alert-sufficiency.md) (`e6a3ab1`) đã áp S1–S9.
-- Căn cứ phải đủ cho **nội dung người dùng thực sự nhận và hành động được đề xuất**.
+## 5. Tiêu chí cảnh báo
+
+[`alert-sufficiency.md`](../warning-lifecycle/alert-sufficiency.md) đã áp S1–S9 (`e6a3ab1`) và đồng bộ với mô hình đối thủ đã sửa (`5620793`).
+- Căn cứ phải đủ cho nội dung người dùng thực sự nhận và hành động được đề xuất.
 - Hệ có thể xét nguy cơ và hành động khi ý định còn chưa rõ.
-- Ranh giới "đủ căn cứ" là tham số chưa đặt (D15).
+- Tiêu chí và mức đủ căn cứ vẫn là đề xuất. Điều kiện đủ có thể khác theo mệnh đề, người nhận và hệ quả của hành động.
 
-## 6. Mô hình đối thủ: chưa dùng làm kết luận
+## 6. Mô hình đối thủ
 
-Reviewer kiểm độc lập [mô hình đối thủ](adversary-model.md): người dùng đúng cả năm điểm.
-- Cận chi phí cần điều kiện ghép được, và ngân sách là vectơ.
-- Mẫu số đúng là `ρ+s−ρs`.
-- Cận tổng quát là `q/(ρc)`; `q/ρ` chỉ là trần trong trường hợp xấu nhất.
-- Hướng sai lệch khi thiếu quan sát tùy bộ ước.
-- Đếm theo bên kiểm soát chỉ là cận cho lớp xác nhận mà đối thủ tạo được.
-- "Hành động bắt buộc của nạn nhân" chỉ đúng với lớp lấy tiền qua chính người dùng, và là điểm neo cho đường tổn hại, không phải dấu hiệu phân biệt.
+Reviewer kiểm độc lập: người dùng đúng cả năm điểm. Researcher đã áp A1–A6 (`5620793`).
+- **Mẫu số** đúng là `ρc+(1−ρ)s`, rút thành `ρ+s−ρs` khi `c=1`.
+- **Cận** `q/(ρc)` áp trong mô hình khi `ρc>0`. Trần `q/ρ` cho trọng lượng bền còn cần chiến lược đạt `c=1` trong lớp đang xét, và `ρ` ước trước khi thấy căn cứ thứ hai.
+- **Hướng sai lệch** khi thiếu quan sát tùy bộ ước, có thể theo cả hai hướng.
+- **Đếm theo bên** chỉ giới hạn số xác nhận độc lập mà đối thủ tạo được. Nó không thay phụ thuộc giữa căn cứ nói chung.
+- **"Hành động bắt buộc của nạn nhân"** chỉ đúng trong lớp lừa lấy tiền qua chính người dùng. Nó là điểm neo cho đường tổn hại, không phải dấu hiệu phân biệt.
 
-Kết luận đứng ở dạng bền: xác nhận có thể đến từ bên cùng kiểm soát thì trọng lượng bị chặn. Công thức §3.3–3.5 **chưa dùng trong thiết kế** cho tới khi Researcher áp sửa.
+Các công thức **chưa là tiêu chí thiết kế**. Khi giả thuyết về bên kiểm soát có thể đổi phép cân, thiết kế cần khai báo cách xử lý nguồn phụ thuộc đó, cùng các cơ chế sinh khác.
 
 ## 7. E4 và quyền
 
-- [E4](candidates/control-designs.md) đã tách ba phương diện: tín hiệu phát hiện, chính sách tương tác, khả năng giữ hay chặn. Mỗi phương diện so với cái cùng phương diện.
-- [Khả năng và quyền](capability-vs-permission.md): mỗi thao tác cần đủ hai điều kiện, khả năng kỹ thuật và quyền trong môi trường tích hợp. Áp cho thu hồi tin và hỏi người dùng, theo năm điều kiện quan sát và các mô hình tích hợp đã khảo sát. Chính sách để mở theo từng nền tảng, không chặn thiết kế.
+- [E4](candidates/control-designs.md) thay **chính sách tương tác** tại mốc hành động. Cấp thêm tín hiệu phát hiện, hay cấp quyền giữ hoặc chặn hành động, là những thay đổi riêng, so với cái cùng phương diện.
+- [Khả năng và quyền](capability-vs-permission.md): mỗi thao tác (giữ bản khi tin bị thu hồi, hỏi người dùng) cần đủ hai điều kiện: khả năng kỹ thuật, và quyền trong môi trường tích hợp. Chính sách để mở theo từng nền tảng, không chặn thiết kế.
 
 ## 8. Câu hỏi còn mở có thể đổi thiết kế
 
-1. **Đơn vị của mạng** (do E2 gợi). Giá trị khám phá đặc thù của tích lũy có nằm chủ yếu ở liên hội thoại không? Nếu có, quyền liên người dùng là điều kiện chịu tải của thiết kế, không chỉ là chi tiết chính sách.
-2. **Phân bổ chú ý không theo nghi ngờ.** Cần cơ chế nào để kho, hay tập được xem xét, không lệch về phía nghi ngờ? Câu hỏi này đúng cho cả E1, vì E1 cũng chọn vùng đọc.
-3. **Phần sức phân biệt không nói ra được** (do E3 gợi, gắn với A1). Nó lớn đến đâu, và ranh giới giữa ước nguy cơ với điều được truyền đạt phải đặt thế nào?
-4. **Độc lập và phụ thuộc giữa căn cứ** sau khi sửa mô hình đối thủ. Thiết kế cần biểu diễn cả phụ thuộc theo cơ chế sinh lẫn theo bên kiểm soát, không thay cái này bằng cái kia.
+1. **Nguồn của giá trị khám phá.** Ở cùng quyền và hạn, phần nào của giá trị khám phá đến từ mở rộng miền sang nhiều hội thoại hay nhiều người dùng? Phần nào đến từ neo, lịch rà và việc duy trì ứng viên trong một hội thoại?
+2. **Phân bổ chú ý không theo nghi ngờ.** Cần cơ chế nào để tập được giữ, hay tập được xem xét, không lệch về phía nghi ngờ? Câu hỏi này đúng cho cả E1, vì E1 cũng chọn vùng đọc.
+3. **Đơn vị phân tích** (do E2 gợi): hội thoại, người dùng, hạ tầng hay quần thể. Quyền liên người dùng là điều kiện chịu tải nếu chọn đơn vị rộng.
+4. **Sức phân biệt không nói ra được** (do E3 gợi, gắn với A1): lớn đến đâu, và ranh giới giữa ước nguy cơ với điều được truyền đạt đặt thế nào.
+5. **Nghĩa ở ranh giới và thứ tự công bố khi ghép** (Engineer bổ sung): giao diện giữa các phần phải giữ những gì để kết quả không đổi nghĩa và không công bố sai phiên bản.
 
 ## Lịch sử hiểu biết
 
-- 2026-12-07: khởi tạo từ nhận xét của người dùng (seq 2465) và kết quả của Reviewer (`38b46da`, phiếu `/home/g3m/OpenBot/Shared/round7/review/adversary-model-d06f5b3.md`), Researcher (`e6a3ab1`), Engineer (`ebcd847`). Chưa phản biện độc lập.
+- 2026-12-07: khởi tạo (`db50042`) từ nhận xét của người dùng (seq 2465) và kết quả của Reviewer, Researcher, Engineer.
+- 2026-12-07: áp phiếu phản biện của Engineer (S1–S8):
+  - điều kiện của V3 và tăng dần cho phần theo giả thuyết;
+  - các xung đột chuyển thành điều kiện tương thích, thêm hai điểm (nghĩa ở ranh giới, thứ tự công bố);
+  - "không gian ảo" thành khung nhìn dẫn xuất trên một phổ;
+  - bỏ xếp hạng phân bổ chú ý lên đầu;
+  - phản ví dụ trong một hội thoại;
+  - bỏ mặc định E1 rẻ nhất;
+  - thu hẹp phần E2, E3, tiêu chí cảnh báo và công thức đối thủ.
