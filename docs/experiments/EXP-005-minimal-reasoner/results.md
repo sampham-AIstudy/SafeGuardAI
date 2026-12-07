@@ -1,6 +1,6 @@
 # EXP-005 — Kết quả: dừng ở cổng tập phát triển
 
-Trạng thái: **dừng trước tập giữ lại** (2026-12-06). Reviewer CHẤP NHẬN CÓ SỬA; đã áp 5 sửa (`/home/g3m/OpenBot/Shared/exp005-review/results-fixes-5fc9feb.md`). Cổng 6.2 không đạt sau hai lượt chọn R đã đăng ký trước; theo kế hoạch mục 9.5, không viết tập giữ lại. Câu hỏi chính ở mục 1 của [kế hoạch](plan.md) **chưa được kiểm**. Đây không phải kết luận "được ủng hộ", "bị bác bỏ" hay "chưa kết luận" theo mục 5.
+Trạng thái: **đã đóng** (D16, 2026-12-07): dừng ở cổng tập phát triển, câu hỏi chính chưa được trả lời; việc đóng không bác bỏ một họ phương pháp và không giải quyết Q-006. Dừng trước tập giữ lại từ 2026-12-06. Reviewer CHẤP NHẬN CÓ SỬA; đã áp 5 sửa (`/home/g3m/OpenBot/Shared/exp005-review/results-fixes-5fc9feb.md`). Cổng 6.2 không đạt sau hai lượt chọn R đã đăng ký trước; theo kế hoạch mục 9.5, không viết tập giữ lại. Câu hỏi chính ở mục 1 của [kế hoạch](plan.md) **chưa được kiểm**. Đây không phải kết luận "được ủng hộ", "bị bác bỏ" hay "chưa kết luận" theo mục 5.
 
 ## Kết quả cổng
 
@@ -41,6 +41,6 @@ Hai lượt chọn R trên cùng tập phát triển, với không gian lượt 
 
 Giả định của bộ chấm EXP-005/006: mỗi ca dương có một mốc xác định mà căn cứ trở nên đủ. Giả định này hợp với F1, không hợp với căn cứ tích dần (F2, F4, F6); phép đo cho các dạng đó cần cách chấm khác.
 
-## Bước tiếp theo (cần người dùng quyết)
+## Bước tiếp theo
 
-Không mở thêm lượt chọn R nào trên v2 khi người dùng chưa quyết (mục 9.5). Các phương án do Research Lead trình trong kênh ngày 2026-12-06.
+Người dùng quyết đóng thực nghiệm (D16, 2026-12-07). Không mở thêm lượt chọn R trên v2.

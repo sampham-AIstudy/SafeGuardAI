@@ -136,3 +136,84 @@ Quyết định:
 Phương án đã xét: hỏi người dùng trước mỗi thực nghiệm.
 Lý do: chỉ dẫn của người dùng trong kênh dự án ngày 2026-12-05.
 Phân tích: không có.
+
+## D12: Cho phép dùng Jev cho EXP-006, trần 1 USD
+Ngày: 2026-12-06 | Trạng thái: accepted
+Quyết định: Được gửi ca hư cấu của EXP-006 lên Jev (`jev-1.14.0`), dùng tiết kiệm, trần 1 USD cho cả thực nghiệm. Quyền này chỉ áp cho EXP-006, không áp cho việc khác. Gửi tập giữ lại cần người dùng cho phép riêng, sau khi ZDR được bật hoặc người dùng chấp nhận rõ việc chưa bật.
+Phương án đã xét: chỉ chạy mô hình cục bộ.
+Lý do: người dùng cho phép trong kênh dự án ngày 2026-12-06; điều kiện ghi ở [kế hoạch EXP-006 §9](experiments/EXP-006-relation-extraction/plan.md).
+Phân tích: [kế hoạch EXP-006](experiments/EXP-006-relation-extraction/plan.md)
+
+## D13: Đi từ năng lực, không xoay quanh một công nghệ; dừng EXP-006 ở tập phát triển
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định:
+- Nghiên cứu xuất phát từ bản chất vấn đề và năng lực cần đạt, rồi mới tới phương pháp. Jev là một trong nhiều phương pháp, không bị loại bỏ hay thay bằng một mô hình cụ thể khác.
+- Phân biệt năng lực với cách biểu diễn và cách đo; không để bộ ca hay bộ chấm chi phối cách hiểu bài toán. Giữ đúng phạm vi kết luận.
+- EXP-006 dừng ở tập phát triển. Không mở rộng thực nghiệm chỉ để cải thiện kết quả của Jev hoặc quanh cấu trúc bộ ca cũ.
+
+Phương án đã xét: chạy tập giữ lại của EXP-006.
+Lý do: chỉ dẫn của người dùng trong kênh dự án ngày 2026-12-07, sau khi thấy nghiên cứu tập trung quá nhiều vào Jev.
+Phân tích: [kết quả EXP-006](experiments/EXP-006-relation-extraction/results.md)
+
+## D14: Trọng tâm nghiên cứu là bốn vùng vấn đề nền tảng
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định:
+- Bốn vùng trọng tâm: Information Representation; Information Network; Intelligence and Capabilities, kể cả tương tác giữa chúng; Comprehensive and High-performance Harness (lớp điều phối khi vận hành, khác công cụ đo). Đây là vùng vấn đề có liên hệ với nhau, không phải thành phần kiến trúc hay nhiệm vụ theo thứ tự cố định.
+- Đi vào bản chất và cơ chế; độ sâu theo giá trị đối với Safeguard. Được hình thành và so sánh thiết kế ứng viên ở mức khái niệm, chưa chọn kiến trúc hay công nghệ.
+- Dữ liệu, đo lường, tích hợp và quyền riêng tư không là rào cản mặc định đối với nghiên cứu năng lực cốt lõi.
+
+Phương án đã xét: tiếp tục trọng tâm bài toán lừa đảo, vòng đời cảnh báo và đo lường.
+Lý do: chỉ dẫn của người dùng trong kênh dự án ngày 2026-12-07.
+Phân tích: [không gian thiết kế](topics/design-space/README.md)
+
+## D15: Chưa cố định mô hình quan sát; không đặt tiêu chí tùy ý
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định:
+- Chưa cố định khả năng quan sát của Safeguard theo một nền tảng. Thiết kế ứng viên được xét trên nhiều điều kiện quan sát: đầy đủ nội dung, một phần, thiếu sự kiện sửa/xóa/đổi quyền, chỉ metadata, chỉ phần người dùng tự gửi.
+- Mục tiêu cảnh báo: cảnh báo có căn cứ cho người dùng qua nền tảng tích hợp. Các tiêu chí cụ thể như mức chấp nhận báo nhầm chỉ xác lập khi có đủ cơ sở, không đặt giá trị tùy ý.
+
+Phương án đã xét: cố định một mô hình quan sát và đặt tiêu chí báo nhầm ngay.
+Lý do: chỉ dẫn của người dùng trong kênh dự án ngày 2026-12-07, nhắc lại trong trao đổi về kết quả đợt nghiên cứu nền tảng.
+Phân tích: không có.
+
+## D16: Đóng EXP-005 ở trạng thái đã dừng, chưa trả lời câu hỏi chính
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định: EXP-005 đóng với trạng thái dừng ở cổng tập phát triển, câu hỏi nghiên cứu chính chưa được trả lời. Giữ kết quả, giới hạn, vấn đề của phương pháp đo và các phân tích ngoài đăng ký. Việc đóng không bác bỏ một họ phương pháp và không giải quyết Q-006.
+Phương án đã xét: mở thêm lượt chọn R trên tập phát triển v2.
+Lý do: người dùng quyết trong kênh dự án ngày 2026-12-07.
+Phân tích: [kết quả EXP-005](experiments/EXP-005-minimal-reasoner/results.md)
+
+## D17: Giai đoạn Scientific and Technical Exploration; cách giữ trạng thái và tri thức
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định:
+- Dự án đang ở giai đoạn Scientific and Technical Exploration. Mục tiêu là đủ hiểu biết có căn cứ để giải thích cơ chế có thể hiện thực hóa Safeguard, hiểu tương tác và đánh đổi giữa chúng, hình thành và so sánh thiết kế có ý nghĩa, và nhận diện giả định cần kiểm chứng. Khi đội đánh giá đã đủ, Research Lead trình cơ sở và đề xuất chuyển sang Conceptual System Design để người dùng xem xét. Không tự chuyển sang chọn kiến trúc chính thức, implementation chính hay triển khai.
+- Research Lead được tự cập nhật `docs/state.md` theo trạng thái thực tế, sửa thông tin trạng thái lỗi thời hoặc không nhất quán, giữ nhất quán trạng thái câu hỏi, giả thuyết và thực nghiệm, và ghi vào `decisions.md` các quyết định người dùng đã thực sự xác lập trong hội thoại, không cần duyệt từng lần. Không biến nhận định, phản hồi tích cực hay đề xuất thành quyết định; điều chưa xác định được thì giữ ở trạng thái chưa xác lập.
+- Kết quả bước 1, bước 2 và đợt nghiên cứu nền tảng là tri thức dùng tiếp được với mức căn cứ và giới hạn tương ứng. Hoàn thành nghiên cứu hay phản biện không có nghĩa người dùng đã chấp nhận các nhận định và phương án trong đó làm nguyên tắc thiết kế.
+
+Phương án đã xét: hỏi người dùng trước mỗi lần cập nhật trạng thái.
+Lý do: chỉ dẫn của người dùng trong kênh dự án ngày 2026-12-07.
+Phân tích: không có.
+
+## D18: Quy trình và nguyên tắc chọn thực nghiệm
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định:
+- Quy trình: kế hoạch và bản đăng ký qua Reviewer → chạy → Reviewer kiểm độc lập → mới ghi kết luận vào tài liệu → báo cáo trong kênh.
+- Thực nghiệm có thể phục vụ hình thành hiểu biết, khám phá cơ chế, kiểm giả thuyết, xác định giới hạn hay phân biệt phương án. Không thực nghiệm chỉ vì một câu hỏi chưa có lời đáp, và không đòi phải có một quyết định kiến trúc đang chờ. Giá trị thông tin phải tương xứng với thời gian, tài nguyên và công sức. Đề xuất nêu câu hỏi, lý do, hiểu biết có thể thu, giới hạn và chi phí dự kiến; ưu tiên tận dụng công cụ và dữ liệu đã có.
+- Phạm vi và quyền thực nghiệm vẫn theo D9, D11 và D12; quyết định này không mở rộng dịch vụ ngoài hay chi phí.
+
+Phương án đã xét: chỉ đề xuất thực nghiệm khi một quyết định thiết kế đang chờ kết quả (Research Lead đề xuất, người dùng bác ngày 2026-12-07).
+Lý do: người dùng nêu quy trình trong kênh ngày 2026-12-06 và nguyên tắc chọn ngày 2026-12-07.
+Phân tích: không có.
+
+## D19: Ba nhu cầu dữ liệu; cho phép nghiên cứu tài liệu công khai (phương án B)
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định:
+- Phân biệt ba nhu cầu: dữ liệu và tài liệu để hiểu miền lừa đảo; dữ liệu để hình thành, khám phá hay kiểm cơ chế; dữ liệu đại diện để đánh giá chất lượng và khả năng khái quát.
+- Được nghiên cứu tài liệu và mô tả công khai có nguồn đáng tin cậy về lừa đảo, quy trình hợp lệ và hành vi giao tiếp liên quan (phương án B). Không thu thập dữ liệu cá nhân, hội thoại riêng tư hay dữ liệu không có quyền phù hợp.
+- Xem xét tận dụng SGC-250 và hiện vật nghiên cứu đã có trước khi đề xuất dựng dữ liệu mới, sau khi kiểm phương pháp hình thành, chất lượng, phạm vi và mức phù hợp.
+- Phương án A, B+, C và phương án khác: làm rõ giá trị bổ sung trước khi người dùng quyết phạm vi dùng mới.
+- Chưa có dữ liệu đại diện không là rào cản mặc định cho nghiên cứu năng lực cốt lõi.
+
+Phương án đã xét: dùng ngay A + B (Research Lead đề xuất); người dùng chỉ mở B ở phạm vi trên.
+Lý do: người dùng quyết trong kênh dự án ngày 2026-12-07.
+Phân tích: [nguồn dữ liệu lừa đảo tiếng Việt](topics/evaluation/vietnamese-scam-data-sources.md)

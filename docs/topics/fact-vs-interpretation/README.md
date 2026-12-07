@@ -50,7 +50,7 @@ Trạng thái: mở. **Đề xuất, tin cậy trung bình.** Kiểm soát đư�
 
 ### HYP-005 — Giữ nguyên đầu vào được phép và thay kết luận cũ không làm đổi biểu diễn dùng chung hoặc tập căn cứ cho đánh giá độc lập
 
-Trạng thái: mở. **Giả thuyết cho phạm vi thử nghiệm.** Với cùng dữ liệu quan sát, quyền, chính sách, cấu hình được phép và trạng thái bắt đầu tương đương, cài các lịch sử đánh giá cũ khác nhau. Nếu kết luận cũ làm đổi đầu vào hữu hiệu, tập căn cứ hoặc biểu diễn ngữ nghĩa ngoài sai số đã định, cơ chế đang thử thất bại. Kiểm cả hiệu ứng sắp hạng, cache, bản tóm tắt và nhãn nối lại từ chỉ mục. Phép thử bổ sung việc truy đường ảnh hưởng. Kết quả chỉ có giá trị trên những tình huống đã thử.
+Trạng thái: **được ủng hộ trong phạm vi hẹp** (EXP-004: ba đường ghi/đọc đã thử, vòng hở, ca hư cấu; còn lỗ hổng khi kết luận được ghi lại thành gốc quan sát mới, và chưa kiểm thiên lệch do chọn chỗ tìm hay vòng kín qua người dùng). Phát biểu gốc: **Giả thuyết cho phạm vi thử nghiệm.** Với cùng dữ liệu quan sát, quyền, chính sách, cấu hình được phép và trạng thái bắt đầu tương đương, cài các lịch sử đánh giá cũ khác nhau. Nếu kết luận cũ làm đổi đầu vào hữu hiệu, tập căn cứ hoặc biểu diễn ngữ nghĩa ngoài sai số đã định, cơ chế đang thử thất bại. Kiểm cả hiệu ứng sắp hạng, cache, bản tóm tắt và nhãn nối lại từ chỉ mục. Phép thử bổ sung việc truy đường ảnh hưởng. Kết quả chỉ có giá trị trên những tình huống đã thử.
 
 2026-12-04: mở (phép thử đối chứng cho Q-015).
 

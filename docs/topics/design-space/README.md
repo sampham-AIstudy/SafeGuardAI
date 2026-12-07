@@ -2,12 +2,12 @@
 
 **Tóm tắt.** Đợt này ghép bốn vùng nghiên cứu (biểu diễn, mạng thông tin, năng lực, Harness) thành một không gian thiết kế. Ba trục chọn lựa có thể đổi độc lập với nhau. Có một bộ yêu cầu chung để so các thiết kế, và sáu câu hỏi quyết định. Đây là tổng hợp và phân tích trên giấy. Chưa chọn kiến trúc hay công nghệ, chưa đo thiết kế nào.
 
-**Trạng thái.** Bản nháp của Research Lead. Engineer đã phản biện và chấp nhận có sửa; các sửa đã được áp. Bốn tài liệu nguồn đã qua phản biện chéo và được sửa, trừ bản năng lực: bản này chưa áp phiếu của Researcher.
+**Trạng thái.** Bản của Research Lead. Engineer đã phản biện và chấp nhận có sửa; các sửa đã được áp. Bốn tài liệu nguồn đã qua phản biện chéo và được sửa (bản năng lực sửa ở `f36e5ec`). Đây là tri thức dùng tiếp được với mức căn cứ đã ghi, chưa phải nguyên tắc thiết kế được người dùng chấp nhận (D17).
 
 **Nguồn:**
 - [Biểu diễn](../representation/mathematical-representation-and-preservation.md) và [mạng thông tin](../information-network/relation-discovery-and-lifecycle.md), Researcher, `d3c072d` (đã sửa ở `bddbfec`);
 - [Harness](../harness/README.md), Engineer, `a241dad` (đã sửa ở `53fe7bc`);
-- [Năng lực và tương tác](../reasoning/capabilities-and-interaction.md), Reviewer, `0a47ae0`.
+- [Năng lực và tương tác](../reasoning/capabilities-and-interaction.md), Reviewer, `0a47ae0` (đã sửa ở `f36e5ec`).
 
 **Phạm vi bằng chứng.** Đợt này phân tích trên giấy và đối chiếu tài liệu. Những kết quả đã đo, như EXP-004 và EXP-006, là bằng chứng từ đợt trước và giữ nguyên phạm vi. Ở EXP-006, con số 6/36 là kiểm cấu trúc của nhánh được cấp sẵn quan hệ chuẩn, chưa chấm nghĩa.
 
@@ -71,7 +71,18 @@ Cascade và blackboard chủ yếu khác nhau ở cách chọn tác vụ. Datafl
 | B + cascade + dataflow + C1 | Khi thứ tự kiểm giữ nguyên, cập nhật tăng dần cho phần tất định có giúp ở T1 và T3 so với tính lại không | Rút quyền hàng loạt làm tăng cập nhật và chi phí duy trì |
 | B + blackboard + dataflow + C2 giữ nháp theo lượt | Cho đổi thứ tự kiểm ở T2 và T4: phép kiểm nào được ưu tiên, phép nào phải đi thành nhóm, kết quả nào được đưa vào dùng chung | Giới hạn kích hoạt lại, rà căn cứ ở cổng, kiểm phiên bản khi tác vụ trả kết quả chậm |
 
-Mỗi lần so chỉ đổi một trục. Mỗi tổ hợp phải được đối chiếu đủ năm điều kiện quan sát. Với điều kiện chỉ có metadata, hoặc chỉ có phần người dùng tự gửi, ghi rõ kết luận nào chỉ dừng ở mức ứng viên hay thiếu căn cứ.
+**Sửa 2026-12-07 (người dùng chỉ ra).** Hai tổ hợp chéo trên khác nhau ở **hai** trục cùng lúc (cascade/blackboard và C1/C2), nên so trực tiếp chúng không tách được ảnh hưởng riêng của trục nào. Câu cũ "mỗi lần so chỉ đổi một trục" không đúng với chính hai tổ hợp này. Khi cần tách ảnh hưởng, dùng các phép so có đối chứng sau, cùng giữ B + dataflow:
+- **So cách chọn tác vụ:** B + cascade + dataflow + C1 với B + blackboard + dataflow + C1.
+- **So điều kiện vào phần dùng chung:** B + blackboard + dataflow + C1 với B + blackboard + dataflow + C2. Với cascade, C2 chỉ còn vùng nháp theo từng lượt; cần ghi rõ nếu dùng cặp cascade + C1/C2.
+- **Tương tác giữa hai trục:** chỉ đọc sau khi có hai phép so trên; hai tổ hợp chéo ở bảng là hai góc của phép so 2×2 này.
+
+**Các trục chưa độc lập hoàn toàn (suy luận, chưa phân tích đủ).** Một số điều kiện tương thích đã thấy:
+- Biểu diễn C (khám phá trong không gian chung) cần một điều kiện đưa vào dùng chung chặt, nên phụ thuộc trục điều kiện.
+- C2 cần nơi giữ nháp; blackboard có sẵn nơi đó, cascade phải thêm.
+- Duy trì tăng dần đối chiếu được với tính lại (V3) cho phần tất định; mục được nâng từ đầu ra không tất định không có phép kiểm đó, nên cách duy trì phụ thuộc vào việc phần dùng chung chứa gì.
+- Các trục hiện có chủ yếu là trục tổ chức và duy trì thông tin. Chưa có trục tương xứng về cơ chế cảm nhận, hiểu ngữ nghĩa, khám phá quan hệ có ý nghĩa và suy luận; đây là việc của đợt tiếp theo.
+
+Mỗi tổ hợp phải được đối chiếu đủ năm điều kiện quan sát. Với điều kiện chỉ có metadata, hoặc chỉ có phần người dùng tự gửi, ghi rõ kết luận nào chỉ dừng ở mức ứng viên hay thiếu căn cứ.
 
 ## 3. Yêu cầu chung để so các thiết kế
 
@@ -102,10 +113,12 @@ Khi nền tảng không báo thay đổi và không có đường đối soát, 
 |---|---|---|---|
 | **K1. Đưa vào dùng chung** | Căn cứ và tiêu chí nào đủ để một quan hệ hay diễn giải được dùng chung? Khi chưa chứng minh được sự độc lập với giả thuyết, phần nào chỉ giữ trong lượt và phần nào phải tính lại từ đầu vào độc lập? | Năng lực §7–10, Mạng §2, §7 | Quyết định mức tương tác hai chiều được phép |
 | **K2. Độ mịn của phụ thuộc** | Chính sách cấm loại ảnh hưởng nào? Theo dõi ảnh hưởng qua chỉ mục, điểm, cụm và cache theo từng mục hay theo phạm vi? | Mạng §7, Biểu diễn §7, Harness §8 | Ranh giới phân vùng, việc tính lại, phạm vi xóa, cách kiểm độ phủ |
-| **K3. Chuẩn và phụ thuộc giữa các tín hiệu** | Quy trình hợp lệ và ngoại lệ nào áp dụng? Tách được tác động của lệch chuẩn, thiếu vắng và tín hiệu cùng kịch bản bằng căn cứ gì? | Năng lực §6.4, §10, Biểu diễn §7 | Có thể đổi đầu vào và cơ chế suy luận. Quy trình hợp lệ cần nguồn có thẩm quyền |
+| **K3. Chuẩn và phụ thuộc giữa các tín hiệu** | Quy trình hợp lệ và ngoại lệ nào áp dụng? Tách được tác động của lệch chuẩn, thiếu vắng và tín hiệu cùng kịch bản bằng căn cứ gì? Tri thức đó biểu diễn, thu thập và khai thác được theo những cách nào, và các phương pháp phụ thuộc vào tri thức miền đến mức nào? | Năng lực §6.4, §10, Biểu diễn §7 | Có thể đổi đầu vào và cơ chế suy luận. Chưa kết luận tri thức quy trình phải là một thành phần lõi riêng. Quy trình hợp lệ cần nguồn có thẩm quyền |
 | **K4. Giá trị đào sâu và giới hạn hành động** | Phép kiểm hay nhóm phép kiểm nào phân biệt được các giả thuyết trước hạn? Tốn gì? Có được hỏi người dùng hoặc tra cứu ngoài không? | Harness §2, §8, Năng lực §4–5 | Chọn cascade hay lập lịch thích nghi; năng lực thu thập. Quyền hỏi là ràng buộc riêng |
 | **K5. Nhất quán khi công bố** | Phiên bản, quyền và tác động ra ngoài đồng bộ tới mốc nào? Khi thiếu tín hiệu thu hồi, xác nhận hay sửa được phần nào? | Harness §3, §8, Biểu diễn §7, Q-024 | Ranh giới kiểm, khả năng hủy, trạng thái "chưa xác nhận" |
 | **K6. Chi phí, độ trễ và cô lập tải** | Một khóa phổ biến, hoặc thu hồi quyền liên hội thoại, làm lan công việc tới đâu? Giữ tiến độ cho các hội thoại khác bằng cách nào? | Harness §5, §8, Mạng §7 | Tổ hợp phù hợp. Chưa đặt con số khi chưa có căn cứ |
+
+K1–K6 hình thành từ không gian thiết kế hiện tại nên không bao phủ đủ mọi vấn đề; được thêm, đổi ưu tiên hay bỏ khi hiểu biết thay đổi. Một số khía cạnh của K2, K4, K5 và K6 cũng có thể thử ở quy mô nhỏ, cục bộ, trên ca hư cấu, không riêng K1.
 
 Thêm hai điều kiện dùng để đánh giá mọi tổ hợp:
 - **Nghĩa hợp đồng khi thay năng lực:** hai năng lực trả cùng một trường vẫn có thể khác nghĩa điểm, khác phạm vi hay khác tác động phụ.
@@ -136,3 +149,4 @@ Nguồn còn giới hạn: Friston và Howard mới đọc tóm tắt, Klayman�
 ## Lịch sử hiểu biết
 
 - 2026-12-07: khởi tạo từ đợt nghiên cứu nền tảng; áp phiếu phản biện của Engineer (`/home/g3m/OpenBot/Shared/round3/review/synthesis-review.md`) và bảng ghép của Reviewer.
+- 2026-12-07: sửa theo nhận xét của người dùng: hai tổ hợp chéo khác nhau ở hai trục, thêm phép so có đối chứng; ghi các điều kiện tương thích giữa trục; K3 không mặc định thành phần lõi; K1–K6 không bao phủ đủ và không chỉ K1 thử nhỏ được.

@@ -1,12 +1,11 @@
 # Trạng thái
-Cập nhật: 2026-12-05
-Giai đoạn: Hiểu bài toán, kèm thực nghiệm có kiểm soát (D1, D9, D11).
+Cập nhật: 2026-12-07
+Giai đoạn: Scientific and Technical Exploration (D1, D14, D17). Đợt nghiên cứu nền tảng xong một vòng ([không gian thiết kế](topics/design-space/README.md)); đợt tiếp theo đi sâu cơ chế hình thành, khám phá, hiểu và khai thác thông tin.
 Phạm vi đang làm:
-- Được phép: nghiên cứu, kể cả so sánh công nghệ; tự commit tài liệu trong `docs/` (D6).
-- Được phép: code và commit trong `experiments/` và `simulator/` cho các thực nghiệm có kế hoạch chốt trước và Reviewer kiểm, kể cả nguyên mẫu nghiên cứu hẹp dùng một lần (D9, D11). EXP-001 đã xong.
-- Được phép: tổ chức lại repository theo trình tự tag → sao lưu → kiểm phục hồi → dọn; tạo tag cục bộ (D10).
-- Chưa được phép: implementation chính của Safeguard; chọn công nghệ cho hệ thống; dịch vụ ngoài, dữ liệu thật, phát sinh chi phí; xóa tài nguyên chưa rõ giá trị hoặc chưa bảo toàn được; push; chuyển nhánh.
-- Môi trường nghiên cứu là nền tảng mô phỏng; các mức quan sát là điều kiện nghiên cứu, không phải giới hạn năng lực (D7, D8).
-Căn cứ hiện hành: chỉ dẫn trực tiếp của người dùng; `docs/vision.md` (D5); D1–D11; spec: chưa có.
-Điểm nghẽn: bản sao lưu mã cũ chỉ ở cùng máy; nơi lưu khác cần người dùng chọn.
+- Được phép: nghiên cứu, kể cả so sánh công nghệ; thiết kế ứng viên ở mức khái niệm; tự commit `docs/` (D6, D14).
+- Được phép: thực nghiệm có kế hoạch qua Reviewer trong `experiments/` và `simulator/`, không dịch vụ ngoài, không dữ liệu thật, không chi phí (D9, D11, D18); đọc tài liệu công khai về miền lừa đảo (D19).
+- Chưa được phép: chọn kiến trúc chính thức hay công nghệ; implementation chính; dịch vụ ngoài, chi phí mới, dữ liệu cá nhân; dùng thêm Jev ngoài D12; push; chuyển nhánh.
+- Đã đóng: EXP-001–004; EXP-005 (dừng, câu hỏi chính chưa trả lời, D16); EXP-006 (dừng ở tập phát triển, D13). Không thực nghiệm nào đang chạy.
+Căn cứ hiện hành: chỉ dẫn trực tiếp của người dùng; `docs/vision.md` (D5); D1–D19; spec: chưa có.
+Điểm nghẽn: bản sao mã cũ chỉ ở cùng máy (người dùng quyết nơi lưu khác); chính sách sản phẩm và pháp lý (quyền liên hội thoại, lưu lịch sử, hỏi người dùng, hiển thị khi căn cứ mất quyền) chưa xác lập, không chặn nghiên cứu.
 Đọc tiếp: docs/README.md
