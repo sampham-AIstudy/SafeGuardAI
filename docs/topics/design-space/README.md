@@ -84,6 +84,30 @@ Cascade và blackboard chủ yếu khác nhau ở cách chọn tác vụ. Datafl
 
 Mỗi tổ hợp phải được đối chiếu đủ năm điều kiện quan sát. Với điều kiện chỉ có metadata, hoặc chỉ có phần người dùng tự gửi, ghi rõ kết luận nào chỉ dừng ở mức ứng viên hay thiếu căn cứ.
 
+## 2b. Trục về cơ chế hình thành và khai thác hiểu biết (bổ sung 2026-12-07, chưa phản biện chéo)
+
+Bổ sung theo nhận xét của người dùng rằng các trục ở §2 chủ yếu là trục tổ chức và duy trì. Nguồn: [hình thành đặc trưng và quan hệ có nghĩa](../representation/feature-formation-and-meaningful-relations.md) (Researcher, `b0ecdb1`), [cơ chế hiểu và suy luận](../reasoning/understanding-and-inference-mechanisms.md) (Reviewer, `2aec16c`), [tri thức quy trình hợp lệ](../reasoning/legitimate-process-knowledge.md) (Engineer, `07f5514`). Tất cả là đề xuất trên giấy.
+
+| Trục | Phương án | Phụ thuộc đã thấy (suy luận) |
+|---|---|---|
+| **F. Đặc trưng phải nhạy với khác biệt nào** | Đặc trưng tường minh theo miền; biểu diễn học dùng chung nhiều tác vụ; phối hợp nhãn miền với tự giám sát. Mỗi phép hỏi (đọc chính xác, truy xuất, quyết định trước hạn) có đích riêng | Một phép rút gọn dùng chung cho cả ba đích có thể xung đột; nối với ma trận bảo toàn ở bản biểu diễn |
+| **X. Ngữ cảnh tham gia ở đâu khi xác lập quan hệ** | Đặc trưng và ứng viên tái dùng rồi kiểm theo truy vấn; hoặc đọc chung đầu mút, vùng và câu hỏi | Bộ đọc chung chỉ giúp khi tập ứng viên còn chứa đúng mục; câu hỏi đi vào phép trích thì đổi điều kiện ghi dùng chung |
+| **U. Nơi suy luận chung diễn ra** | P1 đề xuất–kiểm; P2 vị từ mờ trong logic xác suất; P3 lược đồ trung gian do mô hình mờ lấp; P4 mô hình mờ cân toàn cục; P5 luận cứ (= C3) | P4 khó có cổng kiểm được nên ghép với C1 và tính lại; P3, P5 có biến trung gian nên hợp dataflow; P1 hợp biểu diễn C. **X và U chồng một phần** (cùng hỏi ngữ cảnh và giả thuyết đi vào phép tính mờ đến đâu); cần làm rõ trước khi dùng cả hai |
+| **G. Nguồn sinh giả thuyết** | Thư viện đóng; sinh mở; lai có giả thuyết dư và đối ứng lành tính | Thư viện phụ thuộc tri thức miền (K3); sinh mở đưa ảnh hưởng diễn giải vào bước sinh |
+| **D. Xử lý phụ thuộc giữa căn cứ** | Giả định độc lập; mô hình sinh tường minh; gộp thận trọng; kiểm quyết định ở hai mốc (độc lập và trùng thông tin) | Mô hình sinh cần dữ liệu đồng xuất hiện; gom theo gốc cần vết nguồn của biểu diễn B |
+| **S. Trạng thái hội thoại** | Đọc lại toàn bộ; sổ cam kết tường minh theo bên; lai | Sổ cần biểu diễn có phiên bản theo bên |
+| **B. Biểu diễn bất định** | Một điểm; theo loại (nhập nhằng, thiếu tri thức, thiếu giả thuyết, ngoài phân phối, không quan sát được) | Theo loại cần trường trong hợp đồng Harness; ngoài phân phối làm hỏng chính các ước lượng độ tin |
+| **V. Tiêu chí thu thập** | VOI; EIG; heuristic phân biệt; kèm một phép tìm có thể làm yếu giả thuyết dẫn đầu | Dùng chung ước lượng với lập lịch thích nghi (K4) |
+| **T. Dạng tri thức quy trình** | Luật có phạm vi và ngoại lệ; khung nghiệp vụ theo vai; mẫu tiến trình; truy xuất tài liệu lúc đánh giá; tri thức ẩn trong mô hình học | Đối chiếu mâu thuẫn tường minh cần ít tri thức; lệch chuẩn và suy từ thiếu vắng phụ thuộc nhiều nhất. Chưa có căn cứ coi đây là một thành phần lõi riêng |
+
+**Điểm hội tụ độc lập giữa các bản.** Researcher và Reviewer, viết riêng, cùng định nghĩa một quan hệ hay một căn cứ là *có ý nghĩa cho suy luận* khi nó làm đổi sức phân biệt giữa các giả thuyết cạnh tranh hoặc làm đổi quyết định trước hạn, không phải khi nó đúng hay giống. Engineer đi tới cùng hướng ở K3: tri thức quy trình có giá trị ở chỗ phân biệt được lời giải lành tính với lừa đảo. Researcher còn tách xác suất thành công thành `P(O)·P(C|O)·P(V|C,O)` (quan sát được, ứng viên tới được bước kiểm, kiểm đúng). Điều này khớp mẫu P1 của Reviewer: bước kiểm tốt không bù được ứng viên đã mất, và bộ sinh thấy giả thuyết có thể làm lệch cả tập.
+
+**Điều chỉnh câu hỏi quyết định (đề xuất).**
+- **K1 tách theo hiện tượng:** K1-diễn giải (giả thuyết chọn cách đọc; đo bằng lợi do chọn cách đọc), K1-tập căn cứ (thiên lệch do chính sách tìm khi bộ cân không dựa khả năng), K1-tiền đề (kết luận quay lại làm tiền đề). Việc giả thuyết chọn chỗ tìm là hợp lệ khi bộ cân dùng khả năng của mọi kết quả, kể cả kết quả rỗng; phần này chuyển sang K4. Phép thử "giữ quan sát, chỉ đổi giả thuyết" chỉ kiểm K1-diễn giải và K1-tiền đề.
+- **K7 (mới): nơi suy luận chung diễn ra (trục U).** Lược đồ trung gian giữ được bao nhiêu lợi ích của suy luận chung cho L3–L5? Câu trả lời quyết định K1 có kiểm được không và dẫn xuất có duy trì tăng dần được không.
+- **K8 (mới): nhận ra điều chưa biết.** Tập giả thuyết có đủ không (giả thuyết dư, đối ứng lành tính), và tách được các loại bất định đến đâu với năng lực mờ.
+- **K3 đổi cách hỏi:** tri thức quy trình biểu diễn, thu thập, cập nhật theo cách nào, và mỗi cơ chế phụ thuộc vào nó đến đâu.
+
 ## 3. Yêu cầu chung để so các thiết kế
 
 - Phân biệt quan sát, lời khẳng định, diễn giải và kết luận. Kết quả của một lần đánh giá độc lập phải truy được tới căn cứ hợp lệ, và không dùng kết luận cũ làm tiền đề.
@@ -150,3 +174,4 @@ Nguồn còn giới hạn: Friston và Howard mới đọc tóm tắt, Klayman�
 
 - 2026-12-07: khởi tạo từ đợt nghiên cứu nền tảng; áp phiếu phản biện của Engineer (`/home/g3m/OpenBot/Shared/round3/review/synthesis-review.md`) và bảng ghép của Reviewer.
 - 2026-12-07: sửa theo nhận xét của người dùng: hai tổ hợp chéo khác nhau ở hai trục, thêm phép so có đối chứng; ghi các điều kiện tương thích giữa trục; K3 không mặc định thành phần lõi; K1–K6 không bao phủ đủ và không chỉ K1 thử nhỏ được.
+- 2026-12-07: thêm §2b (trục về cơ chế hình thành và khai thác hiểu biết, điều chỉnh K1, thêm K7, K8, đổi cách hỏi K3) từ ba tài liệu mới; chưa phản biện chéo.
