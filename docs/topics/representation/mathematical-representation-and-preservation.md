@@ -11,7 +11,7 @@
 | Danh tính, giá trị, vai | Tách lần xuất hiện, giá trị quan sát, giá trị đã chuẩn hóa và thực thể được quy chiếu. Cùng giá trị phải được xét trong đúng miền định danh. Gắn giá trị với vai trong cùng lần xuất hiện của quan hệ. | Hai khoản tiền giống nhau có thể thuộc hai giao dịch. Hai chuỗi chỉ khác chữ số có thể chỉ hai tài khoản. Một mã đúng có thể bị gắn vào vai người gửi. |
 | Nguồn gốc và độ độc lập | Biết giá trị được đọc từ đâu, bằng phép nào, và mỗi cách hỗ trợ còn phụ thuộc vào những gốc nào. Tách nguồn đưa ra mệnh đề khỏi gốc của nội dung được dẫn lại. | Ảnh, bản OCR và một tin chuyển tiếp từ cùng ảnh cho nhiều đường đọc, nhưng chung gốc. Hai gốc khác nhau vẫn có thể cùng theo một nguồn chưa biết. |
 | Thời gian và phiên bản | Giữ lúc xảy ra hoặc khoảng hiệu lực, mốc hệ nhận/biết và mối nối giữa các phiên bản. Phân biệt đính chính về quá khứ với thay thế có hiệu lực về sau. | Ảnh mới đến muộn có thể đổi điều hệ biết hiện nay về giao dịch cũ. Dùng ảnh đó để chấm hệ ở mốc trước khi ảnh đến tạo nhìn trước. |
-| Quyền dùng | Cho biết nguồn hoặc dẫn xuất được dùng cho chủ thể, mục đích, thao tác và mốc nào. Kiểm riêng truy xuất, suy luận liên hội thoại, giữ và tiết lộ. | Một khóa bị loại trước khi hiển thị vẫn có thể đã chiếm chỗ trong danh sách ứng viên hoặc đã làm thay đổi điểm của khóa còn lại. |
+| Quyền dùng | Cho biết nguồn hoặc dẫn xuất được dùng cho chủ thể, mục đích, thao tác và mốc nào. Kiểm riêng truy xuất, suy luận liên hội thoại, giữ và tiết lộ. | Một khóa bị loại trước khi hiển thị vẫn có thể đã chiếm chỗ trong danh sách ứng viên hoặc, nếu điểm phụ thuộc cả tập dữ liệu (chuẩn hóa, thống kê toàn kho, lan truyền, cụm, chỉ mục dạng đồ thị), đã làm thay đổi điểm của khóa còn lại. |
 | Độ không chắc | Nêu đại lượng đang đo và điều kiện. Giữ riêng lỗi đọc, bất định về giá trị/quan hệ, sự thiếu dữ liệu và độ tin cậy của nguồn. | Cosine cao và OCR tự tin vẫn không cho xác suất người gửi được ủy quyền. Không thấy kênh chính thức có thể do phạm vi quan sát. |
 | Đặc tính tín hiệu | Giữ vị trí vùng ảnh, thứ tự đọc, khoảng âm thanh, nhịp, ngữ điệu hay cấu trúc chứa nếu phép toán cần. Khi được phép, truy về phần của hiện vật để kiểm lại. | Bỏ bố cục có thể hoán đổi tên người nhận và người trả dù chuỗi chữ vẫn đúng. Bản chép lời thường bỏ nhịp ngắt và giọng. |
 
@@ -45,7 +45,7 @@
 
 ## 3. Ma trận phép toán × đặc tính bảo toàn
 
-**Suy luận.** Mỗi ô nêu điều kiện hoặc phần phải truy kèm khi dùng phép toán ở hàng đó. Các điều kiện dùng được đồng thời. Ví dụ, so đúng một mã cũng cần đúng phạm vi quyền, phiên bản và vai nếu kết quả sẽ làm căn cứ.
+**Suy luận.** Bảng nêu điều phải giữ hoặc truy kèm khi dùng mỗi phép toán, độc lập với họ biểu diễn. Họ nào giữ được đặc tính nào nằm ở §2 và tóm tắt ở dòng dưới bảng.
 
 | Phép toán | Danh tính, giá trị, vai | Nguồn, độ độc lập | Thời gian, phiên bản | Quyền dùng | Độ không chắc | Đặc tính tín hiệu |
 |---|---|---|---|---|---|---|
@@ -55,6 +55,8 @@
 | Suy ra | Luật, lập luận hoặc mô hình xác suất cần nghĩa biến và quan hệ. | Ghi tiền đề, quy tắc và phản chứng. | Giới hạn theo thông tin sẵn ở mốc đánh giá. | Kiểm cả đầu vào và việc dùng kết quả. | Tách giả thuyết, suy diễn và điều đã xác minh. | Truy nguồn khi phần bị nén có thể đổi phán định. |
 | Truy ngược | Khóa lần xuất hiện, vai và phiên bản dẫn đến hiện vật. | Tách tìm vị trí giá trị với tìm các tập tiền đề. | Câu hỏi hồi cứu cần đúng mốc và lịch sử còn giữ. | Phân biệt quyền tra lại và quyền tiết lộ. | Điểm hoặc vector một mình không khôi phục được vết. | Cần vùng ảnh, đoạn tiếng hoặc chỉ báo phần đã mất. |
 | Xóa hoặc thu hồi dùng | Bỏ đúng bản và đánh giá lại phần liên quan. | Dò phụ thuộc, giữ cách hỗ trợ hợp lệ còn lại. | Phân biệt hết hiệu lực, mất quyền, xóa theo phạm vi. | Soát cả bản sao, chỉ mục và xuất ra. | Tính lại kết quả mang ảnh hưởng bị rút. | Rà cả hiện vật và biểu diễn đã tổng hợp. |
+
+Tóm tắt theo họ: vector học được giữ trật tự gần theo mục tiêu học, không giữ chữ số, vai hay nguồn; VSA giữ vai qua gắn và tháo gắn, gần đúng và có nhiễu; ký hiệu có kiểu giữ giá trị, vai và vết đã khai báo, mất phần chưa được mô tả; đồ thị nhân tử giữ phụ thuộc đã mô hình hóa, phân phối biên mất vết theo từng gốc.
 
 ## 4. Hai nghĩa của thống nhất và ba ứng viên
 
@@ -79,10 +81,13 @@ Ba ứng viên cố ý khác nhau ở nơi thực hiện phép khám phá và �
 | **T3. Định danh vượt hội thoại** | Giữ cả chuỗi gốc và giá trị ở miền cấp định danh. Tách phép trùng giá trị, cùng tài khoản ở mốc đang xét và cùng chủ thể kiểm soát. **A** hỗ trợ đối chiếu chính xác sau khi chuẩn hóa, nhưng vẫn cần quyền ghép. **B** để chỉ mục và cụm cùng cập nhật khi quyền đổi. **C** dễ tìm biến thể, nhưng nếu dùng vùng nhớ chung không phân phạm vi thì dữ liệu đã mất quyền vẫn có thể đổi thứ hạng. Chặn sau khi chọn top-k chưa khôi phục danh sách mà phép tra hợp lệ đáng lẽ đưa ra. |
 | **T4. Bên thu hộ hợp pháp** | Hai tên khác nhau vẫn là dữ kiện. Lời giải thích đến sau có thể làm mất lực suy ra từ chênh lệch tên nếu nguồn và phạm vi ủy quyền phù hợp. **A** cần có cách giữ mệnh đề theo điều kiện. **B** cần cập nhật vết phụ thuộc của cách diễn giải. **C** cần truy xét đủ cả căn cứ ủng hộ lẫn lời giải thích, kể cả khi từ ngữ ít giống tín hiệu từng dẫn đến cảnh báo. |
 
+**Theo điều kiện quan sát (suy luận).** Đầy đủ nội dung: cả ba ứng viên dùng được. Chỉ một phần: mọi mệnh đề và chỉ mục mang phạm vi đã thấy; kết quả rỗng chỉ có nghĩa trong phạm vi đó. Thiếu tín hiệu sửa, xóa, đổi quyền: phiên bản và quyền trên các góc nhìn (B) hay vector (C) có thể cũ mà không biết, nên phải kiểm lại khi dùng. Chỉ metadata: chỉ còn đặc tính thời gian, định danh và quan hệ cấu trúc; họ vector trên nội dung không dùng được. Chỉ phần người dùng gửi: hiện vật thường là ảnh chụp hoặc đoạn chuyển tiếp, nên neo tới vùng ảnh và nguồn gốc "do người dùng gửi lại" quan trọng hơn; không có phiên bản tại nguồn.
+
 ## 6. Giao diện với các vùng còn lại
 
 - **Information Network.** Biểu diễn cung cấp lần xuất hiện, vai, định danh có miền, thời gian, trạng thái quyền và vết nguồn cho quan hệ. Mạng trả ứng viên, quan hệ đã đối chiếu hoặc thay đổi hỗ trợ kèm các căn cứ, phản chứng và phạm vi hiệu lực. Quan hệ suy ra quay lại như một dẫn xuất có vết. [Bản mạng thông tin](../information-network/relation-discovery-and-lifecycle.md).
 - **Intelligence and Capabilities.** Năng lực có thể yêu cầu tìm gần, đọc lại ảnh hay truy một quan hệ ở hai mốc. Kết quả truyền được đại lượng của điểm, độ phủ, phần không biết và neo chứng cứ, để suy luận không dùng điểm tìm kiếm như xác suất. Năng lực ghi phép trích hoặc giả thuyết có liên hệ với đầu vào, mục đích và phương pháp sinh. Kết luận cũ có thể giải thích vì sao một lượt tìm được yêu cầu. Một hoạt động tìm mới chỉ tạo quan sát khi thực sự có tín hiệu nguồn mới và được phép. [Ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/evidence-lineage-and-feedback.md).
+  Biểu diễn giữ **các cách đọc thay thế kèm độ chắc** khi lựa chọn có thể đổi kết luận, để việc chọn theo giả thuyết không bị ghi vào biểu diễn dùng chung (phản ví dụ HYP-001). Biểu diễn có chỗ cho **sổ cam kết theo từng bên** (ai khẳng định, yêu cầu, cam kết gì, đã thay hay rút chưa), có phiên bản.
 - **Harness.** Mỗi tác vụ và kết quả mang phiên bản đầu vào, mốc đọc, phiên bản phép xử lý, phạm vi dùng và tình trạng độ phủ. Harness cần biết khi nào kết quả tới muộn, hết ngân sách, phụ thuộc đổi hoặc quyền bị rút để quyết định dùng lại, bỏ hay tính lại. Kiểm ở mốc bắt đầu và mốc sử dụng có nghĩa khác nhau. Chưa quy định định dạng thông điệp, tính nguyên tử hay cách lập lịch. [Tiền lệ nhất quán quyền, nguồn 6](../../sources/information-representation-and-network-foundations.md#biểu-diễn).
 
 ## 7. Câu hỏi mở, theo ảnh hưởng đến thiết kế
