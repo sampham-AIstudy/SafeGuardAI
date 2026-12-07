@@ -216,6 +216,17 @@ Ba thành viên viết độc lập, mỗi người từ một điểm xuất ph
 
 Cả ba xếp các phép thử K2, K5, K4/K6 sau ba bất định trên, như kiểm trong lúc thiết kế và kiểm chứng. Researcher xếp K2 thứ ba với bản của mình; Reviewer không đồng ý vì K2 đã có đường an toàn trên giấy.
 
+## 7. Vòng thiết kế đầu sau D20 (2026-12-07)
+
+Tài liệu mới (phân tích trên giấy, chưa đo; chưa cái nào được người dùng chấp thuận làm nguyên tắc):
+- [Phân tích nền chung](common-base-analysis.md) (Engineer, `fce1857`): ba chính sách dùng chung được *hợp đồng* (nguồn, phiên bản, quyền, trạng thái thiếu thông tin, mốc công bố). Chưa yêu cầu nào buộc dùng chung kho, đồ thị phụ thuộc hay bộ điều phối. Duy trì tăng dần, cổng trung tính, hai vết, bộ đọc cách ly và đọc chung cục bộ đều có điều kiện thừa; mô hình chi phí có tham số và hai ngưỡng hòa vốn.
+- [Giả định và đối thủ](assumptions-and-adversary.md) (Reviewer, `ba501c1`): phần lớn điểm hội tụ thừa hưởng từ cách đặt bài; chỉ vết căn cứ và việc trả các cách đọc còn tương quan đứng vững độc lập. Chín tấn công; phản ví dụ chính là "xác nhận" từ tài khoản thứ hai của kẻ gian đảo được T4.
+- [Thiết kế đối chứng E1, E4](candidates/control-designs.md) (Engineer, `d5bdc49`): E1 (không dẫn xuất bền) đo giá trị của nền chung; E4 (câu hỏi lúc hành động) đo giá trị của tiêu chí đủ căn cứ. E1 vẫn phải giữ hiện vật, chỉ mục khóa cơ học và bản ghi cảnh báo đã phát.
+- [Tiêu chí đủ căn cứ](../warning-lifecycle/alert-sufficiency.md) (Researcher, `1adb66f`): tách sức mạnh căn cứ, độ phủ giả thuyết, đánh giá nguy cơ, quyết định cảnh báo; đối ứng lành tính là một cơ chế ứng viên. Reviewer kiểm độc lập: CHẤP NHẬN CÓ SỬA (S1–S9, `/home/g3m/OpenBot/Shared/round6/review/alert-sufficiency-1adb66f.md`, chưa áp). Bốn bài toán tách được về đầu ra, không tách được về tính toán với mệnh đề diễn giải; hợp đồng ngầm chọn chính sách "chỉ quyết định sau khi có mệnh đề đủ căn cứ".
+- [Mô hình đối thủ](adversary-model.md) (Researcher, `d06f5b3`): đối thủ không bỏ được việc ép nạn nhân làm một hành động cụ thể; văn phong đổi tự do. Độc lập tách theo nguồn, cơ chế sinh và bên kiểm soát; xác nhận từ bên cùng kiểm soát bị chặn trọng lượng, và thiếu quan sát làm sai về phía kẻ gian. Công thức đã đơn giản hóa, chưa kiểm độc lập.
+
+**Điều chỉnh câu hỏi (đề xuất):** thêm **K9, chịu đối kháng**: số bên tối thiểu để lật kết luận, chi phí biên của đối thủ, rò ranh giới, hướng lỗi và cách suy giảm, khả năng phục hồi; kiểm bằng tấn công do người không thiết kế đặt.
+
 ## Lịch sử hiểu biết
 
 - 2026-12-07: khởi tạo từ đợt nghiên cứu nền tảng; áp phiếu phản biện của Engineer (`/home/g3m/OpenBot/Shared/round3/review/synthesis-review.md`) và bảng ghép của Reviewer.
@@ -224,3 +235,4 @@ Cả ba xếp các phép thử K2, K5, K4/K6 sau ba bất định trên, như ki
 
 - 2026-12-07: áp phiếu phản biện của Engineer (`/home/g3m/OpenBot/Shared/round4/review/design-space-28287e9.md`): phép so 2×2 có đối chứng, thêm phụ thuộc giữa chiều, thu hẹp nhận định về hai mốc phụ thuộc, P4/P3/P5 và K1; X lồng trong U; K7, K8 vào bảng §4.
 - 2026-12-07: thêm §6 so sánh ba thiết kế ứng viên tích hợp và kết quả phản biện chéo.
+- 2026-12-07: thêm §7 (nền chung, giả định và đối thủ, E1/E4, tiêu chí đủ căn cứ, mô hình đối thủ, K9).
