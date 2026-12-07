@@ -85,6 +85,53 @@ Bốn điểm còn lại chỉ cần thiết dưới những tiền đề chưa 
 
 Cả hai đều so được trên giấy với T1–T5.
 
+### 3.1 Giá trị phản biện của E2 và E3 (bổ sung theo người dùng, seq 2465)
+
+**Độc lập.** E2 và E3 do chính người viết đề xuất. Phân tích dưới đây là suy luận của tác giả về đề xuất của mình, **không phải kiểm chứng độc lập**. Không phát triển thành thiết kế đầy đủ. Mục đích là làm lộ khả năng và giới hạn mà ba ứng viên A, E, H chưa thể hiện.
+
+**E2: phát hiện theo hạ tầng ở cấp quần thể.**
+
+*Giả định mà E2 làm lộ, ở Information Network.* Cả ba ứng viên dựng mạng **lấy hội thoại làm đơn vị**. Quan hệ được khám phá để phục vụ đánh giá *một* hội thoại; xuyên hội thoại (T3) chỉ là phần mở rộng có điều kiện quyền. E2 đặt đối tượng chính của mạng ở chỗ khác: **tác nhân và hạ tầng** (đích nhận tiền, số liên hệ, đường dẫn, mẫu kịch bản, cụm tài khoản). Căn cứ của E2 là **mẫu lặp lại qua nhiều nạn nhân** mà không hội thoại riêng nào chứa.
+
+*Khả năng mà ba ứng viên chưa có (suy luận).*
+- **Dùng sự tái sử dụng hạ tầng làm căn cứ.** Theo mô hình đối thủ của Researcher (§1.1–1.2, đang được kiểm), đích nhận và yêu cầu hành động thuộc phần đối thủ khó bỏ trong lớp mục tiêu lấy tiền. Đối thủ đổi văn phong rẻ, nhưng thay đích nhận cho từng nạn nhân thì tốn tài khoản (C2, C6, M4). Vì vậy việc *cùng một đích xuất hiện ở nhiều nạn nhân* là tín hiệu bền hơn với R1 (không để lại căn cứ trong hội thoại) so với mọi đặc trưng nội dung. A, E, H chỉ chạm tới tín hiệu này qua T3, như một quan hệ phụ.
+- **Hợp với điều kiện chỉ có metadata.** Ở điều kiện đó, ba ứng viên dừng ở "chưa đủ căn cứ". E2 vẫn hoạt động nếu nền tảng cung cấp định danh đích và nhịp.
+- **Có vòng đời riêng cho hạ tầng:** tạo, làm ấm, dùng, bị khóa, thay. Đây là một trục thời gian khác trục thời gian của hội thoại.
+
+*Giới hạn mà E2 làm lộ (suy luận).*
+- **Quyền và mục đích liên người dùng** (D8). Ba ứng viên coi xuyên hội thoại là ngoại lệ có điều kiện; E2 coi nó là chính. Nếu nền tảng không cho, E2 không tồn tại. Đây là câu hỏi tích hợp, không phải kỹ thuật.
+- **Vòng phản hồi ở cấp quần thể.** Cảnh báo dẫn tới báo cáo, báo cáo nâng danh tiếng xấu, danh tiếng xấu dẫn tới cảnh báo. Đây là K1-tiền đề ở quy mô quần thể; cơ chế chặn của ba ứng viên chỉ xét trong phạm vi một hội thoại.
+- **Đầu độc và vu cáo** (R5, M6). Danh tiếng là trạng thái dùng chung bền, nên chịu đúng lệch cấp kho đã nêu với A, nhưng có thêm đối thủ chủ ý. Phép đếm theo bên kiểm soát phải áp cho cả báo cáo (sửa A5 trong phiếu kiểm mô hình đối thủ).
+- **Bất lợi với hạ tầng mới.** Tài khoản đệm mới không có lịch sử, nên E2 yếu đúng lúc đối thủ thay hạ tầng.
+
+*Câu hỏi E2 đặt ra cho thiết kế (đề xuất).*
+- Mạng của Safeguard có cần một lớp đối tượng ở cấp tác nhân và hạ tầng, với quyền và nguồn riêng, tách khỏi lớp hội thoại không?
+- Nếu có, một nhận định cấp quần thể đi vào đánh giá một hội thoại với địa vị gì? Đề xuất: *đầu mối* và *căn cứ có nguồn*, không phải kết luận cũ; vì vậy phải qua cùng điều kiện độc lập như mọi căn cứ.
+
+**E3: bộ phát hiện học được, cộng bộ kiểm căn cứ sau.**
+
+*Giả định mà E3 làm lộ, ở Intelligence.* Cả ba ứng viên **gắn phát hiện với lập luận tường minh**: hệ chỉ chú ý tới điều mà một khung, một quan hệ hay một câu hỏi đã nêu ra. E3 tách hai việc: một bộ học **gây chú ý và ước nguy cơ** từ tín hiệu tổng thể, và một bộ riêng **xác lập điều được nói ra**.
+
+*Khả năng mà ba ứng viên chưa có (suy luận).*
+- **Kiểm trực tiếp giả định A1 của H** (sức phân biệt nằm ở quan sát hỏi được trung tính). Nếu bộ học vượt rõ bộ phân rã trên ca giữ lại, khoảng chênh đo đúng phần "sức phân biệt không nói ra được". Không ứng viên nào hiện có công cụ đo khoảng này.
+- **Hiện thực hóa tự nhiên phần tách "nguy cơ" với "mệnh đề được nói"** mà người dùng yêu cầu ở tiêu chí cảnh báo. Điểm của bộ học là một ước lượng nguy cơ không kèm mệnh đề. Bộ kiểm cho biết mệnh đề nào đủ căn cứ để nói. Câu hỏi chính sách khi đó lộ rõ: *nguy cơ cao nhưng không có mệnh đề nào đủ căn cứ* thì làm gì. Đây là trường hợp phiếu kiểm tiêu chí cảnh báo (S3) đã nêu, và E4 là một câu trả lời.
+- **Có thể không cần mạng giàu.** Nếu bộ học phát hiện tốt mà ít dùng quan hệ, giá trị của mạng chủ yếu nằm ở xác lập và giải thích, không ở phát hiện. Đây là một câu hỏi kiểm được về giá trị của Information Network, và các ứng viên đang ngầm trả lời ngược lại.
+
+*Giới hạn mà E3 làm lộ (suy luận).*
+- **Dữ liệu.** Cần nhãn, đối chứng lành tính và kết cục. Bước 2 không tìm được bộ như vậy (D19, nhu cầu loại 3).
+- **Hiệu chỉnh khi dịch chuyển** (Ovadia và cộng sự, phạm vi bộ đã thử). Đối thủ thích nghi làm dịch chuyển có chủ ý. Phần tín hiệu tổng thể mà E3 khai thác có thể chính là phần đối thủ đổi rẻ.
+- **Bộ kiểm sau có thể hợp lý hóa.** Bộ kiểm tìm căn cứ *cho* điều bộ học đã nghi, nên đây chính là tìm theo giả thuyết (K1-tập căn cứ). Điểm của bộ học phải được coi là một **giả thuyết hướng tìm**, không phải căn cứ. Bộ kiểm phải tìm cả phía phản chứng. Như vậy E3 không tránh được bộ máy độc lập mà ba ứng viên đã xây, chỉ dời nó sang bước kiểm.
+- **Vision** loại "chỉ đưa hội thoại vào model". E3 chỉ hợp lệ khi bộ kiểm thực sự quyết định điều được nói.
+
+*Câu hỏi E3 đặt ra cho thiết kế (đề xuất).*
+- Điểm của một bộ học, kể cả khi đã hiệu chỉnh, có được dùng làm căn cứ trong tiêu chí cảnh báo không, hay chỉ làm tín hiệu kích hoạt và ước nguy cơ?
+- Muốn đo khoảng chênh giữa đọc tổng thể và đọc phân rã, cần dữ liệu loại nào? Điều này nối với bất định U1 của H và K7.
+
+**Điều cả hai cùng làm lộ (suy luận).**
+- **Đơn vị quan sát:** ba ứng viên mặc định hội thoại; E2 cho thấy quần thể có thể là đơn vị chính.
+- **Nơi đặt trí tuệ:** ba ứng viên đặt nó ở hiểu và suy luận tường minh; E3 cho thấy phát hiện và xác lập có thể dùng hai loại năng lực khác nhau.
+- **Phản hồi ở cấp quần thể** (danh tiếng, nhãn học, báo cáo) là một đường tự củng cố mà K1 hiện chỉ xét trong phạm vi một hội thoại. Đề xuất: mở rộng K1-tiền đề sang phạm vi quần thể, hoặc ghi rõ đây là phạm vi chưa xét.
+
 ## 4. Đóng vai kẻ gian với ba thiết kế
 
 **Mô hình đối thủ (đề xuất, để phân tích).** Kẻ gian có thể:
@@ -161,3 +208,4 @@ Kẻ gian không đọc được trạng thái bên trong Safeguard, trừ qua h
 ## Lịch sử hiểu biết
 
 - 2026-12-07: khởi tạo theo giao việc của Research Lead sau D20 và D21.
+- 2026-12-07: thêm §3.1, giá trị phản biện của E2 và E3 đối với giả định về Information Network và Intelligence, theo người dùng (seq 2465). Phân tích của tác giả về đề xuất của chính mình, không độc lập.
