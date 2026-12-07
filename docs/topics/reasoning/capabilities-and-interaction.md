@@ -238,7 +238,7 @@ C1 và C2 là hai cách kiểm luồng phản hồi và việc ghi dùng chung. 
 
 ## 10. Câu hỏi mở có thể làm đổi thiết kế (xếp theo ảnh hưởng)
 
-Câu 1 và câu 3 được phân tích tiếp ở [bài con](understanding-and-inference-mechanisms.md#7-câu-hỏi-mở-xếp-theo-mức-có-thể-đổi-thiết-kế): K1 tách theo bốn hiện tượng, và dải hai mốc phụ thuộc.
+Câu 1 và câu 3 được phân tích tiếp ở [bài con](understanding-and-inference-mechanisms.md#7-câu-hỏi-mở-xếp-theo-mức-có-thể-đổi-thiết-kế): K1 tách theo bốn hiện tượng, và phép thử độ nhạy với giả định phụ thuộc.
 
 1. **Cổng nâng cấp có kiểm được không?** Khi một năng lực mờ (mô hình ngôn ngữ) có giả thuyết trong ngữ cảnh, có cách nào chứng minh lựa chọn của nó không phụ thuộc giả thuyết? Nếu chưa kiểm được cổng cho đầu ra sinh với giả thuyết trong ngữ cảnh, C2 vẫn có thể dùng vùng nháp cho phân tích có điều kiện. Việc ghi dùng chung cần một phép xác minh đáp ứng cùng điều kiện độc lập như C1. Tương đương tính lại theo V3 còn phụ thuộc vào đầu vào, mốc biết, quyền và quy tắc so kết quả.
 2. **Đối chiếu với quy trình hợp lệ đã xác minh đóng vai trò bao nhiêu trong căn cứ thực tế, so với mẫu hành vi và tín hiệu yếu?** Nếu vai trò đó lớn, một nguồn tri thức về quy trình hợp lệ là thành phần cốt lõi, và câu hỏi về dữ liệu chuyển thành câu hỏi về tri thức miền. Trả lời được một phần bằng phương án B, không cần thực nghiệm.

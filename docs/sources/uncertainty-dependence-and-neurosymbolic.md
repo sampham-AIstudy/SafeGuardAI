@@ -24,7 +24,7 @@ Tóm tắt: nguồn cho các phần nhận ra điều chưa biết, thu thập c
   - Đích là *confabulation*: mô hình trả lời khác khi hỏi lại cùng câu.
   - Phương pháp không bắt được: mô hình được huấn luyện theo dữ kiện hoặc lối suy luận sai; mô hình gặp bối cảnh mới mà điều đã học không áp dụng; lừa dối "có chủ ý".
   - Chi phí khoảng gấp 10 lần một lượt hỏi–đáp. Có ví dụ gom cụm sai theo ngữ cảnh.
-  - Bài Nature chưa mở được (trang đòi đăng nhập).
+  - Bài Nature: Reviewer không mở được (trang đòi đăng nhập); Researcher đã mở bản HTML công bố khi phản biện (2026-12-07). Theo phiếu của Researcher, nguồn xác nhận phạm vi là sai sót tùy tiện, không xác lập rằng điểm entropy phân loại được các lý do bất định khác. Hệ số chi phí 10 lần là con số trong blog, không phải hằng số.
 
 ## Thiết kế thực nghiệm và nguyên lý khả năng
 
@@ -42,15 +42,15 @@ Tóm tắt: nguồn cho các phần nhận ra điều chưa biết, thu thập c
 ## Gộp căn cứ và ghép mô hình mờ với logic
 
 - **Wikipedia "Covariance intersection"** (thứ cấp). [Trang](https://en.wikipedia.org/wiki/Covariance_intersection).
-  - Thuật toán gộp các ước lượng khi chưa biết tương quan giữa chúng: `C⁻¹ = ωA⁻¹ + (1−ω)B⁻¹`.
-  - Kết quả nhất quán "bất kể tương quan" giữa hai ước lượng.
+  - Thuật toán gộp các ước lượng bằng ma trận thông tin khi chưa biết tương quan giữa chúng: `C⁻¹ = ωA⁻¹ + (1−ω)B⁻¹`.
+  - Kết quả nhất quán về hiệp phương sai "bất kể tương quan" giữa hai ước lượng. Bảo đảm này thuộc bài toán ước lượng đó. Áp sang gộp log-LR chỉ là phép tương tự, không có bảo đảm về LR thực.
   - Trang không nêu tác giả khởi xướng; trích Uhlmann (1995) và Julier và Uhlmann (2007).
 - **Manhaeve và cộng sự, "DeepProbLog"**, NeurIPS 2018. [Trang](https://arxiv.org/abs/1805.10872). Đọc nguyên văn §1–6.
   - §1: đầu ra mạng dùng làm vị từ nơ-ron nếu nó "diễn giải được như một xác suất". Ngữ nghĩa và suy luận của ProbLog giữ nguyên.
   - §4: suy luận gồm nền hóa, dựng công thức, biên dịch thành SDD, rồi tính.
   - §5: học bằng gradient qua vị từ nơ-ron.
   - Chưa thấy mục giới hạn trong phần đã đọc.
-- **Wikipedia "Markov logic network"** (thứ cấp). [Trang](https://en.wikipedia.org/wiki/Markov_logic_network). Công thức bậc nhất có trọng số. Xác suất của một thế giới tỷ lệ với `exp(Σ wⱼ·nⱼ)`. Suy luận chính xác là #P-đầy đủ theo kích thước miền. Tham chiếu gốc Richardson và Domingos (2006), chưa mở.
+- **Richardson và Domingos, "Markov logic networks"**, Machine Learning 62 (2006), [tóm tắt tác giả](https://link.springer.com/article/10.1007/s10994-006-5833-1): Researcher đối chiếu tóm tắt khi phản biện; Reviewer chưa đọc. Định nghĩa: công thức bậc nhất có trọng số làm khuôn cho một mạng Markov, định nghĩa phân bố toàn cục trên các thế giới. Công thức `exp(Σ wⱼ·nⱼ)` lấy theo [Wikipedia](https://en.wikipedia.org/wiki/Markov_logic_network) (thứ cấp). Trọng số không trực tiếp là xác suất của một vị từ. Chưa đối chiếu nguyên văn định lý độ phức tạp, nên bài chủ đề không nêu.
 - **Turpin, Michael, Perez, Bowman, "Language Models Don't Always Say What They Think"**, NeurIPS 2023. [Trang](https://arxiv.org/abs/2305.04388). Đọc nguyên văn tóm tắt và §1–2, một phần §3.
   - §1: hai đặc trưng thiên lệch: đặt đáp án đúng luôn ở A trong các ví dụ, và gợi ý một đáp án. Độ đúng giảm tới 36%, dù chuỗi lập luận không nhắc tới đặc trưng thiên lệch.
   - §2: trong 426 lời giải thích ủng hộ dự đoán bị lệch, chỉ 1 lời nhắc tới thiên lệch.
