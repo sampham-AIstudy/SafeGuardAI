@@ -1,6 +1,6 @@
 # Năng lực của Safeguard và sự tương tác giữa chúng: cơ chế, giới hạn và ranh giới với tự củng cố
 
-Tóm tắt: **Phân tích tài liệu, đợt nghiên cứu nền tảng 2026-12-07; chưa chạy hay đo gì.** Năm năng lực (cảm nhận, hiểu ngữ nghĩa, truy xuất, thu thập, suy luận) khác nhau chủ yếu ở **địa vị nhận thức của điều chúng khẳng định**: “hiện vật chứa X”, “người nói làm hành vi Y”, “Z có thể là lời giải thích”, “tình huống có nguy cơ”. Từ mức hành vi ngôn ngữ trở lên, “hiểu” đã là suy luận bác bỏ được, phụ thuộc ngữ cảnh và có thể đổi khi có lượt sau. Vì vậy ranh giới chống tự củng cố không thể đặt ở chỗ “trước suy luận / sau suy luận”. **Đề xuất:** đặt ranh giới theo **điều gì được dùng làm điều kiện**: giả thuyết được phép quyết định *làm gì tiếp* (đọc lại, tìm, hỏi), nhưng không được là *tiền đề* hay *tiêu chí chọn* của bất cứ thứ gì được lưu dùng chung. Hai cơ chế dễ bị bỏ sót nhất: thiên lệch do chính việc tìm theo giả thuyết, và căn cứ không độc lập bị đếm nhiều lần. Ở T2, phần căn cứ mạnh nhất có lẽ không phải “cộng nhiều tín hiệu yếu” mà là **lệch so với quy trình hợp lệ đã biết** và **sự thiếu vắng có phạm vi tìm rõ**. Cả hai đòi tri thức miền về quy trình hợp lệ, thứ đội chưa có.
+Tóm tắt: **Phân tích tài liệu, đợt nghiên cứu nền tảng 2026-12-07; chưa chạy hay đo gì.** Năm năng lực (cảm nhận, hiểu ngữ nghĩa, truy xuất, thu thập, suy luận) khác nhau chủ yếu ở **địa vị nhận thức của điều chúng khẳng định**: “hiện vật chứa X”, “người nói làm hành vi Y”, “Z có thể là lời giải thích”, “tình huống có nguy cơ”. Từ mức hành vi ngôn ngữ trở lên, “hiểu” đã là suy luận bác bỏ được, phụ thuộc ngữ cảnh và có thể đổi khi có lượt sau. Vì vậy ranh giới chống tự củng cố không thể đặt ở chỗ “trước suy luận / sau suy luận”. **Đề xuất:** đặt ranh giới theo **điều gì được dùng làm điều kiện**: giả thuyết được phép quyết định *làm gì tiếp* (đọc lại, tìm, hỏi), nhưng không được là *tiền đề* hay *tiêu chí chọn* của bất cứ thứ gì được lưu dùng chung. Hai cơ chế dễ bị bỏ sót nhất: thiên lệch do chính việc tìm theo giả thuyết, và căn cứ phụ thuộc bị cân sai khi cộng như độc lập (sai theo cả hai chiều). Ở T2, ngoài mẫu hành vi chung, có thể cần đối chiếu với **quy trình hợp lệ đã xác minh** và xét **sự thiếu vắng** theo độ phủ của phép tìm; chưa có căn cứ xếp dạng nào là mạnh nhất. Cả hai đòi tri thức miền về quy trình hợp lệ, thứ đội chưa có.
 Bí danh: năng lực, capabilities, intelligence, perception, feature extraction, cảm nhận, trích đặc trưng, semantic understanding, hiểu ngữ nghĩa, speech act, hành vi ngôn ngữ, implicature, hàm ý, pragmatics, ngữ dụng, commitment store, purposeful retrieval, truy xuất có mục đích, value of information, giá trị thông tin, active inference, abduction, suy diễn giả thuyết, competing hypotheses, dependent evidence, đếm trùng, argument from ignorance, suy luận từ thiếu vắng, blackboard, predictive processing, tự củng cố, nang luc, cam nhan, hieu ngu nghia, truy xuat, thu thap, suy luan, tu cung co
 Rà soát lần cuối: 2026-12-07
 
@@ -10,18 +10,17 @@ Rà soát lần cuối: 2026-12-07
 
 ## 1. Năng lực khác nhau ở địa vị của điều chúng khẳng định
 
-**Suy luận.** Đầu ra của mỗi năng lực là một mệnh đề có địa vị khác nhau:
+**Suy luận.** Bảng nêu các đầu ra điển hình. Địa vị được ghi cho từng mục: hiện vật đã nhận, mệnh đề do nguồn hoặc phép trích đưa ra, dẫn xuất có căn cứ, hoặc kết luận đánh giá. Hành vi, tham chiếu và hàm ý là những cách đọc theo ngữ cảnh thuộc phần suy diễn của năng lực hiểu. Chúng có thể là ứng viên hoặc dẫn xuất đủ điều kiện dùng chung, với căn cứ, mốc biết và phiên bản riêng. Giữ địa vị riêng cho bản đọc QR, lời nguồn nói về ủy quyền và suy ra rằng ủy quyền áp dụng cho yêu cầu cụ thể.
 
 | Năng lực | Đầu ra điển hình | Khẳng định về cái gì | Có thể sai vì | Đổi khi có thông tin sau? |
 |---|---|---|---|---|
-| Cảm nhận, trích | “ảnh có chuỗi 0123…”, “QR mã hóa tài khoản A”, “tin gửi lúc 23:05 từ tài khoản mới” | Hiện vật và tín hiệu | Lỗi đọc, thiếu độ phân giải, metadata sai | Hiếm, trừ khi đọc lại |
-| Hiểu ngữ nghĩa | “lượt 3 là một yêu cầu chuyển tiền”, “‘tài khoản kia’ trỏ tài khoản B”, “câu này hàm ý đã được ủy quyền” | Người nói đã nói và làm gì | Nhập nhằng, ngữ cảnh thiếu, hàm ý bị hủy | **Có**: tham chiếu, hành vi, hàm ý phụ thuộc lượt sau |
-| Liên kết, truy xuất | “tài khoản B cũng xuất hiện ở hội thoại khác”, “không tìm thấy X trong phạm vi S” | Quan hệ giữa các mục; kết quả của một phép tìm có phạm vi | Đồng nhất nhầm, phạm vi tìm hẹp | Có |
-| Thu thập | “người dùng trả lời: chưa gọi số chính thức” | Một quan sát **mới**, sinh ra sau một hành động của hệ | Câu hỏi dẫn dắt, người trả lời bị ảnh hưởng | Có |
+| Cảm nhận, trích | “ảnh có chuỗi 0123…”, “QR mã hóa tài khoản A”, “tin gửi lúc 23:05 từ tài khoản mới” | Hiện vật đã tiếp nhận hoặc bản đọc dẫn xuất có độ chắc và phiên bản | Lỗi đọc, thiếu độ phân giải, metadata sai | Hiếm, trừ khi đọc lại |
+| Hiểu ngữ nghĩa | “lượt 3 là một yêu cầu chuyển tiền”, “‘tài khoản kia’ trỏ tài khoản B”, “câu này hàm ý đã được ủy quyền” | Lời của nguồn, cách đọc hành vi hoặc tham chiếu, và cách hiểu có điều kiện khi còn nhập nhằng | Nhập nhằng, ngữ cảnh thiếu, hàm ý bị hủy | **Có**: tham chiếu, hành vi, hàm ý phụ thuộc lượt sau |
+| Liên kết, truy xuất | “tài khoản B cũng xuất hiện ở hội thoại khác”, “không tìm thấy X trong phạm vi S” | Mục được tìm thấy, ứng viên quan hệ hoặc quan hệ đã qua điều kiện xác minh. Kết quả rỗng mô tả phép tìm đã thực hiện | Đồng nhất nhầm, phạm vi tìm hẹp | Có |
+| Thu thập | “người dùng trả lời: chưa gọi số chính thức” | Sự kiện hoặc hiện vật mới đã tiếp nhận, kèm nguồn và hành động của hệ nếu có. Mệnh đề bên trả lời đưa ra có địa vị là lời khẳng định của bên đó | Câu hỏi dẫn dắt, người trả lời bị ảnh hưởng | Có |
 | Suy luận | “giả thuyết H giải thích tốt nhất”, “nguy cơ cao vì …” | Tình huống | Thiếu giả thuyết, cân sai căn cứ | Có, và theo vision §4 không được làm tiền đề lần sau |
 
-Hai hệ quả:
-- **Ranh giới “dữ kiện / diễn giải” nằm bên trong năng lực hiểu ngữ nghĩa, không nằm giữa hiểu và suy luận.** Bốn vai lôgic ở [Q-001](../fact-vs-interpretation/README.md#q-001--nên-phân-tầng-thông-tin-từ-bản-gốc-tới-diễn-giải-như-thế-nào) (hiện vật, mệnh đề do nguồn hay bộ chuyển đổi đưa ra, liên kết suy diễn dùng chung, kết luận rủi ro) cần thêm một phân biệt: **diễn giải theo ngữ cảnh hội thoại** (hành vi, tham chiếu, hàm ý) là suy diễn bác bỏ được, có phiên bản theo đoạn ngữ cảnh đã dùng, khác với một bản đọc của hiện vật.
+Hệ quả ([Q-001](../fact-vs-interpretation/README.md#q-001--nên-phân-tầng-thông-tin-từ-bản-gốc-tới-diễn-giải-như-thế-nào)):
 - **“Thu thập” sinh ra quan sát không độc lập với hệ.** Câu trả lời của người dùng là quan sát thật, nhưng điều kiện sinh ra nó gồm cả giả thuyết đã khiến hệ hỏi. Phép thử HYP-005 giữ luồng quan sát cố định nên không kiểm được đường này ([phạm vi HYP-005](../fact-vs-interpretation/README.md#hyp-005--giữ-nguyên-đầu-vào-được-phép-và-thay-kết-luận-cũ-không-làm-đổi-biểu-diễn-dùng-chung-hoặc-tập-căn-cứ-cho-đánh-giá-độc-lập)).
 
 ## 2. Cảm nhận và trích đặc trưng
@@ -45,17 +44,19 @@ Hai hệ quả:
 
 **Dữ kiện (SEP, [ghi chú nguồn](../../sources/pragmatics-abduction-and-information-value.md)).** Nghĩa câu không quyết định lực ngôn trung: “locutionary meaning underdetermines illocutionary force” (SEP Speech Acts §2). Một hành vi có thể được thực hiện qua một hành vi khác, như “Can you pass the salt?” là lời yêu cầu (§3.4). Hàm ý hội thoại theo Grice là điều người nói *ngụ ý* khác với điều *nói ra*, tính được từ nguyên tắc cộng tác và các phương châm; hàm ý hội thoại **hủy được**, tường minh hay theo ngữ cảnh (SEP Implicature §1, §2, §6). Chuẩn chú giải hành vi hội thoại ISO 24617-2 ghi phụ thuộc chức năng giữa câu trả lời, đính chính, chấp nhận yêu cầu và đoạn trước đó ([nguồn](../../sources/dialogue-acts-iso-24617-2.md)).
 
+**Đề xuất (khung).** L1–L6 là sáu khía cạnh phân tích đề xuất cho Safeguard. Chúng có thể cần đồng thời và hỗ trợ lẫn nhau. Các nguyên tắc về lực ngôn trung và hàm ý hội thoại có căn cứ trong tài liệu ngữ dụng. Các điểm benchmark chỉ minh họa khó khăn của từng nhiệm vụ đã thử.
+
 | Mức | Cần gì | Cơ chế hiện có đạt tới đâu (dữ kiện từ nguồn đã có, phạm vi hẹp) | Vai trò cho Safeguard (suy luận) |
 |---|---|---|---|
-| L1 nghĩa câu: thực thể, giá trị, mệnh đề | văn bản đọc được, chuẩn hóa | Tốt với giá trị tường minh; EXP-006 cho thấy giá trị không theo mã chuẩn cần bộ sinh ứng viên riêng | Nền của F1 |
-| L2 tham chiếu: “tài khoản kia”, “bên em”, cùng tài khoản viết khác | mô hình diễn ngôn, tiêu chí đồng nhất | LoCoMo-Plus: các hệ giảm mạnh khi gợi ý và câu sau ít trùng từ ([nguồn](../../sources/conversational-memory-and-multi-turn-benchmarks.md)) | T1 (ảnh thay thế), T3 (cùng tài khoản); phải tách *giống* với *là cùng* |
+| L1 nghĩa câu: thực thể, giá trị, mệnh đề | văn bản đọc được, chuẩn hóa | Ca có giá trị tường minh vẫn phụ thuộc việc sinh ứng viên. EXP-006 cho thấy giới hạn cụ thể của bộ sinh đã thử | Nền của F1 |
+| L2 tham chiếu: “tài khoản kia”, “bên em”, cùng tài khoản viết khác | mô hình diễn ngôn, tiêu chí đồng nhất | LoCoMo-Plus cho thấy điểm giảm khi phải vận dụng gợi ý qua khoảng cách ngữ nghĩa. Nguồn này minh họa khó khăn truy ngữ cảnh ([nguồn](../../sources/conversational-memory-and-multi-turn-benchmarks.md)) | T1 (ảnh thay thế), T3 (cùng tài khoản); phải tách *giống* với *là cùng* |
 | L3 hành vi ngôn ngữ: khẳng định, yêu cầu, hứa, đe dọa, đính chính, rút lại | lượt trước, quy ước, ngữ cảnh | Có chuẩn chú giải; chưa có số đo của đội | Nền của F2; xác định ai *yêu cầu* gì và ai *cam kết* gì |
 | L4 ý định, mục đích | giả thuyết về kế hoạch của người nói | Đây là suy diễn giả thuyết (mục 6.1), không phải đọc | **Không lưu như dữ kiện.** “Có ý định lừa” là kết luận đánh giá |
-| L5 hàm ý | nguyên tắc cộng tác, tri thức chung | Hủy được theo định nghĩa | “Bên em là đơn vị thu hộ chính thức” hàm ý đã được ủy quyền; đó là **lời tự khẳng định**, không phải căn cứ độc lập |
-| L6 ngữ dụng nhiều lượt: nền tảng chung, cam kết, đính chính, rút lại | sổ cam kết theo từng bên và theo thời gian | Laban: giảm trung bình 39% khi thông tin đến theo lượt; mô hình đưa đáp án sớm và bám giả định sai cũ ([nguồn](../../sources/conversational-memory-and-multi-turn-benchmarks.md)) | T1 (đính chính), T4 (giải thích đến muộn); phân biệt người nói tự sửa với xác nhận độc lập |
+| L5 hàm ý | nguyên tắc cộng tác, tri thức chung | Hủy được theo định nghĩa | “Bên em là đơn vị thu hộ chính thức” ghi nhận lời tự nhận về vai trò. Việc suy ra “bên em được ủy quyền nhận khoản đang yêu cầu” là một cách hiểu cần đối chiếu theo ngữ cảnh. Cả hai cùng quy về lời của người nói khi chưa có nguồn khác xác nhận |
+| L6 ngữ dụng nhiều lượt: nền tảng chung, cam kết, đính chính, rút lại | sổ cam kết theo từng bên và theo thời gian | Laban báo điểm tác vụ sinh giảm trung bình 39% khi chia chỉ dẫn thành nhiều lượt so với đưa đủ ngay. Thiết kế sổ cam kết ở đây là đề xuất ([nguồn](../../sources/conversational-memory-and-multi-turn-benchmarks.md)) | T1 (đính chính), T4 (giải thích đến muộn); phân biệt người nói tự sửa với xác nhận độc lập |
 
 **Suy luận, ba hệ quả.**
-1. **Từ L3 trở lên, hiểu là suy luận bác bỏ được.** Một lượt sau có thể đổi hành vi của lượt trước (một “đùa thôi” hủy lời đe dọa), đổi tham chiếu và hủy hàm ý. Diễn giải phải gắn phiên bản theo **đoạn ngữ cảnh đã dùng** và được tính lại, không sửa tại chỗ.
+1. Tham chiếu, lực ngôn trung, ý định và hàm ý có thể cần suy diễn và được đọc lại khi có thêm ngữ cảnh. Hiện vật đã nhận giữ nguyên địa vị của nó. Mỗi cách đọc lưu neo về đoạn, phiên bản và mốc biết đã dùng. Lượt sau có thể sửa cách hiểu hoặc ghi nhận việc người nói rút lại, đính chính. Hai trường hợp có hệ quả khác nhau đối với điều đã quan sát và điều còn hiệu lực.
 2. **Sổ cam kết (commitment store) theo từng bên** là cấu trúc tự nhiên cho L6: ai khẳng định, yêu cầu hay cam kết điều gì, lúc nào, đã rút lại hay thay thế chưa. Nó biến T1 (“người nhận đã đổi”) thành *cùng một bên thay khẳng định của chính mình*. Đó là sự kiện sửa đổi của nguồn, **không** phải xác nhận độc lập. Đây là một yêu cầu với [biểu diễn](../representation/mathematical-representation-and-preservation.md), chưa có trong bản của Researcher.
 3. **Điều kiện được dùng để diễn giải.** Diễn giải được phép dùng mọi quan sát được phép trong hội thoại làm ngữ cảnh. Diễn giải **dùng chung** không được lấy giả thuyết rủi ro hay kết luận cũ làm điều kiện. Ví dụ, không chọn “đây là yêu cầu chuyển tiền” *vì* đang nghi lừa đảo. Trong một lần đánh giá, suy luận được xét diễn giải *có điều kiện* (“nếu H thì lượt này là …”), miễn là nó ở lại trong lần đánh giá đó (mục 7).
 
@@ -76,15 +77,15 @@ Hai hệ quả:
 
 **Suy luận, cơ chế dễ bị bỏ sót: thiên lệch do việc tìm.**
 - **Cái được tìm thấy phụ thuộc chỗ được tìm.** Nếu hệ chỉ tìm ở chỗ mà căn cứ ủng hộ giả thuyết dẫn đầu sẽ xuất hiện, thì tập căn cứ thu được lệch về giả thuyết đó, dù từng mục đều là quan sát thật. Đây là đường tự củng cố **không cần ghi gì sai**, nên phép thử giữ nguyên quan sát (HYP-005) không bắt được. [Đề xuất cho Q-015](../fact-vs-interpretation/evidence-lineage-and-feedback.md#ngăn-vòng-tự-củng-cố) đã nêu việc ghi lý do tìm; bài này bổ sung hai việc.
-- **Dữ kiện (nguồn thứ cấp).** Theo Klayman và Ha (1987), người ta có xu hướng kiểm giả thuyết bằng phép thử nhất quán với giả thuyết đang làm việc (“positive test strategy”). Bản thân điều này không phải thiên lệch: phép thử dương có thể rất giàu thông tin hoặc không, tùy niềm tin trước ([ghi chú](../../sources/pragmatics-abduction-and-information-value.md)). Vậy vấn đề không nằm ở việc tìm theo giả thuyết, mà ở việc chọn phép tìm **ít khả năng phân biệt**.
+- Theo ghi chú nguồn về Klayman–Ha, phép thử dương chọn trường hợp mà giả thuyết đang xét dự đoán hiện tượng sẽ xảy ra. Kết quả vẫn có thể làm yếu giả thuyết. Khả năng phân biệt tùy cách kết quả dự kiến thay đổi giữa các giả thuyết cạnh tranh và phạm vi được kiểm. Việc đưa nguyên tắc này vào tìm kiếm của Safeguard là đề xuất ([ghi chú](../../sources/pragmatics-abduction-and-information-value.md)).
 - **Đề xuất:** (a) chọn phép tìm theo khả năng phân biệt giữa các giả thuyết cạnh tranh, có ít nhất một phép tìm mà kết quả có thể làm yếu giả thuyết dẫn đầu; (b) ghi **phạm vi đã tìm và kết quả rỗng**. Một kết quả rỗng chỉ có nghĩa trong đúng phạm vi đó.
 - **Hệ quả cho F5:** sự thiếu vắng chỉ có giá trị khi phạm vi tìm và khả năng phát hiện được ghi lại (mục 6.4).
 
 ## 5. Thu thập như một quyết định
 
-**Dữ kiện (nguồn thứ cấp, [ghi chú](../../sources/pragmatics-abduction-and-information-value.md)).** Giá trị thông tin là mức một người ra quyết định sẵn sàng trả cho thông tin trước khi quyết định. Giá trị của thông tin hoàn hảo bằng giá trị tình huống quyết định khi có thông tin, trừ giá trị tình huống hiện tại (trường hợp trung lập với rủi ro). Với một người ra quyết định hợp lý, giá trị này **không âm**, vì người đó luôn có thể bỏ qua thông tin. Chi phí thu thông tin được xét riêng (Howard 1966, qua trang tổng hợp; bài gốc chưa mở được).
+Trong mô hình quyết định giữ nguyên mục tiêu và các hành động khả dụng, giá trị kỳ vọng gộp của tín hiệu là mức tăng của tiện ích kỳ vọng khi có thể chọn hành động sau khi thấy tín hiệu. Người ra quyết định luôn có thể giữ nguyên hành động cũ, nên mức tăng này không âm trong mô hình đó. Thông tin hoàn hảo là trường hợp biết trạng thái liên quan trước khi chọn. Ở Safeguard cần tính riêng giá trị ròng sau chi phí, quyền dùng, hạn chót và hệ quả do hành động thu thập gây ra. Howard nêu rằng giá trị của nhiều tín hiệu xét chung có thể khác tổng giá trị xét riêng ([ghi chú](../../sources/pragmatics-abduction-and-information-value.md)).
 
-**Suy luận, giá trị thông tin trong Safeguard khác bài toán sách giáo khoa ở bốn điểm.** Tính “không âm” giả định một người ra quyết định, thông tin không làm đổi thế giới và chi phí tách riêng. Cả ba giả định đều không giữ được ở đây.
+**Suy luận, bốn điểm cần xét ở Safeguard:**
 1. **Thông tin không miễn phí và không trung tính.** Hỏi người dùng tốn chú ý, có thể làm họ lo lắng, và lộ rằng hệ đang nghi. Nếu câu hỏi đi tới phía kẻ gian (qua người dùng hay qua kênh), kẻ gian có thể đổi kịch bản. Chi phí gồm cả quyền riêng tư và pháp lý (D8: Safeguard không mặc định có quyền thu thập).
 2. **Quan sát sinh ra sau hành động của hệ là quan sát có điều kiện.** Câu trả lời cho một câu hỏi dẫn dắt mang ảnh hưởng của câu hỏi. Phải gắn nó với hành động đã sinh ra nó, để không đếm nó như căn cứ độc lập với giả thuyết đã khiến hệ hỏi.
 3. **Giá trị thông tin cận thị đánh giá thấp căn cứ chỉ có giá trị khi đi cùng nhau.** Hai mẩu thông tin có thể mỗi mẩu riêng không đổi quyết định nhưng gộp lại thì đổi. Một bộ lập lịch theo giá trị từng bước sẽ bỏ cả hai. Đây là điểm nối với cách [Harness](../harness/README.md#2-phân-bổ-ngân-sách-và-dừng) phân ngân sách theo khả năng phép kiểm làm đổi quyết định trước hạn.
@@ -97,7 +98,7 @@ Hai hệ quả:
 
 Chính sách có hỏi hay không, hỏi ai, hiển thị thế nào là quyết định sản phẩm; bài này chỉ nêu cơ chế.
 
-**Về active inference (chưa kiểm nguồn).** Bài gốc của Friston và cộng sự (2015) chưa đọc được: trang tóm tắt đòi cookie, bản PDF không trích được chữ. Bài này chỉ dùng ý chung rằng khung đó gộp việc tìm thông tin và việc theo đuổi mục tiêu vào cùng một mục tiêu tối ưu, trên một mô hình sinh của tình huống. **Suy luận:** điểm hữu ích là tách *giá trị nhận thức* (bớt bất định) khỏi *giá trị theo mục tiêu*. Điểm hạn chế là mọi thứ dựa vào một mô hình sinh của tình huống lừa đảo mà đội chưa có. Mô hình sai thì “thông tin thu được” cũng sai. Không đề xuất lấy khung này làm trung tâm.
+**Về active inference.** Trong mô hình active inference của Friston và cộng sự, mục tiêu chọn chính sách kết hợp giá trị theo mục tiêu với kỳ vọng thu thông tin về trạng thái ẩn. Đây là cơ chế trong mô hình của tác giả. Với Safeguard, phân biệt hai giá trị giúp thấy vì sao giảm bất định chưa chắc làm đổi một quyết định cảnh báo đúng hạn. Mô hình sinh sai có thể cho ước lượng giá trị thông tin sai.
 
 ## 6. Suy luận: các họ biểu diễn và tính được gì
 
@@ -112,7 +113,7 @@ Bổ sung bảng 8 họ ở [bản dạng căn cứ, mục 3](evidence-forms-cap
 - Xác nhận Bayes tự nó không nhắc tới khái niệm giải thích (§4).
 
 **Suy luận cho Safeguard.**
-- **Suy diễn giả thuyết chỉ tốt bằng tập giả thuyết.** Ở T4, nếu tập không có “bên thu hộ hợp pháp” thì mọi chênh lệch tên đều thành căn cứ lừa đảo; đó là báo nhầm do thiếu giả thuyết. Ngược lại, nếu tập chỉ gồm kịch bản đã biết, lừa đảo kiểu mới bị bỏ sót.
+- **Suy diễn giả thuyết chỉ tốt bằng tập giả thuyết.** Ở T4, thiếu giả thuyết thu hộ hợp pháp có thể làm mô hình đánh giá lệch nếu nó buộc chọn trong tập đã có. Cho phép giữ trạng thái chưa đủ căn cứ và sinh lời giải thích lành tính có thể kiểm, khi tư liệu cho phép. Việc một lời giải thích nằm trong tập chỉ cho phép đem nó ra đối chiếu. Ngược lại, nếu tập chỉ gồm kịch bản đã biết, lừa đảo kiểu mới bị bỏ sót.
 - **Việc sinh giả thuyết là một năng lực riêng**, mở và khó kiểm, khác với việc cân giả thuyết. Mô hình ngôn ngữ có thể giúp sinh giả thuyết. Nhưng việc nó đưa đáp án sớm và bám giả định cũ ([Laban](../../sources/conversational-memory-and-multi-turn-benchmarks.md)) là rủi ro đúng ở bước này.
 - **Đề xuất:** tập giả thuyết luôn có ít nhất một lời giải thích lành tính cụ thể. Căn cứ được đánh giá theo khả năng phân biệt giữa các giả thuyết, không theo mức phù hợp với một giả thuyết.
 
@@ -121,8 +122,8 @@ Bổ sung bảng 8 họ ở [bản dạng căn cứ, mục 3](evidence-forms-cap
 **Dữ kiện ([nguồn](../../sources/kschischang-factor-graphs.md)).** Factor graph biểu diễn sự phân rã một hàm toàn cục thành tích các hàm cục bộ. Truyền thông điệp trên đồ thị không chu trình cho phân phối biên chính xác theo mô hình; có chu trình thì thường chỉ xấp xỉ.
 
 **Suy luận.**
-- **Biểu diễn được phụ thuộc giữa các căn cứ.** Hai báo cáo cùng nguồn có thể nối qua một nút “nguồn” chung, nên không bị nhân như hai căn cứ độc lập.
-- **Tính được hiện tượng “giải thích đi”** (explaining away). Ở T4, khi có lời giải thích hợp lệ đã kiểm được, chênh lệch tên không còn nâng xác suất lừa đảo.
+- Đồ thị nhân tử biểu diễn được hai báo cáo có một nguồn chung nếu cấu trúc và các factor phản ánh quá trình sinh báo cáo.
+- Ở T4, xác nhận ủy quyền hợp lệ có thể làm yếu sức nặng của chênh lệch tên khi ủy quyền và lừa đảo là hai lời giải thích thay thế trong phạm vi đang xét. Mức thay đổi còn tùy độ tin cậy, phạm vi ủy quyền và các căn cứ khác.
 - **Giới hạn:** cần cấu trúc và tham số. Với lừa đảo hội thoại, chưa có dữ liệu để ước tham số, nên các con số sẽ là giả định.
 
 ### 6.3 Lập luận có phản bác
@@ -133,31 +134,18 @@ Bổ sung bảng 8 họ ở [bản dạng căn cứ, mục 3](evidence-forms-cap
 
 **Suy luận.**
 - **Biểu diễn trực tiếp cấu trúc của T4.** Lời giải thích đến muộn là undercutter của luận cứ “khác tên ⇒ đáng ngờ”, chứ không phản bác rằng có khác tên. Cảnh báo có thể hạ mà không phải xóa căn cứ cũ.
-- **Giải thích được**, vì kết luận mang theo cây luận cứ ủng hộ và công kích.
+- DF-QuAD cho kiểm được điểm cuối đã tính thế nào từ các luận cứ đã cấp. Muốn nhận diện undercut ở T4, biểu diễn phải chỉ ra mối nối bị yếu đi. Muốn tránh đếm bản sao, cần dùng vết gốc để gộp các bản sao hoặc mô hình hóa phụ thuộc trước khi tính. Điểm được sinh từ luận cứ và độ đúng của các tiền đề cần kiểm riêng.
 - **Giới hạn 1:** sức mạnh gốc phải lấy từ đâu đó (ArgLLM để mô hình ngôn ngữ ước).
-- **Giới hạn 2:** phép gộp kiểu `1 − ∏(1 − vᵢ)` có dạng như phép gộp các nguồn độc lập. Nhiều luận cứ cùng gốc (ví dụ ba dấu hiệu thao túng trong cùng một tin của cùng một người) sẽ bị **đếm trùng**, trừ khi cấu trúc luận cứ biết chúng chung gốc.
 
 ### 6.4 Cộng dồn căn cứ không độc lập, và suy luận từ thiếu vắng
 
 **Dữ kiện ([nguồn](../../sources/evidence-accumulation-and-uncertainty-formalisms.md)).** Các toán tử hợp nhất của logic chủ quan khác nhau theo tình huống; nhiều toán tử không có tính kết hợp. Các toán tử cần quy ước về độc lập, mà dữ liệu hội thoại thường vi phạm. SEP Defeasible Reasoning mô tả suy luận “thế giới đóng” (không liệt kê thì coi là không có) là bác bỏ được.
 
-**Suy luận về phụ thuộc (đếm trùng).**
-- Nếu căn cứ E1, E2 cùng sinh từ một gốc G (cùng hiện vật, cùng người nói, cùng kịch bản), thì `P(E1, E2 | H)` khác `P(E1 | H)·P(E2 | H)`. Cộng tỷ số hợp lý trên thang log như thể độc lập sẽ phóng đại.
-- Phụ thuộc có ít nhất **ba mức**:
-  - cùng hiện vật hay bản sao (truy được qua nguồn gốc);
-  - cùng người nói (truy được qua sổ cam kết);
-  - **cùng kịch bản.** Đòi gấp, quyền uy và bí mật đi cùng nhau vì chúng là một kịch bản, ở cả lừa đảo lẫn một số thông báo an ninh hợp lệ. Mức này *không* truy được qua nguồn gốc, mà cần dữ liệu về phân bố đồng xuất hiện.
-- **Hệ quả cho T2:** ba dấu hiệu thao túng trong cùng lời của cùng một người không phải ba căn cứ.
+**Suy luận về phụ thuộc.** Cùng hiện vật, người nói hoặc kịch bản là ba lý do để kiểm tra phụ thuộc. Ảnh và OCR của chính ảnh đó có chung gốc. Nhiều hành vi khác nhau trong một lời vẫn có thể bổ sung thông tin có điều kiện. Ở T2, cần xét sức phân biệt của mẫu hành vi chung. Nếu cộng các điểm riêng như thể độc lập, có thể cân sai theo cả hai chiều.
 
-**Suy luận về thiếu vắng.** Gọi p là xác suất điều X (ví dụ xác nhận qua kênh chính thức) xuất hiện trong khoảng W nếu tình huống hợp lệ, q là xác suất đó nếu là lừa đảo, và d là xác suất hệ phát hiện được X *nếu* X có trong phạm vi quan sát. Tỷ số hợp lý của việc “không thấy X”, nghiêng về lừa đảo so với hợp lệ, là:
+**Suy luận về thiếu vắng.** Gọi p và q là xác suất X xuất hiện trong miền và khoảng W ở hai loại tình huống. Gọi d là xác suất phát hiện khi X có mặt trong miền đó, kể cả phần không lọt vào phạm vi quan sát hoặc truy xuất. Khi không phát hiện nhầm và d giống nhau dưới hai giả thuyết, LR của việc không thấy X là `(1 − d·q)/(1 − d·p)`. Khi d tiến về 0, LR tiến về 1 trong mô hình này. Thiếu vắng nghiêng về lừa đảo nếu p lớn hơn q và phép tìm có sức phát hiện đủ mạnh. Nếu độ phát hiện, phát hiện nhầm hoặc cách chọn phạm vi khác giữa hai giả thuyết, phải dùng xác suất quan sát có điều kiện theo từng giả thuyết. Nhãn “một phần”, “metadata” hay “người dùng tự gửi” chưa xác định d cho X đang xét.
 
-`LR(không thấy) = (1 − d·q) / (1 − d·p)`
-
-- Khi d nhỏ, tức hệ chỉ thấy một phần, chỉ thấy metadata hay chỉ thấy điều người dùng gửi, LR tiến về 1: thiếu vắng gần như không mang thông tin.
-- Khi d lớn và p lớn (hợp lệ thì gần như chắc chắn có X), LR lớn: thiếu vắng là căn cứ mạnh.
-- Vậy giá trị của F5 phụ thuộc hai đại lượng **không nằm trong tín hiệu**: kỳ vọng p (tri thức miền) và độ phủ d (điều kiện quan sát cộng phạm vi tìm đã ghi, mục 4).
-
-**Suy luận, căn cứ quan trọng nhất của T2 có thể là “lệch chuẩn”.** Ở T2, cái làm tình huống đáng ngờ có lẽ không phải tổng các tín hiệu yếu. Nó là việc **yêu cầu quan sát được trái với quy trình hợp lệ đã biết**: cơ quan chức năng không đòi cài ứng dụng qua tin nhắn và giữ bí mật. Cùng với đó là thiếu vắng kênh chính thức. Về cấu trúc, đây là **mâu thuẫn với một chuẩn**, không phải với một bản ghi. Nó đòi một dạng tri thức mà đội chưa có: mô tả quy trình hợp lệ của các bên hay bị mạo danh. Phương án B (đọc mô tả công khai) có thể cấp một phần tri thức này. Điểm này cần Researcher phản biện, vì nó gợi ý một nguồn tri thức là đầu vào cốt lõi, không phải chi tiết.
+**Suy luận về đối chiếu với quy trình.** Ở T2, một quy trình đã xác minh áp dụng cho đúng tổ chức, kênh và thời điểm có thể cung cấp một chuẩn để đối chiếu yêu cầu hoặc đặt kỳ vọng về xác nhận chính thức. Chưa có căn cứ xếp lệch chuẩn là dạng căn cứ mạnh nhất ở T2 hoặc đặc trưng cho các ca thực tế. Nếu tổ chức, phạm vi hoặc ngoại lệ chưa xác định, kết quả giữ ở mức cần đối chiếu.
 
 ### 6.5 Họ còn lại, theo cơ chế
 
@@ -183,11 +171,11 @@ Bổ sung bảng 8 họ ở [bản dạng căn cứ, mục 3](evidence-forms-cap
 | **Nâng quan hệ ứng viên lên dùng chung** | “tài khoản B ở hội thoại kia là cùng tài khoản” | Có, **nếu căn cứ cho chính quan hệ đó** đủ | Xét căn cứ của quan hệ (tiêu chí đồng nhất), **không** xét việc nó có ích cho H hay không |
 | **Ghi thành quan sát** | ghi “người này là kẻ gian” như một nguồn | **Không** | Chỉ ranh giới tiếp nhận được tạo gốc quan sát, kèm nguồn có thể kiểm (mã sự kiện của nền tảng). Quan sát sinh sau hành động của hệ mang dấu “sau tác động” và liên kết tới hành động đó |
 
-**Đề xuất, quy tắc gộp.** Mỗi mục dùng chung mang hai vết:
-- **nguồn**: những gì làm căn cứ cho nó;
-- **lý do sinh ra**: vì sao hệ đã làm phép tính hay phép tìm dẫn tới nó.
+**Đề xuất, quy tắc gộp.** Mỗi mục dùng chung cần cho truy hai vết. Vết căn cứ chỉ ra các nguồn và đầu vào suy diễn, phiên bản, quyền và phương pháp kiểm đã dùng. Vết sinh ra chỉ ra điều gì dẫn đến tác vụ, gồm giả thuyết hướng tìm nếu có, truy vấn, phạm vi, thứ hạng, phần chưa được xét và lý do dừng, theo mức cần cho việc kiểm. Quan sát từ câu hỏi hoặc cảnh báo ghi thêm tác động và nguồn trả lời, phạm vi kết luận cũng phải tính đến tác động đó.
 
-Lý do sinh ra **được** chứa giả thuyết. Nguồn và tiêu chí chọn **không được** chứa giả thuyết hay kết luận đánh giá. Nhờ vậy, “được tìm thấy vì đã đi tìm” vẫn hiện ra khi đánh giá, và có thể sửa thiên lệch tìm kiếm (mục 4).
+Giả thuyết có thể hướng tác vụ. Khi dùng chung, cần kiểm cả việc chấp nhận từng mục và việc chọn tập mục được đưa vào lần đánh giá độc lập. Cùng nguồn quan sát được phép, chỉ thay kết luận cũ thì việc ưu tiên kiểm hoặc dừng theo kết luận đó không được lặng lẽ đổi tập căn cứ dùng lại. Những phần đã kiểm theo yêu cầu có thể dùng làm đầu mối cho lần đánh giá mới. Nếu chưa tái kiểm theo phạm vi được phép, ghi rõ độ phủ và giới hạn sử dụng. Với năng lực có thể nhận giả thuyết trong ngữ cảnh, vết ghi chỉ hỗ trợ truy đường ảnh hưởng. Bảo đảm của cổng còn tùy việc phép xác minh có xét độc lập trên đầu vào hợp lệ và theo tiêu chí cố định hay không.
+
+Cách đọc sinh với điều kiện H có thể được giữ để so các cách giải thích trong lần đánh giá. Khi cân H, giữ rõ điều kiện đó và đánh giá tín hiệu gốc cùng các cách đọc thay thế. Điểm chọn cách đọc theo H không tạo thêm một căn cứ độc lập cho chính H.
 
 **Suy luận, ba ranh giới cần thêm so với EXP-004.**
 1. **Thiên lệch chọn quan sát.** Không có mục nào sai, nhưng tập căn cứ lệch vì chỉ tìm ở một phía. Cần ghi phạm vi tìm và tìm cả phía đối lập.
@@ -196,7 +184,7 @@ Lý do sinh ra **được** chứa giả thuyết. Nguồn và tiêu chí chọn
 
 **Các cơ chế đã biết, ở mức hữu ích (suy luận).**
 - **Blackboard** cho phép tương tác cơ hội giữa nhiều mức. Chính vì bảng chung trộn giả thuyết với dữ liệu, nó cần vai và quyền ghi theo từng mục; nếu không, đó là đường rửa thông tin.
-- **Predictive processing và active inference** coi dự đoán từ trên xuống là thứ định hình cảm nhận. Ở não, đó là ưu điểm. Với Safeguard, đó đúng là kênh cần giới hạn: cho phép từ trên xuống ở mức *chú ý và độ chính xác cần đạt* (đọc kỹ chỗ nào), không ở mức *ghi cái được cảm nhận*.
+- **Predictive processing và active inference.** Dự đoán từ trên xuống gợi ý các vùng cần đọc lại và độ chính xác cần đạt. Quy tắc xét việc ghi một cách đọc vào vùng dùng chung là đề xuất riêng cho Safeguard, dựa trên yêu cầu độc lập ở tầm nhìn §4 và HYP-005.
 - **Vòng cảm nhận–hành động** nhắc rằng thu thập là hành động trong thế giới, nên có hệ quả (mục 5).
 
 ## 8. Ba cách tổ chức sự phối hợp (khái niệm, chưa chọn)
@@ -211,13 +199,15 @@ Lý do sinh ra **được** chứa giả thuyết. Nguồn và tiêu chí chọn
   - Mạnh: giải thích tự nhiên; rebut và undercut biểu diễn trực tiếp T4; vòng đời theo V4 rõ (chưa đủ, bị bác, không còn giải thích được).
   - Yếu: cần sức mạnh gốc; phải thêm mô hình phụ thuộc để tránh đếm trùng; sinh giả thuyết vẫn nằm ngoài.
 
+C1 và C2 là hai cách kiểm luồng phản hồi và việc ghi dùng chung. C3 là cách tạo và cân luận cứ, có thể ghép với C1 hoặc C2. Các lựa chọn A–C về biểu diễn và mạng xét kiểu tổ chức dữ liệu và nơi khám phá. Vì vậy có nhiều tổ hợp tương thích. Chẳng hạn lõi quan hệ có kiểu A có thể giữ luận cứ C3 với chính sách phản hồi C1. Lõi nhiều góc nhìn B có thể hỗ trợ vùng nháp C2 trong khi vẫn duy trì góc nhìn luận cứ. Cách dò rồi xác minh ở ứng viên biểu diễn C tương thích với cả hai chính sách khi phép kiểm và quyền ghi được xác định rõ.
+
 **Thử trên T1–T4 (suy luận).**
 
 | | C1 | C2 | C3 |
 |---|---|---|---|
 | **T1** QR, ảnh thay thế | Giải mã QR tất định; sổ cam kết ghi người gửi tự thay khẳng định. Nhận ra được nếu có sự kiện sửa | Như C1; thêm diễn giải có điều kiện “ảnh thay thế là để đổi người nhận” | Luận cứ “người nhận đổi sau yêu cầu” có tiền đề là hai phiên bản; tự sửa không phải căn cứ độc lập |
 | **T2** quyền uy, tín hiệu yếu, thiếu vắng | Đặc trưng L3 có từ dưới lên; thiếu vắng cần kỳ vọng từ tri thức miền | Giả thuyết “mạo danh” hướng tìm kênh chính thức; phải ghi phạm vi tìm | Luận cứ lệch chuẩn và thiếu vắng (có LR theo d); đếm trùng là rủi ro chính |
-| **T3** tài khoản nhiều hội thoại | Đồng nhất theo khóa và biến thể, lọc quyền trước | Giả thuyết hướng tìm liên hội thoại; nâng quan hệ chỉ theo tiêu chí đồng nhất | Luận cứ “cùng người nhận ở nhiều nạn nhân”; độc lập giữa các hội thoại cần kiểm (cùng kẻ gian thì là căn cứ thật, cùng bản sao thì không) |
+| **T3** tài khoản nhiều hội thoại | Đồng nhất theo khóa và biến thể, lọc quyền trước | Giả thuyết hướng tìm liên hội thoại; nâng quan hệ chỉ theo tiêu chí đồng nhất | Luận cứ có thể nêu “giá trị tài khoản xuất hiện trong nhiều hội thoại đã đối chiếu”, kèm phạm vi quyền và căn cứ nối. Danh tính người nhận, vai người trong hội thoại và tính độc lập của các lần xuất hiện cần kiểm riêng. Các lần xuất hiện có thể cùng quy về một nguồn hoặc một kịch bản |
 | **T4** ca lành, giải thích đến muộn | Tính lại khi có lời giải thích; phụ thuộc vào việc có giả thuyết lành tính | Giả thuyết lành tính phải có trong tập; nếu không thì báo nhầm | Lời giải thích là undercutter; sức nặng theo khả năng kiểm và độc lập của nguồn, vì kẻ gian cũng đưa lời giải thích |
 
 **Theo điều kiện quan sát (suy luận, áp cho cả ba).**
@@ -225,10 +215,10 @@ Lý do sinh ra **được** chứa giả thuyết. Nguồn và tiêu chí chọn
 | Điều kiện | Còn gì | Suy giảm chính |
 |---|---|---|
 | Đầy đủ nội dung | L1–L6, F1–F5 | Chi phí, đếm trùng |
-| Một phần | L1–L3 trên phần thấy được | d nhỏ nên thiếu vắng gần như vô nghĩa; L6 đứt |
+| Một phần | Có thể hiểu các khía cạnh còn đủ ngữ cảnh | Khi thiếu đoạn gốc, cần ghi phần tham chiếu hoặc cam kết chưa xác định. Giá trị của phép tìm rỗng tùy độ phủ của dấu hiệu cụ thể |
 | Thiếu sự kiện sửa, xóa, đổi quyền | Như trên ở thời điểm đọc | Diễn giải và sổ cam kết có thể cũ; T1 có thể bỏ lỡ việc thay ảnh; phải kiểm lại quyền khi dùng ([Q-024](../warning-lifecycle/q024-paper-analysis.md)) |
 | Chỉ metadata | F3, F4 theo thời gian và quan hệ, F8 tra cứu | Không có L1–L6, không có F2. Thu thập (hỏi người dùng) thành nguồn nội dung chính, nên giá trị và chi phí của câu hỏi tăng |
-| Chỉ phần người dùng tự gửi | Hiện vật người dùng chọn (ảnh chụp, đoạn chuyển tiếp) | Thiên lệch chọn: người dùng gửi điều làm họ lo; thiếu ngữ cảnh L2 và L6; tỷ lệ nền khác hẳn; phần lớn quan sát là sau tác động |
+| Chỉ phần người dùng tự gửi | Hiện vật người dùng chọn (ảnh chụp, đoạn chuyển tiếp) | Thiên lệch chọn: người dùng gửi điều làm họ lo; thiếu ngữ cảnh L2 và L6; tỷ lệ nền khác hẳn; có thể có thiên lệch chọn. Ghi riêng phần do người dùng chủ động gửi và phần được cung cấp sau khi hệ hỏi, khi biết được nguồn gốc hành động |
 
 ## 9. Giao diện với ba vùng còn lại
 
@@ -240,7 +230,7 @@ Lý do sinh ra **được** chứa giả thuyết. Nguồn và tiêu chí chọn
   - quan hệ ứng viên có cờ “do yêu cầu theo giả thuyết”;
   - lọc quyền trước khi sinh ứng viên.
 
-  Năng lực trả về mạng: mệnh đề kèm vai, nguồn và lý do sinh ra; không trả kết luận đánh giá.
+  Năng lực trả về mạng: mệnh đề kèm vai, vết căn cứ và vết sinh ra (gồm ảnh hưởng lên phạm vi và thứ tự chọn, kể cả khi truy xuất không trả mục nào); không trả kết luận đánh giá.
 - **Harness (Engineer).** Năng lực khai báo: chi phí dự kiến, khả năng làm đổi quyết định trước hạn, kết quả từng phần, các phương án thay thế, và tính bất định giữa các lần chạy.
   - Harness thực thi quyền ghi theo vai: ai được tạo gốc quan sát, ai được nâng quan hệ.
   - Harness ghi hành động có tác động ra ngoài (hỏi, tra cứu) để quan sát sau đó mang dấu “sau tác động”.
@@ -248,17 +238,18 @@ Lý do sinh ra **được** chứa giả thuyết. Nguồn và tiêu chí chọn
 
 ## 10. Câu hỏi mở có thể làm đổi thiết kế (xếp theo ảnh hưởng)
 
-1. **Cổng nâng cấp có kiểm được không?** Khi một năng lực mờ (mô hình ngôn ngữ) có giả thuyết trong ngữ cảnh, có cách nào chứng minh lựa chọn của nó không phụ thuộc giả thuyết? Nếu không, C2 thu về C1, tức không cho diễn giải theo giả thuyết vào vùng dùng chung. Câu này quyết định mức tương tác hai chiều được phép.
-2. **Bao nhiêu phần căn cứ thực tế là “lệch chuẩn”, cần mô hình quy trình hợp lệ, so với cộng dồn tín hiệu yếu?** Nếu lệch chuẩn chiếm phần lớn, một nguồn tri thức về quy trình hợp lệ là thành phần cốt lõi, và câu hỏi về dữ liệu chuyển thành câu hỏi về tri thức miền. Trả lời được một phần bằng phương án B, không cần thực nghiệm.
-3. **Mô hình hóa phụ thuộc giữa các tín hiệu ở mức kịch bản bằng gì,** khi chưa có dữ liệu đồng xuất hiện? Nếu không làm được, mọi phép cộng dồn (T2) chỉ đưa ra thứ hạng, không phải mức tin.
+1. **Cổng nâng cấp có kiểm được không?** Khi một năng lực mờ (mô hình ngôn ngữ) có giả thuyết trong ngữ cảnh, có cách nào chứng minh lựa chọn của nó không phụ thuộc giả thuyết? Nếu chưa kiểm được cổng cho đầu ra sinh với giả thuyết trong ngữ cảnh, C2 vẫn có thể dùng vùng nháp cho phân tích có điều kiện. Việc ghi dùng chung cần một phép xác minh đáp ứng cùng điều kiện độc lập như C1. Tương đương tính lại theo V3 còn phụ thuộc vào đầu vào, mốc biết, quyền và quy tắc so kết quả.
+2. **Đối chiếu với quy trình hợp lệ đã xác minh đóng vai trò bao nhiêu trong căn cứ thực tế, so với mẫu hành vi và tín hiệu yếu?** Nếu vai trò đó lớn, một nguồn tri thức về quy trình hợp lệ là thành phần cốt lõi, và câu hỏi về dữ liệu chuyển thành câu hỏi về tri thức miền. Trả lời được một phần bằng phương án B, không cần thực nghiệm.
+3. **Mô hình hóa phụ thuộc giữa các tín hiệu ở mức kịch bản bằng gì,** khi chưa có dữ liệu đồng xuất hiện? Nếu không làm được, phép gộp tín hiệu (T2) có thể cân sai theo cả hai chiều và chỉ nên đọc như thứ hạng, không phải mức tin.
 4. **Sinh giả thuyết đủ mở để luôn có lời giải thích lành tính cụ thể (T4) đến mức nào,** và kiểm việc đó ra sao? Câu này quyết định báo nhầm ở các ca lành khó.
 5. **Hành động thu thập (hỏi người dùng, tra cứu) có được phép không, và với người dùng nào?** Đây là quyết định sản phẩm và pháp lý; nó quyết định năng lực 4 có tồn tại không. Đặc biệt quan trọng khi chỉ thấy metadata hay phần người dùng gửi.
 6. **Diễn giải nhiều lượt có cần sổ cam kết tường minh,** hay một năng lực đọc lại toàn bộ hội thoại là đủ ổn định? Kết quả Laban gợi ý là cần, nhưng chưa đo trên hội thoại lừa đảo.
 
 **Nếu cần thực nghiệm sau này (chỉ nêu, để Research Lead trình người dùng).**
-- **Câu 1:** phép thử mở rộng HYP-005 sang *chọn diễn giải* — giữ nguyên quan sát, đổi giả thuyết trong ngữ cảnh, xem diễn giải được lưu có đổi không. Đây là tính chất của hệ, nên ca hư cấu đại diện được.
-- **Câu 2 và 3:** cần tri thức hoặc dữ liệu thật; ca tự viết không đại diện được.
+- **Câu 1:** Nếu cần một phép thử sau này, giữ nguyên luồng quan sát được phép, mốc biết, cấu hình và trạng thái đầu tương đương rồi chỉ đổi kết luận cũ. So các cách đọc, nguồn và thứ hạng có tác dụng với lựa chọn, mục ghi dùng chung và tập căn cứ mà lượt độc lập thực sự thấy. Có đối chứng cố ý để kết luận cũ lọt vào bước chọn. Có lượt chỉ đổi ngữ cảnh được phép, đủ khả năng làm đổi cách đọc theo dự kiến. Với năng lực không tất định, cần so với dao động khi giữ nguyên điều kiện, theo tiêu chí đã chốt trước. Nếu đổi giả thuyết đang xét, báo riêng kết quả của vùng nháp và kết quả được nâng dùng chung. Ca hư cấu có nhập nhằng chủ đích và cách đọc được ghi nhận trước có thể làm lộ đường ảnh hưởng trong phạm vi đó. Đánh giá chất lượng cách đọc cần tiêu chí riêng chấp nhận nhiều diễn giải có căn cứ và có trường hợp kỳ vọng phải sửa khi quan sát đổi.
+- **Câu 2 và 3:** có thể dùng ví dụ tự viết để phản biện một quy tắc gộp cụ thể. Ước lượng tần suất lệch chuẩn hay phân bố đồng xuất hiện ngoài thực tế cần căn cứ miền phù hợp.
 
 ## Lịch sử hiểu biết
 
 - 2026-12-07: khởi tạo trong đợt nghiên cứu nền tảng; chưa chạy hay đo gì; chờ Researcher phản biện.
+- 2026-12-07: áp phiếu phản biện của Researcher (chấp nhận có sửa): địa vị theo từng đầu ra, L1–L6 là khung đề xuất, điều kiện của công thức thiếu vắng, phụ thuộc xét có điều kiện, cổng nâng cấp kiểm cả cách chọn tập căn cứ, C3 ghép được với C1/C2 và A–C, giới hạn nguồn.
