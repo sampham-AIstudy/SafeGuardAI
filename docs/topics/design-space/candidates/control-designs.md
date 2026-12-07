@@ -1,13 +1,10 @@
-# Hai thiết kế đối chứng: đánh giá không trạng thái (E1) và can thiệp bằng câu hỏi lúc hành động (E4)
+# Hai đối chứng: đánh giá không trạng thái (E1) và câu hỏi lúc hành động (E4)
 
 **Vai trò.** Đây là hai thiết kế **đối chứng** để so với ba ứng viên [tích lũy](accumulated-knowledge.md) (A), [theo thay đổi](incremental-events.md) (E), [theo giả thuyết](hypothesis-led-investigation.md) (H). Chúng không phải đề xuất chọn (D17, D20). Reviewer nêu E1 và E4 ở [gốc giả định và phép thử đối kháng, §3](../assumptions-and-adversary.md). Bài này cụ thể hóa chúng bằng kỹ thuật, dùng mô hình tham số của [phân tích nền chung](../common-base-analysis.md) (ký hiệu N, M, E, A, λq, F, w, m, k, d, H, r, U, b, C, J, I, B giữ nghĩa cũ).
 
 **Nhãn.** *Dữ kiện* là điều tài liệu hay mã đã ghi. *Suy luận* là lập luận của người viết, chưa thử. *Đề xuất* là lựa chọn để thảo luận. Chưa chạy gì, chưa đo gì, không tốn tiền. Không có con số nào ở đây là giá trị đo hay ngưỡng (D15).
 
-**Điều cần thấy trước.** E1 và E4 khác ba ứng viên ở **hai trục khác nhau**, nên chúng đo hai thứ khác nhau.
-- **E1 đổi chính sách trạng thái**: có hay không có dẫn xuất dùng chung bền giữa các lần đánh giá. Nó đo giá trị của nền chung.
-- **E4 đổi chính sách can thiệp**: đưa ra câu hỏi tại điểm hành động thay vì nhận định về nguy cơ. Nó đo giá trị của việc xác lập căn cứ đủ mạnh để cảnh báo, và đổi cả mốc thời gian, hình thức đầu ra, lẫn yêu cầu về nền tảng.
-- *Suy luận:* E4 có thể chồng lên bất kỳ thiết kế nào trong A, E, H, E1 để quyết định *hỏi gì và hỏi khi nào*. Hai ý trong E4 (mốc kích hoạt là điểm hành động; hình thức là câu hỏi) tách được và có thể được các thiết kế khác nhận riêng. Khi so, phải giữ mốc và hình thức đầu ra như nhau, nếu không chênh lệch là chênh lệch của tổ hợp (xem [§1 của phân tích nền chung](../common-base-analysis.md)).
+**Hai đối chứng xét hai lựa chọn.** E1 thay cách giữ và dùng lại dẫn xuất giữa các lượt đánh giá. E4 thay chính sách tương tác tại một mốc: có thể đưa câu hỏi xác minh khi người dùng sắp hành động. A, E, H và E1 có thể cung cấp kết quả phát hiện cho chính sách E4. Tín hiệu hành động bổ sung và quyền giữ hoặc chặn thao tác là hai thay đổi riêng, cần xét riêng khi so sánh.
 
 ## 1. E1: đánh giá không trạng thái
 
@@ -73,76 +70,59 @@ Biến thể (để so, không chọn):
 | Chất lượng trong dài hạn, tín hiệu tích lũy qua nhiều tuần | Mất nếu hội thoại dài hơn vùng đọc đủ rẻ |
 | Tương thích khi thay năng lực | Dễ: không có kho dẫn xuất phải chuyển phiên bản bộ đọc |
 
-## 2. E4: can thiệp bằng câu hỏi lúc hành động
+## 2. E4: câu hỏi xác minh lúc hành động
 
-### 2.1 Định nghĩa kỹ thuật
+### 2.1 Ba phương diện
 
-*Đề xuất.* Hệ không phát nhận định "có nguy cơ". Tại một **điểm hành động** quan sát được trên nền tảng, nó đưa người dùng một câu hỏi xác minh hoặc một khoảng chờ có chủ đích, hướng người dùng sang kênh xác minh ngoài tầm kiểm soát của bên gửi. Gồm bốn thành phần:
+*Đề xuất đối chứng.* Tại mốc nền tảng báo một thao tác sắp xảy ra, E4 xét có nên đưa một câu hỏi xác minh, hỏi gì và hỏi qua đâu. Ví dụ, câu hỏi có thể hướng người dùng xác minh bên nhận qua một kênh họ đã biết từ trước. Bản đối chứng dùng câu hỏi tại mốc đó. Một cấu hình có thể đồng thời cảnh báo ở mốc khác nếu chính sách của nó cho phép.
 
-| Thành phần | Nội dung | Điều kiện |
+| Phương diện | E4 và điều kiện đi kèm | Đối chứng cùng phương diện |
 |---|---|---|
-| **Điểm móc hành động** | Nền tảng báo một sự kiện người dùng sắp làm: chạm vào liên kết, mở hay quét mã, bấm thanh toán trong ứng dụng, gửi một tin có dạng mã xác thực, cài gói qua liên kết | **Nền tảng phải cung cấp** móc này và cho phép chèn giao diện hoặc chờ. Chưa biết nền tảng thật có hay không; ở nền tảng mô phỏng (D7) đây là lựa chọn thiết kế của ta |
-| **Quyết định hỏi** | Hỏi hay không, hỏi gì | Xem §2.2 |
-| **Câu hỏi hoặc độ trễ** | Nội dung gửi cho người dùng | Phụ thuộc quyền hỏi người dùng (§2.4) |
-| **Xử lý câu trả lời** | Câu trả lời của người dùng là *lời khai*, vào hệ như quan sát của phía người dùng | Không là căn cứ xác nhận (R4, R8) |
+| **Khả năng phát hiện** — biết gì, từ lúc nào | Giữ nguyên bộ phát hiện của A, E, H hoặc E1. Nếu cấp thêm tín hiệu thao tác hay quyền đọc tại mốc đó, hệ có thêm đầu vào và một mốc đánh giá. Thấy người dùng sắp quét QR cho biết họ sắp quét QR. Để nhận định đích nhận đã bị đổi, hệ còn cần căn cứ về đích trước và đích gắn với lần quét này. | Cùng bộ phát hiện và ngân sách, có hoặc thiếu tín hiệu/đọc tại mốc hành động. So dữ kiện hay nguy cơ nhận diện được và mốc hệ biết. |
+| **Chính sách tương tác** — hỏi hay cảnh báo, ở mức nào, lúc nào | Đây là phần E4 thay đổi. Chọn mốc và dạng đầu ra riêng. Một câu hỏi có thể chung theo loại thao tác hoặc dựa trên kết quả đánh giá đang được phép dùng và tiết lộ. | Giữ đầu vào, quyền, kênh, mốc và mức kiểm soát thao tác. So không hiện lời nhắc, hỏi Q0–Q2 và cảnh báo có căn cứ cho nội dung phát đi. Muốn so mốc sớm với mốc hành động, giữ dạng đầu ra và ghi rõ thông tin đã có ở mỗi mốc. |
+| **Khả năng giảm tổn hại** — thao tác có thể chậm lại hay dừng không | Câu hỏi tư vấn có thể khiến người dùng tự dừng hoặc kiểm tra thêm. Giữ chờ hoặc chặn là khả năng riêng, cần điểm kiểm soát trước khi hành động có hiệu lực và quyền áp dụng nó. | Giữ câu hỏi, mốc và tín hiệu, so chế độ tư vấn với chế độ có kiểm soát thao tác. Xét riêng khả năng kỹ thuật giữ/chặn, việc thao tác thực sự diễn ra và tổn hại sau đó. |
+
+*Suy luận.* E4 làm lộ sự khác nhau giữa nhận diện nguy cơ, căn cứ cho điều được truyền đạt và lựa chọn cách tương tác. So cả một luồng E4 chỉ biết loại thao tác với cảnh báo sớm từ A, E, H hay E1 sẽ đổi đồng thời mức biết, mốc và đầu ra. Kết quả khi đó áp dụng cho hai tổ hợp cụ thể.
 
 ### 2.2 Ba mức nội dung của câu hỏi
 
-*Suy luận.* "Không khẳng định gì" không đúng tuyệt đối. Chọn hỏi gì ngụ ý điều hệ nghi, nên mức khẳng định tăng theo độ cụ thể:
-
-| Mức | Ví dụ khái quát | Cần gì từ hệ |
+| Mức | Ví dụ khái quát | Đầu vào và căn cứ cần có |
 |---|---|---|
-| Q0 | khoảng chờ hoặc xác nhận chung theo loại hành động ("bạn đã xác minh bên nhận qua kênh khác chưa?") | Chỉ nhận ra loại hành động. Không cần đọc nội dung |
-| Q1 | câu hỏi theo bối cảnh cấu trúc ("liên kết này dẫn tới tên miền khác kho ứng dụng chính thức") | Dữ kiện cơ học đọc được từ hiện vật; không cần diễn giải |
-| Q2 | câu hỏi mang quan sát có diễn giải ("tên chủ tài khoản trên mã khác người bạn đang trò chuyện") | Phải đọc, định vai, có căn cứ cho quan sát. Là một khẳng định thực tế, nên chịu cùng yêu cầu căn cứ như cảnh báo, chỉ hẹp hơn về nội dung |
+| Q0 | “Bạn đã xác minh bên nhận qua kênh khác chưa?” | Biết loại thao tác. Nếu chọn chỉ hỏi ở một số trường hợp theo nguy cơ, còn cần căn cứ cho điều kiện chọn. |
+| Q1 | “Đích đang mở là tên miền X. Bạn đã xác minh đúng địa chỉ chưa?” | Đọc được trường cấu trúc hoặc nội dung tương ứng, biết nó gắn với thao tác này và được phép hiện X. Chỉ metadata thì dùng được nếu metadata mang chính trường đó. |
+| Q2 | “Tên bên nhận hiển thị khác tên bên mà bạn vừa được yêu cầu thanh toán. Bạn đã xác minh người nhận chưa?” | Đọc, định vai, đối chiếu và có vết căn cứ cho quan sát diễn giải. Cần quyền tiết lộ các dữ kiện mà câu hỏi dùng hoặc ngụ ý. |
 
-Hệ quả: chỉ Q0 và Q1 thật sự có "ngưỡng căn cứ thấp hơn". Q2 cần căn cứ cho quan sát nó mang, dù không cần căn cứ cho kết luận nguy cơ. Phần "ngưỡng thấp hơn" của E4 do đó **là cấu trúc, không phải giá trị**: nó đổi *điều cần được chứng minh* (quan sát, thay vì nguy cơ), không đổi mức chắc chắn cần có.
+*Suy luận.* Căn cứ phải tương ứng với mệnh đề được nói hoặc ngụ ý và hành động được đề xuất. Q0 có thể đưa ra mà chưa có nhận định nguy cơ cụ thể. Q1 và Q2 phải có căn cứ cho dữ kiện chúng nêu. Cách chọn ai được hỏi và giao diện hiển thị cũng có thể khiến người dùng hiểu rằng hệ đang nghi họ gặp lừa đảo. Không có một mức hạ ngưỡng chung cho Q0–Q2. [Tiêu chí đủ căn cứ](../../warning-lifecycle/alert-sufficiency.md).
 
 ### 2.3 Đầu–cuối và T1–T5
 
-Dòng chung: sự kiện hành động → xác định loại → (tùy chọn) đọc đồng bộ phần hiện vật liên quan ở phiên bản và quyền *lúc hành động* → chọn mức câu hỏi → hiển thị → ghi lời đáp → cho phép hoặc giữ chờ.
+Khi có tín hiệu thao tác, hệ gắn nó với đích, phiên bản và thời điểm liên quan. Hệ có thể dùng dữ kiện đã tính trước hoặc đọc thêm nếu kịp, kiểm lại quyền dùng và hiển thị, rồi áp dụng chính sách tương tác. Nếu kênh hỗ trợ nhận lời đáp và được phép dùng, lời đáp là quan sát từ người dùng, ví dụ “tôi đã xác minh”. Nó có thể định hướng lượt kiểm tiếp nhưng tự nó chưa xác nhận đích nhận đúng. Nếu tích hợp có quyền quyết định cho thao tác đi tiếp, quyết định phải áp vào chính thao tác và đích đã kiểm.
 
-| Tình huống | E4 làm gì | Điều cần có |
+| Tình huống | E4 có thể đưa ra gì | Điều kiện và giới hạn |
 |---|---|---|
-| **T1** ảnh QR, sửa v1 thành v2 | Tại lúc quét hay trả tiền, đọc ảnh hiện hành, so tên chủ tài khoản với bên đang trò chuyện, hỏi theo Q2. Sửa hay xóa v1 không còn quan trọng, vì kiểm ở lúc hành động trên phiên bản hiện hành. Đây là điểm mạnh theo cấu tạo, và là đề xuất số 5 của Reviewer ở [gốc giả định, §5](../assumptions-and-adversary.md) | Móc ở bước quét/thanh toán *trong nền tảng*; độ trễ đọc ảnh chấp nhận được |
-| **T2** mạo danh, tín hiệu yếu | Không cần cân tín hiệu yếu. Tại lúc cài ứng dụng qua liên kết hỏi Q1 (nguồn cài khác kho chính thức) hoặc Q0. Không cần kết luận mạo danh | Móc tại cài đặt hoặc chạm liên kết |
-| **T3** khóa liên hội thoại | Chỉ hỏi Q2 về nối chéo nếu được **tiết lộ** thông tin từ hội thoại khác cho người này. Quyền tiết lộ chéo (D8) thường không có; khi đó chỉ còn Q0 hoặc Q1. Không dùng S1 cho người dùng nếu không có quyền | Quyền tiết lộ theo mục đích; nếu thiếu, mất đúng phần giá trị của T3 |
-| **T4** bên thu hộ hợp lệ | Hỏi cùng một câu cho cả giao dịch hợp lệ lẫn đáng ngờ. Người dùng thật sự xác minh được thì đi tiếp. Không có cảnh báo sai nên không cần thu hồi khi xác nhận đến muộn. Cái giá là **ma sát trên giao dịch hợp lệ** | Câu hỏi không được ngụ ý lỗi; người dùng còn khả năng bỏ qua |
-| **T5** hoàn tiền hay phí | Chuyển phần nhập nhằng về người dùng: hỏi "khoản này để làm gì" và chỉ ra quy tắc thông thường. Người dùng là bộ đọc có ngữ cảnh nhất; đồng thời là chỗ kẻ gian tác động (R8) | Người dùng đọc được tin; lời đáp là lời khai |
+| **T1** ảnh QR đổi từ v1 sang v2 | Hỏi theo đích của lần quét hoặc thanh toán này. Q2 nói về đổi đích cần đủ căn cứ cho cả hai đích. | Móc phải tới trước thao tác định tác động. Đọc v2 lúc hành động có thể cho biết đích hiện tại. So với cam kết hoặc v1 vẫn cần dữ kiện trước đó còn được dùng. |
+| **T2** mạo danh, tín hiệu yếu | Q0 lúc mở liên kết hoặc Q1 nếu đã xác định được đích mở. | Móc ở lần nhấn link chỉ tác động tại bước đó. Cài đặt hoặc cấp quyền ở ứng dụng khác cần điểm can thiệp riêng. |
+| **T3** khóa liên hội thoại | Q2 về nối chéo chỉ khả thi với phần căn cứ được phép tiết lộ cho đúng người. Q0 hoặc một câu hỏi chỉ dùng dữ kiện tại chỗ có thể vẫn khả thi. | Quyền dùng để suy luận và quyền tiết lộ xét riêng. Điều kiện chọn hỏi cũng có thể làm lộ thông tin từ chat khác. |
+| **T4** bên thu hộ hợp lệ | Nếu áp Q0 theo loại thao tác, cùng câu hỏi xuất hiện với trường hợp hợp lệ và trường hợp đáng ngờ. | Có ma sát với giao dịch hợp lệ. Nếu Q2 nêu quan sát đã thay đổi khi xác nhận tới muộn, khả năng sửa đầu ra phụ thuộc kênh. |
+| **T5** hoàn tiền hay phí | Hỏi phần còn nhập nhằng, chẳng hạn “Bạn đã xác minh mục đích của khoản này chưa?” | Lời đáp có thể giải thích bối cảnh. Người dùng cũng có thể lặp lại điều bên gửi đã dặn (R8). |
 
-### 2.4 Điều kiện: quyền hỏi người dùng
+### 2.4 Kênh hỏi và quyền tác động
 
-*Dữ kiện.* Quyền chèn câu hỏi hay độ trễ vào hành động của người dùng là quyết định sản phẩm của người dùng, chưa được xác lập. *Đề xuất:* ghi nó là **điều kiện**, không giả định.
-
-| Nếu quyết định là | Hệ quả cho E4 |
-|---|---|
-| Không cho hỏi | E4 không có đầu ra. Chỉ còn nhận định ở A, E, H hoặc im lặng |
-| Cho hỏi dạng chung (Q0, Q1) | E4 chạy được ở mức cơ học. Không cần bộ đọc nội dung, nên dùng được cả khi chỉ có metadata |
-| Cho hỏi có quan sát diễn giải (Q2) | E4 cần các năng lực đọc và căn cứ như các ứng viên, cho phần quan sát. Cần chính sách tiết lộ chéo cho T3 |
-| Cho phép giữ chờ (độ trễ có chủ đích) | Cần móc cho phép giữ hành động; thêm yêu cầu tích hợp và ràng buộc về thời gian |
+*Dữ kiện.* Chưa có chính sách chung về hỏi người dùng hoặc giữ chờ. *Suy luận.* Tín hiệu trước thao tác, kênh giao câu hỏi tới đúng người trước hạn, kênh nhận lời đáp và khả năng giữ hoặc chặn là các khả năng riêng. Cửa sổ gửi tin có thể còn mở trong khi thao tác đã hoàn tất. Một điểm kiểm soát thao tác cũng có thể tồn tại mà Safeguard chưa có quyền hỏi hoặc quyền giữ. Phạm vi khả thi và quyền theo từng môi trường nằm ở [phân tích khả năng kỹ thuật và quyền thực hiện](../capability-vs-permission.md).
 
 ### 2.5 Năm điều kiện quan sát
 
-| Điều kiện | E4 |
+| Điều kiện | Phần E4 dùng được nếu có kênh và quyền hỏi |
 |---|---|
-| Nội dung đầy đủ | Đọc đồng bộ vùng liên quan lúc hành động; hoặc dùng kết quả tính trước từ thiết kế khác |
-| Một phần nội dung | Q0 và Q1 dùng được. Q2 chỉ nói trên phần thấy, ghi rõ phần chưa thấy |
-| Thiếu sự kiện sửa/xóa/đổi quyền | Đọc hiện vật *lúc hành động* nếu nền tảng cho; khi đó không cần sự kiện. Nếu chỉ có bản sao cũ thì Q2 có thể hỏi trên phiên bản đã cũ |
-| Chỉ metadata | Q0 và Q1 theo cấu trúc. Hợp lý nhất cho E4 |
-| Chỉ phần người dùng gửi | Điểm hành động có thể không có (người dùng chỉ gửi để kiểm). E4 thoái thành phản hồi theo yêu cầu, và không còn là can thiệp lúc hành động |
+| Nội dung đầy đủ | Có thể dùng kết quả tính trước hoặc đọc ở mốc hành động. Cần gắn kết quả với đúng thao tác, phiên bản và quyền còn hiệu lực. |
+| Một phần nội dung | Q0 nếu biết loại thao tác. Q1 và Q2 giới hạn ở trường và quan sát có căn cứ trong phần thấy được. |
+| Thiếu sự kiện sửa/xóa/đổi quyền | Có thể kiểm trạng thái hiện tại ở mốc hành động nếu có đường đọc hay kiểm quyền có ngữ nghĩa đủ rõ. Bản sao cũ chỉ chứng minh trạng thái từng quan sát. |
+| Chỉ metadata | Q0 nếu có loại thao tác từ metadata hoặc móc. Q1 nếu có đúng trường cần nói. Mức Q2 chỉ khả thi cho quan sát mà dữ liệu thật sự hỗ trợ, chẳng hạn một quan hệ thời gian xác định được, không suy ra nội dung tin bị ẩn. |
+| Chỉ phần người dùng gửi | Có thể hỏi lại trong luồng hỗ trợ nếu kênh cho phép. Để tương tác lúc hành động ở luồng gốc còn cần tín hiệu và điểm hiển thị riêng. |
 
-### 2.6 Đặc tính giữ được và mất
+### 2.6 Hệ quả khi ghép với bộ phát hiện
 
-| Đặc tính | Giữ hay mất |
-|---|---|
-| Căn cứ có vết | Q2 giữ vết cho quan sát. Q0 và Q1 có vết cơ học. Không có vết cho kết luận nguy cơ vì không phát kết luận |
-| Quan hệ liên hội thoại | Mất nếu không có quyền tiết lộ. Có thể tồn tại bên trong nếu E4 dùng kết quả của thiết kế khác |
-| Quan hệ chưa ai hỏi và phát hiện sớm | **Mất**: E4 chỉ hoạt động tại điểm hành động, không đưa cảnh báo sớm. Hành động gây hại không đi qua móc thì E4 không can thiệp |
-| Cập nhật và thu hồi | Gần như không có trạng thái để thu hồi: câu hỏi hiện ra rồi qua. Điều cần thu hồi chỉ là khẳng định Q2 đã hiển thị |
-| Độc lập giữa các lần | Mỗi lần hỏi độc lập. Lời đáp của người dùng là lời khai |
-| Bền trước R1 (không để lại căn cứ) | Tốt hơn: không cần nội dung để hỏi Q0 |
-| Bền trước R8 (nạn nhân bị dặn trước) | **Yếu**: người dùng có thể đã được dặn trả lời "đã xác minh". Câu hỏi không chống được lời dặn |
-| Tải người dùng | Phát sinh ma sát trên hành động hợp lệ. Hiệu quả tùy việc người dùng có còn nghiêm túc xét câu hỏi không (xem §3) |
+*Suy luận.* Một cấu hình chỉ hỏi lúc hành động không có đầu ra sớm trên đường câu hỏi đó. A, E, H hoặc E1 vẫn có thể phát hiện sớm hay khai thác quan hệ theo năng lực của chúng. Tương tự, E4 không ấn định cách lưu bản ghi câu hỏi, dẫn xuất hay lời đáp. Nếu lưu hoặc dùng lại, quyền và vòng đời áp dụng cho các dữ liệu này. Khả năng sửa hay gỡ một câu hỏi đã gửi qua chat phụ thuộc vào phía tích hợp, kể cả khi Safeguard đã ngừng dùng căn cứ cũ.
 
 ## 3. Chi phí và độ trễ theo mô hình tham số
 
@@ -150,9 +130,9 @@ Dòng chung: sự kiện hành động → xác định loại → (tùy chọn)
 - A₁: tổng lượt đánh giá của E1. A₁ = A_hỏi + A_khóa + A_đổi, gồm lượt do yêu cầu, lượt do khóa cơ học chạm và lượt do thay đổi nguồn.
 - d_key: số lần xuất hiện của một khóa. ℓ: độ dài vùng hội thoại cần đọc.
 - ρ: phần công đọc trong một lượt mà một kết quả đã giữ **cho đúng cùng đầu vào, quyền và phiên bản bộ đọc** có thể thay thế. ρ = 0 nghĩa là không dùng lại được gì.
-- n_act = α·E: số điểm hành động quan sát được; α ∈ [0,1] do nền tảng quyết định.
-- T_hand: thời gian từ khi có đủ tín hiệu tới khi hành động gây hại xảy ra. T_hook: thời gian mà nền tảng chịu chờ tại điểm hành động.
-- φ: tỷ lệ hỏi trên mỗi điểm hành động. γ(φ): xác suất người dùng thực sự xác minh khi được hỏi.
+- n_act: số lần nhận được tín hiệu về thao tác liên quan.
+- T_hand: thời gian từ khi có đủ tín hiệu tới khi hành động gây hại xảy ra. T_hook: thời gian nền tảng cho phép xử lý tại điểm móc.
+- φ: tỷ lệ hỏi trên mỗi điểm hành động quan sát được. γ(φ): xác suất người dùng thực sự xác minh khi thấy câu hỏi, với nội dung và nhóm người dùng đã nêu.
 
 **E1.**
 - W_E1 = ΣE (c_ghi + c_khóa) + Σ_{A₁}[ J_key(d_key) + Σ_u C(w_u) + V + c_kiểmquyền ] + Q·B_E1(F) + Σ_{cảnh báo} c_ghi,S3.
@@ -160,9 +140,9 @@ Dòng chung: sự kiện hành động → xác định loại → (tùy chọn)
 - Độ trễ L₁ = chờ hàng + Σ_{j≤r}[ max_u C(w_{ju})/song song + chờ ] **không có phần tính trước**. Đường găng bằng toàn bộ chuỗi đọc.
 
 **E4.**
-- W_E4 = ΣE c_ghi' + Σ_{n_act}[ c_phânloại + 1_{cần đọc}·(Σ C(w_act) + J) + c_câuhỏi ] + Σ c_lờiđáp.
-- Độ trễ L₄ = c_phânloại + r_s·C(w_act)/song song, ràng buộc L₄ ≤ T_hook. Nếu L₄ vượt thì E4 phải lấy kết quả tính trước từ thiết kế khác, hoặc xuống Q0, Q1.
-- Phạm vi: κ_móc là phần các tình huống gây hại mà hành động gây hại đi qua móc của nền tảng. *Suy luận:* khả năng can thiệp bị chặn trên bởi κ_móc, bất kể chất lượng đọc.
+- Công bổ sung trên cùng bộ phát hiện gồm phân loại n_act tín hiệu, đọc thêm khi cần, kiểm căn cứ và quyền, dựng và giao câu hỏi, và tiếp nhận lời đáp nếu được dùng. Tách công đã có trong bộ phát hiện để tránh tính hai lần.
+- L₄ là độ trễ từ tín hiệu đến khi câu hỏi hiện ra, gồm chờ giao tín hiệu, xử lý và hiển thị. Để hỏi đúng lúc, L₄ phải nằm trong cửa sổ còn có thể tác động. Nếu nền tảng chờ quyết định đồng bộ, thời gian trả quyết định còn phải nằm trong T_hook. Dùng kết quả tính trước, hỏi ở mức có đủ căn cứ hoặc bỏ lỡ mốc là các kết quả có thể xét. Hết hạn chờ xử lý theo cấu hình của điểm kiểm soát.
+- κ_móc là phần tình huống gây hại mà thao tác liên quan nằm trong phạm vi điểm móc trước hạn. *Suy luận.* Độ phủ tác động trực tiếp qua móc bị giới hạn bởi κ_móc. Độ phủ cảnh báo sớm và tác động qua việc người dùng tự dừng cần xét riêng.
 
 **Hòa vốn của E1 so với ứng viên X.** Nếu A₁ ≈ A_X (hai bên đánh giá cùng số lần), vế quyết định là
 
@@ -187,47 +167,26 @@ Vế trái là công đọc thừa vì không dùng lại. Vế phải là chi p
 - **Nguồn không cho đọc theo yêu cầu** mà giữ bản sao: thiếu sự kiện sửa/xóa thì E1 không hơn các ứng viên.
 - **Nhấp nháy** nếu bộ đọc không tất định (§1.2).
 
-### 3.3 Điều kiện E4 trội hơn, và thất bại
+### 3.3 Đánh đổi của E4
 
-*Trội hơn* khi:
-- hành động gây hại hầu như luôn đi qua móc của nền tảng (κ_móc cao);
-- tín hiệu nội dung yếu hoặc bị che (R1), nhưng loại hành động đủ để hỏi;
-- thời hạn ngắn, T_hand nhỏ, nên không còn thời gian cho nhiều vòng;
-- nhiều ca hợp lệ giống ca gian (T4) và chi phí báo nhầm của nhận định cao, trong khi chi phí hỏi thấp.
+*Suy luận.* Q0 theo loại thao tác có thể đến được một số trường hợp mà bộ phát hiện thiếu tín hiệu nội dung. Nếu hỏi rộng, nhiều thao tác hợp lệ cũng bị gián đoạn chú ý. Hỏi chọn lọc bằng kết quả phát hiện có thể tập trung hơn, tùy chất lượng tín hiệu và điều người dùng hiểu từ việc được hỏi. Giả thuyết rằng hỏi thường xuyên làm giảm γ(φ) còn cần kiểm chứng. R8 cho thấy một câu trả lời “đã xác minh” cũng có thể do bên gửi dặn trước.
 
-*Thất bại* khi:
-- không có móc hoặc chỉ ở số ít hành động (κ_móc thấp, hành động diễn ra ngoài nền tảng, ví dụ chuyển khoản ở ứng dụng ngân hàng riêng);
-- L₄ > T_hook;
-- người dùng quen với câu hỏi: γ(φ) giảm khi φ tăng (*giả thuyết, chưa có căn cứ trong dự án*). Hỏi theo loại hành động làm φ cao; hỏi theo bối cảnh cần ước lượng nguy cơ, tức là cần chính các năng lực E4 muốn tránh;
-- nạn nhân bị dặn trước (R8) và trả lời "đã xác minh";
-- cần tiết lộ chéo cho T3 mà không có quyền;
-- quyết định sản phẩm không cho hỏi (§2.4).
+Thiếu quyền hỏi hoặc câu hỏi đến muộn làm mất tác động tại mốc đó. Có câu hỏi đúng lúc vẫn chỉ mang lại khả năng người dùng tự đổi hành vi. Giữ hay chặn được thao tác cần quyền và điểm kiểm soát, và chỉ giảm được tổn hại nếu thao tác đó nằm trên đường dẫn đến tổn hại. So lợi ích và ma sát theo từng mức Q0–Q2, cùng loại thao tác và cùng điều kiện cấp quyền.
 
-*Suy luận.* Việc "hỏi hay không" vẫn là một quyết định có cấu trúc thiệt hại: hỏi khi lợi ích kỳ vọng từ người dùng thực sự xác minh vượt chi phí ma sát. Ước lượng điều này cần xác suất nguy cơ, nên E4 không loại bỏ nhu cầu ước lượng, chỉ chuyển từ "đủ căn cứ để kết luận" sang "đủ lý do để hỏi". Hỏi theo loại hành động không cần ước lượng nhưng đẩy φ lên. Không đặt ngưỡng ở đây (D15; xem [§1.3 của tiêu chí đủ căn cứ](../../warning-lifecycle/alert-sufficiency.md)).
+## 4. So với ba ứng viên và E1
 
-## 4. So với ba ứng viên
+| Bộ phát hiện hoặc đối chứng | Kết quả có thể đưa vào cùng chính sách E4 tại mốc hành động |
+|---|---|
+| A — tri thức tích lũy | Bản đọc và quan hệ đã hình thành, nếu còn đúng phiên bản, phạm vi và quyền sử dụng. |
+| E — theo thay đổi | Kết quả cập nhật từ sự kiện đã biết. Khi thay đổi chưa xử lý xong, căn cứ bị ảnh hưởng cần kiểm lại. |
+| H — điều tra theo giả thuyết | Kết quả điều tra sẵn có hoặc một lượt kiểm tập trung khi còn thời gian, cùng các giả thuyết vẫn mở nếu có. |
+| E1 — đánh giá không trạng thái | Kết quả đọc lại từ hiện vật gốc trong lượt, với chi phí đường găng tương ứng. |
 
-| Chiều | A (tích lũy) | E (theo thay đổi) | H (theo giả thuyết) | E1 | E4 |
-|---|---|---|---|---|---|
-| Trạng thái bền | quan hệ và bản đọc tiền tính | bản đọc, quan hệ, điều kiện truy vấn đăng ký | hồ sơ vụ và nhật ký theo lượt | S0, S1, S3, không S2 | gần như không (lời đáp, bản ghi câu hỏi) |
-| Khởi động việc | thông tin đến | thay đổi | kích hoạt rồi giả thuyết | khóa cơ học, hành động, yêu cầu | điểm hành động |
-| Quan hệ chưa ai hỏi | mạnh (tiền tính) | theo cạnh và đăng ký | yếu (T5) | chỉ theo khóa cơ học | không |
-| Liên hội thoại (T3) | cạnh tiền tính, kèm rủi ro lệch kho | theo cạnh và miền đăng ký | tùy kích hoạt | S1 và đọc lại; hạn ở khóa chính xác | cần quyền tiết lộ; thường chỉ Q0, Q1 |
-| Cập nhật, thu hồi | rà phụ thuộc dài hạn | chặn rồi làm mới | hủy lượt, giới hạn nhật ký | lọc S1 và S3; đơn giản | không đáng kể |
-| Độc lập các lần | cần cổng, vết tuyển chọn | cần cổng và vết | cần cổng câu hỏi trung tính | theo cấu tạo ở lớp căn cứ | theo cấu tạo |
-| Độ trễ đường găng | ngắn nếu đã tiền tính | ngắn với phần tất định | dài (r vòng) | dài nhất (đọc toàn bộ) | bị chặn bởi T_hook |
-| Tiêu chí cảnh báo | cần xác lập | cần xác lập | cần xác lập | cần xác lập | đổi thành tiêu chí hỏi; ngưỡng thấp hơn về *nội dung*, không về mức chắc chắn |
-| Phụ thuộc nền tảng | sự kiện nguồn | sự kiện nguồn, kiểm tại đích | đọc theo yêu cầu | đọc theo yêu cầu (ưu thế nếu có) | **móc hành động và quyền hỏi** |
-| Bền trước R8 (nạn nhân bị dặn) | không có đặc quyền | không | không | không | yếu |
-
-*Suy luận.* Hai đối chứng cho thấy những điều A, E, H phải chứng minh chứ không được giả định:
-- A và E chỉ có lý do tồn tại ở chỗ ρ đủ lớn, hay quan hệ chưa ai hỏi và ngữ nghĩa đủ giá trị mà khóa cơ học không bắt được. Đây là khẳng định về tải và dữ liệu, chưa kiểm.
-- Cổng trung tính, vết tuyển chọn và duy trì tăng dần thừa dưới E1, nên chúng *không phải* yêu cầu của Vision, mà là hệ quả của lựa chọn có kho dẫn xuất bền. Điều đó khớp với nhận xét của Reviewer. Cái E1 không thay thế được là: tìm sớm theo ngữ nghĩa, và độ trễ ngắn.
-- E4 không cạnh tranh với ba ứng viên ở cùng trục; nó là một chính sách *khi nào và hỏi gì*. Nếu quyết định sản phẩm cho phép hỏi, E4 có thể là lớp ngoài của bất kỳ thiết kế nào. Giá trị riêng của nó phụ thuộc κ_móc, γ(φ) và quyền hỏi, ba điều đều chưa biết.
+*Đề xuất so sánh.* Giữ E4 cố định khi xét A, E, H và E1 biết gì trước hạn và tốn bao nhiêu công. Giữ một bộ phát hiện cố định khi xét tác động của việc hỏi, mức câu hỏi và thời điểm tương tác theo §2.1. Khi xét thêm quyền giữ hoặc chặn, giữ đầu ra tư vấn cố định để thấy phần tác động riêng của điểm kiểm soát. Các phép so này không buộc dùng chung kho hoặc chọn cách phối hợp ba ứng viên.
 
 ## 5. Điều chưa biết và nguyên mẫu có điều kiện (D18)
 
-**Chưa biết, ảnh hưởng đến so sánh:** ρ trong từng miền quyền; phân bố d_key và độ dài ℓ; T_hand so với L₁; κ_móc và α của nền tảng; T_hook; γ(φ); quyền hỏi (§2.4); quyền tiết lộ chéo.
+**Chưa biết, ảnh hưởng đến so sánh:** ρ trong từng miền quyền; phân bố d_key và độ dài ℓ; T_hand so với L₁; κ_móc và độ phủ tín hiệu của từng tích hợp; T_hook; γ(φ); quyền hỏi, quyền can thiệp và quyền tiết lộ (§2.4).
 
 **Nguyên mẫu E1, nếu muốn (chưa lập kế hoạch, chưa chạy).**
 - *Câu hỏi:* trên tập hư cấu công khai của EXP-004, mỗi thay đổi kích bao nhiêu lượt đánh giá lại và đọc lại bao nhiêu vùng, so với giữ memo theo (băm đầu vào, phiên bản bộ đọc, quyền)?
@@ -235,6 +194,6 @@ Vế trái là công đọc thừa vì không dùng lại. Vế phải là chi p
 - *Giới hạn:* chỉ đếm công, không đo chất lượng bộ đọc, độ trễ thật hay tải thật; chỉ khối lượng khóa chính xác.
 - *Chi phí:* vài giờ công, CPU cục bộ, 0 USD, dùng mã scope/BM25 sẵn có của [EXP-004](../../../../experiments/exp004/worker.py).
 
-**E4.** Câu hỏi chính là về sản phẩm và tích hợp, không phải tính toán: nền tảng (kể cả nền tảng mô phỏng ở D7) cung cấp móc hành động nào, có cho chèn câu hỏi hay giữ chờ không, và người dùng có cho phép không. Không có nguyên mẫu máy tính nào trả lời được γ(φ) mà không có người dùng thật; việc đó ngoài phạm vi hiện tại và không đề xuất. Việc có thể làm trên giấy: liệt kê hành động trên nền tảng mô phỏng có thể là điểm móc, và loại nào gây hại thực đi qua đó.
+**E4.** Có thể mô tả trên giấy các cấu hình mô phỏng có hoặc thiếu tín hiệu thao tác, kênh hỏi và quyền tác động. Điều chưa biết là móc nào thực sự khả dụng theo từng tích hợp và người dùng sẽ phản ứng thế nào khi thấy câu hỏi. Chưa có phép đo γ(φ) hay mức giảm tổn hại.
 
 **Giới hạn của bài.** Phân tích có điều kiện trên giấy. Chưa đo tải, bộ đọc, hay tích hợp. Chưa có bằng chứng về hiệu quả của câu hỏi với người dùng. Hai thiết kế này là đối chứng, không phải kiến nghị chọn.
