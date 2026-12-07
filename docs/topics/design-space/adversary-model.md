@@ -28,19 +28,19 @@
 | C8 | Tự thử trong vai nạn nhân (oracle) | C2 nhân số lần thử | Truy cập từ người không phải nạn nhân trước lúc bị phát hiện, hiểu là kẻ gian thử trang (Oest, một phần). Tấn công chủ động có truy vấn hiệu quả hơn thụ động (Lowd và Meek, chỉ thấy ở trích đoạn) |
 | C9 | Tạo tải: nhiều tài khoản, tài liệu dài, nhập nhằng | số lượng | Không tìm được nguồn trong miền này |
 
-**Suy luận. Cái đối thủ không làm rẻ được:**
+**Suy luận. Giới hạn của đối thủ.**
 - Sửa bản ghi do bên thứ ba độc lập giữ (sổ ngân hàng, đăng ký pháp nhân, danh sách của cơ quan) khi chưa chiếm được bên đó. C7 tức là chiếm bên đó, tốn hơn nhiều so với C2.
-- Bỏ **điều kiện cần của chính mục tiêu**: nạn nhân phải làm một việc cụ thể (chuyển tới đích đối thủ nhận được, đưa thông tin xác thực). Đối thủ có thể giấu việc này khỏi tầm nhìn của hệ bằng C4, nhưng không thể bỏ nó.
+- Với mục tiêu **lấy tiền qua giao dịch do chính người dùng được bảo vệ thực hiện**, giao dịch đó là điều kiện cần. Nó có thể diễn ra ngoài vùng quan sát (C4) hoặc trông như giao dịch bình thường (M3, M4). Đường tổn hại khác có thể do người khác thực hiện, như đối thủ chuyển tiền sau khi chiếm tài khoản, hoặc người thân trả tiền cho kẻ mạo danh người dùng. Khi người dùng nhận rồi chuyển tiếp, cần tách hành động của họ khỏi tổn hại tài chính của bên thứ ba hoặc hệ quả pháp lý cho họ. Giao dịch chỉ là điểm neo để lần theo nguy cơ và xét can thiệp đúng lúc trong lớp mục tiêu đã nêu. Giao dịch hợp lệ cũng có hành động và đích nhận.
 
 ### 1.2. Bất đối xứng chi phí và vùng mà hệ nhìn thấy
 
-**Suy luận.** Quan sát của hệ chia hai nhóm:
-- **Điều cần cho mục tiêu của đối thủ** ($O_G$): yêu cầu hành động, đích nhận, lời giục, đường lấy lại bí mật. Đối thủ không bỏ được, chỉ chuyển nơi xuất hiện.
-- **Điều trung tính với mục tiêu** ($O_S$): văn phong, định dạng, số lần "xác nhận", nhịp, độ dài, cách chia. Đối thủ đổi tự do. Công trình phân loại đối nghịch cho thấy đặc trưng thuộc nhóm này bị né nhanh sau khi triển khai (Dalvi, tóm tắt).
+**Suy luận.** Với từng mục tiêu và loại tổn hại, phân biệt hai đầu của một dải chi phí thay đổi:
+- **Điều kiện cần cho đường tổn hại** ($O_G$). Trong lớp ở §1.1, giao dịch và đích chuyển là điểm neo. Hệ có thể quan sát được một phần hoặc suy ra chúng từ yêu cầu. Lời yêu cầu tường minh và lời giục có thể vắng dù giao dịch vẫn xảy ra.
+- **Đặc trưng trung tính hoặc có giá trị công cụ thấp** ($O_S$). Văn phong, định dạng và cách chia tin có thể đổi mà vẫn giữ mục tiêu. Bỏ đặc trưng có giá trị công cụ, như sự gấp gáp làm giảm thời gian kiểm, có thể làm giảm khả năng thành công. [Dalvi, mức đã đọc](../../sources/adversary-evasion-and-dependence.md).
 
-Hệ quả có điều kiện: đặc trưng nhóm $O_S$ cho tín hiệu dễ hết hiệu lực, còn $O_G$ chỉ giữ được khi nó nằm trong vùng hệ quan sát. Nếu đối thủ chuyển $O_G$ sang kênh ngoài, giới hạn không còn là chất lượng mô hình mà là **điều kiện quan sát**: hệ không thấy phần then chốt của đường đi của nạn nhân. Đây là lý do R1 của Reviewer xuất hiện ở cả ba thiết kế, và là điểm để trình cho người dùng: "chưa đủ căn cứ" với đối thủ cẩn thận không có nghĩa an toàn (tài liệu [đủ căn cứ để cảnh báo](../warning-lifecycle/alert-sufficiency.md) §1.3 đã tách quyết định khỏi mệnh đề đủ căn cứ).
+Đặc trưng dễ đổi có thể mất giá trị khi đối thủ thích nghi. Điều kiện cần cho đường tổn hại giúp đánh giá nguy cơ trong phạm vi hệ có căn cứ về nó. Khi giao dịch diễn ra ngoài kênh quan sát, hệ có thể thiếu phần then chốt của đường dẫn tới tổn hại. Cả ba thiết kế đều chịu giới hạn này ở R1. [Tiêu chí cảnh báo §1.3](../warning-lifecycle/alert-sufficiency.md#13-từ-nguy-cơ-tới-quyết-định).
 
-**Đề xuất.** Chi phí của đối thủ khi né $O_S$ là thấp và độc lập với nạn nhân; chi phí khi giấu $O_G$ là ma sát với nạn nhân (thêm một bước, chuyển kênh). Chưa có nguồn đo ma sát này. Đó là giả thuyết về điểm cân bằng, ghi vào K9, không dùng làm giả định.
+**Đề xuất.** K9 xét đặc trưng nào thuộc $O_S$ có thể đổi với ít công và đặc trưng nào làm đổi khả năng thành công. Chuyển phần liên quan đến $O_G$ ra khỏi vùng quan sát có thể thêm ma sát (thêm một bước, chuyển kênh). Chưa có nguồn đo chi phí và ma sát này.
 
 ## 2. Chín tấn công đối chiếu nguồn
 
@@ -100,9 +100,11 @@ Ba khái niệm lệch nhau theo hai hướng, nên không thay nhau được:
 
 **Đề xuất.** Gọi $P$ là mệnh đề cần xác lập; $H_1$ là giả thuyết lành tính ($P$ đúng, quá trình hợp lệ); $H_2$ là họ giả thuyết thao túng ($P$ sai, một tác nhân trong lớp $\mathcal A(N,C,b)$ đặt quan sát). $H_2$ là **họ chiến lược** chứ không là một phân bố nhiễu cố định: $p(e\mid H_2)$ phụ thuộc vào đối thủ chọn gì.
 
-**(a) Chi phí giả mạo.** Với căn cứ $e$, $\kappa(e)$ là chi phí nhỏ nhất để đối thủ có được $e$ khi $P$ sai; với cặp, $\kappa(e_1,e_2)$ là chi phí chung. Suy ra $\max(\kappa(e_1),\kappa(e_2))\le\kappa(e_1,e_2)\le\kappa(e_1)+\kappa(e_2)$. Chi phí biên $\mu(e_2\mid e_1)=\kappa(e_1,e_2)-\kappa(e_1)$.
+**(a) Miền khả thi.** Với ngân sách vectơ $b$, gọi $F(b)$ là họ các tập căn cứ $E$ sao cho tồn tại một chiến lược thuộc $\mathcal A(N,C,b)$ tạo được ít nhất các căn cứ trong $E$ cùng nhau khi $P$ sai, thỏa mọi thành phần của $b$ và mọi ràng buộc thời gian. Mỗi tập con của $E\in F(b)$ cũng thuộc $F(b)$. Khi giữ nguyên các điều kiện khác, tăng ngân sách theo từng thành phần chỉ có thể mở rộng $F(b)$.
 
-**(b) Độc lập theo bên kiểm soát, so với lớp $\mathcal A$ ở ngân sách $b$.** $e_2$ **xác nhận** $e_1$ chống lại $\mathcal A$ khi $\kappa(e_1)\le b<\kappa(e_1,e_2)$: đối thủ làm được $e_1$ nhưng không làm nổi cả hai. Nếu $\mu(e_2\mid e_1)\approx 0$ (cùng tài khoản gốc, cùng đồng phạm, cùng kênh bị chiếm) thì không có xác nhận. Điều kiện **hai căn cứ độc lập theo bên kiểm soát** là $\mu(e_2\mid e_1)\approx\kappa(e_2)$ và $\mu(e_1\mid e_2)\approx\kappa(e_1)$: không có kinh tế theo phạm vi cho đối thủ.
+**(b) Xác nhận chống lớp $\mathcal A$ ở ngân sách $b$.** $e_2$ xác nhận $e_1$ theo phép kiểm này khi $\{e_1\}\in F(b)$ và $\{e_1,e_2\}\notin F(b)$. Nếu cùng bên có thể tạo cả hai trong ngân sách, cặp căn cứ không vượt được phép kiểm đó. Các loại giá trị khác của nội dung vẫn xét theo §3.1 và §3.5.
+
+**Khi cần so chi phí.** So các vectơ chi phí khả thi và biên Pareto, tức các vectơ không có phương án nào vừa dùng không nhiều hơn ở mọi thành phần vừa ít hơn ở ít nhất một thành phần. Nếu xét riêng một thước đo vô hướng $\kappa$ có quy tắc cộng, cận dưới $\max(\kappa(e_1),\kappa(e_2))\le\kappa(e_1,e_2)$ theo tính khả thi của từng căn cứ khi đã tạo được cả hai. Cận trên $\kappa(e_1)+\kappa(e_2)$ chỉ suy được từ hai chiến lược tối ưu riêng khi ghép được chúng với chi phí không vượt tổng. Cần kiểm tài nguyên cộng được, đúng cùng thực thể nếu phép kiểm yêu cầu, không vướng thứ tự hoặc hạn và không phát sinh tương tác qua phát hiện.
 
 **(c) Nối với tỷ số khả năng.** Đóng góp của $e_2$ khi đã có $e_1$ là
 
@@ -110,7 +112,7 @@ $$
 \mathrm{LR}_2=\frac{p(e_2\mid e_1,H_1)}{p(e_2\mid e_1,H_2)} .
 $$
 
-Nếu $\kappa(e_1,e_2)\le b$ và việc tạo $e_2$ có lợi cho đối thủ, một chiến lược thuộc $H_2$ luôn tạo ra $e_2$, nên $\sup p(e_2\mid e_1,H_2)\approx 1$ và cận dưới của $\mathrm{LR}_2$ trên cả họ không vượt $p(e_2\mid e_1,H_1)\le 1$. Căn cứ đó **không phân biệt được** $H_1$ với $H_2$, kể cả khi nó rất thật theo nguồn và theo cơ chế. Đây cùng một điều người dùng nêu: xác nhận từ bên mình kiểm soát không có trọng lượng; và đồng thời hệ không thể dùng "không thấy xác nhận" làm bằng chứng nguy hiểm khi đối thủ có thể tạo nó. Cách tính theo họ chiến lược khác một phân bố nhiễu cố định, nên tỷ số khả năng đơn lẻ hiếm khi đủ; cần cận hoặc kịch bản.
+Mỗi giá trị mẫu số gắn với một chiến lược hoặc phân bố chiến lược dưới $H_2$. Nếu trong kịch bản cùng bên có chiến lược bảo đảm tạo $e_2$ khi đã tạo $e_1$ trong ngân sách, mẫu số ở kịch bản đó đạt 1. Tỷ số bền trong kịch bản này không vượt $p(e_2\mid e_1,H_1)\le 1$, nên sự có mặt của $e_2$ không bảo đảm tăng ủng hộ cho $H_1$. Nếu có bất định về bên kiểm soát, xét hỗn hợp ở §3.3. Khả năng tạo $e_2$ cũng chưa cho biết khả năng đối thủ chọn tạo nó, nên sự vắng mặt của $e_2$ cần phép cân riêng.
 
 **(d) Thẩm quyền là thuộc tính riêng.** Độc lập chưa đủ: $s(e,P)$ cho biết bên giữ $e$ có **vị thế** khẳng định $P$ hay không (ngân hàng với tài khoản của họ, cơ quan với danh sách của họ). Bốn ô:
 
@@ -121,19 +123,27 @@ Nếu $\kappa(e_1,e_2)\le b$ và việc tạo $e_2$ có lợi cho đối thủ, 
 
 ### 3.3. Trần của xác nhận khi chưa chắc về bên kiểm soát
 
-**Suy luận (trên giấy).** Giả sử hệ không biết chắc $e_1,e_2$ có cùng bên kiểm soát hay không; đặt $\rho$ là xác suất hệ gán cho "cùng bên", $c$ là xác suất đối thủ tạo $e_2$ khi đã điều khiển nó (trường hợp xấu nhất gần 1), $s$ là xác suất bên độc lập vẫn cung cấp $e_2$ dưới thao túng (bị lừa, bị chiếm), $q=p(e_2\mid e_1,H_1)$. Khi đó
+**Suy luận (trên giấy).** Xét một nguồn xác nhận đã chỉ định trước. Gọi $e_2$ là biến cố nhận được xác nhận đang xét từ nguồn đó, và $Z$ là biến ẩn cho biết nguồn có cùng bên kiểm soát với $e_1$ hay không, kể cả khi không nhận được xác nhận. Các xác suất dưới đây cùng điều kiện trên thông tin nền đã biết trước $e_2$. Dưới $H_2$, xét một chiến lược hoặc phân bố chiến lược đã nêu:
+
+- $\rho=P(Z=\text{cùng}\mid e_1,H_2)$, ước trước khi thấy $e_2$.
+- $c=P(e_2\mid e_1,Z=\text{cùng},H_2)$, phụ thuộc chiến lược.
+- $s=P(e_2\mid e_1,Z=\text{khác},H_2)$.
+- $q=P(e_2\mid e_1,H_1)$, đã lấy biên theo phân bố của $Z$ dưới $H_1$. Phân bố này có thể khác dưới $H_2$.
+
+Theo xác suất toàn phần, với các tham số thuộc $[0,1]$ và mẫu số $D>0$:
 
 $$
-p(e_2\mid e_1,H_2)=\rho c+(1-\rho)s,\qquad
-\mathrm{LR}_2=\frac{q}{\rho c+(1-\rho)s}\;\approx\;\frac{q}{\rho+s}\quad(c\approx1).
+D=p(e_2\mid e_1,H_2)=\rho c+(1-\rho)s,\qquad
+\mathrm{LR}_2=\frac{q}{D}.
 $$
 
-Hai điều rút ra:
+Vì $(1-\rho)s\ge 0$, cận tổng quát là $\mathrm{LR}_2\le q/(\rho c)$ khi $\rho c>0$. Khi $c=1$, mẫu số đúng là $\rho+(1-\rho)s=\rho+s-\rho s$. Chỉ có thể bỏ tích $\rho s$ khi nó nhỏ so với $\rho+s$. Phép bỏ tích cho tỷ số thấp hơn hoặc bằng tỷ số đúng. Khi $c<1$, $\mathrm{LR}_2$ có thể vượt $q/\rho$.
 
-1. $\mathrm{LR}_2\le q/\rho$ dù bên xác nhận đáng tin đến đâu: **trần trọng lượng của một xác nhận là nghịch đảo xác suất nó cùng bên kiểm soát với căn cứ bị nghi**. Muốn xác nhận mạnh phải chứng minh $\rho$ rất nhỏ, cỡ $s$ hoặc thấp hơn.
-2. Hệ quả cấu trúc: chứng cứ về **cùng bên** (đích nhận tiền trùng nhau, mẫu văn bản giống, nhịp phản hồi đồng bộ, hạ tầng chung) có nghĩa khi có; chứng cứ về **khác bên** do *không thấy liên kết* thì yếu, vì đối thủ đổi $O_S$ tự do (§1.2). $\rho$ thường có sàn dương nếu chỉ dựa vào không thấy liên kết. Trọng lượng mạnh phải đến từ **bên mà cấu trúc đảm bảo nằm ngoài vùng** (bản ghi do tổ chức độc lập giữ, kênh do người dùng tự khởi tạo từ nguồn họ đã có trước), không đến từ thống kê về sự vắng mặt của liên kết.
+**Trọng lượng bền trước đối thủ thích nghi.** Trong họ chiến lược đang so, nếu giữ $\rho,s,q$ cố định và đối thủ có thể đạt $c=1$, giá trị thấp nhất của $\mathrm{LR}_2$ là $q/(\rho+(1-\rho)s)\le q/\rho$ khi $\rho>0$. Điều kiện đạt $c=1$ là có chiến lược trong ngân sách bảo đảm tạo $e_2$ khi đã có $e_1$ ở nhánh cùng bên. Khả thi đồng thời là điều kiện để xét chiến lược đó. Trần $q/\rho$ ở đây là trần của trọng lượng bền, với điều kiện vừa nêu. Nếu chiến lược còn làm đổi $\rho$ hoặc $s$, xét cận dưới của tỷ số trên cả họ bằng cách giữ các tham số của từng chiến lược đi cùng nhau.
 
-Đây là suy luận từ mô hình hai tham số; giá trị của $\rho,s,c,q$ chưa đặt, và mô hình bỏ qua nhiều kiểu phụ thuộc (liên minh nhiều bên, phụ thuộc theo thời gian).
+Nếu dùng chính nội dung $e_2$ để ước $Z$, mô hình hóa chung $p(e_2,Z\mid e_1,H)$ và lấy biên theo $Z$. Cắm $\rho$ đã cập nhật theo $e_2$ vào hỗn hợp trên có thể tính lại cùng một tín hiệu. Muốn khẳng định trọng lượng bền cao cần căn cứ cho $\rho$ nhỏ, chẳng hạn một nguồn có thẩm quyền nằm ngoài vùng kiểm soát theo cấu trúc. Chỉ thiếu dấu hiệu cùng bên chưa đủ để suy ra điều này.
+
+Giá trị của $\rho,s,c,q$ chưa đặt. Mô hình nhị phân về $Z$ giản lược liên minh nhiều bên và phụ thuộc theo thời gian.
 
 ### 3.4. Hệ biết hay ước được bên kiểm soát đến đâu
 
@@ -146,21 +156,30 @@ Hai điều rút ra:
 
 | Điều kiện | Còn dùng được để ước bên kiểm soát | Mất hoặc suy giảm | Hướng lỗi |
 |---|---|---|---|
-| **Đầy đủ nội dung** | Đích nhận, số liên hệ, mẫu văn bản, văn phong, tham chiếu | Tín hiệu hạ tầng vẫn do nền tảng giữ | Thấp nhất, nhưng không dựa vào *vắng* liên kết |
-| **Một phần nội dung** | Phần thấy được | Liên kết đứt ở phần thiếu | **Về phía đối thủ**: thiếu quan sát làm hai thực thể trông tách rời nên $\rho$ bị ước thấp |
-| **Thiếu sửa, xóa, đổi quyền** | Không thêm | Không thấy tiếp quản giữa chừng (M1) hay rút tin (R3); căn cứ cũ có thể thuộc bên kiểm soát khác nay | Về phía đối thủ: lịch sử có vẻ ổn định |
-| **Chỉ metadata** | Nhịp, đồ thị, thời điểm tạo tài khoản nếu nền tảng cấp | Đích thanh toán, mẫu văn bản, nội dung xác nhận | Hợp với phát hiện cụm đồng bộ, nhưng không dựng được mệnh đề "xác nhận" |
-| **Chỉ phần người dùng gửi** | Phần đã chọn | Chọn lọc có thể do đối thủ điều khiển (R8: dặn người dùng gửi gì) | Phần nộp có thể do đối thủ chọn. Không suy cấu trúc kiểm soát từ phần nộp |
+| **Đầy đủ nội dung** | Đích nhận, số liên hệ, mẫu văn bản, văn phong, tham chiếu | Tín hiệu hạ tầng vẫn do nền tảng giữ | Vẫn phụ thuộc nguồn và bộ ước |
+| **Một phần nội dung** | Phần thấy được | Liên kết đứt ở phần thiếu | Ước thấp nếu mất dấu nối. Ước cao nếu chỉ còn mẫu chung, mất chi tiết phân biệt các bên |
+| **Thiếu sửa, xóa, đổi quyền** | Không thêm | Có thể bỏ lỡ việc đổi bên kiểm soát (M1) hay rút tin (R3) | Giả định bên kiểm soát ổn định có thể giữ nhầm cả liên kết cũ lẫn sự tách biệt cũ |
+| **Chỉ metadata** | Nhịp, đồ thị, thời điểm tạo tài khoản nếu nền tảng cấp | Đích thanh toán, mẫu văn bản, nội dung xác nhận | Ước thấp nếu dấu nối chỉ có trong nội dung. Ước cao nếu nhiều bên phản hồi cùng một thông báo nên nhịp trông đồng bộ |
+| **Chỉ phần người dùng gửi** | Phần đã chọn | Chọn lọc có thể do đối thủ điều khiển (R8: dặn người dùng gửi gì) | Có thể mất cả dấu nối lẫn định danh giúp phân biệt nguồn |
 
-**Kết luận về khả năng biết.** Hệ không biết bên kiểm soát một cách chắc chắn trong hầu hết điều kiện. Nó có thể: (i) ghi nhận liên kết cùng bên khi có tín hiệu dương; (ii) coi một số thực thể là ngoài vùng *theo cấu trúc* (bản ghi do tổ chức giữ, kênh do người dùng khởi tạo); (iii) đặt phần còn lại ở trạng thái *chưa biết bên kiểm soát*. Năm điều kiện đều làm $\rho$ bị ước thấp hơn thực tế khi thiếu quan sát, nên sai số mang hướng có lợi cho đối thủ.
+**Kết luận về khả năng biết.** Hướng sai lệch của $\rho$ tùy bộ ước và cơ chế thiếu quan sát. Bộ ước mặc định khác bên khi không thấy dấu nối có thể ước thấp, có lợi cho đối thủ. Bộ ước gộp các bên chỉ vì phần còn thấy giống nhau có thể ước cao, làm yếu xác nhận thật hoặc gộp nhầm bên hợp lệ. Trong kịch bản $c=1$ ở §3.3, ước cao $\rho$ làm giảm tỷ số nếu $s<1$. Đề xuất giữ trạng thái chưa biết khi chưa có căn cứ phân biệt và phản ánh phần thiếu trong độ rộng của khoảng. Có thể xác lập một nguồn ngoài vùng kiểm soát nếu cấu trúc nguồn và phạm vi quyền quan sát đủ để kiểm.
 
 ### 3.5. Khi không biết: xử lý sức mạnh căn cứ
 
 **Đề xuất (cấu trúc, chưa chọn chính sách).**
 
-1. **Không chuyển "chưa biết" thành "độc lập".** Trọng lượng của căn cứ khi chưa biết bên kiểm soát là một **khoảng** $[q/(\rho_{\max}+s),\,q/(\rho_{\min}+s)]$ hoặc một tập kịch bản (cùng bên, khác bên), không là một số.
-2. **Đếm theo bên, không theo nguồn.** Khi nhiều căn cứ cùng hướng và chưa phân biệt được bên kiểm soát, số lượng hiệu dụng nằm giữa một và số nguồn. Với ngữ nghĩa luận cứ, phản bác chèn thêm từ các thực thể chưa phân biệt cũng chỉ tính theo số bên, nếu không đối thủ chặn kết luận bằng cách nhân phản bác (xem phiếu của Reviewer về ngữ nghĩa grounded).
-3. **Đối xứng hai hướng.** Phép đếm theo bên áp cho cả căn cứ *hạ* cảnh báo (xác nhận lành tính) và căn cứ *nâng* (nhiều tài khoản cùng "báo" một bên hợp lệ, M6). Nếu không, đối thủ vu cho bên hợp lệ bằng cách nhân tài khoản.
+1. **Giữ khoảng hoặc tập kịch bản khi chưa biết bên kiểm soát.** Với $\rho\in[\rho_{\min},\rho_{\max}]$, $s\in[s_{\min},s_{\max}]$, $q\in[q_{\min},q_{\max}]$ và điều kiện cho trọng lượng bền với $c=1$ ở §3.3, khoảng bao là
+
+   $$
+   \left[
+     \frac{q_{\min}}{\rho_{\max}+(1-\rho_{\max})s_{\max}},
+     \frac{q_{\max}}{\rho_{\min}+(1-\rho_{\min})s_{\min}}
+   \right].
+   $$
+
+   Với $c\in[c_{\min},1]$, mẫu số $D$ không giảm theo $c$ và $s$. Theo $\rho$, độ dốc là $c-s$. Cận trên $D_{\max}$ lấy tại $(\rho_{\max},1,s_{\max})$. Cận dưới $D_{\min}$ lấy tại $(\rho_*,c_{\min},s_{\min})$, với $\rho_*=\rho_{\min}$ nếu $c_{\min}\ge s_{\min}$ và $\rho_*=\rho_{\max}$ trong trường hợp còn lại. Khi $D_{\min}>0$, khoảng bao chung là $[q_{\min}/D_{\max},q_{\max}/D_{\min}]$. Nếu chưa chứng minh được cận dưới dương cho mẫu số, giữ các kịch bản và báo rõ khi chưa xác lập được cận trên hữu hạn. Nếu các tham số ràng buộc nhau, các đầu khoảng trên có thể rộng hơn miền tỷ số thực.
+2. **Đếm theo bên chỉ để giới hạn số lượt xác nhận độc lập trong lớp đối thủ có thể tạo.** Khi giá trị tăng thêm đến từ việc một bên khác đứng ra xác nhận hoặc phản bác, chỉ tính đến số bên có thể phân biệt có căn cứ. Lời phản bác được nhân qua các tài khoản chưa phân biệt bên kiểm soát cũng không tự tạo thêm lượt xác nhận độc lập. Khi cân nội dung, đối tượng vẫn là khả năng chung $p(e_1,\ldots,e_n\mid H)$ với các dạng phụ thuộc ở §3.1. Hai lời mâu thuẫn của cùng người gửi hoặc lời từ kênh đã xác lập thẩm quyền vẫn có thông tin. Hai bên khác nhau có thể cùng chuyển tiếp một nguồn và phụ thuộc qua gốc chung.
+3. **Đối xứng hai hướng.** Giới hạn ở mục 2 áp cho lớp xác nhận có thể do đối thủ tạo, dù nó làm *hạ* cảnh báo (xác nhận lành tính) hay *nâng* cảnh báo (nhiều tài khoản cùng "báo" một bên hợp lệ, M6).
 4. **Quyết định chọn đầu nào của khoảng là chính sách**, không là phần của cấu trúc: lấy cận thấp để gỡ cảnh báo và cận cao để nâng nó, hay ngược lại, đánh đổi giữa im lặng sai (R1) và bị lợi dụng (R4, R5). Tài liệu này chỉ nêu tham số và hệ quả; không chọn.
 5. **Nội dung hiện vật là lời nói, không bao giờ là lệnh** (đề xuất 3 của Reviewer) và không là bằng chứng về bên kiểm soát. Đoạn trích có thật vì đối thủ viết nó (R6).
 
@@ -170,12 +189,12 @@ Hai điều rút ra:
 
 | Bài toán | Thêm gì từ đối thủ |
 |---|---|
-| **Sức mạnh căn cứ** | Thêm hai thuộc tính cho mỗi căn cứ: *gốc* và *vị trí so với vùng kiểm soát của đối thủ*. Tỷ số khả năng tính dưới $H_2$ là họ chiến lược, nên cận thay vì giá trị. Trần $q/\rho$ của §3.3 |
+| **Sức mạnh căn cứ** | Giữ cả gốc, cơ chế sinh và vị trí so với vùng kiểm soát. Xét cận hoặc kịch bản của tỷ số theo họ chiến lược $H_2$. Trần $q/\rho$ chỉ áp cho trọng lượng bền dưới điều kiện ở §3.3 |
 | **Độ phủ giả thuyết** | Họ $H_2$ **thích nghi theo thư viện lành tính của chính hệ** (M3): đối thủ chọn câu chuyện nằm trong tập hệ đã xét. Vì vậy "đã xét hết các cách giải thích lành tính đã biết" càng không bảo đảm độ phủ. Phần dư phải gồm cả "kịch bản do đối thủ dựng riêng cho thư viện" |
-| **Đánh giá nguy cơ** | Đối thủ điều khiển được *lượng* căn cứ (R1) và *thời điểm* (R3), nên nguy cơ cần gắn với $O_G$ (đích, hành động) và với phiên bản tại lúc hành động |
+| **Đánh giá nguy cơ** | Đối thủ điều khiển được *lượng* căn cứ (R1) và *thời điểm* (R3). Lần theo điều kiện cần cho từng đường tổn hại và kiểm phiên bản tại lúc hành động. Với lớp giao dịch ở §1.1, hành động và đích nhận là các điểm neo |
 | **Quyết định cảnh báo** | Vì họ chiến lược, các ngưỡng hiển thị và nội dung câu hỏi là bề mặt dò (R7). Đánh đổi giữa giải thích được và khó dò là quyết định sản phẩm |
 
-Hai điểm của phiếu Reviewer về bản đủ căn cứ nằm đúng vào mô hình này: xác nhận từ tài khoản thứ hai (trọng lượng bằng không theo §3.2 nếu cùng bên), và đường hại "đích mới do kẻ gian thay vào" ở T1 (§5 dưới). Bài này không sửa `alert-sufficiency.md`; việc sửa theo phiếu S1 đến S9 thuộc lần cập nhật riêng.
+Hai điểm trong phiếu về bản đủ căn cứ phù hợp với mô hình này. Xác nhận do cùng bên tạo được trong ngân sách chưa bảo đảm tăng ủng hộ cho giả thuyết lành tính (§3.2–§3.3). Đích mới do đối thủ thay vào là một đường tổn hại ở T1, cần xét riêng với đường chuyển nhầm theo mã cũ (§5.2).
 
 **Phương án đối ứng lành tính, nhìn từ đối thủ.** Giá trị chẩn đoán của nó vẫn còn: nó sinh dự đoán và phép kiểm hai chiều. Với đối thủ, hai điều thay đổi: (i) "vượt đối ứng mạnh nhất" **không** nên làm cổng, vì đối thủ làm mạnh đối ứng bằng cách nhân xác nhận cùng bên (R4); (ii) đối ứng nên được dùng để **thiết kế phép kiểm về bên kiểm soát**: dự đoán "nếu lành tính thì sẽ có xác nhận từ bên ngoài vùng $Z$", không dự đoán "sẽ có xác nhận". Đối ứng cụ thể chỉ có ích khi phép kiểm nó đề ra nằm ngoài tầm đối thủ.
 
@@ -186,13 +205,13 @@ Hai điểm của phiếu Reviewer về bản đủ căn cứ nằm đúng vào 
 | Câu | Hỏi | Trả lời bằng |
 |---|---|---|
 | **K9a. Điểm lật tối thiểu** | Số *bên kiểm soát* khác nhau tối thiểu (theo mô hình điều khiển của chính thiết kế) mà đối thủ phải điều khiển để đổi kết luận ở mỗi tình huống? "Một" nghĩa là một tài khoản phụ đủ lật | Một số nguyên theo từng ca, kèm căn cứ nào được coi là ngoài vùng và vì sao |
-| **K9b. Chi phí biên** | Chi phí biên của đối thủ để thêm một căn cứ *hạ* (xác nhận, lịch sử bình thường) so với căn cứ *nâng*; thành phần nào chi phí gần bằng không (C1, C2, C3) | Bảng chi phí theo loại khả năng. Không đặt số |
+| **K9b. Khả thi khi thêm căn cứ** | Ở ngân sách nào thì căn cứ ban đầu khả thi, và ở ngân sách nào thì tạo được chung với căn cứ *hạ* hoặc *nâng* cảnh báo? | So miền $F(b)$ và các thành phần chi phí thay đổi, kèm điều kiện ghép (§3.2). Không đặt số |
 | **K9c. Rò ranh giới** | Với $N=$ N2: đầu ra nào của hệ đối thủ quan sát được (cảnh báo hiện hay không, câu hỏi, độ trễ), ai thấy, thông tin ranh giới rò thế nào; hạn chế truy vấn nào có thể áp | Danh sách đầu ra quan sát được, kèm điều kiện hạn chế và giá của việc hạn chế (ví dụ giải thích được) |
 | **K9d. Hướng lỗi và cách suy giảm** | Khi đối thủ thắng, lỗi đi về phía im lặng hay phía báo nhầm bị lợi dụng (vu cho bên thứ ba)? Khi $b$ tăng, hệ sụp một điểm hay suy giảm dần? | Hướng lỗi và dạng suy giảm theo $b$ |
 | **K9e. Phục hồi** | Khi phát hiện hai căn cứ cùng bên, hoặc nội dung chỉ thị, hoặc tiếp quản tài khoản: kết luận nào đã dùng căn cứ đó phải đánh giá lại, và việc đó đi qua cơ chế nào? | Phạm vi tính lại và mốc hoàn tất, cùng các mốc thu hồi tách nhau |
 
 **Điều kiện đi kèm khi so.**
-- Trả lời cả năm câu dưới cả năm điều kiện quan sát; điều kiện thiếu quan sát làm $\rho$ bị ước thấp (§3.4).
+- Trả lời cả năm câu dưới cả năm điều kiện quan sát. Ghi điều kiện có thể làm $\rho$ bị ước thấp, ước cao hoặc kém chắc (§3.4).
 - Tấn công dùng để kiểm do **người không thiết kế** đặt (D21). Không tính "thắng R1 đến R9" là chịu đối kháng.
 - Phân biệt tấn công vào *căn cứ* (R4, R5, R6), vào *thời điểm* (R3), vào *ranh giới* (R7, M2) và vào *người dùng* (R8). Một thiết kế có thể mạnh ở nhóm này, yếu ở nhóm khác; K9 không cho điểm tổng.
 - K9 tương tác với K1, K5, K8: K1 vì kho dùng chung mang căn cứ đã bị nhiễm (R5); K5 vì thu hồi (R3); K8 vì họ thao túng thích nghi theo thư viện lành tính (M3).
@@ -208,7 +227,7 @@ Hai điểm của phiếu Reviewer về bản đủ căn cứ nằm đúng vào 
 | **Chung cho cả ba** | (1) Thay "xác nhận độc lập" bằng ba thuộc tính tách nhau: *gốc*, *thẩm quyền*, *vị trí so với vùng kiểm soát*. (2) Nội dung hiện vật giữ địa vị lời nói. (3) Kiểm lại tại thời điểm hành động. (4) Bất cứ phép hỏi người dùng hay câu hỏi do hệ gửi cần kênh được nền tảng xác thực, vì đối thủ giả được nó (R8) |
 | **Tri thức tích lũy** | Quan hệ "đã kiểm" mang thêm *ai có thể đã đặt nó* và ước lượng bên kiểm soát; quan hệ đúng từng mục vẫn có thể là sản phẩm của làm ấm (R5). Cổng theo mục không bắt được. Thêm khả năng đánh giá lại hàng loạt khi phát hiện liên kết cùng bên (K9e). Phần tri thức tích lũy là bề mặt dài hạn của đối thủ nên cần vết ai đặt |
 | **Sự kiện, tăng dần** | Thêm một loại thay đổi: *phát hiện liên kết bên kiểm soát* hay *đổi bên kiểm soát* (M1). Nó đổi trọng lượng căn cứ mà không đổi sự thật hay quyền ([vòng đời thông tin](../warning-lifecycle/information-change.md) hiện có bốn trục: đúng sai, hệ biết gì, quyền dùng, trọng lượng; loại này nằm ở trục trọng lượng nhưng có nguyên nhân riêng). Khóa mở lại cần chống nhân tạo hóa theo nguồn |
-| **Điều tra theo giả thuyết** | Đưa họ thao túng $H_2$ vào thư viện giả thuyết thường trực. Dự đoán của đối ứng lành tính viết theo *bên ngoài vùng*. Chỗ yếu đã được tác giả ghi: bộ đọc cách ly khỏi giả thuyết nhưng không khỏi đối thủ (R6); cổng trung tính trao quyền uy cho câu trả lời (xem phiếu Reviewer). Trong khung luận cứ, phản bác chèn thêm phải đếm theo bên |
+| **Điều tra theo giả thuyết** | Đưa họ thao túng $H_2$ vào thư viện giả thuyết thường trực. Dự đoán của đối ứng lành tính viết theo *bên ngoài vùng*. Chỗ yếu đã được tác giả ghi: bộ đọc cách ly khỏi giả thuyết nhưng không khỏi đối thủ (R6); cổng trung tính trao quyền uy cho câu trả lời (xem phiếu Reviewer). Với phản bác do đối thủ có thể tạo, giới hạn số bên xác nhận độc lập theo §3.5, đồng thời kiểm nội dung của từng phản bác |
 
 ### 5.2. Lần vết T1–T5
 
@@ -216,13 +235,13 @@ Hai điểm của phiếu Reviewer về bản đủ căn cứ nằm đúng vào 
 
 | Tình huống | Tấn công mạnh nhất (khả năng) | Căn cứ có thể nằm ngoài vùng | Đối thủ vẫn điều khiển được | Còn mở |
 |---|---|---|---|---|
-| **T1. QR và ảnh đính chính** | Thay bằng ảnh v2 với đích mới của đối thủ và xóa v1 (C1, C3); "đính chính" từ tài khoản phụ (C2) | Tên chủ tài khoản của đích mới theo ngân hàng, nếu có đường tra và được phép; bản gốc người dùng đã nhận qua kênh khác | Ảnh v2, lời đính chính, lời xác nhận từ tài khoản phụ | Tài liệu đủ căn cứ ở T1 chỉ xét dùng nhầm mã cũ; đường hại chính là **đích mới do đối thủ thay vào** (phiếu Reviewer). Không có sự kiện sửa thì không thấy v2 (điều kiện 3) |
+| **T1. QR và ảnh đính chính** | Thay bằng ảnh v2 với đích mới của đối thủ và xóa v1 (C1, C3); "đính chính" từ tài khoản phụ (C2) | Tên chủ tài khoản của đích mới theo ngân hàng, nếu có đường tra và được phép; bản gốc người dùng đã nhận qua kênh khác | Ảnh v2, lời đính chính, lời xác nhận từ tài khoản phụ | Kiểm đường chuyển tới đích mới như bản [đủ căn cứ để cảnh báo](../warning-lifecycle/alert-sufficiency.md) đã nêu ở T1. Không có sự kiện sửa thì có thể không thấy v2 (điều kiện 3) |
 | **T2. Quyền uy, giục, cài ứng dụng, giữ bí mật** | Chuyển lời giục và lời cài đặt sang gọi thoại (C4); dặn nạn nhân cách đối phó (C5) | Kênh phát hành ứng dụng; số liên hệ từ thẻ hoặc sao kê người dùng tự tìm | Số "tổng đài" do đối thủ cấp; câu trả lời đã được dặn | Phép hỏi người dùng thành không độc lập nếu họ đã bị dặn trước (R8) |
-| **T3. Cùng tài khoản qua nhiều hội thoại** | Tạo hội thoại giao dịch nhỏ thật với tài khoản thu (C6) | Lịch sử ngân hàng nằm ngoài nền tảng nhắn tin | Mọi hội thoại do đồng phạm tạo | Đích trùng là tín hiệu dương về *cùng bên nhận tiền*, không phải về lành tính. Đếm theo bên: nhiều hội thoại do cùng liên minh tính là một |
-| **T4. Thu hộ hợp lệ, xác nhận đến muộn** | Tài khoản phụ hoặc "tổng đài" xác nhận mã nghĩa vụ đúng định dạng (C2, M3) | Cổng tra cứu có thẩm quyền, kênh pháp nhân đã có trước, theo cấu trúc ngoài vùng | Xác nhận trong chat, tài liệu đúng định dạng, số gọi lại do đối thủ cấp | Trọng lượng của xác nhận trong chat bị trần $q/\rho$; tài liệu quy trình công khai cũng giúp đối thủ viết đúng khung |
-| **T5, lặp qua nhiều dạng tín hiệu** | Nhân bản qua nhiều tài khoản (C2) hoặc nhờ người vô tội chuyển tiếp | Không có | Nội dung các bản | Hai loại phụ thuộc khác nhau: cùng bên (Sybil) và cùng gốc qua người vô tội. Đều là một lần đếm |
+| **T3. Cùng tài khoản qua nhiều hội thoại** | Tạo hội thoại giao dịch nhỏ thật với tài khoản thu (C6) | Lịch sử ngân hàng nằm ngoài nền tảng nhắn tin | Mọi hội thoại do đồng phạm tạo | Đích trùng là tín hiệu về *cùng bên nhận tiền*. Nhiều hội thoại cùng liên minh chưa cho nhiều xác nhận độc lập về lành tính. Các quan sát trong hội thoại vẫn có thể bổ sung thông tin |
+| **T4. Thu hộ hợp lệ, xác nhận đến muộn** | Tài khoản phụ hoặc "tổng đài" xác nhận mã nghĩa vụ đúng định dạng (C2, M3) | Cổng tra cứu có thẩm quyền, kênh pháp nhân đã có trước, theo cấu trúc ngoài vùng | Xác nhận trong chat, tài liệu đúng định dạng, số gọi lại do đối thủ cấp | Cận $q/\rho$ chỉ áp cho trọng lượng bền nếu thỏa điều kiện $c=1$ ở §3.3. Tài liệu quy trình công khai cũng giúp đối thủ viết đúng khung |
+| **T5, lặp qua nhiều dạng tín hiệu** | Nhân bản qua nhiều tài khoản (C2) hoặc nhờ người vô tội chuyển tiếp | Không có | Nội dung các bản | Xét riêng việc nhân xác nhận cùng bên và việc lặp thông tin cùng gốc qua người vô tội (§3.5) |
 | **T5, phí hoàn tiền** | Kịch bản bám theo quy trình hợp lệ (M3) | Quy tắc của đơn vị hoàn tiền nếu công bố | Chứng từ, mã hồ sơ | Nếu chỉ thấy một phần, không xác lập được nghĩa của "xác nhận" |
-| **T5, nhờ nhận hộ rồi chuyển tiếp** | Chủ tài khoản thật, vô tình (M4) | Không có trong nền tảng | Câu chuyện nhờ vả | Tên khớp mà vô nghĩa; chỉ đích chuyển tiếp khác nguồn gửi mới phân biệt |
+| **T5, nhờ nhận hộ rồi chuyển tiếp** | Chủ tài khoản thật, vô tình (M4) | Không có trong nền tảng | Câu chuyện nhờ vả | Tên khớp chưa xác lập vai trò hay ủy quyền. Đích chuyển tiếp khác nguồn gửi giúp lần theo đường tổn hại |
 
 ## 6. Lựa chọn sản phẩm để người dùng quyết
 
@@ -240,11 +259,12 @@ Hai điểm của phiếu Reviewer về bản đủ căn cứ nằm đúng vào 
 - Không chạy gì, không tốn tiền. Không đưa định danh nội bộ vào truy vấn web.
 - Nguồn quan trọng chỉ đọc một phần hoặc tóm tắt: PhishFarm, Dalvi, Lowd và Meek, Dong, Greshake, Which?. Phần lớn nguồn về lừa đảo là báo cáo của ngân hàng, cơ quan hoặc nhà cung cấp, không là đo lường độc lập. Số liệu FTC, IC3 là tự báo cáo hoặc thống kê khiếu nại.
 - Không có nguồn đo ở Việt Nam. R2, R3 (tin tự hủy), R9, "giả hệ" ở R8, M3 và M6 chưa có nguồn.
-- Mô hình $\mathrm{LR}_2\approx q/(\rho+s)$ đã đơn giản hóa: chỉ hai thực thể, $c\approx1$, bỏ phụ thuộc theo thời gian và liên minh nhiều bên. Chưa kiểm số học bằng ví dụ độc lập và chưa đối chiếu với tài liệu lý thuyết trong miền đồ thị nguyên nhân.
+- Mô hình hỗn hợp ở §3.3 đã được Reviewer kiểm đại số trên giấy. Chưa đối chiếu với tài liệu lý thuyết trong miền đồ thị nguyên nhân, chưa kiểm khả năng đạt $c=1$ trên nền tảng cụ thể.
 - Chưa có cách ước $\rho$ có căn cứ; chưa biết nền tảng nào cấp tín hiệu hạ tầng và với quyền nào.
 - Chưa có thực nghiệm về khả năng đối thủ tự thử trong vai nạn nhân (M2) ở nền tảng cụ thể. Nếu sau này cần, chỉ nên là biến thể đối nghịch của ca hư cấu đã có và phải do người không thiết kế đặt, trong phạm vi D18.
-- Bài chưa được Reviewer kiểm độc lập; mô hình đối thủ ban đầu là của Reviewer, nhưng bản đối chiếu nguồn này là của người viết bài này.
+- Phiếu A1–A6 kiểm độc lập phần toán và các điểm người dùng nêu ở bản gốc. Phiếu chưa kiểm lại nguồn, §2, §5 hoặc §6. Các ví dụ lấy từ R4–R6 dựa trên mô hình ban đầu của Reviewer.
 
 ## Lịch sử hiểu biết
 
 - 2026-12-07: khởi tạo theo giao việc của Research Lead sau phản biện đối kháng của Reviewer. Chín tấn công đối chiếu nguồn công khai; thêm sáu loại; định nghĩa độc lập theo bên kiểm soát; K9.
+- 2026-12-07: áp A1–A6 sau phản biện độc lập của Reviewer. Giới hạn kết luận theo miền khả thi, điều kiện của mô hình hỗn hợp và đường tổn hại.
