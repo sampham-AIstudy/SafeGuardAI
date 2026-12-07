@@ -1,6 +1,6 @@
 # Trạng thái
 Cập nhật: 2026-12-07
-Giai đoạn: Scientific and Technical Exploration (D1, D14, D17). Đợt nghiên cứu nền tảng xong một vòng ([không gian thiết kế](topics/design-space/README.md)); đợt tiếp theo đi sâu cơ chế hình thành, khám phá, hiểu và khai thác thông tin.
+Giai đoạn: Scientific and Technical Exploration (D1, D14, D17). Đã xong vòng nghiên cứu cơ chế hình thành, hiểu và khai thác thông tin, có phản biện chéo; [không gian thiết kế](topics/design-space/README.md) có thêm lựa chọn về cơ chế (§2b) và câu hỏi K1–K8. Chưa đề xuất chuyển sang Conceptual System Design.
 Phạm vi đang làm:
 - Được phép: nghiên cứu, kể cả so sánh công nghệ; thiết kế ứng viên ở mức khái niệm; tự commit `docs/` (D6, D14).
 - Được phép: thực nghiệm có kế hoạch qua Reviewer trong `experiments/` và `simulator/`, không dịch vụ ngoài, không dữ liệu thật, không chi phí (D9, D11, D18); đọc tài liệu công khai về miền lừa đảo (D19).
