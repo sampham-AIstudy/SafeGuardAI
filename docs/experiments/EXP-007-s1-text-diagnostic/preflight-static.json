@@ -1,0 +1,30 @@
+{
+  "code_sha256": {
+    "experiments/exp007/run.py": "b705fa700d56c4900f494f28691dcbad3a4103519b5b74907aabfbf92cf876d6",
+    "experiments/exp007/protocol.py": "0b9613d644d319d9935eb417ed330313a4ca986abf74ac8e19b7acc173be93f1",
+    "experiments/exp007/adapter.py": "b425ad1bdd13ff597c7193c2fd95fe500b5dd65dfba9ff4abecc94362498699a",
+    "experiments/exp007/test_adapter.py": "eae684ac515c8660822da5f6e0361801ba0742a28ca5466cc3815b6617a91376",
+    "experiments/exp006/candidates.py": "55927067f7714c742a15cc9d83853bb30e2d80b7834dd6b3b851a31cedcb06b7",
+    "experiments/exp006/gold_adapter.py": "f60ae1ceecbb0c305801526e61b654d11aca792d3155402187c1e7878b751996",
+    "experiments/exp006/relations.py": "d3cfbfb3a7ad1087545207058139ecf6f2dfc75f9112a1d65ad96137778d17f3"
+  },
+  "fixture_sha256": {
+    "cases.jsonl": "f26d1f6fd091f7c8dceffc5f8c0dc28ad1e87fdb840e223f367b859908ffdee0",
+    "labels.jsonl": "d99911bec6ebc81bb7ac8bc2d67c0736606f8129fcabc4bb1197b5d36565fea2",
+    "relations.jsonl": "f5451ef6664a2043672e5018665dd0e725ce5b9f7de48ead760a972ba2f6a694"
+  },
+  "planned_prefixes": 12,
+  "distinct_inputs": {
+    "S": 8,
+    "G": 8,
+    "D": 8
+  },
+  "wire_fields": [
+    "id",
+    "source_id",
+    "text"
+  ],
+  "projection_matched_all_branches": true,
+  "gold_relation_ids_visible": true,
+  "model_calls": 0
+}

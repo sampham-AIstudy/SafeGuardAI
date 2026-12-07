@@ -95,10 +95,13 @@ def edge_record(edge, visible, at):
     status = edge["role_status"]
     if (kind == "role" and status not in ROLE_STATUSES[:-1]) or (kind != "role" and status is not None):
         raise InvalidCandidate(f"{at}: role status does not match relation")
+    origin = endpoint(edge["from"], visible, sources, at)
+    if kind == "request" and origin["type"] != "observation":
+        raise InvalidCandidate(f"{at}: request must start at a visible observation")
     return {
         "type": kind,
         "predicate": predicate,
-        "from": endpoint(edge["from"], visible, sources, at),
+        "from": origin,
         "to": endpoint(edge["to"], visible, sources, at),
         "source_ids": sources,
         "anchor_id": anchor,
@@ -114,27 +117,39 @@ def model_prefix(prefix: Prefix):
     ]
 
 
-def validate_candidates(prefix: Prefix, output):
-    """Return EXP-006 graph records and unresolved entries, without semantic upgrades."""
+def filter_candidates(prefix: Prefix, output):
+    """Keep usable graph entries and log each rejected entry without repairing it."""
     require_fields(output, CANDIDATE_SCHEMA, "output")
     if not isinstance(output["relations"], list) or not isinstance(output["unresolved"], list):
         raise InvalidCandidate("output: expected relation and unresolved lists")
     visible = {event.id for event in prefix.observations}
-    relations = [
-        edge_record(edge, visible, f"relation {index}")
-        for index, edge in enumerate(output["relations"])
-    ]
-    unresolved = []
-    for entry in output["unresolved"]:
-        require_fields(entry, UNRESOLVED_SCHEMA, "unresolved")
-        observation = entry["observation_id"]
-        if observation is not None and string(observation, "unresolved") not in visible:
-            raise InvalidCandidate("unresolved: observation is outside the prefix")
-        unresolved.append({
-            "observation_id": tidy(observation) if observation is not None else None,
-            "question": string(entry["question"], "unresolved"),
-        })
-    return {"relations": relations, "unresolved": unresolved}
+    relations, unresolved, issues = [], [], []
+    for index, edge in enumerate(output["relations"]):
+        try:
+            relations.append(edge_record(edge, visible, f"relations[{index}]"))
+        except InvalidCandidate as error:
+            issues.append(str(error))
+    for index, entry in enumerate(output["unresolved"]):
+        at = f"unresolved[{index}]"
+        try:
+            require_fields(entry, UNRESOLVED_SCHEMA, at)
+            observation = entry["observation_id"]
+            if observation is not None:
+                observation = string(observation, at)
+                if observation not in visible:
+                    raise InvalidCandidate(f"{at}: observation is outside the prefix")
+            unresolved.append({"observation_id": observation, "question": string(entry["question"], at)})
+        except InvalidCandidate as error:
+            issues.append(str(error))
+    return {"relations": relations, "unresolved": unresolved}, issues
+
+
+def validate_candidates(prefix: Prefix, output):
+    """Require a fully valid graph, including when checking the supplied reference."""
+    graph, issues = filter_candidates(prefix, output)
+    if issues:
+        raise InvalidCandidate("; ".join(issues))
+    return graph
 
 
 def to_exp006_relations(prefix: Prefix, output):
