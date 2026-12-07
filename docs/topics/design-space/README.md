@@ -186,6 +186,36 @@ Nguồn còn giới hạn: Friston và Howard mới đọc tóm tắt, Klayman�
 - **Trên giấy:** đặt hai tổ hợp chéo vào ca đổi quyền đúng lúc đang tính hoặc đang công bố. Song song, xác định tiêu chí cho K1 và giả định miền cho K3.
 - **Thực nghiệm:** cân nhắc khi thông tin thu được đáng công sức, thời gian và tài nguyên, kể cả để khám phá cơ chế hay xác định giới hạn; kế hoạch và đăng ký qua Reviewer trước khi chạy (D18). Với K1, phép "giữ quan sát, chỉ đổi giả thuyết" chỉ kiểm K1-diễn giải và K1-tiền đề; kết quả ổn định trên các ca đã chọn chưa chứng minh tính độc lập nói chung.
 
+## 6. Ba thiết kế ứng viên tích hợp và so sánh (2026-12-07)
+
+Ba thành viên viết độc lập, mỗi người từ một điểm xuất phát; mỗi bản do một người khác phản biện, đều CHẤP NHẬN CÓ SỬA (phiếu ở `/home/g3m/OpenBot/Shared/round5/review/`, ngoài repo; các sửa chưa áp). Phân tích trên giấy, chưa đo gì.
+- [Tri thức tích lũy](candidates/accumulated-knowledge.md) (Researcher, `fa47037`): tích lũy bản đọc và quan hệ có vết kiểm; lượt đánh giá dùng phần còn hợp lệ.
+- [Điều tra theo giả thuyết](candidates/hypothesis-led-investigation.md) (Reviewer, `f793e17`): giả thuyết cạnh tranh sinh câu hỏi trung tính cho bộ đọc không thấy giả thuyết; hồ sơ vụ không chứa giả thuyết; cảnh báo cần căn cứ phân biệt so với đối ứng lành tính mạnh nhất.
+- [Sự kiện và tính toán tăng dần](candidates/incremental-events.md) (Engineer, `54e0167`): mỗi thay đổi mở lại câu hỏi phụ thuộc; đọc và cân chung trong phạm vi câu hỏi; kiểm căn cứ, phiên bản, quyền trước khi công bố.
+
+**Khác nhau thật (theo các phiếu):** cái gì khởi động công việc (thông tin đến, thay đổi, hay kích hoạt rồi giả thuyết); tính trước bao nhiêu khi chưa có câu hỏi; điều kiện dùng lại kết quả; tiêu chí đủ căn cứ để cảnh báo. Bản tích lũy tìm được quan hệ chưa ai hỏi; bản điều tra yếu ở điểm này (T5).
+
+**Chỉ khác tên gọi:** cổng trung tính và hai vết; đọc chung cục bộ có phạm vi khai báo; nhiều vòng; trả tập cách đọc tương thích thay cho một phán quyết. Ba bản độc lập hội tụ ở đây.
+
+**Suy luận của Research Lead (chưa phản biện):** ba bản giống ba chính sách trên một nền chung (lõi nguồn gốc có phiên bản và quyền, duy trì tăng dần phần tất định, áp quyền trước khi chọn, tách nháp và dùng chung, đọc chung cục bộ có phạm vi khai báo) hơn là ba kiến trúc đối lập. Các phiếu cũng thấy hai cặp ghép được. Đây là giả thuyết để xét trong thiết kế, chưa phải kết luận.
+
+**Lỗi và rủi ro mới lộ ra:**
+- **Lệch ở cấp kho** (Reviewer, với bản tích lũy): từng quan hệ đều đúng, nhưng quan hệ được nâng lên dùng chung phần lớn đến từ các cuộc tìm do nghi ngờ dẫn dắt, nên kho dần lệch về phía nghi ngờ. Cổng theo từng mục không bắt được.
+- **Thiếu tiêu chí đủ căn cứ** ở bản tích lũy, nên luồng chưa khép. Bản điều tra có tiêu chí (căn cứ phân biệt so với đối ứng lành tính mạnh nhất); bản tăng dần có điều kiện cảnh báo ứng viên.
+- **Mù với ca không kích hoạt** ở bản điều tra (T5); cần đường kích hoạt không dựa giả thuyết.
+- **Cửa sổ dùng kết quả cũ** ở bản tăng dần: phải chặn dùng ngay khi biết nguồn hay quyền đổi, trước khi tính lại xong.
+
+**K7 đặt lại (ba bản hội tụ, đồng ý với người dùng):** lưỡng phân "lược đồ hay bộ cân toàn cục" gộp nhầm biểu diễn được lưu với nơi tính toán. Thay bằng: (a) phạm vi suy luận chung và khi nào mở rộng, có thể qua nhiều vòng; (b) dạng ranh giới trả ra và điều phải giữ khi qua ranh giới; (c) độ khớp có so sánh được giữa các giả thuyết, và bộ đọc có thấy giả thuyết không. Ví dụ T5 (Engineer): trả riêng hai trường khiến bên nhận ghép ra hai cách đọc mà nguồn không hỗ trợ; giữ chung các cặp tương thích thì tránh được.
+
+**Đề xuất sửa khái niệm:** tách trục U thành phạm vi, dạng ranh giới, nơi cân; L4 chuyển sang không gian giả thuyết, L5 tách hai; thêm chiều mở rộng phạm vi câu hỏi; thêm dạng cổng C2 bằng câu hỏi trung tính. Còn bất đồng: Reviewer muốn gộp K1-tập căn cứ với K4; Engineer muốn giữ riêng tiêu chí kiểm thiên lệch với giá trị đúng hạn, và chỉ gộp phần độ phủ giả thuyết của K8 với G.
+
+**Bất định chịu tải (ba bản xếp gần nhau):**
+1. Sức phân biệt nằm ở quan sát hỏi được trung tính hay ở cách đọc chung, và phạm vi, ranh giới nào mang được nó (K7).
+2. Độ phủ: tìm được căn cứ phân biệt ngoài vùng ban đầu, dưới ngân sách; không gian giả thuyết có đủ đối ứng lành tính.
+3. Tìm theo giả thuyết có giữ được đường phản chứng trước hạn, và bộ đọc có thiên về giả thuyết trong ngữ cảnh không.
+
+Cả ba xếp các phép thử K2, K5, K4/K6 sau ba bất định trên, như kiểm trong lúc thiết kế và kiểm chứng. Researcher xếp K2 thứ ba với bản của mình; Reviewer không đồng ý vì K2 đã có đường an toàn trên giấy.
+
 ## Lịch sử hiểu biết
 
 - 2026-12-07: khởi tạo từ đợt nghiên cứu nền tảng; áp phiếu phản biện của Engineer (`/home/g3m/OpenBot/Shared/round3/review/synthesis-review.md`) và bảng ghép của Reviewer.
@@ -193,3 +223,4 @@ Nguồn còn giới hạn: Friston và Howard mới đọc tóm tắt, Klayman�
 - 2026-12-07: thêm §2b (trục về cơ chế hình thành và khai thác hiểu biết, điều chỉnh K1, thêm K7, K8, đổi cách hỏi K3) từ ba tài liệu mới; chưa phản biện chéo.
 
 - 2026-12-07: áp phiếu phản biện của Engineer (`/home/g3m/OpenBot/Shared/round4/review/design-space-28287e9.md`): phép so 2×2 có đối chứng, thêm phụ thuộc giữa chiều, thu hẹp nhận định về hai mốc phụ thuộc, P4/P3/P5 và K1; X lồng trong U; K7, K8 vào bảng §4.
+- 2026-12-07: thêm §6 so sánh ba thiết kế ứng viên tích hợp và kết quả phản biện chéo.
