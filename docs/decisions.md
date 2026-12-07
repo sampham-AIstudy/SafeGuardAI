@@ -217,3 +217,29 @@ Quyết định:
 Phương án đã xét: dùng ngay A + B (Research Lead đề xuất); người dùng chỉ mở B ở phạm vi trên.
 Lý do: người dùng quyết trong kênh dự án ngày 2026-12-07.
 Phân tích: [nguồn dữ liệu lừa đảo tiếng Việt](topics/evaluation/vietnamese-scam-data-sources.md)
+
+## D20: Chuyển trọng tâm sang Conceptual System Design
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định:
+- Chính thức chuyển trọng tâm sang Conceptual System Design. Mục tiêu: một hoặc nhiều thiết kế khái niệm có căn cứ, giải thích cơ chế hoạt động tổng thể, sự phối hợp giữa các năng lực, đặc tính đạt được, giả định, giới hạn và đánh đổi. Cơ sở vẫn là `vision.md` và các quyết định đã xác lập.
+- Nghiên cứu khoa học và kỹ thuật vẫn tiếp tục khi thiết kế đòi hiểu biết sâu hơn hoặc bằng chứng bổ sung.
+- Quyết định này **không** chấp thuận: một trong ba thiết kế ứng viên; giả thuyết nền kiến trúc chung; các cơ chế, phương pháp hay tiêu chí đang đề xuất (kể cả tiêu chí phân biệt với đối ứng lành tính mạnh nhất); việc chọn kiến trúc, model, thuật toán hay công nghệ chính thức; implementation chính hay triển khai. Không cấp thêm quyền thực nghiệm, dịch vụ ngoài hay chi phí; phạm vi thực nghiệm vẫn theo D9, D11, D12, D18.
+
+Phương án đã xét: ở lại giai đoạn thăm dò để áp phiếu phản biện và phân rã thêm trên giấy.
+Lý do: người dùng quyết trong kênh dự án ngày 2026-12-07, sau khi xem ba thiết kế ứng viên tích hợp và đánh giá của Research Lead.
+Phân tích: [không gian thiết kế §6](topics/design-space/README.md#6-ba-thiết-kế-ứng-viên-tích-hợp-và-so-sánh-2026-12-07)
+
+## D21: Khai thác chuyên môn theo trọng tâm trách nhiệm của từng vai
+Ngày: 2026-12-07 | Trạng thái: accepted
+Quyết định:
+- Giữ nguyên thành viên, vai trò, mô tả và instructions. Điều chỉnh cách khai thác chuyên môn:
+  - Researcher: hiểu biết khoa học, toán học, bản chất phương pháp, cơ chế, giả thuyết và tri thức cần cho thiết kế.
+  - Engineer: khả năng hiện thực hóa, cụ thể hóa cơ chế, phân tích kỹ thuật, độ phức tạp, tài nguyên, hiệu năng, điều kiện khiến thiết kế hoạt động hay thất bại.
+  - Reviewer: đánh giá độc lập, phản biện giả định, tìm phản ví dụ, kiểm tính hợp lệ của phương pháp, bằng chứng và kết luận. Vẫn được nghiên cứu, đề xuất phương pháp hay xây công cụ kiểm chứng, nhưng tự đánh giá kết quả của chính mình không phải kiểm chứng độc lập.
+  - Research Lead: dẫn dắt nghiên cứu và thiết kế, chọn vấn đề và phương pháp, kết nối đóng góp, giải quyết phụ thuộc, phân tích đánh đổi, trình quyết định.
+- Đây là trọng tâm trách nhiệm, không phải giới hạn tuyệt đối. Không mặc định mọi vấn đề cần cả bốn người, không thay phân công theo chủ đề bằng một quy trình tuần tự bắt buộc; chọn song song hay tuần tự theo bản chất công việc và phụ thuộc thực tế.
+- Mức phản biện và kiểm chứng tương xứng với bất định, ảnh hưởng và rủi ro; không biến phản biện chéo thành nghi thức mặc định.
+
+Phương án đã xét: tiếp tục phân công theo chủ đề với phản biện chéo đối xứng (cách đã dùng trong ba đợt trước).
+Lý do: người dùng nhận xét ba thành viên đang làm cùng một loại việc; Research Lead tự đánh giá và đồng ý; người dùng chấp thuận hướng điều chỉnh trong kênh ngày 2026-12-07.
+Phân tích: không có.
