@@ -1,0 +1,38 @@
+{
+    "cases": {
+        "M3": {
+            "extract": {
+                "prompt_tokens": 1218,
+                "example_tokens_including_eog": 471,
+                "grammar": "two accepted envelopes and two rejected invalid envelopes",
+                "parser": "final separated",
+                "template_sha256": "b2215de6da8ba369957eece8c5aa18f4af94f6c4d311d85e691373a421d80e89"
+            },
+            "standard": {
+                "prompt_tokens": 1479,
+                "example_tokens_including_eog": 117,
+                "grammar": "two accepted envelopes and two rejected invalid envelopes",
+                "parser": "final separated",
+                "template_sha256": "b2215de6da8ba369957eece8c5aa18f4af94f6c4d311d85e691373a421d80e89"
+            }
+        },
+        "R8": {
+            "extract": {
+                "prompt_tokens": 1218,
+                "example_tokens_including_eog": 471,
+                "grammar": "two accepted envelopes and two rejected invalid envelopes",
+                "parser": "final separated",
+                "template_sha256": "b2215de6da8ba369957eece8c5aa18f4af94f6c4d311d85e691373a421d80e89"
+            },
+            "standard": {
+                "prompt_tokens": 1479,
+                "example_tokens_including_eog": 124,
+                "grammar": "two accepted envelopes and two rejected invalid envelopes",
+                "parser": "final separated",
+                "template_sha256": "b2215de6da8ba369957eece8c5aa18f4af94f6c4d311d85e691373a421d80e89"
+            }
+        }
+    },
+    "canonical_rule_states": 2,
+    "mode": "vocab_only"
+}

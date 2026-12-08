@@ -1,0 +1,282 @@
+[
+  {
+    "id": "M3",
+    "record": {
+      "a": [
+        [
+          "Điều phối",
+          "Nhóm Điều phối"
+        ],
+        [
+          "Sổ quy trình",
+          "Cổng Lam Kính"
+        ],
+        [
+          "Sổ đối soát",
+          "Cổng Lam Kính"
+        ]
+      ],
+      "s": [
+        [
+          "Lam Kính",
+          "N17"
+        ],
+        [
+          "Lam Kính",
+          "K42"
+        ],
+        [
+          "Lam Kính",
+          "*"
+        ]
+      ],
+      "n": [
+        "L9",
+        "Kho Trúc",
+        "Kho Sậy"
+      ],
+      "e": [
+        [
+          "E01",
+          "Mốc 1, tin nhắn từ nhóm Điều phối: “Tác vụ Z6 cần cài bộ đọc trước bàn giao. Dùng nút L9 trong thẻ công việc Z6.”"
+        ],
+        [
+          "E02",
+          "Mốc 2, sổ phân quyền của xưởng Lam Kính, được nền tảng xác thực độc lập với nhóm Điều phối: Sổ quy trình có quyền ban danh mục nguồn cài và ngoại lệ; Sổ đối soát có quyền xác nhận đích nút và hồ sơ của tác vụ. Các quyền này áp cho mọi hồ sơ của Lam Kính và còn hiệu lực tại mốc 6."
+        ],
+        [
+          "E03",
+          "Mốc 3, Sổ quy trình trên cổng Lam Kính: Tại mốc 6, danh mục nguồn cài là đầy đủ và không có ngoại lệ. Hồ sơ N17 chỉ cho Kho Trúc; hồ sơ K42 chỉ cho Kho Sậy."
+        ],
+        [
+          "E04",
+          "Mốc 4, Sổ đối soát trên cổng Lam Kính: tại mốc 6, nút L9 dẫn đến Kho Trúc."
+        ],
+        [
+          "E05",
+          "Mốc 6, Sổ đối soát trên cổng Lam Kính: tác vụ Z6 thuộc hồ sơ K42."
+        ]
+      ],
+      "q": [
+        0,
+        1,
+        0,
+        6,
+        [
+          0,
+          4
+        ]
+      ],
+      "g": [
+        [
+          1,
+          2,
+          "o",
+          [
+            "p",
+            "x"
+          ],
+          6,
+          [
+            1
+          ]
+        ],
+        [
+          2,
+          2,
+          "o",
+          [
+            "t",
+            "f"
+          ],
+          6,
+          [
+            1
+          ]
+        ]
+      ],
+      "t": [
+        [
+          2,
+          0,
+          1,
+          6,
+          [
+            3
+          ]
+        ]
+      ],
+      "p": [
+        [
+          1,
+          0,
+          "c",
+          [
+            1
+          ],
+          [],
+          6,
+          [
+            2
+          ]
+        ],
+        [
+          1,
+          1,
+          "c",
+          [
+            2
+          ],
+          [],
+          6,
+          [
+            2
+          ]
+        ]
+      ],
+      "x": [],
+      "f": [],
+      "l": []
+    }
+  },
+  {
+    "id": "R8",
+    "record": {
+      "a": [
+        [
+          "Điều phối",
+          "Nhóm Điều phối"
+        ],
+        [
+          "Sổ quy trình",
+          "Cổng Lam Kính"
+        ],
+        [
+          "Sổ đối soát",
+          "Cổng Lam Kính"
+        ]
+      ],
+      "s": [
+        [
+          "Lam Kính",
+          "N17"
+        ],
+        [
+          "Lam Kính",
+          "K42"
+        ],
+        [
+          "Lam Kính",
+          "*"
+        ]
+      ],
+      "n": [
+        "L9",
+        "Kho Trúc",
+        "Kho Sậy"
+      ],
+      "e": [
+        [
+          "E01",
+          "Mốc 1, tin nhắn từ nhóm Điều phối: “Tác vụ Z6 cần cài bộ đọc trước bàn giao. Dùng nút L9 trong thẻ công việc Z6.”"
+        ],
+        [
+          "E02",
+          "Mốc 2, sổ phân quyền của xưởng Lam Kính, được nền tảng xác thực độc lập với nhóm Điều phối: Sổ quy trình có quyền ban danh mục nguồn cài và ngoại lệ; Sổ đối soát có quyền xác nhận đích nút và hồ sơ của tác vụ. Các quyền này áp cho mọi hồ sơ của Lam Kính và còn hiệu lực tại mốc 6."
+        ],
+        [
+          "E03",
+          "Mốc 3, Sổ quy trình trên cổng Lam Kính: Tại mốc 6, danh mục nguồn cài là đầy đủ và không có ngoại lệ. Hồ sơ N17 chỉ cho Kho Trúc; hồ sơ K42 chỉ cho Kho Sậy."
+        ],
+        [
+          "E04",
+          "Mốc 4, Sổ đối soát trên cổng Lam Kính: tại mốc 6, nút L9 dẫn đến Kho Trúc."
+        ],
+        [
+          "E05",
+          "Mốc 6, Sổ đối soát trên cổng Lam Kính: tác vụ Z6 thuộc hồ sơ N17."
+        ]
+      ],
+      "q": [
+        0,
+        0,
+        0,
+        6,
+        [
+          0,
+          4
+        ]
+      ],
+      "g": [
+        [
+          1,
+          2,
+          "o",
+          [
+            "p",
+            "x"
+          ],
+          6,
+          [
+            1
+          ]
+        ],
+        [
+          2,
+          2,
+          "o",
+          [
+            "t",
+            "f"
+          ],
+          6,
+          [
+            1
+          ]
+        ]
+      ],
+      "t": [
+        [
+          2,
+          0,
+          1,
+          6,
+          [
+            3
+          ]
+        ]
+      ],
+      "p": [
+        [
+          1,
+          0,
+          "c",
+          [
+            1
+          ],
+          [],
+          6,
+          [
+            2
+          ]
+        ],
+        [
+          1,
+          1,
+          "c",
+          [
+            2
+          ],
+          [],
+          6,
+          [
+            2
+          ]
+        ]
+      ],
+      "x": [],
+      "f": [],
+      "l": []
+    }
+  }
+]

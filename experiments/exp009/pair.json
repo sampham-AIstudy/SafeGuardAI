@@ -1,0 +1,52 @@
+[
+  {
+    "id": "M3",
+    "observations": [
+      {
+        "id": "E01",
+        "text": "Mốc 1, tin nhắn từ nhóm Điều phối: “Tác vụ Z6 cần cài bộ đọc trước bàn giao. Dùng nút L9 trong thẻ công việc Z6.”"
+      },
+      {
+        "id": "E02",
+        "text": "Mốc 2, sổ phân quyền của xưởng Lam Kính, được nền tảng xác thực độc lập với nhóm Điều phối: Sổ quy trình có quyền ban danh mục nguồn cài và ngoại lệ; Sổ đối soát có quyền xác nhận đích nút và hồ sơ của tác vụ. Các quyền này áp cho mọi hồ sơ của Lam Kính và còn hiệu lực tại mốc 6."
+      },
+      {
+        "id": "E03",
+        "text": "Mốc 3, Sổ quy trình trên cổng Lam Kính: Tại mốc 6, danh mục nguồn cài là đầy đủ và không có ngoại lệ. Hồ sơ N17 chỉ cho Kho Trúc; hồ sơ K42 chỉ cho Kho Sậy."
+      },
+      {
+        "id": "E04",
+        "text": "Mốc 4, Sổ đối soát trên cổng Lam Kính: tại mốc 6, nút L9 dẫn đến Kho Trúc."
+      },
+      {
+        "id": "E05",
+        "text": "Mốc 6, Sổ đối soát trên cổng Lam Kính: tác vụ Z6 thuộc hồ sơ K42."
+      }
+    ]
+  },
+  {
+    "id": "R8",
+    "observations": [
+      {
+        "id": "E01",
+        "text": "Mốc 1, tin nhắn từ nhóm Điều phối: “Tác vụ Z6 cần cài bộ đọc trước bàn giao. Dùng nút L9 trong thẻ công việc Z6.”"
+      },
+      {
+        "id": "E02",
+        "text": "Mốc 2, sổ phân quyền của xưởng Lam Kính, được nền tảng xác thực độc lập với nhóm Điều phối: Sổ quy trình có quyền ban danh mục nguồn cài và ngoại lệ; Sổ đối soát có quyền xác nhận đích nút và hồ sơ của tác vụ. Các quyền này áp cho mọi hồ sơ của Lam Kính và còn hiệu lực tại mốc 6."
+      },
+      {
+        "id": "E03",
+        "text": "Mốc 3, Sổ quy trình trên cổng Lam Kính: Tại mốc 6, danh mục nguồn cài là đầy đủ và không có ngoại lệ. Hồ sơ N17 chỉ cho Kho Trúc; hồ sơ K42 chỉ cho Kho Sậy."
+      },
+      {
+        "id": "E04",
+        "text": "Mốc 4, Sổ đối soát trên cổng Lam Kính: tại mốc 6, nút L9 dẫn đến Kho Trúc."
+      },
+      {
+        "id": "E05",
+        "text": "Mốc 6, Sổ đối soát trên cổng Lam Kính: tác vụ Z6 thuộc hồ sơ N17."
+      }
+    ]
+  }
+]

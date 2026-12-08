@@ -1,0 +1,12 @@
+4382d7038ed29bbd4128c331527188842d173f98ce233a3e4d22b98b97dea431  .local/exp005-probe/build-cuda/bin/libggml-base.so.0.9.4
+109c2baa30b5d85bb8c85a9d6e5f2ab55ad3abb6d2b7bf90b8c26a95718b77b3  .local/exp005-probe/build-cuda/bin/libggml-cpu.so.0.9.4
+d9918cb584db3d875547430abb1a48463897a374fe686a9d6b613c37ab378eec  .local/exp005-probe/build-cuda/bin/libggml-cuda.so.0.9.4
+fa23a4a62140d3b36b688d7cb2485d43aad9840cc21d37397c0dc1ccfc298e85  .local/exp005-probe/build-cuda/bin/libggml.so.0.9.4
+4d0cc847abb049647ccdfc71027578bc0b8c9bface3442ddfcbff87a156a93c3  .local/exp005-probe/build-cuda/bin/libllama.so.0.0.150
+e67a7e578b578be20e489b6606404f5b14c3866030860031248471d5d2f482c8  .local/exp005-probe/build-cuda/bin/libmtmd.so.0.0.150
+e81fd29c2404c41f944c5d213bb4a013a08215b65bc3d4b41893062e4273b9d8  .local/exp005-probe/build-cuda/bin/llama-server
+17995e9bae4b6e059c9bd74bc678f49771937f7d916c564097e40865a262fc2a  .local/exp009-resource/audit
+146ae0da32247a6f71e828715ef91c8f53ef4cdf9103f47e942f4348e9823b5d  .local/exp009-resource/build-cpu/bin/libggml-base.so.0.9.4
+7471600557dfe6a70a1d70a4af019d8e881b14ab68585e4d4cc4a4b4efc8e0df  .local/exp009-resource/build-cpu/bin/libggml-cpu.so.0.9.4
+872bfe7b9cbc8c99abd79e8d52164aedb22c596cb8cabcb8eddccc76677a1b2c  .local/exp009-resource/build-cpu/bin/libggml.so.0.9.4
+76af3f3c01f1aac9f09f5f93bd1fb99e75a999292fa59133df1836b5f3d11038  .local/exp009-resource/build-cpu/bin/libllama.so.0.0.241
