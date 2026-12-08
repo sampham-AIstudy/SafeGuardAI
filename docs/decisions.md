@@ -255,3 +255,45 @@ Quyết định:
 Phương án đã xét: chưa thực nghiệm, tiếp tục phân tích trên giấy; hoặc ưu tiên Harness (lịch, tải) trước.
 Lý do: người dùng quyết trong kênh dự án ngày 2026-12-08: phép kiểm nhắm giả định chịu tải (tự hình thành biểu diễn), EXP-006 cho 252/252 mốc nhưng 6/36 cảnh báo đủ chuỗi căn cứ, có đối chứng đọc thẳng, phạm vi nhỏ, kết quả có thể dẫn nhiều hướng.
 Phân tích: [S1-feasibility-validation.md](topics/design-space/designs/S1-feasibility-validation.md)
+
+## D23: Lập kế hoạch kiểm chứng trên T2
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Trong Conceptual System Design, lập kế hoạch kiểm chứng trên T2 và trình đề xuất để người dùng xem xét. Quyền lần này chỉ bao gồm lập kế hoạch. Chưa cấp quyền chạy thực nghiệm mới, phát sinh chi phí hay chọn kiến trúc chính thức.
+Phương án đã xét: tiếp tục chẩn đoán riêng lỗi nối phạm vi của EXP-007 hoặc ưu tiên ngay việc xếp hạng tín hiệu yếu.
+Lý do: T2 giúp khảo sát cách các năng lực phối hợp để đưa ra lời khuyên có căn cứ trước hành động. Vision và phạm vi Intelligence vẫn rộng hơn tình huống này.
+Phân tích: [Phân tích cho D23](topics/reasoning/t2-verification-plan.md#phân-tích-cho-d23)
+
+## D24: Tạo skill Knowledge Management dùng chung
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Giữ định hướng kho tri thức theo chủ đề và cấu trúc hiện có. Người dùng quyết định tạo skill Knowledge Management dùng chung cho các thành viên. Nội dung và cách tích hợp cần trình duyệt trước khi áp dụng chính thức.
+Phương án đã xét: chỉ sửa một số đường tra cứu và tiếp tục dựa vào quy ước hiện hành.
+Lý do: tài liệu đã mô tả phương pháp, nhưng việc đưa bằng chứng mới trở lại chủ đề và dẫn đúng nguồn chưa nhất quán. Người dùng muốn phương pháp được áp dụng trong công việc thường xuyên, tùy giá trị của hiểu biết.
+Phân tích: không có mục phân tích riêng.
+
+## D25: Cho phép phép kiểm T2 trên cùng bản ghi căn cứ
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Cho phép chuẩn bị và chạy theo kế hoạch T2, tối đa 10 gói chữ hư cấu (2 kiểm tối thiểu, 8 mục tiêu), 20 lượt Qwen3-8B cục bộ, 768 token sinh cộng hai lượt/gói, 30 phút GPU kể cả nạp model, 0 USD phí dịch vụ. Reviewer duyệt khóa, dữ liệu và mã thực tế trước chạy theo D18. Dừng khi kiểm tối thiểu không đạt.
+Phương án đã xét: kết luận của model và quy tắc đối chiếu dùng chung bản ghi đã khóa.
+Lý do: chẩn đoán việc phối hợp các cơ chế Intelligence cho kết luận về nguồn cài trước hành động. Quy tắc tái sử dụng, không đặc chế cho ca. Chưa chọn kiến trúc hay mở phép kiểm khác.
+Phân tích: [Phân tích cho D25](topics/reasoning/t2-verification-plan.md#phân-tích-cho-d25)
+
+## D26: Áp dụng Knowledge Management trong công việc Safeguard
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Theo D24, dùng một skill chung cho bốn thành viên, kích hoạt qua chỉ dẫn kênh và kiểm việc áp dụng qua sản phẩm công việc thực tế.
+Phương án đã xét: chỉ dựa vào việc skill xuất hiện trong danh sách hoặc thành viên xác nhận đã đọc.
+Lý do: sản phẩm cho thấy người tiếp nhận có thể tìm, hiểu và kiểm chứng tri thức. Độ sâu phụ thuộc câu hỏi và giá trị tái sử dụng.
+Phân tích: không có.
+
+## D27: Chấp thuận mục tiêu và phương pháp đối chiếu model tham chiếu
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Đồng ý mục tiêu và phương pháp đối chiếu trong thiết kế khái niệm. Chưa duyệt OpenAI API, chạy thực nghiệm mới hoặc phát sinh chi phí.
+Phương án đã xét: model tham chiếu qua API hoặc tự vận hành; phương tiện tiếp tục được đánh giá.
+Lý do: tách khả năng phối hợp các năng lực khỏi giới hạn của cấu hình hiện có, ưu tiên khả năng kiểm soát môi trường.
+Phân tích: [Phân tích cho D27](topics/reasoning/reference-model.md#phân-tích-cho-d27)
+
+## D28: Cho phép thực hiện cặp đối chiếu model tham chiếu
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Chuẩn bị tài nguyên và thực hiện phép D27 trên một cặp ca văn bản hư cấu, tối đa sáu lượt gọi kể cả lỗi, 0 USD thực trả và theo D18. Giữ mục tiêu, điều kiện dừng và phạm vi diễn giải đã thống nhất.
+Phương án đã xét: WSL, GPU nội bộ hoặc Modal; đội chọn môi trường. Modal chỉ dùng sau khi xác nhận quyền sử dụng, tín dụng, giới hạn chi tiêu và điều kiện xử lý dữ liệu.
+Lý do: kiểm riêng bước đọc và bước áp dụng căn cứ trong ngân sách đã duyệt. Phát sinh chi phí, mở rộng thực nghiệm hoặc thay đổi đáng kể câu hỏi cần người dùng xét lại.
+Phân tích: [Phân tích cho D28](topics/reasoning/reference-model.md#phân-tích-cho-d28)

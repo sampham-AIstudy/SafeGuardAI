@@ -46,6 +46,10 @@ Trạng thái: mở, đã trả lời một phần. **Tin cậy cao** về nhu c
 
 2026-12-04: phác thảo → mở ([thiết kế tập thử](held-out-scam-families.md#thiết-kế-tập-thử-q-006), [đo lường](../evaluation/temporal-evaluation.md)).
 
+**Dữ kiện.** Hai lượt được cấp quan hệ chuẩn và hoàn tất ở mốc quyết định của EXP-007 đều đọc được một phần quy định vật tư và dẫn ID có trong quan hệ chuẩn, nhưng bỏ mắt nối cho biết cuộn dây thuộc bó nào. Vì vậy, khi chấm lời giải, cần kiểm cả bước xác định quy định áp cho đối tượng nào. Phép chẩn đoán chỉ dùng hai cặp ca phát triển với cấu hình Qwen3-4B đã thử. Nó chưa đo khả năng khái quát sang họ lừa đảo mới hay giá trị tăng thêm của tầng quan hệ. [Kết quả EXP-007 theo mốc](../../experiments/EXP-007-s1-text-diagnostic/results.md#kết-quả-theo-mốc)
+
+**T2 (D25).** Bộ quy tắc đối chiếu đúng trên mười bản ghi chuẩn. Khi trích từ văn bản, model lặp đến trần ngay ở gói kiểm đầu và không hoàn tất bản ghi chung. Câu hỏi quy tắc hay model đưa ra lời khuyên đúng phạm vi hơn trên cùng dữ kiện thực trích vẫn mở. [Kết quả và giới hạn](../../experiments/EXP-008-t2/results.md) · [Kế hoạch](t2-verification-plan.md)
+
 ### Q-007 — Phần nào được dùng lại giữa các lần đánh giá (biểu diễn), phần nào bắt buộc làm lại (kết luận)?
 Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 2026-12-04: phác thảo → mở, đã trả lời một phần (xem "Hiểu biết hiện tại").
@@ -59,7 +63,7 @@ Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 ## Điều còn thiếu
 
 - **Chưa biết.** Mốc quan sát nào cần hiệu chỉnh riêng, bao nhiêu nhãn độc lập là đủ, ngưỡng cảnh báo sai chấp nhận được và phép gom họ kịch bản nào tương ứng với mục tiêu.
-- **Chưa kiểm.** EXP-005 dừng ở cổng tập phát triển: Qwen3 ≤ 8B một lượt, trên lưới ngưỡng đã đăng ký, gần như không phát cảnh báo qua kiểm (proxy căn cứ 0/30, chưa chấm nghĩa); một quy tắc so quan hệ viết sau khi đọc v2 có cảnh báo có căn cứ ở 5/6 khối (lạc quan) ([kết quả](../../experiments/EXP-005-minimal-reasoner/results.md)). Chưa thử mô hình lớn hơn hay cách đặt bài tách trích quan hệ khỏi kết luận. Chưa biết hướng nào làm tăng cảnh báo đúng hạn và giảm căn cứ lỗi ở cùng gánh nặng cảnh báo sai. Chưa xác minh được độ chuyển giao sang hội thoại thật.
+- **Chưa kiểm.** EXP-005 dừng ở cổng tập phát triển: Qwen3 ≤ 8B một lượt, trên lưới ngưỡng đã đăng ký, gần như không phát cảnh báo qua kiểm (proxy căn cứ 0/30, chưa chấm nghĩa); một quy tắc so quan hệ viết sau khi đọc v2 có cảnh báo có căn cứ ở 5/6 khối (lạc quan) ([kết quả](../../experiments/EXP-005-minimal-reasoner/results.md)). Thăm dò cỡ model lớn hơn trong EXP-005 và phép thử tách trích quan hệ khỏi kết luận trong EXP-006/007 đều giới hạn ở tập phát triển. Chưa biết hướng nào làm tăng cảnh báo đúng hạn và giảm căn cứ lỗi ở cùng gánh nặng cảnh báo sai. Chưa xác minh được độ chuyển giao sang hội thoại thật. [Thăm dò cỡ model](../../experiments/EXP-005-minimal-reasoner/log.md#sáu-ô-thăm-dò-trên-mẫu-v2) · [EXP-006](../../experiments/EXP-006-relation-extraction/results.md)
 
 ## Lịch sử hiểu biết
 
@@ -72,3 +76,5 @@ Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 - 2026-12-07: thêm [tổng hợp tài liệu về dạng căn cứ, năng lực cần có và các họ phương pháp](evidence-forms-capabilities-methods.md); nêu chỗ tài liệu hiện có cần điều chỉnh (chưa sửa).
 - 2026-12-07: thêm [năng lực và sự tương tác giữa chúng](capabilities-and-interaction.md) (đợt nghiên cứu nền tảng): sáu mức hiểu ngữ nghĩa, thiên lệch do tìm theo giả thuyết, đếm trùng căn cứ cùng gốc, giá trị của thiếu vắng phụ thuộc độ phủ quan sát, bốn kênh ảnh hưởng của giả thuyết và ba cách tổ chức phối hợp (chưa chọn). Chưa chạy hay đo gì; chờ Researcher phản biện.
 - 2026-12-07: thêm [cơ chế hiểu ngữ nghĩa và suy luận](understanding-and-inference-mechanisms.md): cơ chế cho từng mức L1–L6, năm mẫu ghép mô hình mờ với cơ chế ký hiệu hay xác suất, dải giả định phụ thuộc, năm loại điều chưa biết, VOI và EIG, K1 tách thành bốn hiện tượng với bằng chứng phân biệt. Chưa chạy hay đo gì.
+- 2026-12-08: bổ sung bài học về kiểm phạm vi áp dụng của EXP-007 và đề xuất T2 tại Q-006.
+- 2026-12-08: [Khi nào cần một model tham chiếu?](reference-model.md) D27–D28 duyệt đối chiếu trên một cặp ca hư cấu cho Q-006, theo D18.

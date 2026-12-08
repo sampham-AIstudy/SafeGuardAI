@@ -1,6 +1,6 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Tóm tắt: EXP-001, EXP-002 và EXP-004 đã xong; EXP-003 trượt lượt nghiệm thu 1 (một vết sai mã phiên bản) và đạt lượt 2. EXP-005 đã đóng ở trạng thái dừng tại cổng tập phát triển, chưa trả lời câu hỏi chính (D16). EXP-006 dừng ở tập phát triển theo quyết định của người dùng (D13). Không thực nghiệm nào đang chạy. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
+Tóm tắt: EXP-001, EXP-002 và EXP-004 đã xong; EXP-003 trượt lượt nghiệm thu 1 (một vết sai mã phiên bản) và đạt lượt 2. EXP-005 đã đóng ở trạng thái dừng tại cổng tập phát triển, chưa trả lời câu hỏi chính (D16). EXP-006 dừng ở tập phát triển theo quyết định của người dùng (D13). EXP-007 đã hoàn tất phép chẩn đoán trong phạm vi D22. Không thực nghiệm nào đang chạy. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
 - `plan.md`: câu hỏi hoặc giả thuyết, phương pháp, dữ liệu, tiêu chí. Viết và chốt trước khi chạy.
 - `log.md`: nhật ký theo ngày, chỉ ghi thêm, gồm cả những chỗ làm khác kế hoạch.
 - `results.md`: mã lượt chạy, commit, cấu hình, môi trường, mã băm hiện vật, kết quả, giới hạn. Kết quả dẫn tới Q, HYP hoặc D liên quan.
@@ -22,3 +22,5 @@ Bí danh: experiments, thực nghiệm, phương pháp, dataset, bộ dữ liệ
 | [EXP-004](EXP-004-assessment-independence/plan.md) | Chỉ đổi kết luận cũ có làm đổi biểu diễn dùng chung hay căn cứ của đánh giá mới không? (HYP-005) | done |
 | [EXP-005](EXP-005-minimal-reasoner/plan.md) | Hệ suy luận tối thiểu có cảnh báo đúng hạn và đủ căn cứ hơn đối chứng từ khóa trên họ lừa đảo giữ lại? (Q-006) | đã đóng: dừng ở cổng tập phát triển, chưa trả lời câu hỏi chính (D16) ([kết quả](EXP-005-minimal-reasoner/results.md)) |
 | [EXP-006](EXP-006-relation-extraction/plan.md) | Tách trích quan hệ khỏi kết luận có tăng cảnh báo đúng hạn và đủ căn cứ trong biên báo nhầm? (Q-006) | dừng ở tập phát triển, chưa kiểm câu hỏi chính ([kết quả](EXP-006-relation-extraction/results.md)) |
+| [EXP-007](EXP-007-s1-text-diagnostic/plan.md) | Khi tự trích, được cấp quan hệ chuẩn hoặc đọc thẳng, bộ đọc có nối được quy định với đúng đối tượng và đưa ra lời giải có căn cứ không? | hoàn tất chẩn đoán trên bốn ca phát triển (D22), đã đối chiếu độc lập ([kết quả](EXP-007-s1-text-diagnostic/results.md)) |
+| [EXP-008](EXP-008-t2/plan.md) | Trên cùng bản ghi T2, quy tắc đối chiếu nguồn cài có cải thiện lời khuyên so với model? | Dừng ở bước trích đầu tiên theo D25 ([kết quả](EXP-008-t2/results.md)). |
