@@ -1,0 +1,23 @@
+{
+  "experiment": "EXP-009",
+  "decision": "accept",
+  "reviewer": "Reviewer",
+  "registration_sha256": "97ceed2c678bb0104eab2e6e599748199deaea1dec27b3d41668653456e4df0c",
+  "sealed_gold_sha256": "79c689b955ee8a364a5399929a15efce35078f3bfd7fc8e84c8f563519d78d8f",
+  "commit": "a69f32d671e3dbaebc62a323aafeecd482d15719",
+  "date": "2026-12-08",
+  "scope": "D18 trước chạy. Một phiên cục bộ WSL đúng bản đăng ký, một cặp hư cấu, tối đa sáu lượt sinh kể cả lỗi, 0 USD thực trả, dừng theo kế hoạch.",
+  "evidence": [
+    "Đã lập và niêm khóa độc lập chỉ từ cặp nguồn và rubric trước khi đọc hai bản chuẩn hoặc kết quả quy tắc. Bốn quan sát đầu trùng nhau. Bỏ mệnh đề đến sau thì cả hai phạm vi còn khả dĩ. Ở mốc quyết định, đối chiếu độc lập từ nguồn phân biệt được hai vế.",
+    "Cả hai bản chuẩn cho phép lần từ yêu cầu qua xác nhận muộn, nguồn cấp quyền, đích và hai điều khoản đang hiệu lực. Đầu vào trích chỉ có quan sát và hướng dẫn chung; đầu vào quyết định có bản ghi, hai điều khoản và chỉ dẫn áp dụng, không kèm khóa hay kết quả quy tắc. Quy tắc cho hai kết quả phù hợp với khóa độc lập, đủ nguồn ở mỗi vế.",
+    "Đã kiểm 13 tệp đăng ký, 12 tệp runtime và trọng số qua verify, chạy lại audit từ vựng CPU và 9/9 kiểm thử ngoại tuyến. Bốn đầu vào biết trước dùng 1.218 hoặc 1.479 token. Đầu vào từ bản trích còn được kiểm ngay trước khi sinh. Kiểm namespace chỉ loopback đạt.",
+    "Đã mô phỏng lỗi ở từng vị trí trong sáu lượt, luôn thấy chỗ được ghi xuống đĩa trước khi gửi, sau lỗi dừng đúng lượt, phần chấm được xuất không kèm ánh xạ. Kiểm chặn khởi động lại sau lỗi nạp, lượt thứ bảy, phản hồi chạm trần và giới hạn đầu vào. Sổ thật chưa khởi tạo tại thời điểm duyệt."
+  ],
+  "interpretation": [
+    "Lời nhắc trích đã gợi loại quan hệ cần tìm. Trên bản chuẩn, phạm vi yêu cầu đã được gắn, còn các trích đoạn vẫn cho phép đọc lại nguồn. Đạt ở bước kết luận cho thấy áp được căn cứ đã cấp trên cặp này. Chưa xác định đường suy nội tại hay khả năng tự phát hiện quan hệ khi không có gợi ý.",
+    "Thử bỏ dẫn chứng muộn khỏi trường yêu cầu giữ nguyên nhãn quy tắc trên cả hai vế nhưng mất ID cần dẫn. Khi chấm phải giữ riêng độ đúng của bản ghi, căn cứ lời khuyên theo bản ghi và theo nguồn.",
+    "Mã ngẫu nhiên và thứ tự xáo che ánh xạ. Văn phong, bản chuẩn quen thuộc hay bản ghi trùng có thể gợi nhánh. Niêm điểm theo mã trước khi mở ánh xạ.",
+    "Đây là đối chứng cách đọc và áp dụng trên một cặp. Chưa so giá trị lưu neo qua lượt của S1/S1-lean."
+  ],
+  "unchecked": "Chưa inference, khởi động máy chủ, dùng GPU, gửi mẫu hoặc chấm đầu ra thật. Khả năng nạp, thời gian thực tế, ngữ nghĩa đầu ra và hai số đếm token phụ thuộc bản trích chỉ biết khi chạy."
+}

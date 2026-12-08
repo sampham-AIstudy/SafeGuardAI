@@ -41,3 +41,7 @@ Người dùng cho biết Jev còn khoảng 4,78 USD trong 5 USD đã mua. Giao 
 ### Phân tích cho D28
 
 Người dùng duyệt chuẩn bị tài nguyên và chạy cặp đầu theo phân tích môi trường ở trên. Đội có thể chọn môi trường đủ tài nguyên để hoàn tất cặp với 0 USD thực trả. Với Modal, cần xác nhận quyền sử dụng, tín dụng đủ, giới hạn chi tiêu và điều kiện xử lý dữ liệu trước khi dùng. [Quyết định D28](../../decisions.md#d28-cho-phép-thực-hiện-cặp-đối-chiếu-model-tham-chiếu)
+
+### Bản ghi có dùng được cho bước kết luận?
+
+Trong EXP-009, gpt-oss-20b hoàn tất JSON trên WSL nhưng dẫn đến một vị trí ngoài bảng trích đoạn. Vì vậy không có bản ghi được chấp nhận để so lời khuyên. Việc đọc được JSON và việc lần được căn cứ trong bản ghi cần được kiểm riêng. [Kết quả và kiểm độc lập](../../experiments/EXP-009-reference-model/results.md)

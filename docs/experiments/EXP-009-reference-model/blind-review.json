@@ -1,0 +1,12 @@
+{
+  "experiment": "EXP-009",
+  "reviewer": "Reviewer",
+  "stage": "D18 sau chạy, trước mở ánh xạ",
+  "blind_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "blind_bytes": 3,
+  "rubric_sha256": "c814da42ed19e11b48c1e43fc759dc849010cee7d325c32f8400d299283d596a",
+  "items": 0,
+  "scores": [],
+  "finding": "Phiếu mù là mảng JSON rỗng. Không có bản ghi hoặc lời khuyên để chấm.",
+  "limit": "Phiếu không xác định số lượt đã gọi, nguyên nhân dừng hoặc chất lượng tương đối của hai cơ chế."
+}
