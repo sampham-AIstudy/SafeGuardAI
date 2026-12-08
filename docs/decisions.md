@@ -304,3 +304,17 @@ Quyết định: Hạ ưu tiên thử thêm ở bước trích văn bản. Tiế
 Phương án đã xét: tiếp tục khảo sát bước trích hoặc chuyển trọng tâm sang phân tích thiết kế tổng thể.
 Lý do: các vòng gần đây chưa phân biệt được cách phối hợp nào đưa tới lời khuyên có căn cứ trước hạn.
 Phân tích: [Phân tích cho D29](topics/design-space/research-direction-after-exp009.md#phân-tích-cho-d29)
+
+## D30: Khảo sát khả năng tự phát hiện qua đối chiếu E3 và S1
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Phát triển E3 trên giấy trong Conceptual System Design để xét cách Safeguard nhận ra diễn tiến đáng chú ý. Giữ mở cách ghép, sửa hoặc hình thành phương án khác. Chưa mở thực nghiệm mới.
+Phương án đã xét: tiếp tục phân tích hồ sơ đã được chú ý hoặc chuyển trọng tâm sang cách phân bổ chú ý.
+Lý do: chất lượng xử lý hồ sơ được chọn chưa cho biết hệ bỏ sót diễn tiến nào; tín hiệu học được có thể thách thức giả định của S1.
+Phân tích: [Phân tích cho D30](topics/design-space/candidates/learned-attention.md#phân-tích-cho-d30)
+
+## D31: Hai chiều giữa hiểu tình huống và nhận diện nguy cơ
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Tiếp tục Conceptual System Design theo cách hiểu đã làm rõ của Vision. Safeguard có thể điều tra từ nguy cơ đã nhận diện và cũng có thể nhận diện nguy cơ từ việc hiểu, liên kết và suy luận; sự chú ý và việc hình thành hiểu biết ảnh hưởng lẫn nhau. Giữ phạm vi quyền hạn hiện hành.
+Phương án đã xét: khai thác cả hai chiều trong thiết kế tổng thể; không lấy riêng việc xếp ưu tiên hoặc khám phá thủ đoạn mới làm trọng tâm toàn hệ.
+Lý do: thiết kế hiện tại đã cụ thể hóa nhiều hơn chiều điều tra sau khi chú ý; Vision ban đầu đã bao gồm chiều ngược lại.
+Phân tích: [Phân tích cho D31](topics/design-space/system-picture.md#phân-tích-cho-d31)

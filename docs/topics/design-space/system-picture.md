@@ -153,6 +153,9 @@ Theo phân tích của Reviewer (`38b46da`), là tác giả của E2, E3. Phần
 - E2 gợi một chiều thiết kế chưa có: **đơn vị phân tích** (hội thoại, người dùng, hạ tầng hay quần thể).
 
 ### E3: bộ phát hiện học được, cộng bộ kiểm căn cứ sau
+
+[Đối chiếu E3 với S1 khi nhiều hội thoại tranh cùng một lượt kiểm](candidates/learned-attention.md) phân biệt quyền đề cử hồ sơ mới với việc cấp thời gian đọc sâu.
+
 - E3 gợi một đối chứng cho giả định A1 của H: sức phân biệt có phân rã được thành câu hỏi trung tính không.
 - E3 cũng gợi cách tách ước nguy cơ khỏi điều được phép nói ra.
 - Phép so cần cùng dữ liệu quan sát, mục tiêu, ngân sách và cách chấm. Chưa xác lập được nguồn dữ liệu phù hợp để đánh giá khả năng khái quát.
@@ -180,6 +183,18 @@ Các công thức **chưa là tiêu chí thiết kế**. Khi giả thuyết về
 
 - [E4](candidates/control-designs.md) thay **chính sách tương tác** tại mốc hành động. Cấp thêm tín hiệu phát hiện, hay cấp quyền giữ hoặc chặn hành động, là những thay đổi riêng, so với cái cùng phương diện.
 - [Khả năng và quyền](capability-vs-permission.md): mỗi thao tác (giữ bản khi tin bị thu hồi, hỏi người dùng) cần đủ hai điều kiện: khả năng kỹ thuật, và quyền trong môi trường tích hợp. Chính sách để mở theo từng nền tảng, không chặn thiết kế.
+
+### Phân tích cho D31
+
+[Vision](../../vision.md) đặt cả hai chiều: nghi ngờ có thể dẫn tới điều tra; đọc, đối chiếu và sửa cách hiểu cũng có thể làm xuất hiện lý do nghi ngờ đầu tiên. Phân bổ chú ý quyết định những nguồn nào có cơ hội được đọc. Ngược lại, một quan hệ vừa hiểu được có thể làm đổi việc đáng đọc tiếp. D31 xác nhận cách hiểu này trong thiết kế tổng thể. Phương án phối hợp dưới đây là đề xuất trên giấy.
+
+**Một điểm sửa ở ranh giới giữa đọc và điều tra.** Lượt tiếp nhận, rà trung tính, hoặc kiểm tra do E3 đề cử có thể phát hiện rằng hai cách hiểu cùng phù hợp với thông tin hiện có. Khi chỉ ra được nguồn có thể phân biệt chúng, lượt đọc có thể đề nghị mở nguồn ấy dù chưa có hành động sắp xảy ra. Đây là một đường vào bổ sung. Đường điều tra từ một nguy cơ đã nhận ra vẫn dùng được. [Đề cử hội thoại ở E3](candidates/learned-attention.md) và đề nghị làm rõ một quan hệ trong hội thoại trả lời hai câu hỏi khác nhau.
+
+Ví dụ hư cấu từ phản biện độc lập: trong cuộc hỗ trợ, ảnh có hai dòng số, người hướng dẫn nói đang xem dòng dưới. Lúc này chưa ai yêu cầu đọc số. Từ vị trí trên ảnh và câu tham chiếu, bộ đọc có thể đặt câu hỏi dòng dưới là mã hồ sơ hay mã chỉ dành cho người dùng tự nhập. Nếu được cấp lượt, nó đối chiếu nhãn trên đúng phiên bản ảnh với hướng dẫn được phép đọc. Mạng thông tin có thể giữ kết quả hẹp, nguồn và điều kiện áp dụng. Không có lý do phát cảnh báo chỉ vì hai cách đọc ban đầu khác nhau.
+
+Nếu về sau có lời yêu cầu đọc dãy đó, phần suy luận phải kiểm cả dãy đang được nhắc lẫn mục đích của mã. Trong nhánh mã chỉ để tự nhập, hai nguồn có thể đủ cho lời nhắc cụ thể trước lúc tiết lộ. Trong nhánh mã hồ sơ, lý do cảnh báo dựa trên công dụng bí mật của mã bị bác. Nếu ảnh vừa được thay hoặc quyền dùng hướng dẫn đã hết, Harness phải xét lại kết quả trước khi truyền đạt. Cách giải tạm thời không trở thành nhận định bền vững về người hướng dẫn. [Biểu diễn và điều kiện dùng lại](designs/S1-information-space.md) · [Đặc trưng và quan hệ có nghĩa](../representation/feature-formation-and-meaningful-relations.md).
+
+**Đánh đổi.** Lập luận cho việc kiểm sớm chỉ đứng khi lượt đầu tự nhận ra chỗ nhập nhằng từ dữ liệu đã thấy, còn quyền đọc nguồn, và đợi đến lời yêu cầu sẽ hụt hạn hoặc mất căn cứ. Nếu đọc theo nhu cầu cũng cho cùng kết quả kịp lúc, kiểm sớm có thể lấy thời gian của ca khác mà không thêm lợi ích cho người dùng. Nếu bước đọc của S1 vốn đã có cùng quyền mở nguồn, thời gian và khả năng dùng lại thì hai cách tương đương trong ví dụ. Khi đó sửa mô tả điều phối là đủ. Tình huống minh họa một khả năng phối hợp; chưa chứng minh bộ đọc tự sinh được câu hỏi này, tự khám phá loại quan hệ mới hay đạt lợi ích ròng. [Điều phối của S1](designs/S1-harness-and-flows.md).
 
 ## 8. Câu hỏi còn mở có thể đổi thiết kế
 
