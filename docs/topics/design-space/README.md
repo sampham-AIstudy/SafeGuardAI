@@ -1,5 +1,7 @@
 # Không gian thiết kế Safeguard: tổng hợp đợt nghiên cứu nền tảng
 
+[Đánh giá hướng nghiên cứu sau EXP-009](research-direction-after-exp009.md) đối chiếu giá trị quyết định của các thực nghiệm với các thiết kế ứng viên.
+
 **Tóm tắt.** Đợt này ghép bốn vùng nghiên cứu (biểu diễn, mạng thông tin, năng lực, Harness) thành một không gian thiết kế. Bốn chiều tổ chức ở §2 có những điều kiện tương thích; §2b mở thêm các lựa chọn về cơ chế hình thành và khai thác hiểu biết. Có một bộ yêu cầu chung để so các thiết kế, và sáu câu hỏi quyết định. Đây là tổng hợp và phân tích trên giấy. Chưa chọn kiến trúc hay công nghệ, chưa đo thiết kế nào.
 
 **Trạng thái.** Bản của Research Lead. Engineer đã phản biện và chấp nhận có sửa; các sửa đã được áp. Bốn tài liệu nguồn đã qua phản biện chéo và được sửa (bản năng lực sửa ở `f36e5ec`). Đây là tri thức dùng tiếp được với mức căn cứ đã ghi, chưa phải nguyên tắc thiết kế được người dùng chấp nhận (D17).
