@@ -366,9 +366,9 @@ def run_batch(jobs, directory):
                 mapping[code] = {"case_id": case_id, "tick": tick, "branch": branch}
                 blind_rows.append({
                     "code": code, "observations": model_prefix(prefix),
-                    "output": blind_decision(row["decision"]) if row["decision"] is not None else None,
+                    "output": blind_decision(row["decision"]) if row["decision"] is not None and not row.get("unit_stop") else None,
                 })
-    random.Random(513).shuffle(blind_rows)
+    random.SystemRandom().shuffle(blind_rows)
     write_json(directory / "blind.json", blind_rows)
     write_json(directory / "private-mapping.json", mapping)
 
