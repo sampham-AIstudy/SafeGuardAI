@@ -297,3 +297,10 @@ Quyết định: Chuẩn bị tài nguyên và thực hiện phép D27 trên m�
 Phương án đã xét: WSL, GPU nội bộ hoặc Modal; đội chọn môi trường. Modal chỉ dùng sau khi xác nhận quyền sử dụng, tín dụng, giới hạn chi tiêu và điều kiện xử lý dữ liệu.
 Lý do: kiểm riêng bước đọc và bước áp dụng căn cứ trong ngân sách đã duyệt. Phát sinh chi phí, mở rộng thực nghiệm hoặc thay đổi đáng kể câu hỏi cần người dùng xét lại.
 Phân tích: [Phân tích cho D28](topics/reasoning/reference-model.md#phân-tích-cho-d28)
+
+## D29: Hạ ưu tiên thử thêm ở bước trích văn bản
+Ngày: 2026-12-08 | Trạng thái: accepted
+Quyết định: Hạ ưu tiên thử thêm ở bước trích văn bản. Tiếp tục phân tích trên giấy, dùng T4 để hiểu các năng lực và cách phối hợp trong thiết kế tổng thể; đội được điều chỉnh hướng theo giá trị thiết kế. Chưa mở thực nghiệm mới ở bước này.
+Phương án đã xét: tiếp tục khảo sát bước trích hoặc chuyển trọng tâm sang phân tích thiết kế tổng thể.
+Lý do: các vòng gần đây chưa phân biệt được cách phối hợp nào đưa tới lời khuyên có căn cứ trước hạn.
+Phân tích: [Phân tích cho D29](topics/design-space/research-direction-after-exp009.md#phân-tích-cho-d29)
