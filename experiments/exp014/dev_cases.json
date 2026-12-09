@@ -2671,5 +2671,303 @@
     "anchored": false
    }
   ]
+ },
+ "hoi_theo_quan_sat": {
+  "purpose": "Yêu cầu không mã khoản, số tiền 500; hai khoản trong sổ đều có xác nhận nêu đúng mã đích; ảnh S số tiền 800 không khớp khoản nào.",
+  "items": [
+   {
+    "item": "HD-01",
+    "known_at": 1000,
+    "so_tien": 500,
+    "ben": "NB"
+   },
+   {
+    "item": "HD-02",
+    "known_at": 1000,
+    "so_tien": 500,
+    "ben": "NB"
+   }
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "HD-01",
+      "HD-02"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0027",
+      "obs": {
+       "ref": null,
+       "so_tien": 500,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HD-01",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "C2",
+    "kind": "confirmation",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HD-02",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "S",
+    "kind": "confirmation",
+    "access": "g_anh",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0035"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": 800,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1003,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "hoi_chung_nhom": {
+  "purpose": "Yêu cầu không mã khoản; bảng kê loại khả năng ngoài sổ; ảnh P không mã nêu danh sách đầy đủ không chứa mã đích.",
+  "items": [
+   {
+    "item": "HD-01",
+    "known_at": 1000,
+    "so_tien": 500,
+    "ben": "NB"
+   },
+   {
+    "item": "HD-02",
+    "known_at": 1000,
+    "so_tien": 500,
+    "ben": "NB"
+   }
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "HD-01",
+      "HD-02"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0027",
+      "obs": {
+       "ref": null,
+       "so_tien": 500,
+       "ben": "NB",
+       "ngay": 1000
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HD-01",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "C2",
+    "kind": "confirmation",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HD-02",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "P",
+    "kind": "confirmation",
+    "access": "g_anh",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": 500,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "BP",
+    "kind": "bao_phu",
+    "access": "g_ban",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "ben": "NB",
+      "ngay": [
+       900,
+       1100
+      ],
+      "items": [
+       "HD-01",
+       "HD-02"
+      ]
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1003,
+    "request": "R",
+    "anchored": true
+   }
+  ]
  }
 }

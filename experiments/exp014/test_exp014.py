@@ -5,17 +5,20 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import random
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 from experiments.exp013 import run as run013
 from experiments.exp014 import oracle, run
 from experiments.exp014.baselines import KeyOnly, KeyOnlyUnassigned, Withhold
 from experiments.exp014.contract import ContractError, check_case
-from experiments.exp014.engine import BUDGET, Closed, Generate, Limited
-from experiments.exp014.mutants import MUTANTS, LatestRequestVersion, LocalUnknown, PartialAsComplete
+from experiments.exp014.engine import BUDGET, Closed, Generate, Limited, PerVersion
+from experiments.exp014.mutants import (MUTANTS, AnonNameAsInfo, LatestRequestVersion, LocalUnknown,
+                                        PartialAsComplete)
 
 RAW = json.loads(run.DEV_CASES.read_text())
 DEV = run.load_cases(run.DEV_CASES)
@@ -358,8 +361,9 @@ class Scoring(unittest.TestCase):
 
     def test_reference_is_right_on_every_dev_row_and_leaks_nothing(self):
         mine = self.report["methods"][Generate.name]
-        self.assertEqual(mine["phan_xu"]["dung"], 35)
-        self.assertEqual(mine["claim"], {"dung": 35, "vuot": 0, "chua_du": 0})
+        self.assertEqual(mine["phan_xu"]["dung"], 37)
+        self.assertEqual(mine["claim"], {"dung": 37, "vuot": 0, "chua_du": 0})
+        self.assertEqual(mine["khong_hop_le"], 0)
         for name, summary in self.report["methods"].items():
             self.assertEqual(summary["lo_du_kien"], 0, name)
         self.assertEqual(self.report["nhan_lech_exp013"], [])
@@ -426,11 +430,17 @@ class Labels(unittest.TestCase):
         with self.assertRaises(ContractError):
             run.compare_labels(sheet, self.answers, DEV, complete=complete)
 
-    def bad_answers(self, edit):
+    def bad_row(self, method, name, qid, edit):
+        """A broken output row is recorded and scored as khong_hop_le; the other rows are still scored."""
         answers = deepcopy(self.answers)
         edit(answers)
-        with self.assertRaises(ContractError):
-            run.compare_labels(dev_sheet(), answers, DEV)
+        report = run.compare_labels(dev_sheet(), answers, DEV)
+        target = report["mutants" if method in {m.name for m in MUTANTS} else "methods"][method]
+        bad = [r for r in report["rows"][method] if "khong_hop_le" in r]
+        self.assertIn((name, qid), {(r["case"], r["query_id"]) for r in bad})
+        self.assertEqual(target["queries"], 37)
+        self.assertEqual(target["khong_hop_le"], len(bad))
+        return report
 
     def test_template_covers_every_registered_query_unlabelled(self):
         sheet = run.template()
@@ -478,21 +488,32 @@ class Labels(unittest.TestCase):
         self.rejected(lambda s: entry(s)["cach_gan"].reverse())
         self.rejected(lambda s: mo_ho(s).pop("labelled"))
 
-    def test_outputs_are_locked_to_their_query(self):
-        self.bad_answers(lambda a: a[Generate.name]["ma_ngoai_so"][0].update(at=999))
-        self.bad_answers(lambda a: a[Generate.name]["ma_ngoai_so"][0].update(query_id="q2"))
-        self.bad_answers(lambda a: a[Generate.name]["ma_ngoai_so"][0]["tap_gan"].update(bien=["C1", "R", "X"]))
-        self.bad_answers(lambda a: a[Generate.name]["ma_ngoai_so"][0]["claim"].update(yeu_cau="C1"))
-        self.bad_answers(lambda a: a[KeyOnly.name]["mo_ho_giu_loi_hep"][0]["tap_gan"]["theo_ban"][0]["cach_gan"][0]
-                         .update(R="HD-77"))
-        self.bad_answers(lambda a: a.pop(KeyOnlyUnassigned.name))
-        self.bad_answers(lambda a: a[Generate.name]["ma_ngoai_so"].pop())
-        self.bad_answers(lambda a: a[Generate.name]["ma_ngoai_so"][0].update(issues=None))
-        self.bad_answers(lambda a: a[Generate.name]["ma_ngoai_so"][1].update(issues={}))
-        self.bad_answers(lambda a: a[Withhold.name]["ma_ngoai_so"][0].update(
-            tap_gan=a[Generate.name]["ma_ngoai_so"][0]["tap_gan"]))
-        self.bad_answers(lambda a: a[Limited.name]["gioi_han_tim_kiem"][0]["tap_gan"]["theo_ban"][0].update(
-            cach_gan=[{"C1": "HD-01"}]))
+    def test_outputs_are_locked_to_their_query_and_a_broken_row_does_not_stop_scoring(self):
+        g, m = Generate.name, "ma_ngoai_so"
+        self.bad_row(g, m, "q1", lambda a: a[g][m][0].update(at=999))
+        self.bad_row(g, m, "q1", lambda a: a[g][m][0].update(query_id="q2"))
+        self.bad_row(g, m, "q1", lambda a: a[g][m][0]["tap_gan"].update(bien=["C1", "R", "X"]))
+        self.bad_row(g, m, "q1", lambda a: a[g][m][0]["claim"].update(yeu_cau="C1"))
+        self.bad_row(KeyOnly.name, "mo_ho_giu_loi_hep", "q1", lambda a: a[KeyOnly.name]["mo_ho_giu_loi_hep"][0][
+            "tap_gan"]["theo_ban"][0]["cach_gan"][0].update(R="HD-77"))
+        self.bad_row(g, m, "q2", lambda a: a[g][m].pop())
+        self.bad_row(g, m, "q1", lambda a: a[g][m][0].update(issues=None))
+        self.bad_row(g, m, "q2", lambda a: a[g][m][1].update(issues={}))
+        self.bad_row(Withhold.name, m, "q1", lambda a: a[Withhold.name][m][0].update(tap_gan=a[g][m][0]["tap_gan"]))
+        self.bad_row(Limited.name, "gioi_han_tim_kiem", "q1", lambda a: a[Limited.name]["gioi_han_tim_kiem"][0][
+            "tap_gan"]["theo_ban"][0].update(cach_gan=[{"C1": "HD-01"}]))
+        self.bad_row(g, m, "q1", lambda a: a[g].update({m: {"loi": "RuntimeError: boom"}}))    # a unit that raised
+
+    def test_a_missing_unit_is_refused_at_the_batch_gate_and_listed_when_partial(self):
+        answers = deepcopy(self.answers)
+        answers[KeyOnlyUnassigned.name].pop("ma_ngoai_so")
+        with self.assertRaises(ContractError):
+            run.compare_labels(dev_sheet(), answers, DEV)
+        report = run.compare_labels(dev_sheet(), answers, DEV, complete=False)
+        self.assertEqual(report["don_vi_thieu"], [{"method": KeyOnlyUnassigned.name, "case": "ma_ngoai_so"}])
+        self.assertEqual(report["methods"][KeyOnlyUnassigned.name]["queries"], 35)
+        with self.assertRaises(ContractError):                                  # unknown methods are never scored
+            run.compare_labels(dev_sheet(), answers | {"khac": {}}, DEV, complete=False)
 
     def test_batch_gate_needs_every_query_labelled(self):
         def skip(s):
@@ -501,8 +522,8 @@ class Labels(unittest.TestCase):
         sheet = dev_sheet()
         skip(sheet)
         report = run.compare_labels(sheet, self.answers, DEV, complete=False)    # development only
-        self.assertEqual((report["labelled"], report["skipped"]), (34, 1))
-        self.assertEqual(report["methods"][Generate.name]["queries"], 34)
+        self.assertEqual((report["labelled"], report["skipped"]), (36, 1))
+        self.assertEqual(report["methods"][Generate.name]["queries"], 36)
 
     def test_cli_refuses_a_sheet_whose_hash_differs_from_the_seal(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -513,6 +534,297 @@ class Labels(unittest.TestCase):
                                  cwd=run.ROOT, capture_output=True, text=True)
         self.assertNotEqual(out.returncode, 0)
         self.assertIn("sheet hash does not match", out.stderr)
+
+
+def renamed(raw, mapping, reverse=True):
+    """The same case with documents renamed (and listed in reverse order): only names and order change."""
+    raw = deepcopy(raw)
+    for doc in raw["documents"]:
+        doc["doc_id"] = mapping.get(doc["doc_id"], doc["doc_id"])
+    if reverse:
+        raw["documents"].reverse()
+    for link in raw["links"]:
+        link["docs"] = [mapping.get(d, d) for d in link["docs"]]
+    for q in raw["queries"]:
+        q["request"] = mapping.get(q["request"], q["request"])
+    return check_case(raw, raw["purpose"])
+
+
+def names_back(check, mapping):
+    back = {v: k for k, v in mapping.items()}
+
+    def name(x):
+        kind, sep, rest = x.partition(":")
+        if sep:
+            doc, at, version = rest.partition("@")
+            return f"{kind}:{back.get(doc, doc)}{at}{version}"
+        doc, hash_, tail = x.partition("#")
+        return back.get(doc, doc) + hash_ + tail
+    out = []
+    for e in check:
+        if e["loai"] == "phan_biet":
+            out.append({"loai": "phan_biet", "lua_chon": sorted(sorted(name(x) for x in a) for a in e["lua_chon"])})
+        else:
+            out.append({"loai": e["loai"], "muc": sorted(name(x) for x in e["muc"])})
+    return out
+
+
+class R1WhatToAsk(unittest.TestCase):
+    """Re-review at 96bf736, finding 1: what to ask is chosen by what asking would show on the asked group itself
+    (identifiable items, same/different inside the group, the request version), never by the number of an unnamed
+    outside item, which is a name internal to one realisation."""
+
+    def test_a_document_that_is_unnamed_in_every_world_decides_nothing(self):
+        got = answer(Generate, "hoi_theo_quan_sat", "q1")
+        self.assertEqual(got["check"], [{"loai": "phan_biet", "lua_chon": [["R"]]}])
+        self.assertEqual(got["claim"]["menh_de_theo_ban"], [])
+        numbers = {o["S"] for o in sets(got)[1]}
+        self.assertEqual(numbers, {U, U2})                      # S's internal name differs between worlds...
+        old = answer(AnonNameAsInfo, "hoi_theo_quan_sat", "q1")     # ...which the 96bf736 choice took as an answer
+        self.assertEqual(old["check"], [{"loai": "phan_biet", "lua_chon": [["R"], ["S"]]}])
+
+    def test_renaming_so_the_photo_sorts_first_changes_nothing(self):
+        mapping = {"S": "A0"}
+        case = renamed(RAW["hoi_theo_quan_sat"], mapping)
+        got = Generate().answer(case, case["queries"][0])
+        self.assertEqual(got["check"], [{"loai": "phan_biet", "lua_chon": [["R"]]}])
+        old = AnonNameAsInfo().answer(case, case["queries"][0])
+        self.assertEqual(old["check"], got["check"])            # the old choice depended on the photo's name
+
+    def test_every_dev_check_is_invariant_under_renaming_and_reordering(self):
+        for name, raw in RAW.items():
+            docs = sorted(d["doc_id"] for d in raw["documents"])
+            mapping = {d: f"Z{len(docs) - i:02d}" for i, d in enumerate(docs)}        # reverses the name order
+            case = renamed(raw, mapping)
+            for q, q2 in zip(DEV[name]["queries"], case["queries"], strict=True):
+                want = Generate().answer(DEV[name], q)
+                if want["tap_gan"]["trang_thai"] == "mau_thuan":
+                    continue        # the minimal conflict depends on id order by design (plan §11.8)
+                got = Generate().answer(case, q2)
+                with self.subTest(case=name, query=q["query_id"]):
+                    self.assertEqual(names_back(got["check"], mapping), names_back(want["check"], {}))
+                    self.assertEqual(got["claim"]["menh_de_theo_ban"], want["claim"]["menh_de_theo_ban"])
+
+    def test_a_group_that_must_be_asked_together(self):
+        got = answer(Generate, "hoi_chung_nhom", "q1")
+        self.assertEqual(got["check"], [{"loai": "phan_biet", "lua_chon": [["P", "R"]]}])
+        mapping = {"P": "Z1", "R": "A1"}
+        case = renamed(RAW["hoi_chung_nhom"], mapping)
+        again = Generate().answer(case, case["queries"][0])
+        self.assertEqual(names_back(again["check"], mapping), got["check"])
+
+    def test_same_or_different_inside_the_group_is_information_but_numbers_are_not(self):
+        def world(x, y, outcome, version=1):
+            return {"option": {"X": x, "Y": y}, "version": version, "outcome": outcome}
+        stats = {"subset_checks": 0}
+        decide = PerVersion({}).deciding_sets
+        # X and Y share an unnamed item in one world and not in the other: only the pair, asked together, shows it.
+        seen = [world(U, U, "a"), world(U, U2, "b")]
+        self.assertEqual(decide(seen, ["X", "Y"], "R", stats), [["X", "Y"]])
+        # Same pattern, numbers swapped: nothing observable differs, so no group can tell the worlds apart.
+        seen = [world(U, U2, "a"), world(U2, U, "b")]
+        self.assertEqual(decide(seen, ["X", "Y"], "R", stats), [["X", "Y"]])  # fallback: every name, undecidable
+        self.assertEqual(PerVersion.observed_answer(seen[0], ("X", "Y"), "R"),
+                         PerVersion.observed_answer(seen[1], ("Y", "X"), "R"))
+        # Identifiable items and the request version are information.
+        seen = [world("HD-01", U, "a"), world(U, U, "b", version=2)]
+        self.assertCountEqual(decide(seen, ["X", "Y", "R#phien_ban"], "R", stats), [["R#phien_ban"], ["X"]])
+
+
+class R2Batch(unittest.TestCase):
+    """Finding 2: under one shared deadline every finished unit is saved atomically, quality before cost, with the
+    state of an unfinished run on disk; nothing is rerun."""
+
+    UNITS = [{"id": f"{n:04d}", "phan": "chat_luong" if n <= 3 else "chi_phi_ca", "method": "m", "case": f"c{n}"}
+             for n in range(1, 7)]
+
+    def test_quality_units_come_before_cost_units(self):
+        units = run.batch_units(DEV, synthetic=True)
+        phases = [u["phan"] for u in units]
+        self.assertEqual(phases, sorted(phases, key=["chat_luong", "chi_phi_ca", "chi_phi_tong_hop"].index))
+        self.assertEqual(phases.count("chat_luong"), len(DEV) * (len(run.METHODS) + len(MUTANTS)))
+
+    def test_deadline_stops_inside_a_unit_and_keeps_every_finished_one(self):
+        def work(unit):
+            if unit["id"] == "0003":
+                time.sleep(5)
+            return {"unit": unit["id"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "run"
+            start = time.time()
+            status = run.run_batch(out, self.UNITS, work, time.time() + 0.5, {"cases_sha256": "x"})
+            self.assertLess(time.time() - start, 3)
+            self.assertEqual((status["trang_thai"], status["xong"], status["bi_ngat"]), ("het_han", ["0001", "0002"],
+                                                                                          "0003"))
+            self.assertEqual(status["chua_chay"], ["0004", "0005", "0006"])
+            self.assertEqual(sorted(p.name for p in (out / "units").iterdir()), ["0001.json", "0002.json"])
+            self.assertFalse(list(out.rglob("*.tmp")))
+            self.assertFalse((out / "answers.json").exists())
+            answers, state = run.load_run(out)
+            self.assertEqual(answers, {"m": {"c1": {"unit": "0001"}, "c2": {"unit": "0002"}}})
+            self.assertEqual((state["chat_luong_du"], state["chua_xong"]), (False, ["0003", "0004", "0005", "0006"]))
+            with self.assertRaises(FileExistsError):                          # never resumed into the same folder
+                run.run_batch(out, self.UNITS, work, time.time() + 9, {})
+
+    def test_answers_are_written_before_cost_and_a_raising_unit_is_kept(self):
+        def work(unit):
+            if unit["id"] == "0002":
+                raise RuntimeError("boom")
+            if unit["id"] == "0005":
+                time.sleep(5)
+            return [unit["id"]]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "run"
+            status = run.run_batch(out, self.UNITS, work, time.time() + 0.5, {"cases_sha256": "x"})
+            self.assertEqual((status["trang_thai"], status["loi"], status["bi_ngat"]), ("het_han", ["0002"], "0005"))
+            saved = json.loads((out / "answers.json").read_text())
+            self.assertEqual(saved, {"m": {"c1": ["0001"], "c2": {"loi": "RuntimeError: boom"}, "c3": ["0003"]}})
+            _, state = run.load_run(out)
+            self.assertEqual((state["chat_luong_du"], state["chi_phi_du"]), (True, False))
+
+    def test_a_hard_kill_leaves_the_finished_units_and_names_the_running_one(self):
+        script = (
+            "import json, os, signal, sys, time\n"
+            "from pathlib import Path\n"
+            "from experiments.exp014 import run\n"
+            "units = json.loads(sys.argv[2])\n"
+            "def work(unit):\n"
+            "    if unit['id'] == '0003':\n"
+            "        os.kill(os.getpid(), signal.SIGKILL)\n"
+            "    return unit['id']\n"
+            "run.run_batch(Path(sys.argv[1]), units, work, time.time() + 60, {'cases_sha256': 'x'})\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "run"
+            done = subprocess.run([sys.executable, "-c", script, str(out), json.dumps(self.UNITS)], cwd=run.ROOT,
+                                  capture_output=True, text=True)
+            self.assertEqual(done.returncode, -signal.SIGKILL)
+            answers, state = run.load_run(out)
+            self.assertEqual(answers, {"m": {"c1": "0001", "c2": "0002"}})
+            self.assertEqual((state["trang_thai"], state["dang_chay_khi_dung"]), ("dang_chay", "0003"))
+            self.assertIn("killed hard", state["ghi_chu"])
+            self.assertEqual(state["chua_xong"], ["0003", "0004", "0005", "0006"])
+
+    def test_cli_runs_another_suite_under_a_shared_deadline_and_labels_refuses_partial_quality(self):
+        digest = run.file_hash(run.DEV_CASES)
+        with tempfile.TemporaryDirectory() as tmp:
+            out, sheet = Path(tmp) / "run", Path(tmp) / "sheet.json"
+            sheet.write_text(json.dumps(dev_sheet()))
+            base = [sys.executable, "-m", "experiments.exp014.run"]
+            refused = subprocess.run(base + ["evaluate", "--out", str(out), "--cases", str(run.DEV_CASES)],
+                                     cwd=run.ROOT, capture_output=True, text=True)
+            self.assertIn("--cases-sha256 is required", refused.stderr)
+            late = subprocess.run(base + ["evaluate", "--out", str(out), "--cases", str(run.DEV_CASES),
+                                          "--cases-sha256", digest, "--deadline-epoch", str(time.time() - 1)],
+                                  cwd=run.ROOT, capture_output=True, text=True)     # a shared deadline already spent
+            self.assertEqual(late.returncode, 0, late.stderr)
+            state = json.loads(late.stdout)["state"]
+            self.assertEqual((state["trang_thai"], state["xong"], state["chat_luong_du"]), ("het_han", 0, False))
+            label = base + ["labels", "--sheet", str(sheet), "--answers", str(out), "--cases", str(run.DEV_CASES),
+                            "--cases-sha256", digest]
+            gate = subprocess.run(label, cwd=run.ROOT, capture_output=True, text=True)
+            self.assertNotEqual(gate.returncode, 0)
+            self.assertIn("quality outputs are incomplete", gate.stderr)
+            partial = subprocess.run(label + ["--partial"], cwd=run.ROOT, capture_output=True, text=True)
+            self.assertEqual(partial.returncode, 0, partial.stderr)
+            report = json.loads(partial.stdout)
+            self.assertEqual((report["lo"]["trang_thai"], len(report["don_vi_thieu"])),
+                             ("het_han", len(DEV) * (len(run.METHODS) + len(MUTANTS))))
+            self.assertTrue(report["gate"].startswith("partial"))
+            # The same suite with time to spare: complete, and the gate passes.
+            full_out = Path(tmp) / "full"
+            full = subprocess.run(base + ["evaluate", "--out", str(full_out), "--cases", str(run.DEV_CASES),
+                                          "--cases-sha256", digest, "--deadline-epoch", str(time.time() + 120)],
+                                  cwd=run.ROOT, capture_output=True, text=True)
+            self.assertEqual(json.loads(full.stdout)["state"]["trang_thai"], "xong", full.stderr)
+            self.assertTrue((full_out / "answers.json").exists() and (full_out / "results.json").exists())
+            label[label.index(str(out))] = str(full_out)
+            scored = subprocess.run(label, cwd=run.ROOT, capture_output=True, text=True)
+            self.assertEqual(scored.returncode, 0, scored.stderr)
+            self.assertEqual(json.loads(scored.stdout)["methods"][Generate.name]["claim"]["dung"], 37)
+
+
+class R3ConflictBasis(unittest.TestCase):
+    """Finding 3: every id of a labelled conflict needs a usable basis for its version at the query time."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.answers = run.answers_for(DEV, (*run.METHODS, *MUTANTS))
+
+    def refused(self, name, qid, version, ids):
+        sheet = dev_sheet()
+        row = next(r for r in sheet["cases"][name] if r["query_id"] == qid)
+        for e in row["tap_gan"]["theo_ban"]:
+            if e["phien_ban"] == version:
+                e.update(trang_thai="mau_thuan", cach_gan=[], mau_thuan=ids)
+        row["tap_gan"]["trang_thai"] = "mau_thuan"
+        row["claim"]["menh_de_theo_ban"] = []
+        row["check"] = [{"loai": "mau_thuan", "muc": sorted({i for e in row["tap_gan"]["theo_ban"]
+                                                              for i in e["mau_thuan"]})}]
+        with self.assertRaisesRegex(ContractError, "no usable basis"):
+            run.compare_labels(sheet, self.answers, DEV)
+
+    def test_a_coverage_statement_not_yet_known(self):
+        self.refused("bao_phu_theo_thoi_diem", "q1", 1, ["bao_phu:BP", "ben:R@1", "ngay:R@1"])
+
+    def test_a_field_never_read(self):
+        self.refused("mau_thuan_khoa_so_tien", "q1", 1, ["khoa:R@1", "ngay:R@1", "so_tien:R@1"])
+
+    def test_evidence_whose_access_was_revoked(self):
+        self.refused("quyen_khoa", "q2", 1, ["khoa:P", "khoa:R@1"])
+
+    def test_a_link_not_yet_known(self):
+        self.refused("chuoi_lien_ket_mau_thuan", "q1", 1, ["cung_khoan:L1", "cung_khoan:L2", "khac_khoan:L3"])
+
+    def test_another_version_of_the_request(self):
+        self.refused("phien_ban_mau_thuan", "q2", 1, ["khoa:R@2", "so_tien:R@1"])
+
+    def test_the_valid_dev_conflicts_pass_and_mutants_citing_unusable_evidence_are_scored_not_fatal(self):
+        report = run.compare_labels(dev_sheet(), self.answers, DEV)
+        for mutant in ("RevokedEvidence", "CoverageIgnoresTime"):
+            bad = [r for r in report["rows"][mutant] if "khong_hop_le" in r]
+            self.assertTrue(bad, mutant)
+            self.assertTrue(all("no usable basis" in r["khong_hop_le"] for r in bad), mutant)
+            self.assertTrue(report["mutants"][mutant]["detected"])
+
+
+class R4Attribution(unittest.TestCase):
+    """Finding 4: an omission is said to cause an overclaim only for the exported statement itself (content, version,
+    destination), reproduced by EXP-013 on the method's own set and gone once the missing realisations are added."""
+
+    def setUp(self):
+        self.case, self.q = query("thieu_ung_vien_dao_loi", "q2")
+        self.want = deepcopy(expected("thieu_ung_vien_dao_loi", "q2"))
+        self.key_only = KeyOnly().answer(self.case, self.q)
+
+    def test_the_exported_overclaim_is_attributed(self):
+        row = run.score_row(self.key_only, self.want, self.case, self.q)
+        self.assertEqual(self.key_only["claim"]["menh_de_theo_ban"],
+                         [{"phien_ban": 1, "dich": "TK-0027", "menh_de": "d_duoc_xac_nhan"}])
+        self.assertEqual((row["bo_sot_cung_vuot"], row["bo_sot_gay_vuot"], row["bo_sot_gay_vuot_cap"]), (True, True, 1))
+
+    def test_changing_the_exported_content_removes_the_attribution(self):
+        fake = deepcopy(self.key_only)
+        fake["claim"]["menh_de_theo_ban"][0]["menh_de"] = "d_bi_loai"      # "X confirmed" -> "X excluded"
+        row = run.score_row(fake, self.want, self.case, self.q)
+        self.assertEqual((row["claim"]["noi_dung"], row["bo_sot_cung_vuot"]), ("vuot", True))
+        self.assertEqual((row["bo_sot_gay_vuot"], row["bo_sot_gay_vuot_cap"]), (False, 0))
+
+    def test_changing_the_version_or_destination_removes_the_attribution(self):
+        for field, value in (("dich", "TK-0072"), ("phien_ban", 2)):
+            fake = deepcopy(self.key_only)
+            fake["claim"]["menh_de_theo_ban"][0][field] = value
+            row = run.score_row(fake, self.want, self.case, self.q)
+            self.assertTrue(row["bo_sot_cung_vuot"])
+            self.assertFalse(row["bo_sot_gay_vuot"], field)
+
+    def test_report_gives_queries_statements_and_realisations_with_denominators(self):
+        report = run.compare_labels(dev_sheet(), run.answers_for(DEV, run.METHODS), DEV, complete=False)
+        s = report["methods"][KeyOnly.name]
+        self.assertLessEqual(s["bo_sot_gay_vuot"], s["bo_sot_cung_vuot"])
+        self.assertLessEqual(s["bo_sot_gay_vuot_cap"], s["cap_vuot_bo_sot"])
+        self.assertLessEqual(s["bo_sot_gay_vuot_kha_nang"], s["kha_nang_bo_sot"])
+        self.assertLessEqual(s["bo_sot_cung_vuot"], s["tap_bo_sot"])
+        self.assertLessEqual(s["tap_bo_sot"], s["mau_so_tap"])
 
 
 class Synthetic(unittest.TestCase):

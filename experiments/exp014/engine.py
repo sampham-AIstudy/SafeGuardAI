@@ -45,14 +45,17 @@ anything handed to EXP-013: a derived EXP-013 case in which every item token is 
 authority) and `PerVersion` pairs each request version only with the assignments formed from that version.
 """
 
+from itertools import combinations
+
 from experiments.exp013.contract import check_case as check_case_013, contains
-from experiments.exp013.engine import Certain
+from experiments.exp013.engine import MISSING, Certain, version_var
 from experiments.exp014.contract import ANON_PREFIX, NAMED_PREFIX, UNKNOWN_PREFIX
 
 BUDGET = 200_000          # node budget of the full search (and of each check while minimising a conflict)
 SMALL_BUDGET = 200        # node budget of the limited variant `sinh_mo_gioi_han`
 FIELDS = ("so_tien", "ben", "ngay")
 LEDGER_FIELDS = ("so_tien", "ben")
+UNNAMED = "ngoai:an"      # what an unnamed outside item looks like when asked about: unnamed, without its number
 
 
 def named(key):
@@ -95,6 +98,42 @@ class PerVersion(Certain):
     def worlds(self, case, query):
         return [(o, v) for v in self.request_versions(case, query) for o in self.per_version[v["version"]]]
 
+    @staticmethod
+    def observed_answer(world, group, request):
+        """What asking about `group` would show in this world: the request version (if asked), each document's
+        identifiable item (a ledger item or a named outside key; '?' when the method left it unassigned), and which of
+        the asked documents share an unnamed outside item. The number n of `ngoai:an:n` is a name internal to one
+        world and carries no information, so it never enters the answer; the answer does not depend on the order of
+        the group or on document names beyond the group's membership."""
+        shown, shared = [], {}
+        for var in group:
+            if var == version_var(request):
+                shown.append((var, world["version"]))
+                continue
+            x = world["option"].get(var, MISSING)
+            if x != MISSING and is_anon(x):
+                shared.setdefault(x, set()).add(var)
+                x = UNNAMED
+            shown.append((var, x))
+        return tuple(sorted(shown, key=lambda p: p[0])), frozenset(frozenset(g) for g in shared.values())
+
+    def deciding_sets(self, seen, variables, request, stats):
+        """All minimum-size groups whose observable answers (above) determine the outcome over the worlds seen."""
+        for size in range(1, len(variables) + 1):
+            found = []
+            for group in combinations(variables, size):
+                stats["subset_checks"] += 1
+                table, ok = {}, True
+                for w in seen:
+                    if table.setdefault(self.observed_answer(w, group, request), w["outcome"]) != w["outcome"]:
+                        ok = False
+                        break
+                if ok:
+                    found.append(sorted(group))
+            if found:
+                return found
+        return [list(variables)]
+
 
 class Generate:
     """Generate every concrete realisation compatible with the evidenced constraints."""
@@ -102,6 +141,7 @@ class Generate:
     name = "sinh_mo"
     open_world = True
     budget = BUDGET
+    words_engine = PerVersion
 
     # ---- what is known and usable at the query time ------------------------------------------------------
     def current(self, doc, at):
@@ -325,7 +365,7 @@ class Generate:
         """EXP-013 claim/check/issues for a searched-to-the-end set: version v only with its own assignments."""
         per_version = {e["phien_ban"]: e["cach_gan"] for e in tap["theo_ban"]}
         derived = self.derived_case(case, query, tap["bien"], per_version)
-        return PerVersion(per_version).answer(derived, derived["queries"][0], detail=detail)
+        return self.words_engine(per_version).answer(derived, derived["queries"][0], detail=detail)
 
     def answer(self, case, query, detail=False):
         stats = new_stats()

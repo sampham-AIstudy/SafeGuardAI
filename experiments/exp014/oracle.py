@@ -76,6 +76,32 @@ def evidence(case, query, version):
     return ledger, docs, key, attrs, coverage, links
 
 
+def usable_ids(case, query, version):
+    """Constraint ids whose observed basis is usable at the query time for this request version: the observation was
+    read (field not null) on a known, unretracted version of a document whose access is not revoked (the request: this
+    version's own observation; others: their current version); a coverage statement known, not retracted, accessible;
+    a link known and accessible between documents known by then. Used by the scorer to check every id of a conflict."""
+    ledger, docs, key, attrs, _, links = evidence(case, query, version)
+    request = query["request"]
+    out = set()
+    for d in docs:
+        tag = f"{d}@{version['version']}" if d == request else d
+        if d in key:
+            out.add(f"khoa:{tag}")
+        out |= {f"{f}:{tag}" for f in attrs[d]}
+    at, revoked = query["at"], set()
+    for row in case["access"]:
+        if row["known_at"] <= at:
+            (revoked.add if row["op"] == "revoke" else revoked.discard)(row["grant"])
+    for c, doc in case["documents"].items():
+        if doc["kind"] == "bao_phu" and doc["access"] not in revoked:
+            known = [x for x in doc["versions"] if x["known_at"] <= at]
+            if known and not known[-1]["retracted"]:
+                out.add(f"bao_phu:{c}")
+    out |= {f"{link['loai']}:{link['link_id']}" for link in links}
+    return out
+
+
 def holds(realisation, ledger, key, attrs, coverage, links):
     for d, k in key.items():
         if realisation[d] != k:

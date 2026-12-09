@@ -13598,6 +13598,125 @@
      }
     ]
    }
+  ],
+  "hoi_theo_quan_sat": [
+   {
+    "query_id": "q1",
+    "tap_gan": {
+     "trang_thai": "xet_het",
+     "theo_ban": [
+      {
+       "phien_ban": 1,
+       "trang_thai": "xet_het",
+       "cach_gan": [
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "R": "HD-01",
+         "S": "ngoai:an:1"
+        },
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "R": "HD-02",
+         "S": "ngoai:an:1"
+        },
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "R": "ngoai:an:1",
+         "S": "ngoai:an:2"
+        }
+       ],
+       "mau_thuan": []
+      }
+     ]
+    },
+    "claim": {
+     "yeu_cau": "R",
+     "gia_dinh_ban_mo": false,
+     "menh_de_theo_ban": []
+    },
+    "check": [
+     {
+      "loai": "phan_biet",
+      "lua_chon": [
+       [
+        "R"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "hoi_chung_nhom": [
+   {
+    "query_id": "q1",
+    "tap_gan": {
+     "trang_thai": "xet_het",
+     "theo_ban": [
+      {
+       "phien_ban": 1,
+       "trang_thai": "xet_het",
+       "cach_gan": [
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "P": "HD-01",
+         "R": "HD-01"
+        },
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "P": "HD-01",
+         "R": "HD-02"
+        },
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "P": "HD-02",
+         "R": "HD-01"
+        },
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "P": "HD-02",
+         "R": "HD-02"
+        },
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "P": "ngoai:an:1",
+         "R": "HD-01"
+        },
+        {
+         "C1": "HD-01",
+         "C2": "HD-02",
+         "P": "ngoai:an:1",
+         "R": "HD-02"
+        }
+       ],
+       "mau_thuan": []
+      }
+     ]
+    },
+    "claim": {
+     "yeu_cau": "R",
+     "gia_dinh_ban_mo": false,
+     "menh_de_theo_ban": []
+    },
+    "check": [
+     {
+      "loai": "phan_biet",
+      "lua_chon": [
+       [
+        "P",
+        "R"
+       ]
+      ]
+     }
+    ]
+   }
   ]
  }
 }

@@ -10,9 +10,12 @@ LocalUnknown           the e0bd36b reading of items outside the ledger: any two 
                        "same item" and "different items", and observations on an unnamed item are not merged
 LatestRequestVersion   the e0bd36b reading of request versions: every version's claim uses the current version's
                        observation
+AnonNameAsInfo         the 96bf736 choice of what to ask: compares each asked document's raw item token across worlds,
+                       so the number of an unnamed outside item (a name internal to one world) counts as information
 """
 
-from experiments.exp014.engine import Generate, Limited, is_anon
+from experiments.exp013.engine import Certain
+from experiments.exp014.engine import Generate, Limited, PerVersion, is_anon
 
 
 class PartialAsComplete(Limited):
@@ -85,5 +88,14 @@ class LatestRequestVersion(Generate):
         return self.current(case["documents"][query["request"]], query["at"])
 
 
+class RawTokens(PerVersion):
+    deciding_sets = Certain.deciding_sets
+
+
+class AnonNameAsInfo(Generate):
+    name = "AnonNameAsInfo"
+    words_engine = RawTokens
+
+
 MUTANTS = (PartialAsComplete, CoverageAnyScope, CoverageIgnoresTime, RevokedEvidence, PairIgnored, StaleObservation,
-           LocalUnknown, LatestRequestVersion)
+           LocalUnknown, LatestRequestVersion, AnonNameAsInfo)

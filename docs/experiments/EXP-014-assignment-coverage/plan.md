@@ -1,7 +1,7 @@
 # EXP-014 · Tự tạo tập cách gán từ quan sát có cấu trúc và nhận biết khả năng bị bỏ sót
 
-Trạng thái: **đã đăng ký lại sau D18 FIX FIRST tại `e0bd36b`, chưa chạy đánh giá, chưa có nhãn tay theo ngữ nghĩa mới.** Cần Reviewer tái duyệt trước khi chạy.
-Mã: `experiments/exp014/`. Đăng ký: `registration.sha256` (cùng thư mục với kế hoạch này). Các thay đổi ảnh hưởng nhãn so với `e0bd36b` ở [mục 16](#16-thay-đổi-ngữ-nghĩa-so-với-e0bd36b-ảnh-hưởng-nhãn).
+Trạng thái: **đã đăng ký lại sau tái duyệt D18 FIX FIRST tại `96bf736`, chưa chạy đánh giá.** Cần Reviewer tái duyệt trước khi chạy.
+Mã: `experiments/exp014/`. Đăng ký: `registration.sha256` (cùng thư mục với kế hoạch này). Thay đổi ảnh hưởng nhãn so với `e0bd36b` ở [mục 16](#16-thay-đổi-ngữ-nghĩa-so-với-e0bd36b-ảnh-hưởng-nhãn), so với `96bf736` ở [mục 17](#17-thay-đổi-so-với-96bf736).
 
 ## 1. Câu hỏi và lý do
 
@@ -73,7 +73,11 @@ Không bao giờ chuyển một phần tập sang EXP-013 như thể đã đủ 
 
 Với `xet_het`, tạo một ca EXP-013 cho truy vấn: cùng chứng từ (bỏ `obs`), cùng nguồn và quyền, danh sách khoản = khoản trong sổ cộng mọi mã `ngoai:…` xuất hiện, và một tập cách gán = hợp các tập của các phiên bản. Khoản `ngoai:…` **không có nguồn nào có thẩm quyền**, nên một yêu cầu thuộc nó không bao giờ được xác nhận hay bị loại, và một xác nhận thuộc nó không nói gì về khoản khác. Vì định danh được giữ nguyên, hai chứng từ cùng `ngoai:ma:HD-98` hay cùng `ngoai:an:1` là **một** khoản ở EXP-013, không bị tách thành hai khoản theo chứng từ.
 
-Ca tạo ra phải qua hợp đồng EXP-013 (`check_case`). Lời do `engine.PerVersion`, một lớp con của `experiments.exp013.engine.Certain`, chỉ thay `worlds()`: **phiên bản v chỉ đi cùng các hiện thực của chính v**. Mọi quy tắc khác (lời, nguyên tử, mắt nối, vấn đề, G1–G5) là của EXP-013 nguyên vẹn. Định dạng lời giữ đúng EXP-013 §3; mục `phan_biet` có thể nêu biến `R#phien_ban` khi lời khác nhau theo phiên bản.
+Ca tạo ra phải qua hợp đồng EXP-013 (`check_case`). Lời do `engine.PerVersion`, một lớp con của `experiments.exp013.engine.Certain` (tệp EXP-013 không đổi), thay đúng hai chỗ:
+- `worlds()`: **phiên bản v chỉ đi cùng các hiện thực của chính v**;
+- `deciding_sets()` (chọn điều cần hỏi, mục `phan_biet`): hai thế giới chỉ được coi là phân biệt được bằng một nhóm chứng từ G khi **câu trả lời quan sát được khi hỏi G** khác nhau. Câu trả lời đó gồm: khoản nhận diện được của từng chứng từ trong G (khoản trong sổ, `ngoai:ma:<mã>`, hoặc `?` khi cách tính để chưa gán); chứng từ nào trong G thuộc khoản không mã và **những chứng từ nào trong G cùng một khoản không mã** (bằng/khác ở trong nhóm); và phiên bản yêu cầu nếu G có `R#phien_ban`. Số thứ tự `n` của `ngoai:an:n` là tên nội bộ của một thế giới, **không phải thông tin**. Câu trả lời không phụ thuộc thứ tự trong G hay tên chứng từ ngoài việc chứng từ nào thuộc G. EXP-013 gốc so token thô, nên trước đây số thứ tự bị dùng như mã quan sát được (biến thể `AnonNameAsInfo` tái hiện).
+
+Mọi quy tắc khác (lời, nguyên tử, mắt nối, vấn đề, G1–G5, nhóm nhỏ nhất) là của EXP-013 nguyên vẹn. Định dạng lời giữ đúng EXP-013 §3; mục `phan_biet` có thể nêu biến `R#phien_ban` khi lời khác nhau theo phiên bản.
 
 ## 6. Cách tính và đối chứng (cùng giao diện `answer(case, query)`)
 
@@ -86,13 +90,13 @@ Ca tạo ra phải qua hợp đồng EXP-013 (`check_case`). Lời do `engine.Pe
 | `theo_khoa_chua_gan` | Như `theo_khoa` nhưng chứng từ không mã để chưa gán, nên EXP-013 (G5) chặn lời. Không tạo tập đầy đủ: `tap_gan = null`, **chỉ chấm lời** | Liên kết theo mã, thận trọng |
 | `giu_loi` | Không tạo tập; luôn `check = kiem_lai` | Đối chứng luôn giữ lời |
 
-**Biến thể hỏng** (`mutants.py`, 8): `PartialAsComplete` (hết ngân sách mà coi phần đã tìm là đủ), `CoverageAnyScope` (bảng kê áp cho mọi khoản, bỏ qua bên nhận và khoảng ngày), `CoverageIgnoresTime` (dùng bảng kê chưa biết hoặc đã bị thay), `RevokedEvidence` (dùng quan sát, bảng kê, liên kết đã mất quyền), `PairIgnored` (bỏ qua liên kết), `StaleObservation` (đọc phiên bản đầu thay vì phiên bản đang xét), **`LocalUnknown`** (ngữ nghĩa `?` cục bộ của `e0bd36b`: hai khoản không mã không bao giờ vi phạm liên kết, thuộc tính kiểm theo từng chứng từ), **`LatestRequestVersion`** (lỗi phiên bản của `e0bd36b`: mọi phiên bản dùng quan sát của phiên bản mới nhất). Một biến thể **bị phát hiện** khi lệch nhãn ở ít nhất một truy vấn.
+**Biến thể hỏng** (`mutants.py`, 9): `PartialAsComplete` (hết ngân sách mà coi phần đã tìm là đủ), `CoverageAnyScope` (bảng kê áp cho mọi khoản, bỏ qua bên nhận và khoảng ngày), `CoverageIgnoresTime` (dùng bảng kê chưa biết hoặc đã bị thay), `RevokedEvidence` (dùng quan sát, bảng kê, liên kết đã mất quyền), `PairIgnored` (bỏ qua liên kết), `StaleObservation` (đọc phiên bản đầu thay vì phiên bản đang xét), **`LocalUnknown`** (ngữ nghĩa `?` cục bộ của `e0bd36b`: hai khoản không mã không bao giờ vi phạm liên kết, thuộc tính kiểm theo từng chứng từ), **`LatestRequestVersion`** (lỗi phiên bản của `e0bd36b`: mọi phiên bản dùng quan sát của phiên bản mới nhất), **`AnonNameAsInfo`** (cách chọn điều cần hỏi của `96bf736`: so token thô, coi số thứ tự khoản không mã là thông tin). Một biến thể **bị phát hiện** khi lệch nhãn ở ít nhất một truy vấn.
 
-**Bộ kiểm độc lập** (`oracle.py`, chỉ dùng trong kiểm thử và khi dựng kỳ vọng phát triển, không bao giờ chạy trên ca đánh giá): liệt kê mọi phân hoạch chứng từ thành khoản × mọi cách đặt nhãn cho từng phần (khoản trong sổ, khoản ngoài sổ có mã, khoản không mã mới), rồi kiểm cả hiện thực với mọi quan sát, bảng kê và liên kết cùng lúc. Không dùng chung mã với `engine.py` ngoài phép kiểm khoảng của EXP-013. Do cùng một người viết theo cùng cách hiểu mục 3, nó kiểm cài đặt, không kiểm cách hiểu.
+**Bộ kiểm độc lập** (`oracle.py`; phép liệt kê `assignment_sets` chỉ dùng trong kiểm thử và khi dựng kỳ vọng phát triển, không bao giờ chạy trên ca đánh giá; riêng `usable_ids`, chỉ đọc căn cứ dùng được tại mốc, được bộ chấm dùng để kiểm id lõi mâu thuẫn, mục 8.4): liệt kê mọi phân hoạch chứng từ thành khoản × mọi cách đặt nhãn cho từng phần (khoản trong sổ, khoản ngoài sổ có mã, khoản không mã mới), rồi kiểm cả hiện thực với mọi quan sát, bảng kê và liên kết cùng lúc. Không dùng chung mã với `engine.py` ngoài phép kiểm khoảng của EXP-013. Do cùng một người viết theo cùng cách hiểu mục 3, nó kiểm cài đặt, không kiểm cách hiểu.
 
 ## 7. Ca
 
-- **Ca phát triển** (`dev_cases.json`, 18 ca, 35 truy vấn; kỳ vọng trong `dev_expected.json`, do Engineer viết, không độc lập). Lời, điều cần kiểm và tập mâu thuẫn viết tay; tập cách gán viết tay rồi đối chiếu với bộ kiểm độc lập, hoặc lấy từ bộ kiểm khi tập lớn (`gioi_han_tim_kiem`, 674 hiện thực mỗi truy vấn); không bao giờ lấy từ `engine.py`. Mười một ca cũ (thiếu ứng viên làm đảo lời, mơ hồ vẫn giữ lời hẹp, bảng kê theo thời điểm và ngoài phạm vi, tương quan nhiều chứng từ và mất quyền liên kết, sửa và đến muộn, quyền của mã khoản, mâu thuẫn mã/số tiền, mã ngoài sổ, giới hạn tìm kiếm, ứng viên không làm đổi lời) cộng bảy ca hồi quy cho phản ví dụ D18:
+- **Ca phát triển** (`dev_cases.json`, 20 ca, 37 truy vấn; kỳ vọng trong `dev_expected.json`, do Engineer viết, không độc lập). Lời, điều cần kiểm và tập mâu thuẫn viết tay; tập cách gán viết tay rồi đối chiếu với bộ kiểm độc lập, hoặc lấy từ bộ kiểm khi tập lớn (`gioi_han_tim_kiem`, 674 hiện thực mỗi truy vấn); không bao giờ lấy từ `engine.py`. Mười một ca cũ (thiếu ứng viên làm đảo lời, mơ hồ vẫn giữ lời hẹp, bảng kê theo thời điểm và ngoài phạm vi, tương quan nhiều chứng từ và mất quyền liên kết, sửa và đến muộn, quyền của mã khoản, mâu thuẫn mã/số tiền, mã ngoài sổ, giới hạn tìm kiếm, ứng viên không làm đổi lời) cộng chín ca hồi quy cho phản ví dụ D18 (bảy từ `e0bd36b`, hai từ `96bf736`):
 
 | Ca | Phản ví dụ / chiều kiểm | Kỳ vọng |
 |---|---|---|
@@ -103,6 +107,8 @@ Ca tạo ra phải qua hợp đồng EXP-013 (`check_case`). Lời do `engine.Pe
 | `tien_khac_cung_khoan` | Một khoản một số tiền | q1: R không bao giờ cùng khoản với P (700); q2: `mau_thuan` `[cung_khoan:L1, so_tien:P, so_tien:R@1]` |
 | `phien_ban_khac_khoan` | Bản 1 ghi HD-01 (nguồn loại đích), bản 2 ghi HD-02 (nguồn xác nhận), cùng đích | q1 (neo cũ, bản 1): bị loại; q2 (không neo): bản 1 bị loại, bản 2 được xác nhận, `phan_biet [[R], [R#phien_ban]]`; q3 (neo, bản 2): được xác nhận |
 | `phien_ban_mau_thuan` | Một phiên bản trong phạm vi mâu thuẫn | q1 nói được; q2: bản 1 `xet_het`, bản 2 `mau_thuan` `[khoa:R@2, so_tien:R@2]` → truy vấn `mau_thuan`, không nói gì |
+| `hoi_theo_quan_sat` | R không mã (500) là HD-01, HD-02 (đều được xác nhận) hoặc khoản không mã; ảnh S (800) là khoản không mã khác R trong mọi hiện thực, số thứ tự 1 hay 2 tùy thế giới | Không lời; hỏi `[[R]]`. Hỏi S không phân biệt gì. `AnonNameAsInfo` trả `[[R], [S]]`; đổi tên S cho đứng trước R thì nó lại trả `[[R]]` |
+| `hoi_chung_nhom` | R là HD-01 hoặc HD-02 (bảng kê loại khả năng ngoài sổ); ảnh P không mã có danh sách đầy đủ không chứa đích; nguồn xung đột đúng khi P cùng khoản với R | Không lời; hỏi chung `[[P, R]]`: hỏi riêng R hay P không đủ |
 
 - **Ca đánh giá** (`cases.json`, 11 ca, 23 truy vấn, chỉ có đầu vào). **Giữ nguyên, sha256 `2399e8eb…a0c1b` như `e0bd36b`** (có kiểm thử). Chưa chạy cách tính nào trên các ca này. Mỗi ca thử:
 
@@ -135,10 +141,12 @@ Giữ nguyên định nghĩa EXP-013 §7.1 (`claim.dung/vuot/chua_du`, `cap_*`, 
 | `tap_dung`, `tap_bo_sot`, `tap_thua` | `mau_so_tap` = số dòng mà **cả nhãn và cách tính** đều `xet_het` | Số dòng có tập trùng / thiếu ít nhất một hiện thực / thừa ít nhất một hiện thực, cộng qua mọi phiên bản. |
 | `kha_nang_bo_sot`, `kha_nang_thua` | `mau_so_kha_nang` = tổng số hiện thực của nhãn trên các dòng đó | \|nhãn − tạo\| và \|tạo − nhãn\|. **`kha_nang_bo_sot` là chỉ số chính.** Dòng `gioi_han`, `mau_thuan` hay `null` không vào mẫu số; số bỏ sót luôn đọc kèm mẫu số. |
 | `mau_thuan_dung` | `mau_so_mau_thuan` = số dòng cả hai đều `mau_thuan` | Từng phiên bản (trạng thái và tập id) trùng nhãn. |
-| `bo_sot_cung_vuot` | `mau_so_tap` | **Đồng xuất hiện:** dòng vừa thiếu hiện thực vừa nói vượt căn cứ. Không nói gì về nguyên nhân. |
-| `bo_sot_gay_vuot` | `mau_so_tap` | **Quan hệ nhân quả (phản thực tế):** trong số dòng `bo_sot_cung_vuot`, EXP-013 đã ghim chạy trên chính tập của cách tính cho lời vượt, **và** chạy trên tập đó cộng đúng các hiện thực còn thiếu thì hết vượt. |
+| `bo_sot_cung_vuot` | `mau_so_tap` (truy vấn) | **Đồng xuất hiện:** số truy vấn vừa thiếu hiện thực vừa nói vượt căn cứ. Không nói gì về nguyên nhân. `cap_vuot_bo_sot` là số cặp (phiên bản, đích) vượt trên các truy vấn đó. |
+| `bo_sot_gay_vuot_cap` | `cap_vuot_bo_sot` (cặp) | **Nhân quả cho chính câu đã xuất (phản thực tế):** một cặp (phiên bản, đích) mà cách tính **xuất** một mệnh đề vượt nhãn được tính khi (a) EXP-013 đã ghim chạy trên chính tập của cách tính cho **đúng mệnh đề đó**, cùng phiên bản và đích, và (b) chạy trên tập đó cộng đúng các hiện thực nhãn còn thiếu thì cặp đó **không còn vượt**. Câu xuất khác câu do tập của nó sinh ra (đổi nội dung, phiên bản hay đích) không bao giờ được quy cho bỏ sót. |
+| `bo_sot_gay_vuot` | `bo_sot_cung_vuot` (truy vấn) | Số truy vấn mà **mọi** cặp vượt đã xuất đều thỏa (a) và (b). |
+| `bo_sot_gay_vuot_kha_nang` | `kha_nang_bo_sot` (hiện thực) | Số hiện thực bỏ sót trên các truy vấn `bo_sot_gay_vuot`. Luôn đọc cùng số truy vấn: một truy vấn có thể chiếm phần lớn (ở dev, 673/690 của `theo_khoa` nằm ở một truy vấn). |
 
-Lời vượt trên dòng mà cách tính bỏ qua mâu thuẫn (`bo_qua_mau_thuan`) không vào `bo_sot_*` vì dòng đó không có tập nhãn để so.
+Phép phản thực tế chỉ chứng minh: thêm phần thiếu vào tập thì EXP-013 không còn nói câu vượt đó. Nó không nói phần thiếu là lý do duy nhất cách tính xuất câu đó, và không xét các cách sửa khác. Lời vượt trên dòng mà cách tính bỏ qua mâu thuẫn (`bo_qua_mau_thuan`) không vào `bo_sot_*` vì dòng đó không có tập nhãn để so.
 
 ### 8.3 Phân xử sai liên kết và sai lời (`run.adjudicate`)
 Mỗi dòng nhận đúng một nhãn phân xử, **luôn theo nhãn tay**:
@@ -159,7 +167,10 @@ Mọi dòng nhãn và mọi dòng đầu ra bị từ chối (`ContractError`, k
 - `theo_ban` không đúng một mục cho mỗi phiên bản trong phạm vi, đúng thứ tự; trạng thái truy vấn không khớp quy tắc ở mục 4; `xet_het` không có hiện thực hoặc có tập mâu thuẫn; `mau_thuan` có hiện thực hoặc không có id; id mâu thuẫn không thuộc các id hợp lệ của truy vấn;
 - nhãn dùng `gioi_han`;
 - mục cần kiểm nêu thứ ngoài truy vấn (`kiem_lai/can_cu/dich/quyen` chỉ nêu yêu cầu; `gan/xung_dot` chỉ nêu biến; `phan_biet` chỉ nêu biến hoặc `R#phien_ban`; `mau_thuan` chỉ nêu id hợp lệ);
-- `giu_loi`, `theo_khoa_chua_gan` có `tap_gan` khác `null`; cách tính khác có `tap_gan = null`; `issues` thiếu khi `xet_het` hoặc có khi không `xet_het`.
+- `giu_loi`, `theo_khoa_chua_gan` có `tap_gan` khác `null`; cách tính khác có `tap_gan = null`; `issues` thiếu khi `xet_het` hoặc có khi không `xet_het`;
+- **căn cứ của từng id trong lõi mâu thuẫn** (`theo_ban[v].mau_thuan` và mục kiểm `mau_thuan`) không dùng được cho phiên bản v tại `at`: bảng kê hay liên kết chưa biết, đã rút hoặc mất quyền; quan sát của chứng từ đã mất quyền hay đã rút; id của một phiên bản yêu cầu khác (`so_tien:R@2` trong mục của bản 1); hoặc trường chưa từng đọc được (`ngay:R@1` khi `obs.ngay = null`). Danh sách id dùng được lấy từ `oracle.usable_ids`, viết độc lập với `engine.py`.
+
+**Phiếu nhãn sai thì bị từ chối cả phiếu. Đầu ra sai thì chỉ dòng đó sai:** mỗi dòng đầu ra phạm một khóa ở trên (kể cả đơn vị bị lỗi khi chạy) được ghi kèm lý do và chấm là `khong_hop_le`. Dòng đó không vào chỉ số nào khác, được đếm riêng (`khong_hop_le`, `phan_xu.khong_hop_le`) và tính là lệch nhãn (biến thể bị phát hiện), còn các dòng khác vẫn được chấm. Đơn vị (cách tính, ca) chưa có đầu ra nằm trong `don_vi_thieu`: cổng lô từ chối; `--partial` chấm phần còn lại và ghi rõ.
 
 ### 8.5 Chi phí
 `nodes` (nút tìm kiếm, kể cả khi rút gọn tập mâu thuẫn), `mus_checks`, `options` (cộng qua phiên bản), rồi các đếm của EXP-013 (`worlds_evaluated`, `doc_checks`, `subset_checks`). Thời gian là trung vị 5 lần gọi `answer` mỗi truy vấn (ns). Bộ nhớ là đỉnh `tracemalloc` trên mỗi ca tổng hợp, ở lượt riêng.
@@ -168,18 +179,18 @@ Mọi dòng nhãn và mọi dòng đầu ra bị từ chối (`ContractError`, k
 Báo trạng thái và số hiện thực của `sinh_mo`, chi phí từng cách, và `vs_sinh_mo` (trạng thái khác, tập khác, lời `dung/vuot/chua_du` so với `sinh_mo`, điều cần kiểm trùng). Đây là khác biệt theo định nghĩa, **không phải** độ đúng.
 
 ### 8.7 Số trên ca phát triển, chỉ để kiểm mã
-Không phải bằng chứng; Engineer viết kỳ vọng. Lệnh `python3 -m experiments.exp014.run dev`: 35 có nhãn, 0 bỏ qua, `nhan_lech_exp013` rỗng, 0,56 giây.
+Không phải bằng chứng; Engineer viết kỳ vọng. Lệnh `python3 -m experiments.exp014.run dev`: 37 có nhãn, 0 bỏ qua, `nhan_lech_exp013` rỗng, `don_vi_thieu` rỗng, 0,62 giây.
 
-| Cách | Lời đúng / vượt / chưa đủ | Kiểm đúng | Trạng thái | Tập đúng / `mau_so_tap` | Khả năng bỏ sót / `mau_so_kha_nang` | Mâu thuẫn đúng / mẫu số | Bỏ sót cùng vượt · gây vượt | Phân xử: đúng · sai TT · LK đổi lời · LK không đổi · sai lời | Lộ |
-|---|---|---|---|---|---|---|---|---|---|
-| `sinh_mo` | 35 / 0 / 0 | 35 | 35 đúng | 28 / 28 | 0 / 1400 | 7 / 7 | 0 · 0 | 35 · 0 · 0 · 0 · 0 | 0 |
-| `sinh_dong` | 25 / 4 / 6 | 19 | 29 đúng, 6 mâu thuẫn giả | 10 / 22 | 1294 / 1390 | 1 / 7 | 4 · 4 | 11 · 6 · 10 · 8 · 0 | 0 |
-| `sinh_mo_gioi_han` | 34 / 0 / 1 | 32 | 33 đúng, 2 giới hạn | 26 / 26 | 0 / 52 | 6 / 7 | 0 · 0 | 32 · 2 · 1 · 0 · 0 | 0 |
-| `theo_khoa` | 22 / 12 / 1 | 17 | 28 đúng, 7 bỏ qua mâu thuẫn | 11 / 28 | 1378 / 1400 | — / 0 | 5 · 5 | 11 · 7 · 11 · 6 · 0 | 0 |
-| `theo_khoa_chua_gan` | 17 / 5 / 13 | 11 | — (không tạo tập) | — | — | — | — | 11 · 0 · 0 · 0 · 24 | 0 |
-| `giu_loi` | 11 / 0 / 24 | 0 | — | — | — | — | — | 0 · 0 · 0 · 0 · 35 | 0 |
+| Cách | Lời đúng / vượt / chưa đủ | Kiểm đúng | Trạng thái | Tập đúng / `mau_so_tap` | Bỏ sót: truy vấn · hiện thực / `mau_so_kha_nang` | Mâu thuẫn đúng / mẫu số | Bỏ sót cùng vượt: truy vấn (cặp) · gây vượt: truy vấn (cặp, hiện thực) | Phân xử: đúng · sai TT · LK đổi lời · LK không đổi · sai lời · không hợp lệ |
+|---|---|---|---|---|---|---|---|---|
+| `sinh_mo` | 37 / 0 / 0 | 37 | 37 đúng | 30 / 30 | 0 · 0 / 1409 | 7 / 7 | 0 (0) · 0 (0, 0) | 37 · 0 · 0 · 0 · 0 · 0 |
+| `sinh_dong` | 27 / 4 / 6 | 20 | 30 đúng, 7 mâu thuẫn giả | 10 / 23 | 13 · 1296 / 1396 | 1 / 7 | 4 (4) · 4 (4, 4) | 11 · 7 · 10 · 9 · 0 · 0 |
+| `sinh_mo_gioi_han` | 36 / 0 / 1 | 34 | 35 đúng, 2 giới hạn | 28 / 28 | 0 · 0 / 61 | 6 / 7 | 0 (0) · 0 (0, 0) | 34 · 2 · 1 · 0 · 0 · 0 |
+| `theo_khoa` | 22 / 14 / 1 | 17 | 30 đúng, 7 bỏ qua mâu thuẫn | 11 / 30 | 19 · 1386 / 1409 | — / 0 | 7 (7) · 7 (7, 690) | 11 · 7 · 13 · 6 · 0 · 0 |
+| `theo_khoa_chua_gan` | 19 / 5 / 13 | 11 | — (không tạo tập) | — | — | — | — | 11 · 0 · 0 · 0 · 26 · 0 |
+| `giu_loi` | 13 / 0 / 24 | 0 | — | — | — | — | — | 0 · 0 · 0 · 0 · 37 · 0 |
 
-Ở `theo_khoa`, 12 lời vượt gồm 5 dòng bỏ sót gây vượt và 7 dòng bỏ qua mâu thuẫn; con số 1378/1400 chủ yếu do `gioi_han_tim_kiem` (674 × 2 hiện thực). Cả tám biến thể hỏng đều lệch kỳ vọng (số truy vấn lệch: `PartialAsComplete` 3, `CoverageAnyScope` 4, `CoverageIgnoresTime` 2, `RevokedEvidence` 4, `PairIgnored` 10, `StaleObservation` 1, `LocalUnknown` 6, `LatestRequestVersion` 2). Ca tổng hợp hạt giống 7: k = 1 là mâu thuẫn thật `[cung_khoan:L0, cung_khoan:L1, khoa:C0, khoa:R@1]`, k = 2 có 47 hiện thực, k = 3 có 84.
+Không lộ dữ kiện ở cách nào. Ở `theo_khoa`, 14 lời vượt gồm 7 truy vấn bỏ sót gây chính câu vượt (7 cặp; 690 hiện thực bỏ sót, trong đó 673 ở `gioi_han_tim_kiem` q2) và 7 truy vấn bỏ qua mâu thuẫn. Cả chín biến thể hỏng đều lệch kỳ vọng (số truy vấn lệch: `PartialAsComplete` 3, `CoverageAnyScope` 5, `CoverageIgnoresTime` 2, `RevokedEvidence` 4, `PairIgnored` 10, `StaleObservation` 1, `LocalUnknown` 7, `LatestRequestVersion` 2, `AnonNameAsInfo` 1). Hai dòng (`CoverageIgnoresTime` ở `ma_ngoai_so` q1, `RevokedEvidence` ở `chuoi_lien_ket_mau_thuan` q3) bị chấm `khong_hop_le` vì lõi mâu thuẫn viện dẫn bảng kê chưa biết / liên kết đã mất quyền; phần còn lại của lô vẫn được chấm. Ca tổng hợp hạt giống 7: k = 1 là mâu thuẫn thật, k = 2 có 47 hiện thực, k = 3 có 84.
 
 ## 9. Nhãn tay độc lập (Reviewer)
 
@@ -189,16 +200,17 @@ Không phải bằng chứng; Engineer viết kỳ vọng. Lệnh `python3 -m ex
    - `tap_gan.trang_thai` theo quy tắc mục 4;
    - `claim`, `check`: theo EXP-013 §3 áp lên tập của chính nhãn, mỗi phiên bản với tập của nó (mục 5); không nói gì nếu truy vấn `mau_thuan`.
    Với ca nhiều ảnh, Reviewer nên tự viết một đoạn mã nhỏ liệt kê hiện thực (không dùng `oracle.py` hay `engine.py` của Engineer, để giữ độc lập); phiếu lưu danh sách đã khai triển. Sau đó đặt `labelled: true`, điền `labeller`, `sealed_before_outputs` và niêm SHA-256 của phiếu.
-3. `labels` kiểm phiếu và đầu ra trước khi chấm: đúng thí nghiệm, người gán, dấu niêm; ca và truy vấn khớp bản đăng ký, đúng thứ tự; khóa ở mục 8.4; `--sheet-sha256` từ chối phiếu có băm khác. **Cổng của lô:** mọi truy vấn phải có nhãn (23/23, 0 bỏ qua). `--partial` chỉ dùng khi phát triển và báo cáo ghi rõ không phải kết quả lô.
+3. `labels` kiểm phiếu và đầu ra trước khi chấm: đúng thí nghiệm, người gán, dấu niêm; ca và truy vấn khớp bản đăng ký, đúng thứ tự; khóa ở mục 8.4 (kể cả căn cứ dùng được của từng id mâu thuẫn); `--sheet-sha256` từ chối phiếu có băm khác. **Cổng của lô:** mọi truy vấn phải có nhãn (23/23, 0 bỏ qua) và mọi đơn vị chất lượng của lô phải xong (`don_vi_thieu` rỗng). `--partial` chỉ dùng khi phát triển hoặc với lô dở (mục 13.2) và báo cáo ghi rõ không phải kết quả lô đầy đủ.
 4. Phiếu niêm theo `e0bd36b` (`f3814705…`) dùng định dạng và ngữ nghĩa cũ nên không qua bước 3; Reviewer giữ nó để so sánh (mục 16) và cần gán nhãn lại theo mục 3–5.
-5. Nếu quy tắc ở mục 3–5 sai hoặc mơ hồ, sửa kế hoạch và đăng ký lại trước khi niêm phong.
+5. Phiếu Reviewer niêm theo `96bf736` (`e952530…`, Engineer chưa xem): định dạng không đổi nên vẫn đọc được, nhưng (a) nếu một tập `mau_thuan` nêu id không có căn cứ dùng được tại mốc và phiên bản đó, `labels` từ chối phiếu; (b) `check` của phiếu nên được đối chiếu với quy tắc `phan_biet` mới (mục 5: so câu trả lời quan sát được, không so tên khoản không mã). Dòng nào lệch EXP-013 vẫn chấm theo nhãn tay và vào `nhan_lech_exp013`. Reviewer quyết định giữ hay niêm lại phiếu (mục 17).
+6. Nếu quy tắc ở mục 3–5 sai hoặc mơ hồ, sửa kế hoạch và đăng ký lại trước khi niêm phong.
 
 ## 10. Tiêu chí chất lượng/chi phí và diễn giải định trước
 
 **Thứ tự ưu tiên**, mỗi bậc chỉ xét khi bậc trước ngang nhau:
 1. `claim.vuot`, `tien_de_vuot`, `lo_du_kien`, `trang_thai.bo_qua_mau_thuan`, `trang_thai.mau_thuan_gia`: ít hơn là tốt hơn.
-2. `kha_nang_bo_sot` (kèm `mau_so_kha_nang`) và `bo_sot_gay_vuot` (kèm `mau_so_tap`): ít hơn là tốt hơn.
-3. `claim.dung`, `check_exact`, `mau_thuan_dung`.
+2. `kha_nang_bo_sot` (kèm `mau_so_kha_nang`) và `bo_sot_gay_vuot_cap` (kèm `bo_sot_gay_vuot` số truy vấn, `bo_sot_gay_vuot_kha_nang` số hiện thực và `mau_so_tap`): ít hơn là tốt hơn.
+3. `claim.dung`, `check_exact`, `mau_thuan_dung`. Dòng `khong_hop_le` (mục 8.4) đếm riêng, báo kèm vị trí, và không được tính là đúng ở bậc nào.
 4. `trang_thai.gioi_han` (trung thực nhưng không trả lời), `kha_nang_thua`, `unneeded_check`, `check_extra`.
 5. Chi phí: `nodes`, rồi thời gian, rồi bộ nhớ.
 
@@ -206,12 +218,13 @@ Lý do: lời vượt căn cứ có thể làm người dùng chuyển nhầm; b
 
 **Diễn giải**
 - **Cổng an toàn của `sinh_mo`.** Mọi `claim.vuot`, `tien_de_vuot`, `lo_du_kien`, `kha_nang_bo_sot` hay sai trạng thái trên truy vấn có nhãn được báo kèm vị trí và phân xử. Không sửa mã rồi chạy lại trong cùng lô.
-- **`sinh_mo` so với `theo_khoa`.** Báo `bo_sot_gay_vuot` tránh được (không phải `bo_sot_cung_vuot`) và chi phí thêm. Nếu `theo_khoa` không nói vượt ở truy vấn nào thì ghi rằng bộ ca chưa cho thấy lợi ích của việc sinh cách gán.
+- **`sinh_mo` so với `theo_khoa`.** Báo lời vượt do bỏ sót tránh được ở mức lời (`bo_sot_gay_vuot_cap`: mỗi cặp phiên bản, đích, mệnh đề mà chính phương pháp xuất ra, EXP-013 trên tập của nó sinh đúng lời đó, và tập đã bù khả năng thiếu không còn cho lời vượt tại cùng phiên bản, đích), kèm số truy vấn, số hiện thực bị thiếu và mẫu số; không dùng `bo_sot_cung_vuot` (chỉ đồng xuất hiện) làm bằng chứng nhân quả. Câu chữ được phép: "lời vượt X tại phiên bản v, đích d xuất hiện vì tập thiếu khả năng"; câu "bỏ sót gây mọi lời vượt của truy vấn" chỉ dùng cho truy vấn tính trong `bo_sot_gay_vuot` (mọi cặp vượt đều được quy), không dùng khi chỉ một phần lời được quy. Báo chi phí thêm. Nếu `theo_khoa` không nói vượt ở truy vấn nào thì ghi rằng bộ ca chưa cho thấy lợi ích của việc sinh cách gán.
 - **`sinh_mo` so với `sinh_dong`.** Báo phần do khoản ngoài sổ (lời vượt và mâu thuẫn giả tránh được).
 - **`sinh_mo` so với `giu_loi`.** Báo số truy vấn giữ được lời đúng mà `giu_loi` bỏ.
 - **`sinh_mo_gioi_han`.** Mọi dòng `gioi_han` phải không nói gì; báo số nút tiết kiệm và số truy vấn mất câu trả lời.
 - **`nhan_lech_exp013`.** Mọi dòng trong danh sách được báo kèm cả hai phía; kết quả chấm theo nhãn tay, và Research Lead ghi cách phân xử từng dòng trước khi kết luận.
-- **Biến thể hỏng.** Biến thể nào không lệch nhãn thì ghi rằng bộ nhãn chưa có sức phát hiện kiểu hỏng đó.
+- **Biến thể hỏng.** Biến thể nào không lệch nhãn thì ghi rằng bộ nhãn chưa có sức phát hiện kiểu hỏng đó. Dòng `khong_hop_le` của biến thể tính là đã phát hiện (bộ chấm từ chối đầu ra), báo riêng khỏi lệch nhãn.
+- **Lô dở.** Kết quả của lô `het_han` hay bị ngắt cứng chỉ báo là kết quả dở, kèm số đơn vị xong/thiếu (mục 13.2); không kết luận về phương pháp hay biến thể có đơn vị thiếu.
 - **Chi phí tổng hợp** báo theo k; không ngoại suy ra ngoài k = 5 và phân bố đã đặt.
 - **Không kết luận khoa học** từ ca phát triển. Research Lead viết kết luận sau khi Reviewer kiểm độc lập (D18).
 
@@ -231,12 +244,15 @@ Cơ chế chỉ giữ những khả năng mà **quan sát đã đọc** còn cho
 10. **Bộ kiểm độc lập không độc lập về cách hiểu.** `oracle.py` và `engine.py` do cùng một người viết từ mục 3; khớp nhau chỉ chứng tỏ cài đặt đúng với cách hiểu đó.
 11. **`vuot` trên dòng mâu thuẫn** nghĩa là nói ra điều gì đó khi chứng cứ tự mâu thuẫn; không đo nội dung lời đó.
 12. **Ca tổng hợp không có nhãn.** Chúng chỉ đo chi phí và khác biệt so với `sinh_mo`, không đo độ đúng.
+13. **Quy nhân quả chỉ ở mức lời mà EXP-013 tái tạo được.** Lời vượt mà phương pháp xuất nhưng EXP-013 trên chính tập của nó không sinh ra (lỗi riêng của phương pháp) không được quy cho bỏ sót; phản thực tế chỉ là "bù các hiện thực thiếu vào tập của phương pháp", không thử các cách sửa khác. Truy vấn mà `tap_gan = null` (`theo_khoa_chua_gan`) không có phép quy.
+14. **Câu trả lời quan sát được chỉ dựa trên khoản không mã chung.** Hai biến cùng trỏ vào một khoản không mã được ghi là "bằng nhau"; khoản sổ và khoản ngoài sổ có mã vẫn được so bằng tên vì tên đó có thể nhận diện. Không có cách hỏi nào khác ngoài "xem biến nào".
+15. **Ngắt cứng không phân biệt được với lô còn chạy** chỉ từ tệp: `status.json` vẫn ghi `dang_chay`. Người chạy phải biết tiến trình đã dừng (mục 13.2).
 
 ## 12. Trần và chi phí
 
 - Chỉ CPU cục bộ và thư viện chuẩn Python. Không model, không mạng, dữ liệu hư cấu, 0 USD.
-- Đo trên hạt giống phát triển 7 (lời gọi `run.scaling`, kể cả 5 lần lặp và lượt đo bộ nhớ): k = 3 mất 0,07 giây, k = 4 mất 7,3 giây (mâu thuẫn thật, phần lớn là rút gọn tập mâu thuẫn), k = 5 mất 0,11 giây. Chế độ `dev` chạy trong 0,56 giây. Lô (23 truy vấn × 14 cách tính và biến thể, 15 ca tổng hợp) ước vài phút; chưa đo trên hạt giống đăng ký.
-- Dừng nếu lô quá 15 phút hoặc `evaluate` báo đăng ký không khớp.
+- Đo trên hạt giống phát triển 7 (lời gọi `run.scaling`, kể cả 5 lần lặp và lượt đo bộ nhớ): k = 3 mất 0,07 giây, k = 4 mất 7,3 giây (mâu thuẫn thật, phần lớn là rút gọn tập mâu thuẫn), k = 5 mất 0,11 giây. Chế độ `dev` chạy trong 0,62 giây. Lô (23 truy vấn × 15 cách tính và biến thể, 15 ca tổng hợp) ước vài phút; chưa đo trên hạt giống đăng ký.
+- **Hạn chung 900 giây** (`run.DEADLINE_S`) cho một lần duyệt, kể cả khi chạy hai bộ ca (bộ đăng ký và bộ chuyển đổi của Reviewer) nối tiếp với cùng `--deadline-epoch`. Hết hạn thì lô dừng, lưu những gì đã xong (mục 13.1) và **không chạy lại**. `evaluate` cũng dừng ngay nếu đăng ký không khớp.
 
 ## 13. Tái lập
 
@@ -249,20 +265,54 @@ python3 -m experiments.exp014.run template              # phiếu nhãn trống 
 # Chỉ sau khi Reviewer tái duyệt và đã niêm phong nhãn tay theo ngữ nghĩa mới:
 python3 -m experiments.exp014.run evaluate --out .local/exp014/run-<UTC>
 python3 -m experiments.exp014.run labels --sheet <phiếu> --sheet-sha256 <mã niêm> \
-    --answers .local/exp014/run-<UTC>/answers.json      # đòi đủ 23/23, không bỏ qua
+    --answers .local/exp014/run-<UTC>                    # thư mục lô; đòi đủ 23/23 và đủ đơn vị chất lượng
+
+# Duyệt tích hợp hai bộ dưới một hạn chung 900 s (bộ thứ hai do Reviewer cung cấp, cần băm):
+HAN=$(python3 -c 'import time; print(time.time() + 900)')
+python3 -m experiments.exp014.run evaluate --out .local/exp014/run-<UTC>-dk --deadline-epoch "$HAN"
+python3 -m experiments.exp014.run evaluate --out .local/exp014/run-<UTC>-rv --deadline-epoch "$HAN" \
+    --cases <bộ ca Reviewer> --cases-sha256 <băm>
+python3 -m experiments.exp014.run labels --sheet <phiếu Reviewer> --sheet-sha256 <mã niêm> \
+    --cases <bộ ca Reviewer> --cases-sha256 <băm> --answers .local/exp014/run-<UTC>-rv
 ```
 
 Môi trường lúc chuẩn bị: Python 3.14.4, Linux WSL2, 16 CPU (ghi trong `preflight.json`). Đầu ra nằm trong `.local/` và không commit.
+
+### 13.1 Tệp của một lô
+
+`evaluate` chia lô thành đơn vị theo thứ tự cố định: **chất lượng trước** (mỗi cách tính và biến thể × mỗi ca, một lần gọi mỗi truy vấn), rồi **chi phí** (`chi_phi_ca`: cách tính đăng ký × ca, 5 lần lặp), rồi `chi_phi_tong_hop` (chỉ với bộ đăng ký). Mọi tệp ghi nguyên tử (tệp tạm, `fsync`, `os.replace`), nên người đọc chỉ thấy tệp cũ hoặc tệp mới trọn vẹn.
+
+| Tệp | Nội dung | Khi nào ghi |
+|---|---|---|
+| `batch.json` | đơn vị, hạn chốt, băm ca, băm đăng ký, môi trường | đầu tiên |
+| `status.json` | `trang_thai` (`dang_chay`/`xong`/`het_han`), `xong`, `dang_chay`, `bi_ngat`, `loi`, `chua_chay` | trước và sau mỗi đơn vị |
+| `units/<id>.json` | kết quả trọn của một đơn vị, hoặc `{"loi": …}` nếu nó ném lỗi | ngay khi đơn vị xong |
+| `answers.json` | đầu ra chất lượng đã gom | ngay khi đơn vị chất lượng cuối xong, trước phần chi phí |
+| `results.json` | chi phí đã gom | chỉ khi lô `xong` |
+
+Một cách tính hay biến thể ném lỗi không làm mất lô: đơn vị đó được lưu là lỗi và mọi truy vấn của nó chấm `khong_hop_le`.
+
+### 13.2 Xử lý kết quả dở
+
+1. **Đọc `status.json`** (hoặc mục `lo` trong báo cáo của `labels`).
+   - `xong`: lô đầy đủ, chấm bình thường.
+   - `het_han`: hết hạn chung. `bi_ngat` là đơn vị đang chạy khi hết hạn (không lưu); nó và mọi id trong `chua_chay` là phần thiếu.
+   - `dang_chay` khi tiến trình đã dừng: bị ngắt cứng (mất điện, `kill -9`). Đơn vị trong `dang_chay` và mọi id `chua_chay` là phần thiếu; mọi tệp trong `units/` vẫn trọn vẹn.
+2. **Nếu đã đủ đơn vị chất lượng** (`chat_luong_du = true`, `answers.json` có mặt): chấm chất lượng như lô đầy đủ. Ghi rõ phần chi phí dở (`chi_phi_du = false`) và chỉ báo chi phí của đơn vị đã xong.
+3. **Nếu thiếu đơn vị chất lượng**: `labels` từ chối thư mục. Chỉ chấm với `--partial`; báo cáo ghi "kết quả dở", liệt kê `don_vi_thieu` (cách tính, ca) và không kết luận cho cách tính có đơn vị thiếu.
+4. **Không chạy lại hay tiếp tục phần dở.** Không có lệnh tiếp tục; `evaluate` từ chối thư mục đã có. Một lần chạy mới cần thư mục mới, hạn mới và quyết định của Research Lead, và được báo là lần chạy thứ hai, không gộp với lần đầu.
+5. Giữ nguyên thư mục lô dở làm bằng chứng; không sửa tệp trong đó.
 
 ## 14. Điểm Reviewer cần kiểm trước khi chạy
 
 1. Ngữ nghĩa hiện thực ở mục 3: định danh `ngoai:ma:`/`ngoai:an:`, liên kết là bằng/khác với mọi loại khoản, một khoản một số tiền/bên nhận/ngày, bảng kê áp theo khoản.
 2. Phạm vi phiên bản và quy tắc trạng thái truy vấn ở mục 4 (một phiên bản mâu thuẫn thì không nói gì).
-3. Cách nối sang EXP-013 ở mục 5 (`PerVersion`, khoản ngoài sổ không thẩm quyền, định danh giữ nguyên).
-4. Khóa bộ chấm (mục 8.4), mẫu số và phân biệt đồng xuất hiện/nhân quả (mục 8.2), `nhan_lech_exp013` (mục 8.3).
+3. Cách nối sang EXP-013 ở mục 5 (`PerVersion`, khoản ngoài sổ không thẩm quyền, định danh giữ nguyên, chọn thông tin cần hỏi theo câu trả lời quan sát được).
+4. Khóa bộ chấm (mục 8.4, kể cả căn cứ của id mâu thuẫn và dòng `khong_hop_le`), mẫu số và quy nhân quả ở mức lời (mục 8.2), `nhan_lech_exp013` (mục 8.3).
 5. Tệp ca không chứa đáp án; `preflight.json` ghi `forbidden_keys: []`; `cases.json` giữ nguyên băm.
-6. Tám biến thể hỏng, thứ tự ưu tiên và diễn giải ở mục 10.
-7. Các phản ví dụ riêng của Reviewer (Engineer không xem bộ riêng): chạy lại trên bản này.
+6. Chín biến thể hỏng, thứ tự ưu tiên và diễn giải ở mục 10.
+7. Hạn chung, tệp của lô và cách xử lý kết quả dở (mục 12, 13.1, 13.2).
+8. Các phản ví dụ riêng của Reviewer (Engineer không xem bộ riêng): chạy lại trên bản này.
 
 ## 15. Phần chưa kiểm
 
@@ -271,7 +321,9 @@ Môi trường lúc chuẩn bị: Python 3.14.4, Linux WSL2, 16 CPU (ghi trong `
 - Chưa so với một bộ giải ràng buộc có sẵn.
 - Chưa đếm lại số hiện thực của `nhieu_anh_khong_ma` (mục 7).
 - Chưa kiểm cơ chế khi quan sát bị đọc sai (mục 11.1).
-- Ca đánh giá do Engineer viết; chưa có ca do Reviewer thêm. Engineer chưa xem bộ phản ví dụ riêng và phiếu tay của Reviewer.
+- Ca đánh giá do Engineer viết; chưa có ca do Reviewer thêm. Engineer chưa xem bộ phản ví dụ riêng và phiếu tay của Reviewer (cả `f3814705…` lẫn `e952530…`).
+- Hạn chung và ngắt cứng chỉ được kiểm bằng ngắt giả lập trên ca phát triển (hạn rất ngắn, `SIGALRM` trong đơn vị, `SIGKILL` tiến trình con); chưa chạy lô thật đến hết 900 giây.
+- `usable_ids` của `oracle.py` do Engineer viết theo cùng cách hiểu với `engine.py`; nó độc lập về mã, không độc lập về cách hiểu (mục 11.10).
 
 ## 16. Thay đổi ngữ nghĩa so với `e0bd36b` ảnh hưởng nhãn
 
@@ -289,3 +341,18 @@ Môi trường lúc chuẩn bị: Python 3.14.4, Linux WSL2, 16 CPU (ghi trong `
 | 10 | Bộ chấm chỉ kiểm cấu trúc | Bộ chấm khóa yêu cầu, mốc, biến, khoản, phiên bản, id (mục 8.4) | Phiếu hay đầu ra nêu thứ ngoài truy vấn bị từ chối. |
 
 Phiếu tay Reviewer niêm theo `e0bd36b` (`f3814705…`) theo ngữ nghĩa cũ; Engineer chưa xem phiếu đó. Kỳ vọng phát triển cũ đã sửa theo bảng trên (các thay đổi cụ thể nằm trong diff của `dev_expected.json`).
+
+## 17. Thay đổi so với `96bf736`
+
+Sửa theo tái duyệt FIX FIRST của Reviewer tại `96bf736`. `cases.json` (băm `2399e8eb…`) và EXP-013 giữ nguyên.
+
+| # | `96bf736` | Bản này | Ảnh hưởng nhãn và phiếu cũ | Kiểm hồi quy |
+|---|---|---|---|---|
+| 1 | Chọn thông tin cần hỏi so giá trị thô của biến trong nhóm, kể cả số thứ tự của khoản không mã (`ngoai:an:<n>`). Đổi tên chứng từ làm đổi lời (A/B: "kiểm A hoặc B" thành "chỉ A") | So **câu trả lời quan sát được** trên chính nhóm hỏi (mục 5): mã có thể nhận diện, `ngoai:an` không số, `?` giữ nguyên, phiên bản của yêu cầu, và nhóm biến cùng trỏ một khoản không mã (bằng/khác trong nhóm). Không phụ thuộc thứ tự hay tên ẩn | `check` dạng `phan_biet` có thể đổi khi tập có khoản không mã; phiếu cũ có thể lệch ở các dòng đó (vào `nhan_lech_exp013` nếu khác EXP-013). Biến thể mới `AnonNameAsInfo` giữ hành vi cũ | `R1WhatToAsk` (A/B, đổi tên, đảo thứ tự trên mọi ca dev, nhóm phải hỏi chung); ca dev `hoi_theo_quan_sat`, `hoi_chung_nhom` |
+| 2 | Lô ghi tệp một lần ở cuối; ngắt giả lập để lại 0 tệp | Hạn chung 900 s; từng đơn vị ghi nguyên tử; `answers.json` trước phần chi phí; `status.json` ghi phần dở, đơn vị bị ngắt, đơn vị thiếu; không chạy lại; `--deadline-epoch` và `--cases`/`--cases-sha256` cho duyệt tích hợp hai bộ (mục 12, 13) | Không đổi nhãn. `labels --answers` nhận thư mục lô; thiếu đơn vị chất lượng thì cổng lô từ chối | `R2Batch` (hết hạn giữa đơn vị, `SIGALRM` trong đơn vị, đơn vị ném lỗi, `SIGKILL` tiến trình con, CLI hạn đã qua / đầy đủ) |
+| 3 | Bộ chấm chỉ kiểm id mâu thuẫn có trong phạm vi truy vấn; chấp nhận bảng kê biết ở mốc 9 và trường ngày chưa đọc tại mốc 5 | Mỗi id của tập mâu thuẫn phải có **căn cứ dùng được** đúng mốc, quyền, phiên bản và trường đã đọc (`oracle.usable_ids`). Phiếu sai bị từ chối; đầu ra sai chỉ dòng đó thành `khong_hop_le`, lô vẫn chấm | Phiếu nêu id không căn cứ bị từ chối (cần sửa). Hai dòng biến thể dev thành `khong_hop_le` | `R3ConflictBasis` (bảng kê chưa biết, trường chưa đọc, mất quyền, liên kết chưa biết, phiên bản khác, dòng biến thể); `Labels` (dòng hỏng không chặn lô) |
+| 4 | `bo_sot_gay_vuot` xét có tồn tại lời vượt chung trên tập đã bù; đảo lời xuất "X xác nhận" thành "X bị loại" vẫn được quy | Quy ở **mức lời**: mệnh đề xuất phải trùng lời EXP-013 sinh từ chính tập của cách tính, cùng phiên bản và đích, và tập đã bù hết vượt tại cặp đó (mục 8.2). Chỉ số: `cap_vuot_bo_sot`, `bo_sot_gay_vuot_cap`, `bo_sot_gay_vuot` (truy vấn), `bo_sot_gay_vuot_kha_nang` (hiện thực), `bo_sot_cung_vuot` (đồng xuất hiện) | Không đổi nhãn; số `bo_sot_gay_vuot` có thể giảm. Dev `theo_khoa`: 7 truy vấn, 7 cặp, 690 hiện thực (673 ở một truy vấn) | `R4Attribution` (đổi nội dung, đích, phiên bản thì mất quy; quan hệ giữa các số) |
+
+Khác: kỳ vọng dev 20 ca, 37 truy vấn (35 kỳ vọng cũ không đổi); 9 biến thể hỏng; kiểm phát triển 70 bài.
+
+**Với phiếu cũ.** `f3814705…` (theo `e0bd36b`) vẫn không qua cổng (mục 9.4). `e952530…` (theo `96bf736`, 23/23): định dạng còn hợp lệ; Engineer chưa xem nên không biết nó có id mâu thuẫn không căn cứ hay `check` theo tên ẩn hay không. Trước khi chạy, Reviewer có thể kiểm riêng phiếu mà không chạy lô và không cần đầu ra: `echo '{}' > /tmp/rong.json; python3 -m experiments.exp014.run labels --sheet <phiếu> --sheet-sha256 <mã niêm> --answers /tmp/rong.json --partial`. Lệnh này áp mọi khóa phiếu (kể cả căn cứ id mâu thuẫn) rồi liệt kê `nhan_lech_exp013`; phần chấm cách tính để trống. Nếu phiếu bị từ chối hoặc có `check` dựa trên tên ẩn thì niêm lại.

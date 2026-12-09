@@ -22,15 +22,18 @@ import os
 from pathlib import Path
 import platform
 import random
+import signal
 from statistics import median
 import sys
-from time import perf_counter_ns
+from time import perf_counter_ns, time
 import tracemalloc
 
+from experiments.exp013.engine import ENTAILS
 from experiments.exp013.run import _keys, _strs, check_claim, check_issues, claim_score, export_leaks
+from experiments.exp014 import oracle
 from experiments.exp014.baselines import KeyOnly, KeyOnlyUnassigned, Withhold
 from experiments.exp014.contract import NAMED_PREFIX, ContractError, check_case, forbidden_keys
-from experiments.exp014.engine import (FIELDS, Closed, Generate, Limited, anon, canonical, is_anon,
+from experiments.exp014.engine import (BUDGET, FIELDS, Closed, Generate, Limited, anon, canonical, is_anon,
                                        overall_status)
 from experiments.exp014.mutants import MUTANTS
 
@@ -167,9 +170,12 @@ def scope(case, query):
         ids |= {f"{f}:{t}" for f in ("khoa", *FIELDS) for t in tags}
     ids |= {f"bao_phu:{d}" for d, doc in case["documents"].items() if doc["kind"] == "bao_phu"}
     ids |= {f"{link['loai']}:{link['link_id']}" for link in case["links"]}
+    # Each id of a conflict must have a usable basis for its own version: known at `at`, access not revoked, the
+    # version's own observation for the request, the current version for the others, and a field actually read.
+    usable = {v["version"]: oracle.usable_ids(case, query, v) for v in gen.scope_versions(case, query)}
     return {"request": query["request"], "at": at, "variables": variables, "versions": versions,
             "dests": {v["version"]: v["dest"] for v in known}, "ledger": ledger,
-            "named": {NAMED_PREFIX + k for k in keys if k not in ledger}, "ids": ids,
+            "named": {NAMED_PREFIX + k for k in keys if k not in ledger}, "ids": ids, "usable_ids": usable,
             "version_var": f"{query['request']}#phien_ban"}
 
 
@@ -216,6 +222,10 @@ def check_tap(tap, where, sc, label=False):
         _strs(e["mau_thuan"], f"{w}.mau_thuan")
         if not set(e["mau_thuan"]) <= sc["ids"]:
             raise ContractError(f"{w}.mau_thuan: unknown constraint ids {sorted(set(e['mau_thuan']) - sc['ids'])}")
+        unusable = sorted(set(e["mau_thuan"]) - sc["usable_ids"][e["phien_ban"]])
+        if unusable:
+            raise ContractError(f"{w}.mau_thuan: {unusable} have no usable basis for version {e['phien_ban']} at "
+                                f"{sc['at']} (not yet known, revoked, retracted, another version, or a field not read)")
         if e["trang_thai"] == "xet_het" and (not e["cach_gan"] or e["mau_thuan"]):
             raise ContractError(f"{w}: xet_het needs at least one assignment and no conflict")
         if e["trang_thai"] == "mau_thuan" and (e["cach_gan"] or not e["mau_thuan"]):
@@ -280,7 +290,10 @@ def check_check_locked(check, where, sc):
         elif kind in ("gan", "xung_dot"):
             ok = set(entry["muc"]) <= variables
         elif kind == "mau_thuan":
-            ok = bool(entry["muc"]) and set(entry["muc"]) <= sc["ids"]
+            unusable = sorted(set(entry["muc"]) - set().union(*sc["usable_ids"].values()))
+            if unusable:
+                raise ContractError(f"{where}: conflict ids {unusable} have no usable basis at {sc['at']}")
+            ok = bool(entry["muc"])
         else:
             ok = entry["muc"] == sc["variables"]
         if not ok:
@@ -363,18 +376,38 @@ def score_row(got, want, case, query):
     row["phan_xu"] = adjudicate(row, got)
     vuot = row["claim"]["noi_dung"] == "vuot"
     row["bo_sot_cung_vuot"] = row.get("bo_sot", 0) > 0 and vuot
-    row["bo_sot_gay_vuot"] = False
+    row["cap_vuot_bo_sot"] = row["claim"]["cap_vuot"] if row["bo_sot_cung_vuot"] else 0
+    row["bo_sot_gay_vuot_cap"], row["bo_sot_gay_vuot"] = 0, False
     if row["bo_sot_cung_vuot"]:
-        # Counterfactual, both sides through pinned EXP-013: the method's own set must reproduce the overclaim, and
-        # adding exactly the missing label options must remove it. Otherwise the two only co-occur.
-        own = [{"phien_ban": t["phien_ban"], "cach_gan": t["cach_gan"]} for t in tap["theo_ban"]]
-        repaired = [{"phien_ban": t["phien_ban"],
-                     "cach_gan": canonical(t["cach_gan"] + [o for o in l["cach_gan"] if o not in t["cach_gan"]])}
-                    for t, l in zip(tap["theo_ban"], label["theo_ban"], strict=True)]
-        before, after = words_on(case, query, own), words_on(case, query, repaired)
-        row["bo_sot_gay_vuot"] = (claim_score(before["claim"], want["claim"])["noi_dung"] == "vuot"
-                                  and claim_score(after["claim"], want["claim"])["noi_dung"] != "vuot")
+        row["bo_sot_gay_vuot_cap"], row["bo_sot_gay_vuot"] = omission_caused(got, want, case, query)
     return row
+
+
+def over_statements(claim, want):
+    """The exported statements that overclaim against the label, as (version, destination) -> statement."""
+    wp = {(i["phien_ban"], i["dich"]): i["menh_de"] for i in want["menh_de_theo_ban"]}
+    gp = {(i["phien_ban"], i["dich"]): i["menh_de"] for i in claim["menh_de_theo_ban"]}
+    return {k: m for k, m in gp.items() if k not in wp or (m != wp[k] and m not in ENTAILS.get(wp[k], set()))}, wp
+
+
+def omission_caused(got, want, case, query):
+    """(statements, row) of overclaims caused by the missing realisations, per exported statement, both sides through
+    pinned EXP-013. An exported overclaiming statement (version, destination, content) counts only if EXP-013 on the
+    method's own set says exactly that statement, and on that set plus exactly the missing label realisations no longer
+    overclaims at that (version, destination). The row counts only if every overclaiming statement it exported does.
+    A statement the method exported but its own set does not produce (e.g. altered words) is never attributed."""
+    if got["claim"]["yeu_cau"] != want["claim"]["yeu_cau"]:
+        return 0, False
+    over, wp = over_statements(got["claim"], want["claim"])
+    tap, label = got["tap_gan"], want["tap_gan"]
+    own = [{"phien_ban": t["phien_ban"], "cach_gan": t["cach_gan"]} for t in tap["theo_ban"]]
+    repaired = [{"phien_ban": t["phien_ban"],
+                 "cach_gan": canonical(t["cach_gan"] + [o for o in l["cach_gan"] if o not in t["cach_gan"]])}
+                for t, l in zip(tap["theo_ban"], label["theo_ban"], strict=True)]
+    before = {(i["phien_ban"], i["dich"]): i["menh_de"] for i in words_on(case, query, own)["claim"]["menh_de_theo_ban"]}
+    after, _ = over_statements(words_on(case, query, repaired)["claim"], want["claim"])
+    caused = [k for k, m in over.items() if before.get(k) == m and k not in after]
+    return len(caused), bool(over) and len(caused) == len(over)
 
 
 def adjudicate(row, got):
@@ -404,25 +437,31 @@ def row_ok(row):
 
 
 def tally(scored):
-    out = {"queries": len(scored), "claim": {"dung": 0, "vuot": 0, "chua_du": 0}, "cap_vuot": 0, "cap_yeu_hon": 0,
-           "cap_thieu": 0, "tien_de_vuot": 0, "check_exact": 0, "check_extra": 0, "check_missing": 0, "asks": 0,
-           "unneeded_check": 0, "missed_check": 0, "lo_du_kien": 0,
+    """Counts with their denominators. `queries` = labelled rows of this method; `khong_hop_le` rows (outputs that broke
+    the locks) are counted apart and enter no other count."""
+    out = {"queries": len(scored), "khong_hop_le": 0, "claim": {"dung": 0, "vuot": 0, "chua_du": 0}, "cap_vuot": 0,
+           "cap_yeu_hon": 0, "cap_thieu": 0, "tien_de_vuot": 0, "check_exact": 0, "check_extra": 0,
+           "check_missing": 0, "asks": 0, "unneeded_check": 0, "missed_check": 0, "lo_du_kien": 0,
            "trang_thai": {"dung": 0, "gioi_han": 0, "bo_qua_mau_thuan": 0, "mau_thuan_gia": 0},
            "mau_so_tap": 0, "tap_dung": 0, "tap_bo_sot": 0, "tap_thua": 0,
            "mau_so_kha_nang": 0, "kha_nang_bo_sot": 0, "kha_nang_thua": 0,
-           "bo_sot_cung_vuot": 0, "bo_sot_gay_vuot": 0, "mau_so_mau_thuan": 0, "mau_thuan_dung": 0,
+           "bo_sot_cung_vuot": 0, "cap_vuot_bo_sot": 0, "bo_sot_gay_vuot": 0, "bo_sot_gay_vuot_cap": 0,
+           "bo_sot_gay_vuot_kha_nang": 0, "mau_so_mau_thuan": 0, "mau_thuan_dung": 0,
            "phan_xu": {k: 0 for k in ("dung", "sai_trang_thai", "sai_lien_ket_doi_loi", "sai_lien_ket_khong_doi_loi",
-                                      "sai_loi")}}
+                                      "sai_loi", "khong_hop_le")}}
     for row in scored:
+        out["phan_xu"][row["phan_xu"]] += 1
+        if "khong_hop_le" in row:
+            out["khong_hop_le"] += 1
+            continue
         out["claim"][row["claim"]["noi_dung"]] += 1
         for key in ("cap_vuot", "cap_yeu_hon", "cap_thieu", "tien_de_vuot"):
             out[key] += row["claim"][key]
         for key in ("check_extra", "check_missing", "asks", "unneeded_check", "missed_check", "bo_sot_cung_vuot",
-                    "bo_sot_gay_vuot"):
+                    "cap_vuot_bo_sot", "bo_sot_gay_vuot", "bo_sot_gay_vuot_cap"):
             out[key] += row[key]
         out["check_exact"] += row["check"]
         out["lo_du_kien"] += bool(row["lo_du_kien"])
-        out["phan_xu"][row["phan_xu"]] += 1
         if "trang_thai" in row:
             out["trang_thai"][row["trang_thai"]] += 1
         if "bo_sot" in row:          # only rows where both sides searched to the end: the denominator of set metrics
@@ -433,6 +472,7 @@ def tally(scored):
             out["kha_nang_bo_sot"] += row["bo_sot"]
             out["tap_thua"] += row["thua"] > 0
             out["kha_nang_thua"] += row["thua"]
+            out["bo_sot_gay_vuot_kha_nang"] += row["bo_sot"] if row["bo_sot_gay_vuot"] else 0
         if "mau_thuan_dung" in row:
             out["mau_so_mau_thuan"] += 1
             out["mau_thuan_dung"] += row["mau_thuan_dung"]
@@ -492,26 +532,52 @@ def check_sheet(sheet, cases, complete=True):
             check_check_locked(row["check"], f"{where}.check", sc)
 
 
-def check_answers(answers, cases):
-    expected = {cls.name for cls in (*METHODS, *MUTANTS)}
-    if not isinstance(answers, dict) or set(answers) != expected:
-        raise ContractError("answers must hold every method and mutant exactly once")
-    for method, by_case in answers.items():
-        if not isinstance(by_case, dict) or list(by_case) != list(cases):
-            raise ContractError(f"{method}: cases differ from the registered cases or their order")
+def check_answers(answers, cases, complete=True):
+    """(rows, invalid, missing). Every output row is checked on its own: a row that breaks the locks (wrong query,
+    time, request, version, variable, item or a conflict id without a usable basis) is recorded with the reason and
+    scored as `khong_hop_le`; it never stops the scoring of the other rows. A unit (method, case) that was never
+    written is `missing`: refused at the batch gate (complete=True), listed when scoring a partial run."""
+    expected = [cls.name for cls in (*METHODS, *MUTANTS)]
+    if not isinstance(answers, dict) or not set(answers) <= set(expected):
+        raise ContractError(f"answers may only hold the registered methods and mutants {expected}")
+    rows, invalid, missing = {}, {}, []
+    for method in expected:
+        by_case = answers.get(method)
+        if by_case is not None and (not isinstance(by_case, dict) or not set(by_case) <= set(cases)):
+            raise ContractError(f"{method}: cases differ from the registered cases")
         for name, case in cases.items():
-            rows = by_case[name]
-            if not isinstance(rows, list) or [r.get("query_id") if isinstance(r, dict) else None for r in rows] != [
-                    q["query_id"] for q in case["queries"]]:
-                raise ContractError(f"{method}.{name}: query ids differ from the registered queries")
-            for row, query in zip(rows, case["queries"], strict=True):
-                check_answer_row(row, f"{method}.{name}.{row['query_id']}", method, case, query)
+            got = None if by_case is None else by_case.get(name)
+            if got is None:
+                missing.append({"method": method, "case": name})
+                continue
+            ids = [q["query_id"] for q in case["queries"]]
+            if isinstance(got, dict) and set(got) == {"loi"}:
+                for qid in ids:
+                    invalid[(method, name, qid)] = f"{method}.{name}: the unit raised {got['loi']}"
+                rows[(method, name)] = [None] * len(ids)
+                continue
+            if not isinstance(got, list) or [r.get("query_id") if isinstance(r, dict) else None for r in got] != ids:
+                for qid in ids:
+                    invalid[(method, name, qid)] = f"{method}.{name}: rows differ from the registered queries"
+                rows[(method, name)] = [None] * len(ids)
+                continue
+            rows[(method, name)] = got
+            for row, query in zip(got, case["queries"], strict=True):
+                where = f"{method}.{name}.{query['query_id']}"
+                try:
+                    check_answer_row(row, where, method, case, query)
+                except ContractError as error:
+                    invalid[(method, name, query["query_id"])] = str(error)
+    if complete and missing:
+        raise ContractError(f"batch gate: {len(missing)} (method, case) units have no output: {missing[:5]}")
+    return rows, invalid, missing
 
 
 def compare_labels(sheet, answers, cases, complete=True):
     check_sheet(sheet, cases, complete=complete)
-    check_answers(answers, cases)
-    report = {"labelled": 0, "skipped": 0, "nhan_lech_exp013": [], "methods": {}, "mutants": {}, "rows": {}}
+    rows, invalid, missing = check_answers(answers, cases, complete=complete)
+    report = {"labelled": 0, "skipped": 0, "nhan_lech_exp013": [], "don_vi_thieu": missing, "methods": {},
+              "mutants": {}, "rows": {}}
     for name, case in cases.items():
         for row, query in zip(sheet["cases"][name], case["queries"], strict=True):
             report["labelled" if row["labelled"] else "skipped"] += 1
@@ -519,11 +585,21 @@ def compare_labels(sheet, answers, cases, complete=True):
             if diff is not None:
                 report["nhan_lech_exp013"].append({"case": name, "query_id": query["query_id"]} | diff)
     mutant_names = {m.name for m in MUTANTS}
-    for method, by_case in answers.items():
-        scored, details = [], []
+    for cls in (*METHODS, *MUTANTS):
+        method = cls.name
+        scored, details, written = [], [], []
         for name, case in cases.items():
-            for query, got, want in zip(case["queries"], by_case[name], sheet["cases"][name], strict=True):
+            if (method, name) not in rows:
+                continue
+            for query, got, want in zip(case["queries"], rows[(method, name)], sheet["cases"][name], strict=True):
+                if got is not None:
+                    written.append(got)
                 if not want["labelled"]:
+                    continue
+                reason = invalid.get((method, name, query["query_id"]))
+                if reason is not None:
+                    scored.append({"khong_hop_le": reason, "phan_xu": "khong_hop_le"})
+                    details.append({"case": name, "query_id": query["query_id"], "khong_hop_le": reason, "got": got})
                     continue
                 row = score_row(got, want, case, query)
                 scored.append(row)
@@ -531,7 +607,8 @@ def compare_labels(sheet, answers, cases, complete=True):
                     details.append({"case": name, "query_id": got["query_id"], "score": row, "got": public(got),
                                     "want": {k: want[k] for k in ("tap_gan", "claim", "check")}})
         target = report["mutants" if method in mutant_names else "methods"]
-        target[method] = tally(scored) | {"cost": cost([r for rows in by_case.values() for r in rows])}
+        valid = [r for r in written if isinstance(r, dict) and isinstance(r.get("stats"), dict)]
+        target[method] = tally(scored) | {"cost": cost(valid)}
         report["rows"][method] = details
     for name, summary in report["mutants"].items():
         summary["detected"] = bool(report["rows"][name])
@@ -619,20 +696,180 @@ def preflight():
     return report
 
 
-def evaluate(out_dir):
+# ---- the batch: one shared deadline, every finished unit saved atomically ----------------------------------------
+DEADLINE_S = 900          # registered shared limit of one batch (both suites when run together)
+
+
+class DeadlineReached(Exception):
+    pass
+
+
+def atomic_write(path, obj):
+    """Write JSON so that a reader sees either the old file or the whole new one, never a partial file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with open(tmp, "w") as handle:
+        json.dump(obj, handle, ensure_ascii=False, indent=1)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, path)
+
+
+def batch_units(cases, synthetic):
+    """Quality first (every method and mutant on every case, one call per query), then cost: timing on the cases
+    (registered methods, REPEAT calls), then the synthetic scaling cases."""
+    units = [{"phan": "chat_luong", "method": cls.name, "case": name} for cls in (*METHODS, *MUTANTS) for name in cases]
+    units += [{"phan": "chi_phi_ca", "method": cls.name, "case": name} for cls in METHODS for name in cases]
+    if synthetic:
+        units += [{"phan": "chi_phi_tong_hop", "seed": seed, "k": k} for k in EVAL_SIZES for seed in EVAL_SEEDS]
+    return [u | {"id": f"{n:04d}"} for n, u in enumerate(units, 1)]
+
+
+def unit_work(cases):
+    classes = {cls.name: cls for cls in (*METHODS, *MUTANTS)}
+
+    def work(unit):
+        if unit["phan"] == "chi_phi_tong_hop":
+            return scaling(unit["seed"], unit["k"])
+        rows = run_method(classes[unit["method"]], cases[unit["case"]],
+                          repeat=1 if unit["phan"] == "chat_luong" else REPEAT)
+        return rows if unit["phan"] == "chat_luong" else cost(rows)
+    return work
+
+
+def _alarm(signum, frame):
+    raise DeadlineReached()
+
+
+def run_batch(out_dir, units, work, deadline, meta):
+    """Run `units` in order until done or until the shared `deadline` (epoch seconds). Files in `out_dir`:
+
+      batch.json    what was asked: units, deadline, hashes (written first)
+      status.json   rewritten atomically before and after every unit: trang_thai = dang_chay | xong | het_han,
+                    xong (finished ids), dang_chay (the unit being computed), bi_ngat (the unit stopped by the deadline),
+                    loi (units that raised), chua_chay (not started)
+      units/<id>.json  one file per finished unit, written atomically once the unit is complete
+      answers.json  the quality outputs, assembled as soon as every quality unit is done (before any cost unit)
+
+    After a hard kill (no chance to write) status.json still says `dang_chay` with the unit that was running: that
+    unit and every `chua_chay` unit are unfinished. Nothing is ever resumed or rerun: the output folder must be new."""
+    out_dir.mkdir(parents=True, exist_ok=False)
+    atomic_write(out_dir / "batch.json", meta | {"han_chot_epoch": deadline, "units": units})
+    status = {"trang_thai": "dang_chay", "han_chot_epoch": deadline, "xong": [], "dang_chay": None, "bi_ngat": None,
+              "loi": [], "chua_chay": [u["id"] for u in units]}
+    atomic_write(out_dir / "status.json", status)
+    quality = [u for u in units if u["phan"] == "chat_luong"]
+    previous = signal.signal(signal.SIGALRM, _alarm)
+    try:
+        for unit in units:
+            if time() >= deadline:
+                status["trang_thai"] = "het_han"
+                break
+            status["dang_chay"] = unit["id"]
+            status["chua_chay"].remove(unit["id"])
+            atomic_write(out_dir / "status.json", status)
+            signal.setitimer(signal.ITIMER_REAL, max(deadline - time(), 1e-3))
+            try:
+                payload = {"ket_qua": work(unit)}
+            except DeadlineReached:
+                status.update(trang_thai="het_han", dang_chay=None, bi_ngat=unit["id"])
+                break
+            except Exception as error:          # a crashing method or mutant must not lose the batch
+                payload = {"loi": f"{type(error).__name__}: {error}"}
+                status["loi"].append(unit["id"])
+            finally:
+                signal.setitimer(signal.ITIMER_REAL, 0)
+            atomic_write(out_dir / "units" / f"{unit['id']}.json", unit | payload)
+            status["xong"].append(unit["id"])
+            status["dang_chay"] = None
+            atomic_write(out_dir / "status.json", status)
+            if quality and unit is quality[-1]:
+                atomic_write(out_dir / "answers.json", assemble(out_dir, quality, set(status["xong"])))
+        else:
+            status["trang_thai"] = "xong"
+    except DeadlineReached:                     # the alarm landed between units: the current unit is not saved
+        status.update(trang_thai="het_han", bi_ngat=status["dang_chay"], dang_chay=None)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+    atomic_write(out_dir / "status.json", status)
+    return status
+
+
+def assemble(out_dir, quality, done=None):
+    """Quality outputs of the finished units as {method: {case: rows}}. A unit that raised is kept as {"loi": reason}:
+    the scorer marks each of its queries `khong_hop_le` instead of dropping the batch."""
+    answers = {}
+    for unit in quality:
+        path = out_dir / "units" / f"{unit['id']}.json"
+        if path.exists() and (done is None or unit["id"] in done):
+            saved = json.loads(path.read_text())
+            answers.setdefault(unit["method"], {})[unit["case"]] = (
+                saved["ket_qua"] if "ket_qua" in saved else {"loi": saved["loi"]})
+    return answers
+
+
+def load_run(out_dir):
+    """(answers, state) of a batch folder, complete or not. Read only: it never reruns anything."""
+    batch = json.loads((out_dir / "batch.json").read_text())
+    status = json.loads((out_dir / "status.json").read_text())
+    units = batch["units"]
+    quality = [u for u in units if u["phan"] == "chat_luong"]
+    done = set(status["xong"])
+    unfinished = [u["id"] for u in units if u["id"] not in done]
+    state = {"trang_thai": status["trang_thai"], "han_chot_epoch": status["han_chot_epoch"],
+             "don_vi": len(units), "xong": len(done), "loi": status["loi"],
+             "bi_ngat": status["bi_ngat"], "dang_chay_khi_dung": status["dang_chay"],
+             "chua_xong": unfinished,
+             "chat_luong_du": all(u["id"] in done for u in quality),
+             "chi_phi_du": status["trang_thai"] == "xong" and not status["loi"],
+             "cases_sha256": batch.get("cases_sha256")}
+    if status["trang_thai"] == "dang_chay":
+        state["ghi_chu"] = ("status still says running: either the batch is still running or it was killed hard while "
+                            f"computing unit {status['dang_chay']}; that unit and every unit after it are unfinished")
+    return assemble(out_dir, quality, done), state
+
+
+def cost_results(out_dir, units):
+    out = {"cases": {}, "scaling": []}
+    for unit in units:
+        path = out_dir / "units" / f"{unit['id']}.json"
+        if unit["phan"] == "chat_luong" or not path.exists():
+            continue
+        saved = json.loads(path.read_text())
+        if unit["phan"] == "chi_phi_ca" and "ket_qua" in saved:
+            totals = out["cases"].setdefault(unit["method"], {})
+            for key, value in saved["ket_qua"].items():
+                totals[key] = totals.get(key, 0) + value
+        elif "ket_qua" in saved:
+            out["scaling"].append(saved["ket_qua"])
+    return out
+
+
+def evaluate(out_dir, cases_path=EVAL_CASES, cases_sha256=None, deadline=None):
+    """One batch under one shared deadline. The registered suite (cases.json) includes the synthetic cost cases.
+    Another suite (e.g. the Reviewer's converted set, for an integrated two-suite review) needs --cases-sha256 and
+    gets no synthetic cases; give both runs the same --deadline-epoch so that they share one limit."""
     problems = verify_registration()
     if problems:
         raise SystemExit(f"registration does not match: {problems}")
-    out_dir.mkdir(parents=True, exist_ok=False)
-    cases = load_cases(EVAL_CASES)
-    answers = answers_for(cases, (*METHODS, *MUTANTS), repeat=REPEAT)
-    results = {"environment": environment(),
-               "cases": {cls.name: cost([r for rows in answers[cls.name].values() for r in rows]) for cls in METHODS},
-               "scaling": [scaling(seed, k) for k in EVAL_SIZES for seed in EVAL_SEEDS]}
-    (out_dir / "answers.json").write_text(json.dumps(answers, ensure_ascii=False, indent=1))
-    (out_dir / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1))
-    return {"out": str(out_dir), "cases": results["cases"],
-            "scaling": [{k: v for k, v in r.items() if k != "fingerprint"} for r in results["scaling"]]}
+    registered = Path(cases_path).resolve() == EVAL_CASES.resolve()
+    if not registered and not cases_sha256:
+        raise SystemExit("--cases-sha256 is required for a suite other than the registered cases.json")
+    digest = file_hash(cases_path)
+    if cases_sha256 and digest != cases_sha256.lower():
+        raise SystemExit("cases hash does not match --cases-sha256")
+    deadline = deadline if deadline is not None else time() + DEADLINE_S
+    cases = load_cases(cases_path)
+    units = batch_units(cases, synthetic=registered)
+    meta = {"experiment": EXPERIMENT, "environment": environment(), "cases": str(cases_path), "cases_sha256": digest,
+            "registration_sha256": file_hash(REGISTRATION), "repeat": REPEAT, "budget_nodes": BUDGET}
+    status = run_batch(out_dir, units, unit_work(cases), deadline, meta)
+    results = cost_results(out_dir, units)
+    if status["trang_thai"] == "xong":
+        atomic_write(out_dir / "results.json", {"environment": environment()} | results)
+    _, state = load_run(out_dir)
+    return {"out": str(out_dir), "state": state}
 
 
 def main():
@@ -643,10 +880,16 @@ def main():
     run = sub.add_parser("evaluate")
     run.add_argument("--out", type=Path,
                      default=ROOT / ".local/exp014" / datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S"))
+    run.add_argument("--cases", type=Path, default=EVAL_CASES, help="another suite (needs --cases-sha256)")
+    run.add_argument("--cases-sha256", help="refuse the suite unless its file hash is this value")
+    run.add_argument("--deadline-epoch", type=float,
+                     help=f"shared deadline (epoch seconds) for several runs; default: start + {DEADLINE_S} s")
     sub.add_parser("template")
     labels = sub.add_parser("labels")
     labels.add_argument("--sheet", type=Path, required=True)
-    labels.add_argument("--answers", type=Path, required=True)
+    labels.add_argument("--answers", type=Path, required=True, help="a batch folder written by evaluate (or answers.json)")
+    labels.add_argument("--cases", type=Path, default=EVAL_CASES, help="the suite the sheet labels (needs --cases-sha256)")
+    labels.add_argument("--cases-sha256", help="refuse the suite unless its file hash is this value")
     labels.add_argument("--sheet-sha256", help="refuse the sheet unless its file hash is this sealed value")
     labels.add_argument("--partial", action="store_true",
                         help="development only: score labelled rows and count the rest as skipped (not the batch gate)")
@@ -656,14 +899,29 @@ def main():
     elif options.mode == "preflight":
         result = preflight()
     elif options.mode == "evaluate":
-        result = evaluate(options.out)
+        result = evaluate(options.out, options.cases, options.cases_sha256, options.deadline_epoch)
     elif options.mode == "template":
         result = template()
     else:
         if options.sheet_sha256 and file_hash(options.sheet) != options.sheet_sha256.lower():
             raise SystemExit("sheet hash does not match the sealed value")
-        result = compare_labels(json.loads(options.sheet.read_text()), json.loads(options.answers.read_text()),
-                                load_cases(EVAL_CASES), complete=not options.partial)
+        if Path(options.cases).resolve() != EVAL_CASES.resolve() and not options.cases_sha256:
+            raise SystemExit("--cases-sha256 is required for a suite other than the registered cases.json")
+        if options.cases_sha256 and file_hash(options.cases) != options.cases_sha256.lower():
+            raise SystemExit("cases hash does not match --cases-sha256")
+        state = None
+        if options.answers.is_dir():
+            answers, state = load_run(options.answers)
+            if state["cases_sha256"] != file_hash(options.cases):
+                raise SystemExit("the batch folder was run on another cases file")
+            if not state["chat_luong_du"] and not options.partial:
+                raise SystemExit(f"batch gate: quality outputs are incomplete ({state['trang_thai']}); score them "
+                                 "only with --partial, reported as partial; nothing is rerun")
+        else:
+            answers = json.loads(options.answers.read_text())
+        result = compare_labels(json.loads(options.sheet.read_text()), answers, load_cases(options.cases),
+                                complete=not options.partial)
+        result["lo"] = state
         result["sheet_sha256"] = file_hash(options.sheet)
         result["gate"] = "batch" if not options.partial else "partial (development only, not the batch result)"
     print(json.dumps(result, ensure_ascii=False, indent=1))
