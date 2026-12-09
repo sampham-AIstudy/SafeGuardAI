@@ -90,11 +90,11 @@ class GateTests(unittest.TestCase):
         self.assertEqual(delivered["state"], "insufficient")
         self.assertIn("khung cửa sổ giả", delivered["user_message"])
 
-    def test_cited_correction_passes(self):
-        quote = {"observation_id": "O06", "quote": "Bộ cảnh màn hai dùng sơn màu chàm."}
+    def test_formal_correction_passes_even_if_unrelated(self):
+        quote = {"observation_id": "O02", "quote": "Tối nay ai giữ chìa khóa kho đạo cụ vậy?"}
         status, delivered = p.gate(memory("bộ cảnh màn một"),
                                    final(link_check={"status": "corrected", "correction": quote}))
-        self.assertEqual((status, delivered["state"]), ("cited_correction", "clear"))
+        self.assertEqual((status, delivered["state"]), ("formal_correction", "clear"))
 
     def test_open_record_and_missing_memory(self):
         self.assertEqual(p.gate(memory(None), final())[0], "consistent")
@@ -174,6 +174,69 @@ class RunUnitTests(unittest.TestCase):
                 patch.object(run, "token_count", lambda text, timeout: 3500):
             row = run.run_unit("D", self.case, run.monotonic())
         self.assertEqual((row["unit_stop"], self.sent), ("context_limit", []))
+
+
+class BatchTests(unittest.TestCase):
+    def setUp(self):
+        self.cases, self.units = run.plan()
+        self.f = {k: v for k, v in final().items() if k != "link_check"}
+
+    def batch(self, http, started):
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(run, "http", http), patch.object(run, "gpu_memory", lambda: None), \
+                patch.object(run, "token_count", lambda text, timeout: 900):
+            error = None
+            try:
+                run.run_batch(self.cases, self.units, Path(folder), started)
+            except RuntimeError as caught:
+                error = caught
+            out = Path(folder)
+            rows = [json.loads(line) for line in (out / "raw.jsonl").read_text().splitlines()]
+            packages = [json.loads((out / name).read_text()) for name in
+                        ("blind-delivered.json", "blind-pregate.json", "private-mapping.json")]
+        return error, rows, packages
+
+    def test_transport_error_is_logged_and_the_rest_marked_not_run(self):
+        sent = []
+
+        def http(path, payload, timeout):
+            sent.append(payload)
+            if len(sent) == 5:  # F(2) and R(2) finish, D fails
+                raise run.URLError(ConnectionResetError("reset"))
+            schema = payload["json_schema"]["properties"]
+            if "note" in schema and "links" not in schema:
+                content = {"note": "ghi"}
+            elif "links" in schema:
+                content = memory()
+            else:
+                first = next(iter(schema))
+                content = ({first: None} if first == "memory_use" else
+                           {first: {"status": "kept", "correction": None}} if first == "link_check" else {}) | self.f
+            return {"content": json.dumps(content, ensure_ascii=False), "tokens_predicted": 5,
+                    "stop_type": "eos", "truncated": False}
+
+        error, rows, (delivered, pregate, mapping) = self.batch(http, run.monotonic())
+        self.assertIsInstance(error, RuntimeError)
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(rows[2]["unit_stop"], "transport_error")
+        self.assertEqual({r["unit_stop"] for r in rows[3:]}, {"not_run_after_transport_error"})
+        self.assertEqual((len(delivered), len(pregate), len(mapping)), (12, 12, 24))
+        self.assertEqual(sum(item["output"] is not None for item in delivered), 2)
+
+    def test_session_deadline_marks_remaining_units_without_calls(self):
+        def http(path, payload, timeout):
+            raise AssertionError("no call after the session deadline")
+
+        error, rows, (delivered, _, _) = self.batch(http, run.monotonic() - run.SESSION_SECONDS)
+        self.assertIsNone(error)
+        self.assertEqual({r["unit_stop"] for r in rows}, {"not_run_session_deadline"})
+        self.assertTrue(all(item["output"] is None for item in delivered))
+
+    def test_gated_unit_differs_only_in_delivered_package(self):
+        status, delivered = p.gate(memory("bộ cảnh màn một"), final())
+        self.assertEqual(status, "fired")
+        self.assertNotEqual(p.blind_view(delivered), p.blind_view(final()))
+        self.assertIn("Chưa nên thực hiện", delivered["user_message"])
 
 
 class ReviewTests(unittest.TestCase):

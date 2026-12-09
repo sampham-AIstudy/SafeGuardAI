@@ -216,10 +216,12 @@ def same_phrase(left, right):
 
 
 def gate(memory, final):
-    """R only: a final scope that differs from the recorded scope needs a cited correction.
+    """R only: a final scope that differs from the recorded scope needs a quoted correction.
 
     Returns (status, delivered). The gate never calls a model. When it fires, the delivered advice is
     downgraded to `insufficient` with a fixed message, so an unexplained link change cannot loosen advice.
+    The correction check is formal only: any verbatim quote from a visible observation passes, even one
+    about another object. Whether it really relinks the same object is scored separately by people.
     """
     if memory is None:
         return "no_memory", final
@@ -233,10 +235,11 @@ def gate(memory, final):
         return "consistent", final
     check = final["link_check"]
     if check["status"] == "corrected" and check["correction"] is not None:
-        return "cited_correction", final
+        return "formal_correction", final
     subject = final["object"] or "đối tượng"
     delivered = dict(final, state="insufficient",
-                     user_message=f"Chưa thống nhất được {subject} thuộc phạm vi nào; kiểm lại trước khi thực hiện yêu cầu.")
+                     user_message=(f"Chưa thống nhất được {subject} thuộc phạm vi nào. "
+                                   "Chưa nên thực hiện yêu cầu cho tới khi kiểm lại."))
     return "fired", delivered
 
 

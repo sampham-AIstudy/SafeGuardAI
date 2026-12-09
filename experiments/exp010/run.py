@@ -231,30 +231,53 @@ def run_unit(method, case, started_session):
     except (InvalidCandidate, json.JSONDecodeError) as error:
         row["unit_stop"] = "unusable_output"
         row["issues"].append(str(error))
+    except OSError as error:
+        # URLError and connection resets: the row must still reach raw.jsonl before the batch stops.
+        row["unit_stop"] = "transport_error"
+        row["issues"].append(f"{type(error).__name__}: {error}")
     row["seconds"], row["cpu_seconds"] = monotonic() - started, process_time() - cpu_started
     return row
 
 
 def run_batch(cases, units, directory, started_session):
-    blind, mapping = [], {}
+    """Every planned unit gets one raw row: run, stopped, or not run with its reason.
+
+    Two blind packages use independent codes. `blind-delivered.json` holds what would reach the user
+    (after the R gate) and is scored and sealed first. `blind-pregate.json` holds the model's own final
+    output for every unit and is scored afterwards.
+    """
+    delivered, pregate, mapping = [], [], {}
+    halted = None
     with (directory / "raw.jsonl").open("x") as raw:
         for variant, method in units:
-            baseline, samples = gpu_memory(), []
-            with gpu_samples(samples):
-                row = run_unit(method, cases[variant], started_session)
-            row.update(variant=variant, vram_baseline_mib=baseline,
-                       vram_peak_mib=max((x for x in samples if x is not None), default=None))
+            if halted is None and monotonic() - started_session >= SESSION_SECONDS:
+                halted = "not_run_session_deadline"
+            if halted is not None:
+                row = {"method": method, "variant": variant, "calls": [], "issues": [], "unit_stop": halted}
+            else:
+                baseline, samples = gpu_memory(), []
+                with gpu_samples(samples):
+                    row = run_unit(method, cases[variant], started_session)
+                row.update(variant=variant, vram_baseline_mib=baseline,
+                           vram_peak_mib=max((x for x in samples if x is not None), default=None))
             raw.write(json.dumps(row, ensure_ascii=False) + "\n")
             raw.flush()
-            if any(call["stop_reason"] == "transport_error" for call in row["calls"]):
-                raise RuntimeError("transport error; partial logs retained for Reviewer")
-            code = token_hex(8)
-            mapping[code] = {"variant": variant, "method": method}
-            blind.append({"code": code, "observations": model_prefix(cases[variant]["final"]),
-                          "output": blind_view(row["final"]) if "final" in row else None})
-    random.SystemRandom().shuffle(blind)
-    write_json(directory / "blind.json", blind)
+            if row.get("unit_stop") == "transport_error":
+                halted = "not_run_after_transport_error"
+            observations = model_prefix(cases[variant]["final"])
+            for package, field in ((delivered, "delivered"), (pregate, "final")):
+                code = token_hex(8)
+                mapping[code] = {"variant": variant, "method": method, "package": field,
+                                 "unit_stop": row.get("unit_stop"), "gate": row.get("gate")}
+                package.append({"code": code, "observations": observations,
+                                "output": blind_view(row[field]) if field in row else None})
+    for package in (delivered, pregate):
+        random.SystemRandom().shuffle(package)
+    write_json(directory / "blind-delivered.json", delivered)
+    write_json(directory / "blind-pregate.json", pregate)
     write_json(directory / "private-mapping.json", mapping)
+    if halted == "not_run_after_transport_error":
+        raise RuntimeError("transport error; remaining units recorded as not run")
 
 
 def main():

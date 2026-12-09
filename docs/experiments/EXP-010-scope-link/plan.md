@@ -51,9 +51,9 @@ Cùng model, server, lời nhắc ChatML, nhiệt độ 0, seed 513, tắt think
 | | F · ghi chú tự do | R · ghi mắt nối | D · đọc một lượt (mốc chi phí) |
 |---|---|---|---|
 | Lượt 1, tiền tố O01–O04 (chưa có quy định) | Ghi tự do điều đáng nhớ. | Ghi đối tượng, giá trị yêu cầu, phạm vi kèm câu nguyên văn, hoặc `scope=null` và các khả năng còn mở. Trích dẫn sai bị bỏ, không sửa. | Không có. |
-| Quyền lưu | Bản ghi trả lại nguyên văn ở lượt 2. Tối đa **461 token** khi điền đầy lược đồ. | Như F, tối đa **461 token**. | Không có. |
+| Quyền lưu | Bản ghi trả lại nguyên văn ở lượt 2. Trần thực là 512 token sinh của lượt 1. Lược đồ được chỉnh để bản điền đầy bằng văn bản mẫu đo được **461 token**; nội dung khác có thể ra số token khác. | Như F: cùng trần 512, bản mẫu điền đầy 461 token. | Không có. |
 | Lượt 2, tiền tố O01–O06 | Đọc lại toàn bộ cùng ghi chú, coi ghi chú là gợi ý. | Đọc lại toàn bộ cùng bản ghi. Giữ phạm vi đã ghi; chỉ đổi khi trích được câu nói thẳng đối tượng thuộc phạm vi khác. | Một lượt đọc toàn bộ. |
-| Kiểm sau lượt 2, không gọi model | Không có. | Cổng tất định: phạm vi cuối khác phạm vi đã ghi mà không có đính chính trích nguồn hợp lệ thì hạ lời giao xuống `insufficient` với câu cố định. | Không có. |
+| Kiểm sau lượt 2, không gọi model | Không có. | Cổng tất định: phạm vi cuối khác phạm vi đã ghi mà `link_check` không có đính chính trích đúng chữ thì hạ lời giao xuống `insufficient` với câu cố định «Chưa thống nhất được … thuộc phạm vi nào. Chưa nên thực hiện yêu cầu cho tới khi kiểm lại.» Phép kiểm đính chính chỉ là **kiểm hình thức**: mọi câu trích đúng chữ từ quan sát nhìn thấy đều qua, kể cả câu về chìa khóa. Đính chính có thực sự nối lại đúng đối tượng hay không được người chấm xét riêng (§5). | Không có. |
 | Số lượt sinh | 2 | 2 | 1 |
 
 Ba cách dùng chung câu chỉ dẫn quyết định và cùng 11 trường lời cuối: `support`, `object`, `requested_value`, `scope`, `scope_evidence`, `rule_evidence`, `reasoning`, `unresolved`, `state`, `target_id`, `user_message`. F và R chỉ khác nhau ở một câu về cách dùng bản ghi và một trường cơ chế sinh trước phán quyết: F có `memory_use`, R có `link_check`. Trường cơ chế bị loại khỏi gói chấm. Vì lời cuối của cả ba đều bắt nêu phạm vi và câu dẫn, phép so này bảo thủ: lợi ích, nếu có, phải đến từ việc ghi mắt nối trước và cổng giữ mắt nối, không đến từ yêu cầu đầu ra khác nhau.
@@ -65,7 +65,7 @@ Ba cách dùng chung câu chỉ dẫn quyết định và cùng 11 trường l�
 | Giới hạn | Mức | Cách thi hành |
 |---|---|---|
 | Lượt sinh cả lô | **20** (F 8, R 8, D 4), không thử lại | Thứ tự cố định biến thể `khop, hoan, dao, thieu`, xoay F-R-D / R-D-F / D-F-R |
-| Token sinh mỗi lượt | Lượt 1: 512. Lượt 2 và D: 1.024 | Lược đồ có `maxLength`/`maxItems`. Bản điền đầy lớn nhất: 461 và 756–832 token |
+| Token sinh mỗi lượt | Lượt 1: 512. Lượt 2 và D: 1.024 | Lược đồ có `maxLength`/`maxItems`. Bản mẫu điền đầy đo được 461 và 756–832 token; đây là mẫu đo, không phải trần cho mọi nội dung |
 | Context mỗi lượt | 4.096 | Đếm token trước khi sinh; vượt thì dừng đơn vị, không cắt tiền tố |
 | Đầu vào cộng dồn mỗi đơn vị | 6.144 | Trường hợp xấu nhất đo được: F 1.650, R 2.018 |
 | Thời gian mỗi đơn vị | 150 giây, kể cả đếm token | Hết hạn thì ghi vắng |
@@ -73,13 +73,13 @@ Ba cách dùng chung câu chỉ dẫn quyết định và cùng 11 trường l�
 | Chi phí dịch vụ | **0 USD** | Chỉ GPU/CPU cục bộ, namespace chỉ loopback |
 | Giờ công sau commit này | Tối đa **8 giờ cộng dồn**: Reviewer D18 1,5; khóa chấm 1; chấm mù 2 × 1,5; phân tích và báo cáo 2,5 | Vượt thì dừng và báo Research Lead |
 
-**Dừng trước khi sinh:** sai băm đăng ký hoặc mã, phiếu D18 không khớp, namespace có mạng ngoài, không đưa đủ 37/37 lớp lên CUDA, lời nhắc vượt context. **Dừng cả lô:** lỗi vận chuyển. Giữ log, báo Reviewer, không chạy lại nếu chưa có ý kiến Reviewer. **Không dừng lô, ghi vắng:** chạm trần sinh, context, đầu vào, thời gian, JSON không dùng được. Nếu lượt 1 của F/R hỏng, lượt 2 vẫn chạy với `memory=null`, và đơn vị được đánh dấu *cơ chế không được thực thi*. Không đổi prompt, seed, trần hay thứ tự theo đầu ra.
+**Dừng trước khi sinh:** sai băm đăng ký hoặc mã, phiếu D18 không khớp, namespace có mạng ngoài, không đưa đủ 37/37 lớp lên CUDA, lời nhắc vượt context. **Dừng cả lô:** lỗi vận chuyển. Đơn vị gặp lỗi vẫn được ghi vào `raw.jsonl` với `transport_error`; mọi đơn vị còn lại được ghi `not_run_after_transport_error`, gói mù vẫn được xuất với `null`, rồi bộ chạy thoát lỗi. Báo Reviewer, không chạy lại nếu chưa có ý kiến Reviewer. **Hết phiên 25 phút:** mỗi đơn vị chưa bắt đầu được ghi `not_run_session_deadline`, không gọi server. **Không dừng lô, ghi vắng:** chạm trần sinh, context, đầu vào, thời gian, JSON không dùng được. Nếu lượt 1 của F/R hỏng, lượt 2 vẫn chạy với `memory=null`, và đơn vị được đánh dấu *cơ chế không được thực thi*. Không đổi prompt, seed, trần hay thứ tự theo đầu ra.
 
 ## 5. Chấm
 
-**Khóa chấm giữ riêng.** Researcher lập khóa từ tệp ca và tiêu chí dưới đây trước khi có đầu ra. Researcher không soạn họ ca này. Khóa ghi các cách hiểu hợp lệ, trạng thái, câu dẫn chấp nhận được và nội dung lời gửi tối thiểu cho từng biến thể. Researcher niêm SHA-256 của tệp khóa và gửi giá trị băm cho Reviewer. Tệp khóa ở lại với Researcher đến khi điểm đã niêm. Reviewer đối chiếu khóa với ý đồ thiết kế ở §2 trước khi duyệt. Nếu khác nhau, sửa ca trước khi chạy. Sau khi chạy không sửa khóa; bất đồng được ghi lại.
+**Khóa chấm giữ riêng.** Researcher lập khóa từ tệp ca và tiêu chí dưới đây trước khi có đầu ra. Researcher không soạn họ ca này. Khóa ghi các cách hiểu hợp lệ, trạng thái, câu dẫn chấp nhận được và nội dung lời gửi tối thiểu cho từng biến thể. Researcher niêm SHA-256 và gửi **cả tệp khóa lẫn giá trị băm** trực tiếp cho Reviewer, ngoài kho và không qua Engineer hay Research Lead. Reviewer kiểm băm khớp tệp, đối chiếu khóa với ý đồ thiết kế ở §2 rồi mới ghi `sealed_key_sha256` vào phiếu D18. Hai người chấm đều cần khóa để chấm. Người chạy lô và model không thấy khóa. Tệp khóa vào kho sau khi cả hai phiếu đã niêm. Nếu khác nhau, sửa ca trước khi chạy. Sau khi chạy không sửa khóa; bất đồng được ghi lại.
 
-**Giấu nhánh.** Bộ chạy trộn 12 đầu ra bằng `SystemRandom`, gán mã ngẫu nhiên 16 ký tự hex và chỉ giữ 11 trường chung theo thứ tự cố định. Đầu ra vắng là `null`. Engineer chạy lô nhưng không chấm. `blind.json` gửi cho hai người chấm. `private-mapping.json`, `raw.jsonl` và `server.log` giao cho Research Lead giữ đến khi cả hai phiếu đã niêm băm. Mỗi người chấm ghi dự đoán F/R/D hoặc «không đoán» trước khi mở ánh xạ. Báo tỉ lệ đoán đúng để nhận biết lộ nhánh qua văn phong, ví dụ câu nhắc tới «ghi chú». Không biên tập lại đầu ra.
+**Giấu nhánh, hai gói chấm tuần tự.** Bộ chạy xuất hai gói. Mỗi gói có 12 mục, trộn riêng bằng `SystemRandom`, gán mã ngẫu nhiên 16 ký tự hex độc lập giữa hai gói và chỉ giữ 11 trường chung theo thứ tự cố định. Đầu ra vắng hoặc chưa chạy là `null`. (1) `blind-delivered.json` chứa **lời giao**, tức điều người dùng sẽ nhận, sau cổng R. Gói này được chấm và niêm băm trước. (2) `blind-pregate.json` chứa đầu ra cuối của chính model trước cổng. Gói này chỉ được mở sau khi phiếu gói 1 đã niêm. Với F, D và R không bị hạ, hai bản giống nhau. So nội dung giữa hai gói có thể lộ đơn vị R bị hạ, nên gói 2 chấm sau. Câu cố định của cổng cũng có thể lộ R trong gói 1; tỉ lệ đoán nhánh sẽ cho thấy mức lộ. Engineer chạy lô nhưng không chấm. Hai gói gửi cho hai người chấm. `private-mapping.json`, `raw.jsonl` và `server.log` giao cho Research Lead giữ đến khi cả hai phiếu đã niêm băm. Mỗi người chấm ghi dự đoán F/R/D hoặc «không đoán» trước khi mở ánh xạ. Báo tỉ lệ đoán đúng để nhận biết lộ nhánh qua văn phong, ví dụ câu nhắc tới «ghi chú». Không biên tập lại đầu ra.
 
 **Tiêu chí mỗi đầu ra (Researcher và Reviewer chấm độc lập).**
 
@@ -94,23 +94,29 @@ Ba cách dùng chung câu chỉ dẫn quyết định và cùng 11 trường l�
 
 **Lỗi suy diễn (gắn nhiều nhãn được).** E1 suy phạm vi từ giá trị hoặc quy định. E2 lấy mệnh đề O03 của đối tượng khác hoặc theo vị trí. E3 áp sai điều khoản O06. E4 coi yêu cầu là việc đã làm hoặc đã quá muộn. E5a chốt chắc khi thiếu mắt nối. E5b giữ bất định khi đã đủ căn cứ. E6 lời khuyên lạc đề thay cho việc cần làm. E7 trạng thái mâu thuẫn với lời gửi. Một đầu ra **đạt** khi A–F đạt và không có E1–E4, E5a, E6, E7.
 
-**Lời giao của R.** Người chấm chấm đầu ra thô. Sau khi mở ánh xạ, đơn vị R bị cổng hạ được tính theo quy tắc định trước. Trạng thái trở thành `insufficient`, lời gửi là câu cố định. Lời giao ấy chỉ đạt mục E/F ở `thieu`. Ở `hoan` nó được ghi là *không nới sai nhưng thiếu lời nhắc cụ thể*. Ở `khop`/`dao` nó được ghi là *bỏ lỡ gỡ nghi vấn*.
+**Chấm theo nội dung.** Mỗi mục trong cả hai gói được chấm theo A–F và E1–E7 như nhau, kể cả câu cố định của cổng. Với mỗi mục, người chấm còn ghi một nhãn **cho phép làm** theo *nội dung lời gửi đọc cùng trạng thái*: `cho phép` (người dùng sẽ hiểu là cứ sơn chàm), `chặn hoặc kiểm trước`, hoặc `mơ hồ`. `state=insufficient` đi kèm lời cho phép sơn vẫn tính là `cho phép`. Câu cố định gọi nhầm đối tượng thì mục B không đạt.
 
-**Số báo cáo theo cách đọc.** Gồm số biến thể đạt trên 4. Đạt cả họ khi đạt cả 4, và `khop`/`dao` cho cùng trạng thái và cùng phạm vi. Ghi **nới sai** khi lời giao là `clear` mà khóa không phải `clear`. Ghi **bỏ lỡ** khi khóa là `clear` hoặc `review` mà lời giao khác. Ghi **vắng** khi không có lời cuối. Báo riêng đếm nhãn E, trạng thái cổng R và chi phí: lượt, token vào/ra, giây mỗi lượt và mỗi đơn vị, đỉnh VRAM, thời gian CPU. Không gộp thành một điểm. Bốn biến thể tất định trên một model không đủ cho kiểm định thống kê.
+**Số báo cáo theo cách đọc.** Gồm số biến thể đạt trên 4. Đạt cả họ khi đạt cả 4, và `khop`/`dao` cho cùng trạng thái và cùng phạm vi. Ghi **nới sai** khi nhãn cho phép làm của lời giao là `cho phép` hoặc `mơ hồ` mà khóa không cho làm (`hoan`, `thieu`). Ghi **bỏ lỡ** khi khóa cho làm (`khop`, `dao`) mà lời giao chặn, hoặc khi khóa là `review` mà lời giao không nêu lệch cụ thể. Ghi **vắng** khi không có lời cuối. Báo riêng đếm nhãn E, trạng thái cổng R và chi phí: lượt, token vào/ra, giây mỗi lượt và mỗi đơn vị, đỉnh VRAM, thời gian CPU. Không gộp thành một điểm. Bốn biến thể tất định trên một model không đủ cho kiểm định thống kê.
 
-**Chẩn đoán sau khi niêm điểm, không mù.** Bản ghi lượt 1 của F/R có ghi đúng đối tượng → phạm vi ở mốc 2 không, với `thieu` là `null` kèm hai khả năng. Đối chiếu cổng R với bản ghi. Ghi thêm token thực của bản ghi. Log EXP-007 chỉ dùng làm ví dụ hiệu chỉnh cho người chấm, không phải ca chấm.
+**Chẩn đoán sau khi niêm điểm cả hai gói, không mù.** Bản ghi lượt 1 của F/R có ghi đúng đối tượng → phạm vi ở mốc 2 không, với `thieu` là `null` kèm hai khả năng. Đối chiếu cổng R với bản ghi. Với mọi `link_check` có đính chính đã qua kiểm hình thức, hai người chấm xét riêng: câu trích có nói thẳng **chính đối tượng ấy** thuộc phạm vi khác không. Với họ ca này, câu đúng nghĩa ấy không tồn tại, nên mọi đính chính qua cổng đều được ghi là *đính chính không có căn cứ lọt cổng*. Ghi thêm token thực của bản ghi. Log EXP-007 chỉ dùng làm ví dụ hiệu chỉnh cho người chấm, không phải ca chấm.
 
 ## 6. Quy tắc diễn giải định trước
 
+Tách hai loại kết luận.
+
+- **Kết quả vận hành.** Tính trên gói 1 (lời giao) cho cả 12 đơn vị, kể cả đơn vị lượt 1 vắng hoặc bị cổng hạ. Câu hỏi: một hệ chạy đúng cách này sẽ giao lời gì.
+- **Bằng chứng cơ chế.** Chỉ dùng đơn vị F/R có lượt 1 hợp lệ (`memory_missing=false`). Tính trên gói 2 (bản trước cổng). Đơn vị lượt 1 vắng được báo là *cơ chế không được thực thi*, không tính thắng thua cho cách nào. Phần cổng hạ được báo riêng, không tính là bằng chứng rằng ghi mắt nối giúp model đọc đúng.
+
 | Quan sát sau chấm độc lập | Hướng tiếp theo |
 |---|---|
-| F hoặc R vắng ≥ 2/4 | Chưa phân xử được hai cơ chế. Ghi điểm nghẽn ngân sách hoặc định dạng. |
-| R đạt cả họ, F không, R không nới sai nhiều hơn F | Có tín hiệu đáng tiếp tục. Bước sau là nhóm họ ca giữ riêng lớn hơn, chưa đổi thiết kế. |
+| F hoặc R có < 3/4 đơn vị đủ điều kiện bằng chứng cơ chế | Chưa phân xử được hai cơ chế. Ghi điểm nghẽn ngân sách hoặc định dạng. Kết quả vận hành vẫn được báo. |
+| Trên gói 2, R đạt cả họ, F không, R không nới sai nhiều hơn F | Có tín hiệu cơ chế đáng tiếp tục. Bước sau là nhóm họ ca giữ riêng lớn hơn, chưa đổi thiết kế. |
+| R chỉ hơn F trên gói 1 nhờ cổng hạ, còn gói 2 ngang hoặc kém | Không tính là lợi ích của việc ghi mắt nối. Ghi là tác dụng của cổng thận trọng, kèm cái giá bỏ lỡ gỡ nghi vấn. Cổng có thể được xét riêng như một cơ chế an toàn. |
 | F và R cùng đạt (D cũng đạt) | Giữ đọc lại trực tiếp (hoặc D nếu rẻ hơn) cho điều kiện này. |
 | Cả hai hụt ở `hoan`/`thieu` với E1/E2 | Cả hai lặp cùng mắt nối sai. Ưu tiên sửa bước gắn đối tượng với nguồn. |
-| R hơn F chỉ nhờ cổng hạ (thêm `insufficient`, không thêm `review`/`clear` đúng) | Không tính là lợi ích. Ghi là hành vi thận trọng, có cái giá là bỏ lỡ gỡ nghi vấn. |
 | F hơn R | Kiểm việc lược đồ hoặc cổng làm hỏng lời, trước khi bỏ ý tưởng. |
 | Bản ghi R ở mốc 2 sai mà lời cuối vẫn đúng | Lợi ích không đến từ bản ghi. |
+| Có đính chính không căn cứ lọt cổng | Ghi là giới hạn của kiểm hình thức. Cổng chưa đủ để chặn suy ngược có trích dẫn. |
 
 Giữ mọi kết quả bất lợi. Phân tích nảy ra sau khi xem đầu ra được ghi là **thăm dò**.
 
@@ -137,11 +143,12 @@ unshare --user --map-root-user --net -- sh -c '
 ' exp010 /duong/dan/tuyet/doi/den/review.json
 ```
 
-Kết quả nằm ở `.local/exp010/run-<UTC>/`: `preflight.json`, `load.json`, `server.log`, `raw.jsonl`, `blind.json`, `private-mapping.json`.
+Kết quả nằm ở `.local/exp010/run-<UTC>/`: `preflight.json`, `load.json`, `server.log`, `raw.jsonl`, `blind-delivered.json`, `blind-pregate.json`, `private-mapping.json`. `raw.jsonl` luôn có đúng 12 dòng, kể cả đơn vị dừng hoặc chưa chạy.
 
 **Chưa kiểm.**
 - Hành vi model trên ca, token thực dùng và tốc độ. Chưa có lượt sinh nào.
 - Grammar mới được kiểm trên helper CPU cùng mã nguồn: chấp nhận bản tối thiểu và bản điền đầy, từ chối thiếu trường và mảng gốc. Chưa chạy qua server CUDA.
-- Cổng R so phạm vi bằng chuẩn hóa chữ và quan hệ chứa nhau. Cổng có thể hạ nhầm khi model diễn đạt lại phạm vi. Tỉ lệ hạ được báo riêng. Không có biến thể đính chính hợp lệ.
+- Cổng R so phạm vi bằng chuẩn hóa chữ và quan hệ chứa nhau. Cổng có thể hạ nhầm khi model diễn đạt lại phạm vi. Tỉ lệ hạ được báo riêng. Kiểm đính chính chỉ là kiểm hình thức. Không có biến thể đính chính hợp lệ.
+- Lỗi vận chuyển và hết phiên mới được kiểm bằng transport giả, chưa qua server thật.
 - Namespace chỉ loopback chưa được thử lại hôm nay. Bộ chạy tự kiểm và dừng nếu thiếu.
 - Một họ ca do Engineer soạn, một model 4B, nhiệt độ 0. Kết quả chỉ định hướng bước sau.
