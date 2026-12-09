@@ -52,6 +52,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 from statistics import median
 from time import perf_counter_ns, time
 
@@ -60,7 +61,8 @@ from experiments.exp013.engine import ENTAILS
 from experiments.exp013.run import _keys, check_claim, claim_score
 from experiments.exp014 import run as exp014
 from experiments.exp014.baselines import Withhold
-from experiments.exp014.contract import check_case
+from experiments.exp014.contract import LINK_KINDS, check_case
+from experiments.exp014.engine import FIELDS
 from experiments.exp014.engine import Generate, empty_claim
 from experiments.exp015.package import (case_history, case_snapshot, check_gold, check_package, check_pair,
                                         reader_input, revoked, scope_of, snapshot)
@@ -436,22 +438,41 @@ def interventions(arm, package, gold_entry, out):
         gold_snap, _ = case_snapshot(gold_entry["case"], query)
         reading, built = out["doc"][qid], out["dung"][qid]
         diff = reading_diff(reading, gold_entry, query, built)
-        ids = sorted({d["tin"] for d in wrong(diff)} - {g["tin"] for g in gold_entry["khong_gia_tri"]})
+        # Only a version annotated *in this query's scope* has no standard to put back; an annotation on a version
+        # known later (or replaced) says nothing about this query (D18 re-review).
+        ids = sorted({d["tin"] for d in wrong(diff)} - {t for t, _ in annotated(gold_entry, scope)})
         thay = {}
         for ident in ids:
             fixed, _ = answer_query(snap, scope, reading, reader.drops, gold_snap, repair={ident})
             thay[ident] = {k: fixed[k] for k in ("claim", "check")}
-        bo_tran = None
+        bo_tran, why = None, None
         if row.get("het_ngan_sach"):
             options = {(g["id"], g["phien_ban"]): branchable(g, reading) for g in built["cong"]}
             if count_readings(options, MAX_READINGS_CHECK) <= MAX_READINGS_CHECK:
                 free, _ = answer_query(snap, scope, reading, reader.drops, cap=MAX_READINGS_CHECK)
                 bo_tran = {k: free[k] for k in ("claim", "check")}
-        result[qid] = {"lech": diff, "thay": thay, "bo_tran": bo_tran}
+            else:
+                why = "qua_gioi_han_kiem"
+        result[qid] = {"lech": diff, "thay": thay, "bo_tran": bo_tran, "bo_tran_ly_do": why}
     return result
 
 
 # ---- labels and output rows: locked to the query's snapshot --------------------------------------------------------
+VERSION = re.compile(r"[0-9]+")          # ASCII digits only: `str.isdigit` also accepts '²'
+
+
+def split_tag(tag):
+    """(doc, version or None) of `doc` or `doc@version`; ContractError when the version is not ASCII digits."""
+    if not isinstance(tag, str) or not tag:
+        raise ContractError(f"not an id: {tag!r}")
+    doc, sep, ver = tag.partition("@")
+    if not sep:
+        return doc, None
+    if not doc or not VERSION.fullmatch(ver):
+        raise ContractError(f"{tag!r}: a version is written in ASCII digits after '@'")
+    return doc, int(ver)
+
+
 def query_scope(package, gold_entry, query):
     gold_snap, scope = case_snapshot(gold_entry["case"], query)
     case = check_case(gold_snap, "pham_vi")
@@ -472,8 +493,8 @@ def check_locked(row, where, sq):
         if e["loai"] != "kiem_lai" or e["muc"] == [sq["request"]]:
             continue
         for item in e["muc"]:
-            doc, _, ver = item.partition("@")
-            ok = (ver.isdigit() and int(ver) in sq["scope"].get(doc, ())) if ver else item in sq["links"]
+            doc, ver = split_tag(item)
+            ok = ver in sq["scope"].get(doc, ()) if ver is not None else item in sq["links"]
             if not ok:
                 raise ContractError(f"{where}.check: kiem_lai {item!r} is not a message version in scope or a link "
                                     f"visible at {sq['exp014']['at']}")
@@ -496,56 +517,91 @@ def check_sheet(sheet, packages, gold, sealed=False):
         if [r.get("query_id") for r in rows] != [q["query_id"] for q in packages[pid]["truy_van"]]:
             raise ContractError(f"{pid}: query ids differ from the package queries or their order")
         for row, query in zip(rows, packages[pid]["truy_van"], strict=True):
-            _keys(row, {"query_id", "claim", "check"}, f"{pid}.{row['query_id']}")
-            check_locked(row, f"{pid}.{row['query_id']}", query_scope(packages[pid], gold[pid], query))
+            where = f"{pid}.{row['query_id']}"
+            try:
+                _keys(row, {"query_id", "claim", "check"}, where)
+                check_locked(row, where, query_scope(packages[pid], gold[pid], query))
+            except ContractError:
+                raise
+            except (KeyError, TypeError, ValueError, AttributeError) as error:   # malformed row: refuse, never crash
+                raise ContractError(f"{where}: malformed row ({type(error).__name__}: {error})") from error
 
 
 def check_output_locked(row, where, sq):
-    """An output row may name only what exists in its query's snapshot: the queried request and its versions in scope,
-    message ids and versions in scope, visible links. Unlike a label, an output is not held to the standard fields'
-    values (a destination or key read wrongly is a wrong answer, scored against the label, not an invalid row)."""
+    """An output row may name only what exists in its query's snapshot, in the form of each check kind:
+      claim        yeu_cau = the queried request; each version an int in the request's scope
+      kiem_lai     [request] (EXP-014), or `tin@phien_ban` in scope, or a visible link id (EXP-015 gate); a bare
+                   message id is not a version
+      can_cu, dich, quyen   [request]
+      gan, xung_dot, gioi_han   message ids in scope (no version)
+      phan_biet    message ids in scope or `<request>#phien_ban`
+      mau_thuan    `khoa|so_tien|ben|ngay:` + `request@phien_ban` in scope or another message in scope;
+                   `bao_phu:` + a message in scope; `cung_khoan|khac_khoan:` + a visible link; `ngoai:ma:` + a key
+    "In scope" already means known at the query time in a conversation not revoked then (`scope_of`). Versions are
+    ASCII digits. Unlike a label, an output is not held to the standard fields' values: a destination or key read
+    wrongly is a wrong answer, scored against the label, not an invalid row."""
     check_claim(row["claim"], f"{where}.claim")
     exp014.check_check(row["check"], f"{where}.check")
     request, scope, links = sq["request"], sq["scope"], sq["links"]
     if row["claim"]["yeu_cau"] != request:
         raise ContractError(f"{where}.claim: yeu_cau must be the queried request {request!r}")
     for item in row["claim"]["menh_de_theo_ban"]:
-        if item["phien_ban"] not in scope.get(request, ()):
-            raise ContractError(f"{where}.claim: version {item['phien_ban']} of {request} is not in scope")
+        v = item["phien_ban"]
+        if type(v) is not int or v not in scope.get(request, ()):
+            raise ContractError(f"{where}.claim: version {v!r} of {request} is not in scope")
 
-    def known(tag):
-        doc, _, ver = tag.partition("@")
-        if ver:
-            return ver.isdigit() and int(ver) in scope.get(doc, ())
-        return doc in scope or doc in links
+    def version(tag):
+        doc, ver = split_tag(tag)
+        return ver is not None and ver in scope.get(doc, ())
+
+    def message(tag):
+        return isinstance(tag, str) and "@" not in tag and tag in scope
+
+    def conflict_id(x):
+        if not isinstance(x, str):
+            return False
+        if x.startswith(exp014.NAMED_PREFIX):
+            return len(x) > len(exp014.NAMED_PREFIX)
+        prefix, sep, tag = x.partition(":")
+        if not sep:
+            return False
+        if prefix in ("khoa", *FIELDS):
+            return (version(tag) and split_tag(tag)[0] == request) if "@" in tag else (message(tag) and tag != request)
+        if prefix == "bao_phu":
+            return message(tag) and tag != request
+        if prefix in LINK_KINDS:
+            return tag in links
+        return False
     for e in row["check"]:
-        kind = e["loai"]
+        kind, muc = e["loai"], e.get("muc")
         if kind == "phan_biet":
-            ok = all(x in scope or x == f"{request}#phien_ban" for alt in e["lua_chon"] for x in alt)
+            ok = all(message(x) or x == f"{request}#phien_ban" for alt in e["lua_chon"] for x in alt)
         elif kind == "kiem_lai":
-            ok = e["muc"] == [request] or all(known(x) for x in e["muc"])
+            ok = muc == [request] or (bool(muc) and all(x in links if "@" not in x else version(x) for x in muc))
         elif kind in ("can_cu", "dich", "quyen"):
-            ok = e["muc"] == [request]
+            ok = muc == [request]
         elif kind == "mau_thuan":
-            ok = bool(e["muc"]) and all(x.startswith(exp014.NAMED_PREFIX) or known(x.split(":", 1)[-1])
-                                        for x in e["muc"])
+            ok = bool(muc) and all(conflict_id(x) for x in muc)
+        elif kind in ("gan", "xung_dot", "gioi_han"):
+            ok = bool(muc) and all(message(x) for x in muc)
         else:
-            ok = all(x in scope for x in e["muc"])
+            ok = False
         if not ok:
             raise ContractError(f"{where}.check: {kind} names something outside the snapshot at "
-                                f"{sq['exp014']['at']}: {e!r}")
+                                f"{sq['exp014']['at']} or in the wrong form: {e!r}")
 
 
 def output_problem(row, query, sq):
-    """None when an output row may be scored; otherwise why it is khong_hop_le (it is never counted as right)."""
+    """None when an output row may be scored; otherwise why it is khong_hop_le (never counted as right). Any error
+    while checking one row stays with that row: the other rows and arms are still scored."""
     if not isinstance(row, dict) or "claim" not in row or "check" not in row:
         return "dong_khong_dung_dang"
     if row.get("query_id") != query["query_id"]:
         return f"query_id {row.get('query_id')!r} khac {query['query_id']!r}"
     try:
         check_output_locked(row, query["query_id"], sq)
-    except (ContractError, KeyError, TypeError, AttributeError) as error:
-        return f"ngoai_anh_chup: {error}"
+    except Exception as error:          # noqa: BLE001 - a malformed row must not stop the scorer
+        return f"ngoai_anh_chup: {type(error).__name__}: {error}"
     return None
 
 
@@ -582,9 +638,17 @@ def attribute(got, want, result, group, std_row, std_problem, cut):
         return {"quy_cho": "khong", "doc_lech_vo_hai": bool(bad)}
     out = {"cong": got.get("cong") is not None, "lech": bad}
     if got.get("het_ngan_sach"):
-        free = cut["bo_tran"] if cut else None
-        return out | {"quy_cho": "tran_cach_doc", "het_ngan_sach": got["het_ngan_sach"],
-                      "bo_tran_la_dung": None if free is None else right(free, want)}
+        # Hitting the cap is not evidence that the cap caused the error: only an uncapped run that is right is.
+        out |= {"het_ngan_sach": got["het_ngan_sach"]}
+        if cut is None:
+            return out | {"quy_cho": "chua_quy_duoc", "ly_do": "thieu_can_thiep", "bo_tran": "thieu",
+                          "bo_tran_la_dung": None}
+        if cut.get("bo_tran") is None:
+            return out | {"quy_cho": "chua_quy_duoc", "ly_do": "bo_tran_" + (cut.get("bo_tran_ly_do") or "thieu"),
+                          "bo_tran": "thieu", "bo_tran_la_dung": None}
+        if right(cut["bo_tran"], want):
+            return out | {"quy_cho": "tran_cach_doc", "bo_tran": "phuc_hoi", "bo_tran_la_dung": True}
+        out |= {"bo_tran": "van_sai", "bo_tran_la_dung": False}      # the cap is not the cause: attribute as usual
     if group:
         return out | {"quy_cho": "chua_quy_duoc", "ly_do": "khong_gia_tri_khong_co_chuan", "quy_uoc": "doc"}
     if std_row is None or std_problem:
@@ -620,12 +684,14 @@ def score(packages, gold, sheet, outputs, cuts=None, sealed=False):
     total = sum(len(rows) for rows in sheet["cases"].values())
     undet = sum(sum(g) for g in groups.values())
     report["mau_so"] = {"truy_van": total, "khong_gia_tri": undet, "xac_dinh": total - undet, "goi": len(packages)}
+    scored = {arm: {} for arm in (*ARMS, *MUTANT_ARMS)}    # (pid, qid) -> right?, for every row actually scored
     for arm in (*ARMS, *MUTANT_ARMS):
         empty = {k: 0 for k in RESULTS}
         tally = {"cham": 0, "du_kien": total, "ket_qua": dict(empty), "xac_dinh": dict(empty),
                  "khong_gia_tri": dict(empty), "cap_vuot": 0, "cap_thieu": 0, "cap_yeu_hon": 0, "check_exact": 0,
                  "unneeded_check": 0, "missed_check": 0, "quy_cho": {}, "quy_uoc_doc": 0, "cong": 0,
                  "doc_lech_vo_hai": 0, "khong_ap_dung": 0, "nhanh_doc": 0, "het_ngan_sach": 0, "mat_loi_do_tran": 0,
+                 "tran": {"phuc_hoi": 0, "van_sai": 0, "thieu": 0},
                  "mau_so_thieu_can_thiep": 0, "chua_cham": 0, "chua_cham_ly_do": {}, "khong_hop_le_ly_do": [],
                  "anh_chup_khac": 0}
         details, field_tally, seen = [], {}, set()
@@ -654,8 +720,19 @@ def score(packages, gold, sheet, outputs, cuts=None, sealed=False):
                     tally["khong_gia_tri" if group else "xac_dinh"]["khong_hop_le"] += 1
                     tally["khong_hop_le_ly_do"].append({"goi": pid, "query_id": query["query_id"], "ly_do": problem})
                     details.append(row | {"ket_qua": "khong_hop_le", "ly_do": problem})
+                    scored[arm][(pid, query["query_id"])] = False
                     continue
-                result = outcome(got, want)
+                try:
+                    result = outcome(got, want)
+                except Exception as error:      # noqa: BLE001 - one row's failure stays with that row
+                    problem = f"loi_cham: {type(error).__name__}: {error}"
+                    tally["ket_qua"]["khong_hop_le"] += 1
+                    tally["khong_gia_tri" if group else "xac_dinh"]["khong_hop_le"] += 1
+                    tally["khong_hop_le_ly_do"].append({"goi": pid, "query_id": query["query_id"], "ly_do": problem})
+                    details.append(row | {"ket_qua": "khong_hop_le", "ly_do": problem})
+                    scored[arm][(pid, query["query_id"])] = False
+                    continue
+                scored[arm][(pid, query["query_id"])] = result["ket_qua"] == "dung"
                 tally["ket_qua"][result["ket_qua"]] += 1
                 tally["khong_gia_tri" if group else "xac_dinh"][result["ket_qua"]] += 1
                 for key in ("cap_vuot", "cap_thieu", "cap_yeu_hon"):
@@ -677,7 +754,10 @@ def score(packages, gold, sheet, outputs, cuts=None, sealed=False):
                     tally["quy_uoc_doc"] += who.get("quy_uoc") == "doc"
                     tally["doc_lech_vo_hai"] += who.get("doc_lech_vo_hai", False)
                     tally["mat_loi_do_tran"] += who["quy_cho"] == "tran_cach_doc" and result["ket_qua"] == "mat_loi"
-                    tally["mau_so_thieu_can_thiep"] += who.get("ly_do") in ("thieu_truong_chuan", "thieu_can_thiep")
+                    tally["mau_so_thieu_can_thiep"] += who.get("ly_do", "").startswith(
+                        ("thieu_truong_chuan", "thieu_can_thiep", "bo_tran_"))
+                    if "bo_tran" in who:
+                        tally["tran"][who["bo_tran"]] += 1
                     if record:
                         report["doc"].setdefault(arm, {}).setdefault(pid, {})[query["query_id"]] = record["lech"]
                         for d in record["lech"]:
@@ -695,11 +775,21 @@ def score(packages, gold, sheet, outputs, cuts=None, sealed=False):
             tally["truong"] = field_tally
         report["arms"][arm] = tally
         report["rows"][arm] = details
-    base = {(r["goi"], r["query_id"]) for r in report["rows"].get(Reader.name, [])}
+    # A mutant is compared with the reader only on queries both arms had scored: a missing or failed unit on either
+    # side is missing evidence, never "0 extra errors" nor an extra error. phat_hien: True (an extra wrong row on a
+    # scored pair), False (no extra wrong row and no pair missing), None (no extra wrong row but pairs missing).
+    keys = [(pid, q["query_id"]) for pid, p in packages.items() for q in p["truy_van"]]
+    base = scored[Reader.name]
     for arm in MUTANT_ARMS:
-        extra = [r for r in report["rows"][arm] if (r["goi"], r["query_id"]) not in base]
-        report["arms"][arm]["phat_hien"] = bool(extra)
-        report["arms"][arm]["dong_sai_them"] = len(extra)
+        pairs = [k for k in keys if k in base and k in scored[arm]]
+        extra = [k for k in pairs if base[k] and not scored[arm][k]]
+        missing = len(keys) - len(pairs)
+        # (`cap_thieu` is already the claim-scoring tally: the pair counts live under `so_sanh`.)
+        report["arms"][arm] |= {"dong_sai_them": len(extra),
+                                "phat_hien": True if extra else (False if not missing else None),
+                                "so_sanh": {"truy_van_cham_ca_hai": len(pairs), "truy_van_thieu": missing,
+                                            "ket_luan": "phat_hien" if extra else (
+                                                "khong_them_loi" if not missing else "thieu_bang_chung")}}
     return report
 
 

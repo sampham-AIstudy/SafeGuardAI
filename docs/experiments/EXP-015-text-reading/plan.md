@@ -1,7 +1,8 @@
 # EXP-015 · Đọc văn bản chứng từ/tin nhắn thay cho trường chuẩn trước bước suy luận EXP-014
 
-Trạng thái: **kế hoạch và bản đăng ký đã sửa theo năm phát hiện D18 trên 2760a49, chưa chạy đánh giá** (D18: Reviewer
-tái duyệt → chạy → Reviewer kiểm độc lập → tài liệu). Thay đổi so với 2760a49 ở §16. Chỉ có ca phát triển; không có bộ đánh giá nào được mở. EXP-014 giữ nguyên (không sửa tệp nào của EXP-014; mã
+Trạng thái: **kế hoạch và bản đăng ký đã sửa theo D18 trên 2760a49 và theo tái duyệt D18 trên 6b8be9e, chưa chạy đánh
+giá** (D18: Reviewer tái duyệt → chạy → Reviewer kiểm độc lập → tài liệu). Thay đổi so với 2760a49 ở §16, so với
+6b8be9e ở §17. Chỉ có ca phát triển; không có bộ đánh giá nào được mở. EXP-014 giữ nguyên (không sửa tệp nào của EXP-014; mã
 `experiments/exp014` và `experiments/exp013` chỉ được import).
 
 ## 1. Câu hỏi
@@ -145,16 +146,23 @@ với vai và cực) và `cong` (lý do đóng cổng). Bộ đọc không nhậ
   (lời đúng, điều cần kiểm sai), `khong_hop_le` (§8: dòng không qua khóa ảnh chụp, không bao giờ tính là đúng, ghi lý
   do). Đếm riêng nhóm `xac_dinh` và `khong_gia_tri`; mẫu số ghi trong `mau_so`.
 - **Quy lỗi** (`quy_cho`) cho dòng không đúng của nhánh đọc, chỉ từ đầu ra đã lưu, không suy luận lúc chấm:
-  - `tran_cach_doc`: trần cách đọc đóng cổng; `bo_tran_la_dung` = lượt bỏ trần (khi ≤ 64 cách đọc) có đúng không
-    (`null` nếu không có đơn vị can thiệp). Đếm riêng `het_ngan_sach` và `mat_loi_do_tran`;
+  - **Dòng chạm trần** (`het_ngan_sach`): chạm trần chưa phải bằng chứng trần gây lỗi. Đơn vị can thiệp chạy lại
+    truy vấn không trần (khi ≤ `MAX_READINGS_CHECK` = 64 cách đọc). `bo_tran` ∈ `phuc_hoi` (lượt bỏ trần đúng →
+    `quy_cho` = `tran_cach_doc`), `van_sai` (bỏ trần vẫn sai → quy lỗi tiếp như mọi dòng khác, theo các mục dưới),
+    `thieu` (không có đơn vị can thiệp: `chua_quy_duoc`/`thieu_can_thiep`; hoặc quá 64 cách đọc:
+    `chua_quy_duoc`/`bo_tran_qua_gioi_han_kiem`). Bộ đếm: `het_ngan_sach` (mọi dòng chạm trần), `tran` =
+    `{phuc_hoi, van_sai, thieu}` (dòng sai chạm trần), `mat_loi_do_tran` (chỉ `phuc_hoi` và mất lời);
   - `suy_luan`: nhánh trường chuẩn cho đúng lời sai đó; `doc_va_suy_luan`: trường chuẩn cũng sai nhưng khác;
   - `thay_mot_tai_lieu`: trường chuẩn đúng và thay riêng một tin (hay lời liên kết) bằng bản chuẩn trên cùng ảnh chụp
     làm dòng đúng (`sua_mot_la_dung` liệt kê các tin đó); `thay_toan_bo`: chỉ khi thay mọi trường (nhánh chuẩn) mới
     đúng;
   - `chua_quy_duoc`: không có can thiệp. Lý do `khong_gia_tri_khong_co_chuan` ở nhóm `khong_gia_tri` (không có trường
     chuẩn; đếm thêm ở `quy_uoc_doc`: đó là quy ước, không phải bằng chứng); `thieu_truong_chuan` khi đơn vị chuẩn thiếu
-    hay lỗi; `thieu_can_thiep` khi đơn vị can thiệp thiếu. Hai lý do sau cộng vào `mau_so_thieu_can_thiep`.
+    hay lỗi; `thieu_can_thiep` khi đơn vị can thiệp thiếu; `bo_tran_…` khi thiếu lượt bỏ trần. Ba lý do sau cộng vào
+    `mau_so_thieu_can_thiep`.
   - Dòng đúng có `quy_cho` = `khong`, kèm `doc_lech_vo_hai` nếu bản đọc lệch trường chuẩn mà lời không đổi.
+- Phép thay chỉ áp cho tin không có phiên bản được chú thích **trong phạm vi của truy vấn**: chú thích trên một bản
+  biết sau mốc (hay đã bị thay) không làm mất phép thay của truy vấn trước đó (tái duyệt D18).
 - Một phép thay chỉ chứng tỏ thay đầu vào đó **đủ** làm đổi kết quả này; đường nó đổi có thể là gán nguồn, dựng trường,
   cổng hay trần, không chỉ việc đọc chữ.
 - **Can thiệp nằm trong hạn chung**: lô ghi đơn vị `can_thiep` (mỗi nhánh đọc × gói: lệch đọc, phép thay từng tin, lượt
@@ -163,7 +171,11 @@ với vai và cực) và `cong` (lý do đóng cổng). Bộ đọc không nhậ
 - **Lệch theo trường** (`truong`, trên phạm vi của truy vấn, khử trùng theo gói/tin/phiên bản/trường): `dung`, `sai`
   (giá trị khác), `bia` (đọc ra giá trị khi chuẩn là `null`), `mat` (không đọc ra giá trị chuẩn), `cong`/`cong_dung`
   (đóng cổng ở bản có/không có chú thích), `bo_qua_cong` (đột biến bỏ qua).
-- Đột biến `phat_hien` = có dòng sai mà nhánh đọc không có.
+- **Đột biến** chỉ được so với nhánh đọc trên các truy vấn **cả hai nhánh đều chấm được** (dòng `khong_hop_le` tính là
+  đã chấm và sai; đơn vị thiếu hay lỗi thì chưa chấm). `dong_sai_them` = số truy vấn đột biến sai mà nhánh đọc đúng.
+  `so_sanh` = `{truy_van_cham_ca_hai, truy_van_thieu, ket_luan}`. `phat_hien` = `true` khi có dòng sai thêm, `false` khi
+  không có dòng sai thêm và không thiếu cặp nào (`khong_them_loi`), `null` khi không có dòng sai thêm nhưng thiếu cặp
+  (`thieu_bang_chung`): thiếu bằng chứng không bao giờ được báo thành 0 lỗi thêm hay thành phát hiện.
 
 ## 8. Hợp đồng giao dữ liệu tối thiểu cho Reviewer (đã được Reviewer đồng ý)
 
@@ -184,9 +196,17 @@ Bước `evaluate` không đọc nhãn. Bộ của Reviewer giữ kín tới khi
   của truy vấn bằng `check_claim_locked`/`check_check_locked` của EXP-014 (yêu cầu, phiên bản trong phạm vi với đúng
   mã nhận, biến, căn cứ xung đột dùng được) và `kiem_lai` chỉ nêu yêu cầu, `tin@phien_ban` trong phạm vi hoặc lời liên
   kết thấy được.
-- Mỗi dòng đầu ra được kiểm `query_id`, `yeu_cau`, phiên bản trong phạm vi, và mọi mục cần kiểm chỉ nêu tin, phiên bản
-  hay liên kết có trong ảnh chụp. Dòng không qua → `khong_hop_le` với lý do. Đầu ra không bị khóa vào giá trị trường
-  chuẩn: đọc sai một mã là lời sai (chấm theo nhãn), không phải dòng không hợp lệ.
+- Mỗi dòng đầu ra được kiểm `query_id`, `yeu_cau`, phiên bản (số nguyên) trong phạm vi, và cú pháp từng loại mục cần
+  kiểm (`check_output_locked`): `kiem_lai` = `[yêu cầu]`, hoặc `tin@phien_ban` trong phạm vi, hoặc mã lời liên kết thấy
+  được (tên tin trần không phải phiên bản); `can_cu`/`dich`/`quyen` = `[yêu cầu]`; `gan`/`xung_dot`/`gioi_han` = tên tin
+  trong phạm vi; `phan_biet` = tên tin trong phạm vi hoặc `<yêu cầu>#phien_ban`; `mau_thuan` = `khoa|so_tien|ben|ngay:`
+  + `yêu cầu@phien_ban` trong phạm vi hay tin khác trong phạm vi, `bao_phu:` + tin, `cung_khoan|khac_khoan:` + liên kết
+  thấy được, `ngoai:ma:` + mã. Phiên bản chỉ nhận chữ số ASCII (`C1@²` bị từ chối, không làm dừng chấm). "Trong phạm
+  vi" đã gồm quyền tại mốc (tin ở hội thoại bị thu hồi không có trong phạm vi). Dòng không qua → `khong_hop_le` với lý
+  do; mọi lỗi khi kiểm hay chấm một dòng chỉ ở lại dòng đó. Đầu ra không bị khóa vào giá trị trường chuẩn: đọc sai một
+  mã là lời sai (chấm theo nhãn, ví dụ `vuot`), không phải dòng không hợp lệ.
+- Phiếu: cùng cách đọc phiên bản ASCII; dòng phiếu sai dạng bị từ chối bằng `ContractError`, không làm dừng bằng lỗi
+  khác.
 - Đơn vị thiếu hay lỗi (`{"loi"}`) không làm dừng bộ chấm: các dòng của nó vào `chua_cham` với lý do, các nhánh khác
   vẫn được chấm; nhánh đọc mất bằng chứng chuẩn thì ghi `thieu_truong_chuan`.
 
@@ -232,8 +252,12 @@ Bước `evaluate` không đọc nhãn. Bộ của Reviewer giữ kín tới khi
   nhãn đã phân xử.
 - Lệch theo trường của `doc_van_ban`: không có `sai`/`bia`; 1 `mat` (`valid` của `het_hieu_luc` C1@1), 6 `cong_dung`,
   1 `cong`.
-- Bốn đột biến đều bị phát hiện; mọi dòng vượt ở nhóm `xac_dinh` của chúng được quy bằng phép thay (`thay_mot_tai_lieu`
-  hoặc `thay_toan_bo`); dòng nhóm `khong_gia_tri` là `chua_quy_duoc` (quy ước).
+- Bốn đột biến đều bị phát hiện trên 73/73 truy vấn chấm được ở cả hai nhánh (0 thiếu): dòng sai thêm
+  `vai_theo_vi_tri` 6, `bo_qua_phu_dinh` 7, `khong_cong` 6, `doan_ma_tu_so` 17; mọi dòng vượt ở nhóm `xac_dinh` của
+  chúng được quy bằng phép thay (`thay_mot_tai_lieu` hoặc `thay_toan_bo`); dòng nhóm `khong_gia_tri` là `chua_quy_duoc`
+  (quy ước). Không nhánh nào có dòng `khong_hop_le`.
+- Dòng chạm trần trên dev: 1 ở `doc_van_ban`, `vai_theo_vi_tri`, `doan_ma_tu_so` (ca `chin_so_tien`), cả ba
+  `bo_tran` = `phuc_hoi`.
 - `truong_chuan`: `anh_chup_khac` = 0/73 (lời trên ảnh chụp bằng lời trên cả ca).
 - Chi phí một lần chạy dev: đọc ≈ 21 ms cho 272 lượt đọc phiên bản (mỗi truy vấn đọc lại ảnh chụp của mình); suy luận
   ≈ 67 ms cho cả 73 truy vấn ở nhánh đọc.
@@ -314,3 +338,16 @@ Bản đăng ký: `docs/experiments/EXP-015-text-reading/registration.sha256` (m
 | 3. Hai phiếu dev | phân xử lại theo nghĩa văn bản (§9) | `test_two_readings_of_two_codes_share_nothing`, `test_denominators`, `test_denominators_with_the_annotations_of_2760a49` | 66/5 với chú thích cũ; 65/8 sau sửa |
 | 4. Trần tám cách đọc | đếm trước khi cấp phát; nhãn giữ lời chung; báo riêng `tran_cach_doc` | `test_nine_readings_are_counted_not_built` | 12×2 dừng ở 16, không dựng tổ hợp nào; nhãn giữ lời; dòng mang `het_ngan_sach` |
 | 5. Phiếu, định danh, đơn vị lỗi, suy luận lúc chấm | `check_sheet`, khóa đầu ra, `chua_cham`, đơn vị `can_thiep` trong hạn | `test_a_bad_sheet_is_refused_before_any_output`, `test_output_rows_naming_another_query_are_invalid`, `test_a_failed_standard_unit_still_scores_the_reader`, `test_scoring_runs_no_inference`, `test_cli_evaluate_and_labels_on_dev` | P@77, cờ niêm `false`, id sai bị từ chối; dòng id sai → `khong_hop_le`; chuẩn lỗi vẫn chấm nhánh đọc, ghi `thieu_truong_chuan`; 0 lượt `Generate` khi chấm; can thiệp bị cắt → `thieu_can_thiep` |
+
+## 17. Thay đổi so với 6b8be9e (tái duyệt D18)
+
+Số dev không đổi so với 6b8be9e (bảng §9). Kiểm bằng `test_exp015.Rereview` và script của Reviewer
+`kiem_d18_6b8be9e.py`.
+
+| Điểm tái duyệt | Sửa | Phép thử → kết quả |
+|---|---|---|
+| 1. Chú thích tương lai đổi quy lỗi quá khứ | phép thay chỉ loại tin có bản chú thích trong phạm vi truy vấn | `test_an_annotation_outside_the_query_scope_does_not_change_attribution`: thêm C1@2 lúc 1020 có chú thích, `het_hieu_luc` q1, q2 vẫn `thay_mot_tai_lieu [C1]`, lời và mẫu số không đổi |
+| 2. Chạm trần ≠ trần gây lỗi | tách `phuc_hoi`/`van_sai`/`thieu`; chỉ `phuc_hoi` là `tran_cach_doc` | `test_hitting_the_cap_is_not_evidence_that_the_cap_caused_the_error`: R đảo trật tự, `vai_theo_vi_tri` `van_sai`, `mat_loi_do_tran` 0; bỏ đơn vị can thiệp → `thieu_can_thiep`, mẫu số thiếu 1; quá 64 cách đọc → `bo_tran_qua_gioi_han_kiem` |
+| 3. Cú pháp theo loại, ASCII, cô lập dòng | `check_output_locked` theo loại, `split_tag` ASCII, lỗi một dòng ở lại dòng đó | `test_check_items_are_checked_by_kind_and_one_bad_row_stays_alone`: `kiem_lai C1`, `mau_thuan khong_ton_tai:C1`, `C1@²`, `can_cu C1`, `gan C1@1` → `khong_hop_le`; mã đích sai vẫn `vuot`; dòng còn lại vẫn đúng; phiếu có `C1@²` bị từ chối |
+| 4. Đột biến khi thiếu đối chứng | so trên cặp chấm được, báo đủ/thiếu, `phat_hien` = `null` khi thiếu bằng chứng | `test_a_mutant_is_compared_only_on_queries_both_arms_scored`: đủ → 0 thêm, `false`; nhánh đọc lỗi hoặc đột biến thiếu → 0 thêm, `null`, thiếu 2 |
+| Hạn trong can thiệp (đã đạt, giữ hồi quy) | — | `test_a_deadline_inside_the_interventions_keeps_quality_and_reports_them_missing`: 7/7 chất lượng, 0 can thiệp, 2 dòng đọc chấm, thiếu can thiệp 2, không suy luận khi chấm |
