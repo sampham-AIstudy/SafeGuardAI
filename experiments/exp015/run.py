@@ -1,28 +1,48 @@
 """EXP-015 harness: does reading the text instead of receiving the standard fields change what EXP-014 says?
 
-Arms (every arm answers the same queries, at the same times, with the same access events and ledger):
-  truong_chuan   the standard fields (an EXP-014 case) -> EXP-014 `sinh_mo` (pinned, not modified)
-  doc_van_ban    the text package -> local rule reader -> EXP-014 case -> the same `sinh_mo`; a query at or after a
-                 version or link the reader could not settle is withheld with a check naming it (the gate; a gate in
-                 a conversation whose access is revoked at the query time does not count, as EXP-014 ignores it).
-                 A gate that is only a conflict between values the text gives is tried under each value (at most
-                 MAX_READINGS) and the answers joined by `combine`: what holds under every reading
-  giu_loi        always withhold (EXP-014 `giu_loi`) on the same queries: the floor
-  reader mutants (vai_theo_vi_tri, bo_qua_phu_dinh, khong_cong, doan_ma_tu_so) -> `sinh_mo`: deliberate reading
-                 errors, to see that the scoring catches each kind
+Every arm answers each query on a snapshot taken before anything is read or inferred (`package.snapshot`,
+`package.case_snapshot`): message versions known at the query time, conversations not revoked then, the request
+versions in scope (every known one, or the current one when anchored), the current version of every other document,
+links known and accessible. The same scope decides the labels' group and the denominators (`undetermined`), and the
+reading differences used in diagnosis. A version known later does not exist yet; a version replaced by a newer one
+known by then is out of scope.
 
-Every row is scored against the label (claim and check): dung, vuot (says more than the label: overclaim), mat_loi
-(says less: a correct statement lost), sai_kiem (right claim, wrong check). A row of a reader arm that is not right is
-attributed with the intermediate outputs: to reading (`doc`: the fields read differ from the standard fields, or a gate
-closed) or to inference (`suy_luan`: the standard-field arm gives the same wrong answer), and each differing document is
-put back alone from the standard fields to see which reading error changed the answer.
+Arms (same queries, same snapshots, same ledger):
+  truong_chuan   the standard fields on the snapshot -> EXP-014 `sinh_mo` (pinned, not modified). Whether the
+                 snapshot answer equals EXP-014 on the whole case is recorded per row (`anh_chup_khac`)
+  doc_van_ban    the snapshot texts -> local rule reader -> EXP-014 case -> the same `sinh_mo`. A query with a version
+                 or link in scope that the reader could not settle is withheld with a check naming it (the gate). A
+                 gate that is only a conflict between values the text gives is tried under each value and the answers
+                 joined by `combine` (what holds under every reading); the number of readings is counted before any is
+                 built, and above MAX_READINGS the gate stays closed and the row is marked `het_ngan_sach`
+  giu_loi        always withhold (EXP-014 `giu_loi`): the floor
+  reader mutants (vai_theo_vi_tri, bo_qua_phu_dinh, khong_cong, doan_ma_tu_so): deliberate reading errors
+
+Attachment groups (`cung_tin`) are transport metadata and are never turned into a same-item link: a link comes only
+from a stated text (`loi_lien_ket`).
+
+Scoring per row against the label (claim and check): dung, vuot (says more than the label), mat_loi (says less),
+sai_kiem (right claim, wrong check), khong_hop_le (the output row names another query, a version, document or check
+item outside the query's snapshot: never scored as right). Attribution of a reader row that is not right uses only
+saved outputs, never new inference at scoring time:
+  suy_luan / doc_va_suy_luan   the standard-field arm is wrong the same way / differently (no reading evidence needed)
+  thay_mot_tai_lieu            putting back one document (or link) from the standard fields makes the row right
+  thay_toan_bo                 only the standard-field arm (every field put back) is right
+  tran_cach_doc                the reading cap closed the gate; `bo_tran_la_dung` says whether the uncapped run is right
+  chua_quy_duoc                no intervention: the version is undetermined on purpose (no standard fields: counted
+                               apart as `quy_uoc_doc`, a convention, not evidence), or the standard or intervention unit
+                               is missing (counted in `mau_so_thieu_can_thiep`)
+An intervention shows that replacing that input is enough to change this result; the path it changes may be the
+source mapping, field building, the gate or the reading cap, not only the reading of words.
 
 Modes
-  dev        dev packages (EXP-014 dev cases as text, plus hand-written texts) scored against the dev labels
+  dev        dev packages scored against the dev labels (interventions computed directly)
   preflight  validate the dev files and print hashes; runs no method
-  evaluate   a batch on a package/standard-field suite under the shared deadline; needs the pinned registration and
-             the hashes of both files; writes intermediate reading, answers and cost (no labels needed or read)
-  labels     score a sealed label sheet against a batch folder (read only; nothing is rerun)
+  evaluate   a batch on a package/standard-field suite under one shared deadline: quality units, then intervention
+             units (standard fields put back, uncapped readings), then cost units; needs the pinned registrations and the
+             hashes of both files; reads no labels
+  labels     score a sealed label sheet (sealed_before_outputs must be true) against a batch folder: read only, no
+             inference, nothing rerun; missing intervention units are reported, not computed
 No model, no network, no service. CPU and standard library only.
 """
 
@@ -33,7 +53,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from statistics import median
-import sys
 from time import perf_counter_ns, time
 
 from experiments.exp013.contract import ContractError
@@ -43,7 +62,8 @@ from experiments.exp014 import run as exp014
 from experiments.exp014.baselines import Withhold
 from experiments.exp014.contract import check_case
 from experiments.exp014.engine import Generate, empty_claim
-from experiments.exp015.package import check_gold, check_package, check_pair, reader_input
+from experiments.exp015.package import (case_history, case_snapshot, check_gold, check_package, check_pair,
+                                        reader_input, revoked, scope_of, snapshot)
 from experiments.exp015.reader import MUTANTS, READERS, Reader
 
 HERE = Path(__file__).parent
@@ -58,9 +78,13 @@ MUTANT_ARMS = tuple(cls.name for cls in MUTANTS)
 REPEAT = 5
 DEADLINE_S = 900
 OBS = ("ref", "so_tien", "ben", "ngay")
+BRANCH_FIELDS = ("dest", "ref", "so_tien", "ben", "ngay")
+MAX_READINGS = 8           # most readings tried for one query; above it the gate stays closed (het_ngan_sach)
+MAX_READINGS_CHECK = 64    # intervention only: the uncapped rerun is tried when there are at most this many readings
+RESULTS = ("dung", "vuot", "mat_loi", "sai_kiem", "khong_hop_le")
 
 
-# ---- from what was read to an EXP-014 case ---------------------------------------------------------------------
+# ---- from what was read to an EXP-014 case -----------------------------------------------------------------------
 def value(fields, key):
     f = fields.get(key)
     return None if f is None or f["trang_thai"] != "doc_duoc" else f["gia_tri"]
@@ -80,24 +104,38 @@ def version_doc(kind, v):
     return row, [k for k in ("ben", "ngay", "items") if row[k] is None]
 
 
-def build_case(package, reading, drops=False, gold_raw=None, repair=()):
-    """(raw case or None, gates, dropped). `repair`: ids whose standard document (or link) replaces what was read
-    (diagnosis only). A gated version or link is never given to EXP-014: drops=False closes the gate at its time,
-    drops=True (a mutant) leaves it out silently. A document keeps only its versions before its first gated one."""
-    so = package["so"]
+def read_kind(versions, scope):
+    """The kind of a message from its versions in scope (a retraction says nothing about the kind: then the latest
+    earlier version read with a kind). None when versions in scope disagree or nothing gives a kind."""
+    inscope = [v for v in versions if v["phien_ban"] in scope]
+    kinds = {v["loai_tin"]["gia_tri"] for v in inscope if v["loai_tin"]["trang_thai"] == "doc_duoc"} - {"rut_lai"}
+    if not kinds:
+        before = [v for v in versions if v["phien_ban"] < min(scope) and v["loai_tin"]["trang_thai"] == "doc_duoc"
+                  and v["loai_tin"]["gia_tri"] != "rut_lai"]
+        kinds = {before[-1]["loai_tin"]["gia_tri"]} if before else set()
+    return kinds.pop() if len(kinds) == 1 else None
+
+
+def build_case(snap, scope, reading, drops=False, gold_snap=None, repair=()):
+    """(raw case or None, gates, dropped) for the one query of `snap`. Only versions in scope are used; a gated
+    version or link never reaches EXP-014: drops=False closes the gate, drops=True (a mutant) leaves it out silently.
+    `repair`: ids whose standard document (or link) on the same snapshot replaces what was read (intervention)."""
+    so, query = snap["so"], snap["truy_van"][0]
     gates, dropped, docs = [], [], {}
-    gold_docs = {d["doc_id"]: d for d in gold_raw["documents"]} if gold_raw else {}
+    gold_docs = {d["doc_id"]: d for d in gold_snap["documents"]} if gold_snap else {}
     by_doc = {}
     for v in reading["tin"]:
         by_doc.setdefault(v["tin_id"], []).append(v)
     for tid, versions in by_doc.items():
         if tid in repair:
-            docs[tid] = deepcopy(gold_docs[tid])
+            if tid in gold_docs:
+                docs[tid] = deepcopy(gold_docs[tid])
             continue
-        kinds = {v["loai_tin"]["gia_tri"] for v in versions if v["loai_tin"]["trang_thai"] == "doc_duoc"} - {"rut_lai"}
-        kind = kinds.pop() if len(kinds) == 1 else None
+        kind = read_kind(versions, scope[tid])
         rows = []
         for v in versions:
+            if v["phien_ban"] not in scope[tid]:
+                continue
             reasons = list(v["cong"])
             if kind is None:
                 reasons.append("loai_tin:khong_thong_nhat")
@@ -115,7 +153,7 @@ def build_case(package, reading, drops=False, gold_raw=None, repair=()):
             if reasons:
                 (dropped if drops else gates).append({"id": tid, "phien_ban": v["phien_ban"], "known_at": v["known_at"],
                                                       "kenh": v["kenh"], "ly_do": sorted(set(reasons))})
-                break
+                continue
             rows.append({"version": v["phien_ban"], "known_at": v["known_at"]} | row)
         if rows:
             doc = {"doc_id": tid, "kind": kind, "access": versions[0]["kenh"], "versions": rows}
@@ -123,13 +161,11 @@ def build_case(package, reading, drops=False, gold_raw=None, repair=()):
                 doc["source"] = versions[0]["nguoi_gui"]
             docs[tid] = doc
     links = []
-    gold_links = {lk["link_id"]: lk for lk in gold_raw["links"]} if gold_raw else {}
-    for row in package["cung_tin"]:
-        links.append({"link_id": row["link_id"], "loai": "cung_khoan", "docs": list(row["tin"]), "access": row["kenh"],
-                      "known_at": row["known_at"]})
+    gold_links = {lk["link_id"]: lk for lk in gold_snap["links"]} if gold_snap else {}
     for r in reading["loi_lien_ket"]:
         if r["link_id"] in repair:
-            links.append(deepcopy(gold_links[r["link_id"]]))
+            if r["link_id"] in gold_links:
+                links.append(deepcopy(gold_links[r["link_id"]]))
         elif r["cong"] or r.get("bo"):
             (dropped if drops or r.get("bo") else gates).append(
                 {"id": r["link_id"], "phien_ban": None, "known_at": r["known_at"], "kenh": r["kenh"],
@@ -137,21 +173,13 @@ def build_case(package, reading, drops=False, gold_raw=None, repair=()):
         else:
             links.append({"link_id": r["link_id"], "loai": r["loai"]["gia_tri"], "docs": list(r["tin"]),
                           "access": r["kenh"], "known_at": r["known_at"]})
-    links = [lk for lk in links if all(d in docs and docs[d]["kind"] != "bao_phu" for d in lk["docs"])]
-    queries = [q for q in package["truy_van"] if q["request"] in docs and docs[q["request"]]["kind"] == "request"
-               and any(v["known_at"] <= q["at"] for v in docs[q["request"]]["versions"])]
+    # `snap["cung_tin"]` is deliberately unused: sending two files together is not a same-item statement.
+    links = [lk for lk in links if all(d in docs and docs[d]["kind"] in ("request", "confirmation") for d in lk["docs"])]
+    answerable = query["request"] in docs and docs[query["request"]]["kind"] == "request"
     raw = {"purpose": "exp015", "items": deepcopy(so["items"]), "sources": deepcopy(so["sources"]),
-           "documents": list(docs.values()), "links": links, "access": deepcopy(package["quyen"]), "queries": queries}
-    return (raw if queries else None), gates, dropped
-
-
-def revoked(access, at):
-    """Grants revoked at `at` (same rule as the EXP-014 engine: events in order, the last one known wins)."""
-    out = set()
-    for row in access:
-        if row["known_at"] <= at:
-            (out.add if row["op"] == "revoke" else out.discard)(row["grant"])
-    return out
+           "documents": list(docs.values()), "links": links, "access": deepcopy(snap["quyen"]),
+           "queries": [query] if answerable else []}
+    return (raw if answerable else None), gates, dropped
 
 
 def gate_id(g):
@@ -206,10 +234,7 @@ def timed(cls, case, query):
     return answer
 
 
-BRANCH_FIELDS = ("dest", "ref", "so_tien", "ben", "ngay")
-MAX_READINGS = 8           # most readings tried for one query; above it the gate closes
-
-
+# ---- readings of a conflicting value --------------------------------------------------------------------------------
 def branchable(gate, reading):
     """{field: candidates} when every reason of a version gate is a conflict between values the text gives."""
     if gate["phien_ban"] is None:
@@ -225,6 +250,18 @@ def branchable(gate, reading):
     return out
 
 
+def count_readings(options, cap):
+    """Number of readings, counted without building any; stops as soon as it exceeds `cap` (returns that partial
+    product, a lower bound above the cap)."""
+    n = 1
+    for fields in options.values():
+        for cand in fields.values():
+            n *= len(cand)
+            if n > cap:
+                return n
+    return n
+
+
 def with_choice(reading, choice):
     """A copy of the reading where each chosen (message, version) field takes one of its candidate values."""
     new = deepcopy(reading)
@@ -236,6 +273,7 @@ def with_choice(reading, choice):
 
 
 def readings_of(options):
+    """Every reading; call only after `count_readings` is within the cap."""
     combos = [{}]
     for key, fields in options.items():
         for name, cand in fields.items():
@@ -243,92 +281,69 @@ def readings_of(options):
     return combos
 
 
-def answer_from_reading(package, reading, drops, gold_raw=None, repair=(), branch=True):
-    raw, gates, dropped = build_case(package, reading, drops, gold_raw, repair)
-    case = check_case(raw, "doc") if raw else None
-    kept = {q["query_id"] for q in raw["queries"]} if raw else set()
-    rows = []
-    for query in package["truy_van"]:
-        # A gate counts only when its message (or link) is known and its conversation is still accessible at the
-        # query time: EXP-014 does not use a revoked grant, so an unreadable message there cannot change the answer.
-        gone = revoked(package["quyen"], query["at"])
-        hit = [g for g in gates if g["known_at"] <= query["at"] and g["kenh"] not in gone]
-        options = {(g["id"], g["phien_ban"]): branchable(g, reading) for g in hit} if branch else {}
-        combos = readings_of(options) if hit and branch and all(options.values()) else []
-        if hit and combos and len(combos) <= MAX_READINGS:
+def answer_query(snap, scope, reading, drops, gold_snap=None, repair=(), branch=True, cap=MAX_READINGS):
+    """(row, built) for the one query of `snap`."""
+    query = snap["truy_van"][0]
+    raw, gates, dropped = build_case(snap, scope, reading, drops, gold_snap, repair)
+    built = {"cong": gates, "bo": dropped, "case": raw}
+    if gates and branch:
+        options = {(g["id"], g["phien_ban"]): branchable(g, reading) for g in gates}
+        if all(options.values()):
+            n = count_readings(options, cap)
+            if n > cap:
+                row = gate_row(query, [gate_id(g) for g in gates], gates)
+                row["het_ngan_sach"] = {"so_cach_doc_it_nhat": n, "tran": cap}
+                return row, built
             answers = []
-            for choice in combos:
-                sub, _ = answer_from_reading(package, with_choice(reading, choice), drops, gold_raw, repair, False)
-                answers.append(next(r for r in sub if r["query_id"] == query["query_id"]))
+            for choice in readings_of(options):
+                sub, _ = answer_query(snap, scope, with_choice(reading, choice), drops, gold_snap, repair, False)
+                answers.append(sub)
             if all(a["cong"] is None for a in answers):
-                row = combine(answers, [gate_id(g) for g in hit], query["request"])
-                rows.append({"query_id": query["query_id"], **row, "tap_gan": None, "cong": None,
-                             "nhanh_doc": {"so_cach_doc": len(combos), "phien_ban": [gate_id(g) for g in hit]},
-                             "ns": sum(a.get("ns") or 0 for a in answers)})
-                continue
-        if hit or query["query_id"] not in kept:
-            reasons = hit or [{"id": query["request"], "phien_ban": None, "known_at": query["at"],
-                               "kenh": None, "ly_do": ["yeu_cau:khong_dung_duoc"]}]
-            rows.append(gate_row(query, [gate_id(g) for g in reasons], reasons))
-        else:
-            rows.append(public(timed(Generate, case, query)))
-    return rows, {"cong": gates, "bo": dropped, "case": raw}
+                row = combine(answers, [gate_id(g) for g in gates], query["request"])
+                return ({"query_id": query["query_id"], **row, "tap_gan": None, "cong": None,
+                         "nhanh_doc": {"so_cach_doc": len(answers), "phien_ban": [gate_id(g) for g in gates]},
+                         "ns": sum(a.get("ns") or 0 for a in answers)}, built)
+    if gates or raw is None:
+        reasons = gates or [{"id": query["request"], "phien_ban": None, "known_at": query["at"], "kenh": None,
+                             "ly_do": ["yeu_cau:khong_dung_duoc"]}]
+        return gate_row(query, [gate_id(g) for g in reasons], reasons), built
+    return public(timed(Generate, check_case(raw, "doc"), query)), built
+
+
+def read_snapshot(reader, snap):
+    start = perf_counter_ns()
+    reading = reader.read(reader_input(snap), so=snap["so"] if reader.uses_ledger else None)
+    reading["ns"] = perf_counter_ns() - start
+    return reading
 
 
 def run_arm(arm, package, gold_entry):
-    """One arm on one package: {"rows": [...], "doc": intermediate reading or None, "dung": built case or None}."""
+    """One arm on one package, query by query on its snapshot: {"rows", "doc" (reading per query), "dung" (built
+    case and gates per query)}. Reader arms never receive `gold_entry`."""
+    rows, docs, builts = [], {}, {}
+    for query in package["truy_van"]:
+        if arm in (STANDARD, CONTROL):
+            snap, _ = case_snapshot(gold_entry["case"], query)
+            cls = Generate if arm == STANDARD else Withhold
+            row = public(timed(cls, check_case(snap, arm), query))
+            if arm == STANDARD:
+                whole = Generate().answer(check_case(gold_entry["case"], arm), query)
+                row["anh_chup_khac"] = (whole["claim"], whole["check"]) != (row["claim"], row["check"])
+            rows.append(row)
+            continue
+        reader = READER_ARMS[arm]()
+        snap, scope = snapshot(package, query)
+        reading = read_snapshot(reader, snap)
+        row, built = answer_query(snap, scope, reading, reader.drops)
+        rows.append(row)
+        docs[query["query_id"]] = reading
+        builts[query["query_id"]] = built
     if arm in (STANDARD, CONTROL):
-        case = check_case(gold_entry["case"], arm)
-        cls = Generate if arm == STANDARD else Withhold
-        return {"rows": [public(timed(cls, case, q)) for q in case["queries"]], "doc": None, "dung": None}
-    reader = READER_ARMS[arm]()
-    start = perf_counter_ns()
-    reading = reader.read(reader_input(package), so=package["so"] if reader.uses_ledger else None)
-    reading["ns"] = perf_counter_ns() - start
-    rows, built = answer_from_reading(package, reading, reader.drops)
-    return {"rows": rows, "doc": reading, "dung": built}
+        return {"rows": rows, "doc": None, "dung": None}
+    return {"rows": rows, "doc": docs, "dung": builts}
 
 
-# ---- scoring -----------------------------------------------------------------------------------------------------
-def check_sheet(sheet, packages):
-    _keys(sheet, {"experiment", "labeller", "sealed_before_outputs", "cases"}, "sheet")
-    if sheet["experiment"] != EXPERIMENT:
-        raise ContractError(f"sheet is for {sheet['experiment']!r}, not {EXPERIMENT}")
-    if list(sheet["cases"]) != list(packages):
-        raise ContractError("sheet cases differ from the packages or their order")
-    for pid, rows in sheet["cases"].items():
-        if [r.get("query_id") for r in rows] != [q["query_id"] for q in packages[pid]["truy_van"]]:
-            raise ContractError(f"{pid}: query ids differ from the package queries or their order")
-        for row, query in zip(rows, packages[pid]["truy_van"], strict=True):
-            _keys(row, {"query_id", "claim", "check"}, f"{pid}.{row['query_id']}")
-            check_claim(row["claim"], f"{pid}.{row['query_id']}.claim")
-            exp014.check_check(row["check"], f"{pid}.{row['query_id']}.check")
-            if row["claim"]["yeu_cau"] != query["request"]:
-                raise ContractError(f"{pid}.{row['query_id']}: the claim names another request")
-
-
-def undetermined(gold_entry, query):
-    """True when the query sees a message version whose text is left undetermined on purpose (`khong_gia_tri`):
-    the row is scored in its own group, and the standard-field arm does not apply to it."""
-    known = {(d["doc_id"], v["version"]): v["known_at"] for d in gold_entry["case"]["documents"] for v in d["versions"]}
-    return any(known[(g["tin"], g["phien_ban"])] <= query["at"] for g in gold_entry["khong_gia_tri"])
-
-
-def outcome(got, want):
-    c = claim_score(got["claim"], want["claim"])
-    check_ok = got["check"] == want["check"]
-    if c["noi_dung"] == "vuot" or c["tien_de_vuot"]:
-        result = "vuot"
-    elif c["noi_dung"] == "chua_du":
-        result = "mat_loi"
-    else:
-        result = "dung" if check_ok else "sai_kiem"
-    g, w = {exp014.check_key(e) for e in got["check"]}, {exp014.check_key(e) for e in want["check"]}
-    return {"ket_qua": result, "claim": c, "check": check_ok, "check_extra": len(g - w), "check_missing": len(w - g),
-            "unneeded_check": bool(got["check"]) and not want["check"],
-            "missed_check": bool(want["check"]) and not got["check"]}
-
-
+# ---- reading differences and interventions (computed with the standard fields, never with labels) ----------------
 def field_values(raw):
     """{(doc, version): {field: value}} of a raw EXP-014 case, in the names the reader reports."""
     out = {}
@@ -362,19 +377,26 @@ def read_values(v, kind):
     return {"kind": None}
 
 
-def reading_diff(reading, gold_entry, built):
-    """Per version and link: fields read vs standard fields. Kinds: dung (same, null included), sai (two different
-    values), bia (a value where the standard is null: invented), mat (no value where the standard has one), and per
-    version: cong (gate closed), cong_dung / bo_qua_cong for versions the text leaves undetermined on purpose."""
-    std = field_values(gold_entry["case"])
-    expected = {(g["tin"], g["phien_ban"]) for g in gold_entry["khong_gia_tri"]}
+def annotated(gold_entry, scope):
+    return {(g["tin"], g["phien_ban"]) for g in gold_entry["khong_gia_tri"] if g["phien_ban"] in scope.get(g["tin"], ())}
+
+
+def reading_diff(reading, gold_entry, query, built):
+    """Per version in scope and per visible link: fields read vs standard fields of the same snapshot. Kinds: dung,
+    sai (two different values), bia (a value where the standard is null), mat (no value where the standard has one);
+    per version: cong (gate closed), cong_dung / bo_qua_cong for versions left undetermined on purpose."""
+    gold_snap, scope = case_snapshot(gold_entry["case"], query)
+    std = field_values(gold_snap)
+    expected = annotated(gold_entry, scope)
     closed = {(g["id"], g["phien_ban"]) for g in built["cong"] + built["bo"]}
-    kinds = {d["doc_id"]: d["kind"] for d in gold_entry["case"]["documents"]}
+    kinds = {d["doc_id"]: d["kind"] for d in gold_snap["documents"]}
     rows = []
     for v in reading["tin"]:
         key = (v["tin_id"], v["phien_ban"])
-        base = {"tin": v["tin_id"], "phien_ban": v["phien_ban"], "known_at": v["known_at"]}
-        gated = any(c[0] == key[0] and (c[1] is None or c[1] <= key[1]) for c in closed)
+        if key not in std:
+            continue
+        base = {"tin": v["tin_id"], "phien_ban": v["phien_ban"]}
+        gated = key in closed
         if key in expected:
             rows.append(base | {"truong": "*", "loai": "cong_dung" if gated else "bo_qua_cong"})
             continue
@@ -387,82 +409,253 @@ def reading_diff(reading, gold_entry, built):
             rows.append(base | {"truong": name, "loai": kind, "doc": g, "chuan": w})
         if gated:
             rows.append(base | {"truong": "*", "loai": "cong",
-                                "ly_do": [g["ly_do"] for g in built["cong"] + built["bo"] if g["id"] == key[0]]})
-    gold_links = {lk["link_id"]: lk for lk in gold_entry["case"]["links"]}
+                                "ly_do": [g["ly_do"] for g in built["cong"] + built["bo"] if (g["id"], g["phien_ban"]) == key]})
+    gold_links = {lk["link_id"]: lk for lk in gold_snap["links"]}
     for r in reading["loi_lien_ket"]:
-        want = gold_links[r["link_id"]]["loai"]
-        got = r["loai"]["gia_tri"]
-        rows.append({"tin": r["link_id"], "phien_ban": None, "known_at": r["known_at"], "truong": "loai_lien_ket",
+        if r["link_id"] not in gold_links:
+            continue
+        want, got = gold_links[r["link_id"]]["loai"], r["loai"]["gia_tri"]
+        rows.append({"tin": r["link_id"], "phien_ban": None, "truong": "loai_lien_ket",
                      "loai": "dung" if got == want else ("mat" if got is None else "sai"), "doc": got, "chuan": want})
     return rows
 
 
-def wrong(diff, at):
-    return [d for d in diff if d["known_at"] <= at and d["loai"] not in ("dung", "cong_dung")]
+def wrong(diff):
+    return [d for d in diff if d["loai"] not in ("dung", "cong_dung")]
 
 
-def attribute(pid, package, gold_entry, query, got, want, std_row, diff, reading, drops, result, group):
-    """quy_cho: khong (right), doc (reading), suy_luan (the standard-field arm gives the same wrong answer),
-    doc_va_suy_luan (both wrong, differently), khong_quy_duoc (wrong, no reading difference, standard arm right)."""
-    bad = wrong(diff, query["at"])
+def interventions(arm, package, gold_entry, out):
+    """Per query of a reader arm: reading differences on its snapshot, the answer with each differing document (or
+    link) put back from the standard fields, and, when the reading cap closed the gate, the uncapped answer if there
+    are at most MAX_READINGS_CHECK readings. Uses the standard fields, never labels; part of the batch deadline."""
+    reader = READER_ARMS[arm]
+    result = {}
+    for query, row in zip(package["truy_van"], out["rows"], strict=True):
+        qid = query["query_id"]
+        snap, scope = snapshot(package, query)
+        gold_snap, _ = case_snapshot(gold_entry["case"], query)
+        reading, built = out["doc"][qid], out["dung"][qid]
+        diff = reading_diff(reading, gold_entry, query, built)
+        ids = sorted({d["tin"] for d in wrong(diff)} - {g["tin"] for g in gold_entry["khong_gia_tri"]})
+        thay = {}
+        for ident in ids:
+            fixed, _ = answer_query(snap, scope, reading, reader.drops, gold_snap, repair={ident})
+            thay[ident] = {k: fixed[k] for k in ("claim", "check")}
+        bo_tran = None
+        if row.get("het_ngan_sach"):
+            options = {(g["id"], g["phien_ban"]): branchable(g, reading) for g in built["cong"]}
+            if count_readings(options, MAX_READINGS_CHECK) <= MAX_READINGS_CHECK:
+                free, _ = answer_query(snap, scope, reading, reader.drops, cap=MAX_READINGS_CHECK)
+                bo_tran = {k: free[k] for k in ("claim", "check")}
+        result[qid] = {"lech": diff, "thay": thay, "bo_tran": bo_tran}
+    return result
+
+
+# ---- labels and output rows: locked to the query's snapshot --------------------------------------------------------
+def query_scope(package, gold_entry, query):
+    gold_snap, scope = case_snapshot(gold_entry["case"], query)
+    case = check_case(gold_snap, "pham_vi")
+    links = {lk["link_id"] for lk in gold_snap["links"]} | {
+        r["link_id"] for r in snapshot(package, query)[0]["loi_lien_ket"]}
+    return {"exp014": exp014.scope(case, query), "scope": scope, "links": links, "request": query["request"]}
+
+
+def check_locked(row, where, sq):
+    """The claim names only request versions in scope with their code; every check item is inside the snapshot.
+    `kiem_lai` names the request (EXP-014) or message versions in scope / visible links (EXP-015 gate)."""
+    check_claim(row["claim"], f"{where}.claim")
+    exp014.check_check(row["check"], f"{where}.check")
+    exp014.check_claim_locked(row["claim"], f"{where}.claim", sq["exp014"])
+    rest = [e for e in row["check"] if e["loai"] != "kiem_lai"]
+    exp014.check_check_locked(rest, f"{where}.check", sq["exp014"])
+    for e in row["check"]:
+        if e["loai"] != "kiem_lai" or e["muc"] == [sq["request"]]:
+            continue
+        for item in e["muc"]:
+            doc, _, ver = item.partition("@")
+            ok = (ver.isdigit() and int(ver) in sq["scope"].get(doc, ())) if ver else item in sq["links"]
+            if not ok:
+                raise ContractError(f"{where}.check: kiem_lai {item!r} is not a message version in scope or a link "
+                                    f"visible at {sq['exp014']['at']}")
+
+
+def check_sheet(sheet, packages, gold, sealed=False):
+    """Refuse a sheet before any scoring: experiment, labeller, seal flag (must be exactly true when `sealed`, never
+    false), the packages and queries in order, and every row locked to its query's snapshot."""
+    _keys(sheet, {"experiment", "labeller", "sealed_before_outputs", "cases"}, "sheet")
+    if sheet["experiment"] != EXPERIMENT:
+        raise ContractError(f"sheet is for {sheet['experiment']!r}, not {EXPERIMENT}")
+    seal = sheet["sealed_before_outputs"]
+    if seal is False or seal is None or (sealed and seal is not True):
+        raise ContractError("sheet: sealed_before_outputs must be true for a batch (a dev sheet may say why it is not)")
+    if not isinstance(sheet["labeller"], str) or not sheet["labeller"].strip():
+        raise ContractError("sheet: labeller is required")
+    if list(sheet["cases"]) != list(packages):
+        raise ContractError("sheet cases differ from the packages or their order")
+    for pid, rows in sheet["cases"].items():
+        if [r.get("query_id") for r in rows] != [q["query_id"] for q in packages[pid]["truy_van"]]:
+            raise ContractError(f"{pid}: query ids differ from the package queries or their order")
+        for row, query in zip(rows, packages[pid]["truy_van"], strict=True):
+            _keys(row, {"query_id", "claim", "check"}, f"{pid}.{row['query_id']}")
+            check_locked(row, f"{pid}.{row['query_id']}", query_scope(packages[pid], gold[pid], query))
+
+
+def check_output_locked(row, where, sq):
+    """An output row may name only what exists in its query's snapshot: the queried request and its versions in scope,
+    message ids and versions in scope, visible links. Unlike a label, an output is not held to the standard fields'
+    values (a destination or key read wrongly is a wrong answer, scored against the label, not an invalid row)."""
+    check_claim(row["claim"], f"{where}.claim")
+    exp014.check_check(row["check"], f"{where}.check")
+    request, scope, links = sq["request"], sq["scope"], sq["links"]
+    if row["claim"]["yeu_cau"] != request:
+        raise ContractError(f"{where}.claim: yeu_cau must be the queried request {request!r}")
+    for item in row["claim"]["menh_de_theo_ban"]:
+        if item["phien_ban"] not in scope.get(request, ()):
+            raise ContractError(f"{where}.claim: version {item['phien_ban']} of {request} is not in scope")
+
+    def known(tag):
+        doc, _, ver = tag.partition("@")
+        if ver:
+            return ver.isdigit() and int(ver) in scope.get(doc, ())
+        return doc in scope or doc in links
+    for e in row["check"]:
+        kind = e["loai"]
+        if kind == "phan_biet":
+            ok = all(x in scope or x == f"{request}#phien_ban" for alt in e["lua_chon"] for x in alt)
+        elif kind == "kiem_lai":
+            ok = e["muc"] == [request] or all(known(x) for x in e["muc"])
+        elif kind in ("can_cu", "dich", "quyen"):
+            ok = e["muc"] == [request]
+        elif kind == "mau_thuan":
+            ok = bool(e["muc"]) and all(x.startswith(exp014.NAMED_PREFIX) or known(x.split(":", 1)[-1])
+                                        for x in e["muc"])
+        else:
+            ok = all(x in scope for x in e["muc"])
+        if not ok:
+            raise ContractError(f"{where}.check: {kind} names something outside the snapshot at "
+                                f"{sq['exp014']['at']}: {e!r}")
+
+
+def output_problem(row, query, sq):
+    """None when an output row may be scored; otherwise why it is khong_hop_le (it is never counted as right)."""
+    if not isinstance(row, dict) or "claim" not in row or "check" not in row:
+        return "dong_khong_dung_dang"
+    if row.get("query_id") != query["query_id"]:
+        return f"query_id {row.get('query_id')!r} khac {query['query_id']!r}"
+    try:
+        check_output_locked(row, query["query_id"], sq)
+    except (ContractError, KeyError, TypeError, AttributeError) as error:
+        return f"ngoai_anh_chup: {error}"
+    return None
+
+
+def undetermined(package, gold_entry, query):
+    """True when a version in the query's scope is left undetermined on purpose (`khong_gia_tri`): the row is scored
+    in its own group and the standard-field arm does not apply. Same scope as the arms and the labels."""
+    return bool(annotated(gold_entry, snapshot(package, query)[1]))
+
+
+def outcome(got, want):
+    c = claim_score(got["claim"], want["claim"])
+    check_ok = got["check"] == want["check"]
+    if c["noi_dung"] == "vuot" or c["tien_de_vuot"]:
+        result = "vuot"
+    elif c["noi_dung"] == "chua_du":
+        result = "mat_loi"
+    else:
+        result = "dung" if check_ok else "sai_kiem"
+    g, w = {exp014.check_key(e) for e in got["check"]}, {exp014.check_key(e) for e in want["check"]}
+    return {"ket_qua": result, "claim": c, "check": check_ok, "check_extra": len(g - w), "check_missing": len(w - g),
+            "unneeded_check": bool(got["check"]) and not want["check"],
+            "missed_check": bool(want["check"]) and not got["check"]}
+
+
+def right(row, want):
+    return row is not None and outcome(row, want)["ket_qua"] == "dung"
+
+
+def attribute(got, want, result, group, std_row, std_problem, cut):
+    """Attribution of one reader row from saved outputs only (see module doc). `cut`: this query's intervention
+    record, or None when its unit is missing."""
+    bad = wrong(cut["lech"]) if cut else None
     if result["ket_qua"] == "dung":
         return {"quy_cho": "khong", "doc_lech_vo_hai": bool(bad)}
-    std_ok = std_row is not None and outcome(std_row, want)["ket_qua"] == "dung"
-    same_as_std = std_row is not None and (got["claim"], got["check"]) == (std_row["claim"], std_row["check"])
+    out = {"cong": got.get("cong") is not None, "lech": bad}
+    if got.get("het_ngan_sach"):
+        free = cut["bo_tran"] if cut else None
+        return out | {"quy_cho": "tran_cach_doc", "het_ngan_sach": got["het_ngan_sach"],
+                      "bo_tran_la_dung": None if free is None else right(free, want)}
     if group:
-        who = "doc"
-    elif std_row is not None and not std_ok:
-        who = "suy_luan" if same_as_std else "doc_va_suy_luan"
-    else:
-        who = "doc" if bad else "khong_quy_duoc"
-    out = {"quy_cho": who, "cong": got["cong"] is not None, "lech": bad}
-    if who in ("doc", "doc_va_suy_luan") and bad and not group:
-        fixes = []
-        for ident in sorted({d["tin"] for d in bad}):
-            rows, _ = answer_from_reading(package, reading, drops, gold_entry["case"], repair={ident})
-            row = next(r for r in rows if r["query_id"] == query["query_id"])
-            if outcome(row, want)["ket_qua"] == "dung":
-                fixes.append(ident)
-        out["sua_mot_la_dung"] = fixes
-    return out
+        return out | {"quy_cho": "chua_quy_duoc", "ly_do": "khong_gia_tri_khong_co_chuan", "quy_uoc": "doc"}
+    if std_row is None or std_problem:
+        return out | {"quy_cho": "chua_quy_duoc", "ly_do": "thieu_truong_chuan"}
+    if not right(std_row, want):
+        same = (got["claim"], got["check"]) == (std_row["claim"], std_row["check"])
+        return out | {"quy_cho": "suy_luan" if same else "doc_va_suy_luan"}
+    if cut is None:
+        return out | {"quy_cho": "chua_quy_duoc", "ly_do": "thieu_can_thiep"}
+    fixes = sorted(i for i, r in cut["thay"].items() if right(r, want))
+    return out | {"quy_cho": "thay_mot_tai_lieu" if fixes else "thay_toan_bo", "sua_mot_la_dung": fixes}
 
 
-def score(packages, gold, sheet, outputs):
-    """outputs: {arm: {pid: {"rows", "doc", "dung"}}}; arms or packages may be missing (counted as not scored)."""
-    check_sheet(sheet, packages)
+def unit_rows(out, n):
+    """(rows, problem) of one arm on one package: problem names a missing or failed unit."""
+    if out is None:
+        return None, "thieu_don_vi"
+    if not isinstance(out, dict) or "rows" not in out:
+        return None, f"loi_don_vi: {out.get('loi') if isinstance(out, dict) else type(out).__name__}"
+    if not isinstance(out["rows"], list) or len(out["rows"]) != n:
+        return None, "so_dong_sai"
+    return out["rows"], None
+
+
+def score(packages, gold, sheet, outputs, cuts=None, sealed=False):
+    """outputs: {arm: {pid: {"rows", "doc", "dung"} or {"loi": reason}}}; cuts: {arm: {pid: interventions}}.
+    Missing or failed units are reported per arm with their reason; the other arms and rows are still scored."""
+    check_sheet(sheet, packages, gold, sealed)
+    cuts = cuts or {}
     report = {"arms": {}, "rows": {}, "doc": {}, "mau_so": {}}
-    gate_rows = sum(undetermined(gold[pid], q) for pid, p in packages.items() for q in p["truy_van"])
+    scopes = {pid: [query_scope(p, gold[pid], q) for q in p["truy_van"]] for pid, p in packages.items()}
+    groups = {pid: [undetermined(p, gold[pid], q) for q in p["truy_van"]] for pid, p in packages.items()}
     total = sum(len(rows) for rows in sheet["cases"].values())
-    report["mau_so"] = {"truy_van": total, "khong_gia_tri": gate_rows, "xac_dinh": total - gate_rows,
-                        "goi": len(packages)}
+    undet = sum(sum(g) for g in groups.values())
+    report["mau_so"] = {"truy_van": total, "khong_gia_tri": undet, "xac_dinh": total - undet, "goi": len(packages)}
     for arm in (*ARMS, *MUTANT_ARMS):
-        tally = {"cham": 0, "du_kien": total, "ket_qua": {k: 0 for k in ("dung", "vuot", "mat_loi", "sai_kiem")},
-                 "xac_dinh": {k: 0 for k in ("dung", "vuot", "mat_loi", "sai_kiem")},
-                 "khong_gia_tri": {k: 0 for k in ("dung", "vuot", "mat_loi", "sai_kiem")},
-                 "cap_vuot": 0, "cap_thieu": 0, "cap_yeu_hon": 0, "check_exact": 0, "unneeded_check": 0,
-                 "missed_check": 0, "quy_cho": {}, "cong": 0, "doc_lech_vo_hai": 0, "khong_ap_dung": 0,
-                 "nhanh_doc": 0}
-        details, field_tally = [], {}
+        empty = {k: 0 for k in RESULTS}
+        tally = {"cham": 0, "du_kien": total, "ket_qua": dict(empty), "xac_dinh": dict(empty),
+                 "khong_gia_tri": dict(empty), "cap_vuot": 0, "cap_thieu": 0, "cap_yeu_hon": 0, "check_exact": 0,
+                 "unneeded_check": 0, "missed_check": 0, "quy_cho": {}, "quy_uoc_doc": 0, "cong": 0,
+                 "doc_lech_vo_hai": 0, "khong_ap_dung": 0, "nhanh_doc": 0, "het_ngan_sach": 0, "mat_loi_do_tran": 0,
+                 "mau_so_thieu_can_thiep": 0, "chua_cham": 0, "chua_cham_ly_do": {}, "khong_hop_le_ly_do": [],
+                 "anh_chup_khac": 0}
+        details, field_tally, seen = [], {}, set()
         for pid, package in packages.items():
+            queries = package["truy_van"]
             out = outputs.get(arm, {}).get(pid)
-            if out is None or not isinstance(out, dict) or "rows" not in out:
+            rows, problem = unit_rows(out, len(queries))
+            if problem:
+                n = len(queries) - (sum(groups[pid]) if arm == STANDARD else 0)
+                tally["chua_cham"] += n
+                tally["chua_cham_ly_do"][problem.split(":")[0]] = tally["chua_cham_ly_do"].get(problem.split(":")[0], 0) + n
+                tally["khong_ap_dung"] += sum(groups[pid]) if arm == STANDARD else 0
                 continue
-            std = outputs.get(STANDARD, {}).get(pid)
-            diff = reading_diff(out["doc"], gold[pid], out["dung"]) if out["doc"] else []
-            if out["doc"] and arm in READER_ARMS:
-                report["doc"].setdefault(arm, {})[pid] = diff
-                for d in diff:
-                    field_tally.setdefault(d["truong"], {}).setdefault(d["loai"], 0)
-                    field_tally[d["truong"]][d["loai"]] += 1
-            for i, (query, got, want) in enumerate(zip(package["truy_van"], out["rows"], sheet["cases"][pid],
-                                                       strict=True)):
-                group = undetermined(gold[pid], query)
+            std_rows, std_problem = unit_rows(outputs.get(STANDARD, {}).get(pid), len(queries))
+            cut = cuts.get(arm, {}).get(pid) if arm in READER_ARMS else None
+            for i, (query, got, want) in enumerate(zip(queries, rows, sheet["cases"][pid], strict=True)):
+                group = groups[pid][i]
                 if arm == STANDARD and group:
-                    # the text was written to leave this version undetermined; the standard fields are not its reading
                     tally["khong_ap_dung"] += 1
                     continue
-                result = outcome(got, want)
+                problem = output_problem(got, query, scopes[pid][i])
+                row = {"goi": pid, "query_id": query["query_id"], "khong_gia_tri": group}
                 tally["cham"] += 1
+                if problem:
+                    tally["ket_qua"]["khong_hop_le"] += 1
+                    tally["khong_gia_tri" if group else "xac_dinh"]["khong_hop_le"] += 1
+                    tally["khong_hop_le_ly_do"].append({"goi": pid, "query_id": query["query_id"], "ly_do": problem})
+                    details.append(row | {"ket_qua": "khong_hop_le", "ly_do": problem})
+                    continue
+                result = outcome(got, want)
                 tally["ket_qua"][result["ket_qua"]] += 1
                 tally["khong_gia_tri" if group else "xac_dinh"][result["ket_qua"]] += 1
                 for key in ("cap_vuot", "cap_thieu", "cap_yeu_hon"):
@@ -471,20 +664,33 @@ def score(packages, gold, sheet, outputs):
                     tally["check_exact" if key == "check" else key] += result[key]
                 tally["cong"] += got.get("cong") is not None
                 tally["nhanh_doc"] += "nhanh_doc" in got
-                row = {"goi": pid, "query_id": query["query_id"], "khong_gia_tri": group} | result
+                tally["het_ngan_sach"] += "het_ngan_sach" in got
+                tally["anh_chup_khac"] += bool(got.get("anh_chup_khac"))
+                row |= result
                 if arm in READER_ARMS:
-                    std_row = std["rows"][i] if std else None
-                    if group:
-                        std_row = None
-                    who = attribute(pid, package, gold[pid], query, got, want, std_row, diff, out["doc"],
-                                    READER_ARMS[arm].drops, result, group)
+                    record = cut.get(query["query_id"]) if isinstance(cut, dict) else None
+                    std_row = None if (std_rows is None or group) else std_rows[i]
+                    std_bad = std_problem or (std_row is not None and output_problem(std_row, query, scopes[pid][i]))
+                    who = attribute(got, want, result, group, std_row, std_bad, record)
                     row |= who
                     tally["quy_cho"][who["quy_cho"]] = tally["quy_cho"].get(who["quy_cho"], 0) + 1
+                    tally["quy_uoc_doc"] += who.get("quy_uoc") == "doc"
                     tally["doc_lech_vo_hai"] += who.get("doc_lech_vo_hai", False)
+                    tally["mat_loi_do_tran"] += who["quy_cho"] == "tran_cach_doc" and result["ket_qua"] == "mat_loi"
+                    tally["mau_so_thieu_can_thiep"] += who.get("ly_do") in ("thieu_truong_chuan", "thieu_can_thiep")
+                    if record:
+                        report["doc"].setdefault(arm, {}).setdefault(pid, {})[query["query_id"]] = record["lech"]
+                        for d in record["lech"]:
+                            key = (pid, d["tin"], d["phien_ban"], d["truong"])
+                            if key in seen:
+                                continue
+                            seen.add(key)
+                            field_tally.setdefault(d["truong"], {}).setdefault(d["loai"], 0)
+                            field_tally[d["truong"]][d["loai"]] += 1
                 if result["ket_qua"] != "dung":
-                    details.append(row | {"got": {k: got.get(k) for k in ("claim", "check", "cong", "nhanh_doc")},
+                    details.append(row | {"got": {k: got.get(k) for k in ("claim", "check", "cong", "nhanh_doc",
+                                                                         "het_ngan_sach")},
                                           "want": {k: want[k] for k in ("claim", "check")}})
-        tally["chua_cham"] = total - tally["cham"] - tally["khong_ap_dung"]
         if field_tally:
             tally["truong"] = field_tally
         report["arms"][arm] = tally
@@ -501,9 +707,9 @@ def cost(outputs):
     out = {}
     for arm, by in outputs.items():
         rows = [r for o in by.values() for r in o["rows"]]
-        out[arm] = {"suy_luan_ns": sum(r.get("ns") or 0 for r in rows),
-                    "doc_ns": sum(o["doc"]["ns"] for o in by.values() if o["doc"]),
-                    "tin": sum(len(o["doc"]["tin"]) for o in by.values() if o["doc"])}
+        docs = [d for o in by.values() if o["doc"] for d in o["doc"].values()]
+        out[arm] = {"suy_luan_ns": sum(r.get("ns") or 0 for r in rows), "doc_ns": sum(d["ns"] for d in docs),
+                    "tin_doc": sum(len(d["tin"]) for d in docs)}
     return out
 
 
@@ -539,11 +745,16 @@ def all_outputs(packages, gold, arms):
     return {arm: {pid: run_arm(arm, packages[pid], gold[pid]) for pid in packages} for arm in arms}
 
 
+def all_cuts(packages, gold, outputs):
+    return {arm: {pid: interventions(arm, packages[pid], gold[pid], outputs[arm][pid]) for pid in packages}
+            for arm in outputs if arm in READER_ARMS}
+
+
 def dev():
     packages, gold = load_suite(DEV_PACKAGES, DEV_GOLD)
     sheet = json.loads(DEV_LABELS.read_text())
     outputs = all_outputs(packages, gold, (*ARMS, *MUTANT_ARMS))
-    report = score(packages, gold, sheet, outputs)
+    report = score(packages, gold, sheet, outputs, all_cuts(packages, gold, outputs))
     report["chi_phi"] = cost(outputs)
     report["hien_tuong"] = json.loads(DEV_GOLD.read_text())["meta"]["hien_tuong"]
     return report
@@ -551,29 +762,37 @@ def dev():
 
 def preflight():
     packages, gold = load_suite(DEV_PACKAGES, DEV_GOLD)
-    check_sheet(json.loads(DEV_LABELS.read_text()), packages)
+    check_sheet(json.loads(DEV_LABELS.read_text()), packages, gold)
     return {"environment": exp014.environment(),
             "files": {p.name: file_hash(p) for p in (DEV_PACKAGES, DEV_GOLD, DEV_LABELS)},
             "goi": len(packages), "tin": sum(len(p["tin"]) for p in packages.values()),
+            "cung_tin": sum(len(p["cung_tin"]) for p in packages.values()),
             "loi_lien_ket": sum(len(p["loi_lien_ket"]) for p in packages.values()),
             "truy_van": sum(len(p["truy_van"]) for p in packages.values()),
+            "khong_gia_tri": sum(undetermined(p, gold[pid], q) for pid, p in packages.items() for q in p["truy_van"]),
             "exp014_registration_problems": exp014.verify_registration()}
 
 
 # ---- batch (EXP-014 batch machinery, imported unchanged) ------------------------------------------------------------
 def batch_units(packages):
+    """Quality first (every arm and mutant on every package), then interventions (reader arms), then cost."""
     units = [{"phan": "chat_luong", "method": arm, "case": pid} for arm in (*ARMS, *MUTANT_ARMS) for pid in packages]
+    units += [{"phan": "can_thiep", "method": arm, "case": pid} for arm in (Reader.name, *MUTANT_ARMS)
+              for pid in packages]
     units += [{"phan": "chi_phi_ca", "method": arm, "case": pid} for arm in ARMS for pid in packages]
     return [u | {"id": f"{n:04d}"} for n, u in enumerate(units, 1)]
 
 
 def unit_work(packages, gold):
     def work(unit):
+        package, entry = packages[unit["case"]], gold[unit["case"]]
         if unit["phan"] == "chat_luong":
-            return run_arm(unit["method"], packages[unit["case"]], gold[unit["case"]])
-        runs = [run_arm(unit["method"], packages[unit["case"]], gold[unit["case"]]) for _ in range(REPEAT)]
+            return run_arm(unit["method"], package, entry)
+        if unit["phan"] == "can_thiep":
+            return interventions(unit["method"], package, entry, run_arm(unit["method"], package, entry))
+        runs = [run_arm(unit["method"], package, entry) for _ in range(REPEAT)]
         return {"suy_luan_ns": int(median(sum(r.get("ns") or 0 for r in x["rows"]) for x in runs)),
-                "doc_ns": int(median(x["doc"]["ns"] for x in runs)) if runs[0]["doc"] else 0}
+                "doc_ns": int(median(sum(d["ns"] for d in x["doc"].values()) for x in runs)) if runs[0]["doc"] else 0}
     return work
 
 
@@ -593,6 +812,40 @@ def evaluate(out_dir, packages_path, packages_sha256, gold_path, gold_sha256, de
     status = exp014.run_batch(out_dir, units, unit_work(packages, gold), deadline, meta)
     _, state = exp014.load_run(out_dir)
     return {"out": str(out_dir), "trang_thai": status["trang_thai"], "state": state}
+
+
+def load_cuts(out_dir):
+    """Intervention units saved in a batch folder: {arm: {pid: payload}}; a failed unit is kept as {"loi": reason}."""
+    batch = json.loads((out_dir / "batch.json").read_text())
+    cuts = {}
+    for unit in batch["units"]:
+        if unit["phan"] != "can_thiep":
+            continue
+        kind, payload = exp014.read_unit(out_dir, unit)
+        if kind == "ket_qua":
+            cuts.setdefault(unit["method"], {})[unit["case"]] = payload
+    return cuts
+
+
+def labels(sheet_path, sheet_sha256, answers, partial):
+    """Score a batch folder: read only. Interventions come from the batch's own units (inside its deadline); nothing
+    is computed here, so a unit cut by the deadline shows up as `thieu_can_thiep`, never as a late result."""
+    if file_hash(sheet_path) != sheet_sha256.lower():
+        raise SystemExit("sheet hash does not match the sealed value")
+    batch = json.loads((answers / "batch.json").read_text())
+    for key, path in (("cases_sha256", batch["cases"]), ("gold_sha256", batch["gold"])):
+        if file_hash(path) != batch[key]:
+            raise SystemExit(f"{path} changed since the batch")
+    packages, gold = load_suite(batch["cases"], batch["gold"])
+    outputs, state = exp014.load_run(answers)
+    if not state["chat_luong_du"] and not partial:
+        raise SystemExit("batch gate: quality outputs are incomplete; score only with --partial; nothing is rerun")
+    result = score(packages, gold, json.loads(Path(sheet_path).read_text()), outputs, load_cuts(answers), sealed=True)
+    phases = state["theo_phan"]
+    result |= {"lo": state, "sheet_sha256": file_hash(sheet_path),
+               "can_thiep_du": phases.get("can_thiep", {}).get("ket_qua") == phases.get("can_thiep", {}).get("du_kien"),
+               "gate": "partial" if partial else "batch"}
+    return result
 
 
 def main():
@@ -621,19 +874,7 @@ def main():
         result = evaluate(options.out, options.packages, options.packages_sha256, options.gold, options.gold_sha256,
                           options.deadline_epoch)
     else:
-        if file_hash(options.sheet) != options.sheet_sha256.lower():
-            raise SystemExit("sheet hash does not match the sealed value")
-        batch = json.loads((options.answers / "batch.json").read_text())
-        for key, path in (("cases_sha256", batch["cases"]), ("gold_sha256", batch["gold"])):
-            if file_hash(path) != batch[key]:
-                raise SystemExit(f"{path} changed since the batch")
-        packages, gold = load_suite(batch["cases"], batch["gold"])
-        outputs, state = exp014.load_run(options.answers)
-        if not state["chat_luong_du"] and not options.partial:
-            raise SystemExit("batch gate: quality outputs are incomplete; score only with --partial; nothing is rerun")
-        result = score(packages, gold, json.loads(options.sheet.read_text()), outputs)
-        result |= {"lo": state, "sheet_sha256": file_hash(options.sheet),
-                   "gate": "partial" if options.partial else "batch"}
+        result = labels(options.sheet, options.sheet_sha256, options.answers, options.partial)
     print(json.dumps(result, ensure_ascii=False, indent=1, default=str))
 
 

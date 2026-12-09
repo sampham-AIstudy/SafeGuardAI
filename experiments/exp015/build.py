@@ -23,7 +23,7 @@ import sys
 
 from experiments.exp014.contract import check_case
 from experiments.exp014.engine import Generate, empty_claim
-from experiments.exp015.package import check_gold, check_package, check_pair, fmt_date
+from experiments.exp015.package import case_history, check_gold, check_package, check_pair, fmt_date, scope_of
 from experiments.exp015.run import combine
 
 HERE = Path(__file__).parent
@@ -94,9 +94,10 @@ def link_text(key, kind):
     return pick(key, ["Hai chứng từ này thuộc cùng một hóa đơn.", "Đây là cùng một khoản."])
 
 
-def render(name, raw):
-    """A text package for one EXP-014 case: platform fields copied, every document version and stated link as text.
-    `cung_khoan` links become platform grouping (`cung_tin`); `khac_khoan` links become a stated text."""
+def render(name, raw, cung_tin=()):
+    """A text package for one EXP-014 case: platform fields copied, every document version and every link as a
+    stated text (`loi_lien_ket`): a same-item link is a sentence someone wrote, never a platform grouping. `cung_tin`
+    (attachments sent together) is transport metadata only and comes from the spec, never from a link."""
     tin = []
     for d in raw["documents"]:
         for v in d["versions"]:
@@ -110,15 +111,11 @@ def render(name, raw):
             tin.append({"tin_id": d["doc_id"], "phien_ban": v["version"], "known_at": v["known_at"],
                         "kenh": d["access"], "nguoi_gui": d.get("source"), "van_ban": text})
     tin.sort(key=lambda t: (t["known_at"], t["tin_id"], t["phien_ban"]))
-    cung, loi = [], []
-    for lk in raw["links"]:
-        row = {"link_id": lk["link_id"], "tin": list(lk["docs"]), "kenh": lk["access"], "known_at": lk["known_at"]}
-        if lk["loai"] == "cung_khoan":
-            cung.append(row)
-        else:
-            loi.append(row | {"van_ban": link_text(f"{name}/{lk['link_id']}", lk["loai"])})
-    return {"so": {"items": deepcopy(raw["items"]), "sources": deepcopy(raw["sources"])}, "tin": tin, "cung_tin": cung,
-            "loi_lien_ket": loi, "quyen": deepcopy(raw["access"]), "truy_van": deepcopy(raw["queries"])}
+    loi = [{"link_id": lk["link_id"], "tin": list(lk["docs"]), "kenh": lk["access"], "known_at": lk["known_at"],
+            "van_ban": link_text(f"{name}/{lk['link_id']}", lk["loai"])} for lk in raw["links"]]
+    return {"so": {"items": deepcopy(raw["items"]), "sources": deepcopy(raw["sources"])}, "tin": tin,
+            "cung_tin": deepcopy(list(cung_tin)), "loi_lien_ket": loi, "quyen": deepcopy(raw["access"]),
+            "truy_van": deepcopy(raw["queries"])}
 
 
 # Every code takes one shape, `KX-nnnn`, whatever its role (Reviewer, 2026-12-10): the role of a code can only come
@@ -169,7 +166,7 @@ def build():
     for hid, spec in hard["cases"].items():
         pid, base = f"kho:{hid}", spec["goc"]
         raw = with_fields(cases[base], spec.get("sua_chuan", {}))
-        package = render(base, raw)
+        package = render(base, raw, spec.get("cung_tin", ()))
         for key, text in spec["van_ban"].items():
             if "@" in key:
                 tid, version = key.split("@")
@@ -187,10 +184,13 @@ def build():
         else:
             base_rows = [{k: r[k] for k in ("query_id", "claim", "check")} for r in expected[base]]
             base_source = "nhan_tay_exp014"
-        known = {(d["doc_id"], v["version"]): v["known_at"] for d in raw["documents"] for v in d["versions"]}
+        history = case_history(raw)
         rows, why = [], []
         for i, query in enumerate(raw["queries"]):
-            hits = [g for g in spec["khong_gia_tri"] if known[(g["tin"], g["phien_ban"])] <= query["at"]]
+            # Same scope as the arms and the denominators: known, not revoked, the version in force (or every request
+            # version when not anchored) at the query time.
+            scope = scope_of(history, query, raw["access"])
+            hits = [g for g in spec["khong_gia_tri"] if g["phien_ban"] in scope.get(g["tin"], ())]
             hand = spec.get("nhan", {}).get(query["query_id"])
             if hand == "goc":
                 rows.append(base_rows[i])

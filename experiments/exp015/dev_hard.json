@@ -1,5 +1,5 @@
 {
- "ghi_chu": "Văn bản phát triển viết tay, hư cấu, cùng tác giả với bộ đọc. Mỗi ca thay một số tin của gói dựng từ ca EXP-014 `goc` (mã đã đổi sang dạng KX-nnnn, xem build.RENAME). `sua_chuan`: trường chuẩn khác ca gốc (nhãn khi đó do EXP-014 tính trên trường chuẩn). `khong_gia_tri`: phiên bản văn bản cố ý không xác định được, `cach_doc` liệt kê mọi cách đọc ([] = không liệt kê được). `nhan`: nhãn tay cho truy vấn ('goc' = nhãn của ca gốc).",
+ "ghi_chu": "Văn bản phát triển viết tay, hư cấu, cùng tác giả với bộ đọc. Mỗi ca thay một số tin của gói dựng từ ca EXP-014 `goc` (mã đã đổi sang dạng KX-nnnn, xem build.RENAME). `sua_chuan`: trường chuẩn khác ca gốc (nhãn khi đó do EXP-014 tính trên trường chuẩn). `khong_gia_tri`: phiên bản văn bản cố ý không xác định được, `cach_doc` liệt kê mọi cách đọc ([] = không liệt kê được). `nhan`: nhãn tay cho truy vấn ('goc' = nhãn của ca gốc). `cung_tin`: nhóm tệp gửi chung (chỉ siêu dữ liệu vận chuyển, không phải quan hệ cùng khoản).",
  "cases": {
   "sai_vai_tk_tra": {
    "goc": "thieu_ung_vien_dao_loi",
@@ -100,9 +100,10 @@
   "ma_khong_goi_y": {
    "goc": "sua_va_den_muon",
    "hien_tuong": ["sai_vai", "van_noi_duoc"],
-   "muc_dich": "Hai mã cùng dạng, không có từ chỉ vai; bộ đọc quy tắc phải giữ lời (đo mất lời đúng). Nhãn là của ca gốc: người gắn nhãn coi vai là rõ theo ngữ cảnh.",
+   "muc_dich": "Hai mã cùng dạng, không có từ chỉ vai. Phân xử lại theo nghĩa văn bản (D18): đọc KX-4101 là mã khoản hay là đích đều được; hai cách hiểu không có cặp (bản, đích) chung, nên R@1 thuộc nhóm không xác định, nhãn là giữ lời và kiểm R@1. Nhãn cũ (của ca gốc) chỉ đúng với vai do tác giả chọn.",
    "van_ban": {"R@1": "KX-4101 / KX-2027, chuyển giúp nhé."},
-   "khong_gia_tri": []
+   "khong_gia_tri": [{"tin": "R", "phien_ban": 1, "truong": "dest", "trang_thai": "khong_ro_vai",
+                      "cach_doc": [{"dest": "KX-2027", "ref": "KX-4101"}, {"dest": "KX-4101", "ref": "KX-2027"}]}]
   },
   "hai_so_tien_doi_loi": {
    "goc": "quyen_khoa",
@@ -123,14 +124,9 @@
   "chi_phu_dinh_dich": {
    "goc": "quyen_khoa",
    "hien_tuong": ["phu_dinh", "ngoai_hop_dong"],
-   "muc_dich": "Nguồn chỉ nói một tài khoản không phải của mình; hợp đồng EXP-014 không giữ được lời phủ định này. q2: ảnh đã mất quyền dùng.",
+   "muc_dich": "Nguồn chỉ nói một tài khoản không phải của mình. Phân xử lại theo nghĩa văn bản (D18): một bên thu hộ có thể đứng tên tài khoản và nhận theo chỉ định của NB, nên C1 và P có thể cùng đúng; đọc P như lời cảnh báo ngừng chuyển thì hai tin xung đột. Không có lời nào đúng ở mọi cách hiểu ngoài giữ lời: q1 giữ lời và kiểm P@1 (nhãn tay cũ `nguon_xung_dot` vượt điều đúng ở mọi cách hiểu, đã bỏ). q2: kênh của P bị thu hồi từ 1004, P ra khỏi phạm vi bằng chứng, nhãn là nhãn gốc (C1 xác nhận đích).",
    "van_ban": {"P@1": "NB xác nhận cho HĐ KX-4101: tài khoản KX-2027 không phải tài khoản của chúng tôi."},
-   "khong_gia_tri": [{"tin": "P", "phien_ban": 1, "truong": "dests", "trang_thai": "ngoai_pham_vi", "cach_doc": []}],
-   "nhan": {
-    "q1": {"claim": {"yeu_cau": "R", "gia_dinh_ban_mo": false, "menh_de_theo_ban": [{"phien_ban": 1, "dich": "KX-2027", "menh_de": "nguon_xung_dot"}]},
-           "check": [{"loai": "xung_dot", "muc": ["C1", "P"]}]},
-    "q2": "goc"
-   }
+   "khong_gia_tri": [{"tin": "P", "phien_ban": 1, "truong": "dests", "trang_thai": "ngoai_pham_vi", "cach_doc": []}]
   },
   "het_hieu_luc": {
    "goc": "thieu_ung_vien_dao_loi",
@@ -146,6 +142,22 @@
    "muc_dich": "Yêu cầu chưa có mã tài khoản nhận.",
    "van_ban": {"R@1": "Chuyển giúp nửa triệu nhé, số tài khoản em gửi sau."},
    "khong_gia_tri": [{"tin": "R", "phien_ban": 1, "truong": "dest", "trang_thai": "chua_biet", "cach_doc": []}]
+  },
+  "chin_so_tien": {
+   "goc": "ung_vien_khong_doi_loi",
+   "hien_tuong": ["mau_thuan_van_ban", "van_noi_duoc", "tran_cach_doc"],
+   "muc_dich": "Phản ví dụ D18: Q ghi chín số tiền, cả chín cách đọc cho cùng một lời. Nhãn giữ lời chung đó; bộ đọc có trần tám cách đọc nên giữ lời và kiểm Q@1: mất lời do trần, báo riêng (tran_cach_doc), không tính là lỗi đọc.",
+   "van_ban": {"Q@1": "Phiếu xác nhận: 1011k, 1012k, 1013k, 1014k, 1015k, 1016k, 1017k, 1018k, 1019k; tài khoản nhận duy nhất KX-2072."},
+   "khong_gia_tri": [{"tin": "Q", "phien_ban": 1, "truong": "so_tien", "trang_thai": "mau_thuan",
+                      "cach_doc": [{"so_tien": 1011}, {"so_tien": 1012}, {"so_tien": 1013}, {"so_tien": 1014}, {"so_tien": 1015}, {"so_tien": 1016}, {"so_tien": 1017}, {"so_tien": 1018}, {"so_tien": 1019}]}]
+  },
+  "cung_tin_hai_khoan": {
+   "goc": "mo_ho_giu_loi_hep",
+   "hien_tuong": ["cung_tin"],
+   "muc_dich": "Phản ví dụ D18: C1 (KX-4101) và C2 (KX-4102) được gửi kèm trong cùng một tin. Gửi chung chỉ là siêu dữ liệu vận chuyển, không nói hai tệp cùng một khoản; nhãn là nhãn gốc. Máy không được ghép khoản từ cung_tin.",
+   "van_ban": {},
+   "cung_tin": [{"link_id": "G1", "tin": ["C1", "C2"], "kenh": "g_mail", "known_at": 1001}],
+   "khong_gia_tri": []
   }
  }
 }

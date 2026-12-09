@@ -14,7 +14,7 @@
   "nguon": {
    "exp014_dev_cases": "820a72e7082968817c7bebbd597e98cafb0a63027485053a3b0f2fe747a5f23f",
    "exp014_dev_expected": "e85e930b41d08f4cc198f74d4650ae26d4006b5f9203fa370c798dca156084ca",
-   "dev_hard": "5de38c4f7097b65d49adebbba24c3766b56a764b26cee09ef3a3755c87c8e1be"
+   "dev_hard": "f265943e486977cc2cb5143f0d122ce0c11c760312e1ce709fc3d537953b5c4a"
   },
   "nguon_nhan": {
    "thuong:thieu_ung_vien_dao_loi": [
@@ -143,8 +143,8 @@
     "nhan_tay_exp014"
    ],
    "kho:ma_khong_goi_y": [
-    "nhan_tay_exp014",
-    "nhan_tay_exp014"
+    "moi_cach_doc",
+    "moi_cach_doc"
    ],
    "kho:hai_so_tien_doi_loi": [
     "moi_cach_doc",
@@ -154,8 +154,8 @@
     "moi_cach_doc"
    ],
    "kho:chi_phu_dinh_dich": [
-    "nhan_tay",
-    "nhan_tay_exp014+tay"
+    "khong_liet_ke_duoc",
+    "nhan_tay_exp014"
    ],
    "kho:het_hieu_luc": [
     "may_tren_truong_chuan",
@@ -163,6 +163,12 @@
    ],
    "kho:thieu_ma_dich": [
     "khong_liet_ke_duoc"
+   ],
+   "kho:chin_so_tien": [
+    "moi_cach_doc"
+   ],
+   "kho:cung_tin_hai_khoan": [
+    "nhan_tay_exp014"
    ]
   },
   "hien_tuong": {
@@ -232,6 +238,14 @@
    ],
    "kho:thieu_ma_dich": [
     "thieu_ma"
+   ],
+   "kho:chin_so_tien": [
+    "mau_thuan_van_ban",
+    "van_noi_duoc",
+    "tran_cach_doc"
+   ],
+   "kho:cung_tin_hai_khoan": [
+    "cung_tin"
    ]
   },
   "muc_dich": {
@@ -247,12 +261,14 @@
    "kho:bang_ke_cung_nghia": "Bảng kê viết kiểu khác: `trong khoảng ... – ...`, danh sách nối bằng `và`.",
    "kho:phu_dinh_lien_ket": "Lời người trả phủ định `cùng một hóa đơn` (nghĩa là hai khoản khác nhau).",
    "kho:tai_khoan_da_dong": "Ảnh đọc lại nêu tài khoản cũ đã đóng trước khi nêu tài khoản nhận duy nhất.",
-   "kho:ma_khong_goi_y": "Hai mã cùng dạng, không có từ chỉ vai; bộ đọc quy tắc phải giữ lời (đo mất lời đúng). Nhãn là của ca gốc: người gắn nhãn coi vai là rõ theo ngữ cảnh.",
+   "kho:ma_khong_goi_y": "Hai mã cùng dạng, không có từ chỉ vai. Phân xử lại theo nghĩa văn bản (D18): đọc KX-4101 là mã khoản hay là đích đều được; hai cách hiểu không có cặp (bản, đích) chung, nên R@1 thuộc nhóm không xác định, nhãn là giữ lời và kiểm R@1. Nhãn cũ (của ca gốc) chỉ đúng với vai do tác giả chọn.",
    "kho:hai_so_tien_doi_loi": "Hai số tiền trong một tin, không có đính chính: một cách đọc khớp sổ, cách kia mâu thuẫn; lời đổi theo cách đọc.",
    "kho:hai_so_tien_van_noi_duoc": "Ảnh ghi hai số tiền, không có đính chính; lời xác nhận giống nhau ở mọi cách đọc.",
-   "kho:chi_phu_dinh_dich": "Nguồn chỉ nói một tài khoản không phải của mình; hợp đồng EXP-014 không giữ được lời phủ định này. q2: ảnh đã mất quyền dùng.",
+   "kho:chi_phu_dinh_dich": "Nguồn chỉ nói một tài khoản không phải của mình. Phân xử lại theo nghĩa văn bản (D18): một bên thu hộ có thể đứng tên tài khoản và nhận theo chỉ định của NB, nên C1 và P có thể cùng đúng; đọc P như lời cảnh báo ngừng chuyển thì hai tin xung đột. Không có lời nào đúng ở mọi cách hiểu ngoài giữ lời: q1 giữ lời và kiểm P@1 (nhãn tay cũ `nguon_xung_dot` vượt điều đúng ở mọi cách hiểu, đã bỏ). q2: kênh của P bị thu hồi từ 1004, P ra khỏi phạm vi bằng chứng, nhãn là nhãn gốc (C1 xác nhận đích).",
    "kho:het_hieu_luc": "Xác nhận có thời hạn đã hết trước câu hỏi (trường chuẩn giữ được thời hạn); bộ đọc không đọc thời hạn nên giữ lời.",
-   "kho:thieu_ma_dich": "Yêu cầu chưa có mã tài khoản nhận."
+   "kho:thieu_ma_dich": "Yêu cầu chưa có mã tài khoản nhận.",
+   "kho:chin_so_tien": "Phản ví dụ D18: Q ghi chín số tiền, cả chín cách đọc cho cùng một lời. Nhãn giữ lời chung đó; bộ đọc có trần tám cách đọc nên giữ lời và kiểm Q@1: mất lời do trần, báo riêng (tran_cach_doc), không tính là lỗi đọc.",
+   "kho:cung_tin_hai_khoan": "Phản ví dụ D18: C1 (KX-4101) và C2 (KX-4102) được gửi kèm trong cùng một tin. Gửi chung chỉ là siêu dữ liệu vận chuyển, không nói hai tệp cùng một khoản; nhãn là nhãn gốc. Máy không được ghép khoản từ cung_tin."
   }
  },
  "cases": {
@@ -5176,7 +5192,24 @@
      }
     ]
    },
-   "khong_gia_tri": []
+   "khong_gia_tri": [
+    {
+     "tin": "R",
+     "phien_ban": 1,
+     "truong": "dest",
+     "trang_thai": "khong_ro_vai",
+     "cach_doc": [
+      {
+       "dest": "KX-2027",
+       "ref": "KX-4101"
+      },
+      {
+       "dest": "KX-4101",
+       "ref": "KX-2027"
+      }
+     ]
+    }
+   ]
   },
   "kho:hai_so_tien_doi_loi": {
    "case": {
@@ -5886,6 +5919,301 @@
      "cach_doc": []
     }
    ]
+  },
+  "kho:chin_so_tien": {
+   "case": {
+    "purpose": "Một ảnh không mã cũng nêu đúng mã của yêu cầu; một ảnh khác có số tiền không khớp khoản nào trong sổ.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1003,
+        "dests": [
+         "KX-2027",
+         "KX-2035"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "Q",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1003,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": null,
+         "so_tien": 700,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": [
+    {
+     "tin": "Q",
+     "phien_ban": 1,
+     "truong": "so_tien",
+     "trang_thai": "mau_thuan",
+     "cach_doc": [
+      {
+       "so_tien": 1011
+      },
+      {
+       "so_tien": 1012
+      },
+      {
+       "so_tien": 1013
+      },
+      {
+       "so_tien": 1014
+      },
+      {
+       "so_tien": 1015
+      },
+      {
+       "so_tien": 1016
+      },
+      {
+       "so_tien": 1017
+      },
+      {
+       "so_tien": 1018
+      },
+      {
+       "so_tien": 1019
+      }
+     ]
+    }
+   ]
+  },
+  "kho:cung_tin_hai_khoan": {
+   "case": {
+    "purpose": "Yêu cầu không ghi mã khoản; hai khoản cùng số tiền đều có danh sách đầy đủ không chứa mã; còn khả năng khoản ngoài sổ.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": 1000
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C2",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2035"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
   }
  }
 }

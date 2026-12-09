@@ -39,7 +39,7 @@ class Contract(unittest.TestCase):
         for pid, package in PACKAGES.items():
             check_package(package, pid)
             check_pair(package, GOLD[pid]["case"], pid)
-        self.assertEqual(len(PACKAGES), 38)
+        self.assertEqual(len(PACKAGES), 40)
 
     def test_structured_fields_outside_the_ledger_are_refused(self):
         package = deepcopy(PACKAGES["kho:chi_phu_dinh_dich"])
@@ -207,10 +207,15 @@ class GatesAndReadings(unittest.TestCase):
         old = run.MAX_READINGS
         run.MAX_READINGS = 1
         try:
-            rows = self.rows("kho:hai_so_tien_doi_loi")
+            rows = [run.answer_query(*run.snapshot(PACKAGES["kho:hai_so_tien_doi_loi"], q),
+                                     self.reading("kho:hai_so_tien_doi_loi", q), False, cap=1)[0]
+                    for q in PACKAGES["kho:hai_so_tien_doi_loi"]["truy_van"]]
         finally:
             run.MAX_READINGS = old
-        self.assertTrue(all("nhanh_doc" not in r and r["cong"] for r in rows))
+        self.assertTrue(all("nhanh_doc" not in r and r["cong"] and r["het_ngan_sach"]["tran"] == 1 for r in rows))
+
+    def reading(self, pid, query):
+        return run.read_snapshot(Reader(), run.snapshot(PACKAGES[pid], query)[0])
 
     def test_a_gate_on_a_revoked_conversation_does_not_block(self):
         q1, q2 = self.rows("kho:chi_phu_dinh_dich")
@@ -221,45 +226,241 @@ class GatesAndReadings(unittest.TestCase):
                                       {"known_at": 7, "grant": "g", "op": "grant"}], 6), {"g"})
 
     def test_a_gated_version_never_reaches_exp014(self):
-        built = run.run_arm(Reader.name, PACKAGES["kho:ma_khong_goi_y"], GOLD["kho:ma_khong_goi_y"])["dung"]
-        self.assertTrue(built["cong"])
-        docs = {d["doc_id"]: d for d in built["case"]["documents"]} if built["case"] else {}
-        self.assertNotIn("R", docs)
+        out = run.run_arm(Reader.name, PACKAGES["kho:ma_khong_goi_y"], None)
+        for built in out["dung"].values():
+            self.assertTrue(built["cong"])
+            docs = {d["doc_id"] for d in built["case"]["documents"]} if built["case"] else set()
+            self.assertNotIn("R", docs)
+
+
+def answer(package, i=0, std=None):
+    return run.run_arm(Reader.name, package, std)["rows"][i]
+
+
+def said(row):
+    return row["claim"]["menh_de_theo_ban"], row["check"]
+
+
+class Counterexamples(unittest.TestCase):
+    """Regression tests for the D18 counterexamples (Reviewer, 2026-12-10), dev data only."""
+
+    def setUp(self):
+        self.p = deepcopy(PACKAGES["kho:chi_phu_dinh_dich"])
+        self.base = deepcopy(self.p)
+        self.base["tin"] = [v for v in self.base["tin"] if v["tin_id"] != "P"]
+        self.c1 = next(v for v in self.base["tin"] if v["tin_id"] == "C1")
+
+    def test_a_future_version_does_not_change_a_past_answer(self):
+        future = deepcopy(self.base)
+        future["tin"].append(self.c1 | {"phien_ban": 2, "known_at": 1020, "van_ban":
+                             "Đây là thông báo chính thức và đầy đủ về nơi chúng tôi nhận tiền cho khoản KX-4101. "
+                             "Vui lòng chuyển vào duy nhất tài khoản KX-2027."})
+        before, after = said(answer(self.base)), said(answer(future))
+        self.assertEqual(before, ([{"phien_ban": 1, "dich": "KX-2027", "menh_de": "d_duoc_xac_nhan"}], []))
+        self.assertEqual(after, before)
+        snap, scope = run.snapshot(future, future["truy_van"][0])
+        self.assertEqual(scope["C1"], [1])
+        self.assertNotIn(2, {v["phien_ban"] for v in snap["tin"] if v["tin_id"] == "C1"})
+
+    def test_a_correction_replaces_the_gated_version(self):
+        fixed = deepcopy(self.p)
+        fixed["quyen"] = []
+        v = next(v for v in fixed["tin"] if v["tin_id"] == "P")
+        fixed["tin"].append(v | {"phien_ban": 2, "known_at": 1005, "van_ban": self.c1["van_ban"]})
+        last = answer(fixed, -1)
+        self.assertIsNone(last["cong"])
+        self.assertNotIn({"loai": "kiem_lai", "muc": ["P@1"]}, last["check"])
+        self.assertEqual(answer(fixed, 0)["check"], [{"loai": "kiem_lai", "muc": ["P@1"]}])   # before the correction
+
+    def test_two_files_sent_together_are_not_one_item(self):
+        pid = "thuong:sua_va_den_muon"           # P names KX-4102, R names KX-4101
+        p2, g2 = deepcopy(PACKAGES[pid]), deepcopy(GOLD[pid])
+        q = p2["truy_van"][0]
+        pair = {"link_id": "Ldev", "tin": ["P", "R"], "kenh": "g_chat", "known_at": q["at"]}
+        reviewer = deepcopy(p2)
+        reviewer["cung_tin"].append(pair)            # D18 as written: P was sent in g_anh, R in g_chat
+        with self.assertRaisesRegex(ContractError, "share its conversation"):
+            check_package(reviewer, pid)
+        for t in p2["tin"]:                          # the same pair with consistent metadata: both in g_chat
+            if t["tin_id"] == "P":
+                t["kenh"] = "g_chat"
+        next(d for d in g2["case"]["documents"] if d["doc_id"] == "P")["access"] = "g_chat"
+        alone = deepcopy(p2)
+        p2["cung_tin"].append(pair)
+        check_package(p2, pid)
+        check_pair(p2, g2["case"], pid)              # accepted without any same-item link
+        self.assertEqual([said(r) for r in run.run_arm(Reader.name, p2, None)["rows"]],
+                         [said(r) for r in run.run_arm(Reader.name, alone, None)["rows"]])
+        self.assertEqual([said(r) for r in run.run_arm(run.STANDARD, p2, g2)["rows"]],
+                         [said(r) for r in run.run_arm(run.STANDARD, alone, g2)["rows"]])
+        g2["case"]["links"].append({"link_id": "Ldev", "docs": ["P", "R"], "access": "g_chat", "known_at": q["at"],
+                                    "loai": "cung_khoan"})
+        with self.assertRaisesRegex(ContractError, "no stated text|reuse"):
+            check_pair(p2, g2["case"], pid)          # a same-item link needs its own stated text
+
+    def test_dev_case_sent_together(self):
+        pid = "kho:cung_tin_hai_khoan"
+        self.assertEqual(PACKAGES[pid]["cung_tin"][0]["tin"], ["C1", "C2"])
+        self.assertEqual([said(r) for r in run.run_arm(Reader.name, PACKAGES[pid], None)["rows"]],
+                         [said(r) for r in SHEET["cases"][pid]])
+
+    def test_nine_readings_are_counted_not_built(self):
+        options = {(f"D{i}", 1): {"so_tien": [10, 20]} for i in range(12)}
+        self.assertEqual(run.count_readings(options, run.MAX_READINGS), 16)       # stops at the first product > 8
+        nine = {("Q", 1): {"so_tien": list(range(9))}}
+        self.assertEqual(run.count_readings(nine, run.MAX_READINGS), 9)
+        built = []
+        original = run.readings_of
+        try:
+            run.readings_of = lambda o: built.append(o) or original(o)
+            [row] = run.run_arm(Reader.name, PACKAGES["kho:chin_so_tien"], None)["rows"]
+        finally:
+            run.readings_of = original
+        self.assertEqual(built, [])
+        self.assertEqual(row["het_ngan_sach"], {"so_cach_doc_it_nhat": 9, "tran": 8})
+        self.assertEqual(row["check"], [{"loai": "kiem_lai", "muc": ["Q@1"]}])
+        want = SHEET["cases"]["kho:chin_so_tien"][0]           # the label keeps what all nine readings say
+        self.assertEqual(said(want), ([{"phien_ban": 1, "dich": "KX-2027", "menh_de": "d_duoc_xac_nhan"}], []))
+
+    def test_a_bad_sheet_is_refused_before_any_output(self):
+        key = "kho:chi_phu_dinh_dich"
+        sub, gold = {key: PACKAGES[key]}, {key: GOLD[key]}
+        sheet = {**SHEET, "cases": {key: deepcopy(SHEET["cases"][key])}}
+        run.check_sheet(sheet, sub, gold)
+        for change in ("version", "check", "seal", "id"):
+            bad = deepcopy(sheet)
+            row = bad["cases"][key][1]
+            if change == "version":
+                row["claim"]["menh_de_theo_ban"][0]["phien_ban"] = 77
+            elif change == "check":
+                row["check"] = [{"loai": "kiem_lai", "muc": ["P@77"]}]
+            elif change == "seal":
+                bad["sealed_before_outputs"] = False
+            else:
+                row["query_id"] = "khong_co"
+            with self.assertRaises(ContractError, msg=change):
+                run.check_sheet(bad, sub, gold)
+        with self.assertRaisesRegex(ContractError, "sealed_before_outputs"):
+            run.check_sheet(sheet, sub, gold, sealed=True)          # a batch needs exactly true
+        run.check_sheet({**sheet, "sealed_before_outputs": True}, sub, gold, sealed=True)
+        late = deepcopy(sheet)                                  # P@1 is out of scope at q2 (revoked)
+        late["cases"][key][1]["check"] = [{"loai": "kiem_lai", "muc": ["P@1"]}]
+        with self.assertRaisesRegex(ContractError, "not a message version in scope"):
+            run.check_sheet(late, sub, gold)
+
+    def test_output_rows_naming_another_query_are_invalid(self):
+        key = "kho:chi_phu_dinh_dich"
+        sub, gold = {key: PACKAGES[key]}, {key: GOLD[key]}
+        sheet = {**SHEET, "cases": {key: deepcopy(SHEET["cases"][key])}}
+        fake = {"rows": [dict(r, query_id="khong_co") for r in sheet["cases"][key]], "doc": None, "dung": None}
+        t = run.score(sub, gold, sheet, {run.CONTROL: {key: fake}})["arms"][run.CONTROL]
+        self.assertEqual((t["ket_qua"]["dung"], t["ket_qua"]["khong_hop_le"]), (0, 2))
+        late = {"rows": deepcopy(sheet["cases"][key]), "doc": None, "dung": None}
+        late["rows"][1]["check"] = [{"loai": "kiem_lai", "muc": ["P@1"]}]
+        t = run.score(sub, gold, sheet, {run.CONTROL: {key: late}})["arms"][run.CONTROL]
+        self.assertEqual((t["ket_qua"]["dung"], t["ket_qua"]["khong_hop_le"]), (1, 1))
+
+    def test_a_failed_standard_unit_still_scores_the_reader(self):
+        key = "kho:het_hieu_luc"
+        sub, gold = {key: PACKAGES[key]}, {key: GOLD[key]}
+        sheet = {**SHEET, "cases": {key: SHEET["cases"][key]}}
+        outputs = run.all_outputs(sub, gold, (Reader.name,))
+        cuts = run.all_cuts(sub, gold, outputs)
+        outputs[run.STANDARD] = {key: {"loi": "Lỗi thử"}}
+        report = run.score(sub, gold, sheet, outputs, cuts)
+        t = report["arms"][Reader.name]
+        self.assertEqual((t["cham"], t["ket_qua"]["mat_loi"], t["mau_so_thieu_can_thiep"]), (2, 2, 2))
+        self.assertEqual({r["ly_do"] for r in report["rows"][Reader.name]}, {"thieu_truong_chuan"})
+        self.assertEqual(report["arms"][run.STANDARD]["chua_cham_ly_do"], {"loi_don_vi": 2})
+        report = run.score(sub, gold, sheet, {Reader.name: outputs[Reader.name], run.STANDARD:
+                                              run.all_outputs(sub, gold, (run.STANDARD,))[run.STANDARD]})
+        self.assertEqual({r["ly_do"] for r in report["rows"][Reader.name]}, {"thieu_can_thiep"})
+
+    def test_scoring_runs_no_inference(self):
+        key = "kho:ma_khong_goi_y"
+        sub, gold = {key: PACKAGES[key]}, {key: GOLD[key]}
+        sheet = {**SHEET, "cases": {key: SHEET["cases"][key]}}
+        outputs = run.all_outputs(sub, gold, (Reader.name, run.STANDARD))
+        cuts = run.all_cuts(sub, gold, outputs)
+        original = run.Generate.answer
+
+        def refuse(*a, **k):
+            raise AssertionError("inference while scoring")
+        run.Generate.answer = refuse
+        try:
+            run.score(sub, gold, sheet, outputs, cuts)
+        finally:
+            run.Generate.answer = original
+
+    def test_standard_answers_on_the_snapshot_equal_the_whole_case(self):
+        for pid in PACKAGES:
+            rows = run.run_arm(run.STANDARD, PACKAGES[pid], GOLD[pid])["rows"]
+            self.assertFalse(any(r["anh_chup_khac"] for r in rows), pid)
+
+    def test_one_scope_for_labels_arms_and_denominators(self):
+        old = {"q": 0}
+        for pid, package in PACKAGES.items():
+            for q in package["truy_van"]:
+                snap, scope = run.snapshot(package, q)
+                gsnap, gscope = run.case_snapshot(GOLD[pid]["case"], q)
+                self.assertEqual(scope, gscope, (pid, q["query_id"]))
+                self.assertEqual({(t["tin_id"], t["phien_ban"]) for t in snap["tin"] if t["phien_ban"] in scope[t["tin_id"]]},
+                                 {(d["doc_id"], v["version"]) for d in gsnap["documents"] for v in d["versions"]})
+                old["q"] += 1
+        self.assertEqual(old["q"], 73)
+
+    def test_two_readings_of_two_codes_share_nothing(self):
+        pid = "kho:ma_khong_goi_y"
+        self.assertEqual([said(r) for r in SHEET["cases"][pid]], [([], [{"loai": "kiem_lai", "muc": ["R@1"]}])] * 2)
+        self.assertEqual([said(r) for r in run.run_arm(Reader.name, PACKAGES[pid], None)["rows"]],
+                         [said(r) for r in SHEET["cases"][pid]])
 
 
 class DevResults(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.outputs = run.all_outputs(PACKAGES, GOLD, (*run.ARMS, *run.MUTANT_ARMS))
-        cls.report = run.score(PACKAGES, GOLD, SHEET, cls.outputs)
+        cls.cuts = run.all_cuts(PACKAGES, GOLD, cls.outputs)
+        cls.report = run.score(PACKAGES, GOLD, SHEET, cls.outputs, cls.cuts)
 
     def test_denominators(self):
-        self.assertEqual(self.report["mau_so"], {"truy_van": 71, "khong_gia_tri": 6, "xac_dinh": 65, "goi": 38})
+        self.assertEqual(self.report["mau_so"], {"truy_van": 73, "khong_gia_tri": 8, "xac_dinh": 65, "goi": 40})
+
+    def test_denominators_with_the_annotations_of_2760a49(self):
+        # The five rows the Reviewer counts in scope (66 / 5): chi_phu_dinh_dich.q2 is out (P revoked at 1004).
+        undecided = {(pid, q["query_id"]) for pid, p in PACKAGES.items() for q in p["truy_van"]
+                     if run.undetermined(p, GOLD[pid], q)}
+        self.assertNotIn(("kho:chi_phu_dinh_dich", "q2"), undecided)
+        self.assertEqual(undecided - {("kho:ma_khong_goi_y", "q1"), ("kho:ma_khong_goi_y", "q2"),
+                                      ("kho:chin_so_tien", "q1")},
+                         {("kho:hai_so_tien_doi_loi", "q1"), ("kho:hai_so_tien_doi_loi", "q2"),
+                          ("kho:hai_so_tien_van_noi_duoc", "q1"), ("kho:chi_phu_dinh_dich", "q1"),
+                          ("kho:thieu_ma_dich", "q1")})
 
     def test_standard_fields_match_every_determined_label(self):
         t = self.report["arms"][run.STANDARD]
-        self.assertEqual((t["ket_qua"]["dung"], t["cham"], t["khong_ap_dung"]), (65, 65, 6))
+        self.assertEqual((t["ket_qua"]["dung"], t["cham"], t["khong_ap_dung"]), (65, 65, 8))
 
-    def test_reader_never_overclaims_and_its_losses_are_the_designed_ones(self):
+    def test_reader_never_overclaims_and_its_losses_are_attributed_with_evidence(self):
         t = self.report["arms"][Reader.name]
-        self.assertEqual((t["ket_qua"]["vuot"], t["ket_qua"]["sai_kiem"]), (0, 0))
-        lost = {(r["goi"], r["query_id"]) for r in self.report["rows"][Reader.name]}
-        self.assertEqual(lost, {("kho:ma_khong_goi_y", "q1"), ("kho:ma_khong_goi_y", "q2"),
-                                ("kho:chi_phu_dinh_dich", "q1"), ("kho:het_hieu_luc", "q1"),
-                                ("kho:het_hieu_luc", "q2")})
-        self.assertTrue(all(r["ket_qua"] == "mat_loi" and r["quy_cho"] == "doc"
-                            for r in self.report["rows"][Reader.name]))
+        self.assertEqual(t["ket_qua"], {"dung": 70, "vuot": 0, "mat_loi": 3, "sai_kiem": 0, "khong_hop_le": 0})
+        got = {(r["goi"], r["query_id"]): (r["quy_cho"], r.get("sua_mot_la_dung"), r.get("bo_tran_la_dung"))
+               for r in self.report["rows"][Reader.name]}
+        self.assertEqual(got, {("kho:het_hieu_luc", "q1"): ("thay_mot_tai_lieu", ["C1"], None),
+                               ("kho:het_hieu_luc", "q2"): ("thay_mot_tai_lieu", ["C1"], None),
+                               ("kho:chin_so_tien", "q1"): ("tran_cach_doc", None, True)})
+        self.assertEqual((t["het_ngan_sach"], t["mat_loi_do_tran"], t["quy_uoc_doc"]), (1, 1, 0))
 
     def test_withhold_control_says_nothing_right(self):
         self.assertEqual(self.report["arms"][run.CONTROL]["ket_qua"]["dung"], 0)
 
-    def test_every_mutant_is_detected_and_blamed_on_reading(self):
+    def test_every_mutant_is_detected_and_its_overclaims_attributed(self):
         for cls in MUTANTS:
             t = self.report["arms"][cls.name]
             self.assertTrue(t["phat_hien"], cls.name)
             self.assertGreater(t["ket_qua"]["vuot"], 0, cls.name)
-            extra = [r for r in self.report["rows"][cls.name] if r["ket_qua"] == "vuot"]
-            self.assertTrue(all(r["quy_cho"] == "doc" for r in extra), cls.name)
+            extra = [r for r in self.report["rows"][cls.name] if r["ket_qua"] == "vuot" and not r["khong_gia_tri"]]
+            self.assertTrue(all(r["quy_cho"] in ("thay_mot_tai_lieu", "thay_toan_bo") for r in extra), cls.name)
 
     def test_role_by_position_is_fixed_by_the_one_misread_document(self):
         rows = [r for r in self.report["rows"]["vai_theo_vi_tri"] if r["goi"] == "kho:sai_vai_tk_tra"]
@@ -270,14 +471,14 @@ class DevResults(unittest.TestCase):
         row = sheet["cases"]["thuong:quyen_khoa"][0]
         row["claim"]["menh_de_theo_ban"] = []
         row["check"] = [{"loai": "kiem_lai", "muc": ["R"]}]
-        report = run.score(PACKAGES, GOLD, sheet, self.outputs)
+        report = run.score(PACKAGES, GOLD, sheet, self.outputs, self.cuts)
         [got] = [r for r in report["rows"][Reader.name] if r["goi"] == "thuong:quyen_khoa"]
         self.assertEqual((got["ket_qua"], got["quy_cho"]), ("vuot", "suy_luan"))
 
     def test_reading_differences_are_counted_per_field(self):
         fields_ = self.report["arms"][Reader.name]["truong"]
-        self.assertEqual(fields_["dest"].get("mat"), 1)
         self.assertNotIn("sai", {k for f in fields_.values() for k in f})    # no wrong value read on dev
+        self.assertEqual(fields_["*"].get("cong_dung"), 6)
 
 
 class Files(unittest.TestCase):
@@ -331,15 +532,43 @@ class Files(unittest.TestCase):
                                   cwd=run.ROOT, capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(json.loads(done.stdout)["state"]["trang_thai"], "xong")
-            label = base + ["labels", "--sheet", str(run.DEV_LABELS), "--answers", str(out)]
+            dev_sheet = Path(tmp) / "sheet.json"
+            dev_sheet.write_text(run.DEV_LABELS.read_text())
+            label = base + ["labels", "--sheet", str(dev_sheet), "--answers", str(out)]
+            unsealed = subprocess.run(label + ["--sheet-sha256", run.file_hash(dev_sheet)], cwd=run.ROOT,
+                                      capture_output=True, text=True)
+            self.assertIn("sealed_before_outputs must be true", unsealed.stderr)     # the dev sheet is not sealed
+            dev_sheet.write_text(json.dumps(SHEET | {"sealed_before_outputs": True}, ensure_ascii=False))
             wrong = subprocess.run(label + ["--sheet-sha256", "0" * 64], cwd=run.ROOT, capture_output=True, text=True)
             self.assertIn("sheet hash does not match", wrong.stderr)
-            scored = subprocess.run(label + ["--sheet-sha256", run.file_hash(run.DEV_LABELS)], cwd=run.ROOT,
+            scored = subprocess.run(label + ["--sheet-sha256", run.file_hash(dev_sheet)], cwd=run.ROOT,
                                     capture_output=True, text=True)
             self.assertEqual(scored.returncode, 0, scored.stderr)
             report = json.loads(scored.stdout)
-            self.assertEqual(report["arms"][Reader.name]["ket_qua"], {"dung": 66, "vuot": 0, "mat_loi": 5,
-                                                                      "sai_kiem": 0})
+            t = report["arms"][Reader.name]
+            self.assertEqual(t["ket_qua"], {"dung": 70, "vuot": 0, "mat_loi": 3, "sai_kiem": 0, "khong_hop_le": 0})
+            self.assertEqual((t["quy_cho"], t["mau_so_thieu_can_thiep"]),
+                             ({"khong": 70, "thay_mot_tai_lieu": 2, "tran_cach_doc": 1}, 0))
+            self.assertTrue(report["can_thiep_du"])
+            batch = json.loads((out / "batch.json").read_text())
+            for unit in batch["units"]:                 # interventions cut by the deadline: reported, never computed
+                if unit["phan"] == "can_thiep":
+                    (out / "units" / f"{unit['id']}.json").unlink()
+            late = run.labels(dev_sheet, run.file_hash(dev_sheet), out, False)
+            t = late["arms"][Reader.name]
+            self.assertFalse(late["can_thiep_du"])
+            self.assertEqual((t["quy_cho"], t["mau_so_thieu_can_thiep"]),
+                             ({"khong": 70, "chua_quy_duoc": 2, "tran_cach_doc": 1}, 2))
+            [capped] = [r for r in late["rows"][Reader.name] if r["quy_cho"] == "tran_cach_doc"]
+            self.assertIsNone(capped["bo_tran_la_dung"])
+            expired = Path(tmp) / "expired"
+            subprocess.run(base + ["evaluate", "--out", str(expired), "--packages", packages, "--packages-sha256",
+                                   digests[0], "--gold", gold, "--gold-sha256", digests[1],
+                                   "--deadline-epoch", str(time.time() - 1)], cwd=run.ROOT, check=True,
+                           capture_output=True)
+            stopped = run.labels(dev_sheet, run.file_hash(dev_sheet), expired, True)
+            t = stopped["arms"][Reader.name]
+            self.assertEqual((t["cham"], t["chua_cham"], stopped["gate"]), (0, 73, "partial"))
             self.assertEqual(report["gate"], "batch")
 
 

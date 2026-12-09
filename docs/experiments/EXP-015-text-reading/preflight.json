@@ -5,13 +5,15 @@
   "cpus": 16
  },
  "files": {
-  "dev_packages.json": "7c335fe3686c1ae96d6b41e5d17c67b5419eb196d1d9ebf11785bf1cce78431d",
-  "dev_gold.json": "bfc8ba4a97e406869172e119e383d7b89538157b0274fcee45b4bfff9555d9ae",
-  "dev_labels.json": "a7007214affd0e60604953eeef2a215fb1e20e24e6f450b7e76a15db812cc0cb"
+  "dev_packages.json": "1361db322fcf1d353a73c48ab1606251e437ddd42a450a2ed037c6803850db6f",
+  "dev_gold.json": "109ce48108f26406de83d5b1ce59cdb4433d25c3c39c3c4faa8ae2c66b17cae5",
+  "dev_labels.json": "dce344dd7945eab766835689b7741cff4629a70060f5daae9af696fbd0662f37"
  },
- "goi": 38,
- "tin": 151,
- "loi_lien_ket": 4,
- "truy_van": 71,
+ "goi": 40,
+ "tin": 158,
+ "cung_tin": 1,
+ "loi_lien_ket": 11,
+ "truy_van": 73,
+ "khong_gia_tri": 8,
  "exp014_registration_problems": []
 }

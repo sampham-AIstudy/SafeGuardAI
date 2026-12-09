@@ -10,10 +10,12 @@ coverage scope, a destination or anything a label would give.
   tin           one row per message version: tin_id (platform message id), phien_ban and known_at (edit history with
                 its time), kenh (the conversation or mailbox: the access grant), nguoi_gui (the sender account, mapped to
                 a source name by the app), van_ban (the raw text, already transcribed; no OCR in scope)
-  cung_tin      attachments sent in one platform message: the pair, the conversation and the time (platform grouping;
-                mapped to `cung_khoan` by a fixed rule, not read from text)
+  cung_tin      attachments sent in one platform message: the pair, the conversation and the time. Transport metadata
+                only: two files sent together may concern two items, so it is never turned into a same-item link and no
+                standard link has to match it (D18, 2026-12-10)
   loi_lien_ket  a message that quotes or replies to two earlier messages: the pair from the platform, its own time and
-                conversation, and the text (whether it says "same item", "different items" or neither is read)
+                conversation, and the text (whether it says "same item", "different items" or neither is read). Every
+                standard link (same or different item) needs one such stated text: it is the only basis for a link
   quyen         access grants revoked or given (platform events)
   truy_van      the user's question: which message, when, anchored (EXP-014 queries, unchanged)
 
@@ -130,6 +132,8 @@ def check_package(package, where="package"):
                     or not set(row["tin"]) <= seen):
                 raise ContractError(f"{where}.{key}.{lid}: a pair of two different known messages")
             name(row["kenh"], f"{where}.{key}.{lid}")
+            if key == "cung_tin" and any(t["kenh"] != row["kenh"] for t in package["tin"] if t["tin_id"] in row["tin"]):
+                raise ContractError(f"{where}.cung_tin.{lid}: attachments of one message share its conversation")
             tick(row["known_at"], f"{where}.{key}.{lid}")
             if extra and (not isinstance(row["van_ban"], str) or not row["van_ban"].strip()
                           or len(row["van_ban"]) > MAX_CHARS):
@@ -176,18 +180,17 @@ def check_pair(package, gold_case_raw, where):
         if d["kind"] == "confirmation" and senders.get(d["doc_id"]) != d["source"]:
             problems.append(f"sender of {d['doc_id']} differs from its source")
     links = {lk["link_id"]: lk for lk in c["links"]}
+    # `cung_tin` is not matched to any link: sending two files together is not evidence that they are one item.
     for row in package["cung_tin"]:
-        lk = links.pop(row["link_id"], None)
-        if lk is None or lk["loai"] != "cung_khoan" or sorted(lk["docs"]) != sorted(row["tin"]) \
-                or lk["access"] != row["kenh"] or lk["known_at"] != row["known_at"]:
-            problems.append(f"cung_tin {row['link_id']} differs from its link")
+        if row["link_id"] in links:
+            problems.append(f"cung_tin {row['link_id']} reuses the id of a link")
     for row in package["loi_lien_ket"]:
         lk = links.pop(row["link_id"], None)
         if lk is None or sorted(lk["docs"]) != sorted(row["tin"]) or lk["access"] != row["kenh"] \
                 or lk["known_at"] != row["known_at"]:
             problems.append(f"loi_lien_ket {row['link_id']} differs from its link")
     if links:
-        problems.append(f"links with no platform row {sorted(links)}")
+        problems.append(f"links with no stated text (loi_lien_ket) {sorted(links)}")
     if package["quyen"] != c["access"]:
         problems.append("quyen differs from access")
     if package["truy_van"] != c["queries"]:
@@ -197,3 +200,72 @@ def check_pair(package, gold_case_raw, where):
 
 
 CODE = re.compile(r"(?<![A-Za-z0-9-])[A-Z]{2,4}-\d{2,5}(?![A-Za-z0-9-])")
+
+
+# ---- what is visible at a query: the same evidence scope for reading, inference, labels and denominators -----------
+def revoked(access, at):
+    """Grants revoked at `at` (same rule as the EXP-014 engine: events in order, the last one known wins)."""
+    out = set()
+    for row in access:
+        if row["known_at"] <= at:
+            (out.add if row["op"] == "revoke" else out.discard)(row["grant"])
+    return out
+
+
+def scope_of(history, query, access):
+    """{doc: [versions in scope]} from `history` = {doc: (grant, [(version, known_at), ...])}.
+
+    A document counts when a version of it is known at the query time and its conversation is not revoked then (the
+    queried request always counts: EXP-014 decides what a revoked request may say). In scope: for the queried
+    request, every known version, or only the current one when the query is anchored (EXP-014 `scope_versions`); for
+    every other document, its current version only (EXP-014 uses nothing older). Older versions stay in the history
+    only to pick the right one; versions known later do not exist yet."""
+    at, out = query["at"], {}
+    gone = revoked(access, at)
+    for doc, (grant, versions) in history.items():
+        known = [v for v, t in versions if t <= at]
+        if not known or (grant in gone and doc != query["request"]):
+            continue
+        out[doc] = known if doc == query["request"] and not query["anchored"] else known[-1:]
+    return out
+
+
+def package_history(package):
+    out = {}
+    for t in package["tin"]:
+        out.setdefault(t["tin_id"], (t["kenh"], []))[1].append((t["phien_ban"], t["known_at"]))
+    return out
+
+
+def case_history(raw):
+    return {d["doc_id"]: (d["access"], [(v["version"], v["known_at"]) for v in d["versions"]]) for d in raw["documents"]}
+
+
+def links_visible(rows, query, access, grant_key):
+    gone = revoked(access, query["at"])
+    return [r for r in rows if r["known_at"] <= query["at"] and r[grant_key] not in gone]
+
+
+def snapshot(package, query):
+    """(package view, scope) for one query, built before any reading: message versions known at the query time in
+    conversations not revoked then (history kept for version choice), links and attachment groups known and
+    accessible, access events known, and only this query. The ledger is passed whole: EXP-014 applies its own
+    `known_at` to items, and the reader never sees it."""
+    scope = scope_of(package_history(package), query, package["quyen"])
+    tin = [t for t in package["tin"] if t["tin_id"] in scope and t["known_at"] <= query["at"]]
+    return ({"so": package["so"], "tin": tin,
+             "cung_tin": links_visible(package["cung_tin"], query, package["quyen"], "kenh"),
+             "loi_lien_ket": links_visible(package["loi_lien_ket"], query, package["quyen"], "kenh"),
+             "quyen": [a for a in package["quyen"] if a["known_at"] <= query["at"]], "truy_van": [query]}, scope)
+
+
+def case_snapshot(raw, query):
+    """The standard case restricted to the same scope as `snapshot` (same documents, versions, links, access)."""
+    scope = scope_of(case_history(raw), query, raw["access"])
+    docs = []
+    for d in raw["documents"]:
+        if d["doc_id"] in scope:
+            docs.append(d | {"versions": [v for v in d["versions"] if v["version"] in scope[d["doc_id"]]]})
+    links = [lk for lk in links_visible(raw["links"], query, raw["access"], "access") if set(lk["docs"]) <= set(scope)]
+    return raw | {"documents": docs, "links": links, "access": [a for a in raw["access"] if a["known_at"] <= query["at"]],
+                  "queries": [query]}, scope

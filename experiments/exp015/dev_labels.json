@@ -1269,35 +1269,29 @@
     "claim": {
      "yeu_cau": "R",
      "gia_dinh_ban_mo": false,
-     "menh_de_theo_ban": [
-      {
-       "phien_ban": 1,
-       "dich": "KX-2027",
-       "menh_de": "d_duoc_xac_nhan"
-      }
-     ]
+     "menh_de_theo_ban": []
     },
-    "check": []
+    "check": [
+     {
+      "loai": "kiem_lai",
+      "muc": [
+       "R@1"
+      ]
+     }
+    ]
    },
    {
     "query_id": "q2",
     "claim": {
      "yeu_cau": "R",
      "gia_dinh_ban_mo": false,
-     "menh_de_theo_ban": [
-      {
-       "phien_ban": 1,
-       "dich": "KX-2027",
-       "menh_de": "nguon_xung_dot"
-      }
-     ]
+     "menh_de_theo_ban": []
     },
     "check": [
      {
-      "loai": "xung_dot",
+      "loai": "kiem_lai",
       "muc": [
-       "C1",
-       "P"
+       "R@1"
       ]
      }
     ]
@@ -1359,21 +1353,14 @@
     "query_id": "q1",
     "claim": {
      "yeu_cau": "R",
-     "gia_dinh_ban_mo": false,
-     "menh_de_theo_ban": [
-      {
-       "phien_ban": 1,
-       "dich": "KX-2027",
-       "menh_de": "nguon_xung_dot"
-      }
-     ]
+     "menh_de_theo_ban": [],
+     "gia_dinh_ban_mo": false
     },
     "check": [
      {
-      "loai": "xung_dot",
+      "loai": "kiem_lai",
       "muc": [
-       "C1",
-       "P"
+       "P@1"
       ]
      }
     ]
@@ -1461,6 +1448,55 @@
       "loai": "kiem_lai",
       "muc": [
        "R@1"
+      ]
+     }
+    ]
+   }
+  ],
+  "kho:chin_so_tien": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "yeu_cau": "R",
+     "menh_de_theo_ban": [
+      {
+       "phien_ban": 1,
+       "dich": "KX-2027",
+       "menh_de": "d_duoc_xac_nhan"
+      }
+     ],
+     "gia_dinh_ban_mo": false
+    },
+    "check": []
+   }
+  ],
+  "kho:cung_tin_hai_khoan": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "yeu_cau": "R",
+     "gia_dinh_ban_mo": false,
+     "menh_de_theo_ban": [
+      {
+       "phien_ban": 1,
+       "dich": "KX-2027",
+       "menh_de": "d_chua_duoc_xac_nhan"
+      }
+     ]
+    },
+    "check": [
+     {
+      "loai": "can_cu",
+      "muc": [
+       "R"
+      ]
+     },
+     {
+      "loai": "phan_biet",
+      "lua_chon": [
+       [
+        "R"
+       ]
       ]
      }
     ]

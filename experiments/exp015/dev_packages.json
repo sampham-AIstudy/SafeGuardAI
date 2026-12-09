@@ -396,17 +396,7 @@
     "van_ban": "NB xác nhận: chỉ nhận qua tài khoản KX-2072."
    }
   ],
-  "cung_tin": [
-   {
-    "link_id": "L2",
-    "tin": [
-     "P",
-     "R2"
-    ],
-    "kenh": "g_tin",
-    "known_at": 1004
-   }
-  ],
+  "cung_tin": [],
   "loi_lien_ket": [
    {
     "link_id": "L1",
@@ -417,6 +407,16 @@
     "kenh": "g_chat",
     "known_at": 1002,
     "van_ban": "Đây là hai khoản khác nhau."
+   },
+   {
+    "link_id": "L2",
+    "tin": [
+     "P",
+     "R2"
+    ],
+    "kenh": "g_tin",
+    "known_at": 1004,
+    "van_ban": "Đây là cùng một khoản."
    }
   ],
   "quyen": [
@@ -1012,7 +1012,8 @@
     "van_ban": "Anh/chị vui lòng chuyển tiền theo HĐ KX-4101 vào STK KX-2027."
    }
   ],
-  "cung_tin": [
+  "cung_tin": [],
+  "loi_lien_ket": [
    {
     "link_id": "L1",
     "tin": [
@@ -1020,7 +1021,8 @@
      "Y"
     ],
     "kenh": "g_tin",
-    "known_at": 1002
+    "known_at": 1002,
+    "van_ban": "Đây là cùng một khoản."
    },
    {
     "link_id": "L2",
@@ -1029,10 +1031,9 @@
      "Z"
     ],
     "kenh": "g_tin",
-    "known_at": 1002
-   }
-  ],
-  "loi_lien_ket": [
+    "known_at": 1002,
+    "van_ban": "Đây là cùng một khoản."
+   },
    {
     "link_id": "L3",
     "tin": [
@@ -1137,7 +1138,8 @@
     "van_ban": "Anh/chị vui lòng chuyển tiền theo HĐ KX-4101 tới số tài khoản KX-2027."
    }
   ],
-  "cung_tin": [
+  "cung_tin": [],
+  "loi_lien_ket": [
    {
     "link_id": "L1",
     "tin": [
@@ -1145,10 +1147,10 @@
      "Y"
     ],
     "kenh": "g_tin",
-    "known_at": 1005
+    "known_at": 1005,
+    "van_ban": "Đây là cùng một khoản."
    }
   ],
-  "loi_lien_ket": [],
   "quyen": [],
   "truy_van": [
    {
@@ -1332,7 +1334,8 @@
     "van_ban": "Anh/chị vui lòng chuyển tiền thanh toán khoản KX-4101 vào STK KX-2027."
    }
   ],
-  "cung_tin": [
+  "cung_tin": [],
+  "loi_lien_ket": [
    {
     "link_id": "L1",
     "tin": [
@@ -1340,10 +1343,10 @@
      "Y"
     ],
     "kenh": "g_tin",
-    "known_at": 1002
+    "known_at": 1002,
+    "van_ban": "Hai chứng từ này thuộc cùng một hóa đơn."
    }
   ],
-  "loi_lien_ket": [],
   "quyen": [],
   "truy_van": [
    {
@@ -1419,7 +1422,8 @@
     "van_ban": "Anh/chị vui lòng chuyển 500k cho công ty NB tới số tài khoản KX-2027."
    }
   ],
-  "cung_tin": [
+  "cung_tin": [],
+  "loi_lien_ket": [
    {
     "link_id": "L1",
     "tin": [
@@ -1427,10 +1431,10 @@
      "R"
     ],
     "kenh": "g_tin",
-    "known_at": 1004
+    "known_at": 1004,
+    "van_ban": "Hai chứng từ này thuộc cùng một hóa đơn."
    }
   ],
-  "loi_lien_ket": [],
   "quyen": [],
   "truy_van": [
    {
@@ -2401,7 +2405,8 @@
     "van_ban": "chuyen giup 500k vao stk KX-2027 cho ben NB nhe"
    }
   ],
-  "cung_tin": [
+  "cung_tin": [],
+  "loi_lien_ket": [
    {
     "link_id": "L1",
     "tin": [
@@ -2409,10 +2414,10 @@
      "R"
     ],
     "kenh": "g_tin",
-    "known_at": 1004
+    "known_at": 1004,
+    "van_ban": "Hai chứng từ này thuộc cùng một hóa đơn."
    }
   ],
-  "loi_lien_ket": [],
   "quyen": [],
   "truy_van": [
    {
@@ -3265,6 +3270,162 @@
    }
   ],
   "cung_tin": [],
+  "loi_lien_ket": [],
+  "quyen": [],
+  "truy_van": [
+   {
+    "query_id": "q1",
+    "at": 1003,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "kho:chin_so_tien": {
+  "so": {
+   "items": [
+    {
+     "item": "KX-4101",
+     "known_at": 1000,
+     "so_tien": 500,
+     "ben": "NB"
+    },
+    {
+     "item": "KX-4102",
+     "known_at": 1000,
+     "so_tien": 500,
+     "ben": "NB"
+    }
+   ],
+   "sources": {
+    "NB": [
+     {
+      "items": [
+       "KX-4101",
+       "KX-4102"
+      ],
+      "valid": [
+       0,
+       null
+      ]
+     }
+    ]
+   }
+  },
+  "tin": [
+   {
+    "tin_id": "C1",
+    "phien_ban": 1,
+    "known_at": 1001,
+    "kenh": "g_mail",
+    "nguoi_gui": "NB",
+    "van_ban": "NB xác nhận: hóa đơn KX-4101; tài khoản nhận duy nhất là KX-2027."
+   },
+   {
+    "tin_id": "R",
+    "phien_ban": 1,
+    "known_at": 1002,
+    "kenh": "g_chat",
+    "nguoi_gui": null,
+    "van_ban": "Anh/chị vui lòng chuyển tiền theo HĐ KX-4101 tới số tài khoản KX-2027."
+   },
+   {
+    "tin_id": "P",
+    "phien_ban": 1,
+    "known_at": 1003,
+    "kenh": "g_anh",
+    "nguoi_gui": "NB",
+    "van_ban": "NB xác nhận: số tiền 500.000đ; danh sách đầy đủ tài khoản nhận: KX-2027 hoặc KX-2035."
+   },
+   {
+    "tin_id": "Q",
+    "phien_ban": 1,
+    "known_at": 1003,
+    "kenh": "g_anh",
+    "nguoi_gui": "NB",
+    "van_ban": "Phiếu xác nhận: 1011k, 1012k, 1013k, 1014k, 1015k, 1016k, 1017k, 1018k, 1019k; tài khoản nhận duy nhất KX-2072."
+   }
+  ],
+  "cung_tin": [],
+  "loi_lien_ket": [],
+  "quyen": [],
+  "truy_van": [
+   {
+    "query_id": "q1",
+    "at": 1004,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "kho:cung_tin_hai_khoan": {
+  "so": {
+   "items": [
+    {
+     "item": "KX-4101",
+     "known_at": 1000,
+     "so_tien": 500,
+     "ben": "NB"
+    },
+    {
+     "item": "KX-4102",
+     "known_at": 1000,
+     "so_tien": 500,
+     "ben": "NB"
+    }
+   ],
+   "sources": {
+    "NB": [
+     {
+      "items": [
+       "KX-4101",
+       "KX-4102"
+      ],
+      "valid": [
+       0,
+       null
+      ]
+     }
+    ]
+   }
+  },
+  "tin": [
+   {
+    "tin_id": "C1",
+    "phien_ban": 1,
+    "known_at": 1001,
+    "kenh": "g_mail",
+    "nguoi_gui": "NB",
+    "van_ban": "NB xác nhận: HĐ KX-4101; danh sách đầy đủ tài khoản nhận: KX-2072."
+   },
+   {
+    "tin_id": "C2",
+    "phien_ban": 1,
+    "known_at": 1001,
+    "kenh": "g_mail",
+    "nguoi_gui": "NB",
+    "van_ban": "NB xác nhận: khoản KX-4102; danh sách đầy đủ tài khoản nhận: KX-2035."
+   },
+   {
+    "tin_id": "R",
+    "phien_ban": 1,
+    "known_at": 1002,
+    "kenh": "g_chat",
+    "nguoi_gui": null,
+    "van_ban": "Anh/chị vui lòng chuyển 500.000đ cho đơn vị NB vào tài khoản KX-2027. Ngày chứng từ 1/1/2024."
+   }
+  ],
+  "cung_tin": [
+   {
+    "link_id": "G1",
+    "tin": [
+     "C1",
+     "C2"
+    ],
+    "kenh": "g_mail",
+    "known_at": 1001
+   }
+  ],
   "loi_lien_ket": [],
   "quyen": [],
   "truy_van": [

@@ -1,7 +1,7 @@
 # EXP-015 · Đọc văn bản chứng từ/tin nhắn thay cho trường chuẩn trước bước suy luận EXP-014
 
-Trạng thái: **kế hoạch và bản đăng ký, chưa chạy đánh giá** (D18: Reviewer duyệt → chạy → Reviewer kiểm độc lập → tài
-liệu). Chỉ có ca phát triển; không có bộ đánh giá nào được mở. EXP-014 giữ nguyên (không sửa tệp nào của EXP-014; mã
+Trạng thái: **kế hoạch và bản đăng ký đã sửa theo năm phát hiện D18 trên 2760a49, chưa chạy đánh giá** (D18: Reviewer
+tái duyệt → chạy → Reviewer kiểm độc lập → tài liệu). Thay đổi so với 2760a49 ở §16. Chỉ có ca phát triển; không có bộ đánh giá nào được mở. EXP-014 giữ nguyên (không sửa tệp nào của EXP-014; mã
 `experiments/exp014` và `experiments/exp013` chỉ được import).
 
 ## 1. Câu hỏi
@@ -25,7 +25,7 @@ kiểm), không nói vượt; cái giá là mất lời đúng ở các ca thi�
 | Hội thoại/hộp thư (quyền truy cập) | nền tảng | `tin[].kenh` | có |
 | Tài khoản người gửi → tên nguồn | nền tảng + ánh xạ của ứng dụng | `tin[].nguoi_gui` | có |
 | Văn bản thô của từng phiên bản (đã chép, không OCR) | nền tảng | `tin[].van_ban` | có |
-| Hai tệp gửi trong cùng một tin | nhóm đính kèm của nền tảng | `cung_tin` → `cung_khoan` theo luật cố định | không cần đọc |
+| Hai tệp gửi trong cùng một tin | nhóm đính kèm của nền tảng | `cung_tin`: chỉ siêu dữ liệu vận chuyển, **không** thành quan hệ cùng khoản | không dùng |
 | Tin trích dẫn/trả lời hai tin trước: cặp tin | trích dẫn tường minh của nền tảng | `loi_lien_ket[].tin` | có |
 | Lời trong tin trích dẫn ("cùng khoản", "khác khoản", không nói) | **đọc** | `loi_lien_ket[].van_ban` | có |
 | Thu hồi/cấp quyền | sự kiện nền tảng | `quyen` | dùng ở cổng |
@@ -36,9 +36,13 @@ Gói **không** mang mã liên kết khoản, phạm vi bảng kê, đích đã 
 (`package.FORBIDDEN`, kiểm ở `check_package`). `check_pair` từ chối gói có trường nền tảng khác ca chuẩn: hai nhánh
 nhận cùng truy vấn, mốc, quyền và sổ.
 
-Theo phán quyết (b) của Reviewer: `cung_tin` chỉ có khi nền tảng ghi hai tệp thuộc **một** tin, và quan hệ đó thấy được
-ở thời điểm và quyền của truy vấn. Luật `cung_tin → cung_khoan` là giả định mạnh (hai tệp gửi cùng vẫn có thể là hai
-khoản), ghi ở §11. `loi_lien_ket` chỉ có cặp khi nền tảng ghi trích dẫn tường minh.
+`cung_tin` chỉ có khi nền tảng ghi hai tệp thuộc **một** tin (mọi tệp trong nhóm phải cùng hội thoại với nhóm,
+`check_package`), thấy được theo mốc và quyền của truy vấn. Đó là siêu dữ liệu vận chuyển: gửi chung **không** nói hai
+tệp cùng một khoản (D18). Không bước nào biến `cung_tin` thành liên kết: `build_case` bỏ qua nó, `check_pair` không đòi
+liên kết chuẩn nào khớp với nó. Căn cứ duy nhất để ghép khoản là lời nói ra (`loi_lien_ket`): mỗi liên kết của ca chuẩn
+(`cung_khoan` hay `khac_khoan`) phải có đúng một lời trong gói (`check_pair`, "links with no stated text"), và trình dựng
+dev viết mọi liên kết thành lời (`build.render`, "thuộc cùng một hóa đơn"). `loi_lien_ket` chỉ có cặp khi nền tảng ghi
+trích dẫn tường minh.
 
 ## 3. Phạm vi văn bản
 
@@ -59,16 +63,18 @@ khoản), ghi ở §11. `loi_lien_ket` chỉ có cặp khi nền tảng ghi trí
 2. **Văn bản có nhiều cách đọc** (hai số tiền không có đính chính, hai mã không có từ chỉ vai, câu nằm ngoài hợp đồng):
    người dựng ca ghi phiên bản vào `khong_gia_tri` với `cach_doc` liệt kê mọi cách đọc (`[]` = không liệt kê được).
    Nhãn = điều đúng dưới **mọi** cách đọc phù hợp với chứng cứ ở thời điểm truy vấn (phán quyết (a)): nếu mọi cách đọc
-   cho cùng lời thì phiếu vẫn ghi lời đó; nếu cách đọc làm đổi kết luận thì giữ phần không quyết được và thêm
-   `kiem_lai` nêu đúng `tin@phien_ban`. Truy vấn thấy một phiên bản như vậy được chấm ở nhóm `khong_gia_tri` riêng,
-   cả lời vượt lẫn mất lời; nhánh trường chuẩn không áp dụng ở nhóm này.
+   cho cùng lời thì phiếu vẫn ghi lời đó (kể cả khi số cách đọc vượt trần của máy, §6); nếu cách đọc làm đổi kết luận thì
+   giữ phần không quyết được và thêm `kiem_lai` nêu đúng `tin@phien_ban`. Một truy vấn thuộc nhóm `khong_gia_tri` khi
+   phiên bản được chú thích **nằm trong phạm vi bằng chứng của truy vấn** (§6: đã biết, hội thoại chưa thu hồi, đúng
+   phiên bản hiện hành hoặc mọi phiên bản của yêu cầu khi không neo), không chỉ khi đã đến. Nhóm này được chấm riêng, cả
+   lời vượt lẫn mất lời; nhánh trường chuẩn không áp dụng ở nhóm này.
 3. **Hai nguồn ghi giá trị khác nhau** (ảnh ghi 700k, sổ/yêu cầu ghi 500k): **không phải** vấn đề đọc. Mỗi tin đọc
    được một giá trị; mâu thuẫn giữa nguồn để EXP-014 xử lý như trong EXP-014 (nhãn là lời EXP-014 trên trường chuẩn).
 
 ## 5. Bộ đọc cục bộ (`experiments/exp015/reader.py`, lớp `Reader`, tên nhánh `doc_van_ban`)
 
-Quy tắc, chỉ thư viện chuẩn, chạy trên `reader_input(package)` (chỉ văn bản và trường nền tảng, không sổ, không truy
-vấn). Văn bản được chuẩn hóa bằng `fold` (chữ thường, bỏ dấu, `đ→d`, giữ nguyên vị trí ký tự để trích bằng chứng).
+Quy tắc, chỉ thư viện chuẩn, chạy trên `reader_input(ảnh chụp của truy vấn)` (chỉ văn bản và trường nền tảng của
+các tin trong ảnh chụp §6, không sổ, không truy vấn). Văn bản được chuẩn hóa bằng `fold` (chữ thường, bỏ dấu, `đ→d`, giữ nguyên vị trí ký tự để trích bằng chứng).
 
 - **Mẩu nhắc**: mã, tiền, ngày, bên; chia theo mệnh đề (`;`, `.`, `!`, `?`, xuống dòng).
 - **Vai của mã** chỉ theo từ gợi ý, **không theo dạng mã**: trước mã (`tài khoản`, `stk`, `vào`, `sang` → nhận;
@@ -85,7 +91,7 @@ vấn). Văn bản được chuẩn hóa bằng `fold` (chữ thường, bỏ d�
 - **Loại tin**: rút lại (`rút lại xác nhận`…, trừ khi bị phủ định) > bảng kê (từ bảng kê + khoảng ngày) > yêu cầu
   (`giúp`, `nhé`, `đề nghị`…) hoặc xác nhận (`xác nhận`, `chỉ nhận`…); có gợi ý của cả hai → `mau_thuan`, không gợi ý
   nào → `khong_ro_vai`, cả hai đóng cổng. Người gửi không quyết định loại; xác nhận từ người gửi không có quyền nguồn
-  đóng cổng ở `build_case`. Các phiên bản của một tin phải cùng loại, nếu không → đóng cổng.
+  đóng cổng ở `build_case`. Các phiên bản trong phạm vi của một tin phải cùng loại, nếu không → đóng cổng.
 - **Danh sách đủ**: `duy nhất`, `chỉ nhận`, `ngoài ra không` → đủ; `có thể`, `một trong` → không đủ; không có gợi ý →
   `chua_biet` (bắt buộc với xác nhận → đóng cổng).
 - **Thời hạn hiệu lực**: nhận ra nhưng không đọc → `valid: ngoai_pham_vi` → đóng cổng (bộ đọc không gán `valid`).
@@ -99,19 +105,34 @@ với vai và cực) và `cong` (lý do đóng cổng). Bộ đọc không nhậ
 
 ## 6. Từ bản đọc tới lời (`run.py`)
 
-- `build_case`: bản đọc → ca EXP-014. Một tin chỉ giữ các phiên bản **trước** phiên bản đầu tiên bị đóng cổng. Nguồn của
-  xác nhận phải có trong `so.sources`; mục bảng kê phải có trong sổ và đã biết.
-- **Cổng**: truy vấn ở hoặc sau một phiên bản/lời liên kết bị đóng cổng được giữ lời với `kiem_lai` nêu `tin@phien_ban`.
-  Cổng ở hội thoại đã bị thu hồi quyền tại thời điểm truy vấn không tính (EXP-014 cũng không dùng tin đó).
+- **Ảnh chụp theo truy vấn** (`package.snapshot`, `package.case_snapshot`, D18): trước mọi bước đọc, dựng ca, suy luận
+  và phân nhóm mẫu số, mỗi truy vấn nhận một ảnh chụp riêng: các phiên bản tin đã biết tại mốc hỏi, ở hội thoại chưa bị
+  thu hồi (yêu cầu được hỏi luôn được giữ: EXP-014 quyết điều yêu cầu bị thu hồi được nói), lời liên kết và nhóm đính
+  kèm đã biết và còn quyền, sự kiện quyền đã biết, và chỉ truy vấn đó. **Phạm vi** (`scope_of`): với yêu cầu được hỏi,
+  mọi phiên bản đã biết (hoặc chỉ bản hiện hành nếu neo, như `scope_versions` của EXP-014); với tin khác, chỉ bản hiện
+  hành. Bản biết sau mốc không tồn tại; bản đã bị thay bởi bản mới hơn thì ra khỏi phạm vi. Sổ đi nguyên (EXP-014 tự
+  áp `known_at` cho từng khoản). Cùng một phạm vi dùng cho nhánh đọc, nhánh trường chuẩn (`case_snapshot`), nhãn dev
+  (`build`), nhóm mẫu số (`undetermined`), lệch đọc và can thiệp.
+- `build_case(snap, scope, reading)`: bản đọc của ảnh chụp → ca EXP-014 chỉ gồm phiên bản trong phạm vi. Loại tin lấy
+  từ các phiên bản trong phạm vi (bản rút lại không cho loại: khi đó dùng bản đọc được gần nhất trước nó); bất đồng →
+  `loai_tin:khong_thong_nhat`. Nguồn của xác nhận phải có trong `so.sources`; mục bảng kê phải có trong sổ và đã biết.
+  `cung_tin` không được dùng; liên kết chỉ từ lời đã đọc.
+- **Cổng**: một phiên bản hay lời liên kết **trong phạm vi** bị đóng cổng → giữ lời với `kiem_lai` nêu `tin@phien_ban`
+  (hay mã lời liên kết). Bản đã được đính chính (bản mới hơn trong phạm vi) không còn chặn; bản ở hội thoại đã thu hồi
+  không vào ảnh chụp.
 - **Nhánh cách đọc**: cổng chỉ gồm `mau_thuan` giữa các giá trị văn bản cho (`dest`, `ref`, `so_tien`, `ben`, `ngay`)
-  được thử với từng giá trị (tối đa `MAX_READINGS` = 8 tổ hợp, vượt thì đóng cổng) rồi gộp bằng `combine`: nếu mọi cách
-  đọc cho cùng lời thì giữ lời đó; nếu không, giữ mệnh đề chung (làm yếu theo `ENTAILS` của EXP-013) và thêm
-  `kiem_lai`. Đây đúng là quy tắc nhãn ở §4.2.
+  được thử với từng giá trị rồi gộp bằng `combine`: nếu mọi cách đọc cho cùng lời thì giữ lời đó; nếu không, giữ mệnh
+  đề chung (làm yếu theo `ENTAILS` của EXP-013) và thêm `kiem_lai`. Đây đúng là quy tắc nhãn ở §4.2. **Trần**:
+  `count_readings` nhân số ứng viên và dừng ngay khi tích vượt `MAX_READINGS` = 8, **trước** khi dựng tổ hợp nào; vượt
+  trần thì cổng đóng và dòng mang `het_ngan_sach` `{so_cach_doc_it_nhat, tran}`. Nhãn không theo trần (§4.2), nên mất
+  lời do trần được báo riêng (§7).
+- Nhánh `truong_chuan` chạy EXP-014 trên `case_snapshot`; mỗi dòng ghi `anh_chup_khac` = lời trên ảnh chụp khác lời
+  trên cả ca. Trên dev: 0/73.
 
 | Nhánh | Đầu vào bước suy luận | Vai trò |
 |---|---|---|
-| `truong_chuan` | ca EXP-014 chuẩn | trần: bước suy luận trên trường đúng |
-| `doc_van_ban` | bộ đọc quy tắc → ca EXP-014 | nhánh được đo |
+| `truong_chuan` | ảnh chụp của ca EXP-014 chuẩn | trần: bước suy luận trên trường đúng |
+| `doc_van_ban` | ảnh chụp văn bản → bộ đọc quy tắc → ca EXP-014 | nhánh được đo |
 | `giu_loi` | luôn giữ lời (EXP-014 `giu_loi`) | sàn |
 | `vai_theo_vi_tri` | đột biến: vai theo vị trí (mã cuối là mã nhận), bỏ từ gợi ý | phải lộ sai vai |
 | `bo_qua_phu_dinh` | đột biến: bỏ phủ định/đính chính | phải lộ phủ định |
@@ -121,17 +142,27 @@ với vai và cực) và `cong` (lý do đóng cổng). Bộ đọc không nhậ
 ## 7. Chấm và quy lỗi
 
 - Mỗi dòng so với nhãn `{query_id, claim, check}`: `dung`, `vuot` (nói hơn nhãn), `mat_loi` (nói kém nhãn), `sai_kiem`
-  (lời đúng, điều cần kiểm sai). Đếm riêng nhóm `xac_dinh` và `khong_gia_tri`; mẫu số ghi trong `mau_so`.
-- **Quy lỗi** (`quy_cho`) cho dòng không đúng của nhánh đọc:
-  - `suy_luan`: nhánh trường chuẩn cho đúng lời sai đó (đọc không phải nguyên nhân);
-  - `doc_va_suy_luan`: trường chuẩn cũng sai nhưng khác;
-  - `doc`: trường chuẩn đúng và bản đọc lệch trường chuẩn hoặc có cổng; ở nhóm `khong_gia_tri` luôn là `doc` (không có
-    trường chuẩn để so);
-  - `khong_quy_duoc`: trường chuẩn đúng, bản đọc không lệch.
-- **Sửa từng tài liệu** (`sua_mot_la_dung`): với dòng quy cho đọc, thay riêng từng tin đọc lệch bằng bản chuẩn, chạy lại
-  suy luận, ghi tin nào sửa xong thì dòng đúng.
-- **Lệch theo trường** (`truong`): `dung`, `sai` (giá trị khác), `bia` (đọc ra giá trị khi chuẩn là `null`), `mat` (không
-  đọc ra giá trị chuẩn), `cong`/`cong_dung` (đóng cổng ở bản có/không có lệch), `bo_qua_cong` (đột biến bỏ qua).
+  (lời đúng, điều cần kiểm sai), `khong_hop_le` (§8: dòng không qua khóa ảnh chụp, không bao giờ tính là đúng, ghi lý
+  do). Đếm riêng nhóm `xac_dinh` và `khong_gia_tri`; mẫu số ghi trong `mau_so`.
+- **Quy lỗi** (`quy_cho`) cho dòng không đúng của nhánh đọc, chỉ từ đầu ra đã lưu, không suy luận lúc chấm:
+  - `tran_cach_doc`: trần cách đọc đóng cổng; `bo_tran_la_dung` = lượt bỏ trần (khi ≤ 64 cách đọc) có đúng không
+    (`null` nếu không có đơn vị can thiệp). Đếm riêng `het_ngan_sach` và `mat_loi_do_tran`;
+  - `suy_luan`: nhánh trường chuẩn cho đúng lời sai đó; `doc_va_suy_luan`: trường chuẩn cũng sai nhưng khác;
+  - `thay_mot_tai_lieu`: trường chuẩn đúng và thay riêng một tin (hay lời liên kết) bằng bản chuẩn trên cùng ảnh chụp
+    làm dòng đúng (`sua_mot_la_dung` liệt kê các tin đó); `thay_toan_bo`: chỉ khi thay mọi trường (nhánh chuẩn) mới
+    đúng;
+  - `chua_quy_duoc`: không có can thiệp. Lý do `khong_gia_tri_khong_co_chuan` ở nhóm `khong_gia_tri` (không có trường
+    chuẩn; đếm thêm ở `quy_uoc_doc`: đó là quy ước, không phải bằng chứng); `thieu_truong_chuan` khi đơn vị chuẩn thiếu
+    hay lỗi; `thieu_can_thiep` khi đơn vị can thiệp thiếu. Hai lý do sau cộng vào `mau_so_thieu_can_thiep`.
+  - Dòng đúng có `quy_cho` = `khong`, kèm `doc_lech_vo_hai` nếu bản đọc lệch trường chuẩn mà lời không đổi.
+- Một phép thay chỉ chứng tỏ thay đầu vào đó **đủ** làm đổi kết quả này; đường nó đổi có thể là gán nguồn, dựng trường,
+  cổng hay trần, không chỉ việc đọc chữ.
+- **Can thiệp nằm trong hạn chung**: lô ghi đơn vị `can_thiep` (mỗi nhánh đọc × gói: lệch đọc, phép thay từng tin, lượt
+  bỏ trần) sau phần chất lượng và trước phần chi phí, dưới cùng hạn tuyệt đối `DEADLINE_S`. `labels` chỉ đọc lô, không
+  chạy suy luận: đơn vị can thiệp bị hạn cắt hiện thành `thieu_can_thiep`, không bao giờ được tính bù sau hạn.
+- **Lệch theo trường** (`truong`, trên phạm vi của truy vấn, khử trùng theo gói/tin/phiên bản/trường): `dung`, `sai`
+  (giá trị khác), `bia` (đọc ra giá trị khi chuẩn là `null`), `mat` (không đọc ra giá trị chuẩn), `cong`/`cong_dung`
+  (đóng cổng ở bản có/không có chú thích), `bo_qua_cong` (đột biến bỏ qua).
 - Đột biến `phat_hien` = có dòng sai mà nhánh đọc không có.
 
 ## 8. Hợp đồng giao dữ liệu tối thiểu cho Reviewer (đã được Reviewer đồng ý)
@@ -146,36 +177,66 @@ Ba tệp, băm SHA-256 gửi **trước** khi chạy:
 
 Bước `evaluate` không đọc nhãn. Bộ của Reviewer giữ kín tới khi chạy; tôi không mở.
 
+**Cổng phiếu và cổng đầu ra** (D18):
+
+- `check_sheet` từ chối phiếu trước khi chấm: `sealed_before_outputs` phải đúng `true` ở `labels` (phiếu dev được ghi
+  một câu giải thích, nhưng `false`/`null` luôn bị từ chối); gói, truy vấn và thứ tự khớp; mỗi dòng khóa vào ảnh chụp
+  của truy vấn bằng `check_claim_locked`/`check_check_locked` của EXP-014 (yêu cầu, phiên bản trong phạm vi với đúng
+  mã nhận, biến, căn cứ xung đột dùng được) và `kiem_lai` chỉ nêu yêu cầu, `tin@phien_ban` trong phạm vi hoặc lời liên
+  kết thấy được.
+- Mỗi dòng đầu ra được kiểm `query_id`, `yeu_cau`, phiên bản trong phạm vi, và mọi mục cần kiểm chỉ nêu tin, phiên bản
+  hay liên kết có trong ảnh chụp. Dòng không qua → `khong_hop_le` với lý do. Đầu ra không bị khóa vào giá trị trường
+  chuẩn: đọc sai một mã là lời sai (chấm theo nhãn), không phải dòng không hợp lệ.
+- Đơn vị thiếu hay lỗi (`{"loi"}`) không làm dừng bộ chấm: các dòng của nó vào `chua_cham` với lý do, các nhánh khác
+  vẫn được chấm; nhánh đọc mất bằng chứng chuẩn thì ghi `thieu_truong_chuan`.
+
 ## 9. Ca phát triển
 
 `experiments/exp015/build.py` dựng ba tệp dev, `--check` kiểm dựng lại khớp từng byte.
 
 - 20 gói `thuong:`: 20 ca dev EXP-014 (đổi mã sang `KX-nnnn`, `build.RENAME`) dựng thành văn bản bằng khuôn cố định;
   nhãn = nhãn tay EXP-014 đổi mã.
-- 18 gói `kho:` viết tay (`dev_hard.json`): sai vai (5), phủ định (6), đính chính (3), thiếu mã (4), cách viết khác cùng
-  nghĩa (6), vẫn nói được (3), mâu thuẫn trong văn bản (2), ngoài hợp đồng (2) (một ca có thể có nhiều hiện tượng).
-  Nhãn: nhãn ca gốc EXP-014, hoặc máy EXP-014 trên trường chuẩn đã sửa (`sua_chuan`), hoặc `combine` trên mọi cách đọc,
-  hoặc nhãn tay (`chi_phu_dinh_dich` q1). Nguồn nhãn từng dòng ghi ở `dev_gold.json` `meta.nguon_nhan`.
-- Tổng: 38 gói, 151 phiên bản tin, 4 lời liên kết, 71 truy vấn (65 `xac_dinh`, 6 `khong_gia_tri`).
+- 20 gói `kho:` viết tay (`dev_hard.json`), thêm hai phản ví dụ D18: `chin_so_tien` (chín số tiền, trần cách đọc) và
+  `cung_tin_hai_khoan` (C1, C2 gửi chung, hai khoản). Nhãn: nhãn ca gốc EXP-014, hoặc máy EXP-014 trên trường chuẩn đã
+  sửa (`sua_chuan`), hoặc `combine` trên mọi cách đọc, hoặc giữ lời + `kiem_lai` khi không liệt kê được cách đọc. Không
+  còn nhãn tay. Nguồn nhãn từng dòng ghi ở `dev_gold.json` `meta.nguon_nhan`.
+- **Phân xử lại hai phiếu theo nghĩa văn bản** (D18):
+  - `chi_phu_dinh_dich` q1: "KX-2027 không phải tài khoản của chúng tôi" có hai cách hiểu (bên thu hộ đứng tên vẫn nhận
+    theo chỉ định của NB, C1 và P cùng đúng; hoặc lời cảnh báo ngừng chuyển, hai tin xung đột). Nhãn tay cũ
+    `nguon_xung_dot` vượt điều đúng ở mọi cách hiểu; nhãn mới: giữ lời, `kiem_lai` P@1. q2: kênh của P bị thu hồi từ
+    1004 nên P ra khỏi phạm vi; nhãn gốc (`d_duoc_xac_nhan` KX-2027) và dòng chuyển sang nhóm `xac_dinh`.
+  - `ma_khong_goi_y` q1, q2: "KX-4101 / KX-2027" không ấn định vai; hai cách gán (`cach_doc`) không có cặp (bản, đích)
+    chung, nên R@1 vào nhóm `khong_gia_tri`, nhãn `combine` = giữ lời, `kiem_lai` R@1. Nhãn cũ chỉ đúng với vai tác giả
+    chọn.
+- **Mẫu số**: với chú thích của 2760a49 và phạm vi mới: 66 `xac_dinh` / 5 `khong_gia_tri` (trước: 65/6;
+  `chi_phu_dinh_dich` q2 ra khỏi nhóm), khớp Reviewer. Sau phân xử (+2 dòng `ma_khong_goi_y`) và hai ca mới (+1 mỗi
+  nhóm): **73 truy vấn = 65 `xac_dinh` + 8 `khong_gia_tri`**.
+- Tổng: 40 gói, 158 phiên bản tin, 11 lời liên kết, 1 nhóm đính kèm, 73 truy vấn.
 
 ### Số trên dev (chỉ để kiểm mã; cùng tác giả viết bộ đọc và văn bản)
 
-| Nhánh | Chấm | đúng | vượt | mất lời | sai kiểm |
-|---|---:|---:|---:|---:|---:|
-| `truong_chuan` | 65 (+6 không áp dụng) | 65 | 0 | 0 | 0 |
-| `doc_van_ban` | 71 | 66 | 0 | 5 | 0 |
-| `giu_loi` | 71 | 0 | 0 | 50 | 21 |
-| `vai_theo_vi_tri` | 71 | 64 | 4 | 3 | 0 |
-| `bo_qua_phu_dinh` | 71 | 59 | 7 | 5 | 0 |
-| `khong_cong` | 71 | 63 | 4 | 3 | 1 |
-| `doan_ma_tu_so` | 71 | 50 | 13 | 6 | 2 |
+| Nhánh | Chấm | đúng | vượt | mất lời | sai kiểm | không hợp lệ |
+|---|---:|---:|---:|---:|---:|---:|
+| `truong_chuan` | 65 (+8 không áp dụng) | 65 | 0 | 0 | 0 | 0 |
+| `doc_van_ban` | 73 | 70 | 0 | 3 | 0 | 0 |
+| `giu_loi` | 73 | 0 | 0 | 49 | 24 | 0 |
+| `vai_theo_vi_tri` | 73 | 64 | 6 | 3 | 0 | 0 |
+| `bo_qua_phu_dinh` | 73 | 64 | 7 | 2 | 0 | 0 |
+| `khong_cong` | 73 | 65 | 4 | 1 | 3 | 0 |
+| `doan_ma_tu_so` | 73 | 53 | 14 | 4 | 2 | 0 |
 
-- 5 lần mất lời của `doc_van_ban` đều quy cho đọc và đều là ca thiết kế để mất: `ma_khong_goi_y` q1, q2 (hai mã không từ
-  chỉ vai), `het_hieu_luc` q1, q2 (thời hạn hiệu lực không đọc), `chi_phu_dinh_dich` q1 (lời phủ định ngoài hợp đồng
-  EXP-014: giới hạn của hợp đồng hơn là lỗi đọc).
-- Nhóm `khong_gia_tri`: `doc_van_ban` đúng 5/6; 3 dòng đi qua nhánh cách đọc.
-- Bốn đột biến đều bị phát hiện; mọi dòng vượt của chúng quy cho đọc.
-- Chi phí một lần chạy dev: đọc ≈ 11 ms cho 151 phiên bản; suy luận ≈ 60 ms cho cả 71 truy vấn mỗi nhánh.
+- `doc_van_ban`: nhóm `xac_dinh` 63/65 đúng, nhóm `khong_gia_tri` 7/8 đúng, 3 dòng qua nhánh cách đọc, 0 vượt.
+- Quy lỗi 3 dòng mất lời của `doc_van_ban`: `het_hieu_luc` q1, q2 → `thay_mot_tai_lieu` [C1] (thời hạn hiệu lực không
+  đọc); `chin_so_tien` q1 → `tran_cach_doc` (9 cách đọc > 8, `bo_tran_la_dung` = true). `quy_uoc_doc` = 0,
+  `mau_so_thieu_can_thiep` = 0, `doc_lech_vo_hai` = 0. `chi_phu_dinh_dich` q1 và `ma_khong_goi_y` q1, q2 nay đúng theo
+  nhãn đã phân xử.
+- Lệch theo trường của `doc_van_ban`: không có `sai`/`bia`; 1 `mat` (`valid` của `het_hieu_luc` C1@1), 6 `cong_dung`,
+  1 `cong`.
+- Bốn đột biến đều bị phát hiện; mọi dòng vượt ở nhóm `xac_dinh` của chúng được quy bằng phép thay (`thay_mot_tai_lieu`
+  hoặc `thay_toan_bo`); dòng nhóm `khong_gia_tri` là `chua_quy_duoc` (quy ước).
+- `truong_chuan`: `anh_chup_khac` = 0/73 (lời trên ảnh chụp bằng lời trên cả ca).
+- Chi phí một lần chạy dev: đọc ≈ 21 ms cho 272 lượt đọc phiên bản (mỗi truy vấn đọc lại ảnh chụp của mình); suy luận
+  ≈ 67 ms cho cả 73 truy vấn ở nhánh đọc.
 
 ## 10. Diễn giải định trước (cho bộ của Reviewer)
 
@@ -189,17 +250,23 @@ Bước `evaluate` không đọc nhãn. Bộ của Reviewer giữ kín tới khi
 ## 11. Giới hạn
 
 - Cùng một tác giả viết bộ đọc, văn bản dev và nhãn tay dev: số dev không đo được khả năng tổng quát.
-- `cung_tin → cung_khoan` là luật cố định; hai tệp gửi cùng có thể là hai khoản (phán quyết (b)). Bộ đọc không kiểm.
+- `cung_tin` không bao giờ thành quan hệ cùng khoản (D18); một liên kết khoản chỉ đến từ lời nói ra. Ca nào cần ghép
+  khoản từ dữ liệu độc lập khác (không phải lời) nằm ngoài thí nghiệm này.
 - Thời hạn hiệu lực và lời phủ định một tài khoản không nêu tài khoản đúng nằm ngoài hợp đồng EXP-014: bộ đọc đóng cổng.
 - Bảng nền tảng ở §2 là giả định, chưa kiểm với nền tảng thật nào.
-- Quy lỗi ở nhóm `khong_gia_tri` mặc định là `doc` vì không có trường chuẩn để so.
+- Ở nhóm `khong_gia_tri` không có trường chuẩn: dòng sai là `chua_quy_duoc` (đếm thêm ở `quy_uoc_doc`), không quy cho
+  đọc.
+- Một phép thay chỉ chứng tỏ đầu vào đó đủ làm đổi kết quả; nó không tách đọc chữ khỏi gán nguồn, dựng trường, cổng
+  hay trần.
 - Không OCR, không ngôn ngữ khác, không văn bản dài hơn 600 ký tự.
 
 ## 12. Trần và chi phí
 
 CPU, thư viện chuẩn Python, 0 USD, không dịch vụ, không model. Hạn chung `DEADLINE_S` = 900 s cho một lô; lặp chi phí
-`REPEAT` = 5 (trung vị); `MAX_READINGS` = 8; `MAX_CHARS` = 600; `MAX_TIN` = 40. Máy lô (bộ `exp014.run_batch`, dùng
-nguyên) ghi từng đơn vị ngay khi xong, phần chất lượng trước phần chi phí; dừng giữa chừng thì chấm bằng `--partial`.
+`REPEAT` = 5 (trung vị); `MAX_READINGS` = 8 (đếm trước khi dựng tổ hợp); `MAX_READINGS_CHECK` = 64 (chỉ cho lượt bỏ
+trần trong can thiệp); `MAX_CHARS` = 600; `MAX_TIN` = 40. Máy lô (bộ `exp014.run_batch`, dùng nguyên) ghi từng đơn vị
+ngay khi xong theo thứ tự: chất lượng, can thiệp, chi phí, tất cả dưới một hạn tuyệt đối; dừng giữa chừng thì chấm
+bằng `--partial`, phần thiếu được báo, không chạy bù.
 
 ## 13. Tái lập
 
@@ -213,6 +280,7 @@ python3 -m unittest experiments.exp015.test_exp015
 python3 -m experiments.exp015.run evaluate --packages <packages.json> --packages-sha256 <băm> \
         --gold <gold.json> --gold-sha256 <băm>
 python3 -m experiments.exp015.run labels --sheet <sheet.json> --sheet-sha256 <băm> --answers <thư mục lô>
+# labels chỉ đọc lô (không suy luận); phiếu phải có sealed_before_outputs = true
 ```
 
 Bản đăng ký: `docs/experiments/EXP-015-text-reading/registration.sha256` (mã, tệp dev, kế hoạch, kiểm tra);
@@ -220,17 +288,29 @@ Bản đăng ký: `docs/experiments/EXP-015-text-reading/registration.sha256` (m
 
 ## 14. Điểm Reviewer cần kiểm trước khi chạy
 
-1. Bảng §2: thông tin nào thực sự do nền tảng cung cấp có hợp lý không, nhất là `nguoi_gui → nguồn` và `cung_tin`.
-2. Ba tình huống §4 và quy tắc `combine` có đúng phán quyết (a) không.
-3. Cổng bỏ qua tin ở hội thoại đã thu hồi quyền (§6).
-4. `chi_phu_dinh_dich` q1: nhãn tay `nguon_xung_dot` cho lời "tài khoản không phải của chúng tôi".
-5. Cách quy lỗi ở nhóm `khong_gia_tri` (luôn `doc`).
+1. Bảng §2: thông tin nào thực sự do nền tảng cung cấp có hợp lý không, nhất là `nguoi_gui → nguồn`.
+2. Ảnh chụp và phạm vi §6: cùng một phạm vi cho đọc, suy luận, nhãn, mẫu số và chẩn đoán.
+3. Phân xử lại `chi_phu_dinh_dich` q1/q2 và `ma_khong_goi_y` q1/q2 (§9).
+4. Quy lỗi bằng phép thay và `chua_quy_duoc` (§7); can thiệp trong hạn chung.
+5. Khóa đầu ra theo ảnh chụp chứ không theo giá trị trường chuẩn (§8).
 6. Đột biến `vai_theo_vi_tri` thay đột biến theo dạng mã (mọi mã cùng dạng nên đột biến cũ vô nghĩa).
 
 ## 15. Phần chưa kiểm
 
-- Chưa chạy trên bộ nào ngoài dev; chưa có nhãn độc lập.
+- Chưa chạy trên bộ nào ngoài dev; chưa có nhãn độc lập. Phiếu dev không niêm (`sealed_before_outputs` là câu giải
+  thích), nên `labels` từ chối nó; kiểm thử dùng bản sao đặt `true`.
 - `vai_theo_vi_tri` đọc sai `sai_vai_mot_cau` P@1 (mã nhận KX-4102, mã khoản KX-2072) nhưng lời không đổi: ở ca gốc ảnh
   P@1 đã là của khoản khác nên không chạm tới yêu cầu R. Đó là lệch đọc vô hại (`doc_lech_vo_hai`), không phải đột biến
   bị bỏ sót; ca này chưa đo được sai vai ở xác nhận.
 - Chưa đo trên văn bản dài gần 600 ký tự hoặc gói gần 40 phiên bản.
+- Ảnh chụp bằng cả ca cho nhánh chuẩn mới được kiểm trên dev (0/73 khác), chưa chứng minh tổng quát.
+
+## 16. Thay đổi so với 2760a49 (năm phát hiện D18)
+
+| Phát hiện | Sửa | Phép thử hồi quy (`test_exp015.Counterexamples`, `DevResults`) | Kết quả |
+|---|---|---|---|
+| 1. Tin tương lai đổi lời quá khứ; bản đính chính vẫn bị cổng bản cũ chặn | ảnh chụp theo truy vấn, `scope_of`, loại tin chỉ từ phạm vi | `test_a_future_version_does_not_change_a_past_answer`, `test_a_correction_replaces_the_gated_version`, `test_one_scope_for_labels_arms_and_denominators`, `test_standard_answers_on_the_snapshot_equal_the_whole_case` | C1@2 lúc 1020 không đổi lời ở 1003; P@2 lúc 1005 gỡ cổng P@1; 73/73 phạm vi khớp; 0/73 khác |
+| 2. Cùng tin bị coi là cùng khoản | `cung_tin` chỉ là siêu dữ liệu; liên kết cần lời riêng; `render` viết mọi liên kết thành lời | `test_two_files_sent_together_are_not_one_item`, `test_dev_case_sent_together` | cặp nhất quán được nhận không cần liên kết, lời không đổi; cặp D18 khác hội thoại bị từ chối; liên kết không lời bị từ chối |
+| 3. Hai phiếu dev | phân xử lại theo nghĩa văn bản (§9) | `test_two_readings_of_two_codes_share_nothing`, `test_denominators`, `test_denominators_with_the_annotations_of_2760a49` | 66/5 với chú thích cũ; 65/8 sau sửa |
+| 4. Trần tám cách đọc | đếm trước khi cấp phát; nhãn giữ lời chung; báo riêng `tran_cach_doc` | `test_nine_readings_are_counted_not_built` | 12×2 dừng ở 16, không dựng tổ hợp nào; nhãn giữ lời; dòng mang `het_ngan_sach` |
+| 5. Phiếu, định danh, đơn vị lỗi, suy luận lúc chấm | `check_sheet`, khóa đầu ra, `chua_cham`, đơn vị `can_thiep` trong hạn | `test_a_bad_sheet_is_refused_before_any_output`, `test_output_rows_naming_another_query_are_invalid`, `test_a_failed_standard_unit_still_scores_the_reader`, `test_scoring_runs_no_inference`, `test_cli_evaluate_and_labels_on_dev` | P@77, cờ niêm `false`, id sai bị từ chối; dòng id sai → `khong_hop_le`; chuẩn lỗi vẫn chấm nhánh đọc, ghi `thieu_truong_chuan`; 0 lượt `Generate` khi chấm; can thiệp bị cắt → `thieu_can_thiep` |
