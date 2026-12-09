@@ -1,0 +1,16 @@
+{
+  "units": 12,
+  "planned_generation_calls": 20,
+  "calls_per_method": {
+    "F": 8,
+    "R": 8,
+    "D": 4
+  },
+  "wire_fields": [
+    "id",
+    "source_id",
+    "text"
+  ],
+  "varying_observation": "O03",
+  "model_calls": 0
+}

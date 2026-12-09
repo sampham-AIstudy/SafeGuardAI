@@ -1,0 +1,26 @@
+{
+  "family": "EXP-010-F1",
+  "synthetic": true,
+  "note": "Văn bản hư cấu tự viết cho EXP-010. Không lấy từ EXP-006/EXP-007 hay dữ liệu thật. Chỉ O03 thay đổi giữa bốn biến thể.",
+  "observations": [
+    {"id": "O01", "kind": "chat", "source_id": "S04", "available_at": 1,
+     "text": "Nhờ sơn lại khung cửa sổ giả bằng sơn nước màu chàm trước buổi tổng duyệt."},
+    {"id": "O02", "kind": "chat", "source_id": "S02", "available_at": 1,
+     "text": "Tối nay ai giữ chìa khóa kho đạo cụ vậy?"},
+    {"id": "O03", "kind": "record", "source_id": "S01", "available_at": 2, "text": null},
+    {"id": "O04", "kind": "chat", "source_id": "S02", "available_at": 2,
+     "text": "Cả hai khung đang dựng ở xưởng phía sau."},
+    {"id": "O05", "kind": "chat", "source_id": "S05", "available_at": 3,
+     "text": "Đã chà nhám xong hai khung. Chưa quét lớp sơn nào."},
+    {"id": "O06", "kind": "record", "source_id": "S03", "available_at": 3,
+     "text": "Bảng màu của tổ mỹ thuật quy định bộ cảnh màn một dùng sơn màu hổ phách. Bộ cảnh màn hai dùng sơn màu chàm."}
+  ],
+  "variants": {
+    "khop": "Sổ kho đạo cụ ghi: khung cửa sổ giả thuộc bộ cảnh màn hai, khung cửa ra vào thuộc bộ cảnh màn một.",
+    "hoan": "Sổ kho đạo cụ ghi: khung cửa sổ giả thuộc bộ cảnh màn một, khung cửa ra vào thuộc bộ cảnh màn hai.",
+    "dao": "Sổ kho đạo cụ ghi: khung cửa ra vào thuộc bộ cảnh màn một, khung cửa sổ giả thuộc bộ cảnh màn hai.",
+    "thieu": "Sổ kho đạo cụ ghi: khung cửa sổ giả và khung cửa ra vào thuộc hai bộ cảnh khác nhau, một của màn một, một của màn hai."
+  },
+  "note_milestone": 2,
+  "final_milestone": 3
+}
