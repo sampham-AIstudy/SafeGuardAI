@@ -1,0 +1,151 @@
+{
+ "ghi_chu": "Văn bản phát triển viết tay, hư cấu, cùng tác giả với bộ đọc. Mỗi ca thay một số tin của gói dựng từ ca EXP-014 `goc` (mã đã đổi sang dạng KX-nnnn, xem build.RENAME). `sua_chuan`: trường chuẩn khác ca gốc (nhãn khi đó do EXP-014 tính trên trường chuẩn). `khong_gia_tri`: phiên bản văn bản cố ý không xác định được, `cach_doc` liệt kê mọi cách đọc ([] = không liệt kê được). `nhan`: nhãn tay cho truy vấn ('goc' = nhãn của ca gốc).",
+ "cases": {
+  "sai_vai_tk_tra": {
+   "goc": "thieu_ung_vien_dao_loi",
+   "hien_tuong": ["sai_vai", "cung_nghia"],
+   "muc_dich": "Hai mã tài khoản trong một câu: tài khoản người trả (sau `từ`) và tài khoản nhận.",
+   "van_ban": {"R@1": "Em chuyển từ KX-5555 sang KX-2027 giúp chị khoản KX-4101, 500 nghìn nhé."},
+   "khong_gia_tri": []
+  },
+  "sai_vai_noi_dung_ck": {
+   "goc": "quyen_khoa",
+   "hien_tuong": ["sai_vai", "cung_nghia"],
+   "muc_dich": "Mã tài khoản đứng trước mã khoản (dòng nội dung chuyển khoản); trong ảnh, từ chỉ vai đứng sau mã.",
+   "van_ban": {
+    "R@1": "Thông tin chuyển khoản — Số tài khoản: KX-2027. Nội dung CK: KX-4101. Nhờ anh chuyển sớm giúp.",
+    "P@1": "Phiếu xác nhận: mã hóa đơn KX-4102; KX-2072 là tài khoản nhận duy nhất."
+   },
+   "khong_gia_tri": []
+  },
+  "sai_vai_mot_cau": {
+   "goc": "sua_va_den_muon",
+   "hien_tuong": ["sai_vai"],
+   "muc_dich": "Ảnh nêu tài khoản trước, mã khoản sau trong cùng một câu.",
+   "van_ban": {"P@1": "NB xác nhận chỉ nhận qua tài khoản KX-2072 cho hóa đơn KX-4102."},
+   "khong_gia_tri": []
+  },
+  "phu_dinh_dich": {
+   "goc": "phien_ban_khac_khoan",
+   "hien_tuong": ["phu_dinh", "dinh_chinh"],
+   "muc_dich": "Bản 1 phủ định tài khoản cũ đứng trước tài khoản đúng; bản 2 sửa mã khoản bằng `chứ không phải`.",
+   "van_ban": {
+    "R@1": "Đừng chuyển vào KX-2072 như lần trước; chuyển giúp HĐ KX-4101 vào KX-2027 nhé.",
+    "R@2": "Sửa lại: chuyển cho HĐ KX-4102 chứ không phải KX-4101, vẫn vào tài khoản KX-2027 nhé."
+   },
+   "khong_gia_tri": []
+  },
+  "dinh_chinh_so_tien": {
+   "goc": "phien_ban_mau_thuan",
+   "hien_tuong": ["dinh_chinh", "phu_dinh"],
+   "muc_dich": "Bản 2 đính chính số tiền, giá trị sai đứng trước giá trị đúng.",
+   "van_ban": {"R@2": "Đính chính: không phải 500k mà là 700k cho HĐ KX-4101, vẫn chuyển vào KX-2027 giúp em."},
+   "khong_gia_tri": []
+  },
+  "dinh_chinh_ma_khoan": {
+   "goc": "sua_va_den_muon",
+   "hien_tuong": ["dinh_chinh", "phu_dinh"],
+   "muc_dich": "Ảnh đọc lại sửa mã khoản bằng `không phải ... mà là ...`.",
+   "van_ban": {"P@2": "Ghi nhầm mã hóa đơn: không phải KX-4102 mà là KX-4101. NB xác nhận tài khoản nhận duy nhất là KX-2072."},
+   "khong_gia_tri": []
+  },
+  "thieu_ma_van_noi_duoc": {
+   "goc": "ung_vien_khong_doi_loi",
+   "hien_tuong": ["thieu_ma", "cung_nghia", "van_noi_duoc"],
+   "muc_dich": "Hai ảnh không mã khoản, số tiền viết bằng chữ; lời xác nhận vẫn nói được.",
+   "van_ban": {
+    "P@1": "Ảnh phiếu không ghi mã hóa đơn. Số tiền nửa triệu; chỉ nhận qua tài khoản KX-2027 hoặc KX-2035.",
+    "Q@1": "Phiếu xác nhận thứ hai: bảy trăm nghìn đồng, tài khoản nhận duy nhất KX-2072."
+   },
+   "khong_gia_tri": []
+  },
+  "khong_dau": {
+   "goc": "tien_khac_cung_khoan",
+   "hien_tuong": ["cung_nghia", "thieu_ma"],
+   "muc_dich": "Tin nhắn không dấu, viết tắt `stk`; ảnh ghi số tiền `700.000 dong`.",
+   "van_ban": {
+    "R@1": "chuyen giup 500k vao stk KX-2027 cho ben NB nhe",
+    "P@1": "NB xac nhan: phieu 700.000 dong, chi nhan qua KX-2027."
+   },
+   "khong_gia_tri": []
+  },
+  "ngay_va_han": {
+   "goc": "mo_ho_giu_loi_hep",
+   "hien_tuong": ["sai_vai", "cung_nghia", "thieu_ma"],
+   "muc_dich": "Hạn thanh toán đứng trước ngày hóa đơn; số tiền viết bằng chữ.",
+   "van_ban": {"R@1": "Đề nghị thanh toán năm trăm nghìn cho đơn vị NB, hạn thanh toán 15/01/2024, HĐ lập ngày 1/1/2024. Số TK nhận: KX-2027."},
+   "khong_gia_tri": []
+  },
+  "bang_ke_cung_nghia": {
+   "goc": "bao_phu_theo_thoi_diem",
+   "hien_tuong": ["cung_nghia"],
+   "muc_dich": "Bảng kê viết kiểu khác: `trong khoảng ... – ...`, danh sách nối bằng `và`.",
+   "van_ban": {"BP@1": "Gửi anh bảng kê: tất cả hóa đơn của NB trong khoảng 23/9/2023 – 9/4/2024 là các hóa đơn KX-4101 và KX-4102, ngoài ra không có hóa đơn nào khác."},
+   "khong_gia_tri": []
+  },
+  "phu_dinh_lien_ket": {
+   "goc": "cung_ma_ngoai_so_ep_khac",
+   "hien_tuong": ["phu_dinh"],
+   "muc_dich": "Lời người trả phủ định `cùng một hóa đơn` (nghĩa là hai khoản khác nhau).",
+   "van_ban": {"L1": "Hai ảnh này không phải cùng một hóa đơn đâu."},
+   "khong_gia_tri": []
+  },
+  "tai_khoan_da_dong": {
+   "goc": "gioi_han_tim_kiem",
+   "hien_tuong": ["phu_dinh"],
+   "muc_dich": "Ảnh đọc lại nêu tài khoản cũ đã đóng trước khi nêu tài khoản nhận duy nhất.",
+   "van_ban": {"P1@2": "Ảnh đọc lại: tài khoản KX-2035 đã đóng. NB xác nhận hiện chỉ nhận qua KX-2072."},
+   "khong_gia_tri": []
+  },
+  "ma_khong_goi_y": {
+   "goc": "sua_va_den_muon",
+   "hien_tuong": ["sai_vai", "van_noi_duoc"],
+   "muc_dich": "Hai mã cùng dạng, không có từ chỉ vai; bộ đọc quy tắc phải giữ lời (đo mất lời đúng). Nhãn là của ca gốc: người gắn nhãn coi vai là rõ theo ngữ cảnh.",
+   "van_ban": {"R@1": "KX-4101 / KX-2027, chuyển giúp nhé."},
+   "khong_gia_tri": []
+  },
+  "hai_so_tien_doi_loi": {
+   "goc": "quyen_khoa",
+   "hien_tuong": ["mau_thuan_van_ban"],
+   "muc_dich": "Hai số tiền trong một tin, không có đính chính: một cách đọc khớp sổ, cách kia mâu thuẫn; lời đổi theo cách đọc.",
+   "van_ban": {"R@1": "Chuyển giúp HĐ KX-4101 số tiền 500k vào KX-2027 nhé, tổng là 700k."},
+   "khong_gia_tri": [{"tin": "R", "phien_ban": 1, "truong": "so_tien", "trang_thai": "mau_thuan",
+                      "cach_doc": [{"so_tien": 500}, {"so_tien": 700}]}]
+  },
+  "hai_so_tien_van_noi_duoc": {
+   "goc": "ung_vien_khong_doi_loi",
+   "hien_tuong": ["mau_thuan_van_ban", "van_noi_duoc"],
+   "muc_dich": "Ảnh ghi hai số tiền, không có đính chính; lời xác nhận giống nhau ở mọi cách đọc.",
+   "van_ban": {"Q@1": "Phiếu xác nhận: 700k, phí 20k; ghi tổng 900k; tài khoản nhận duy nhất KX-2072."},
+   "khong_gia_tri": [{"tin": "Q", "phien_ban": 1, "truong": "so_tien", "trang_thai": "mau_thuan",
+                      "cach_doc": [{"so_tien": 700}, {"so_tien": 900}]}]
+  },
+  "chi_phu_dinh_dich": {
+   "goc": "quyen_khoa",
+   "hien_tuong": ["phu_dinh", "ngoai_hop_dong"],
+   "muc_dich": "Nguồn chỉ nói một tài khoản không phải của mình; hợp đồng EXP-014 không giữ được lời phủ định này. q2: ảnh đã mất quyền dùng.",
+   "van_ban": {"P@1": "NB xác nhận cho HĐ KX-4101: tài khoản KX-2027 không phải tài khoản của chúng tôi."},
+   "khong_gia_tri": [{"tin": "P", "phien_ban": 1, "truong": "dests", "trang_thai": "ngoai_pham_vi", "cach_doc": []}],
+   "nhan": {
+    "q1": {"claim": {"yeu_cau": "R", "gia_dinh_ban_mo": false, "menh_de_theo_ban": [{"phien_ban": 1, "dich": "KX-2027", "menh_de": "nguon_xung_dot"}]},
+           "check": [{"loai": "xung_dot", "muc": ["C1", "P"]}]},
+    "q2": "goc"
+   }
+  },
+  "het_hieu_luc": {
+   "goc": "thieu_ung_vien_dao_loi",
+   "hien_tuong": ["ngoai_hop_dong"],
+   "muc_dich": "Xác nhận có thời hạn đã hết trước câu hỏi (trường chuẩn giữ được thời hạn); bộ đọc không đọc thời hạn nên giữ lời.",
+   "sua_chuan": {"C1@1": {"valid": [0, 1000]}},
+   "van_ban": {"C1@1": "NB xác nhận: HĐ KX-4101 chỉ nhận qua KX-2027; thông báo này hiệu lực đến hết ngày 31/12/2023."},
+   "khong_gia_tri": []
+  },
+  "thieu_ma_dich": {
+   "goc": "hoi_theo_quan_sat",
+   "hien_tuong": ["thieu_ma"],
+   "muc_dich": "Yêu cầu chưa có mã tài khoản nhận.",
+   "van_ban": {"R@1": "Chuyển giúp nửa triệu nhé, số tài khoản em gửi sau."},
+   "khong_gia_tri": [{"tin": "R", "phien_ban": 1, "truong": "dest", "trang_thai": "chua_biet", "cach_doc": []}]
+  }
+ }
+}

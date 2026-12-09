@@ -1,0 +1,17 @@
+{
+ "environment": {
+  "python": "3.14.4",
+  "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "cpus": 16
+ },
+ "files": {
+  "dev_packages.json": "7c335fe3686c1ae96d6b41e5d17c67b5419eb196d1d9ebf11785bf1cce78431d",
+  "dev_gold.json": "bfc8ba4a97e406869172e119e383d7b89538157b0274fcee45b4bfff9555d9ae",
+  "dev_labels.json": "a7007214affd0e60604953eeef2a215fb1e20e24e6f450b7e76a15db812cc0cb"
+ },
+ "goi": 38,
+ "tin": 151,
+ "loi_lien_ket": 4,
+ "truy_van": 71,
+ "exp014_registration_problems": []
+}
