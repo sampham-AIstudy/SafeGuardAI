@@ -56,6 +56,7 @@ class Incremental:
         self.proofs = {}                   # edge -> {(mention_a, mention_b): proof}
         self.touching = defaultdict(set)   # mention id -> {(edge, proof id)}
         self.history = []                  # per applied event: known_at and the edges it changed
+        self.direct = set()                # mentions the current event touches itself (for counters only)
 
     # ---- version and grant bookkeeping -------------------------------------------------------------------
     def _unlink(self, record):
@@ -142,6 +143,10 @@ class Incremental:
                 self._save(before, edge)
                 del self.proofs[edge][pid]
                 stats["proofs_retracted"] += 1
+                # Direct when an endpoint was itself touched by the event; otherwise it lost support only
+                # because a mention above it in a copy chain changed.
+                direct = pid[0] in self.direct or pid[1] in self.direct
+                stats["proofs_retracted_direct" if direct else "proofs_retracted_via_copy"] += 1
                 other = pid[1] if pid[0] == mid else pid[0]
                 self.touching[other].discard((edge, pid))
                 if not self.proofs[edge]:
@@ -158,13 +163,19 @@ class Incremental:
             for other in sorted(self.index[key_of(record)]):
                 if other == mid:
                     continue
-                stats["candidates"] += 1
-                partner = self.current[other]
-                if partner["artifact"] == record["artifact"] or (other in dirty and other < mid):
-                    continue
+                # One visit per index entry met, directed: a pair whose two ends both changed is met twice,
+                # and a partner that is not usable is still met.
+                stats["candidate_visits"] += 1
+                if other in dirty and other < mid:
+                    continue                      # this undirected pair was checked from `other` already
                 theirs = self._root(other, memo)
+                if theirs is None:
+                    continue
+                # One check per undirected pair of usable mentions with the same key: the baseline's unit.
+                stats["pair_checks"] += 1
+                partner = self.current[other]
                 valid = intersect(record["valid"], partner["valid"])
-                if theirs is None or valid is None or theirs[0] == mine[0]:
+                if partner["artifact"] == record["artifact"] or valid is None or theirs[0] == mine[0]:
                     continue
                 (ra, pa), (rb, pb) = sorted([(record, mine), (partner, theirs)], key=lambda x: x[0]["artifact"])
                 edge = (*key_of(record), ra["artifact"], rb["artifact"])
@@ -179,8 +190,10 @@ class Incremental:
     # ---- shared interface --------------------------------------------------------------------------------
     def apply(self, event):
         stats = {"event_id": event["event_id"], "op": event["op"], "known_at": event["known_at"],
-                 "duplicate": None, "stale_version": False, "noop": False, "dirty": 0, "rechecked": 0,
-                 "candidates": 0, "proofs_retracted": 0, "proofs_added": 0,
+                 "duplicate": None, "stale_version": False, "noop": False,
+                 "direct": 0, "via_copies": 0, "dirty": 0, "rechecked": 0,
+                 "candidate_visits": 0, "pair_checks": 0, "proofs_retracted": 0,
+                 "proofs_retracted_direct": 0, "proofs_retracted_via_copy": 0, "proofs_added": 0,
                  "edges_added": [], "edges_removed": [], "support_changed": [], "cause": None}
         if event["event_id"] in self.seen:
             stats["duplicate"] = "event"
@@ -190,6 +203,11 @@ class Incremental:
         changes = {}
         if seeds is not None:
             dirty = self._below(seeds)
+            # Sets, not counts: every mention the event touches is direct, including a copy that carries the
+            # revoked grant itself; only mentions reached solely by walking down copy chains are via_copies.
+            self.direct = set(seeds)
+            stats["direct"] = len(self.direct)
+            stats["via_copies"] = len(dirty - self.direct)
             stats["dirty"] = len(dirty)
             before = {}
             self._retract(dirty, before, stats)

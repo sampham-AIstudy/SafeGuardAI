@@ -169,6 +169,13 @@ def compare(got, want):
             "support_differs": sorted(list(k) for k in g.keys() & w.keys() if g[k] != w[k])}
 
 
+def difference(got, want):
+    """The differing parts themselves, kept only for disagreements: the engine's view and the control's view."""
+    g, w = {edge_id(e): e for e in got}, {edge_id(e): e for e in want}
+    return [{"edge": list(k), "incremental": g.get(k), "full_recompute": w.get(k)}
+            for k in sorted(g.keys() | w.keys()) if g.get(k) != w.get(k)]
+
+
 def project(state):
     """What a hand label states about a link: the key, the two artifacts, valid time and root pairs."""
     return sorted(({"artifacts": e["artifacts"], "scope": e["scope"], "namespace": e["namespace"], "value": e["value"],
@@ -176,9 +183,12 @@ def project(state):
                    for e in state), key=lambda e: (e["scope"], e["namespace"], e["value"], e["artifacts"]))
 
 
-def run_stream(events, *, keep_states=False):
-    """Apply every event to both engines in the same order; compare after each event and per known-time prefix."""
-    engines = {"incremental": Incremental(), "full_recompute": FullRecompute()}
+def run_stream(events, *, keep_states=False, incremental=Incremental):
+    """Apply every event to both engines in the same order; compare after each event and per known-time prefix.
+
+    A step or prefix that disagrees also carries `parts`: the differing links as each side shows them.
+    """
+    engines = {"incremental": incremental(), "full_recompute": FullRecompute()}
     steps = []
     for index, event in enumerate(events, 1):
         step = {"step": index, "event_id": event["event_id"], "op": event["op"], "known_at": event["known_at"]}
@@ -189,6 +199,8 @@ def run_stream(events, *, keep_states=False):
         diff = compare(engines["incremental"].state(), engines["full_recompute"].state())
         step["agree"] = not any(diff.values())
         step["diff"] = diff
+        if not step["agree"]:
+            step["parts"] = difference(engines["incremental"].state(), engines["full_recompute"].state())
         step["edges"] = len(engines["full_recompute"].state())
         if keep_states:
             step["state"] = project(engines["full_recompute"].state())
@@ -196,9 +208,23 @@ def run_stream(events, *, keep_states=False):
         steps.append(step)
     prefixes = []
     for known_at in sorted({event["known_at"] for event in events}):
-        diff = compare(engines["incremental"].as_of(known_at), engines["full_recompute"].as_of(known_at))
-        prefixes.append({"known_at": known_at, "agree": not any(diff.values()), "diff": diff})
+        got, want = engines["incremental"].as_of(known_at), engines["full_recompute"].as_of(known_at)
+        diff = compare(got, want)
+        row = {"known_at": known_at, "agree": not any(diff.values()), "diff": diff}
+        if not row["agree"]:
+            row["parts"] = difference(got, want)
+        prefixes.append(row)
     return steps, prefixes
+
+
+def mismatches(steps, prefixes, **where):
+    """Sparse list of every disagreement, enough to reproduce it: where (case or seed and size), the step and
+    event id or the known-time prefix, the kinds of difference and the differing links themselves."""
+    rows = [where | {"check": "step", "step": s["step"], "event_id": s["event_id"], "known_at": s["known_at"],
+                     "diff": s["diff"], "parts": s["parts"]} for s in steps if not s["agree"]]
+    rows += [where | {"check": "as_of", "known_at": p["known_at"], "diff": p["diff"], "parts": p["parts"]}
+             for p in prefixes if not p["agree"]]
+    return rows
 
 
 def peak_memory(events, cls):
@@ -228,21 +254,40 @@ def mutant_disagreement(events):
 
 
 def summarize(steps, prefixes):
+    """Totals per stream and per event type.
+
+    Units differ by design and are never one number:
+      inc_candidate_visits  index entries the incremental engine met, directed (a pair whose two ends both changed
+                            is met twice; unusable partners are met too)
+      inc_pair_checks       undirected pairs of usable same-key mentions the incremental engine checked, once each
+      full_pair_checks      undirected pairs of usable same-key mentions the full recompute checked, once each
+      inc_rechecked         touched mentions whose root resolved (usable) and were looked up again
+      full_resolved         current mentions whose root the full recompute resolved
+      inc_retracted         proofs removed through the proof index; split into direct and via_copy
+    Time covers `apply` only.
+    """
     by_op = {}
     for step in steps:
-        row = by_op.setdefault(step["op"], {"events": 0, "inc_candidates": 0, "full_candidates": 0,
+        inc, full = step["incremental"], step["full_recompute"]
+        row = by_op.setdefault(step["op"], {"events": 0, "inc_candidate_visits": 0, "inc_pair_checks": 0,
+                                            "full_pair_checks": 0, "inc_rechecked": 0, "full_resolved": 0,
                                             "inc_retracted": 0, "inc_ns": [], "full_ns": []})
         row["events"] += 1
-        row["inc_candidates"] += step["incremental"]["candidates"]
-        row["full_candidates"] += step["full_recompute"]["candidates"]
-        row["inc_retracted"] += step["incremental"]["proofs_retracted"]
-        row["inc_ns"].append(step["incremental"]["ns"])
-        row["full_ns"].append(step["full_recompute"]["ns"])
+        row["inc_candidate_visits"] += inc["candidate_visits"]
+        row["inc_pair_checks"] += inc["pair_checks"]
+        row["full_pair_checks"] += full["pair_checks"]
+        row["inc_rechecked"] += inc["rechecked"]
+        row["full_resolved"] += full["resolved"]
+        row["inc_retracted"] += inc["proofs_retracted"]
+        row["inc_ns"].append(inc["ns"])
+        row["full_ns"].append(full["ns"])
     for row in by_op.values():
-        for side in ("inc_ns", "full_ns"):
-            values = sorted(row.pop(side))
-            row[side.replace("ns", "median_us")] = round(median(values) / 1000, 1)
-            row[side.replace("ns", "p95_us")] = round(values[min(len(values) - 1, int(0.95 * len(values)))] / 1000, 1)
+        for side in ("inc", "full"):
+            values = sorted(row.pop(f"{side}_ns"))
+            row[f"{side}_ms"] = round(sum(values) / 1e6, 3)
+            row[f"{side}_median_us"] = round(median(values) / 1000, 1)
+            row[f"{side}_p95_us"] = round(values[min(len(values) - 1, int(0.95 * len(values)))] / 1000, 1)
+    total = lambda side, key: sum(s[side][key] for s in steps)
     return {"events": len(steps), "steps_agree": sum(s["agree"] for s in steps),
             "prefixes": len(prefixes), "prefixes_agree": sum(p["agree"] for p in prefixes),
             "stale_shown_steps": sum(bool(s["diff"]["extra"]) for s in steps),
@@ -256,20 +301,29 @@ def summarize(steps, prefixes):
                 "revokes_applied": sum(s["incremental"]["cause"] == "mat_quyen" for s in steps),
                 "duplicate_events": sum(s["incremental"]["duplicate"] == "event" for s in steps),
                 "duplicate_versions": sum(s["incremental"]["duplicate"] == "version" for s in steps),
-                "late_old_versions": sum(s["incremental"]["stale_version"] for s in steps),
-                "cascades": sum(s["incremental"]["dirty"] > 1 for s in steps)},
-            "inc_retracted": sum(s["incremental"]["proofs_retracted"] for s in steps),
-            "inc_candidates": sum(s["incremental"]["candidates"] for s in steps),
-            "full_candidates": sum(s["full_recompute"]["candidates"] for s in steps),
+                "late_old_versions": sum(s["incremental"]["stale_version"] for s in steps)},
+            # Touched mentions: `direct` are touched by the event itself (several originals under one grant,
+            # or a copy carrying that grant); `via_copies` are reached only by walking down copy chains.
+            "touched": {"direct": total("incremental", "direct"), "via_copies": total("incremental", "via_copies"),
+                        "steps_with_via_copies": sum(s["incremental"]["via_copies"] > 0 for s in steps)},
+            "inc_retracted": total("incremental", "proofs_retracted"),
+            "inc_retracted_direct": total("incremental", "proofs_retracted_direct"),
+            "inc_retracted_via_copy": total("incremental", "proofs_retracted_via_copy"),
+            "inc_candidate_visits": total("incremental", "candidate_visits"),
+            "inc_pair_checks": total("incremental", "pair_checks"),
+            "full_pair_checks": total("full_recompute", "pair_checks"),
+            "inc_rechecked": total("incremental", "rechecked"),
+            "full_resolved": total("full_recompute", "resolved"),
             "inc_ms": round(sum(s["incremental"]["ns"] for s in steps) / 1e6, 2),
             "full_ms": round(sum(s["full_recompute"]["ns"] for s in steps) / 1e6, 2),
             "by_op": by_op}
 
 
-def scaling(seed, size, memory=True):
+def scaling(seed, size, memory=True, incremental=Incremental):
     events = synthetic_stream(seed, size)
-    steps, prefixes = run_stream(events)
+    steps, prefixes = run_stream(events, incremental=incremental)
     result = {"seed": seed, "size": size, "stream": fingerprint(events)} | summarize(steps, prefixes)
+    result["mismatches"] = mismatches(steps, prefixes, seed=seed, size=size)
     if memory:
         result["inc_peak_bytes"] = peak_memory(events, Incremental)
         result["full_peak_bytes"] = peak_memory(events, FullRecompute)
@@ -332,6 +386,7 @@ def evaluate(out_dir):
         checkpoints[name] = [{"step": s["step"], "event_id": s["event_id"], "full_recompute": s.pop("state"),
                               "incremental": s.pop("state_incremental")} for s in steps]
         results["cases"][name] = {"summary": summarize(steps, prefixes), "steps": steps, "prefixes": prefixes,
+                                  "mismatches": mismatches(steps, prefixes, case=name),
                                   "mutants": mutant_disagreement(case["events"])}
     for size in EVAL_SIZES:
         for seed in EVAL_SEEDS:
@@ -340,10 +395,14 @@ def evaluate(out_dir):
                                   for seed in EVAL_SEEDS}
     (out_dir / "checkpoints.json").write_text(json.dumps(checkpoints, ensure_ascii=False, indent=1))
     (out_dir / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1))
-    return {"out": str(out_dir),
+    results["mismatches"] = ([m for r in results["cases"].values() for m in r["mismatches"]]
+                             + [m for r in results["scaling"] for m in r["mismatches"]])
+    (out_dir / "mismatches.json").write_text(json.dumps(results["mismatches"], ensure_ascii=False, indent=1))
+    return {"out": str(out_dir), "mismatches": len(results["mismatches"]),
             "cases": {n: r["summary"] | {"mutants": r["mutants"]} for n, r in results["cases"].items()},
             "scaling_mutants": results["scaling_mutants"],
-            "scaling": [{k: v for k, v in r.items() if k != "by_op"} for r in results["scaling"]]}
+            "scaling": [{k: v for k, v in r.items() if k not in ("by_op", "mismatches")} | {
+                "mismatches": len(r["mismatches"])} for r in results["scaling"]]}
 
 
 def template():
@@ -353,21 +412,53 @@ def template():
                              for i, e in enumerate(case["events"], 1)] for name, case in cases.items()}}
 
 
+LINK_FIELDS = {"artifacts", "scope", "namespace", "value", "valid", "roots"}
+SIDES = ("incremental", "full_recompute")
+
+
+def registered_steps():
+    """(step, event_id) of every step of every registered evaluation case, in order."""
+    return {name: [(row["step"], row["event_id"]) for row in rows] for name, rows in template()["cases"].items()}
+
+
 def check_labels(sheet):
-    if sheet.get("experiment") != "EXP-012" or not isinstance(sheet.get("cases"), dict):
+    """§8: every registered case and every step, once, in order; the final step labelled; others may be null."""
+    if not isinstance(sheet, dict) or sheet.get("experiment") != "EXP-012" or not isinstance(sheet.get("cases"), dict):
         raise ValueError("not an EXP-012 label sheet")
-    expected = template()["cases"]
+    expected = registered_steps()
     if set(sheet["cases"]) != set(expected):
-        raise ValueError("the sheet must list every evaluation case")
+        raise ValueError("the sheet must list exactly the registered evaluation cases")
     for name, rows in sheet["cases"].items():
-        if [(r["step"], r["event_id"]) for r in rows] != [(r["step"], r["event_id"]) for r in expected[name]]:
-            raise ValueError(f"{name}: steps must match the template")
+        if not isinstance(rows, list) or any(not isinstance(r, dict) or set(r) != {"step", "event_id", "links"}
+                                             for r in rows):
+            raise ValueError(f"{name}: a label row has step, event_id and links only")
+        if [(r["step"], r["event_id"]) for r in rows] != expected[name]:
+            raise ValueError(f"{name}: steps must match the registered case exactly, once each, in order")
         if rows[-1]["links"] is None:
             raise ValueError(f"{name}: the final step must be labelled")
         for row in rows:
+            if row["links"] is not None and not isinstance(row["links"], list):
+                raise ValueError(f"{name} step {row['step']}: links is a list or null")
             for link in row["links"] or []:
-                if set(link) != {"artifacts", "scope", "namespace", "value", "valid", "roots"}:
+                if not isinstance(link, dict) or set(link) != LINK_FIELDS:
                     raise ValueError(f"{name} step {row['step']}: malformed link")
+
+
+def check_checkpoints(checkpoints):
+    """The run output must hold exactly the registered cases and steps, once each, with both sides."""
+    expected = registered_steps()
+    if not isinstance(checkpoints, dict) or set(checkpoints) != set(expected):
+        raise ValueError("checkpoints must list exactly the registered evaluation cases")
+    for name, points in checkpoints.items():
+        if not isinstance(points, list) or any(
+                not isinstance(p, dict) or set(p) != {"step", "event_id", *SIDES} for p in points):
+            raise ValueError(f"{name}: a checkpoint has step, event_id, incremental and full_recompute only")
+        if [(p["step"], p["event_id"]) for p in points] != expected[name]:
+            raise ValueError(f"{name}: checkpoints must match the registered case exactly, once each, in order")
+        for point in points:
+            for side in SIDES:
+                if not isinstance(point[side], list) or any(set(link) != LINK_FIELDS for link in point[side]):
+                    raise ValueError(f"{name} step {point['step']}: malformed {side} links")
 
 
 def normalize_link(link):
@@ -381,24 +472,31 @@ def normalize_link(link):
 
 
 def compare_labels(sheet, checkpoints):
+    """Compare only after both files pass their full structural checks. A null label is a step the labeller
+    skipped (§8): it is counted as skipped, never as agreement."""
     check_labels(sheet)
-    report = {}
+    check_checkpoints(checkpoints)
+    report, totals = {}, {"steps": 0, "labelled_steps": 0, "skipped_steps": 0} | {f"{side}_agree": 0 for side in SIDES}
     for name, rows in sheet["cases"].items():
         out = []
-        for row, point in zip(rows, checkpoints[name]):
+        for row, point in zip(rows, checkpoints[name], strict=True):
             if row["links"] is None:
                 continue
             labelled = {normalize_link(link) for link in row["links"]}
             entry = {"step": row["step"], "event_id": row["event_id"]}
-            for side in ("incremental", "full_recompute"):
+            for side in SIDES:
                 got = {normalize_link(link) for link in point[side]}
                 entry[side] = {"agree": got == labelled, "missing": sorted(labelled - got),
                                "extra": sorted(got - labelled)}
             out.append(entry)
-        report[name] = {"labelled_steps": len(out),
+        report[name] = {"steps": len(rows), "labelled_steps": len(out), "skipped_steps": len(rows) - len(out),
                         "incremental_agree": sum(e["incremental"]["agree"] for e in out),
-                        "full_recompute_agree": sum(e["full_recompute"]["agree"] for e in out), "steps": out}
-    return report
+                        "full_recompute_agree": sum(e["full_recompute"]["agree"] for e in out), "rows": out}
+        for key in ("steps", "labelled_steps", "skipped_steps"):
+            totals[key] += report[name][key]
+        for side in SIDES:
+            totals[f"{side}_agree"] += report[name][f"{side}_agree"]
+    return {"totals": totals, "cases": report}
 
 
 def main():

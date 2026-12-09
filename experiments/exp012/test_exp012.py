@@ -159,7 +159,7 @@ class CaseTests(unittest.TestCase):
 
     def test_tombstones(self):
         _, trace = replay("xoa")
-        self.assertEqual(trace[2][1]["candidates"], 0)
+        self.assertEqual(trace[2][1]["candidate_visits"], 0)
         self.assertEqual(trace[2][1]["proofs_retracted"], 1)
         self.assertEqual(trace[4][2], [])
 
@@ -198,14 +198,103 @@ class ControlTests(unittest.TestCase):
     def test_incremental_examines_fewer_candidates_on_dev_stream(self):
         steps, _ = run.run_stream(run.synthetic_stream(run.DEV_SEED, 300))
         summary = run.summarize(steps, [])
-        self.assertLess(summary["inc_candidates"], summary["full_candidates"])
+        self.assertLess(summary["inc_pair_checks"], summary["full_pair_checks"])
+        self.assertLessEqual(summary["inc_pair_checks"], summary["inc_candidate_visits"])
 
     def test_same_interface(self):
         for cls in (Incremental, FullRecompute):
             engine = cls()
             for event in DEV["vi-du-tai-lieu"]["events"]:
-                self.assertIn("candidates", engine.apply(event))
+                self.assertIn("pair_checks", engine.apply(event))
             self.assertEqual(engine.as_of(1007)[0]["value"], "K-7731")
+
+
+def originals_sharing_a_grant():
+    """D18 counter-example 1: two independent originals under one grant, no copies; revoke, then grant."""
+    def m(eid, t, mid, art, origin, access="g-chung", derived=None):
+        return mention(event_id=eid, known_at=t, mention_id=mid, artifact=art, origin=origin, access=access,
+                       derived_from=derived)
+    return check_stream([m("e1", 1, "a1", "A", "oa"), m("e2", 2, "b1", "B", "ob"),
+                         {"event_id": "e3", "known_at": 3, "op": "revoke", "grant": "g-chung"},
+                         {"event_id": "e4", "known_at": 4, "op": "grant", "grant": "g-chung"}])
+
+
+def source_with_copy_on_other_grant(copy_access="g-sao"):
+    def m(eid, t, mid, art, origin, access, derived=None):
+        return mention(event_id=eid, known_at=t, mention_id=mid, artifact=art, origin=origin, access=access,
+                       derived_from=derived)
+    return check_stream([m("e1", 1, "a1", "A", "oa", "g-goc"), m("e2", 2, "c1", "C", "oc", copy_access, "a1"),
+                         m("e3", 3, "b1", "B", "ob", "g-khac"),
+                         {"event_id": "e4", "known_at": 4, "op": "revoke", "grant": "g-goc"}])
+
+
+class BrokenAsOf(Incremental):
+    """Right current state at every step, wrong history: the D18 counter-example for lost mismatch locations."""
+    def as_of(self, known_at):
+        return []
+
+
+class CounterTests(unittest.TestCase):
+    def test_shared_grant_without_copies_is_all_direct(self):
+        engine = Incremental()
+        stats = [engine.apply(e) for e in originals_sharing_a_grant()]
+        self.assertEqual([(s["direct"], s["via_copies"]) for s in stats[2:]], [(2, 0), (2, 0)])
+        self.assertEqual(stats[2]["proofs_retracted"], stats[2]["proofs_retracted_direct"])
+        self.assertEqual(stats[2]["proofs_retracted_via_copy"], 0)
+        steps, prefixes = run.run_stream(originals_sharing_a_grant())
+        self.assertEqual(run.summarize(steps, prefixes)["touched"]["steps_with_via_copies"], 0)
+
+    def test_regrant_counts_visits_and_undirected_pairs_apart(self):
+        engine, control = Incremental(), FullRecompute()
+        for event in originals_sharing_a_grant():
+            inc, full = engine.apply(event), control.apply(event)
+        self.assertEqual(inc["candidate_visits"], 2)     # a1 meets b1, b1 meets a1
+        self.assertEqual(inc["pair_checks"], 1)          # one undirected pair
+        self.assertEqual(full["pair_checks"], 1)
+        self.assertEqual(len(engine.state()), 1)
+
+    def test_copy_on_other_grant_is_reached_via_copy(self):
+        engine = Incremental()
+        stats = [engine.apply(e) for e in source_with_copy_on_other_grant()][-1]
+        self.assertEqual((stats["direct"], stats["via_copies"]), (1, 1))
+        # a1–b1 is retracted directly; c1–b1 only because its source lost the grant.
+        self.assertEqual((stats["proofs_retracted_direct"], stats["proofs_retracted_via_copy"]), (1, 1))
+        self.assertEqual(engine.state(), [])
+
+    def test_copy_carrying_the_revoked_grant_is_direct(self):
+        engine = Incremental()
+        stats = [engine.apply(e) for e in source_with_copy_on_other_grant(copy_access="g-goc")][-1]
+        self.assertEqual((stats["direct"], stats["via_copies"]), (2, 0))
+        self.assertEqual(stats["proofs_retracted_via_copy"], 0)
+
+    def test_synthetic_mismatches_keep_location_and_parts(self):
+        result = run.scaling(run.DEV_SEED, 60, memory=False, incremental=BrokenAsOf)
+        self.assertEqual(result["steps_agree"], result["events"])
+        rows = result["mismatches"]
+        self.assertTrue(rows)
+        self.assertEqual({r["check"] for r in rows}, {"as_of"})
+        self.assertEqual(result["prefixes"] - result["prefixes_agree"], len(rows))
+        for row in rows:
+            self.assertEqual((row["seed"], row["size"]), (run.DEV_SEED, 60))
+            self.assertTrue(row["diff"]["missing"])
+            self.assertTrue(all(p["incremental"] is None and p["full_recompute"] for p in row["parts"]))
+        self.assertEqual(run.scaling(run.DEV_SEED, 60, memory=False)["mismatches"], [])
+
+    def test_step_mismatches_keep_step_and_event(self):
+        from experiments.exp012.mutants import NoRetract
+        steps, prefixes = run.run_stream(DEV["xoa"]["events"], incremental=NoRetract)
+        rows = run.mismatches(steps, prefixes, case="xoa")
+        first = next(r for r in rows if r["check"] == "step")
+        self.assertEqual((first["case"], first["step"], first["event_id"]), ("xoa", 3, "e3"))
+        self.assertEqual(first["parts"][0]["full_recompute"], None)
+
+    def test_summary_reports_time_and_rechecks_per_event_type(self):
+        steps, prefixes = run.run_stream(run.synthetic_stream(run.DEV_SEED, 120))
+        summary = run.summarize(steps, prefixes)
+        for row in summary["by_op"].values():
+            for key in ("inc_ms", "full_ms", "inc_rechecked", "full_resolved", "inc_pair_checks",
+                        "inc_candidate_visits", "full_pair_checks"):
+                self.assertIn(key, row)
 
 
 class LabelTests(unittest.TestCase):
@@ -233,8 +322,62 @@ class LabelTests(unittest.TestCase):
         stored = dict(link, artifacts=["x", "y"], roots=[["rx", "ry"]])
         points[name][-1]["incremental"] = [stored]
         report = run.compare_labels(sheet, points)
-        self.assertEqual(report[name]["incremental_agree"], 1)
-        self.assertEqual(report[name]["full_recompute_agree"], 0)
+        self.assertEqual(report["cases"][name]["incremental_agree"], 1)
+        self.assertEqual(report["cases"][name]["full_recompute_agree"], 0)
+
+    def points(self):
+        return {n: [{"step": r["step"], "event_id": r["event_id"], "incremental": [], "full_recompute": []}
+                    for r in rows] for n, rows in run.template()["cases"].items()}
+
+    def test_checkpoints_must_match_registered_steps(self):
+        """D18 counter-example: empty or partial checkpoint files used to give a report over 0 steps."""
+        sheet, name = self.sheet(), next(iter(run.template()["cases"]))
+        broken = []
+        empty = self.points()
+        empty[name] = []
+        broken.append(empty)
+        missing = self.points()
+        missing[name] = missing[name][:-1]
+        broken.append(missing)
+        duplicate = self.points()
+        duplicate[name] = duplicate[name] + duplicate[name][-1:]
+        broken.append(duplicate)
+        renamed = self.points()
+        renamed[name][0]["event_id"] = "khac"
+        broken.append(renamed)
+        reordered = self.points()
+        reordered[name] = reordered[name][::-1]
+        broken.append(reordered)
+        dropped = self.points()
+        del dropped[name]
+        broken.append(dropped)
+        extra = self.points() | {"ca-la": []}
+        broken.append(extra)
+        one_side = self.points()
+        del one_side[name][0]["incremental"]
+        broken.append(one_side)
+        for points in broken:
+            with self.assertRaises(ValueError):
+                run.compare_labels(sheet, points)
+
+    def test_label_rows_must_match_registered_steps(self):
+        sheet, name = self.sheet(), next(iter(run.template()["cases"]))
+        sheet["cases"][name] = sheet["cases"][name] + sheet["cases"][name][-1:]
+        with self.assertRaises(ValueError):
+            run.check_labels(sheet)
+        sheet = self.sheet()
+        sheet["cases"][name][0]["note"] = "x"
+        with self.assertRaises(ValueError):
+            run.check_labels(sheet)
+
+    def test_unlabelled_steps_are_skipped_not_agreed(self):
+        report = run.compare_labels(self.sheet(), self.points())
+        steps = sum(len(rows) for rows in run.template()["cases"].values())
+        cases = len(run.template()["cases"])
+        self.assertEqual(report["totals"]["steps"], steps)
+        self.assertEqual(report["totals"]["labelled_steps"], cases)
+        self.assertEqual(report["totals"]["skipped_steps"], steps - cases)
+        self.assertEqual(report["totals"]["incremental_agree"], cases)
 
     def test_registration_check_finds_changed_files(self):
         with tempfile.TemporaryDirectory() as folder:

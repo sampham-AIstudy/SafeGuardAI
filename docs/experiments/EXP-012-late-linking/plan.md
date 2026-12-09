@@ -80,13 +80,14 @@ Giả định (Reviewer cần duyệt từng điều):
 - **G4.** Thứ tự phiên bản do số phiên bản quyết định, không do thứ tự đến. Phiên bản cũ đến muộn không thay thế phiên bản mới hơn. Bia mộ đến trước bản gốc thì bản gốc không hiện lại.
 - **G5.** Khoảng hiệu lực của bản sao là khoảng chính bản sao nêu.
 - **G6.** Khi một lần nhắc còn hỗ trợ khác thì liên kết vẫn giữ, kể cả khi các lần nhắc của cùng hiện vật nêu những giá trị mâu thuẫn nhau. Thực nghiệm không phán xử giá trị nào đúng và không ghi xung đột.
-- **G7.** Nguyên nhân mất liên kết chỉ là chẩn đoán, không được so với đối chứng. Có bốn loại:
-  - `sua`: lần nhắc có phiên bản mới;
-  - `rut`: bia mộ;
-  - `mat_quyen`: mất quyền;
-  - mất căn cứ dây chuyền: lần nhắc trở nên không dùng được vì mắt trên của nó thay đổi.
+- **G7.** Nguyên nhân chỉ là chẩn đoán, không được so với đối chứng. Có hai lớp, ghi riêng:
+  - **Nguyên nhân kích hoạt** của sự kiện (`cause`): `sua` (lần nhắc có phiên bản mới), `rut` (bia mộ), `mat_quyen` (mất quyền), `cap_lai_quyen`, `moi`. `sua` không có nghĩa là nguồn đã bị bác bỏ.
+  - **Cơ chế** tính theo tập lần nhắc:
+    - `direct`: lần nhắc mà chính sự kiện chạm tới. Gồm lần nhắc đổi phiên bản, hoặc mọi lần nhắc mang quyền vừa đổi, kể cả khi đó là bản sao hay khi nhiều bản gốc dùng chung một quyền.
+    - `via_copies`: lần nhắc chỉ bị chạm do đi xuống chuỗi bản sao từ tập `direct`.
 
-  `sua` không có nghĩa là nguồn đã bị bác bỏ.
+    Mỗi chứng minh bị rút cũng được tách thành `proofs_retracted_direct` (có một đầu thuộc `direct`) và `proofs_retracted_via_copy` (cả hai đầu chỉ bị chạm qua bản sao).
+  - Các số này được ghi theo bước, không gắn với từng liên kết. Diễn giải G7 dừng ở mức thống kê theo bước.
 
 ## 4. Công việc được cấp sẵn và giới hạn so với dữ liệu thô
 
@@ -168,12 +169,25 @@ Ca phát triển (`dev_cases.json`, 10 ca, 49 sự kiện) đã dùng khi viết
    - `missing`: liên kết đúng bị thiếu hoặc bị gỡ nhầm;
    - `extra`: liên kết cũ vẫn hiển thị;
    - `support_differs`: căn cứ khác nhau.
-2. **Không nhìn trước.** So `as_of(t)` của hai cách tính ở mọi mốc biết `t` có trong luồng.
-3. **Khối lượng ứng viên thực xét.**
-   - Bản tăng dần: số mục chỉ mục đã duyệt, kể cả ở bản sửa và bia mộ. Ở bia mộ số này bằng 0; công gỡ được đếm riêng bằng `proofs_retracted`.
-   - Đối chứng: số cặp trong các nhóm cùng khóa ở mỗi lần tính lại.
-   - Ghi kèm số lần nhắc được xét lại và số bước có lan dây chuyền.
-4. **Thời gian.** Đo `perf_counter_ns` quanh mỗi `apply`; báo trung vị, p95 và tổng theo loại sự kiện. Thời gian phụ thuộc máy, nên chỉ so hai cách tính trong cùng một lượt.
+2. **Không nhìn trước.** So `as_of(t)` của hai cách tính ở mọi mốc biết `t` **có trong luồng**, sau khi đã nạp hết luồng. Không quét mọi tick.
+   - Nếu cả hai `as_of` cùng sai một kiểu thì phép so đôi không thấy lỗi. Bộ 16 mốc có khóa độc lập của Reviewer kiểm riêng phần này (mục 8a).
+3. **Khối lượng công**, theo các đơn vị khác nhau và không gộp thành một số:
+
+   | Trường | Bên | Đơn vị |
+   |---|---|---|
+   | `candidate_visits` | tăng dần | Lượt gặp một mục khác chính nó trong chỉ mục khóa, **có hướng**. Một cặp có cả hai đầu bị chạm được gặp hai lần. Đối tác không dùng được vẫn tính một lượt. |
+   | `pair_checks` | tăng dần | **Cặp không hướng** gồm hai lần nhắc dùng được cùng khóa, mỗi cặp xét quy tắc một lần. |
+   | `pair_checks` | đối chứng | Cùng đơn vị: cặp không hướng gồm hai lần nhắc dùng được cùng khóa, xét trên toàn bộ tiền tố ở mỗi lần tính lại. |
+   | `rechecked` | tăng dần | Lần nhắc bị chạm, giải được gốc và được tra lại chỉ mục. |
+   | `resolved` | đối chứng | Mọi lần nhắc hiện hành được giải gốc lại ở mỗi lần tính lại. |
+   | `proofs_retracted` (`_direct`, `_via_copy`) | tăng dần | Chứng minh gỡ qua chỉ mục chứng minh. Ở bia mộ, `candidate_visits` bằng 0 và công nằm ở số này. |
+   | `direct`, `via_copies` | tăng dần | Số lần nhắc bị chạm, theo G7. Tổng hợp còn ghi số bước có `via_copies > 0`. |
+
+   - So sánh công giữa hai bên dùng `pair_checks`, cùng đơn vị.
+   - `candidate_visits` cho biết công duyệt chỉ mục của bản tăng dần.
+   - Không diễn giải tỉ số nào là số cặp hiện vật phân biệt hay toàn bộ công CPU.
+   - Ví dụ: hai bản gốc dùng chung một quyền được cấp lại. Bước đó có `candidate_visits = 2`, và `pair_checks = 1` ở cả hai bên.
+4. **Thời gian.** Đo `perf_counter_ns` quanh mỗi `apply`, không tính phép so. Báo tổng (`inc_ms`, `full_ms`), trung vị và p95 theo từng loại sự kiện và cho cả luồng. Thời gian phụ thuộc máy, nên chỉ so hai cách tính trong cùng một lượt.
 5. **Bộ nhớ.** Đỉnh `tracemalloc`, đo ở lượt chạy riêng không bấm giờ. Bản tăng dần giữ chỉ mục và nhật ký, nên có thể tốn hơn đối chứng; số đo này được báo nguyên trạng.
 6. **Đối chứng âm.** Năm biến thể hỏng cố ý của bản tăng dần (`mutants.py`):
    - không lan xuống bản sao;
@@ -182,7 +196,13 @@ Ca phát triển (`dev_cases.json`, 10 ca, 49 sự kiện) đã dùng khi viết
    - bỏ qua đổi quyền;
    - chỉ tra khóa mới.
 
-   Với mỗi biến thể, ghi số bước nó lệch so với đối chứng.
+   Với mỗi biến thể, ghi số bước nó lệch so với đối chứng. Phép này chạy trên 11 ca đánh giá và trên luồng tổng hợp **cỡ 500** của ba hạt giống đăng ký, không chạy trên các cỡ khác.
+7. **Vị trí sai lệch.** Mọi sai lệch giữa hai cách tính được giữ trong một danh sách thưa (`mismatches`), cả ở ca đánh giá lẫn luồng tổng hợp, và ghi ra `mismatches.json` của lượt chạy. Mỗi dòng gồm:
+   - nơi xảy ra: `case`, hoặc `seed` và `size`;
+   - loại kiểm: `step` hay `as_of`;
+   - vị trí: `step`, `event_id` và `known_at` với kiểm bước; `known_at` với kiểm `as_of`;
+   - loại lệch (`diff`);
+   - các liên kết khác nhau như mỗi bên thể hiện (`parts`).
 
 ## 8. Nhãn tay độc lập (Reviewer)
 
@@ -191,7 +211,13 @@ Ca phát triển (`dev_cases.json`, 10 ca, 49 sự kiện) đã dùng khi viết
    - Mỗi liên kết gồm `artifacts`, `scope`, `namespace`, `value`, `valid` (danh sách khoảng) và `roots` (danh sách cặp gốc theo thứ tự hiện vật).
    - Bước cuối của mỗi ca là bắt buộc. Các bước khác ghi `null` nếu bỏ qua.
 3. Reviewer ghi SHA-256 của phiếu vào kênh trước khi chạy lô. Lô chỉ chạy sau khi có mã băm này.
-4. Sau lô: `python3 -m experiments.exp012.run labels --sheet <phiếu> --checkpoints <lượt>/checkpoints.json`. Lệnh so nhãn với từng cách tính ở mọi bước đã ghi nhãn.
+4. Sau lô: `python3 -m experiments.exp012.run labels --sheet <phiếu> --checkpoints <lượt>/checkpoints.json`. Trước khi tổng hợp, lệnh kiểm cả hai tệp:
+   - Đúng tập ca đã đăng ký, không thiếu, không thừa.
+   - Mỗi ca có đúng dãy `(step, event_id)` của ca đã đăng ký, mỗi bước một lần, đúng thứ tự.
+   - Mỗi checkpoint có đủ hai bên. Mỗi hàng nhãn chỉ có `step`, `event_id`, `links`.
+
+   Bất kỳ lệch nào làm lệnh dừng với lỗi, không ra báo cáo. Nhãn `null` là bước người ghi nhãn bỏ qua theo bước 2: lệnh tính vào `skipped_steps`, không bao giờ tính là khớp. Báo cáo có tổng `steps`, `labelled_steps`, `skipped_steps` và số bước khớp của từng bên.
+   - Phiếu đã niêm của Reviewer (SHA-256 `92ef98b30f89fc08f13601276aa7cfce30e0319732278b3e154acf5bcf7914c5`) ghi nhãn cả 73/73 bước. Vì vậy cần `labelled_steps = 73` và `skipped_steps = 0`.
 
 Cách đọc chênh lệch với nhãn:
 
@@ -200,15 +226,22 @@ Cách đọc chênh lệch với nhãn:
 | Cả hai cách tính cùng lệch nhãn theo một kiểu | Có bất đồng về quy tắc hoặc đọc ca. Ghi lại, không sửa nhãn hay mã sau khi đã thấy kết quả. |
 | Chỉ một cách tính lệch nhãn | Lỗi cài đặt ở cách tính đó. |
 
+### 8a. Phép kiểm bổ sung bằng khóa độc lập của Reviewer
+
+- Reviewer đã niêm riêng 12+4 mốc, phép chuyển sang hợp đồng và bộ so, ngoài kho: `/home/g3m/OpenBot/Shared/exp012-reviewer-a3354c0/`, bảng băm `SHA256SUMS`.
+- Phép này kiểm từng cặp gốc gắn với chính khoảng giao của nó, đường phiên bản, 16 trạng thái ngay sau sự kiện, 16 lần truy lại bằng `as_of` và 9 truy vấn điểm hiệu lực.
+- Kết quả báo riêng, không gộp với điểm của 11 ca. Lệnh chạy và điều kiện ghi trong phiếu D18 của Reviewer.
+- Bản sửa này không đổi giao diện `apply`, `state`, `as_of` hay dạng liên kết mà bộ so dùng.
+
 ## 9. Quy tắc diễn giải định trước
 
 - **Cổng đúng.**
-  - Bất kỳ bước hoặc mốc biết nào mà hai cách tính lệch nhau, trong ca đánh giá hay luồng đăng ký, đều được báo là lỗi kèm bước tái hiện.
+  - Bất kỳ bước hoặc mốc biết nào mà hai cách tính lệch nhau, trong ca đánh giá hay luồng đăng ký, đều được báo là lỗi kèm vị trí tái hiện lấy từ `mismatches.json` (mục 7.7).
   - Không sửa mã rồi chạy lại trong cùng lô. Muốn sửa cần một đăng ký mới qua Reviewer.
   - Khớp ở mọi bước chỉ cho biết hai cài đặt độc lập của cùng quy tắc cho cùng kết quả trên các luồng này. Điều đó không chứng minh quy tắc đúng; mức khớp với nhãn tay mới cho biết điều đó.
 - **Sức phát hiện của đối chứng.** Biến thể hỏng nào không lệch ở ít nhất một ca đánh giá hoặc luồng đăng ký thì ghi rằng đối chứng chưa có sức phát hiện kiểu hỏng đó trên dữ liệu này.
 - **Chi phí.**
-  - Báo tỉ số ứng viên, thời gian và bộ nhớ theo từng cỡ.
+  - Báo theo từng cỡ: tỉ số `pair_checks` giữa hai bên, `candidate_visits` riêng của bản tăng dần, thời gian và bộ nhớ. Mỗi số nêu kèm đơn vị theo mục 7.3.
   - Không ngoại suy ra ngoài cỡ 2000 sự kiện, ngoài phân bố đã đặt hay sang dữ liệu thật.
   - Khi thời gian và số ứng viên cho chiều ngược nhau, số ứng viên là thước đo không phụ thuộc máy; thời gian vẫn được báo.
 - **Không kết luận khoa học** từ ca phát triển. Mọi kết luận do Research Lead viết sau khi Reviewer kiểm độc lập (D18).
@@ -229,6 +262,7 @@ sha256sum -c docs/experiments/EXP-012-late-linking/registration.sha256
 # Chỉ sau khi Reviewer duyệt và đã niêm phong nhãn tay:
 python3 -m experiments.exp012.run evaluate --out .local/exp012/run-<UTC>
 python3 -m experiments.exp012.run labels --sheet <phiếu> --checkpoints .local/exp012/run-<UTC>/checkpoints.json
+# Lượt chạy ghi results.json, checkpoints.json và mismatches.json
 ```
 
 Môi trường lúc chuẩn bị: Python 3.14.4, Linux WSL2, 16 CPU. Đầu ra của lô nằm trong `.local/` và không commit.
@@ -237,15 +271,24 @@ Môi trường lúc chuẩn bị: Python 3.14.4, Linux WSL2, 16 CPU. Đầu ra c
 
 1. Hợp đồng đầu vào (mục 2) và giả định G1–G7. Đặc biệt xem G1 (bản sao cần quyền với cả chuỗi nguồn) và G3 (cùng gốc thì không nối).
 2. Tệp ca không chứa cạnh, cặp hay nhãn. `preflight.json` ghi `given_answers: []`.
-3. Đối chứng độc lập với bản tăng dần (mục 5). Phép đếm ứng viên của hai bên là công bằng.
+3. Đối chứng độc lập với bản tăng dần (mục 5). Đơn vị đếm công của hai bên được ghi rõ ở mục 7.3.
 4. Ca đánh giá đủ các loại được giao. Ca có thể được bổ sung trước khi niêm phong; khi đó cần đăng ký lại.
 5. Năm biến thể hỏng đúng là các kiểu hỏng cần phát hiện.
 6. Quy tắc diễn giải ở mục 9.
 
 ## 13. Phần chưa kiểm
 
+Bản sửa sau D18 tại `a3354c0` chỉ đổi phần đo và báo cáo, không đổi dữ liệu, quy tắc liên kết, nhãn hay trần. Cụ thể:
+- tách `direct` và `via_copies` theo tập;
+- tách lượt gặp ứng viên khỏi cặp không hướng;
+- thêm danh sách sai lệch có vị trí;
+- thêm tổng lần nhắc xét lại và thời gian theo loại sự kiện;
+- siết kiểm phiếu nhãn và checkpoint;
+- thêm kiểm thử hồi quy cho từng phản ví dụ của Reviewer.
+
+
 - Chưa chạy bộ máy trên ca đánh giá hay luồng đăng ký.
-- Chưa có nhãn tay.
+- Nhãn tay đã niêm (73/73 bước). Chưa so với đầu ra nào.
 - Kết quả trên ca phát triển là kiểm thử phát triển, không phải bằng chứng:
   - hai cách tính khớp ở mọi bước của 10 ca và của luồng hạt giống 7;
   - mỗi biến thể hỏng lệch ở ít nhất một ca phát triển.

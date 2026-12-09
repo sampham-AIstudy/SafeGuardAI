@@ -2,7 +2,8 @@
 
 It keeps nothing between events except the prefix itself. After each event it replays the whole prefix (dedupe by
 event id, keep the highest version of each mention, replay grants in order), resolves every root again and joins
-all usable mentions that share a key. Work is counted as mentions resolved plus pairs examined.
+all usable mentions that share a key. Work is counted as current mentions whose root was resolved (`resolved`)
+and undirected pairs of usable mentions with the same key that were checked (`pair_checks`), each pair once.
 """
 
 from experiments.exp012.contract import intersect, union
@@ -84,7 +85,7 @@ class FullRecompute:
         self.prefix.append(event)
         self._state, work = recompute(self.prefix)
         return {"event_id": event["event_id"], "op": event["op"], "known_at": event["known_at"],
-                "candidates": work["pairs"], "rechecked": work["resolved"]}
+                "pair_checks": work["pairs"], "resolved": work["resolved"]}
 
     def state(self):
         return self._state
