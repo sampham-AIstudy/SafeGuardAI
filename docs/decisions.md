@@ -332,3 +332,10 @@ Quyết định: Đối chiếu năng lực và tính khả thi với Vision đ�
 Phương án đã xét: tiếp tục từ các vấn đề của hướng hiện tại hoặc chọn lại vấn đề theo năng lực Vision còn thiếu.
 Lý do: người dùng yêu cầu định hướng công việc theo khả năng hiện thực hóa Vision và giữ mở cả tính khả thi lẫn lựa chọn phương án (tin 7c90a81f-332a-4d4c-81cf-cc0b4610a6e3, seq 3414).
 Phân tích: [Phân tích cho D33](project/vision-to-evidence.md#phân-tích-cho-d33)
+
+## D34: Khôi phục quyền tự tổ chức thực nghiệm và nguyên mẫu nghiên cứu
+Ngày: 2026-12-09 | Trạng thái: accepted
+Quyết định: Kết thúc riêng giới hạn tạm thời về nghiên cứu trên giấy của D29–D30. Đội tự chọn thực nghiệm và nguyên mẫu theo D9, D11, D18, kể cả việc thực hiện hay bỏ qua phép thử hai khoản; các giới hạn thẩm quyền khác tiếp tục áp dụng.
+Phương án đã xét: tiếp tục xin duyệt mở từng phép thử hoặc để đội tự chọn trong phạm vi đã giao.
+Lý do: người dùng muốn đội chọn phương pháp theo giá trị đối với Vision và tiếp tục việc độc lập có giá trị khi một vấn đề khác cần người dùng quyết định (tin 8a7345c6-ff57-42bc-9324-2ebb548945cb, seq 3518).
+Phân tích: [Phân tích cho D34](project/vision-to-evidence.md#phân-tích-cho-d34)

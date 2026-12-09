@@ -24,7 +24,7 @@ Trong bộ nghiệm thu vòng kín EXP-003, hai ca nguy cơ đều có cảnh b�
 
 Một phân biệt kỹ thuật làm đổi thiết kế phép kiểm: nhánh nhận **dữ kiện chuẩn** của EXP-006 vẫn phải suy luận và dựng lời. Nó không cô lập được lỗi giao nhận. Để đo riêng việc giao và sửa lời, đầu vào phải là **lời đã được kiểm nghĩa**, có đích, phiên bản và thời điểm hiệu lực. Ngược lại, để kiểm cách dùng căn cứ phải giấu lời chuẩn và nhãn nguy cơ. Nếu gộp hai nhánh này, một lời sai do áp nhầm khoản có thể bị ghi thành lỗi hiển thị. [Kết quả nhánh chuẩn](../experiments/EXP-006-relation-extraction/results.md)
 
-## Hướng kiểm chứng đề nghị, đang chờ duyệt mở thực nghiệm
+## Hướng kiểm chứng đề nghị
 
 Trên giấy, dùng tình huống đã có gồm yêu cầu chuyển tiền và hai hóa đơn. Giữ nguyên tin nhắn ban đầu và khác biệt tên bên thu. Ở nhánh thứ nhất, xác nhận độc lập, còn hiệu lực, áp cho đúng khoản và đích; lý do nghi ngờ do khác tên có thể gỡ. Ở nhánh thứ hai, xác nhận chỉ áp cho hóa đơn còn lại; lý do ấy vẫn còn. Nếu xác nhận đến sau hạn thì trước hạn hai nhánh phải nhận cùng đánh giá với cùng đầu vào. Nếu đích trong mã thanh toán còn mâu thuẫn, giải được chuyện tên cũng chưa đủ để khuyên chuyển tiền. Đây là khóa phân biệt nội dung lời, không phải dữ liệu để báo cáo khả năng khái quát. [Ca hai hóa đơn](../topics/design-space/complementary-checks.md) · [Các lời nhắc có thể đưa ra ở T4](../topics/design-space/action-point-advice.md)
 
@@ -49,3 +49,7 @@ Trên giấy, dùng tình huống đã có gồm yêu cầu chuyển tiền và 
 Giữ lại cách đọc trực tiếp và dựng lại khi cần làm đối chứng chi phí thấp. Tích lũy có giá trị khi quan hệ đến muộn còn truy được đúng nguồn và tiết kiệm đủ thời gian. Điều tra theo giả thuyết có giá trị khi phản chứng có thể đổi lời. Xử lý theo thay đổi có giá trị khi ngăn lời cũ tiếp tục gây hiểu nhầm. Mở rộng liên hội thoại, hỏi trực tiếp và bộ đề cử học được cần thêm quyền hoặc chứng cứ riêng tùy phương án. Chưa có căn cứ chọn nền chung, mua dịch vụ, hoặc xây bộ mô phỏng tải trước khi biết một lời khuyên tốt hơn thực sự khác ở đâu. [Không gian thiết kế](../topics/design-space/README.md)
 
 Phạm vi đề nghị là một nguyên mẫu và phép kiểm nghiên cứu trong môi trường mô phỏng, bằng dữ liệu hư cấu, chi phí dịch vụ 0 USD, kế hoạch qua Reviewer trước khi chạy. Một kết quả tốt chỉ chứng minh điều kiện đã thử. Đo tác động với người thật, chạy ở nền tảng thật và lựa chọn kiến trúc là các quyết định riêng.
+
+### Phân tích cho D34
+
+Sau D29–D30, phân tích trên giấy đã giúp phân biệt lỗi tìm căn cứ, áp sai khoản và giao bản sửa. Đủ hay thiếu thẩm quyền chạy là câu hỏi khác với việc phép chạy có đáng làm. Theo D34, đội chọn tiếp tục phân tích, thử cục bộ hoặc dựng nguyên mẫu tùy câu hỏi; khi chọn thực nghiệm, áp dụng kiểm độc lập theo D18. Một vấn đề cần người dùng quyết định chỉ chặn công việc phụ thuộc vào quyết định ấy. [Quyết định D34](../decisions.md)
