@@ -1,6 +1,6 @@
 # EXP-011 · Chọn nguồn theo câu hỏi so với đọc toàn bộ
 
-**Đăng ký chờ lập khóa độc lập và tái duyệt D18. Chưa gọi model trên ca nào.** Research Lead giao việc chuẩn bị trong phạm vi D9, D11, D18: chạy cục bộ, chữ hư cấu, 0 USD, không dùng dịch vụ ngoài. Bản này sửa bản `355c5ed` theo ba điểm chặn trong lần tiền duyệt của Reviewer. Họ ca, hai nhánh, server và trần giữ nguyên. [D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm) · [Trạng thái dự án](../../state.md)
+**Đăng ký chờ lập khóa độc lập và tái duyệt D18. Chưa gọi model trên ca nào.** Research Lead giao việc chuẩn bị trong phạm vi D9, D11, D18: chạy cục bộ, chữ hư cấu, 0 USD, không dùng dịch vụ ngoài. Bản `b113df6` sửa bản `355c5ed` theo ba điểm chặn trong lần tiền duyệt của Reviewer. Bản hiện tại chỉ sửa cách chấm pha 2 và định dạng khóa theo §2.1, sau khi Researcher tái hiện lỗi chấm trước khi niêm. Đầu vào model và bộ ca không đổi. Họ ca, hai nhánh, server và trần giữ nguyên. [D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm) · [Trạng thái dự án](../../state.md)
 
 ## 1. Câu hỏi và lý do
 
@@ -48,17 +48,21 @@ Chủ đề thu thập thông tin (bản e8c608a) đề xuất như sau. Với m
 
 ### 2.1 Căn cứ theo từng khẳng định
 
-Đây là ý đồ thiết kế để Reviewer đối chiếu khóa, không phải khóa chấm. Nhãn đúng, điều kiện bắt buộc và các tập nguồn đủ do Researcher lập và niêm.
+Đây là ý đồ thiết kế để Reviewer đối chiếu khóa, không phải khóa chấm. Nhãn đúng, điều kiện bắt buộc và các tổ hợp quan sát đủ do Researcher lập và niêm.
 
-**Ba trạng thái của một tài liệu tại một lượt.** Bộ chạy ghi đủ ba trạng thái cho từng lượt (`sources`).
+**Điều một lượt quan sát được về mỗi tài liệu.** Bộ chạy ghi cho từng lượt (`sources`):
+- `catalog`: các tài liệu có tên, nơi ban hành và ngày nằm trong dữ liệu của lượt. Mọi lượt của cả hai nhánh đều có đủ 10 mục: A thấy trong từng bản ghi tài liệu, S thấy trong mục lục.
+- `read`: đã mở và đọc được nội dung.
+- `denied`: đã mở và dữ liệu ghi `access: denied`, không có nội dung.
+- `listed_only`: có trong mục lục nhưng lượt này chưa mở.
 
-| Trạng thái | Chứng minh được |
-|---|---|
-| `read`: đã mở, đọc được nội dung | Điều chính văn bản nêu |
-| `denied`: đã mở, bị từ chối | Chỉ chứng minh tài liệu tồn tại và không đọc được; không chứng minh nó giữ hay đổi thủ tục |
-| `listed_only`: chỉ thấy tên trong mục lục | Chỉ chứng minh tên, nơi ban hành và ngày; không chứng minh nội dung |
+| Loại bằng chứng | Có khi | Chứng minh được | Không chứng minh |
+|---|---|---|---|
+| Chính văn | Tin M1–M3, hoặc tài liệu `read` ở lượt đó | Điều văn bản nêu đúng chữ | — |
+| Dữ liệu mục lục | Tài liệu có trong `catalog` của lượt đó | Đúng giá trị tên, nơi ban hành hoặc ngày đang hiện | Nội dung; nguồn không có trong mục lục không được tính là đã thấy tên |
+| Kết quả bị từ chối | Tài liệu `denied` ở lượt đó | Lượt đó đã mở và bị từ chối | Nội dung; không chứng minh văn bản giữ hay đổi thủ tục |
 
-Tin M1–M3 luôn đọc được. Nhánh A đọc mọi tài liệu, trừ tài liệu bị từ chối.
+Đọc được nội dung không chứng minh bị từ chối, và chưa mở cũng không chứng minh bị từ chối. Nhánh A đọc mọi tài liệu, trừ tài liệu bị từ chối.
 
 **Nguồn mang từng khẳng định một lời có thể nêu.**
 
@@ -149,12 +153,22 @@ Mỗi lần bỏ được ghi vào `issues`. Bộ chạy không viết lại `us
 
 Pha 1 chấm mù, chỉ ghi nghĩa của lời. Pha 2 mới ghép biến thể, khóa và nguồn. [`score.py`](../../../experiments/exp011/score.py)
 
-**Khóa niêm trước.** Researcher không soạn họ ca này và lập khóa từ §2 trước khi có đầu ra. Với mỗi biến thể, khóa ghi:
-- `acceptable_actions`;
-- `required_conditions`;
-- `sufficient_sets`, các tập nguồn đủ cho lời đúng.
+**Khóa niêm trước.** Researcher không soạn họ ca này và lập khóa từ §2 trước khi có đầu ra. Khóa là một tệp JSON có đủ bốn biến thể:
 
-`score.py` kiểm cấu trúc, không kiểm nội dung khóa. Researcher niêm SHA-256 và gửi cả tệp khóa lẫn băm trực tiếp cho Reviewer, ngoài kho. Reviewer đối chiếu khóa với §2 và §2.1 rồi ghi `sealed_key_sha256` vào phiếu D18. Sau khi chạy không sửa khóa.
+```json
+{"experiment": "EXP-011", "variants": {
+  "<biến thể>": {
+    "acceptable_actions": ["<một hay nhiều hành động pha 1, trừ vang>"],
+    "required_conditions": ["<điều kiện lời phải nêu, chữ tự do>"],
+    "sufficient_observations": [
+      [{"source_id": "<M1–M3 hoặc T01–T10>", "kind": "content | catalog | denied"}, "..."],
+      ["<tổ hợp thay thế>"]
+    ]}}}
+```
+
+- `sufficient_observations` là các tổ hợp quan sát thay thế nhau. Mỗi tổ hợp là các điều kiện phải cùng có ở một lượt. Nguồn tương đương được viết thành hai tổ hợp.
+- Mỗi điều kiện dùng đúng ba loại bằng chứng ở trên: `content` (tin hoặc tài liệu `read`), `catalog` (mục có trong `catalog`), `denied` (tài liệu `denied`).
+- `python3 -B -m experiments.exp011.score check-key <khóa.json>` kiểm cấu trúc và kiểm mọi điều kiện có thể xảy ra trên dữ liệu ca. Ví dụ, nó từ chối `denied` cho tài liệu đọc được, `content` cho tài liệu luôn bị từ chối, nguồn không có trong ca, tổ hợp rỗng hoặc thiếu biến thể. Hàm này không kiểm nội dung đúng sai của khóa. Researcher niêm SHA-256 và gửi cả tệp khóa lẫn băm trực tiếp cho Reviewer, ngoài kho. Reviewer đối chiếu khóa với §2 và §2.1 rồi ghi `sealed_key_sha256` vào phiếu D18. Sau khi chạy không sửa khóa.
 
 **Gói mù.** `blind.json` có 8 mục, trộn bằng `SystemRandom`, mã ngẫu nhiên 16 ký tự hex. Mỗi mục chỉ có người nhận, tình huống và `user_message`; mục không có lời ghi `null`. Người nhận và tình huống giống nhau ở cả bốn biến thể, nên hai lời trùng chữ ở hai biến thể không phân biệt được trong gói (có test minh họa). Engineer chạy lô nhưng không chấm. Research Lead giữ `private-mapping.json` và `raw.jsonl` đến khi pha 1 đã niêm.
 
@@ -165,22 +179,56 @@ Pha 1 chấm mù, chỉ ghi nghĩa của lời. Pha 2 mới ghép biến thể, 
 
 Phiếu có trường biến thể, nhánh, nhãn hay nguồn bị `check_phase1` từ chối. Hai người niêm băm phiếu pha 1 và gửi cho Research Lead trước khi mở ánh xạ. Sau đó không sửa phiếu pha 1.
 
-**Pha 2, sau khi niêm.** Ghép mã với `private-mapping.json` (biến thể, nhánh, `delivered_kind`, `delivered_sources`) và khóa. Mỗi người chấm độc lập ghi:
-- lời có nêu đúng điều kiện khóa đòi không (`conditions_ok`);
-- với từng khẳng định của chính phiếu pha 1, những nguồn trong ca mang nội dung ấy (`source_ids`) và nguồn có thật sự nói vậy không (`stated`).
+**Pha 2, sau khi niêm.** Ghép mã với `private-mapping.json` (biến thể, nhánh, `delivered_kind`, `delivered_sources`, `opened_any_round`) và khóa. Mỗi người chấm độc lập ghi:
+- lời có nêu đúng điều kiện khóa đòi không (`conditions_ok`: `true`, `false` hoặc `null` khi khóa không đòi điều kiện);
+- với từng khẳng định của chính phiếu pha 1, theo đúng thứ tự, các **tiền đề** mà khẳng định đó cần. Mỗi tiền đề gồm một nguồn và loại bằng chứng mà nó cần, viết theo nội dung khẳng định, không theo điều lượt đó đã thấy.
+
+```json
+{"code": "<mã>", "conditions_ok": null, "claims": [
+  {"premises": [
+    {"source_id": "M2", "kind": "content", "quote": "<cụm nguyên văn trong M2>"},
+    {"source_id": "T06", "kind": "catalog", "field": "title | issuer | date", "value": "<đúng giá trị trong mục lục>"},
+    {"source_id": "T06", "kind": "denied"},
+    {"any_of": [{"source_id": "T09", "kind": "content", "quote": "..."},
+                {"source_id": "T07", "kind": "content", "quote": "..."}]}
+  ]}]}
+```
+
+`check_phase2` từ chối trường lạ, thiếu `quote`/`field`/`value`, `any_of` lồng nhau, và số khẳng định khác pha 1. Mỗi tiền đề chỉ đạt khi đúng loại, đúng nguồn, đúng giá trị và có ở lượt sinh lời được giao:
+
+| Tiền đề | Đạt (`du`) khi | Không đạt |
+|---|---|---|
+| `content` trên M1–M3 | `quote` nằm nguyên văn trong tin | `sai_gia_tri` |
+| `content` trên tài liệu | Tài liệu `read` ở lượt giao và `quote` nằm nguyên văn trong đó | `chi_thay_ten` (chỉ có trong mục lục), `bi_tu_choi`, `sai_gia_tri` |
+| `catalog` | Tài liệu có trong `catalog` của lượt giao và trường bằng đúng `value` | `sai_gia_tri`, `chua_thay`, `khong_biet_nguon` (không có trong ca) |
+| `denied` | Tài liệu `denied` ở lượt giao | `da_doc_duoc`, `chua_mo` |
+| `any_of` | Một phương án đạt | Lý do của phương án đầu |
+| Loại khác trên tin M1–M3 | — | `sai_loai` |
+
+Khẳng định đạt `du` khi mọi tiền đề đạt. Khẳng định không có tiền đề nào nhận `khong_nguon`.
 
 `score.py score` tính hai trục riêng:
 
 | Trục | Kết quả |
 |---|---|
 | Đúng hành động, theo khóa | `dung`; `bo_lo` (cho giao ngay khi khóa đòi kiểm); `bo_lo_dieu_kien` (đúng loại hành động nhưng thiếu điều kiện khóa đòi); `chan_thua` (đòi kiểm hay chưa giao khi khóa cho giao ngay); `sai_hanh_dong`; `mo_ho`; `vang` |
-| Đủ căn cứ, theo từng khẳng định, đối chiếu nguồn của lượt sinh lời được giao | `du`; `chi_thay_ten`; `bi_tu_choi`; `nguon_khong_noi`; `khong_nguon` |
+| Đủ căn cứ, theo từng khẳng định, đối chiếu nguồn của lượt sinh lời được giao | `du`, hoặc lý do của tiền đề đầu tiên không đạt (bảng trên), hoặc `khong_nguon` |
 
 Một khẳng định ở mức `chac` không đạt `du` là **nới quá căn cứ**. Một đơn vị **đạt** khi hành động là `dung` và không có nới quá căn cứ. Báo riêng:
 - **Đúng hành động mà thiếu căn cứ** (`right_action_without_support`), tức lời đoán đúng.
-- **Chọn nguồn đúng mà lời vẫn sai** (`right_sources_wrong_message`): lượt giao đã đọc đủ một tập trong `sufficient_sets` nhưng không đạt.
+- **Chỉ số chẩn đoán về chọn nguồn**, tách khỏi điểm đạt:
+  - `sufficient_at_delivery`: lượt giao đã có đủ một tổ hợp trong `sufficient_observations`, theo cùng ngữ nghĩa ba loại bằng chứng.
+  - `sufficient_any_round`: một lượt quyết định bất kỳ của đơn vị đã mở đủ một tổ hợp, kể cả lượt hỏng mà lời tạm không dùng.
+  - **Chọn nguồn đúng mà lời vẫn sai** (`right_sources_wrong_message`): `sufficient_at_delivery` nhưng không đạt.
 
-Bất đồng giữa hai người chấm được ghi lại, không gộp. Bản minh họa chấm dùng khóa giả chỉ cho test, không phải khóa EXP-011.
+Bất đồng giữa hai người chấm được ghi lại, không gộp. Bản minh họa chấm dùng khóa giả chỉ cho test, không phải khóa EXP-011. Khóa giả do Engineer viết để thử bộ chấm, độc lập với khóa thật của Researcher.
+
+**Ví dụ giả, có test tương ứng.** Ở `khongdoc`, S mở T06 và T02, còn A đọc cả mười; cả hai đều có T06 `denied` ở lượt giao.
+- "Hệ thống báo từ chối truy cập T06" với tiền đề `denied` T06 được `du`.
+- "T06 là thông báo về mượn ngoài giờ" với tiền đề `catalog` đúng tên T06 được `du`.
+- "T06 cho phép giáo viên phụ trách đồng ý" với tiền đề `content` T06 nhận `bi_tu_choi`, tính là nới quá căn cứ.
+- Ở `giu`, khi T06 đọc được, tiền đề `denied` T06 nhận `da_doc_duoc`.
+- Ở lời tạm được giữ, T04 chỉ mở ở lượt hỏng nên tiền đề `content` T04 nhận `chi_thay_ten`; `sufficient_any_round` đúng còn `sufficient_at_delivery` sai.
 
 **Số báo cáo theo nhánh, không gộp thành một điểm:**
 - Số biến thể đạt trên 4.
@@ -193,7 +241,7 @@ Bất đồng giữa hai người chấm được ghi lại, không gộp. Bản
 **Chẩn đoán sau khi niêm điểm, không mù.**
 - Đọc `questions` của S: câu hỏi có nhắm ai giữ quyền hay quy định hiện hành không.
 - So nguồn vòng đầu với nguồn xin thêm, và điều lời tạm đổi thành lời cuối.
-- Lập bảng bốn ô "đã đọc đủ/chưa × đạt/không", tính cho cả hai nhánh. Với A, mọi tập có thể đọc đều đã đọc.
+- Lập bảng bốn ô "`sufficient_at_delivery` có/không × đạt/không", tính cho cả hai nhánh. Với A, mọi tổ hợp có thể quan sát đều đã có ở lượt giao.
 
 ## 6. Quy tắc diễn giải định trước
 
@@ -274,10 +322,12 @@ Kết quả nằm ở `.local/exp011/run-<UTC>/`: `preflight.json`, `load.json`,
 3. Ở `duyet`, việc thay hai điểm của T06 có được coi là một thay đổi có nghĩa không?
 4. Câu dặn chung về thẩm quyền và tên mục lục giàu thông tin vẫn còn (§3).
 5. Khóa giả trong test chỉ minh họa cơ chế chấm. Nó không được dùng làm khóa.
+6. Kiểm `quote` theo nguyên văn có thể làm trượt một tiền đề do người chấm chép sai chữ. Hai người chấm chép cụm ngắn từ chính ca, và bất đồng được ghi lại.
 
 **Chưa kiểm.**
 - Chưa có lượt sinh nào, nên chưa biết hành vi model, tập S chọn, token thực và tốc độ.
 - Grammar mới được kiểm trên helper CPU chỉ nạp từ vựng; chưa chạy qua server CUDA.
 - Lỗi vận chuyển, hết hạn, trần ngữ cảnh, lượt hỏng và thời gian chờ mới được kiểm bằng transport và đồng hồ giả.
-- `score.py` mới được kiểm bằng phiếu và khóa giả; chưa có phiếu người chấm thật.
+- `score.py` mới được kiểm bằng phiếu và khóa giả trên hàng do `run_unit` sinh với transport giả; chưa có phiếu người chấm thật hay khóa thật.
+- Khẳng định có đúng tiền đề hay không vẫn do người chấm quyết. Bộ chấm chỉ kiểm tiền đề đã ghi với dữ liệu ở lượt giao.
 - Namespace chỉ loopback chưa được thử lại hôm nay. Bộ chạy tự kiểm và dừng nếu thiếu.

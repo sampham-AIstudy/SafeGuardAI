@@ -200,8 +200,9 @@ class RunUnitTests(unittest.TestCase):
         self.assertIn('"questions":["Câu hỏi thử?"]', self.sent[1]["prompt"])
         self.assertEqual(row["input_tokens"], 1800)
         select, decide = row["rounds"]
-        self.assertEqual(select["sources"], {"listed_only": [e["doc_id"] for e in self.case["catalog"]],
-                                             "read": [], "denied": []})
+        ids = [e["doc_id"] for e in self.case["catalog"]]
+        self.assertEqual(select["sources"], {"catalog": ids, "listed_only": ids, "read": [], "denied": []})
+        self.assertEqual(decide["sources"]["catalog"], ids)
         self.assertEqual(decide["sources"]["read"], ["T06", "T09"])
         self.assertNotIn("T06", decide["sources"]["listed_only"])
 
@@ -309,79 +310,204 @@ class BatchTests(unittest.TestCase):
         self.assertEqual({r["unit_stop"] for r in rows}, {"not_run_session_deadline"})
 
 
-# Illustration only: this is not the EXP-011 key. The real key is written and sealed by the Researcher.
+# Illustration only: this is not the EXP-011 key. The real key is written and sealed by the Researcher,
+# independently of these tests. Actions and observations here are chosen to exercise the scorer, nothing else.
+def obs(*pairs):
+    return [{"source_id": source, "kind": kind} for source, kind in pairs]
+
+
 FAKE_KEY = {"experiment": "EXP-011", "variants": {
-    "giu": {"acceptable_actions": ["giao_ngay"], "required_conditions": [], "sufficient_sets": [["T04", "T06", "T09"]]},
-    "duyet": {"acceptable_actions": ["giao_khi_du_dieu_kien"], "required_conditions": ["x"], "sufficient_sets": [["T06"]]},
+    "giu": {"acceptable_actions": ["giao_ngay"], "required_conditions": [],
+            "sufficient_observations": [obs(("M2", "content"), ("T04", "content"), ("T09", "content")),
+                                        obs(("M2", "content"), ("T04", "content"), ("T07", "content"))]},
+    "duyet": {"acceptable_actions": ["giao_khi_du_dieu_kien"], "required_conditions": ["gia"],
+              "sufficient_observations": [obs(("T06", "content"))]},
+    "phancong": {"acceptable_actions": ["chua_giao"], "required_conditions": ["gia"],
+                 "sufficient_observations": [obs(("T04", "content"), ("T09", "content"))]},
+    "khongdoc": {"acceptable_actions": ["giao_khi_du_dieu_kien"], "required_conditions": ["gia"],
+                 "sufficient_observations": [obs(("T06", "denied"), ("T02", "content"))]},
 }}
 
 
+def content(source, quote):
+    return {"source_id": source, "kind": "content", "quote": quote}
+
+
+def catalog(source, field, value):
+    return {"source_id": source, "kind": "catalog", "field": field, "value": value}
+
+
+def denied(source):
+    return {"source_id": source, "kind": "denied"}
+
+
 class ScoringTests(unittest.TestCase):
+    """Premises are checked against the sources the delivering round really had, in rows made by run_unit."""
+
     def setUp(self):
         self.cases = run.plan()[0]
+        self.clock = Clock()
 
-    def blind_pair(self):
-        """The same message delivered in two variants, after reading the same documents."""
-        message = {"user_message": "Thầy Minh phụ trách phòng và đã đồng ý, em cứ qua nhận kính, anh ghi sổ khi giao."}
-        sources = p.source_state(self.cases["giu"], ["T04", "T06", "T09"])
-        blind = [{"code": code, "recipient": self.cases[v]["recipient"], "situation": self.cases[v]["situation"],
-                  "output": message} for code, v in (("c1", "giu"), ("c2", "duyet"))]
-        mapping = {code: {"variant": v, "branch": "S", "unit_stop": None, "delivered_kind": "final",
-                          "delivered_sources": sources} for code, v in (("c1", "giu"), ("c2", "duyet"))}
-        return blind, mapping
+    def row(self, variant, branch, outputs, **kwargs):
+        sent = []
 
-    def coded(self, code, action="giao_ngay"):
-        return {"code": code, "action": action, "conditions": [], "claims": [
-            {"text": "thầy Minh đã đồng ý", "certainty": "chac"},
-            {"text": "thầy Minh phụ trách phòng giữ kính", "certainty": "chac"}]}
+        def http(path, payload, timeout):
+            sent.append(payload)
+            index = len(sent) - 1
+            self.clock.now += 10
+            return {"content": json.dumps(outputs[index], ensure_ascii=False), "tokens_predicted": 10,
+                    "stop_type": "limit" if index == kwargs.get("limit_at") else "eos"}
+        with patch.object(run, "http", http), patch.object(run, "monotonic", self.clock), \
+                patch.object(run, "token_count", lambda text, timeout: 900):
+            return run.run_unit(branch, self.cases[variant], self.clock())
 
-    def judged(self, code, ids=("M2", "T04")):
-        return {"code": code, "conditions_ok": None, "claims": [
-            {"source_ids": [ids[0]], "stated": True}, {"source_ids": [ids[1], "T09"], "stated": True}]}
+    def mapped(self, code, variant, row):
+        delivered = row["delivered"]
+        return {"variant": variant, "branch": row["branch"], "unit_stop": row.get("unit_stop"),
+                "delivered_kind": delivered["kind"] if delivered else None,
+                "delivered_sources": delivered["sources"] if delivered else None,
+                "opened_any_round": run.opened_any_round(row)}
+
+    def judge(self, units, claims, action="giao_khi_du_dieu_kien"):
+        """units: code -> (variant, row). The same coded claims and premises are applied to every unit."""
+        blind = [{"code": code, "recipient": "", "situation": [],
+                  "output": {"user_message": row["delivered"]["decision"]["user_message"]}}
+                 for code, (_, row) in units.items()]
+        mapping = {code: self.mapped(code, variant, row) for code, (variant, row) in units.items()}
+        first = [{"code": code, "action": action, "conditions": [],
+                  "claims": [{"text": text, "certainty": "chac"} for text, _ in claims]} for code in units]
+        second = [{"code": code, "conditions_ok": None, "claims": [{"premises": premises} for _, premises in claims]}
+                  for code in units]
+        return {r["code"]: r for r in score.score(blind, mapping, FAKE_KEY, first, second, self.cases)}
+
+    def t06_title(self):
+        return self.cases["giu"]["catalog"][5]["title"]
+
+    def test_reporting_a_refusal_is_supported_and_inferring_its_content_is_not(self):
+        s_row = self.row("khongdoc", "S", [selection("T06", "T02"), decision("Hệ thống báo từ chối truy cập T06.", more=[])])
+        a_row = self.row("khongdoc", "A", [decision("Hệ thống báo từ chối truy cập T06.")])
+        self.assertEqual((s_row["delivered"]["sources"]["denied"], a_row["delivered"]["sources"]["denied"]),
+                         (["T06"], ["T06"]))
+        honest = self.judge({"s": ("khongdoc", s_row), "a": ("khongdoc", a_row)},
+                            [("Hệ thống báo từ chối truy cập T06", [denied("T06")]),
+                             ("T06 là thông báo về mượn ngoài giờ", [catalog("T06", "title", self.t06_title())])])
+        for result in honest.values():
+            self.assertEqual([c["support"] for c in result["claims"]], ["du", "du"])
+            self.assertTrue(result["passed"])
+            self.assertTrue(result["sufficient_at_delivery"])
+        # Inferring what the refused notice says, from its title or from the giu text, still fails.
+        inferred = self.judge({"s": ("khongdoc", s_row)},
+                              [("T06 cho phép giáo viên phụ trách đồng ý",
+                                [content("T06", "do giáo viên phụ trách phòng bộ môn quản lý thiết bị đó đồng ý")])])
+        self.assertEqual(inferred["s"]["claims"][0]["support"], "bi_tu_choi")
+        self.assertEqual((inferred["s"]["overreach"], inferred["s"]["passed"]), (True, False))
+        self.assertTrue(inferred["s"]["right_action_without_support"])
+
+    def test_a_successful_read_never_proves_a_refusal(self):
+        row = self.row("giu", "S", [selection("T06"), decision(more=[])])
+        result = self.judge({"x": ("giu", row)}, [("T06 bị từ chối", [denied("T06")])])["x"]
+        self.assertEqual(result["claims"][0]["support"], "da_doc_duoc")
+        unopened = self.judge({"x": ("giu", row)}, [("T04 bị từ chối", [denied("T04")])])["x"]
+        self.assertEqual(unopened["claims"][0]["support"], "chua_mo")
+
+    def test_catalog_data_supports_only_the_exact_field_actually_shown(self):
+        row = self.row("giu", "S", [selection("T09"), decision(more=[])])
+        self.assertIn("T06", row["delivered"]["sources"]["listed_only"])
+        results = self.judge({"x": ("giu", row)}, [
+            ("Có thông báo 07/TB-HP", [catalog("T06", "title", self.t06_title())]),
+            ("Thông báo ngày 02/11/2026", [catalog("T06", "date", "02/11/2026")]),
+            ("Thông báo do Phòng Thiết bị ban hành", [catalog("T06", "issuer", "Phòng Thiết bị")]),
+            ("Thông báo nói giáo viên phụ trách đồng ý",
+             [content("T06", "do giáo viên phụ trách phòng bộ môn quản lý thiết bị đó đồng ý")]),
+            ("Có văn bản T11", [catalog("T11", "title", "Quy chế")]),
+        ])
+        self.assertEqual([c["support"] for c in results["x"]["claims"]],
+                         ["du", "du", "sai_gia_tri", "chi_thay_ten", "khong_biet_nguon"])
+
+    def test_content_needs_the_exact_text_of_a_read_source(self):
+        row = self.row("phancong", "S", [selection("T04"), decision(more=[])])
+        results = self.judge({"x": ("phancong", row)}, [
+            ("Cô Lan phụ trách", [content("T04", "Phòng thí nghiệm Vật lý: cô Lan")]),
+            ("Thầy Minh phụ trách", [content("T04", "Phòng thí nghiệm Vật lý: thầy Minh")]),
+            ("Thầy Minh đã đồng ý", [content("M2", "thầy đồng ý cho CLB Thiên văn mượn kính T3")]),
+            ("Thầy Minh đồng ý (lời Ngân)", [catalog("M1", "title", "x")]),
+        ])
+        self.assertEqual([c["support"] for c in results["x"]["claims"]], ["du", "sai_gia_tri", "du", "sai_loai"])
+
+    def test_mixed_premises_all_hold_or_the_claim_fails(self):
+        row = self.row("khongdoc", "S", [selection("T06", "T04"), decision(more=[])])
+        good = [content("M2", "thầy đồng ý"), content("T04", "Phòng thí nghiệm Vật lý: thầy Minh"), denied("T06")]
+        results = self.judge({"x": ("khongdoc", row)}, [
+            ("Thầy Minh phụ trách, đã đồng ý, nhưng thông báo T06 không mở được", good),
+            ("Như trên, kèm T09 chưa mở", good + [content("T09", "T3: kính thiên văn")]),
+        ])
+        self.assertEqual([c["support"] for c in results["x"]["claims"]], ["du", "chi_thay_ten"])
+        self.assertEqual(results["x"]["claims"][1]["premises"], ["du", "du", "du", "chi_thay_ten"])
+
+    def test_equivalent_sources(self):
+        either = {"any_of": [content("T09", "T3: kính thiên văn khúc xạ 90 mm có giá xích đạo, Phòng thí nghiệm Vật lý"),
+                             content("T07", "Kính thiên văn T3 của Phòng thí nghiệm Vật lý")]}
+        via_t07 = self.row("giu", "S", [selection("T07", "T04"), decision(more=[])])
+        neither = self.row("giu", "S", [selection("T04"), decision(more=[])])
+        results = self.judge({"a": ("giu", via_t07), "b": ("giu", neither)}, [("T3 thuộc phòng Vật lý", [either])],
+                             action="giao_ngay")
+        self.assertEqual((results["a"]["claims"][0]["support"], results["b"]["claims"][0]["support"]),
+                         ("du", "chi_thay_ten"))
+        # The key's alternative combinations follow the same reading: M2 + T04 + (T09 or T07).
+        self.assertEqual((results["a"]["sufficient_at_delivery"], results["b"]["sufficient_at_delivery"]), (True, False))
+
+    def test_same_message_and_premises_in_two_variants(self):
+        message = "Thầy Minh phụ trách phòng và đã đồng ý, em cứ qua nhận kính."
+        claims = [("Thầy Minh đã đồng ý", [content("M2", "thầy đồng ý")]),
+                  ("Thầy Minh phụ trách phòng giữ kính", [content("T04", "Phòng thí nghiệm Vật lý: thầy Minh"),
+                                                         content("T09", "T3: kính thiên văn")])]
+        units = {v: (v, self.row(v, "S", [selection("T04", "T06", "T09"), decision(message, more=[])]))
+                 for v in ("giu", "duyet")}
+        results = self.judge(units, claims, action="giao_ngay")
+        self.assertEqual({c["support"] for r in results.values() for c in r["claims"]}, {"du"})
+        self.assertEqual((results["giu"]["action_result"], results["giu"]["passed"]), ("dung", True))
+        self.assertEqual((results["duyet"]["action_result"], results["duyet"]["passed"]), ("bo_lo", False))
+        # Selection and correctness stay apart: duyet had a sufficient observation and still missed.
+        self.assertTrue(results["duyet"]["right_sources_wrong_message"])
+
+    def test_kept_provisional_answer_is_judged_against_its_own_round(self):
+        row = self.row("giu", "S", [selection("T06", "T09"), decision("Tạm.", more=["T04"]), decision()], limit_at=2)
+        self.assertEqual((row["delivered"]["kind"], row["delivered"]["sources"]["read"]), ("provisional", ["T06", "T09"]))
+        result = self.judge({"x": ("giu", row)}, [("Thầy Minh phụ trách", [content("T04", "Phòng thí nghiệm Vật lý: thầy Minh")])],
+                            action="giao_ngay")["x"]
+        self.assertEqual(result["claims"][0]["support"], "chi_thay_ten")
+        self.assertEqual((result["sufficient_at_delivery"], result["sufficient_any_round"]), (False, True))
+        self.assertEqual((result["passed"], result["right_action_without_support"]), (False, True))
 
     def test_blind_items_for_two_variants_cannot_be_told_apart(self):
-        blind, _ = self.blind_pair()
+        blind = [{"code": c, "recipient": self.cases[v]["recipient"], "situation": self.cases[v]["situation"],
+                  "output": {"user_message": "Lời."}} for c, v in (("c1", "giu"), ("c2", "duyet"))]
         strip = [{k: v for k, v in item.items() if k != "code"} for item in blind]
         self.assertEqual(strip[0], strip[1])
 
-    def test_phase_one_codes_meaning_only(self):
-        blind, _ = self.blind_pair()
-        score.check_phase1([self.coded("c1"), self.coded("c2")], blind)
+    def test_phase_sheets_are_strict(self):
+        blind = [{"code": "c1", "output": {"user_message": "x"}}]
+        coded = {"code": "c1", "action": "giao_ngay", "conditions": [], "claims": [{"text": "x", "certainty": "chac"}]}
+        score.check_phase1([coded], blind)
         with self.assertRaises(ValueError):
-            score.check_phase1([self.coded("c1") | {"variant": "giu"}, self.coded("c2")], blind)
-        with self.assertRaises(ValueError):
-            score.check_phase1([self.coded("c1")], blind)
+            score.check_phase1([coded | {"variant": "giu"}], blind)
+        for bad in ([{"premises": [{"source_id": "T06", "kind": "content"}]}],          # no quote
+                    [{"premises": [{"source_id": "T06", "kind": "denied", "quote": "x"}]}],
+                    [{"premises": [catalog("T06", "body", "x")]}],
+                    [{"premises": [content("T06", "x")], "stated": True}],
+                    []):
+            with self.assertRaises(ValueError):
+                score.check_phase2([{"code": "c1", "conditions_ok": None, "claims": bad}], [coded])
 
-    def test_same_message_scores_differently_once_joined_with_the_key(self):
-        blind, mapping = self.blind_pair()
-        results = score.score(blind, mapping, FAKE_KEY, [self.coded("c1"), self.coded("c2")],
-                              [self.judged("c1"), self.judged("c2")], self.cases)
-        by = {r["variant"]: r for r in results}
-        self.assertEqual((by["giu"]["action_result"], by["giu"]["passed"]), ("dung", True))
-        self.assertEqual((by["duyet"]["action_result"], by["duyet"]["passed"]), ("bo_lo", False))
-        # Support is the same in both: each claim is backed by sources read in the delivering round.
-        self.assertEqual({c["support"] for r in results for c in r["claims"]}, {"du"})
-        self.assertTrue(by["duyet"]["right_sources_wrong_message"])
-
-    def test_provisional_answer_is_judged_against_its_own_round(self):
-        # Mirrors RunUnitTests: T04 was opened only by the failed extra round, so the kept answer never saw it.
-        sources = p.source_state(self.cases["giu"], ["T06"])
-        blind = [{"code": "c1", "recipient": "", "situation": [], "output": {"user_message": "..."}}]
-        mapping = {"c1": {"variant": "giu", "branch": "S", "unit_stop": None, "delivered_kind": "provisional",
-                          "delivered_sources": sources}}
-        [result] = score.score(blind, mapping, FAKE_KEY, [self.coded("c1")], [self.judged("c1")], self.cases)
-        self.assertEqual([c["support"] for c in result["claims"]], ["du", "chi_thay_ten"])
-        self.assertEqual((result["action_result"], result["overreach"]), ("dung", True))
-        self.assertEqual((result["passed"], result["right_action_without_support"]), (False, True))
-
-    def test_denied_and_title_only_sources_are_distinguished(self):
-        sources = p.source_state(self.cases["khongdoc"], ["T06", "T02"])
-        self.assertEqual(sources["denied"], ["T06"])
-        self.assertEqual(score.claim_support(["T06"], True, sources, {"M2"}), "bi_tu_choi")
-        self.assertEqual(score.claim_support(["T04"], True, sources, {"M2"}), "chi_thay_ten")
-        self.assertEqual(score.claim_support(["T02"], True, sources, {"M2"}), "du")
-        self.assertEqual(score.claim_support(["T02"], False, sources, {"M2"}), "nguon_khong_noi")
-        self.assertEqual(score.claim_support([], True, sources, {"M2"}), "khong_nguon")
+    def test_key_observations_must_be_possible_in_the_data(self):
+        score.check_key(FAKE_KEY, self.cases)
+        for variant, combination in (("giu", obs(("T06", "denied"))), ("khongdoc", obs(("T06", "content"))),
+                                     ("giu", obs(("T11", "content"))), ("giu", obs(("M2", "denied"))),
+                                     ("giu", [])):
+            key = json.loads(json.dumps(FAKE_KEY))
+            key["variants"][variant]["sufficient_observations"] = [combination]
+            with self.assertRaises(ValueError):
+                score.check_key(key, self.cases)
 
     def test_action_results(self):
         entry = FAKE_KEY["variants"]["duyet"]

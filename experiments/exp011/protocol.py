@@ -104,14 +104,18 @@ def opened_view(case, doc_ids):
 
 
 def source_state(case, opened):
-    """What one call could see: every catalog title, plus documents opened as read or denied.
+    """What one call could see about each document, as recorded for scoring.
 
-    A title alone supports only the existence of a document; a denied document supports only that it could not
-    be read. Only `read` documents and the situation can back a claim about their content.
+    `catalog`: documents whose title, issuer and date appear in the call's data. Every call of both branches
+    carries all of them: A inside each document record, S in the catalog.
+    `read`: opened and readable, so the text is in the data. `denied`: opened and refused, so the data says
+    `access: denied` with no text. `listed_only`: in the catalog but not opened in this call.
+    Metadata supports only metadata; a refusal supports only the refusal; a read never proves a refusal.
     """
     read = [d for d in opened if case["documents"][d] is not None]
     denied = [d for d in opened if case["documents"][d] is None]
-    return {"listed_only": [e["doc_id"] for e in case["catalog"] if e["doc_id"] not in opened],
+    return {"catalog": [e["doc_id"] for e in case["catalog"]],
+            "listed_only": [e["doc_id"] for e in case["catalog"] if e["doc_id"] not in opened],
             "read": read, "denied": denied}
 
 

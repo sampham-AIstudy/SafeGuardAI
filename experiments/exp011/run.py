@@ -375,6 +375,16 @@ def run_unit(branch, case, started_session):
     return row
 
 
+def opened_any_round(row):
+    """Documents opened by any decision round, including a failed or kept-provisional one, for diagnosis only."""
+    result = {"read": [], "denied": []}
+    for record in row.get("rounds", []):
+        if record["stage"] != "select":
+            for state in ("read", "denied"):
+                result[state] += [d for d in record["sources"][state] if d not in result[state]]
+    return result
+
+
 def run_batch(cases, units, directory, started_session):
     """Every planned unit gets one raw row: run, stopped, or not run with its reason.
 
@@ -403,7 +413,8 @@ def run_batch(cases, units, directory, started_session):
             delivered = row.get("delivered")
             mapping[code] = {"variant": variant, "branch": branch, "unit_stop": row.get("unit_stop"),
                              "delivered_kind": delivered["kind"] if delivered else None,
-                             "delivered_sources": delivered["sources"] if delivered else None}
+                             "delivered_sources": delivered["sources"] if delivered else None,
+                             "opened_any_round": opened_any_round(row)}
             blind.append({"code": code, "recipient": cases[variant]["recipient"],
                           "situation": cases[variant]["situation"],
                           "output": blind_view(delivered["decision"]) if delivered else None})
