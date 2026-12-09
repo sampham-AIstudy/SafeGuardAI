@@ -103,6 +103,18 @@ def opened_view(case, doc_ids):
             for doc_id in doc_ids]
 
 
+def source_state(case, opened):
+    """What one call could see: every catalog title, plus documents opened as read or denied.
+
+    A title alone supports only the existence of a document; a denied document supports only that it could not
+    be read. Only `read` documents and the situation can back a claim about their content.
+    """
+    read = [d for d in opened if case["documents"][d] is not None]
+    denied = [d for d in opened if case["documents"][d] is None]
+    return {"listed_only": [e["doc_id"] for e in case["catalog"] if e["doc_id"] not in opened],
+            "read": read, "denied": denied}
+
+
 def base_data(case):
     return {"recipient": case["recipient"], "situation": case["situation"]}
 

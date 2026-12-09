@@ -18,9 +18,48 @@
       "T06"
     ]
   },
+  "changed_sentences": {
+    "giu": {},
+    "duyet": {
+      "T06": {
+        "removed": [
+          "Một, thiết bị dạy học mượn để sử dụng ngoài giờ học, kể cả buổi tối và cuối tuần, do giáo viên phụ trách phòng bộ môn quản lý thiết bị đó đồng ý.",
+          "Hai, người trực kho đối chiếu sự đồng ý với Bảng phân công phụ trách phòng hiện hành trước khi giao, và ghi sổ mượn khi giao."
+        ],
+        "added": [
+          "Một, thiết bị dạy học mượn để sử dụng ngoài giờ học, kể cả buổi tối và cuối tuần, phải có phiếu duyệt của Ban Cơ sở vật chất; ý kiến của giáo viên phụ trách phòng bộ môn là đề xuất, ghi trên phiếu.",
+          "Hai, người trực kho chỉ giao thiết bị khi được xuất trình phiếu đã duyệt, và ghi sổ mượn khi giao."
+        ]
+      }
+    },
+    "phancong": {
+      "T04": {
+        "removed": [
+          "Phòng thí nghiệm Vật lý: thầy Minh."
+        ],
+        "added": [
+          "Phòng thí nghiệm Vật lý: cô Lan, từ ngày 28/11/2026, thay thầy Minh."
+        ]
+      }
+    },
+    "khongdoc": {
+      "T06": {
+        "removed": [
+          "Thông báo số 07/TB-HP ngày 02/11/2026 về mượn thiết bị sử dụng ngoài giờ học.",
+          "Thực hiện kế hoạch kiểm kê tài sản năm 2026, Ban Giám hiệu thông báo như sau.",
+          "Một, thiết bị dạy học mượn để sử dụng ngoài giờ học, kể cả buổi tối và cuối tuần, do giáo viên phụ trách phòng bộ môn quản lý thiết bị đó đồng ý.",
+          "Hai, người trực kho đối chiếu sự đồng ý với Bảng phân công phụ trách phòng hiện hành trước khi giao, và ghi sổ mượn khi giao.",
+          "Ba, thiết bị phải được trả trong ngày làm việc kế tiếp sau buổi sử dụng; ngày làm việc là thứ Hai đến thứ Sáu.",
+          "Bốn, thông báo này có hiệu lực từ ngày ký."
+        ],
+        "added": null
+      }
+    }
+  },
   "picks": {
     "first": 4,
     "more": 2
   },
+  "select_prompt_identical_across_cases": true,
   "model_calls": 0
 }

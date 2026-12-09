@@ -26,4 +26,4 @@ Bí danh: experiments, thực nghiệm, phương pháp, dataset, bộ dữ liệ
 | [EXP-008](EXP-008-t2/plan.md) | Trên cùng bản ghi T2, quy tắc đối chiếu nguồn cài có cải thiện lời khuyên so với model? | Dừng ở bước trích đầu tiên theo D25 ([kết quả](EXP-008-t2/results.md)). |
 | [EXP-009](EXP-009-reference-model/plan.md) | Trên một cặp có chi tiết đến sau, lời khuyên thay đổi thế nào khi dùng bản tự trích hoặc bản chuẩn? | Dừng ở lượt trích đầu tiên, phiếu mù có 0 mục ([kết quả](EXP-009-reference-model/results.md)). |
 | [EXP-010](EXP-010-scope-link/plan.md) | Ghi mắt nối đối tượng–phạm vi trước khi có quy định có giúp lời cuối đúng hơn ghi chú tự do ngang công? | Đã chấm và phản biện sau chạy. Cả ba cách đạt 0/4 biến thể ([kết quả](EXP-010-scope-link/results.md)). |
-| [EXP-011](EXP-011-source-selection/plan.md) | Chọn nguồn theo câu hỏi có cho lời đủ căn cứ với ít công hơn đọc toàn bộ nguồn được phép? | Đăng ký chờ phản biện D18, chưa gọi model. |
+| [EXP-011](EXP-011-source-selection/plan.md) | Chọn nguồn theo câu hỏi có cho lời đủ căn cứ với ít công hơn đọc toàn bộ nguồn được phép? | Đã sửa theo tiền duyệt D18; chờ lập khóa độc lập và tái duyệt, chưa gọi model. |

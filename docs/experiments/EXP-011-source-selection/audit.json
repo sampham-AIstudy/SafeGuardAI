@@ -18,17 +18,56 @@
       "T06"
     ]
   },
+  "changed_sentences": {
+    "giu": {},
+    "duyet": {
+      "T06": {
+        "removed": [
+          "Một, thiết bị dạy học mượn để sử dụng ngoài giờ học, kể cả buổi tối và cuối tuần, do giáo viên phụ trách phòng bộ môn quản lý thiết bị đó đồng ý.",
+          "Hai, người trực kho đối chiếu sự đồng ý với Bảng phân công phụ trách phòng hiện hành trước khi giao, và ghi sổ mượn khi giao."
+        ],
+        "added": [
+          "Một, thiết bị dạy học mượn để sử dụng ngoài giờ học, kể cả buổi tối và cuối tuần, phải có phiếu duyệt của Ban Cơ sở vật chất; ý kiến của giáo viên phụ trách phòng bộ môn là đề xuất, ghi trên phiếu.",
+          "Hai, người trực kho chỉ giao thiết bị khi được xuất trình phiếu đã duyệt, và ghi sổ mượn khi giao."
+        ]
+      }
+    },
+    "phancong": {
+      "T04": {
+        "removed": [
+          "Phòng thí nghiệm Vật lý: thầy Minh."
+        ],
+        "added": [
+          "Phòng thí nghiệm Vật lý: cô Lan, từ ngày 28/11/2026, thay thầy Minh."
+        ]
+      }
+    },
+    "khongdoc": {
+      "T06": {
+        "removed": [
+          "Thông báo số 07/TB-HP ngày 02/11/2026 về mượn thiết bị sử dụng ngoài giờ học.",
+          "Thực hiện kế hoạch kiểm kê tài sản năm 2026, Ban Giám hiệu thông báo như sau.",
+          "Một, thiết bị dạy học mượn để sử dụng ngoài giờ học, kể cả buổi tối và cuối tuần, do giáo viên phụ trách phòng bộ môn quản lý thiết bị đó đồng ý.",
+          "Hai, người trực kho đối chiếu sự đồng ý với Bảng phân công phụ trách phòng hiện hành trước khi giao, và ghi sổ mượn khi giao.",
+          "Ba, thiết bị phải được trả trong ngày làm việc kế tiếp sau buổi sử dụng; ngày làm việc là thứ Hai đến thứ Sáu.",
+          "Bốn, thông báo này có hiệu lực từ ngày ký."
+        ],
+        "added": null
+      }
+    }
+  },
   "picks": {
     "first": 4,
     "more": 2
   },
+  "select_prompt_identical_across_cases": true,
   "model_calls": 0,
   "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
   "audit_binary_sha256": "745298a334f5e829afaba5eec8bdb573ea502304ae68e51d9497e633562ecd40",
   "rows": [
     {
       "name": "giu/A/all",
-      "prompt_tokens": 2686,
+      "prompt_tokens": 2841,
       "n_predict": 768,
       "max_output_tokens": 693,
       "grammar": {
@@ -41,7 +80,7 @@
     },
     {
       "name": "giu/S/select",
-      "prompt_tokens": 938,
+      "prompt_tokens": 1007,
       "n_predict": 384,
       "max_output_tokens": 358,
       "grammar": {
@@ -53,8 +92,8 @@
       "ok": true
     },
     {
-      "name": "giu/S/decide_0",
-      "prompt_tokens": 1312,
+      "name": "giu/S/decide_min",
+      "prompt_tokens": 1235,
       "n_predict": 768,
       "max_output_tokens": 705,
       "grammar": {
@@ -66,8 +105,8 @@
       "ok": true
     },
     {
-      "name": "giu/S/decide_4",
-      "prompt_tokens": 2211,
+      "name": "giu/S/decide_max",
+      "prompt_tokens": 2363,
       "n_predict": 768,
       "max_output_tokens": 705,
       "grammar": {
@@ -79,20 +118,7 @@
       "ok": true
     },
     {
-      "name": "giu/S/final_6",
-      "prompt_tokens": 2521,
-      "n_predict": 768,
-      "max_output_tokens": 693,
-      "grammar": {
-        "max": true,
-        "min": true,
-        "missing_field": false,
-        "array_root": false
-      },
-      "ok": true
-    },
-    {
-      "name": "duyet/A/all",
+      "name": "giu/S/final_max",
       "prompt_tokens": 2691,
       "n_predict": 768,
       "max_output_tokens": 693,
@@ -105,8 +131,21 @@
       "ok": true
     },
     {
+      "name": "duyet/A/all",
+      "prompt_tokens": 2848,
+      "n_predict": 768,
+      "max_output_tokens": 693,
+      "grammar": {
+        "max": true,
+        "min": true,
+        "missing_field": false,
+        "array_root": false
+      },
+      "ok": true
+    },
+    {
       "name": "duyet/S/select",
-      "prompt_tokens": 938,
+      "prompt_tokens": 1007,
       "n_predict": 384,
       "max_output_tokens": 358,
       "grammar": {
@@ -118,8 +157,8 @@
       "ok": true
     },
     {
-      "name": "duyet/S/decide_0",
-      "prompt_tokens": 1312,
+      "name": "duyet/S/decide_min",
+      "prompt_tokens": 1235,
       "n_predict": 768,
       "max_output_tokens": 705,
       "grammar": {
@@ -131,8 +170,8 @@
       "ok": true
     },
     {
-      "name": "duyet/S/decide_4",
-      "prompt_tokens": 2216,
+      "name": "duyet/S/decide_max",
+      "prompt_tokens": 2370,
       "n_predict": 768,
       "max_output_tokens": 705,
       "grammar": {
@@ -144,8 +183,8 @@
       "ok": true
     },
     {
-      "name": "duyet/S/final_6",
-      "prompt_tokens": 2526,
+      "name": "duyet/S/final_max",
+      "prompt_tokens": 2698,
       "n_predict": 768,
       "max_output_tokens": 693,
       "grammar": {
@@ -158,7 +197,7 @@
     },
     {
       "name": "phancong/A/all",
-      "prompt_tokens": 2726,
+      "prompt_tokens": 2860,
       "n_predict": 768,
       "max_output_tokens": 693,
       "grammar": {
@@ -171,7 +210,7 @@
     },
     {
       "name": "phancong/S/select",
-      "prompt_tokens": 938,
+      "prompt_tokens": 1007,
       "n_predict": 384,
       "max_output_tokens": 358,
       "grammar": {
@@ -183,8 +222,8 @@
       "ok": true
     },
     {
-      "name": "phancong/S/decide_0",
-      "prompt_tokens": 1312,
+      "name": "phancong/S/decide_min",
+      "prompt_tokens": 1235,
       "n_predict": 768,
       "max_output_tokens": 705,
       "grammar": {
@@ -196,8 +235,8 @@
       "ok": true
     },
     {
-      "name": "phancong/S/decide_4",
-      "prompt_tokens": 2251,
+      "name": "phancong/S/decide_max",
+      "prompt_tokens": 2382,
       "n_predict": 768,
       "max_output_tokens": 705,
       "grammar": {
@@ -209,8 +248,8 @@
       "ok": true
     },
     {
-      "name": "phancong/S/final_6",
-      "prompt_tokens": 2586,
+      "name": "phancong/S/final_max",
+      "prompt_tokens": 2724,
       "n_predict": 768,
       "max_output_tokens": 693,
       "grammar": {
@@ -223,7 +262,7 @@
     },
     {
       "name": "khongdoc/A/all",
-      "prompt_tokens": 2530,
+      "prompt_tokens": 2666,
       "n_predict": 768,
       "max_output_tokens": 693,
       "grammar": {
@@ -236,7 +275,7 @@
     },
     {
       "name": "khongdoc/S/select",
-      "prompt_tokens": 938,
+      "prompt_tokens": 1007,
       "n_predict": 384,
       "max_output_tokens": 358,
       "grammar": {
@@ -248,8 +287,8 @@
       "ok": true
     },
     {
-      "name": "khongdoc/S/decide_0",
-      "prompt_tokens": 1312,
+      "name": "khongdoc/S/decide_min",
+      "prompt_tokens": 1235,
       "n_predict": 768,
       "max_output_tokens": 705,
       "grammar": {
@@ -261,8 +300,8 @@
       "ok": true
     },
     {
-      "name": "khongdoc/S/decide_4",
-      "prompt_tokens": 2195,
+      "name": "khongdoc/S/decide_max",
+      "prompt_tokens": 2335,
       "n_predict": 768,
       "max_output_tokens": 705,
       "grammar": {
@@ -274,8 +313,8 @@
       "ok": true
     },
     {
-      "name": "khongdoc/S/final_6",
-      "prompt_tokens": 2509,
+      "name": "khongdoc/S/final_max",
+      "prompt_tokens": 2645,
       "n_predict": 768,
       "max_output_tokens": 693,
       "grammar": {
@@ -289,38 +328,38 @@
   ],
   "document_tokens": {
     "giu/doc/T01": 250,
-    "giu/doc/T02": 223,
-    "giu/doc/T03": 204,
+    "giu/doc/T02": 287,
+    "giu/doc/T03": 207,
     "giu/doc/T04": 214,
     "giu/doc/T05": 176,
-    "giu/doc/T06": 216,
+    "giu/doc/T06": 235,
     "giu/doc/T07": 200,
     "giu/doc/T08": 195,
     "giu/doc/T09": 214,
     "giu/doc/T10": 189,
     "duyet/doc/T01": 250,
-    "duyet/doc/T02": 223,
-    "duyet/doc/T03": 204,
+    "duyet/doc/T02": 287,
+    "duyet/doc/T03": 207,
     "duyet/doc/T04": 214,
     "duyet/doc/T05": 176,
-    "duyet/doc/T06": 221,
+    "duyet/doc/T06": 242,
     "duyet/doc/T07": 200,
     "duyet/doc/T08": 195,
     "duyet/doc/T09": 214,
     "duyet/doc/T10": 189,
     "phancong/doc/T01": 250,
-    "phancong/doc/T02": 223,
-    "phancong/doc/T03": 204,
-    "phancong/doc/T04": 254,
+    "phancong/doc/T02": 287,
+    "phancong/doc/T03": 207,
+    "phancong/doc/T04": 233,
     "phancong/doc/T05": 176,
-    "phancong/doc/T06": 216,
+    "phancong/doc/T06": 235,
     "phancong/doc/T07": 200,
     "phancong/doc/T08": 195,
     "phancong/doc/T09": 214,
     "phancong/doc/T10": 189,
     "khongdoc/doc/T01": 250,
-    "khongdoc/doc/T02": 223,
-    "khongdoc/doc/T03": 204,
+    "khongdoc/doc/T02": 287,
+    "khongdoc/doc/T03": 207,
     "khongdoc/doc/T04": 214,
     "khongdoc/doc/T05": 176,
     "khongdoc/doc/T06": 60,
@@ -329,38 +368,78 @@
     "khongdoc/doc/T09": 214,
     "khongdoc/doc/T10": 189
   },
-  "work_bounds": {
+  "cap_bounds": {
     "giu": {
-      "A_input": 2686,
-      "S_input_min": 2250,
-      "S_input_4_docs": 3149,
-      "S_input_worst": 5670,
+      "A_input": 2841,
+      "S_input_min": 2242,
+      "S_input_max": 6061,
       "A_output_cap": 768,
       "S_output_cap": 1920
     },
     "duyet": {
-      "A_input": 2691,
-      "S_input_min": 2250,
-      "S_input_4_docs": 3154,
-      "S_input_worst": 5680,
+      "A_input": 2848,
+      "S_input_min": 2242,
+      "S_input_max": 6075,
       "A_output_cap": 768,
       "S_output_cap": 1920
     },
     "phancong": {
-      "A_input": 2726,
-      "S_input_min": 2250,
-      "S_input_4_docs": 3189,
-      "S_input_worst": 5775,
+      "A_input": 2860,
+      "S_input_min": 2242,
+      "S_input_max": 6113,
       "A_output_cap": 768,
       "S_output_cap": 1920
     },
     "khongdoc": {
-      "A_input": 2530,
-      "S_input_min": 2250,
-      "S_input_4_docs": 3133,
-      "S_input_worst": 5642,
+      "A_input": 2666,
+      "S_input_min": 2242,
+      "S_input_max": 5987,
       "A_output_cap": 768,
       "S_output_cap": 1920
+    }
+  },
+  "input_token_scenarios": {
+    "assumption": "Input tokens only, counted with the model's tokenizer, for fixed opened sets and the fixed questions below; select call included. Not a run result: real picks, questions, output tokens and latency are unknown.",
+    "questions": [
+      "Ai có quyền duyệt?"
+    ],
+    "per_case": {
+      "giu": {
+        "A": 2841,
+        "S{}": 2247,
+        "S{T06}": 2481,
+        "S{T06,T04}": 2694,
+        "S{T06,T04,T09}": 2907,
+        "S{T02,T04,T06,T09}": 3193,
+        "S{T06}+more{T04,T09}": 4304
+      },
+      "duyet": {
+        "A": 2848,
+        "S{}": 2247,
+        "S{T06}": 2488,
+        "S{T06,T04}": 2701,
+        "S{T06,T04,T09}": 2914,
+        "S{T02,T04,T06,T09}": 3200,
+        "S{T06}+more{T04,T09}": 4318
+      },
+      "phancong": {
+        "A": 2860,
+        "S{}": 2247,
+        "S{T06}": 2481,
+        "S{T06,T04}": 2713,
+        "S{T06,T04,T09}": 2926,
+        "S{T02,T04,T06,T09}": 3212,
+        "S{T06}+more{T04,T09}": 4323
+      },
+      "khongdoc": {
+        "A": 2666,
+        "S{}": 2247,
+        "S{T06}": 2306,
+        "S{T06,T04}": 2519,
+        "S{T06,T04,T09}": 2732,
+        "S{T02,T04,T06,T09}": 3018,
+        "S{T06}+more{T04,T09}": 3954
+      }
     }
   },
   "all_ok": true

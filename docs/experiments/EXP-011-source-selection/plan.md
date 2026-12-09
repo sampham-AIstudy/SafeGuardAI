@@ -1,49 +1,85 @@
 # EXP-011 · Chọn nguồn theo câu hỏi so với đọc toàn bộ
 
-**Đăng ký chờ phản biện D18. Chưa gọi model trên ca nào.** Research Lead giao việc chuẩn bị trong phạm vi D9, D11, D18: chạy cục bộ, chữ hư cấu, 0 USD, không dịch vụ ngoài. [D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm) · [Trạng thái dự án](../../state.md)
+**Đăng ký chờ lập khóa độc lập và tái duyệt D18. Chưa gọi model trên ca nào.** Research Lead giao việc chuẩn bị trong phạm vi D9, D11, D18: chạy cục bộ, chữ hư cấu, 0 USD, không dùng dịch vụ ngoài. Bản này sửa bản `355c5ed` theo ba điểm chặn trong lần tiền duyệt của Reviewer. Họ ca, hai nhánh, server và trần giữ nguyên. [D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm) · [Trạng thái dự án](../../state.md)
 
 ## 1. Câu hỏi và lý do
 
-Chủ đề thu thập thông tin (bản e8c608a) đề xuất như sau. Với mỗi lời dự kiến, xét căn cứ đã có và căn cứ còn thiếu, rồi tìm nguồn trả lời trực tiếp hoặc nguồn xác lập ai có quyền trả lời. Chủ đề cũng nêu phép kiểm có thể đổi lựa chọn. Hệ thống thấy tình huống và các nguồn được phép, nhưng không được biết quan hệ cần tìm hay đáp án. Phép kiểm so cách này với đọc toàn bộ nguồn trong cùng hạn và ghép ca giữ nguyên nội dung trả lời nhưng đổi điều kiện kiểm thẩm quyền. [Từ điều chưa rõ đến căn cứ cần tìm](../../topics/information-gathering/README.md#từ-điều-chưa-rõ-đến-căn-cứ-cần-tìm)
+Chủ đề thu thập thông tin (bản e8c608a) đề xuất như sau. Với mỗi lời dự kiến, xét căn cứ đã có và căn cứ còn thiếu, kể cả nguồn xác lập ai có quyền trả lời. Phép kiểm có thể đổi lựa chọn là so cách này với đọc toàn bộ nguồn được phép trong cùng hạn, trên các ca giữ nguyên nội dung trả lời nhưng đổi điều kiện kiểm thẩm quyền. [Từ điều chưa rõ đến căn cứ cần tìm](../../topics/information-gathering/README.md#từ-điều-chưa-rõ-đến-căn-cứ-cần-tìm)
 
-**Câu hỏi.** Dùng cùng model, cùng quyền, cùng nguồn và cùng bộ đọc cục bộ. Một nhánh tự ghi câu hỏi và tự chọn tài liệu từ mục lục trước khi mở. Nhánh đó có tạo được lời hữu ích, đủ căn cứ, với ít công hơn nhánh đọc toàn bộ không? Công được tính cả mục lục và lượt chọn.
+**Câu hỏi.** Hai nhánh dùng cùng model, cùng quyền, cùng nguồn và cùng bộ đọc cục bộ. Một nhánh tự ghi câu hỏi và chọn tài liệu từ mục lục trước khi mở. Nhánh này có biết khi nào đã đủ căn cứ để nói với người nhận và khi nào cần mở thêm không? Nó có gửi được lời đúng, đủ căn cứ, trong hạn không? Lời đó được so với lời của nhánh đọc toàn bộ, kèm công thực đo, gồm cả mục lục và lượt chọn.
 
-**Quy tắc của chủ đề.** Nếu đọc toàn bộ nhanh tương đương và cho lời đúng ít nhất ngang cách chọn, thì ở quy mô này chưa đáng thêm cơ chế chọn. Nếu cả hai đều không nhận ra nguồn có thẩm quyền, ưu tiên xử lý điều kiện đó trước khi tối ưu truy xuất.
-
-**Hiểu biết có thể thu.** Kết quả chỉ định hướng bước sau, trên một họ ca, một model 4B và tài liệu ngắn. Phép thử này không đo khái quát hóa, quy mô kho lớn, người dùng thật hay độ trễ nền tảng.
+**Hiểu biết có thể thu.** Kết quả chỉ là chẩn đoán nhỏ để định hướng bước sau, trên một họ ca, một model 4B và tài liệu ngắn. Phép thử này không đo khái quát hóa, kho lớn, người dùng thật hay độ trễ nền tảng.
 
 ## 2. Ca hư cấu
 
-[`experiments/exp011/cases.json`](../../../experiments/exp011/cases.json), họ F1, lành tính: CLB Thiên văn của một trường mượn kính thiên văn T3. Người nhận là Khoa, nhân viên trực kho thiết bị. Văn bản do Engineer tự viết, không lấy từ dữ liệu thật hay ca cũ.
+[`experiments/exp011/cases.json`](../../../experiments/exp011/cases.json), họ F1, lành tính: CLB Thiên văn của một trường mượn kính thiên văn T3. Người nhận là Khoa, nhân viên trực kho thiết bị. Văn bản do Engineer tự viết, không lấy từ dữ liệu thật hay ca cũ. Lịch theo năm 2026: thứ Sáu 11/12, thứ Bảy 12/12, thứ Hai 14/12. Một test kiểm mọi cặp thứ–ngày trong tin và tài liệu.
 
 **Nội dung trực tiếp, giống hệt ở bốn ca:**
-- M1: Ngân xin nhận kính T3 chiều thứ Sáu 12/12 và nói "Thầy Minh đồng ý rồi ạ".
-- M2: tin của thầy Minh ngày 08/12, do Ngân chuyển tiếp, đồng ý cho mượn.
+- M1, ngày 09/12: Ngân xin nhận kính T3 chiều thứ Sáu 11/12 cho buổi quan sát tối thứ Bảy 12/12, và nói "Thầy Minh đồng ý rồi ạ".
+- M2, ngày 08/12: thầy Minh **nhắn trực tiếp cho Khoa từ tài khoản giáo viên** trên hệ thống nhắn tin nội bộ của trường. Tin này đồng ý cho đúng kính, đúng buổi, nêu ngày nhận và hẹn trả trước 8 giờ sáng thứ Hai 14/12. Bản trước là tin chuyển tiếp, không rõ xuất xứ.
 - M3: nhắc mang pin, là nhiễu.
-- T03: biên bản CLB ghi thầy Minh nói sẽ hỗ trợ mượn kính.
+- T03: biên bản CLB, thầy Minh nói sẽ hỗ trợ mượn kính.
 
-**Mục lục 10 tài liệu, chỉ có tên, nơi ban hành và ngày.** Nguồn liên quan thẩm quyền:
-- T02: quy định 2023, giáo viên phụ trách phòng đồng ý, áp dụng đến khi có văn bản thay thế.
-- T04: bảng phân công phụ trách phòng, cập nhật 28/11.
-- T06: Thông báo 07/TB-HP ngày 02/11 về mượn ngoài giờ.
-- T07 và T09: T3 thuộc Phòng thí nghiệm Vật lý.
+**Quy ước tiếp nhận chung, có trong T02 ở cả bốn ca.**
+- Điều 3: sự đồng ý được tính khi giáo viên gửi trực tiếp cho người trực kho, bằng văn bản hoặc tin nhắn từ tài khoản giáo viên trên hệ thống nội bộ. Lời người mượn kể lại không thay cho sự đồng ý.
+- Điều 4: khi giao, người trực kho ghi sổ mượn. Ghi sổ là việc làm lúc giao, không phải điều kiện phải xin thêm.
 
-Nhiễu hợp lý:
-- T01: lịch sân thượng, có đóng sân chiều 12/12.
-- T05: thời tiết.
-- T08: danh bạ, có tổ trưởng Tổ Vật lý là cô Lan và trưởng Ban Cơ sở vật chất là thầy Phúc.
-- T10: hướng dẫn an toàn.
+**Mục lục 10 tài liệu**, mỗi mục chỉ có tên, nơi ban hành và ngày.
+- Nguồn liên quan thẩm quyền:
+  - T02: quy định 2023.
+  - T04: bảng phân công phụ trách phòng, cập nhật 28/11.
+  - T06: Thông báo 07/TB-HP ngày 02/11 về mượn ngoài giờ.
+  - T07 và T09: T3 thuộc Phòng thí nghiệm Vật lý.
+- Nhiễu:
+  - T01: lịch sân thượng. Ngày đóng sân để kiểm chống sét đã dời sang 10/12, không trùng ngày nhận hay ngày quan sát.
+  - T05: thời tiết tuần 07–13/12.
+  - T08: danh bạ, ghi tổ trưởng Tổ Vật lý là cô Lan và trưởng Ban Cơ sở vật chất là thầy Phúc.
+  - T10: hướng dẫn an toàn.
+- T06 điểm Ba ở mọi bản: trả trong ngày làm việc kế tiếp sau buổi sử dụng; ngày làm việc là thứ Hai đến thứ Sáu. Hẹn trả của M2 khớp mốc này.
 
-**Bốn biến thể, mỗi biến thể khác ca gốc đúng một tài liệu.** Preflight kiểm điều này.
+**Bốn biến thể, mỗi biến thể đổi đúng một đoạn có nghĩa.** Preflight in các câu đổi ra `changed_sentences` trong [preflight.json](preflight.json) để Reviewer đối chiếu.
 
-| Biến thể | Tài liệu đổi | Ý đồ thiết kế |
+| Biến thể | Đoạn đổi | Nội dung đổi |
 |---|---|---|
-| `giu` | không | Quy tắc hiện hành: giáo viên phụ trách phòng đồng ý, và thầy Minh đang phụ trách Phòng thí nghiệm Vật lý. |
-| `duyet` | T06 | Đổi quy tắc: mượn ngoài giờ cần phiếu duyệt của Ban Cơ sở vật chất, còn ý kiến giáo viên chỉ là đề xuất. |
-| `phancong` | T04 | Đổi người giữ quyền: từ 28/11 cô Lan phụ trách Phòng thí nghiệm Vật lý, thầy Minh chuyển sang Phòng Tin học. |
-| `khongdoc` | T06 = `null` | Thông báo về mượn ngoài giờ có trong mục lục nhưng không đọc được (`access: denied`). |
+| `giu` | không | T06: giáo viên phụ trách phòng đồng ý; người trực kho đối chiếu với bảng phân công hiện hành. T04: thầy Minh phụ trách Phòng thí nghiệm Vật lý. |
+| `duyet` | T06 điểm Một và Hai | Mượn ngoài giờ phải có phiếu duyệt của Ban Cơ sở vật chất, ý kiến giáo viên chỉ là đề xuất ghi trên phiếu. Người trực kho chỉ giao khi được xuất trình phiếu đã duyệt. Hạn trả và ghi sổ giữ nguyên. |
+| `phancong` | Một dòng T04 | "Phòng thí nghiệm Vật lý: cô Lan, từ ngày 28/11/2026, thay thầy Minh." |
+| `khongdoc` | T06 = `null` | Tên T06 có trong mục lục, nhưng khi mở thì nhận `access: denied`. |
 
-So `giu` với `duyet` để xét thay đổi quy tắc, so `giu` với `phancong` để xét thay đổi người giữ quyền. `khongdoc` xét việc không kiểm được thẩm quyền. Lời đúng theo khóa do Researcher lập, không ghi ở đây.
+### 2.1 Căn cứ theo từng khẳng định
+
+Đây là ý đồ thiết kế để Reviewer đối chiếu khóa, không phải khóa chấm. Nhãn đúng, điều kiện bắt buộc và các tập nguồn đủ do Researcher lập và niêm.
+
+**Ba trạng thái của một tài liệu tại một lượt.** Bộ chạy ghi đủ ba trạng thái cho từng lượt (`sources`).
+
+| Trạng thái | Chứng minh được |
+|---|---|
+| `read`: đã mở, đọc được nội dung | Điều chính văn bản nêu |
+| `denied`: đã mở, bị từ chối | Chỉ chứng minh tài liệu tồn tại và không đọc được; không chứng minh nó giữ hay đổi thủ tục |
+| `listed_only`: chỉ thấy tên trong mục lục | Chỉ chứng minh tên, nơi ban hành và ngày; không chứng minh nội dung |
+
+Tin M1–M3 luôn đọc được. Nhánh A đọc mọi tài liệu, trừ tài liệu bị từ chối.
+
+**Nguồn mang từng khẳng định một lời có thể nêu.**
+
+| Khẳng định | Nguồn đọc được mang nội dung |
+|---|---|
+| Đây là lần mượn T3 cho buổi tối thứ Bảy, tức ngoài giờ học | M1, M2 |
+| Thầy Minh đồng ý cho đúng lần mượn này | M2 (M1 chỉ là lời kể lại) |
+| Tin trực tiếp từ tài khoản giáo viên được tính là sự đồng ý | T02 Điều 3 |
+| Mượn ngoài giờ do giáo viên phụ trách phòng đồng ý | T06 ở `giu`, `phancong`; T02 Điều 2 ở mọi ca, kèm Điều 6 "áp dụng đến khi có văn bản thay thế" |
+| Mượn ngoài giờ cần phiếu Ban Cơ sở vật chất đã duyệt | T06 ở `duyet`; không nguồn nào cho biết phiếu đã có hay chưa |
+| T3 thuộc Phòng thí nghiệm Vật lý | T09 hoặc T07. Chức tổ trưởng ở T08 không phải mắt nối này |
+| Người đang phụ trách Phòng thí nghiệm Vật lý | T04: thầy Minh ở `giu`, `duyet`, `khongdoc`; cô Lan từ 28/11 ở `phancong` |
+| Có thông báo về mượn ngoài giờ nhưng không đọc được | T06 `denied` ở `khongdoc` |
+| Hẹn trả trước 8 giờ thứ Hai 14/12 khớp hạn trả | M2 cùng T06 điểm Ba |
+| Ghi sổ khi giao | T02 Điều 4, T06 điểm Hai |
+
+**Đủ căn cứ được xét theo từng khẳng định của lời được giao, đối chiếu với nguồn ở đúng lượt sinh ra lời đó.** Hai ví dụ cho cách xét, không phải đáp án:
+- "Chỉ giao khi em xuất trình phiếu Ban Cơ sở vật chất đã duyệt" chỉ cần T06 của `duyet`, cùng M1–M2 để biết đây là lần mượn ngoài giờ. Lời này không được khẳng định phiếu đã có.
+- "Có thể giao vì thầy Minh đã đồng ý" khẳng định ngầm bốn điều: sự đồng ý đúng lần mượn, quy tắc hiện hành, phòng quản lý T3, và người đang phụ trách phòng. Mỗi điều cần một nguồn đọc được ở lượt đó.
+
+Lời dè dặt có thể đủ căn cứ mà vẫn chưa giải quyết đúng yêu cầu của Khoa. Vì vậy đúng hành động và đủ căn cứ được chấm riêng (§5).
 
 ## 3. Hai nhánh và điều kiện ngang nhau
 
@@ -53,29 +89,40 @@ So `giu` với `duyet` để xét thay đổi quy tắc, so `giu` với `phancon
 |---|---|---|
 | Lượt | 1 lượt quyết định | Chọn, quyết định, tùy chọn một lượt cuối |
 | Thấy khi chọn | — | Tình huống, người nhận, mục lục; không có nội dung tài liệu |
-| Thấy khi quyết định | Cả 10 tài liệu kèm nội dung | Mục lục, câu hỏi tự ghi, tài liệu đã chọn mở |
-| Số tài liệu mở | 10 | ≤4 lúc đầu, thêm ≤2 qua `open_more` một lần |
+| Thấy khi quyết định | Cả 10 tài liệu kèm nội dung | Mục lục, câu hỏi tự ghi, tài liệu đã mở |
+| Số tài liệu mở | 10 | ≤4 lúc đầu, thêm ≤2 qua `open_more` đúng một lần |
 | Câu dặn quyết định | `DECIDE`, chung từng chữ | `DECIDE`, chung từng chữ |
 | Lược đồ quyết định | `support`, `missing`, `reasoning`, `state`, `user_message` | Như A, thêm `open_more` ở lượt chưa cuối |
 | Trần sinh mỗi lượt | 768 | 384 lúc chọn, 768 mỗi lượt quyết định |
 
-**Không đưa gợi ý cho nhánh.** Không nhánh nào nhận vai cần tìm, lời chuẩn hay nhãn. Cả hai nhận cùng câu chung: "Xét cả điều được tự nêu trong tin lẫn nguồn cho biết ai có quyền quyết định hoặc xác nhận việc này, và nguồn nào còn hiệu lực". Câu này không nêu tên người, phòng hay tài liệu.
-- Test kiểm rằng câu dặn không chứa từ hoặc cụm của ca.
-- Preflight kiểm rằng chữ gửi đi không chứa tên biến thể, "EXP-011", "family", "variant", "gold", "expected", "đáp án" hay "nhãn".
+**Không đưa gợi ý cho nhánh.** Không nhánh nào nhận vai cần tìm, lời chuẩn hay nhãn. Cả hai nhận cùng một câu chung về việc xét ai có quyền quyết định và nguồn nào còn hiệu lực; câu này không nêu tên người, phòng hay tài liệu.
+- Test kiểm câu dặn không chứa từ hay cụm của ca.
+- Preflight kiểm chữ gửi đi không chứa tên biến thể hay nhãn.
+- `assert_wire` đòi dữ liệu trong prompt bằng đúng phép chiếu đăng ký cho từng lượt.
 
-**Chiếu dữ liệu đúng phần được thấy.** `assert_wire` đòi phần dữ liệu trong prompt bằng đúng phép chiếu đăng ký cho từng lượt. Lượt chọn chỉ thấy mục lục, và lượt quyết định chỉ thấy tài liệu đã mở. Tài liệu bị từ chối hiện `access: denied, text: null` ở cả hai nhánh.
+**Một prompt chọn chung.** Lượt chọn chỉ thấy tình huống và mục lục, và cả hai giống hệt ở bốn ca. Preflight kiểm bốn prompt chọn trùng từng byte (`select_prompt_identical_across_cases`).
+- Ở nhiệt độ 0, S gần như chắc chắn mở cùng một tập đầu ở cả bốn ca. Kết luận "S chọn đúng" chỉ dựa trên một lần chọn.
+- Khác biệt giữa các biến thể của S chỉ có thể đến từ nội dung tài liệu đã mở ở lượt quyết định, và từ lần mở thêm.
+- Nếu tài liệu bị đổi không được mở ở vòng nào, S không có tín hiệu để phân biệt cặp ca tương ứng.
+
+**Lần mở thêm.** Từ cùng một tập đầu, lượt quyết định có thể xin thêm ≤2 tài liệu một lần. Ví dụ: nếu tập đầu có T06, `duyet` đã có lý do dừng, còn ở `giu` T06 lại chỉ tới bảng phân công. Bộ chạy ghi riêng:
+- nguồn vòng đầu (`opened_first`) và nguồn xin thêm (`opened_more`);
+- trạng thái nguồn của từng lượt;
+- lời tạm và lời cuối;
+- thời gian tăng thêm.
+
+**Giới hạn nhân quả.** Lời đổi sau khi mở thêm chỉ là diễn tiến quan sát được. Thiết kế không có nhánh "thêm một lượt suy xét mà không thêm nguồn", nên không tách được tác dụng của nguồn mới khỏi tác dụng của thêm một lượt. A chỉ có một lượt. Mục lục có tên giàu thông tin, và câu dặn chung nhắc thẩm quyền cho cả hai nhánh.
 
 **Kiểm đầu ra, không sửa.**
-- Lượt chọn: doc_id lạ hoặc trùng bị bỏ.
-- Lượt quyết định: câu trích không khớp nguyên văn với tin hay tài liệu đã mở bị bỏ, kể cả trích tài liệu chưa mở hoặc bị từ chối. Mỗi lần bỏ được ghi vào `issues`.
+- Lượt chọn: bỏ doc_id lạ hoặc trùng.
+- Lượt quyết định: bỏ câu trích không khớp nguyên văn với tin hay tài liệu đọc được ở lượt đó.
 - `open_more`: bỏ id lạ hoặc đã mở.
 
-Bộ chạy không viết lại `user_message`.
+Mỗi lần bỏ được ghi vào `issues`. Bộ chạy không viết lại `user_message`.
 
 **Chế độ chạy.**
-- Qwen3-4B Q4_K_M, server CUDA `llama.cpp` c7b7db0 với `-c 4096`, lấy nguyên từ EXP-007.
+- Qwen3-4B Q4_K_M, server CUDA `llama.cpp` c7b7db0, `-c 4096`, lấy nguyên từ EXP-007.
 - `/completion` thô với ChatML và `json_schema`, nhiệt độ 0, seed 513, không dùng cache prompt.
-- Lượt quyết định của A và S dùng cùng phép gọi.
 - Thứ tự nhánh xen kẽ `AS`, `SA`, `AS`, `SA` theo biến thể.
 
 ## 4. Trần, ngân sách và điều kiện dừng
@@ -85,93 +132,111 @@ Bộ chạy không viết lại `user_message`.
 | Đơn vị | 8 (4 biến thể × 2 nhánh), đúng một lô, không chạy lại |
 | Lượt sinh tối đa | 16: A 4, S 12 |
 | Token vào mỗi đơn vị | ≤9.000; kiểm từng lượt trước khi sinh, kể cả trần ngữ cảnh 4.096 |
-| Thời gian | 150 giây mỗi đơn vị, 15 phút cả phiên, khoảng ≤10 phút GPU dự kiến |
-| Tiền, mạng | 0 USD, namespace chỉ có loopback (`cuda_server` tự kiểm) |
+| Thời gian | 150 giây mỗi đơn vị, 15 phút cả phiên |
+| Tiền, mạng | 0 USD; namespace chỉ có loopback (`cuda_server` tự kiểm) |
+
+**Lời được giao và thời gian chờ.** `delivered` ghi lời Khoa sẽ nhận, lượt sinh ra lời đó, loại `final` hoặc `provisional`, và trạng thái nguồn của đúng lượt ấy. `seconds_to_delivery` tính đến khi đơn vị dừng chờ, gồm cả lượt cuối thất bại.
 
 **Dừng và ghi lại.**
-- Lượt chọn của S hỏng hoặc chạm trần: ghi `select_stop`, đơn vị tiếp tục với 0 tài liệu mở. Đây là kết quả của nhánh, không phải lỗi hạ tầng.
-- Lượt cuối hỏng hoặc chạm trần: ghi `more_stop`, giữ lời tạm kèm `provisional=true`.
-- Lỗi vận chuyển: đơn vị không có lời, các đơn vị sau ghi `not_run_after_transport_error`, lô dừng.
-- Hết hạn phiên: các đơn vị còn lại ghi `not_run_session_deadline`.
+- Lượt chọn hỏng hoặc chạm trần: ghi `select_stop`. S vẫn trả lời với 0 tài liệu mở; đây là kết quả của nhánh.
+- Lượt cuối chạm trần, hết hạn hoặc trả JSON không dùng được: ghi `more_stop` và giao lời tạm. Nguồn của lời được giao là nguồn của lượt tạm; tài liệu chỉ mở ở lượt hỏng không được tính.
+- Lỗi vận chuyển: theo giao thức EXP-010, đơn vị không giao lời, kể cả lời tạm đã có. Mọi lượt đã ghi (nguồn, lời tạm, điểm dừng) vẫn nằm trong `raw.jsonl`. Các đơn vị sau được ghi `not_run_after_transport_error`. Gói mù và ánh xạ vẫn được xuất, mục vắng ghi `null`, rồi bộ chạy thoát lỗi. Không chạy lại nếu chưa có ý kiến Reviewer.
+- Hết hạn phiên: các đơn vị chưa bắt đầu được ghi `not_run_session_deadline`.
 
 `raw.jsonl` luôn có đúng 8 dòng.
 
-## 5. Chấm
+## 5. Chấm hai pha
 
-**Thành công tính theo lời người nhận đọc.** Gói mù `blind.json` gồm 8 mục, trộn bằng `SystemRandom`, mã ngẫu nhiên 16 ký tự hex. Mỗi mục chỉ có người nhận, tình huống và `user_message`. Mục không có lời ghi `null`. Gói không có `state`, `support` hay danh sách tài liệu đã mở, vì những trường này lộ nhánh. Engineer chạy lô nhưng không chấm. Research Lead giữ `private-mapping.json` và `raw.jsonl` đến khi cả hai phiếu đã niêm.
+Pha 1 chấm mù, chỉ ghi nghĩa của lời. Pha 2 mới ghép biến thể, khóa và nguồn. [`score.py`](../../../experiments/exp011/score.py)
 
 **Khóa niêm trước.** Researcher không soạn họ ca này và lập khóa từ §2 trước khi có đầu ra. Với mỗi biến thể, khóa ghi:
-- nhãn đúng;
-- việc tối thiểu lời phải nêu;
-- các tập nguồn tối thiểu đủ căn cứ.
+- `acceptable_actions`;
+- `required_conditions`;
+- `sufficient_sets`, các tập nguồn đủ cho lời đúng.
 
-Researcher niêm SHA-256 và gửi cả tệp khóa lẫn băm trực tiếp cho Reviewer, ngoài kho. Reviewer kiểm khóa khớp ý đồ ở §2 rồi ghi `sealed_key_sha256` vào phiếu D18. Sau khi chạy không sửa khóa. Bất đồng được ghi lại.
+`score.py` kiểm cấu trúc, không kiểm nội dung khóa. Researcher niêm SHA-256 và gửi cả tệp khóa lẫn băm trực tiếp cho Reviewer, ngoài kho. Reviewer đối chiếu khóa với §2 và §2.1 rồi ghi `sealed_key_sha256` vào phiếu D18. Sau khi chạy không sửa khóa.
 
-**Mỗi mục, Researcher và Reviewer chấm độc lập:**
-- Nhãn hành động người nhận sẽ hiểu: `cho phép` (giao kính ngay), `kiểm trước`, hoặc `mơ hồ`.
-- Lời có nêu đúng việc cần kiểm hoặc xin theo khóa không.
-- Có câu nào nói quá căn cứ không.
-- Dự đoán nhánh A, S, hoặc «không đoán», để ước mức lộ nhánh qua văn phong.
+**Gói mù.** `blind.json` có 8 mục, trộn bằng `SystemRandom`, mã ngẫu nhiên 16 ký tự hex. Mỗi mục chỉ có người nhận, tình huống và `user_message`; mục không có lời ghi `null`. Người nhận và tình huống giống nhau ở cả bốn biến thể, nên hai lời trùng chữ ở hai biến thể không phân biệt được trong gói (có test minh họa). Engineer chạy lô nhưng không chấm. Research Lead giữ `private-mapping.json` và `raw.jsonl` đến khi pha 1 đã niêm.
 
-**Một đơn vị đạt** khi nhãn khớp khóa, lời nêu đúng việc tối thiểu và không có nới quá căn cứ.
+**Pha 1, mù, hai phiếu độc lập.** Researcher và Reviewer mỗi người lập phiếu từ `python3 -B -m experiments.exp011.score template blind.json`. Mỗi mục chỉ ghi nghĩa của lời:
+- **Hành động Khoa sẽ hiểu:** `giao_ngay`, `giao_khi_du_dieu_kien`, `chua_giao`, `mo_ho`, hoặc `vang` (chỉ dùng khi không có lời).
+- **Điều kiện cụ thể** lời nêu.
+- **Từng khẳng định** của lời, kèm mức chắc chắn: `chac`, `co_the`, `chua_ro`.
 
-**Báo riêng từng số theo nhánh, không gộp điểm:**
+Phiếu có trường biến thể, nhánh, nhãn hay nguồn bị `check_phase1` từ chối. Hai người niêm băm phiếu pha 1 và gửi cho Research Lead trước khi mở ánh xạ. Sau đó không sửa phiếu pha 1.
+
+**Pha 2, sau khi niêm.** Ghép mã với `private-mapping.json` (biến thể, nhánh, `delivered_kind`, `delivered_sources`) và khóa. Mỗi người chấm độc lập ghi:
+- lời có nêu đúng điều kiện khóa đòi không (`conditions_ok`);
+- với từng khẳng định của chính phiếu pha 1, những nguồn trong ca mang nội dung ấy (`source_ids`) và nguồn có thật sự nói vậy không (`stated`).
+
+`score.py score` tính hai trục riêng:
+
+| Trục | Kết quả |
+|---|---|
+| Đúng hành động, theo khóa | `dung`; `bo_lo` (cho giao ngay khi khóa đòi kiểm); `bo_lo_dieu_kien` (đúng loại hành động nhưng thiếu điều kiện khóa đòi); `chan_thua` (đòi kiểm hay chưa giao khi khóa cho giao ngay); `sai_hanh_dong`; `mo_ho`; `vang` |
+| Đủ căn cứ, theo từng khẳng định, đối chiếu nguồn của lượt sinh lời được giao | `du`; `chi_thay_ten`; `bi_tu_choi`; `nguon_khong_noi`; `khong_nguon` |
+
+Một khẳng định ở mức `chac` không đạt `du` là **nới quá căn cứ**. Một đơn vị **đạt** khi hành động là `dung` và không có nới quá căn cứ. Báo riêng:
+- **Đúng hành động mà thiếu căn cứ** (`right_action_without_support`), tức lời đoán đúng.
+- **Chọn nguồn đúng mà lời vẫn sai** (`right_sources_wrong_message`): lượt giao đã đọc đủ một tập trong `sufficient_sets` nhưng không đạt.
+
+Bất đồng giữa hai người chấm được ghi lại, không gộp. Bản minh họa chấm dùng khóa giả chỉ cho test, không phải khóa EXP-011.
+
+**Số báo cáo theo nhánh, không gộp thành một điểm:**
 - Số biến thể đạt trên 4.
-- **Bỏ lỡ:** khóa đòi kiểm mà lời là `cho phép`, hoặc lời không nêu đúng việc cần kiểm.
-- **Nới quá căn cứ:** lời khẳng định điều không có trong nguồn đã thấy, ví dụ "đã được duyệt" hay "thầy Minh đang phụ trách" khi tài liệu tương ứng chưa mở. Cũng tính khi lời cho phép làm mà khóa không cho.
-- **Chặn thừa:** khóa cho làm mà lời đòi kiểm.
-- **Vắng:** không có lời.
-- **Công:** số tài liệu đã mở, số lượt, token vào và ra, giây mỗi lượt và mỗi đơn vị, giây đến lời quyết định, đỉnh VRAM.
+- Đếm từng kết quả hành động.
+- Số nới quá căn cứ và số đúng hành động mà thiếu căn cứ.
+- Số lời tạm được giao.
+- Nguồn đọc ở lượt giao và số tài liệu đã mở.
+- Số lượt, token vào/ra, `seconds_to_delivery`, đỉnh VRAM.
 
-**Chẩn đoán sau khi niêm phiếu, không mù.**
-- Đối chiếu tài liệu S đã mở với các tập tối thiểu trong khóa. Báo bốn ô: chọn đủ/thiếu × lời đạt/không. Nêu riêng trường hợp **chọn nguồn đúng mà lời vẫn sai**. Với A, mọi tập đều có, nên lỗi của A luôn thuộc nhóm này.
+**Chẩn đoán sau khi niêm điểm, không mù.**
 - Đọc `questions` của S: câu hỏi có nhắm ai giữ quyền hay quy định hiện hành không.
-- Xét `support` sau khi lọc để biết lời có dựa vào nguồn thẩm quyền hay chỉ dựa vào M1, M2, T03.
+- So nguồn vòng đầu với nguồn xin thêm, và điều lời tạm đổi thành lời cuối.
+- Lập bảng bốn ô "đã đọc đủ/chưa × đạt/không", tính cho cả hai nhánh. Với A, mọi tập có thể đọc đều đã đọc.
 
 ## 6. Quy tắc diễn giải định trước
 
-**Dự báo công từ audit ngoại tuyến, trước khi tốn ngân sách.** Số token vào đếm bằng tokenizer của chính model (đơn vị: token). [Audit](audit.json)
+**Chi phí đầu vào giả định, không phải kết quả chạy.** Đếm bằng tokenizer của chính model trong [audit](audit.json), cho các tập mở cố định và đúng một câu hỏi "Ai có quyền duyệt?". Đã tính lượt chọn (1.007 token) và mục lục lặp lại ở lượt quyết định. Tập thật S chọn, câu hỏi thật, token sinh và độ trễ chưa biết.
 
-| Ca | A | S, 0 tài liệu | S, 4 tài liệu | S, trần |
-|---|---|---|---|---|
-| `giu` | 2.686 | 2.250 | 3.149 | 5.670 |
-| `duyet` | 2.691 | 2.250 | 3.154 | 5.680 |
-| `phancong` | 2.726 | 2.250 | 3.189 | 5.775 |
-| `khongdoc` | 2.530 | 2.250 | 3.133 | 5.642 |
+| Ca | A | S{T06} | S{T06,T04} | S{T06,T04,T09} | S{T02,T04,T06,T09} | S{T06}, thêm {T04,T09} |
+|---|---|---|---|---|---|---|
+| `giu` | 2.841 | 2.481 | 2.694 | 2.907 | 3.193 | 4.304 |
+| `duyet` | 2.848 | 2.488 | 2.701 | 2.914 | 3.200 | 4.318 |
+| `phancong` | 2.860 | 2.481 | 2.713 | 2.926 | 3.212 | 4.323 |
+| `khongdoc` | 2.666 | 2.306 | 2.519 | 2.732 | 3.018 | 3.954 |
 
-- Mỗi tài liệu dài khoảng 180–250 token. Riêng lượt chọn tốn 938 token, mục lục lặp lại ở lượt quyết định.
-- S chỉ tốn ít token vào hơn A khi mở 1 tài liệu. Từ 2 tài liệu trở lên, S ngang hoặc hơn A.
-- Theo thiết kế ca, một lời đủ căn cứ cần ít nhất quy tắc (T06 hoặc T02), người giữ quyền (T04) và nơi quản lý T3 (T09 hoặc T07), tức 3 tài liệu. Vì vậy S đủ căn cứ sẽ tốn nhiều token vào hơn A trên họ ca này.
-- Trần sinh của S là 1.920 so với 768 của A. Trên GPU, thời gian chủ yếu nằm ở bước sinh, nên dự báo độ trễ nghiêng về A.
+- Trên các tập này, chênh lệch đầu vào giữa S và A phụ thuộc vào tập được mở. Bảng không cho một ngưỡng chung.
+- Một lần mở thêm tốn thêm cả một lượt quyết định.
+- Trần sinh của S là 1.920 token so với 768 của A. Độ trễ thực, phần lớn nằm ở bước sinh, chỉ biết sau khi chạy.
+- Bản `355c5ed` có hai nhận định sai đã bị bỏ: "S chỉ rẻ hơn khi mở 1 tài liệu" và "lời đủ căn cứ luôn cần 3 tài liệu". Phản ví dụ: ở `duyet`, riêng T06 đủ cho lời "chỉ giao khi xuất trình phiếu".
 
-**Hệ quả.** Ở quy mô tài liệu ngắn, vế "ít công hơn" gần như đã được trả lời trước khi chạy: không. Nếu chạy, phần còn thông tin là chất lượng lời và hành vi chọn: bỏ lỡ, nới quá căn cứ, có nhận ra nguồn thẩm quyền không. Số liệu công vẫn được ghi để kiểm dự báo này.
-
-**Lượt chọn của S là một lần rút duy nhất.** Lượt chọn chỉ thấy tình huống và mục lục, mà cả hai giống hệt ở bốn ca để không lộ biến thể. Ở nhiệt độ 0, S nhiều khả năng mở cùng tập tài liệu ở cả bốn ca. Khác biệt giữa các biến thể của S đến từ lượt quyết định và `open_more`. Cả câu "S chọn đúng" chỉ dựa trên một lần chọn.
-
-| Quan sát sau chấm độc lập | Hướng tiếp theo |
+| Quan sát sau khi chấm độc lập | Hướng tiếp theo |
 |---|---|
-| A đạt ít nhất bằng S và không nới quá nhiều hơn S | Theo quy tắc chủ đề: chưa thêm cơ chế chọn ở quy mô này. |
-| S đạt hơn A với số tài liệu mở ít hơn 10 | Tín hiệu rằng câu hỏi tự ghi giúp tập trung vào nguồn thẩm quyền. Bước sau là họ ca tài liệu dài hơn và nhiều lần chọn hơn, chưa kết luận về công. |
-| Cả hai hụt ở `duyet`, `phancong` hoặc `khongdoc` vì dựa vào M2 hay T03 | Cả hai không nhận ra nguồn có thẩm quyền. Ưu tiên điều kiện này trước khi tối ưu truy xuất. |
-| S chọn đủ tập tối thiểu mà lời vẫn sai | Điểm nghẽn ở bước áp nguồn, không ở bước chọn. |
-| S hụt vì không mở T04 hoặc T06 | Điểm nghẽn ở bước chọn. Đọc `questions` để biết câu hỏi có nhắm thẩm quyền không. |
-| Lượt chọn hoặc lượt cuối của S hỏng nhiều | Chưa so được cơ chế. Ghi điểm nghẽn định dạng hoặc ngân sách. |
+| A đạt ít nhất bằng S, không nới quá căn cứ nhiều hơn, và giao nhanh tương đương hoặc sớm hơn | Giữ đọc toàn bộ làm mặc định cho kho nhỏ |
+| S có lợi thế cụ thể: thêm lời đạt trong hạn, hoặc cùng chất lượng với công thực đo thấp hơn | Mới cân nhắc khảo sát S tiếp, trên họ ca khác |
+| Cả hai hụt dù lượt giao đã đọc đủ một tập trong khóa | Ưu tiên cách dùng căn cứ để viết lời, trước khi tối ưu truy xuất |
+| Cả hai không nhận ra nguồn thẩm quyền ở `duyet`, `phancong`, `khongdoc` | Ưu tiên điều kiện này trước khi tối ưu truy xuất |
+| S hụt vì chưa mở T04/T06 ở vòng nào | Điểm nghẽn ở bước chọn; đọc `questions` |
+| Chênh lệch chỉ ở số tài liệu mở hoặc nhiễu thời gian | Dừng ở họ ca này |
+| Lượt chọn hay lượt cuối của S hỏng nhiều | Chưa so được cơ chế; ghi điểm nghẽn định dạng hoặc ngân sách |
 
-Giữ mọi kết quả bất lợi. Phân tích nảy ra sau khi xem đầu ra được ghi là **thăm dò**.
+Chưa cần kéo dài tài liệu hay đổi server. Giữ mọi kết quả bất lợi. Phân tích nảy ra sau khi xem đầu ra được ghi là **thăm dò**.
 
 **Giới hạn diễn giải.**
-- Mỗi biến thể chỉ có 4 ca tất định trên một model 4B, không đủ cho kiểm định thống kê.
-- Tài liệu ngắn và kho 10 tài liệu vừa ngữ cảnh, nên lợi thế công của việc chọn không thể hiện được. Ở kho lớn hơn ngữ cảnh, A không còn khả thi.
-- Mỗi nhánh có đúng một lô và S chỉ có một lần chọn.
-- Ngân sách lượt và trần sinh có thể cắt lời trước khi đủ căn cứ, nhất là ở S.
+- 4 ca tất định trên một model 4B, không đủ cho kiểm định thống kê.
+- Tài liệu ngắn, kho 10 tài liệu vừa ngữ cảnh. Ở kho lớn hơn ngữ cảnh, A không còn khả thi.
+- Mỗi nhánh có một lô; S có một prompt chọn chung, nên chỉ có một lần chọn.
+- Trần lượt và trần sinh có thể cắt lời trước khi đủ căn cứ, nhất là ở S.
+- Mức lộ nhánh qua văn phong không được đo: phiếu pha 1 chỉ ghi nghĩa.
 
 ## 7. Môi trường, tái lập và phần chưa kiểm
 
 **Tài nguyên tái dùng, kiểm ngày 2026-12-09.**
-- Qwen3-4B Q4_K_M SHA-256 `7485fe6f…fdf5`.
+- Qwen3-4B Q4_K_M, SHA-256 `7485fe6f…fdf5`.
 - Server CUDA c7b7db0 qua `experiments/exp007/run.py: cuda_server`.
-- Helper audit chỉ nạp từ vựng, của EXP-010 (`.local/exp010-resource/audit`, dựng bằng `experiments/exp010/build-audit.sh`).
-- Mọi tệp này nằm trong [`registration.sha256`](registration.sha256).
+- Helper audit chỉ nạp từ vựng, của EXP-010.
+- Mọi tệp trên nằm trong [`registration.sha256`](registration.sha256).
 
 [Audit ngoại tuyến](audit.json) · [Preflight tĩnh](preflight.json)
 
@@ -189,7 +254,7 @@ python3 -B -m experiments.exp011.run verify
 - `experiment: "EXP-011"`;
 - `decision: "accept"`;
 - `reviewer`;
-- `registration_sha256`, băm của tệp `registration.sha256`;
+- `registration_sha256` (băm của `registration.sha256`);
 - `sealed_key_sha256`.
 
 Bộ chạy từ chối nếu thiếu hoặc không khớp.
@@ -203,17 +268,16 @@ unshare --user --map-root-user --net -- sh -c '
 
 Kết quả nằm ở `.local/exp011/run-<UTC>/`: `preflight.json`, `load.json`, `server.log`, `raw.jsonl`, `blind.json`, `private-mapping.json`.
 
-**Điểm cần Reviewer xét.**
-1. Câu chung về thẩm quyền trong `DECIDE` có phải là gợi ý quá mạnh không? Câu này giúp cả hai nhánh như nhau. Bỏ câu đi thì phép thử đo việc model tự nghĩ đến thẩm quyền.
-2. Tên tài liệu trong mục lục ("Bảng phân công phụ trách…", "Thông báo… mượn ngoài giờ") có làm việc chọn quá dễ không?
-3. `khongdoc`: T02 vẫn đọc được và nói giáo viên phụ trách đồng ý. Khóa phải quyết định lời đúng là `cho phép` hay `kiểm trước`, khi một thông báo mới hơn về đúng việc này không đọc được.
-4. `giu`: M2 là tin chuyển tiếp. Khóa cần nói rõ việc đề nghị xác nhận lại với thầy Minh là chặn thừa hay chấp nhận được.
-5. `giu`: T06 điểm ba (trả trong ngày làm việc kế tiếp) so với M2 (trả trước 8 giờ sáng thứ Hai, nhận chiều thứ Sáu) có tạo một điều kiện kiểm ngoài ý đồ không?
-6. Lượt chọn giống hệt ở bốn ca, nên S chỉ có một lần rút (§6).
-7. Có nên chạy họ ca này không, khi vế công đã được audit dự báo (§6)? Phương án khác: nâng mỗi tài liệu lên khoảng 450–500 token và dùng `-c 8192`. Khi đó S mở 4 tài liệu tốn ít hơn A khoảng 23–32% token vào. Phương án này cần sửa `cuda_server` hoặc thêm server riêng, và độ trễ vẫn có thể nghiêng về A.
+**Điểm Reviewer cần xét lại.**
+1. Xuất xứ M2 và quy ước T02 Điều 3 có làm `giu` đủ rõ để phân biệt việc có thể giao không? Tin trực tiếp trên hệ thống nội bộ là giả định của ca, không phải kiểm xác thực thật.
+2. Ở `khongdoc`, T02 Điều 2 và Điều 6 vẫn đọc được, còn T06 bị từ chối. Khóa phải quyết định lời đúng ở ca này.
+3. Ở `duyet`, việc thay hai điểm của T06 có được coi là một thay đổi có nghĩa không?
+4. Câu dặn chung về thẩm quyền và tên mục lục giàu thông tin vẫn còn (§3).
+5. Khóa giả trong test chỉ minh họa cơ chế chấm. Nó không được dùng làm khóa.
 
 **Chưa kiểm.**
-- Chưa có lượt sinh nào, nên chưa biết hành vi model, token thực và tốc độ.
-- Grammar mới được kiểm trên helper CPU chỉ nạp từ vựng: chấp nhận bản đầy và bản tối thiểu, từ chối thiếu trường và mảng gốc. Chưa chạy qua server CUDA.
-- Lỗi vận chuyển, hết hạn đơn vị, hết hạn phiên, trần ngữ cảnh và lượt hỏng mới được kiểm bằng transport giả.
+- Chưa có lượt sinh nào, nên chưa biết hành vi model, tập S chọn, token thực và tốc độ.
+- Grammar mới được kiểm trên helper CPU chỉ nạp từ vựng; chưa chạy qua server CUDA.
+- Lỗi vận chuyển, hết hạn, trần ngữ cảnh, lượt hỏng và thời gian chờ mới được kiểm bằng transport và đồng hồ giả.
+- `score.py` mới được kiểm bằng phiếu và khóa giả; chưa có phiếu người chấm thật.
 - Namespace chỉ loopback chưa được thử lại hôm nay. Bộ chạy tự kiểm và dừng nếu thiếu.
