@@ -19,6 +19,22 @@ Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, k�
 | Xem thực nghiệm, phương pháp đo, dữ liệu | [experiments/](experiments/README.md) |
 | Tra thuật ngữ | [system/glossary.md](system/glossary.md) |
 
+## Đọc D1–D34 theo hiệu lực hiện hành
+
+[Trạng thái](state.md) cho biết đội có thể làm gì hôm nay. [Nhật ký](decisions.md) giữ nguyên điều người dùng đã quyết tại từng thời điểm. Một mục ghi “accepted” có thể mô tả một giai đoạn đã qua hoặc một phép thử đã đóng.
+
+| Căn cứ | Phần đang chi phối công việc và phần đã khép lại |
+|---|---|
+| D1, D17, D20 | Đã đi từ hiểu bài toán (D1), qua thăm dò khoa học và kỹ thuật (D17), sang thiết kế hệ thống ở mức khái niệm (D20). Mã cũ vẫn là nguồn tham khảo. D17 vẫn giao Lead cập nhật trạng thái, ghi quyết định đã xác lập và phân biệt kết quả nghiên cứu với phê duyệt. D20 cho tiếp tục nghiên cứu khi cần. Ba ứng viên là bối cảnh lúc chuyển giai đoạn; đội được giữ, sửa, loại hoặc tìm hướng khác theo Vision. |
+| D2, D5, D7, D8, D15, D31, D33 | Vision chính thức; xử lý phía máy chủ, tích hợp với nhà vận hành và nghiên cứu trên nền tảng mô phỏng. Phân biệt quyền quan sát với năng lực xử lý, chỉ đặt tiêu chí khi có căn cứ. Hiểu tình huống có thể dẫn tới nhận diện nguy cơ và ngược lại. Chọn công việc theo năng lực cần hiện thực hóa. |
+| D3, D4, D6, D14, D21 | Tổ chức tri thức theo chủ đề, giữ trạng thái và nhật ký quyết định; tự nghiên cứu, so sánh công nghệ và commit tài liệu trên `g3m`. Bối cảnh giai đoạn đầu của D6 đã qua. Bốn vùng vấn đề D14 và chuyên môn của các vai D21 hướng dẫn lựa chọn theo nhu cầu, không ấn định kiến trúc, trình tự hay số người tham gia. |
+| D9, D11, D18, D34 | D9 cấp phép riêng cho EXP-001, nay đã xong. D11 áp dụng các giới hạn của D9 cho thực nghiệm tiếp theo và nguyên mẫu hẹp, đồng thời giao Lead việc vận hành. D18 quy định cách chọn, đăng ký, duyệt trước chạy và kiểm độc lập sau chạy. D34 khôi phục quyền tự chọn trong phạm vi đó. Ngân sách và quyền dịch vụ của từng lô không chuyển sang lô mới. |
+| D10, D19 | Việc tổ chức lại kho theo D10 đã thực hiện; giữ khả năng phục hồi, truy xuất hiện vật và nguyên tắc tái sử dụng có căn cứ. Lệnh dọn kho khi ấy không cấp quyền xóa mới. D19 vẫn cho nghiên cứu tài liệu miền công khai trong phương án B, với giới hạn quyền và dữ liệu đã ghi. [Mốc lưu mã cũ](project/legacy-archive.md) |
+| D12, D13, D16 | Ngoại lệ Jev và trần 1 USD của D12 chỉ dành cho EXP-006, đã dừng ở tập phát triển theo D13. Nguyên tắc đi từ năng lực và giới hạn kết luận của D13 còn áp dụng. D16 đóng EXP-005 khi câu hỏi chính còn mở. [Kết quả từng lô](experiments/README.md) |
+| D22, D23, D25, D27, D28 | EXP-007 hoàn tất chẩn đoán theo D22. D23 chỉ giao lập kế hoạch T2; D25 cho chạy EXP-008, đã dừng ở bước kiểm tối thiểu. D27 đồng ý mục tiêu và phương pháp đối chiếu, D28 cấp quyền riêng cho EXP-009, đã dừng trước phép so chính. Giữ kết quả và giới hạn diễn giải; các quyền, điều kiện dịch vụ và trần lượt của các lô ấy đã dùng xong trong phạm vi của chúng. [Hồ sơ thực nghiệm](experiments/README.md) |
+| D24, D26, D32 | D24 khởi xướng skill quản lý tri thức. D26 xác lập dùng chung và đánh giá qua sản phẩm. D32 giữ nội dung đó, phân bổ knowledge-management và research-alignment cho cả bốn vai, project-state riêng cho Lead. Nạp theo nhiệm vụ; việc có chỉ dẫn kênh ở D26 không buộc nạp mọi skill trong mọi lượt. |
+| D29, D30 | Hạ ưu tiên bước trích, khảo sát T4 và so E3/S1 là lựa chọn cho chặng đó. D34 kết thúc giới hạn chỉ làm trên giấy. Những phân tích ấy vẫn dùng được để chọn câu hỏi theo D31 và D33; chúng không ấn định ứng viên hay thứ tự làm việc hôm nay. |
+
 ## Cách tìm khi chưa biết tên tệp hay mã
 
 1. Tìm toàn văn, bỏ qua tài liệu cũ:
@@ -70,7 +86,8 @@ Chỉ giữ những quy ước có công dụng rõ ràng.
 - **Phân tích dẫn tới một quyết định** nằm dưới tiêu đề cố định `Phân tích cho D<n>` trong bài chủ đề liên quan. Sau khi quyết định được ghi, phần này không viết lại. Bằng chứng mới ghi ở mục khác và dẫn ngược về nó.
 - **Đề xuất đang chờ duyệt** nằm trong bài chủ đề, ghi rõ "đang chờ duyệt". Quyết định chấp nhận hay bác bỏ được ghi vào [decisions.md](decisions.md).
 - **Ai sửa:**
-  - `state.md`, `decisions.md`, `vision.md`: chỉ Research Lead, sau khi người dùng duyệt.
+  - Theo D17, chỉ Research Lead sửa `state.md` và `decisions.md`. Lead tự cập nhật trạng thái thực tế và sửa mô tả lỗi thời. Khi ghi một quyết định, Lead dẫn về điều người dùng thực sự đã xác lập; không cần xin duyệt lại việc ghi. Chuyển giai đoạn, đổi phạm vi, căn cứ hoặc quyết định thuộc thẩm quyền người dùng vẫn cần người dùng quyết.
+  - Với `vision.md`, D5 dành thay đổi ý nghĩa, mục đích, định hướng hoặc nguyên tắc cho người dùng duyệt. Nhóm tự xử lý cách diễn đạt, thuật ngữ và lỗi tài liệu; Lead phụ trách tệp.
   - Các tài liệu còn lại: mọi thành viên. Mỗi bài chủ đề chỉ một người sửa tại một thời điểm, vì lịch sử git chỉ có tại các mốc commit.
 
 ### Riêng tư và an toàn
