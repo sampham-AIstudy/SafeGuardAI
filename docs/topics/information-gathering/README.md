@@ -2,7 +2,7 @@
 
 Tóm tắt: **Khuyến nghị (đề xuất): chưa cần thực nghiệm.** Tài liệu đủ để chọn thứ tự ưu tiên: dùng trước những gì không đưa dữ liệu người dùng ra ngoài (danh sách tải về kiểm cục bộ, đối chiếu giữa các dữ kiện trong hội thoại, hỏi lại người dùng); coi tra cứu ngoài như một hiện vật có nguồn, thời điểm và trạng thái riêng; không để “không có trong danh sách” nghĩa là an toàn. Tra cứu ngoài chỉ phủ phần lừa đảo có đường dẫn hoặc tài khoản đã biết, và danh sách thường đến muộn. Chưa gọi dịch vụ nào, chưa đo gì. Quyền thu thập vẫn theo [ASM-001](#asm-001--không-mặc-định-hệ-thống-có-quyền-làm-mọi-việc-thu-thập-mà-nó-có-khả-năng-làm).
 Bí danh: information gathering, active retrieval, external lookup, kiểm tra đường dẫn, link check, tra cứu, Safe Browsing, URLhaus, PhishTank, RDAP, WHOIS, tuổi tên miền, tra cứu tài khoản, thu thap thong tin
-Rà soát lần cuối: 2026-12-06
+Rà soát lần cuối: 2026-12-09
 
 ## Vì sao quan trọng với Safeguard
 
@@ -56,6 +56,25 @@ Trạng thái: mở, **đã trả lời một phần**. Dữ kiện: kẻ gian t
 
 - **Đủ để không đo:** độ ưu tiên (đối chiếu nội bộ, danh sách tải về, hỏi lại người dùng trước), cách ghi kết quả tra, điều kiện dùng. Một phép đo trên nền tảng mô phỏng với dịch vụ giả lập chỉ nhắc lại các giả định về độ phủ, độ trễ và tỷ lệ sai mà ta tự đặt ra, nên khó đổi quyết định nào.
 - **Nếu vẫn cần (đề xuất, chỉ khi một thiết kế phải chọn):** đo trên dữ liệu công khai, không dùng dữ liệu người dùng. Ví dụ so ngày “phát hiện” trên danh sách đen website mạo danh với ngày đăng ký tên miền để biết danh sách trễ bao lâu. Việc này đọc dữ liệu thật từ dịch vụ ngoài, cần người dùng cho phép, và `.vn` chưa có RDAP xác nhận. Trên mô phỏng, chỉ nên kiểm giao diện tra cứu (trạng thái chưa tra, từ chối, lỗi) và hành vi hệ thống khi nguồn trễ, không đo hiệu quả.
+
+## Từ điều chưa rõ đến căn cứ cần tìm
+
+**Đề xuất thiết kế, 09/12/2026.** Khi hai cách hiểu còn phù hợp với thông tin đã thấy, hãy xét hệ quả của từng cách đối với lời người dùng sắp nhận. Nếu cả hai đều dẫn đến cùng một lời có căn cứ, hệ thống có thể gửi lời đó mà chưa cần phân giải mọi chi tiết. Nếu chúng dẫn đến hai lời khác nhau, điều cần tìm là một quan sát có khả năng phân biệt chúng. Việc hỏi người dùng cũng cần quyền tích hợp riêng. [Vision, mục 3](../../vision.md) · [Giới hạn quan sát và quyền](../design-space/capability-vs-permission.md)
+
+**Ví dụ hư cấu.** Hai khoản K và L có cùng số tiền. Một ảnh ghi mã nhận …27 nhưng thiếu mã khoản. Tin yêu cầu cho K ghi …72. Có ít nhất hai cách hiểu: ảnh mô tả K, hoặc ảnh mô tả L. Còn một câu hỏi độc lập: ai có quyền xác nhận mã nhận cho K? Ngay cả khi xác định được ảnh thuộc K, ảnh có thể chỉ là lời của người gửi. Hệ thống có thể tìm trong những tài liệu được quyền đọc cho hai loại căn cứ riêng sau đây.
+
+| Quan sát tìm được | Câu hỏi giải được | Hệ quả đối với lời gửi |
+|---|---|---|
+| Bản gốc của ảnh ghi rõ L | Ảnh thuộc khoản nào | Loại ảnh khỏi phép đối chiếu cho K. Đích của K vẫn chưa được xác nhận. |
+| Chứng từ còn hiệu lực từ bên có thẩm quyền xác nhận K chỉ dùng …27 | Đích nào được phép cho K | Có thể chỉ ra chênh lệch với …72 trong bản tin cụ thể. Không cần xác định ảnh thuộc khoản nào để nêu chênh lệch này. |
+| Một tin chuyển tiếp lặp lại ảnh hoặc số tiền | Cả hai cách hiểu vẫn phù hợp | Giữ câu hỏi mở. Thêm bản sao không tạo thêm xác nhận về K. |
+| Chứng từ chỉ liệt kê …27 như một trong các mã hợp lệ | Một mã hợp lệ đã biết | Chưa đủ căn cứ để nói …72 trái quy định. Tìm xác nhận áp dụng riêng cho …72 nếu còn quyền và thời gian. |
+
+**Cách vận hành.** Mạng thông tin nối mỗi ứng viên với bản nguồn, khoản và thời hạn mà nguồn thực sự nêu. Bộ suy luận có thể tạo câu hỏi từ một cách hiểu tạm thời; liên kết suy đoán ấy chưa được ghi thành dữ kiện về khoản. Bộ điều phối ưu tiên nguồn có thể đổi lời gửi, trong phạm vi quyền và thời gian còn lại. Nếu hai nguồn đều có thể giải đáp, nguồn cục bộ dễ đọc và còn hiệu lực là điểm bắt đầu ít tốn kém. Khi hết thời gian hoặc quyền, dừng tìm và nói rõ giới hạn, chẳng hạn “Tin yêu cầu cho K ghi …72. Chưa có xác nhận mã nhận áp dụng cho khoản này.” Câu này cần kiểm quyền tiết lộ và phiên bản tin như mọi lời gửi khác. [Liên kết đến muộn](../information-network/late-linking.md) · [Điều kiện hiển thị lời nhắc](../design-space/action-point-advice.md)
+
+**Vì sao khảo sát mắt nối này trước.** EXP-002 đã đo khả năng lấy đúng căn cứ khi truy vấn và thời điểm hỏi được cho sẵn. EXP-010 cho thấy một mắt nối còn thiếu có thể biến thành lời cho phép sai. Tăng số tài liệu truy xuất hoặc sửa cách viết lời cuối đều đáng xét, nhưng cả hai cách đều có thể giữ nguyên câu hỏi sai. Phân tích trên giấy xác định được khi nào có thể bỏ qua một câu hỏi trung gian và khi nào thêm nguồn vẫn không giúp ích. Nó chưa chứng minh hệ thống tự sinh được câu hỏi, chọn đúng nguồn, hay tìm kịp lúc. [Điều kiện và đơn vị đo của EXP-002](../../experiments/EXP-002-hybrid-retrieval/results.md) · [Ca thiếu mắt nối của EXP-010](../../experiments/EXP-010-scope-link/results.md)
+
+**Điều có thể đổi lựa chọn.** Trong một phép kiểm tương lai, cho hệ thống thấy tình huống và các nguồn được phép, giữ kín quan hệ cần tìm và đáp án. So với đọc toàn bộ nguồn được phép trong cùng hạn, phân biệt ba kết quả: lời gửi có căn cứ, lời nới quá căn cứ, và hết hạn khi căn cứ đủ đã sẵn có. Ghi cả nguồn đã đọc và thời gian tới lời gửi. Nếu đọc toàn bộ nhanh tương đương và cho lời đúng ít nhất ngang cách chọn nguồn, việc thêm cơ chế chọn câu hỏi chưa đáng ở quy mô đó. Nếu cả hai đều không phân biệt được nguồn có thẩm quyền, ưu tiên xử lý điều kiện này trước khi tối ưu truy xuất.
 
 ## Lịch sử hiểu biết
 
