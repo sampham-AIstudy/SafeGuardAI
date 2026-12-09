@@ -1,0 +1,1306 @@
+{
+ "mot_khoan_khop": {
+  "purpose": "Một khoản, nguồn có thẩm quyền nêu danh sách đầy đủ chứa đúng mã của yêu cầu.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0027"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1003,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "t4_moc": {
+  "purpose": "Mốc T4: chưa có xác nhận, rồi tài khoản không có thẩm quyền, rồi nguồn có thẩm quyền nêu mã khác.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ],
+   "TK2": []
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "Ctk2",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "TK2",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1005,
+      "dests": [
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1009,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1003,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1006,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q3",
+    "at": 1010,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "hai_khoan_khac_ket_luan": {
+  "purpose": "Yêu cầu có thể thuộc K1 hoặc K2; hai cách gán cho kết luận ngược nhau.",
+  "items": [
+   "K1",
+   "K2"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1",
+      "K2"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": null,
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "C2",
+    "kind": "confirmation",
+    "item": "K2",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [
+   {
+    "known_at": 1001,
+    "variables": [
+     "R"
+    ],
+    "options": [
+     {
+      "R": "K1"
+     },
+     {
+      "R": "K2"
+     }
+    ]
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "hai_khoan_cung_lech": {
+  "purpose": "Yêu cầu có thể thuộc K1 hoặc K2; cả hai danh sách đầy đủ đều không có mã của yêu cầu.",
+  "items": [
+   "K1",
+   "K2"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1",
+      "K2"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": null,
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "C2",
+    "kind": "confirmation",
+    "item": "K2",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0035"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [
+   {
+    "known_at": 1001,
+    "variables": [
+     "R"
+    ],
+    "options": [
+     {
+      "R": "K1"
+     },
+     {
+      "R": "K2"
+     }
+    ]
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "chung_yeu_hon": {
+  "purpose": "K1 loại mã; nguồn của K2 chỉ nêu một mã khác, không nói đó là danh sách đầy đủ.",
+  "items": [
+   "K1",
+   "K2"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1",
+      "K2"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": null,
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "C2",
+    "kind": "confirmation",
+    "item": "K2",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0035"
+      ],
+      "exhaustive": false,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [
+   {
+    "known_at": 1001,
+    "variables": [
+     "R"
+    ],
+    "options": [
+     {
+      "R": "K1"
+     },
+     {
+      "R": "K2"
+     }
+    ]
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "anh_mo_ho": {
+  "purpose": "Ảnh xác nhận có thể thuộc K1 hoặc K2; sau đó một ảnh mới đến mà tập cách gán chưa phủ.",
+  "items": [
+   "K1",
+   "K2"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1",
+      "K2"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "P",
+    "kind": "confirmation",
+    "item": null,
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "P2",
+    "kind": "confirmation",
+    "item": null,
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1008,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [
+   {
+    "known_at": 1001,
+    "variables": [
+     "P"
+    ],
+    "options": [
+     {
+      "P": "K1"
+     },
+     {
+      "P": "K2"
+     }
+    ]
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1009,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "xung_dot": {
+  "purpose": "Hai nguồn có thẩm quyền: một danh sách đầy đủ loại mã, nguồn kia nêu đúng mã.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ],
+   "KT": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "C3",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "KT",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1003,
+      "dests": [
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1004,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "rong_thieu_phu": {
+  "purpose": "Chưa có tập cách gán, rồi tập rỗng, rồi một cách gán bỏ sót yêu cầu.",
+  "items": [
+   "K1",
+   "K2"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1",
+      "K2"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": null,
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dest": "TK-0027"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [
+   {
+    "known_at": 1004,
+    "variables": [
+     "R"
+    ],
+    "options": []
+   },
+   {
+    "known_at": 1007,
+    "variables": [
+     "R"
+    ],
+    "options": [
+     {
+      "R": "K1"
+     },
+     {}
+    ]
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1002,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q3",
+    "at": 1008,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "mat_quyen": {
+  "purpose": "Nguồn xác nhận mất quyền rồi được cấp lại; sau đó chính yêu cầu mất quyền.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0027"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [
+   {
+    "known_at": 1005,
+    "grant": "g_mail",
+    "op": "revoke"
+   },
+   {
+    "known_at": 1008,
+    "grant": "g_mail",
+    "op": "grant"
+   },
+   {
+    "known_at": 1011,
+    "grant": "g_chat",
+    "op": "revoke"
+   }
+  ],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1003,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1006,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q3",
+    "at": 1009,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q4",
+    "at": 1012,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "phien_ban": {
+  "purpose": "Yêu cầu đổi mã ở bản 2; lời nhắc có hoặc không gắn được với phiên bản.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0027"
+     },
+     {
+      "version": 2,
+      "known_at": 1008,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1009,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q3",
+    "at": 1009,
+    "request": "R",
+    "anchored": false
+   }
+  ]
+ },
+ "het_han_sua_nguon": {
+  "purpose": "Xác nhận hết hiệu lực, rồi nguồn ra bản mới với mã khác.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0027"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       1010
+      ]
+     },
+     {
+      "version": 2,
+      "known_at": 1013,
+      "dests": [
+       "TK-0035"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1010,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1012,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q3",
+    "at": 1014,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "rut_va_het_tham_quyen": {
+  "purpose": "Thẩm quyền của nguồn hết hạn; nguồn thứ hai xác nhận rồi rút xác nhận.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      1010
+     ]
+    }
+   ],
+   "KT": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0027"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "C2",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "KT",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1012,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     },
+     {
+      "version": 2,
+      "known_at": 1015,
+      "retracted": true
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1011,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q3",
+    "at": 1013,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q4",
+    "at": 1016,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "hai_bien_mot_quyet": {
+  "purpose": "Yêu cầu và một ảnh từ nguồn không có thẩm quyền đều chưa gán; chỉ khoản của yêu cầu quyết định.",
+  "items": [
+   "K1",
+   "K2"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1",
+      "K2"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ],
+   "U": []
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": null,
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "C2",
+    "kind": "confirmation",
+    "item": "K2",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "P",
+    "kind": "confirmation",
+    "item": null,
+    "access": "g_mail",
+    "source": "U",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [
+   {
+    "known_at": 1001,
+    "variables": [
+     "P",
+     "R"
+    ],
+    "options": [
+     {
+      "R": "K1",
+      "P": "K1"
+     },
+     {
+      "R": "K1",
+      "P": "K2"
+     },
+     {
+      "R": "K2",
+      "P": "K1"
+     },
+     {
+      "R": "K2",
+      "P": "K2"
+     }
+    ]
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ }
+}

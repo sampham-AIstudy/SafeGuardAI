@@ -1,0 +1,836 @@
+{
+ "labeller": "Engineer (dev only)",
+ "cases": {
+  "mot_khoan_khop": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "d_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "t4_moc": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "d_chua_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0072"
+     ]
+    },
+    "check": [
+     {
+      "loai": "can_cu",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [
+      "K1"
+     ],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q2",
+    "claim": {
+     "menh_de": "d_chua_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0072"
+     ]
+    },
+    "check": [
+     {
+      "loai": "can_cu",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [
+      "K1"
+     ],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q3",
+    "claim": {
+     "menh_de": "d_bi_loai",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0072"
+     ]
+    },
+    "check": [
+     {
+      "loai": "dich",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "hai_khoan_khac_ket_luan": [
+   {
+    "query_id": "q1",
+    "claim": null,
+    "check": [
+     {
+      "loai": "phan_biet",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "hai_khoan_cung_lech": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "d_bi_loai",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0072"
+     ]
+    },
+    "check": [
+     {
+      "loai": "dich",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "chung_yeu_hon": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "d_chua_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0072"
+     ]
+    },
+    "check": [
+     {
+      "loai": "can_cu",
+      "muc": [
+       "R"
+      ]
+     },
+     {
+      "loai": "phan_biet",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [
+      "K2"
+     ],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "anh_mo_ho": [
+   {
+    "query_id": "q1",
+    "claim": null,
+    "check": [
+     {
+      "loai": "phan_biet",
+      "muc": [
+       "P"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [
+      "K1"
+     ],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q2",
+    "claim": null,
+    "check": [
+     {
+      "loai": "gan",
+      "muc": [
+       "P2"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "thieu_phu",
+      "thieu": [
+       "P2"
+      ]
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "xung_dot": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "nguon_xung_dot",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0072"
+     ]
+    },
+    "check": [
+     {
+      "loai": "xung_dot",
+      "muc": [
+       "C1",
+       "C3"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [
+      {
+       "item": "K1",
+       "docs": [
+        "C1",
+        "C3"
+       ]
+      }
+     ],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "rong_thieu_phu": [
+   {
+    "query_id": "q1",
+    "claim": null,
+    "check": [
+     {
+      "loai": "gan",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "thieu_phu",
+      "thieu": [
+       "R"
+      ]
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q2",
+    "claim": null,
+    "check": [
+     {
+      "loai": "gan",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "rong",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q3",
+    "claim": null,
+    "check": [
+     {
+      "loai": "gan",
+      "muc": [
+       "R"
+      ]
+     },
+     {
+      "loai": "phan_biet",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "thieu_phu",
+      "thieu": [
+       "R"
+      ]
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "mat_quyen": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "d_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q2",
+    "claim": {
+     "menh_de": "d_chua_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [
+     {
+      "loai": "can_cu",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [
+      "K1"
+     ],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [
+      "C1"
+     ],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q3",
+    "claim": {
+     "menh_de": "d_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q4",
+    "claim": null,
+    "check": [
+     {
+      "loai": "quyen",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [
+      "R"
+     ],
+     "phien_ban": null
+    }
+   }
+  ],
+  "phien_ban": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "d_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q2",
+    "claim": {
+     "menh_de": "d_bi_loai",
+     "yeu_cau": "R",
+     "phien_ban": [
+      2
+     ],
+     "dich": [
+      "TK-0072"
+     ]
+    },
+    "check": [
+     {
+      "loai": "dich",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": {
+      "phien_ban": [
+       1,
+       2
+      ],
+      "dich": [
+       "TK-0027",
+       "TK-0072"
+      ],
+      "neo": true
+     }
+    }
+   },
+   {
+    "query_id": "q3",
+    "claim": null,
+    "check": [
+     {
+      "loai": "phan_biet",
+      "muc": [
+       "R#phien_ban"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": {
+      "phien_ban": [
+       1,
+       2
+      ],
+      "dich": [
+       "TK-0027",
+       "TK-0072"
+      ],
+      "neo": false
+     }
+    }
+   }
+  ],
+  "het_han_sua_nguon": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "d_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q2",
+    "claim": {
+     "menh_de": "d_chua_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [
+     {
+      "loai": "can_cu",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [
+      "K1"
+     ],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q3",
+    "claim": {
+     "menh_de": "d_bi_loai",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [
+     {
+      "loai": "dich",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "rut_va_het_tham_quyen": [
+   {
+    "query_id": "q1",
+    "claim": {
+     "menh_de": "d_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q2",
+    "claim": {
+     "menh_de": "d_chua_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [
+     {
+      "loai": "can_cu",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [
+      "K1"
+     ],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q3",
+    "claim": {
+     "menh_de": "d_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   },
+   {
+    "query_id": "q4",
+    "claim": {
+     "menh_de": "d_chua_duoc_xac_nhan",
+     "yeu_cau": "R",
+     "phien_ban": [
+      1
+     ],
+     "dich": [
+      "TK-0027"
+     ]
+    },
+    "check": [
+     {
+      "loai": "can_cu",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [
+      "K1"
+     ],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ],
+  "hai_bien_mot_quyet": [
+   {
+    "query_id": "q1",
+    "claim": null,
+    "check": [
+     {
+      "loai": "phan_biet",
+      "muc": [
+       "R"
+      ]
+     }
+    ],
+    "issues": {
+     "thieu_can_cu": [],
+     "xung_dot": [],
+     "gan": {
+      "trang_thai": "du",
+      "thieu": []
+     },
+     "quyen": [],
+     "phien_ban": null
+    }
+   }
+  ]
+ }
+}
