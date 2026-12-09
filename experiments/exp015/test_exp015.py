@@ -473,9 +473,9 @@ class Rereview(unittest.TestCase):
         self.assertNotEqual(mutant["quy_cho"], "tran_cach_doc")
         t = report["arms"]["vai_theo_vi_tri"]
         self.assertEqual((t["het_ngan_sach"], t["mat_loi_do_tran"], t["tran"]),
-                         (1, 0, {"phuc_hoi": 0, "van_sai": 1, "thieu": 0}))
+                         (1, 0, {"phuc_hoi": 0, "van_sai": 1, "thieu": 0, "khong_dung_duoc": 0}))
         self.assertEqual((report["arms"][Reader.name]["mat_loi_do_tran"], report["arms"][Reader.name]["tran"]),
-                         (1, {"phuc_hoi": 1, "van_sai": 0, "thieu": 0}))
+                         (1, {"phuc_hoi": 1, "van_sai": 0, "thieu": 0, "khong_dung_duoc": 0}))
         packs, golds, sheet = one(key, p)
         missing = run.score(packs, golds, sheet, outputs)            # no intervention unit for this package
         t, row = missing["arms"][Reader.name], missing["rows"][Reader.name][0]
@@ -573,6 +573,108 @@ class Rereview(unittest.TestCase):
                          ("het_han", 7, 0))
         t = report["arms"][Reader.name]
         self.assertEqual((t["cham"], t["mau_so_thieu_can_thiep"], report["can_thiep_du"]), (2, 2, False))
+
+
+class SavedInterventions(unittest.TestCase):
+    """Regression tests for the D18 review of 6f9c575 (kiem_d18_6f9c575.py): a saved intervention result is checked
+    like an output row of its query before it counts; one bad result never stops the report. Dev only."""
+
+    BAD = {"phien_ban_true": lambda r: r["claim"]["menh_de_theo_ban"][0].update(phien_ban=True),
+           "check_thieu_muc": lambda r: r.update(check=[{"loai": "kiem_lai"}]),
+           "khong_phai_dict": None}
+
+    def broken(self, result, mode):
+        if self.BAD[mode] is None:
+            return "khong_phai_dong"
+        result = deepcopy(result)
+        self.BAD[mode](result)
+        return result
+
+    def test_a_malformed_uncapped_run_is_listed_and_not_read_as_recovered(self):
+        key = "kho:chin_so_tien"
+        packs, golds, sheet = one(key)
+        out = run.all_outputs(packs, golds, [Reader.name])
+        cuts = run.all_cuts(packs, golds, out)
+        for mode in self.BAD:
+            bad = deepcopy(cuts)
+            bad[Reader.name][key]["q1"]["bo_tran"] = self.broken(cuts[Reader.name][key]["q1"]["bo_tran"], mode)
+            report = run.score(packs, golds, sheet, out, bad)
+            t, row = report["arms"][Reader.name], report["rows"][Reader.name][0]
+            self.assertEqual((row["quy_cho"], row["ly_do"], row["bo_tran"], row["bo_tran_la_dung"]),
+                             ("chua_quy_duoc", "bo_tran_khong_dung_duoc", "khong_dung_duoc", None), mode)
+            self.assertEqual((t["mat_loi_do_tran"], t["tran"]["khong_dung_duoc"], t["mau_so_thieu_can_thiep"]),
+                             (0, 1, 1), mode)
+            self.assertEqual([b["phep"] for b in t["can_thiep_khong_dung_duoc"]], ["bo_tran"], mode)
+            self.assertEqual(t["ket_qua"]["mat_loi"], 1, mode)          # the main score is kept
+
+    def test_replacements_are_checked_one_by_one(self):
+        key = "kho:het_hieu_luc"
+        packs, golds, sheet = one(key)
+        out = run.all_outputs(packs, golds, [Reader.name, run.STANDARD])
+        cuts = run.all_cuts(packs, golds, out)
+        good = cuts[Reader.name][key]["q1"]["thay"]["C1"]
+        for mode in self.BAD:
+            mixed = deepcopy(cuts)                                    # one valid fix, one malformed: the fix counts
+            for q in ("q1", "q2"):
+                mixed[Reader.name][key][q]["thay"]["L9"] = self.broken(good, mode)
+            rows = run.score(packs, golds, sheet, out, mixed)["rows"][Reader.name]
+            self.assertEqual([(r["quy_cho"], r["sua_mot_la_dung"]) for r in rows],
+                             [("thay_mot_tai_lieu", ["C1"])] * 2, mode)
+            self.assertEqual([[b["phep"] for b in r["can_thiep_khong_dung_duoc"]] for r in rows], [["thay:L9"]] * 2)
+            only = deepcopy(cuts)                                     # the only fix is malformed: no evidence
+            for q in ("q1", "q2"):
+                only[Reader.name][key][q]["thay"]["C1"] = self.broken(good, mode)
+            report = run.score(packs, golds, sheet, out, only)
+            rows, t = report["rows"][Reader.name], report["arms"][Reader.name]
+            self.assertEqual({(r["quy_cho"], r["ly_do"]) for r in rows}, {("chua_quy_duoc", "thieu_phep_thay")}, mode)
+            self.assertEqual((t["quy_cho"].get("thay_toan_bo"), t["mau_so_thieu_can_thiep"]), (None, 2), mode)
+        for record in ("khong_phai_dict", {"lech": "x", "thay": [], "bo_tran": None}):
+            odd = deepcopy(cuts)
+            odd[Reader.name][key]["q1"] = record
+            rows = run.score(packs, golds, sheet, out, odd)["rows"][Reader.name]
+            self.assertEqual(rows[0]["quy_cho"], "chua_quy_duoc")
+            self.assertEqual(rows[1]["quy_cho"], "thay_mot_tai_lieu")      # the other query keeps its evidence
+
+    def test_named_key_after_its_prefix_follows_the_key_contract(self):
+        key = "kho:chi_phu_dinh_dich"
+        packs, golds, sheet = one(key)
+        for ref, want in (("ngoai:ma:KX-9999", "sai_kiem"), ("ngoai:ma:   ", "khong_hop_le"),
+                          ("ngoai:ma:", "khong_hop_le"), ("ngoai:ma:@\u00b2", "khong_hop_le"),
+                          ("ngoai:ma:KX 9999", "khong_hop_le")):
+            rows = deepcopy(sheet["cases"][key])
+            rows[1]["check"] = [{"loai": "mau_thuan", "muc": [ref]}]
+            got = run.score(packs, golds, sheet, {Reader.name: {key: {"rows": rows}}})["rows"][Reader.name]
+            self.assertEqual([(r["query_id"], r["ket_qua"]) for r in got], [("q2", want)], ref)
+
+    def test_labels_on_a_saved_batch_with_a_malformed_uncapped_run(self):
+        keys = ("kho:chin_so_tien", "kho:chi_phu_dinh_dich")
+        packs = {k: PACKAGES[k] for k in keys}
+        golds = {k: GOLD[k] for k in keys}
+        sheet = SHEET | {"cases": {k: SHEET["cases"][k] for k in keys}, "sealed_before_outputs": True}
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for name, data in (("p", packs), ("g", {"cases": golds}), ("s", sheet)):
+                (d / name).write_text(json.dumps(data, ensure_ascii=False))
+            run.evaluate(d / "lo", d / "p", run.file_hash(d / "p"), d / "g", run.file_hash(d / "g"))
+            units = json.loads((d / "lo" / "batch.json").read_text())["units"]
+            unit = next(u for u in units if (u["phan"], u["case"], u["method"]) == ("can_thiep", keys[0], Reader.name))
+            path = d / "lo" / "units" / f"{unit['id']}.json"
+            original = json.loads(path.read_text())
+            cmd = [sys.executable, "-m", "experiments.exp015.run", "labels", "--sheet", str(d / "s"),
+                   "--sheet-sha256", run.file_hash(d / "s"), "--answers", str(d / "lo")]
+            for mode in (None, *self.BAD):
+                saved = deepcopy(original)
+                if mode:
+                    saved["ket_qua"]["q1"]["bo_tran"] = self.broken(saved["ket_qua"]["q1"]["bo_tran"], mode)
+                path.write_text(json.dumps(saved, ensure_ascii=False))
+                done = subprocess.run(cmd, cwd=run.ROOT, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                report = json.loads(done.stdout)
+                t = report["arms"][Reader.name]
+                row = next(r for r in report["rows"][Reader.name] if r["goi"] == keys[0])
+                self.assertEqual((t["cham"], t["ket_qua"]["dung"]), (3, 2), mode)   # every query still reported
+                self.assertEqual(row["bo_tran"], "phuc_hoi" if mode is None else "khong_dung_duoc", mode)
+                self.assertEqual(t["mat_loi_do_tran"], 1 if mode is None else 0, mode)
 
 
 class DevResults(unittest.TestCase):
@@ -723,7 +825,7 @@ class Files(unittest.TestCase):
             t = late["arms"][Reader.name]
             self.assertFalse(late["can_thiep_du"])
             self.assertEqual((t["quy_cho"], t["mau_so_thieu_can_thiep"], t["tran"]),
-                             ({"khong": 70, "chua_quy_duoc": 3}, 3, {"phuc_hoi": 0, "van_sai": 0, "thieu": 1}))
+                             ({"khong": 70, "chua_quy_duoc": 3}, 3, {"phuc_hoi": 0, "van_sai": 0, "thieu": 1, "khong_dung_duoc": 0}))
             [capped] = [r for r in late["rows"][Reader.name] if "het_ngan_sach" in r]
             self.assertEqual((capped["bo_tran_la_dung"], capped["ly_do"]), (None, "thieu_can_thiep"))
             expired = Path(tmp) / "expired"

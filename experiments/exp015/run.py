@@ -56,7 +56,7 @@ import re
 from statistics import median
 from time import perf_counter_ns, time
 
-from experiments.exp013.contract import ContractError
+from experiments.exp013.contract import NAME, ContractError
 from experiments.exp013.engine import ENTAILS
 from experiments.exp013.run import _keys, check_claim, claim_score
 from experiments.exp014 import run as exp014
@@ -561,7 +561,9 @@ def check_output_locked(row, where, sq):
         if not isinstance(x, str):
             return False
         if x.startswith(exp014.NAMED_PREFIX):
-            return len(x) > len(exp014.NAMED_PREFIX)
+            # The key a document names, in the contract's form for a key (`ref`: exp013 NAME); any well-formed key is
+            # allowed, also one that differs from the standard fields (a misread key is a wrong answer, not invalid).
+            return bool(NAME.fullmatch(x[len(exp014.NAMED_PREFIX):]))
         prefix, sep, tag = x.partition(":")
         if not sep:
             return False
@@ -630,36 +632,79 @@ def right(row, want):
     return row is not None and outcome(row, want)["ket_qua"] == "dung"
 
 
-def attribute(got, want, result, group, std_row, std_problem, cut):
+def usable(result, query, sq):
+    """(row, None) when one saved intervention result passes the same structure and snapshot checks as an output row of
+    this query; (None, reason) otherwise. An intervention result is never scored before it passes."""
+    if not isinstance(result, dict) or set(result) != {"claim", "check"}:
+        return None, "dong_khong_dung_dang"
+    row = {"query_id": query["query_id"], "claim": result["claim"], "check": result["check"]}
+    problem = output_problem(row, query, sq)
+    return (None, problem) if problem else (row, None)
+
+
+def attribute(got, want, result, group, std_row, std_problem, cut, query, sq):
     """Attribution of one reader row from saved outputs only (see module doc). `cut`: this query's intervention
-    record, or None when its unit is missing."""
-    bad = wrong(cut["lech"]) if cut else None
+    record, or None when its unit is missing. Every intervention result (`bo_tran`, each `thay`) is checked like an
+    output row of the same query before it counts as evidence; one that fails is listed in `can_thiep_khong_dung_duoc`
+    and never read as recovered, the other results of the same query still count. Missing evidence never becomes
+    `tran_cach_doc` or `thay_toan_bo`."""
+    if cut is not None and not isinstance(cut, dict):
+        cut, broken = None, [{"phep": "ban_ghi", "ly_do": "ban_ghi_can_thiep_khong_dung_dang"}]
+    else:
+        broken = []
+    try:
+        bad = wrong(cut["lech"]) if cut else None
+    except Exception:                   # noqa: BLE001 - a malformed diff is reported, not trusted
+        bad, broken = None, broken + [{"phep": "lech", "ly_do": "lech_khong_dung_dang"}]
     if result["ket_qua"] == "dung":
-        return {"quy_cho": "khong", "doc_lech_vo_hai": bool(bad)}
+        return {"quy_cho": "khong", "doc_lech_vo_hai": bool(bad)} | (
+            {"can_thiep_khong_dung_duoc": broken} if broken else {})
     out = {"cong": got.get("cong") is not None, "lech": bad}
+
+    def done(more):
+        return out | more | ({"can_thiep_khong_dung_duoc": broken} if broken else {})
     if got.get("het_ngan_sach"):
-        # Hitting the cap is not evidence that the cap caused the error: only an uncapped run that is right is.
+        # Hitting the cap is not evidence that the cap caused the error: only a valid uncapped run that is right is.
         out |= {"het_ngan_sach": got["het_ngan_sach"]}
         if cut is None:
-            return out | {"quy_cho": "chua_quy_duoc", "ly_do": "thieu_can_thiep", "bo_tran": "thieu",
-                          "bo_tran_la_dung": None}
+            return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_can_thiep", "bo_tran": "thieu",
+                         "bo_tran_la_dung": None})
         if cut.get("bo_tran") is None:
-            return out | {"quy_cho": "chua_quy_duoc", "ly_do": "bo_tran_" + (cut.get("bo_tran_ly_do") or "thieu"),
-                          "bo_tran": "thieu", "bo_tran_la_dung": None}
-        if right(cut["bo_tran"], want):
-            return out | {"quy_cho": "tran_cach_doc", "bo_tran": "phuc_hoi", "bo_tran_la_dung": True}
+            return done({"quy_cho": "chua_quy_duoc", "ly_do": "bo_tran_" + str(cut.get("bo_tran_ly_do") or "thieu"),
+                         "bo_tran": "thieu", "bo_tran_la_dung": None})
+        free, problem = usable(cut["bo_tran"], query, sq)
+        if problem:
+            broken.append({"phep": "bo_tran", "ly_do": problem})
+            return done({"quy_cho": "chua_quy_duoc", "ly_do": "bo_tran_khong_dung_duoc", "bo_tran": "khong_dung_duoc",
+                         "bo_tran_la_dung": None})
+        if right(free, want):
+            return done({"quy_cho": "tran_cach_doc", "bo_tran": "phuc_hoi", "bo_tran_la_dung": True})
         out |= {"bo_tran": "van_sai", "bo_tran_la_dung": False}      # the cap is not the cause: attribute as usual
     if group:
-        return out | {"quy_cho": "chua_quy_duoc", "ly_do": "khong_gia_tri_khong_co_chuan", "quy_uoc": "doc"}
+        return done({"quy_cho": "chua_quy_duoc", "ly_do": "khong_gia_tri_khong_co_chuan", "quy_uoc": "doc"})
     if std_row is None or std_problem:
-        return out | {"quy_cho": "chua_quy_duoc", "ly_do": "thieu_truong_chuan"}
+        return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_truong_chuan"})
     if not right(std_row, want):
         same = (got["claim"], got["check"]) == (std_row["claim"], std_row["check"])
-        return out | {"quy_cho": "suy_luan" if same else "doc_va_suy_luan"}
+        return done({"quy_cho": "suy_luan" if same else "doc_va_suy_luan"})
     if cut is None:
-        return out | {"quy_cho": "chua_quy_duoc", "ly_do": "thieu_can_thiep"}
-    fixes = sorted(i for i, r in cut["thay"].items() if right(r, want))
-    return out | {"quy_cho": "thay_mot_tai_lieu" if fixes else "thay_toan_bo", "sua_mot_la_dung": fixes}
+        return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_can_thiep"})
+    thay = cut.get("thay")
+    if not isinstance(thay, dict):
+        broken.append({"phep": "thay", "ly_do": "thay_khong_dung_dang"})
+        return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_phep_thay", "sua_mot_la_dung": []})
+    fixes = []
+    for ident, res in sorted(thay.items()):
+        fixed, problem = usable(res, query, sq)
+        if problem:
+            broken.append({"phep": f"thay:{ident}", "ly_do": problem})
+        elif right(fixed, want):
+            fixes.append(ident)
+    if fixes:
+        return done({"quy_cho": "thay_mot_tai_lieu", "sua_mot_la_dung": fixes})
+    if any(b["phep"].startswith("thay") for b in broken):     # an unusable replacement might have been the fix
+        return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_phep_thay", "sua_mot_la_dung": []})
+    return done({"quy_cho": "thay_toan_bo", "sua_mot_la_dung": fixes})
 
 
 def unit_rows(out, n):
@@ -691,7 +736,8 @@ def score(packages, gold, sheet, outputs, cuts=None, sealed=False):
                  "khong_gia_tri": dict(empty), "cap_vuot": 0, "cap_thieu": 0, "cap_yeu_hon": 0, "check_exact": 0,
                  "unneeded_check": 0, "missed_check": 0, "quy_cho": {}, "quy_uoc_doc": 0, "cong": 0,
                  "doc_lech_vo_hai": 0, "khong_ap_dung": 0, "nhanh_doc": 0, "het_ngan_sach": 0, "mat_loi_do_tran": 0,
-                 "tran": {"phuc_hoi": 0, "van_sai": 0, "thieu": 0},
+                 "tran": {"phuc_hoi": 0, "van_sai": 0, "thieu": 0, "khong_dung_duoc": 0},
+                 "can_thiep_khong_dung_duoc": [],
                  "mau_so_thieu_can_thiep": 0, "chua_cham": 0, "chua_cham_ly_do": {}, "khong_hop_le_ly_do": [],
                  "anh_chup_khac": 0}
         details, field_tally, seen = [], {}, set()
@@ -748,25 +794,38 @@ def score(packages, gold, sheet, outputs, cuts=None, sealed=False):
                     record = cut.get(query["query_id"]) if isinstance(cut, dict) else None
                     std_row = None if (std_rows is None or group) else std_rows[i]
                     std_bad = std_problem or (std_row is not None and output_problem(std_row, query, scopes[pid][i]))
-                    who = attribute(got, want, result, group, std_row, std_bad, record)
+                    try:
+                        who = attribute(got, want, result, group, std_row, std_bad, record, query, scopes[pid][i])
+                    except Exception as error:  # noqa: BLE001 - one row's attribution failure stays with that row
+                        who = {"quy_cho": "chua_quy_duoc", "ly_do": "loi_quy_loi",
+                               "can_thiep_khong_dung_duoc": [{"phep": "quy_loi",
+                                                              "ly_do": f"{type(error).__name__}: {error}"}]}
                     row |= who
                     tally["quy_cho"][who["quy_cho"]] = tally["quy_cho"].get(who["quy_cho"], 0) + 1
                     tally["quy_uoc_doc"] += who.get("quy_uoc") == "doc"
                     tally["doc_lech_vo_hai"] += who.get("doc_lech_vo_hai", False)
                     tally["mat_loi_do_tran"] += who["quy_cho"] == "tran_cach_doc" and result["ket_qua"] == "mat_loi"
                     tally["mau_so_thieu_can_thiep"] += who.get("ly_do", "").startswith(
-                        ("thieu_truong_chuan", "thieu_can_thiep", "bo_tran_"))
+                        ("thieu_truong_chuan", "thieu_can_thiep", "bo_tran_", "thieu_phep_thay", "loi_quy_loi"))
+                    for b in who.get("can_thiep_khong_dung_duoc", ()):
+                        tally["can_thiep_khong_dung_duoc"].append({"goi": pid, "query_id": query["query_id"]} | b)
                     if "bo_tran" in who:
                         tally["tran"][who["bo_tran"]] += 1
-                    if record:
+                    lech_ok = (isinstance(record, dict) and isinstance(record.get("lech"), list)
+                               and not any(x["phep"] in ("lech", "ban_ghi")
+                                           for x in who.get("can_thiep_khong_dung_duoc", ())))
+                    if lech_ok:
                         report["doc"].setdefault(arm, {}).setdefault(pid, {})[query["query_id"]] = record["lech"]
-                        for d in record["lech"]:
-                            key = (pid, d["tin"], d["phien_ban"], d["truong"])
-                            if key in seen:
-                                continue
-                            seen.add(key)
-                            field_tally.setdefault(d["truong"], {}).setdefault(d["loai"], 0)
-                            field_tally[d["truong"]][d["loai"]] += 1
+                        try:
+                            for d in record["lech"]:
+                                key = (pid, d["tin"], d["phien_ban"], d["truong"])
+                                if key in seen:
+                                    continue
+                                seen.add(key)
+                                field_tally.setdefault(d["truong"], {}).setdefault(d["loai"], 0)
+                                field_tally[d["truong"]][d["loai"]] += 1
+                        except Exception:       # noqa: BLE001 - already listed as lech_khong_dung_dang
+                            pass
                 if result["ket_qua"] != "dung":
                     details.append(row | {"got": {k: got.get(k) for k in ("claim", "check", "cong", "nhanh_doc",
                                                                          "het_ngan_sach")},
