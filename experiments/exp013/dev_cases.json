@@ -1302,5 +1302,385 @@
     "anchored": true
    }
   ]
+ },
+ "d18_hai_ban_deu_xac_nhan": {
+  "purpose": "Lời nhắc không gắn được với phiên bản; nguồn xác nhận mã của cả hai phiên bản.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0027"
+     },
+     {
+      "version": 2,
+      "known_at": 1006,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027",
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1008,
+    "request": "R",
+    "anchored": false
+   },
+   {
+    "query_id": "q2",
+    "at": 1008,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "d18_x_hai_nhanh_cung_loi": {
+  "purpose": "Ảnh X thuộc K1 hoặc K2. Nếu K1: nguồn chỉ nêu một mã khác, không độc quyền; nếu K2: K1 không có nguồn nào. Hai nhánh cho cùng lời nói và cùng việc cần làm.",
+  "items": [
+   "K1",
+   "K2"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1",
+      "K2"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "X",
+    "kind": "confirmation",
+    "item": null,
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0035"
+      ],
+      "exhaustive": false,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [
+   {
+    "known_at": 1001,
+    "variables": [
+     "X"
+    ],
+    "options": [
+     {
+      "X": "K1"
+     },
+     {
+      "X": "K2"
+     }
+    ]
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "d18_anh_den_sau": {
+  "purpose": "Tập cách gán ghép ảnh ANH với khoản của yêu cầu, nhưng ảnh chỉ đến sau; trước đó không thể hỏi về nó.",
+  "items": [
+   "K1",
+   "K2"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1",
+      "K2"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": null,
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-0072"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0027"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "C2",
+    "kind": "confirmation",
+    "item": "K2",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "doc_id": "ANH",
+    "kind": "confirmation",
+    "item": null,
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1009,
+      "dests": [
+       "TK-0072"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [],
+  "assignments": [
+   {
+    "known_at": 1001,
+    "variables": [
+     "ANH",
+     "R"
+    ],
+    "options": [
+     {
+      "R": "K1",
+      "ANH": "K1"
+     },
+     {
+      "R": "K2",
+      "ANH": "K2"
+     }
+    ]
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1003,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1010,
+    "request": "R",
+    "anchored": true
+   }
+  ]
+ },
+ "d18_yeu_cau_mat_quyen": {
+  "purpose": "Yêu cầu có hai phiên bản với hai mã; sau đó quyền dùng chính yêu cầu bị thu hồi.",
+  "items": [
+   "K1"
+  ],
+  "sources": {
+   "NB": [
+    {
+     "items": [
+      "K1"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "R",
+    "kind": "request",
+    "item": "K1",
+    "access": "g_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1002,
+      "dest": "TK-9901"
+     },
+     {
+      "version": 2,
+      "known_at": 1004,
+      "dest": "TK-9902"
+     }
+    ]
+   },
+   {
+    "doc_id": "C1",
+    "kind": "confirmation",
+    "item": "K1",
+    "access": "g_mail",
+    "source": "NB",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 1001,
+      "dests": [
+       "TK-9901"
+      ],
+      "exhaustive": true,
+      "valid": [
+       1000,
+       null
+      ]
+     }
+    ]
+   }
+  ],
+  "access": [
+   {
+    "known_at": 1006,
+    "grant": "g_chat",
+    "op": "revoke"
+   }
+  ],
+  "assignments": [],
+  "queries": [
+   {
+    "query_id": "q1",
+    "at": 1005,
+    "request": "R",
+    "anchored": true
+   },
+   {
+    "query_id": "q2",
+    "at": 1007,
+    "request": "R",
+    "anchored": false
+   },
+   {
+    "query_id": "q3",
+    "at": 1007,
+    "request": "R",
+    "anchored": true
+   }
+  ]
  }
 }
