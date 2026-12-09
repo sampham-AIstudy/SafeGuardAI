@@ -1,0 +1,983 @@
+{
+ "experiment": "EXP-012",
+ "synthetic": true,
+ "split": "dev",
+ "cases": {
+  "vi-du-tai-lieu": {
+   "purpose": "Ví dụ 10:02/10:07/10:09 trong incremental-review.md, thêm bản OCR cùng gốc của A1.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 1002,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "hoa-don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-7731",
+      "valid": [
+       1002,
+       1020
+      ],
+      "origin": "obs-A1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 1007,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "chuyen-khoan-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-7731",
+      "valid": [
+       1004,
+       1020
+      ],
+      "origin": "obs-B1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 1008,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1-ocr",
+      "version": 1,
+      "artifact": "hoa-don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-7731",
+      "valid": [
+       1002,
+       1020
+      ],
+      "origin": "ocr-1",
+      "derived_from": "A1",
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e4",
+     "known_at": 1009,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 2,
+      "artifact": "hoa-don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "J-1180",
+      "valid": [
+       1002,
+       1020
+      ],
+      "origin": "obs-A1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  },
+  "ho-tro-thay-the": {
+   "purpose": "Nguồn độc lập có quyền giữ liên kết sau khi A1 bị sửa; mất quyền rồi được cấp lại.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 1002,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "hoa-don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-7731",
+      "valid": [
+       1002,
+       1020
+      ],
+      "origin": "obs-A1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 1007,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "chuyen-khoan-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-7731",
+      "valid": [
+       1004,
+       1020
+      ],
+      "origin": "obs-B1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 1008,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A3",
+      "version": 1,
+      "artifact": "hoa-don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-7731",
+      "valid": [
+       1003,
+       1015
+      ],
+      "origin": "obs-kho",
+      "derived_from": null,
+      "access": "g-kho"
+     }
+    },
+    {
+     "event_id": "e4",
+     "known_at": 1009,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 2,
+      "artifact": "hoa-don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "J-1180",
+      "valid": [
+       1002,
+       1020
+      ],
+      "origin": "obs-A1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e5",
+     "known_at": 1011,
+     "op": "revoke",
+     "grant": "g-kho"
+    },
+    {
+     "event_id": "e6",
+     "known_at": 1013,
+     "op": "grant",
+     "grant": "g-kho"
+    }
+   ]
+  },
+  "khac-pham-vi": {
+   "purpose": "Cùng giá trị nhưng khác phạm vi hoặc khác namespace thì không nối.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 900,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-1",
+      "valid": [
+       900,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 901,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "don-B",
+      "scope": "binh-minh",
+      "namespace": "ma-hd",
+      "value": "K-1",
+      "valid": [
+       900,
+       null
+      ],
+      "origin": "obs-2",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 902,
+     "op": "mention",
+     "mention": {
+      "mention_id": "C1",
+      "version": 1,
+      "artifact": "khach-C",
+      "scope": "an-phu",
+      "namespace": "ma-kh",
+      "value": "K-1",
+      "valid": [
+       900,
+       null
+      ],
+      "origin": "obs-3",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e4",
+     "known_at": 903,
+     "op": "mention",
+     "mention": {
+      "mention_id": "D1",
+      "version": 1,
+      "artifact": "don-D",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-1",
+      "valid": [
+       900,
+       null
+      ],
+      "origin": "obs-4",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  },
+  "khong-giao-thoi-gian": {
+   "purpose": "Khoảng hiệu lực nửa mở chạm nhau không giao; bản sửa đến muộn mở rộng khoảng thì mới nối.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 1000,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-9",
+      "valid": [
+       900,
+       1000
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 1001,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "don-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-9",
+      "valid": [
+       1000,
+       1100
+      ],
+      "origin": "obs-2",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 1200,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 2,
+      "artifact": "don-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-9",
+      "valid": [
+       950,
+       1100
+      ],
+      "origin": "obs-2",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  },
+  "sua-ca-khoa-cu-moi": {
+   "purpose": "Một bản sửa vừa gỡ liên kết ở khóa cũ vừa lập liên kết ở khóa mới.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 100,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-2",
+      "valid": [
+       100,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 101,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "don-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-2",
+      "valid": [
+       100,
+       null
+      ],
+      "origin": "obs-2",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 102,
+     "op": "mention",
+     "mention": {
+      "mention_id": "C1",
+      "version": 1,
+      "artifact": "don-C",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "J-2",
+      "valid": [
+       100,
+       null
+      ],
+      "origin": "obs-3",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e4",
+     "known_at": 150,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 2,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "J-2",
+      "valid": [
+       100,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  },
+  "ban-sao-cung-goc": {
+   "purpose": "Bản chuyển tiếp cùng gốc và bản sao sang hiện vật khác không tạo hỗ trợ độc lập; bản sao đến trước nguồn.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 200,
+     "op": "mention",
+     "mention": {
+      "mention_id": "D1",
+      "version": 1,
+      "artifact": "ban-scan-D",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-4",
+      "valid": [
+       200,
+       null
+      ],
+      "origin": "ocr-2",
+      "derived_from": "A1",
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 201,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-4",
+      "valid": [
+       200,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 202,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "thu-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-4",
+      "valid": [
+       200,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e4",
+     "known_at": 203,
+     "op": "mention",
+     "mention": {
+      "mention_id": "E1",
+      "version": 1,
+      "artifact": "don-E",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-4",
+      "valid": [
+       200,
+       null
+      ],
+      "origin": "obs-2",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  },
+  "lap-lai": {
+   "purpose": "Phát lại cùng event_id, cùng phiên bản với event_id khác, và phiên bản cũ đến muộn sau bản sửa.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 300,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-5",
+      "valid": [
+       300,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 301,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "don-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-5",
+      "valid": [
+       300,
+       null
+      ],
+      "origin": "obs-2",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e1",
+     "known_at": 302,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-5",
+      "valid": [
+       300,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 303,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-5",
+      "valid": [
+       300,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e4",
+     "known_at": 304,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 3,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "J-5",
+      "valid": [
+       300,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e5",
+     "known_at": 305,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 2,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-5",
+      "valid": [
+       300,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  },
+  "vong": {
+   "purpose": "Chuỗi bản sao vòng không có gốc nên không tự đỡ nhau; khi một mắt trở thành bản gốc thì chuỗi có gốc.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 400,
+     "op": "mention",
+     "mention": {
+      "mention_id": "X1",
+      "version": 1,
+      "artifact": "don-X",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-6",
+      "valid": [
+       400,
+       null
+      ],
+      "origin": "ocr-x",
+      "derived_from": "Y1",
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 401,
+     "op": "mention",
+     "mention": {
+      "mention_id": "Y1",
+      "version": 1,
+      "artifact": "don-Y",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-6",
+      "valid": [
+       400,
+       null
+      ],
+      "origin": "ocr-y",
+      "derived_from": "X1",
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 402,
+     "op": "mention",
+     "mention": {
+      "mention_id": "Z1",
+      "version": 1,
+      "artifact": "don-Z",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-6",
+      "valid": [
+       400,
+       null
+      ],
+      "origin": "obs-z",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e4",
+     "known_at": 403,
+     "op": "mention",
+     "mention": {
+      "mention_id": "Y1",
+      "version": 2,
+      "artifact": "don-Y",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-6",
+      "valid": [
+       400,
+       null
+      ],
+      "origin": "obs-y",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  },
+  "nhieu": {
+   "purpose": "Chuẩn hóa NFC và khoảng trắng; mã gần giống, khác hoa thường không nối; giá trị phổ biến tạo nhiều ứng viên.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 500,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "MÃ-Ế1",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 501,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "don-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": " MÃ-Ế1 ",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-2",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 502,
+     "op": "mention",
+     "mention": {
+      "mention_id": "C1",
+      "version": 1,
+      "artifact": "don-C",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-55",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-3",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e4",
+     "known_at": 503,
+     "op": "mention",
+     "mention": {
+      "mention_id": "D1",
+      "version": 1,
+      "artifact": "don-D",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-5S",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-4",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e5",
+     "known_at": 504,
+     "op": "mention",
+     "mention": {
+      "mention_id": "E1",
+      "version": 1,
+      "artifact": "don-E",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "k-55",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-5",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e6",
+     "known_at": 505,
+     "op": "mention",
+     "mention": {
+      "mention_id": "H1",
+      "version": 1,
+      "artifact": "don-H1",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "0000",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-6",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e7",
+     "known_at": 506,
+     "op": "mention",
+     "mention": {
+      "mention_id": "H2",
+      "version": 1,
+      "artifact": "don-H2",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "0000",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-7",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e8",
+     "known_at": 507,
+     "op": "mention",
+     "mention": {
+      "mention_id": "H3",
+      "version": 1,
+      "artifact": "don-H3",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "0000",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-8",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e9",
+     "known_at": 508,
+     "op": "mention",
+     "mention": {
+      "mention_id": "H4",
+      "version": 1,
+      "artifact": "don-H4",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "0000",
+      "valid": [
+       500,
+       null
+      ],
+      "origin": "obs-9",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  },
+  "xoa": {
+   "purpose": "Xóa bằng phiên bản bia mộ; bia mộ đến trước bản gốc thì bản gốc không hiện lại.",
+   "events": [
+    {
+     "event_id": "e1",
+     "known_at": 600,
+     "op": "mention",
+     "mention": {
+      "mention_id": "A1",
+      "version": 1,
+      "artifact": "don-A",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-8",
+      "valid": [
+       600,
+       null
+      ],
+      "origin": "obs-1",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e2",
+     "known_at": 601,
+     "op": "mention",
+     "mention": {
+      "mention_id": "B1",
+      "version": 1,
+      "artifact": "don-B",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-8",
+      "valid": [
+       600,
+       null
+      ],
+      "origin": "obs-2",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    },
+    {
+     "event_id": "e3",
+     "known_at": 602,
+     "op": "delete",
+     "mention_id": "A1",
+     "version": 2
+    },
+    {
+     "event_id": "e4",
+     "known_at": 603,
+     "op": "delete",
+     "mention_id": "C1",
+     "version": 2
+    },
+    {
+     "event_id": "e5",
+     "known_at": 604,
+     "op": "mention",
+     "mention": {
+      "mention_id": "C1",
+      "version": 1,
+      "artifact": "don-C",
+      "scope": "an-phu",
+      "namespace": "ma-hd",
+      "value": "K-8",
+      "valid": [
+       600,
+       null
+      ],
+      "origin": "obs-3",
+      "derived_from": null,
+      "access": "g-mail"
+     }
+    }
+   ]
+  }
+ }
+}

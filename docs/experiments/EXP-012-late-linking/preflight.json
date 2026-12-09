@@ -1,0 +1,35 @@
+{
+ "environment": {
+  "python": "3.14.4",
+  "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "cpus": 16
+ },
+ "files": {
+  "dev_cases.json": {
+   "sha256": "73a77700d1e0d5bbd70c79523a76a0d0e4b9b45777a7882e547ed5defdfd77dd",
+   "cases": 10,
+   "events": 49,
+   "given_answers": []
+  },
+  "cases.json": {
+   "sha256": "a776948bc1745a0c1496d814dda0c3ccb0fbd11441f9fdc224037c954ab268b8",
+   "cases": 11,
+   "events": 73,
+   "given_answers": []
+  }
+ },
+ "streams": {
+  "12011-250": "f1d3c1b3aabbecf7b0869c645f060dadaf67fce5085b97abd082d7b5db9e5283",
+  "12011-500": "19580653c70e0843c81b501f9b99db3a5b4ca4103e49f4af8e613eac1da1ba97",
+  "12011-1000": "31e091b506b486c2b4f16f43199a121ef99e3f50e23cac0917dfa7e4c27106e9",
+  "12011-2000": "87287328d76198f374890ab55f3beca3e15dde40fd292fe6460dad9eea504c6c",
+  "12012-250": "057d86cc7d9692e40befbab2eacdcfa8fe6702e81b015f8a92f1e3ea78d1f80c",
+  "12012-500": "61d6945b559ca5af458e3dcd734ea535683265ea76d91dd3bfc9286e80aeb9e4",
+  "12012-1000": "a42761f9f37a2689743a549ce02e5a1ee0288306e4d24d33de6869a17c70dbc1",
+  "12012-2000": "e2249fac885668eaa47e9e654b99794d6f217ec9ed8a2954b777074d81ee4899",
+  "12013-250": "6686b18a197382c374387394cd9fa5439c8bd19bf9899cdca57b9b0bc5f8e5e9",
+  "12013-500": "5db4625ce8feb30a4b72db91bcf05e3db58ea1cd7bc4dbfe6d1efe5281246d48",
+  "12013-1000": "4bcf98f12894be54fe2c31906d6534824f90cd5fa3c1ee91aa030fbe440bd82f",
+  "12013-2000": "e704999f561b1e2ab6e19c3bfa9531d18de9bc142e5da4163994b71295f86178"
+ }
+}
