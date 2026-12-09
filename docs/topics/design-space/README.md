@@ -1,5 +1,7 @@
 # Không gian thiết kế Safeguard: tổng hợp đợt nghiên cứu nền tảng
 
+[Phản biện mô tả từ hội thoại đến cảnh báo](system-picture.md#phạm-vi-của-mô-tả-từ-hội-thoại-đến-cảnh-báo) phân biệt các năng lực, giả định và giới hạn bằng chứng.
+
 [Đánh giá hướng nghiên cứu sau EXP-009](research-direction-after-exp009.md) đối chiếu giá trị quyết định của các thực nghiệm với các thiết kế ứng viên. Xem [phân tích T4 về phối hợp năng lực trước lúc người dùng hành động](action-point-advice.md).
 
 **Tóm tắt.** Đợt này ghép bốn vùng nghiên cứu (biểu diễn, mạng thông tin, năng lực, Harness) thành một không gian thiết kế. Bốn chiều tổ chức ở §2 có những điều kiện tương thích; §2b mở thêm các lựa chọn về cơ chế hình thành và khai thác hiểu biết. Có một bộ yêu cầu chung để so các thiết kế, và sáu câu hỏi quyết định. Đây là tổng hợp và phân tích trên giấy. Chưa chọn kiến trúc hay công nghệ, chưa đo thiết kế nào.
@@ -223,9 +225,9 @@ Cả ba xếp các phép thử K2, K5, K4/K6 sau ba bất định trên, như ki
 Tài liệu mới (phân tích trên giấy, chưa đo; chưa cái nào được người dùng chấp thuận làm nguyên tắc):
 - [Phân tích nền chung](common-base-analysis.md) (Engineer, `fce1857`): ba chính sách dùng chung được *hợp đồng* (nguồn, phiên bản, quyền, trạng thái thiếu thông tin, mốc công bố). Chưa yêu cầu nào buộc dùng chung kho, đồ thị phụ thuộc hay bộ điều phối. Duy trì tăng dần, cổng trung tính, hai vết, bộ đọc cách ly và đọc chung cục bộ đều có điều kiện thừa; mô hình chi phí có tham số và hai ngưỡng hòa vốn.
 - [Giả định và đối thủ](assumptions-and-adversary.md) (Reviewer, `ba501c1`): phần lớn điểm hội tụ thừa hưởng từ cách đặt bài; chỉ vết căn cứ và việc trả các cách đọc còn tương quan đứng vững độc lập. Chín tấn công; phản ví dụ chính là "xác nhận" từ tài khoản thứ hai của kẻ gian đảo được T4.
-- [Thiết kế đối chứng E1, E4](candidates/control-designs.md) (Engineer, `d5bdc49`): E1 (không dẫn xuất bền) đo giá trị của nền chung; E4 (câu hỏi lúc hành động) đo giá trị của tiêu chí đủ căn cứ. E1 vẫn phải giữ hiện vật, chỉ mục khóa cơ học và bản ghi cảnh báo đã phát.
-- [Tiêu chí đủ căn cứ](../warning-lifecycle/alert-sufficiency.md) (Researcher, `1adb66f`): tách sức mạnh căn cứ, độ phủ giả thuyết, đánh giá nguy cơ, quyết định cảnh báo; đối ứng lành tính là một cơ chế ứng viên. Reviewer kiểm độc lập: CHẤP NHẬN CÓ SỬA (S1–S9, `/home/g3m/OpenBot/Shared/round6/review/alert-sufficiency-1adb66f.md`, chưa áp). Bốn bài toán tách được về đầu ra, không tách được về tính toán với mệnh đề diễn giải; hợp đồng ngầm chọn chính sách "chỉ quyết định sau khi có mệnh đề đủ căn cứ".
-- [Mô hình đối thủ](adversary-model.md) (Researcher, `d06f5b3`): đối thủ không bỏ được việc ép nạn nhân làm một hành động cụ thể; văn phong đổi tự do. Độc lập tách theo nguồn, cơ chế sinh và bên kiểm soát; xác nhận từ bên cùng kiểm soát bị chặn trọng lượng, và thiếu quan sát làm sai về phía kẻ gian. Công thức đã đơn giản hóa, chưa kiểm độc lập.
+- [Đối chứng E1 và E4](candidates/control-designs.md). E1 làm rõ giá trị của việc giữ dẫn xuất qua các lượt bằng cách dựng lại từ nguồn còn được phép. E4 so các cách hỏi ở mốc hành động trên cùng bộ phát hiện. Tín hiệu thao tác, quyền hỏi và khả năng giữ thao tác là ba điều kiện riêng.
+- [Tiêu chí đủ căn cứ](../warning-lifecycle/alert-sufficiency.md). Các sửa đổi sau phản biện S1–S9 đã được tích hợp tại `e6a3ab1`. Có thể xét nguy cơ và lời khuyên khi cách giải tình huống còn mở. Căn cứ cần đủ cho điều thực sự truyền đạt. Chính sách hiển thị và ngưỡng vẫn để mở.
+- [Mô hình đối thủ](adversary-model.md). Sau phản biện, bản `5620793` giới hạn lập luận về hành động bắt buộc ở trường hợp kẻ gian cần người dùng thực hiện thao tác để lấy tiền. Nhiều tài khoản cùng bên kiểm soát có thể chỉ cung cấp một lượt xác nhận độc lập. Khi quan sát thiếu, hướng sai lệch tùy cách ước lượng.
 
 **Điều chỉnh câu hỏi (đề xuất):** thêm **K9, chịu đối kháng**: số bên tối thiểu để lật kết luận, chi phí biên của đối thủ, rò ranh giới, hướng lỗi và cách suy giảm, khả năng phục hồi; kiểm bằng tấn công do người không thiết kế đặt.
 

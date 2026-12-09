@@ -37,4 +37,6 @@ Nút cần hiểu sâu hơn là chỗ một kết quả được chuyển từ n
 
 Các điểm nghẽn có thể chồng lên nhau. T1.c vẫn thiếu căn cứ về quyền đổi đích sau khi đọc đúng hai phiên bản QR. T5.b có thể cần hỏi “khoản nào?” sau khi đã tìm đúng ảnh. Ở T2, chỉ thấy lời giục và tự xưng thì có khi chưa xác định được hành động sắp xảy ra; việc bắt đầu từ một hạn chuyển tiền trong ca đó sẽ đưa một giả định vào đầu ra. [T1, T3, T4 và T5](designs/S1-harness-and-flows.md) · [Giới hạn ở T2](designs/S1-t2-and-reasoning-gaps.md)
 
+Khi xác nhận chỉ có ý nghĩa sau khi nối được lời yêu cầu với đúng khoản, đánh giá từng lượt đọc riêng có thể bỏ lỡ giá trị của cả chuỗi. Biến thể T4 này cho thấy điều kiện để phép hiểu đầu tiên mở ra việc kiểm tiếp theo. [Hai phép kiểm bổ sung nhau](complementary-checks.md)
+
 **Giới hạn.** Đây là suy luận từ các tình huống hư cấu. Chưa biết nhánh nào phổ biến, thời gian thực của từng cách phối hợp, khả năng tích hợp trên nền tảng thật hay lợi ích và tổn thất người dùng gặp khi làm theo lời nhắc. Các thực nghiệm gần đây tập trung vào đọc và áp dụng căn cứ; EXP-006 cũng đã xét mệnh đề truyền đạt. Kết quả hiện có chưa chọn được kiến trúc hay chính sách hiển thị. [EXP-006](../../experiments/EXP-006-relation-extraction/results.md) · [Đánh giá sau EXP-009](research-direction-after-exp009.md)

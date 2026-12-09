@@ -318,3 +318,17 @@ Quyết định: Tiếp tục Conceptual System Design theo cách hiểu đã l�
 Phương án đã xét: khai thác cả hai chiều trong thiết kế tổng thể; không lấy riêng việc xếp ưu tiên hoặc khám phá thủ đoạn mới làm trọng tâm toàn hệ.
 Lý do: thiết kế hiện tại đã cụ thể hóa nhiều hơn chiều điều tra sau khi chú ý; Vision ban đầu đã bao gồm chiều ngược lại.
 Phân tích: [Phân tích cho D31](topics/design-space/system-picture.md#phân-tích-cho-d31)
+
+## D32: Áp dụng và phân bổ bộ skill nghiên cứu
+Ngày: 2026-12-09 | Trạng thái: accepted
+Quyết định: Giữ nguyên knowledge-management; giao knowledge-management và research-alignment cho cả bốn vai. Áp dụng bản sửa đã duyệt của project-state và chỉ giao skill này cho Research Lead. Nạp theo nhiệm vụ.
+Phương án đã xét: kích hoạt theo lựa chọn hướng nghiên cứu hoặc đánh giá tiến triển để xác định ưu tiên; các lựa chọn thường lệ trong nhiệm vụ đã giao thuộc quyền tự chủ hiện hành.
+Lý do: phân biệt định hướng, quản lý tri thức và ghi nhận thẩm quyền trong giới hạn usage. Nguồn phê duyệt: lời người dùng trong kênh mini-safeguard, tin d674bded-7fa2-4574-9f38-e4191f348f8d (seq 3383).
+Phân tích: không có mục phân tích riêng.
+
+## D33: Lấy việc hiện thực hóa Vision làm trọng tâm nghiên cứu xuyên suốt
+Ngày: 2026-12-09 | Trạng thái: accepted
+Quyết định: Đối chiếu năng lực và tính khả thi với Vision để chủ động chọn câu hỏi, phương pháp và công việc nghiên cứu trong phạm vi hiện hành. Liên hệ người dùng khi có phát hiện quan trọng, cần phản biện giả định nền tảng hoặc quyết định vượt thẩm quyền.
+Phương án đã xét: tiếp tục từ các vấn đề của hướng hiện tại hoặc chọn lại vấn đề theo năng lực Vision còn thiếu.
+Lý do: người dùng yêu cầu định hướng công việc theo khả năng hiện thực hóa Vision và giữ mở cả tính khả thi lẫn lựa chọn phương án (tin 7c90a81f-332a-4d4c-81cf-cc0b4610a6e3, seq 3414).
+Phân tích: [Phân tích cho D33](project/vision-to-evidence.md#phân-tích-cho-d33)

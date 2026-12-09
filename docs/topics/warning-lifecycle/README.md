@@ -1,13 +1,13 @@
 # Tạo, cập nhật và thu hồi cảnh báo theo căn cứ còn hiệu lực bằng cách nào?
 
-Tóm tắt: khi thông tin thay đổi, cảnh báo phải được đánh giá lại, cập nhật hoặc thu hồi, và phải truy được nó dựa trên căn cứ nào. Đã có lời giải ở dạng khác: hệ duy trì tính nhất quán (truth maintenance system) và điều chỉnh niềm tin (belief revision) theo dõi căn cứ và hủy các kết luận phụ thuộc khi căn cứ mất hiệu lực (**Suy luận**). Câu hỏi còn lại là chúng có hợp với kết luận do mô hình sinh ra hay không. Từ 2026-12-07, bài [thay đổi của thông tin và căn cứ](information-change.md) tách năm loại thay đổi (xóa, sửa, mất hiệu lực, mất hỗ trợ, phản chứng) và trục quyền dùng, và không mặc định gỡ hay giữ; chưa Reviewer kiểm.
+Khi có thông tin mới, Safeguard xét lại căn cứ còn hiệu lực và tổn hại người dùng có thể gặp. Việc giữ, sửa hay gỡ lời đã hiển thị còn tùy nội dung, người nhận, quyền và khả năng của nền tảng. Chẳng hạn, tên bên nhận tiền có thể khác tên bên phát hành hóa đơn, nhưng lời nhắc chờ xác minh cũng có thể khiến người thanh toán hợp lệ lỡ hạn. [Tiêu chí đủ căn cứ](alert-sufficiency.md) · [Phản ví dụ T4](../design-space/action-point-advice.md)
 Bí danh: warning lifecycle, cập nhật cảnh báo, cap nhat canh bao, thu hoi canh bao, truth maintenance, TMS, belief revision, thu hồi cảnh báo, revocation, vong doi canh bao
-Rà soát lần cuối: 2026-12-07
+Rà soát lần cuối: 2026-12-09
 
 ## Vì sao quan trọng với Safeguard
 
 - Cảnh báo là đầu ra mà người dùng nhìn thấy.
-- Cảnh báo sai mà không được rút lại sẽ làm mất niềm tin của người dùng.
+- Một lời cảnh báo vẫn hiển thị sau khi có đính chính có thể khiến người dùng tiếp tục hành động theo thông tin cũ.
 
 ## Hiểu biết hiện tại
 
@@ -25,19 +25,15 @@ Tổng hợp từ [tích hợp và quyền riêng tư](../integration-privacy/RE
   - Lúc nào cảnh báo có đủ căn cứ, cần được cập nhật, hoặc cần được thu hồi.
   Lý do: hai hệ thống có thể cảnh báo sớm như nhau, nhưng một trong hai vẫn treo cảnh báo sau khi căn cứ đã mất. [Giao thức đo](../evaluation/temporal-evaluation.md).
 
-- **Đề xuất, cập nhật 2026-12-07.** Bài [thay đổi của thông tin và căn cứ](information-change.md) phân tích sâu hơn năm loại thay đổi và bốn trục (sự thật, điều hệ biết, quyền dùng, sức nặng căn cứ), kèm các hướng giải có sẵn, luật xóa của Việt Nam đối chiếu GDPR, yêu cầu V1–V8 và các quyết định không thuộc kỹ thuật. Bullet kế tiếp (hai lý do) đúng nhưng gộp xóa, hết hiệu lực và mất quyền vào "mất hỗ trợ"; bài mới tách chúng.
-- **Đề xuất, tin cậy trung bình** (từ [mạng thông tin](../information-network/README.md#hệ-quả-cho-các-chủ-đề-khác) và [suy luận](../reasoning/README.md#hệ-quả-cho-các-chủ-đề-khác)). Có hai lý do khác nhau để thay đổi một cảnh báo, và chúng có thể cần hành động hiển thị khác nhau:
-  - Căn cứ **mất hỗ trợ**: bị xóa, mất hiệu lực, hoặc không còn được phép dùng.
-  - Căn cứ **bị phản bác**: có phản chứng.
-  Trình tự đề xuất: rà các căn cứ đã mất ở biểu diễn, đánh giá mới bằng những căn cứ còn được phép, rồi mới so với cảnh báo cũ để chọn thao tác hiển thị.
+- **Suy luận.** Xóa, sửa, hết hiệu lực, mất hỗ trợ và có phản chứng có thể dẫn tới những đánh giá khác nhau. Ví dụ, khi hệ mất quyền dùng một nguồn, nó phải xét lại trên phần căn cứ còn được phép. Riêng sự kiện mất quyền chưa xác định mệnh đề ngoài đời đúng hay sai, hoặc người xem còn thấy cảnh báo nào. [Thay đổi của thông tin và căn cứ](information-change.md)
 - **Đề xuất.** Một cảnh báo liên quan tới ba đại lượng xác suất khác nhau, theo [Q-005](../reasoning/README.md):
   - xác suất cảnh báo đủ căn cứ *tại lúc này*;
   - xác suất biến cố lừa đảo *xảy ra trong một cửa sổ về sau*;
   - xác suất một mệnh đề giải thích được nguồn hỗ trợ.
-  Mỗi đại lượng có mẫu số và quy trình gắn nhãn riêng, nên hiệu chỉnh của từng đại lượng phải đo riêng. Xác suất "xảy ra về sau" bị chính cảnh báo tác động, nên chỉ đo được đúng nghĩa trong thử vòng kín.
+  Mỗi đại lượng có mẫu số và cách gắn nhãn riêng. Khi cảnh báo có thể làm đổi hành vi, cần nêu rõ đang ước nguy cơ nếu im lặng hay nguy cơ khi hiển thị. EXP-003 đối chiếu hai nhánh trên ca hư cấu để kiểm giao thức đo. Tác dụng lên người thật còn chưa biết. [Phạm vi EXP-003](../../experiments/EXP-003-closed-loop-minimal/results.md#tái-lập-và-phạm-vi)
 
 - **Đề xuất** (từ [nền tảng mô phỏng](../simulated-platform/README.md#hệ-quả-cho-các-chủ-đề-khác)). Khi đo việc gỡ cảnh báo, "nền tảng đã tiếp nhận yêu cầu gỡ" và "người xem không còn thấy cảnh báo" là hai mốc riêng. Báo cáo cần nói rõ đã kiểm tới mốc nào.
-- **Đề xuất** (từ [biểu diễn](../representation/README.md#hệ-quả-cho-các-chủ-đề-khác)). Độ giống giữa hai bằng chứng, độ chắc của kết quả trích xuất và việc đã xác minh được mệnh đề là ba đại lượng khác nhau. Một cảnh báo chỉ nên dựa vào loại thứ ba. Ví dụ: hai tài liệu gần như giống nhau vẫn có thể chỉ tới hai người nhận tiền khác nhau.
+- **Suy luận.** Hai tài liệu giống nhau có thể chỉ tới hai bên nhận khác nhau. Độ giống giúp tìm tài liệu để kiểm. Căn cứ cần phù hợp với câu định nói, kể cả khi chỉ đủ để nêu một điểm chưa xác minh. [Tiêu chí đủ căn cứ](alert-sufficiency.md#3-hợp-đồng-tiêu-chí-đề-xuất)
 
 ## Câu hỏi và giả thuyết
 
@@ -63,3 +59,4 @@ Trạng thái: đang dùng, dưới hai biến thể; **chỉ là một cách đ
 - 2026-12-05: thống nhất với chủ đề suy luận: ba đại lượng thay vì hai (theo kiểm chéo của Reviewer).
 - 2026-12-05: thêm ASM-002 về hành động khi căn cứ bị xóa, theo kết quả Reviewer kiểm kế hoạch EXP-001.
 - 2026-12-07: thêm bài [thay đổi của thông tin và căn cứ](information-change.md): năm loại thay đổi, hướng giải, luật xóa VN và GDPR, yêu cầu V1–V8, quyết định ngoài kỹ thuật, câu hỏi Q-021 đến Q-027 (ID tạm). Theo yêu cầu của người dùng (seq 1913) không mặc định gỡ hay giữ.
+- 2026-12-09: đối chiếu T4 và EXP-003 để phân biệt căn cứ cho lời cảnh báo với hệ quả của việc hiển thị.

@@ -8,6 +8,8 @@ Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, k�
 
 | Bạn cần | Mở |
 |---|---|
+| Biết Vision đã được kiểm đến đâu và phép kiểm nào có thể đổi hướng | [Từ Vision đến lời khuyên](project/vision-to-evidence.md) |
+| Nhìn lại chặng nghiên cứu đến D31, giá trị thực nghiệm và mức sẵn sàng | [Hồi cứu ngày 09/12/2026](project/retrospective-2026-12-09.md) |
 | Biết dự án đang ở đâu, được phép làm gì | [state.md](state.md) |
 | Hiểu Safeguard nhằm tới điều gì | [vision.md](vision.md) |
 | Cái nhìn tổng thể: năng lực, vấn đề, quan hệ giữa chúng | [system/overview.md](system/overview.md) |

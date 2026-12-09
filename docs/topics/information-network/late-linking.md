@@ -1,10 +1,10 @@
 # Liên kết thông tin đến muộn: đã có gì và còn cần đo gì
 
-Tóm tắt: **Khuyến nghị (đề xuất): chưa cần thực nghiệm riêng.** Ngữ nghĩa của việc nhận ra quan hệ muộn đã có lời giải hình thức trong tài liệu, và [EXP-006](../../experiments/EXP-006-relation-extraction/plan.md) đã dùng các cơ chế đó ở ba mốc cắt. Phần chưa có câu trả lời là hành vi khi chi tiết cũ nằm xa và chi phí khi hội thoại dài, cả hai đều có thể đo gần như không tốn tiền. Chỉ dựa tài liệu; chưa chạy gì.
+Tóm tắt: **Suy luận từ tài liệu.** Các cơ chế đã biết cho phép biểu đạt quan hệ lộ muộn và cập nhật kết quả theo căn cứ. EXP-006 dùng ba mốc trên tập phát triển văn bản hư cấu và dừng trước tập giữ lại. Phạm vi xem lại đủ để tìm chi tiết cũ và chi phí khi hội thoại dài vẫn chưa được đo. [Kết quả EXP-006](../../experiments/EXP-006-relation-extraction/results.md#giới-hạn).
 Bí danh: liên kết muộn, late linking, thông tin đến muộn, bác bỏ muộn, sửa lại liên kết cũ, phân giải thực thể tăng dần, incremental entity resolution, belief revision, temporal knowledge graph memory, lien ket muon, thong tin den muon
-Rà soát lần cuối: 2026-12-06
+Rà soát lần cuối: 2026-12-09
 
-Phạm vi: [tầm nhìn mục 3](../../vision.md#5-ý-tưởng-cần-nghiên-cứu) nêu hai chiều. Chi tiết sớm chỉ thành căn cứ khi gặp thông tin sau (**ủng hộ muộn**), và dấu hiệu bị thông tin sau bác bỏ (**bác bỏ muộn**). Với EXP-006 chỉ dùng kế hoạch; chưa đọc mã, đầu ra hay ca.
+Phạm vi: [Vision §5.3](../../vision.md#5-ý-tưởng-cần-nghiên-cứu) nêu hai chiều. Chi tiết sớm chỉ thành căn cứ khi gặp thông tin sau (**ủng hộ muộn**), và dấu hiệu có thể bị thông tin sau bác bỏ (**bác bỏ muộn**). Tình trạng EXP-006 được đối chiếu với kế hoạch và báo cáo gốc.
 
 ## 1. Bài toán gồm năm phần (suy luận)
 
@@ -29,31 +29,28 @@ Cột “nguồn” ghi phần đã mở. Chi tiết trong các ghi chú nguồn
 
 **Suy luận.** Không hướng nào giải trọn vẹn. Nhận ra quan hệ có kiểu (phần 3) là phần chỉ LLM hoặc người mới làm được ở dữ liệu hội thoại, còn duy trì (phần 4) và gom cụm (phần 2–3 ở mức định danh) đã có thuật toán. Bằng chứng về LLM đều từ dữ liệu sinh hoặc mô phỏng, không phải hội thoại lừa đảo.
 
-## 3. Điều đã đủ để không cần thực nghiệm
+## 3. Ngữ nghĩa, chi phí và phạm vi bằng chứng
 
-- **Suy luận.** Tính đúng về ngữ nghĩa: tính lại quan hệ dẫn xuất trên toàn tiền tố ở mỗi mốc cho đáp án đúng theo định nghĩa. Cập nhật tăng dần chỉ cần khớp với nó, như Gruenheid và DRed làm trong phạm vi luật của mình. Vì vậy không cần đo riêng chuyện hai cách tính cho cùng kết quả khi luật xác định; chỉ cần kiểm đối chiếu khi cài đặt (đã có trong [phép đo đề xuất](incremental-review.md#đề-xuất-phép-đo-trên-nền-tảng-mô-phỏng)).
-- **Suy luận.** Bác bỏ muộn không thể là phép thêm: cần giữ tách căn cứ, bị bác bỏ và mất hỗ trợ, cùng nguồn của bản sửa. “Ưu tiên tin mới” của Zep an toàn cho trí nhớ trợ lý, không an toàn cho Safeguard, vì lời “đính chính” có thể do chính kẻ gian gửi. Hướng này cùng ý với khuôn quan hệ của EXP-006, nơi vai “đã xác minh” cần căn cứ độc lập.
-- **Suy luận.** Chi phí đồ thị không phải nút thắt ở quy mô một hội thoại. So mọi cặp trong 500 mẩu là khoảng 125 nghìn phép so, nhỏ so với cuộc gọi mô hình. Chi phí chủ yếu là số lần đọc của mô hình: tính lại cả tiền tố ở từng tin mới tốn `n(n+1)/2` lần đọc mẩu; trích mỗi mẩu một lần rồi chỉ xét `k` ứng viên cho tin mới tốn khoảng `n·k`. Đây là phép tính số học, không cần thực nghiệm.
+- **Suy luận.** Với luật xác định và cùng tập đầu vào hợp lệ tại một mốc, tính lại toàn phần cho kết quả đối chiếu để kiểm bản cập nhật tăng dần. Khớp kết quả chỉ xác lập tính nhất quán với luật đã chọn. Đúng quan hệ trong hội thoại và kịp thời vẫn là các câu hỏi riêng. [Phép đo đề xuất](incremental-review.md#đề-xuất-phép-đo-trên-nền-tảng-mô-phỏng).
+- **Suy luận.** Bác bỏ muộn làm đổi hiệu lực hoặc sức hỗ trợ của dẫn xuất cũ. Mất hỗ trợ và có phản chứng là hai tình trạng khác nhau. Thứ tự mới hơn chưa xác lập thẩm quyền của nguồn đính chính. Hướng này cùng ý với khuôn quan hệ của EXP-006, nơi vai “đã xác minh” cần căn cứ độc lập.
+- **Suy luận về số phép xử lý.** So mọi cặp không hướng trong 500 mẩu cần 124.750 phép so. Đọc lại trọn tiền tố sau mỗi tin là `n(n+1)/2` lượt đọc mẩu. Nếu mỗi tin chỉ xét tối đa `k` ứng viên thì có nhiều nhất `n·k` lượt xét ứng viên, chưa tính công tìm ứng viên, đọc lại nguồn hay rà các dẫn xuất cũ. Các số đếm này chưa cho biết công đoạn nào chi phối độ trễ.
 - **Dữ kiện, giới hạn.** LLM kém ở việc nối gợi ý cũ không trùng từ và ít sửa giả định sớm (LoCoMo-Plus, Laban). Có thể lấy làm lý do thiết kế: không trông vào mô hình tự nhớ lại, mà dùng ứng viên do quy tắc sinh và câu hỏi tường minh. Bằng chứng chưa phải trên lừa đảo.
 
-## 4. Còn mở, và phiên bản nhỏ nhất nếu cần
+## 4. Điều còn mở sau EXP-006
 
-Kế hoạch EXP-006 nêu tham chiếu gián tiếp, nối nhiều hiện vật, vai tự khai và phản chứng, ba mốc cắt và các cặp chỉ đổi quan hệ. Phần “nhận ra quan hệ muộn rồi cảnh báo, hoặc bị bác bỏ rồi không cảnh báo” đã nằm trong thiết kế. Phần **chưa** được đo theo kế hoạch: (a) khoảng cách giữa hai căn cứ, vì kế hoạch cho mọi nhánh đọc cùng tiền tố tại mốc và không nêu giới hạn cửa sổ gần ([HYP-006](README.md#hyp-006--tra-lại-theo-khóa-ngoài-cửa-sổ-gần-sẽ-tìm-được-thêm-liên-kết-lần-đầu-khi-căn-cứ-đến-muộn)); (b) chi phí theo độ dài; (c) rút lại cảnh báo đã phát khi có bác bỏ muộn.
+Kế hoạch EXP-006 nêu tham chiếu gián tiếp, nối nhiều hiện vật, vai tự khai và phản chứng ở ba mốc cắt. Các nhánh nhận cùng tiền tố ở mỗi mốc. EXP-006 không thay đổi có kiểm soát khoảng cách giữa hai căn cứ hay độ dài hội thoại, và chưa kiểm việc rút một cảnh báo đã phát khi nhận phản chứng muộn. Việc viện dẫn một ca đổi kết luận giữa các mốc chỉ minh họa dạng bài toán. [Kế hoạch EXP-006](../../experiments/EXP-006-relation-extraction/plan.md) · [Kết quả trên tập phát triển](../../experiments/EXP-006-relation-extraction/results.md).
 
-**Đề xuất, theo thứ tự rẻ đến đắt:**
-
-1. **Không tốn gì: chú giải khi viết tập giữ lại.** Mỗi ca dương ghi thêm thứ tự đến và khoảng cách (số lượt) giữa căn cứ quyết định đầu và cuối, cùng hướng (ủng hộ muộn, bác bỏ muộn). Sau EXP-006, chia kết quả có sẵn theo các thẻ này, không gọi thêm mô hình. Mỗi tầng khoảng 50 ca dương nên chỉ để mô tả, không để kết luận. Việc này là thay đổi chú giải trên kế hoạch đã duyệt nên cần Research Lead đồng ý; không đổi ca nào.
-2. **Chỉ đo độ phủ ứng viên theo khoảng cách, không gọi mô hình.** Chèn đoạn đệm trung tính vào các ca phát triển, rồi chạy riêng bộ sinh ứng viên bằng quy tắc với ba cấu hình: cả tiền tố (như kế hoạch EXP-006), cửa sổ `W` lượt, và cửa sổ cộng tra theo khóa. Đối chứng: cùng ca không đệm. Câu hỏi: độ phủ quan hệ quyết định có tụt dưới ngưỡng 90% mà EXP-006 đã dùng khi khoảng cách vượt `W`, và tra theo khóa có kéo lại không. Quyết định thiết kế bị đổi: mạng thông tin có cần chỉ mục tra khóa ngoài cửa sổ (HYP-006, Q-018) hay đủ giới hạn phạm vi và tính lại. Chi phí gọi Jev bằng không; cần Engineer chạy và tôi viết đoạn đệm trên tập phát triển, không phải tập giữ lại. Giới hạn: đệm trung tính chưa phản ánh phân bố hội thoại thật.
-3. **Chỉ nếu bước 2 cho thấy khoảng trống:** chạy lại câu hỏi A và C với đệm trên một tập con nhỏ để xem độ chính xác của mô hình có giảm theo khoảng cách như LoCoMo-Plus gợi ý. Việc này tốn lượt Jev nên cần xin phép lại theo quy định ngân sách; không đề xuất lúc này.
+**Giá trị sử dụng còn lại của đề xuất đo.** Chú giải thứ tự đến, khoảng cách và chiều ủng hộ hay bác bỏ giúp tách lỗi bỏ sót ứng viên khỏi lỗi kiểm ứng viên. Ba đối chứng từng nêu là toàn tiền tố, cửa sổ gần, và cửa sổ gần cộng tra theo khóa. Có thể đối chiếu độ phủ của bước sinh ứng viên theo quy tắc mà chưa cần gọi mô hình. Kết quả từ chèn đoạn đệm trung tính chỉ có giá trị chẩn đoán. Tập giữ lại của EXP-006 chưa được viết. [HYP-006 và Q-018](README.md#q-018--giới-hạn-phạm-vi-xem-lại-nào-giữ-được-liên-kết-có-căn-cứ-đến-muộn-với-chi-phí-phù-hợp).
 
 ## 5. Liên hệ với hiểu biết hiện có
 
 - **Q-003.** Đủ về biểu diễn: hai trục thời gian và căn cứ đã đủ để ghi “bị bác bỏ lúc nào, ta biết lúc nào”. Bổ sung từ Zep: giữ cạnh cũ kèm mốc hết hiệu lực thay vì xóa.
-- **Q-004 và Q-018.** Gruenheid cho thấy sửa lại cụm cũ khi có bằng chứng mới là bài toán đã được nghiên cứu, chi phí tỷ lệ với phần liên thông bị chạm. Với Safeguard phần đó là các mẩu cùng phạm vi định danh. Chưa có số đo cho hội thoại. Q-018 vẫn mở, vì nguồn nào cũng không đo giới hạn phạm vi xem lại trên hội thoại.
+- **Q-004 và Q-018.** Gruenheid và cộng sự cho thấy có thể sửa cụm khi có bằng chứng mới bằng các thao tác cục bộ trong bài toán liên kết bản ghi. Chi phí còn phụ thuộc vào cách chọn và chấm các ứng viên xét lại. Phạm vi định danh chỉ là một cách chọn ứng viên cho Safeguard. Q-018 vẫn mở.
 - **Lỗ hổng EXP-004 (“rửa” thông tin thành gốc quan sát mới).** **Suy luận, giả thuyết chưa kiểm.** Liên kết muộn nới đường này: tìm lại lịch sử có thể trả về các mẩu do chính Safeguard phát (cảnh báo hiển thị trong luồng) hoặc câu trả lời của người dùng phản ứng với cảnh báo, nếu chúng quay lại luồng như quan sát mới có gốc riêng. Khi đó một kết luận cũ trở thành “căn cứ” cho liên kết sau. Biện pháp đề xuất: đánh dấu nguồn gốc mọi mẩu Safeguard tạo ra và đối chiếu gốc quan sát với vết sự kiện thật (điều EXP-004 để lại). Phép thử tương ứng có thể là phát lại tất định không cần mô hình, gộp vào công việc mô phỏng và vòng kín sau này; không đề xuất làm riêng bây giờ.
 
 ## 6. Giới hạn của ghi chú
 
-Đã mở: Gruenheid (PDF, phần đầu và mô tả kết quả), Zep (HTML, mục 1–5), LoCoMo, LoCoMo-Plus, Laban (HTML, phần đầu và một phần bảng), SEP (đến mục 5.1). Chỉ thấy trích đoạn kết quả tìm kiếm: Papadakis và cộng sự về phân giải thực thể tiến dần, các khảo sát blocking; chưa dùng làm căn cứ. Không kiểm lại số trong bảng gốc hoặc chạy thử. Chưa tìm nghiên cứu về lừa đảo hoặc hội thoại đối kháng có bác bỏ muộn. Chưa đọc mã, ca hay đầu ra EXP-006.
+Đã mở: Gruenheid (PDF, phần đầu và mô tả kết quả), Zep (HTML, mục 1–5), LoCoMo, LoCoMo-Plus, Laban (HTML, phần đầu và một phần bảng), SEP (đến mục 5.1). Chỉ thấy trích đoạn kết quả tìm kiếm: Papadakis và cộng sự về phân giải thực thể tiến dần, các khảo sát blocking; chưa dùng làm căn cứ. Không kiểm lại số trong bảng gốc hoặc chạy thử. Chưa tìm nghiên cứu về lừa đảo hoặc hội thoại đối kháng có bác bỏ muộn. Bản rà soát ngày 2026-12-09 đối chiếu báo cáo EXP-006, chưa kiểm mã, ca hay đầu ra từng lượt.
 
 2026-12-06: phác thảo ghi chú, chưa chính thức hóa câu hỏi mới.
+2026-12-09: cập nhật việc dừng EXP-006 và tách số phép xử lý khỏi kết luận về độ trễ.
