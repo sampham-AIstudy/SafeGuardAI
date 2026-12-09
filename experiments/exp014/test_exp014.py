@@ -827,6 +827,201 @@ class R4Attribution(unittest.TestCase):
         self.assertLessEqual(s["tap_bo_sot"], s["mau_so_tap"])
 
 
+KILL_CHILD = """
+import json, os, signal, sys, time
+from pathlib import Path
+from experiments.exp014 import run
+when, name, out, units = sys.argv[1], sys.argv[2], Path(sys.argv[3]), sys.argv[4]
+real = run.atomic_write
+def hooked(path, obj):
+    if path.name == name and when == "truoc_ghi":           # before the unit's write
+        os.kill(os.getpid(), signal.SIGKILL)
+    if path.name == name and when == "giua_ghi":            # temp file written, os.replace not done
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.with_name(f".{path.name}.{os.getpid()}.tmp").write_text(json.dumps(obj))
+        os.kill(os.getpid(), signal.SIGKILL)
+    real(path, obj)
+    if path.name == name and when == "sau_ghi":             # unit file in place, status.json not yet updated
+        os.kill(os.getpid(), signal.SIGKILL)
+run.atomic_write = hooked
+if units == "dev":
+    cases = run.load_cases(run.DEV_CASES)
+    run.run_batch(out, run.batch_units(cases, synthetic=False), run.unit_work(cases), time.time() + 120,
+                  {"cases_sha256": run.file_hash(run.DEV_CASES)})
+else:
+    run.run_batch(out, json.loads(units), lambda unit: unit["id"], time.time() + 60, {"cases_sha256": "x"})
+"""
+
+
+def killed(out, when, name, units="dev"):
+    done = subprocess.run([sys.executable, "-c", KILL_CHILD, when, name, str(out), units], cwd=run.ROOT,
+                          capture_output=True, text=True)
+    assert done.returncode == -signal.SIGKILL, done.stderr
+    return run.load_run(out)
+
+
+class R5StoppedBatch(unittest.TestCase):
+    """Re-review at f4f8bcf, finding 1: a stopped batch is read back from the unit files matched against the manifest,
+    including a kill between the atomic write of a unit and the status update; results, units that raised, missing and
+    wrong files are told apart; denominators stay those of the manifest; nothing is rerun."""
+
+    UNITS = R2Batch.UNITS
+    QUALITY = len(DEV) * (len(run.METHODS) + len(MUTANTS))
+
+    def test_kill_right_after_the_second_unit_write_keeps_both_units(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            answers, state = killed(Path(tmp) / "run", "sau_ghi", "0002.json", json.dumps(self.UNITS))
+            status = json.loads((Path(tmp) / "run" / "status.json").read_text())
+        self.assertEqual((status["xong"], status["dang_chay"]), (["0001"], "0002"))   # status lags one write
+        self.assertEqual(answers, {"m": {"c1": "0001", "c2": "0002"}})
+        self.assertEqual((state["xong"], state["ket_qua"], state["thieu"]), (2, ["0001", "0002"],
+                                                                             ["0003", "0004", "0005", "0006"]))
+        self.assertEqual(state["lech_status"]["xong_tren_dia_status_chua_ghi"], ["0002"])
+        self.assertEqual(state["theo_phan"]["chat_luong"], {"du_kien": 3, "ket_qua": 2, "loi": 0, "thieu": 1,
+                                                            "tep_sai": 0})
+
+    def test_kill_before_or_during_the_write_leaves_that_unit_missing(self):
+        for when in ("truoc_ghi", "giua_ghi"):
+            with self.subTest(when=when), tempfile.TemporaryDirectory() as tmp:
+                answers, state = killed(Path(tmp) / "run", when, "0002.json", json.dumps(self.UNITS))
+                self.assertEqual(answers, {"m": {"c1": "0001"}})
+                self.assertEqual((state["xong"], state["thieu"][0], state["tep_sai"]), (1, "0002", []))
+                self.assertEqual(len(state["tep_tam"]), when == "giua_ghi")       # a temp file is never read
+                self.assertEqual(state["lech_status"]["xong_tren_dia_status_chua_ghi"], [])
+
+    def test_dev_kill_after_the_second_unit_scores_both_and_keeps_the_expected_denominators(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            answers, state = killed(Path(tmp) / "run", "sau_ghi", "0002.json")
+        report = run.compare_labels(dev_sheet(), answers, DEV, complete=False)
+        first, second = list(DEV)[:2]
+        g = report["methods"][Generate.name]
+        self.assertEqual(g["queries"], len(DEV[first]["queries"]) + len(DEV[second]["queries"]))
+        self.assertEqual((g["du_kien"], g["chua_cham"]), (37, 37 - g["queries"]))
+        self.assertEqual(len(report["don_vi_thieu"]), self.QUALITY - 2)
+        self.assertEqual(state["theo_phan"]["chat_luong"]["du_kien"], self.QUALITY)
+
+    def test_dev_kill_after_the_last_quality_unit_passes_the_quality_gate(self):
+        name = f"{self.QUALITY:04d}.json"
+        digest = run.file_hash(run.DEV_CASES)
+        with tempfile.TemporaryDirectory() as tmp:
+            out, sheet = Path(tmp) / "run", Path(tmp) / "sheet.json"
+            answers, state = killed(out, "sau_ghi", name)
+            self.assertFalse((out / "answers.json").exists())          # killed before answers.json was written
+            self.assertEqual((state["xong"], state["chat_luong_du"], state["chi_phi_du"]), (self.QUALITY, True, False))
+            self.assertEqual(state["lech_status"]["xong_tren_dia_status_chua_ghi"], [name[:-5]])
+            sheet.write_text(json.dumps(dev_sheet()))
+            scored = subprocess.run([sys.executable, "-m", "experiments.exp014.run", "labels", "--sheet", str(sheet),
+                                     "--answers", str(out), "--cases", str(run.DEV_CASES), "--cases-sha256", digest],
+                                    cwd=run.ROOT, capture_output=True, text=True)
+        self.assertEqual(scored.returncode, 0, scored.stderr)                # the batch gate (not --partial)
+        report = json.loads(scored.stdout)
+        self.assertEqual(report["don_vi_thieu"], [])
+        self.assertEqual(report["methods"][Generate.name]["claim"]["dung"], 37)
+        self.assertEqual(report["lo"]["trang_thai"], "dang_chay")
+
+    def test_results_raising_units_missing_and_wrong_files_are_told_apart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "run"
+            killed(out, "sau_ghi", "0004.json", json.dumps(self.UNITS))
+            units = out / "units"
+            run.atomic_write(units / "0002.json", self.UNITS[1] | {"loi": "RuntimeError: boom"})
+            (units / "0003.json").write_text("{not json")                          # unreadable
+            run.atomic_write(units / "0004.json", self.UNITS[3] | {"case": "other", "ket_qua": "x"})   # wrong unit
+            run.atomic_write(units / "0005.json", self.UNITS[4] | {"ket_qua": 1, "loi": "both"})       # both kinds
+            run.atomic_write(units / "0099.json", {"id": "0099"})                  # not in the manifest
+            answers, state = run.load_run(out)
+        self.assertEqual(answers, {"m": {"c1": "0001", "c2": {"loi": "RuntimeError: boom"}}})
+        self.assertEqual((state["ket_qua"], state["loi"], state["thieu"]), (["0001"], ["0002"], ["0006"]))
+        self.assertEqual([t["id"] for t in state["tep_sai"]], ["0003", "0004", "0005"])
+        self.assertEqual(state["tep_la"], ["0099.json"])
+        self.assertEqual(state["chua_xong"], ["0003", "0004", "0005", "0006"])
+        self.assertEqual(state["lech_status"]["status_ghi_xong_tep_khong_dung"], ["0003"])   # 0004 was not listed yet
+        self.assertFalse(state["chat_luong_du"])
+
+
+def mirrored_version_conflict():
+    """Dev case phien_ban_mau_thuan with the two request versions' amounts swapped: version 1 conflicts with the
+    ledger, version 2 has solutions (in memory only)."""
+    raw = deepcopy(RAW["phien_ban_mau_thuan"])
+    r = next(d for d in raw["documents"] if d["doc_id"] == "R")
+    r["versions"][0]["obs"]["so_tien"], r["versions"][1]["obs"]["so_tien"] = 700, 500
+    raw["queries"] = [q for q in raw["queries"] if q["query_id"] == "q2"]
+    return {"ban1_mau_thuan": check_case(raw, raw["purpose"])}
+
+
+class R6ConflictPrompt(unittest.TestCase):
+    """Re-review at f4f8bcf, finding 2: the ids the user is asked to check for a conflict are bound to the real cores of
+    the right versions (plan §4), for labels and outputs alike."""
+
+    WRONG = [{"loai": "mau_thuan", "muc": ["so_tien:R@2"]}]          # "check A's amount in version 2"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = mirrored_version_conflict()
+        cls.answers = run.answers_for(cls.cases, (*run.METHODS, *MUTANTS))
+        cls.right = cls.answers[Generate.name]["ban1_mau_thuan"][0]
+
+    def sheet(self, check):
+        row = {k: deepcopy(self.right[k]) for k in ("tap_gan", "claim", "check")} | {"query_id": "q2", "labelled": True}
+        row["tap_gan"].pop("bien")
+        row["check"] = check
+        return {"experiment": "EXP-014", "labeller": "test", "sealed_before_outputs": "test",
+                "cases": {"ban1_mau_thuan": [row]}}
+
+    def output(self, check):
+        answers = deepcopy(self.answers)
+        answers[Generate.name]["ban1_mau_thuan"][0]["check"] = check
+        return answers
+
+    def test_version_1_conflicts_and_version_2_has_solutions(self):
+        entries = self.right["tap_gan"]["theo_ban"]
+        self.assertEqual([(e["phien_ban"], e["trang_thai"], e["mau_thuan"]) for e in entries],
+                         [(1, "mau_thuan", ["khoa:R@1", "so_tien:R@1"]), (2, "xet_het", [])])
+        self.assertEqual(self.right["check"], [{"loai": "mau_thuan", "muc": ["khoa:R@1", "so_tien:R@1"]}])
+        report = run.compare_labels(self.sheet(self.right["check"]), self.answers, self.cases)
+        self.assertEqual(report["methods"][Generate.name]["check_exact"], 1)
+
+    def test_a_sheet_naming_the_solvable_version_is_refused(self):
+        for check in (self.WRONG, [{"loai": "mau_thuan", "muc": ["khoa:R@1"]}],             # a part of the core
+                      [{"loai": "mau_thuan", "muc": ["khoa:R@1", "so_tien:R@1", "so_tien:R@2"]}],   # more than it
+                      self.right["check"] + [{"loai": "phan_biet", "lua_chon": [["R"]]}]):   # and something else
+            with self.subTest(check=check), self.assertRaisesRegex(ContractError, "union of the cores"):
+                run.compare_labels(self.sheet(check), self.answers, self.cases)
+
+    def test_an_output_naming_the_solvable_version_is_scored_invalid(self):
+        report = run.compare_labels(self.sheet(self.right["check"]), self.output(self.WRONG), self.cases)
+        g = report["methods"][Generate.name]
+        self.assertEqual((g["queries"], g["khong_hop_le"], g["check_exact"]), (1, 1, 0))
+        self.assertIn("union of the cores", report["rows"][Generate.name][0]["khong_hop_le"])
+
+    def test_when_both_are_wrong_the_sheet_is_refused_and_the_output_row_stays_invalid(self):
+        with self.assertRaisesRegex(ContractError, "union of the cores"):
+            run.compare_labels(self.sheet(self.WRONG), self.output(self.WRONG), self.cases)
+        _, invalid, _ = run.check_answers(self.output(self.WRONG), self.cases)    # the output lock needs no label
+        self.assertIn("union of the cores", invalid[(Generate.name, "ban1_mau_thuan", "q2")])
+
+    def test_a_conflict_prompt_needs_a_set_in_conflict(self):
+        sheet = dev_sheet()
+        row = sheet["cases"]["mo_ho_giu_loi_hep"][0]
+        usable = run.scope(*query("mo_ho_giu_loi_hep", "q1"))["usable_ids"]       # a real basis, but no conflict
+        some = sorted(set().union(*usable.values()))[:1]
+        row["check"] = sorted(row["check"] + [{"loai": "mau_thuan", "muc": some}], key=run.check_key)
+        with self.assertRaisesRegex(ContractError, "needs a set whose status is mau_thuan"):
+            run.compare_labels(sheet, run.answers_for(DEV, (*run.METHODS, *MUTANTS)), DEV)
+        answers = run.answers_for(DEV, (Withhold, KeyOnlyUnassigned))
+        answers[Withhold.name]["ma_ngoai_so"][1]["check"] = [{"loai": "mau_thuan", "muc": ["khoa:R@1"]}]
+        _, invalid, _ = run.check_answers(answers, DEV, complete=False)               # no set: no core to name
+        self.assertIn("needs a set whose status is mau_thuan", invalid[(Withhold.name, "ma_ngoai_so", "q2")])
+
+    def test_every_dev_conflict_prompt_is_the_union_of_its_cores(self):
+        for name, rows in EXPECTED.items():
+            for row in rows:
+                if row["tap_gan"]["trang_thai"] == "mau_thuan":
+                    self.assertEqual(row["check"], [{"loai": "mau_thuan", "muc": run.conflict_union(row["tap_gan"])}])
+        report = run.compare_labels(dev_sheet(), run.answers_for(DEV, (*run.METHODS, *MUTANTS)), DEV)
+        self.assertEqual(report["methods"][Generate.name]["khong_hop_le"], 0)
+
+
 class Synthetic(unittest.TestCase):
     def test_reproducible_and_seed_dependent(self):
         self.assertEqual(run.fingerprint(run.synthetic_case(7, 3)), run.fingerprint(run.synthetic_case(7, 3)))

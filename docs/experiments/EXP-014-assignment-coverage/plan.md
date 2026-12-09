@@ -1,7 +1,7 @@
 # EXP-014 · Tự tạo tập cách gán từ quan sát có cấu trúc và nhận biết khả năng bị bỏ sót
 
-Trạng thái: **đã đăng ký lại sau tái duyệt D18 FIX FIRST tại `96bf736`, chưa chạy đánh giá.** Cần Reviewer tái duyệt trước khi chạy.
-Mã: `experiments/exp014/`. Đăng ký: `registration.sha256` (cùng thư mục với kế hoạch này). Thay đổi ảnh hưởng nhãn so với `e0bd36b` ở [mục 16](#16-thay-đổi-ngữ-nghĩa-so-với-e0bd36b-ảnh-hưởng-nhãn), so với `96bf736` ở [mục 17](#17-thay-đổi-so-với-96bf736).
+Trạng thái: **đã đăng ký lại sau tái duyệt D18 FIX FIRST tại `f4f8bcf`, chưa chạy đánh giá.** Cần Reviewer tái duyệt trước khi chạy.
+Mã: `experiments/exp014/`. Đăng ký: `registration.sha256` (cùng thư mục với kế hoạch này). Thay đổi ảnh hưởng nhãn so với `e0bd36b` ở [mục 16](#16-thay-đổi-ngữ-nghĩa-so-với-e0bd36b-ảnh-hưởng-nhãn), so với `96bf736` ở [mục 17](#17-thay-đổi-so-với-96bf736), so với `f4f8bcf` ở [mục 18](#18-thay-đổi-so-với-f4f8bcf).
 
 ## 1. Câu hỏi và lý do
 
@@ -169,6 +169,7 @@ Mọi dòng nhãn và mọi dòng đầu ra bị từ chối (`ContractError`, k
 - mục cần kiểm nêu thứ ngoài truy vấn (`kiem_lai/can_cu/dich/quyen` chỉ nêu yêu cầu; `gan/xung_dot` chỉ nêu biến; `phan_biet` chỉ nêu biến hoặc `R#phien_ban`; `mau_thuan` chỉ nêu id hợp lệ);
 - `giu_loi`, `theo_khoa_chua_gan` có `tap_gan` khác `null`; cách tính khác có `tap_gan = null`; `issues` thiếu khi `xet_het` hoặc có khi không `xet_het`;
 - **căn cứ của từng id trong lõi mâu thuẫn** (`theo_ban[v].mau_thuan` và mục kiểm `mau_thuan`) không dùng được cho phiên bản v tại `at`: bảng kê hay liên kết chưa biết, đã rút hoặc mất quyền; quan sát của chứng từ đã mất quyền hay đã rút; id của một phiên bản yêu cầu khác (`so_tien:R@2` trong mục của bản 1); hoặc trường chưa từng đọc được (`ngay:R@1` khi `obs.ngay = null`). Danh sách id dùng được lấy từ `oracle.usable_ids`, viết độc lập với `engine.py`.
+- **lời nhắc kiểm mâu thuẫn không khớp lõi của chính dòng** (mục 4): khi `tap_gan.trang_thai = mau_thuan`, `check` phải đúng bằng `[{"loai": "mau_thuan", "muc": <hợp các lõi của đúng các phiên bản có trạng thái mau_thuan>}]` (`run.conflict_union`), không thiếu, không thừa id, không kèm mục khác; khi tập không mâu thuẫn, hoặc không có tập (`giu_loi`, `theo_khoa_chua_gan`), không được có mục `mau_thuan`. Ví dụ: bản 1 mâu thuẫn với lõi `[khoa:R@1, so_tien:R@1]`, bản 2 có nghiệm; lời nhắc `[so_tien:R@2]` bị từ chối ở phiếu, và là `khong_hop_le` ở đầu ra, kể cả khi phiếu cũng nhầm như vậy (phiếu đó bị bác trước).
 
 **Phiếu nhãn sai thì bị từ chối cả phiếu. Đầu ra sai thì chỉ dòng đó sai:** mỗi dòng đầu ra phạm một khóa ở trên (kể cả đơn vị bị lỗi khi chạy) được ghi kèm lý do và chấm là `khong_hop_le`. Dòng đó không vào chỉ số nào khác, được đếm riêng (`khong_hop_le`, `phan_xu.khong_hop_le`) và tính là lệch nhãn (biến thể bị phát hiện), còn các dòng khác vẫn được chấm. Đơn vị (cách tính, ca) chưa có đầu ra nằm trong `don_vi_thieu`: cổng lô từ chối; `--partial` chấm phần còn lại và ghi rõ.
 
@@ -285,21 +286,32 @@ Môi trường lúc chuẩn bị: Python 3.14.4, Linux WSL2, 16 CPU (ghi trong `
 | Tệp | Nội dung | Khi nào ghi |
 |---|---|---|
 | `batch.json` | đơn vị, hạn chốt, băm ca, băm đăng ký, môi trường | đầu tiên |
-| `status.json` | `trang_thai` (`dang_chay`/`xong`/`het_han`), `xong`, `dang_chay`, `bi_ngat`, `loi`, `chua_chay` | trước và sau mỗi đơn vị |
+| `status.json` | `trang_thai` (`dang_chay`/`xong`/`het_han`), `xong`, `dang_chay`, `bi_ngat`, `loi`, `chua_chay`; chỉ là nhật ký, có thể chậm một lần ghi | trước và sau mỗi đơn vị |
 | `units/<id>.json` | kết quả trọn của một đơn vị, hoặc `{"loi": …}` nếu nó ném lỗi | ngay khi đơn vị xong |
 | `answers.json` | đầu ra chất lượng đã gom | ngay khi đơn vị chất lượng cuối xong, trước phần chi phí |
 | `results.json` | chi phí đã gom | chỉ khi lô `xong` |
 
 Một cách tính hay biến thể ném lỗi không làm mất lô: đơn vị đó được lưu là lỗi và mọi truy vấn của nó chấm `khong_hop_le`.
 
+**Đọc lại lô (`run.load_run`, chỉ đọc).** Phần đã xong được xác định từ **tệp đơn vị đối chiếu với bản kê** trong `batch.json`, không từ `status.json`: tiến trình có thể bị ngắt cứng sau khi một tệp đơn vị đã ghi nguyên tử nhưng trước khi `status.json` cập nhật. Mỗi đơn vị của bản kê được xếp một loại:
+
+| Loại | Nghĩa | Khi chấm |
+|---|---|---|
+| `ket_qua` | tệp trọn, đúng đơn vị của bản kê (id, phần, cách tính, ca), có đúng `ket_qua` | chấm |
+| `loi` | như trên nhưng có đúng `loi` (đơn vị ném lỗi) | mọi truy vấn `khong_hop_le` |
+| `thieu` | không có tệp (chưa chạy, bị hạn cắt, hoặc bị ngắt trước `os.replace`) | `don_vi_thieu` |
+| `tep_sai` | tệp không đọc được, khác đơn vị của bản kê, hoặc không có đúng một trong `ket_qua`/`loi` | `don_vi_thieu`, kèm lý do |
+
+Báo cáo `lo` còn ghi: `theo_phan` (mỗi phần: `du_kien` theo bản kê và số mỗi loại), `chua_xong`, `tep_la` (tệp ngoài bản kê, bỏ qua), `tep_tam` (tệp tạm của lần ghi dở, không bao giờ đọc), và `lech_status` (`xong_tren_dia_status_chua_ghi`: đơn vị xong trên đĩa mà status chưa ghi; `status_ghi_xong_tep_khong_dung`: status ghi xong mà tệp thiếu hay sai). Khi chấm, mỗi cách tính có `du_kien` (số dòng có nhãn của lô đầy đủ) và `chua_cham` (`du_kien − queries`): mẫu số dự kiến không đổi khi lô dở.
+
 ### 13.2 Xử lý kết quả dở
 
-1. **Đọc `status.json`** (hoặc mục `lo` trong báo cáo của `labels`).
+1. **Đọc mục `lo`** trong báo cáo của `labels` (đếm từ tệp đơn vị, mục 13.1); `status.json` chỉ cho biết lô dừng thế nào.
    - `xong`: lô đầy đủ, chấm bình thường.
    - `het_han`: hết hạn chung. `bi_ngat` là đơn vị đang chạy khi hết hạn (không lưu); nó và mọi id trong `chua_chay` là phần thiếu.
-   - `dang_chay` khi tiến trình đã dừng: bị ngắt cứng (mất điện, `kill -9`). Đơn vị trong `dang_chay` và mọi id `chua_chay` là phần thiếu; mọi tệp trong `units/` vẫn trọn vẹn.
-2. **Nếu đã đủ đơn vị chất lượng** (`chat_luong_du = true`, `answers.json` có mặt): chấm chất lượng như lô đầy đủ. Ghi rõ phần chi phí dở (`chi_phi_du = false`) và chỉ báo chi phí của đơn vị đã xong.
-3. **Nếu thiếu đơn vị chất lượng**: `labels` từ chối thư mục. Chỉ chấm với `--partial`; báo cáo ghi "kết quả dở", liệt kê `don_vi_thieu` (cách tính, ca) và không kết luận cho cách tính có đơn vị thiếu.
+   - `dang_chay` khi tiến trình đã dừng: bị ngắt cứng (mất điện, `kill -9`). Phần thiếu là `lo.chua_xong`, đếm từ tệp; đơn vị trong `dang_chay` có thể đã ghi xong (xem `lo.lech_status`).
+2. **Nếu đã đủ đơn vị chất lượng** (`lo.chat_luong_du = true`, kể cả khi bị ngắt trước khi ghi `answers.json`): chấm chất lượng như lô đầy đủ bằng `labels --answers <thư mục lô>`. Ghi rõ phần chi phí dở (`chi_phi_du = false`) và chỉ báo chi phí của đơn vị đã xong.
+3. **Nếu thiếu đơn vị chất lượng** (kể cả `tep_sai`): `labels` từ chối thư mục. Chỉ chấm với `--partial`; báo cáo ghi "kết quả dở", liệt kê `don_vi_thieu` (cách tính, ca) và `lo.tep_sai`, báo `queries` trên `du_kien` của mỗi cách tính, và không kết luận cho cách tính có đơn vị thiếu.
 4. **Không chạy lại hay tiếp tục phần dở.** Không có lệnh tiếp tục; `evaluate` từ chối thư mục đã có. Một lần chạy mới cần thư mục mới, hạn mới và quyết định của Research Lead, và được báo là lần chạy thứ hai, không gộp với lần đầu.
 5. Giữ nguyên thư mục lô dở làm bằng chứng; không sửa tệp trong đó.
 
@@ -308,10 +320,10 @@ Một cách tính hay biến thể ném lỗi không làm mất lô: đơn vị 
 1. Ngữ nghĩa hiện thực ở mục 3: định danh `ngoai:ma:`/`ngoai:an:`, liên kết là bằng/khác với mọi loại khoản, một khoản một số tiền/bên nhận/ngày, bảng kê áp theo khoản.
 2. Phạm vi phiên bản và quy tắc trạng thái truy vấn ở mục 4 (một phiên bản mâu thuẫn thì không nói gì).
 3. Cách nối sang EXP-013 ở mục 5 (`PerVersion`, khoản ngoài sổ không thẩm quyền, định danh giữ nguyên, chọn thông tin cần hỏi theo câu trả lời quan sát được).
-4. Khóa bộ chấm (mục 8.4, kể cả căn cứ của id mâu thuẫn và dòng `khong_hop_le`), mẫu số và quy nhân quả ở mức lời (mục 8.2), `nhan_lech_exp013` (mục 8.3).
+4. Khóa bộ chấm (mục 8.4, kể cả căn cứ của id mâu thuẫn, lời nhắc mâu thuẫn bằng hợp lõi của đúng bản, và dòng `khong_hop_le`), mẫu số và quy nhân quả ở mức lời (mục 8.2), `nhan_lech_exp013` (mục 8.3).
 5. Tệp ca không chứa đáp án; `preflight.json` ghi `forbidden_keys: []`; `cases.json` giữ nguyên băm.
 6. Chín biến thể hỏng, thứ tự ưu tiên và diễn giải ở mục 10.
-7. Hạn chung, tệp của lô và cách xử lý kết quả dở (mục 12, 13.1, 13.2).
+7. Hạn chung, tệp của lô, cách đọc lại lô đã dừng từ tệp đơn vị và cách xử lý kết quả dở (mục 12, 13.1, 13.2).
 8. Các phản ví dụ riêng của Reviewer (Engineer không xem bộ riêng): chạy lại trên bản này.
 
 ## 15. Phần chưa kiểm
@@ -322,7 +334,7 @@ Một cách tính hay biến thể ném lỗi không làm mất lô: đơn vị 
 - Chưa đếm lại số hiện thực của `nhieu_anh_khong_ma` (mục 7).
 - Chưa kiểm cơ chế khi quan sát bị đọc sai (mục 11.1).
 - Ca đánh giá do Engineer viết; chưa có ca do Reviewer thêm. Engineer chưa xem bộ phản ví dụ riêng và phiếu tay của Reviewer (cả `f3814705…` lẫn `e952530…`).
-- Hạn chung và ngắt cứng chỉ được kiểm bằng ngắt giả lập trên ca phát triển (hạn rất ngắn, `SIGALRM` trong đơn vị, `SIGKILL` tiến trình con); chưa chạy lô thật đến hết 900 giây.
+- Hạn chung và ngắt cứng chỉ được kiểm bằng ngắt giả lập trên ca phát triển (hạn rất ngắn, `SIGALRM` trong đơn vị, `SIGKILL` tiến trình con trước, giữa và ngay sau lần ghi một tệp đơn vị); chưa chạy lô thật đến hết 900 giây. Chưa thử mất điện thật (độ bền của `fsync` trên WSL2 chưa kiểm); chưa `fsync` thư mục sau `os.replace`.
 - `usable_ids` của `oracle.py` do Engineer viết theo cùng cách hiểu với `engine.py`; nó độc lập về mã, không độc lập về cách hiểu (mục 11.10).
 
 ## 16. Thay đổi ngữ nghĩa so với `e0bd36b` ảnh hưởng nhãn
@@ -356,3 +368,14 @@ Sửa theo tái duyệt FIX FIRST của Reviewer tại `96bf736`. `cases.json` (
 Khác: kỳ vọng dev 20 ca, 37 truy vấn (35 kỳ vọng cũ không đổi); 9 biến thể hỏng; kiểm phát triển 70 bài.
 
 **Với phiếu cũ.** `f3814705…` (theo `e0bd36b`) vẫn không qua cổng (mục 9.4). `e952530…` (theo `96bf736`, 23/23): định dạng còn hợp lệ; Engineer chưa xem nên không biết nó có id mâu thuẫn không căn cứ hay `check` theo tên ẩn hay không. Trước khi chạy, Reviewer có thể kiểm riêng phiếu mà không chạy lô và không cần đầu ra: `echo '{}' > /tmp/rong.json; python3 -m experiments.exp014.run labels --sheet <phiếu> --sheet-sha256 <mã niêm> --answers /tmp/rong.json --partial`. Lệnh này áp mọi khóa phiếu (kể cả căn cứ id mâu thuẫn) rồi liệt kê `nhan_lech_exp013`; phần chấm cách tính để trống. Nếu phiếu bị từ chối hoặc có `check` dựa trên tên ẩn thì niêm lại.
+
+## 18. Thay đổi so với `f4f8bcf`
+
+Sửa đúng hai phản ví dụ của tái duyệt D18 tại `f4f8bcf`. `cases.json` và EXP-013 giữ nguyên; không đổi cách tính, biến thể hay ca phát triển.
+
+| # | `f4f8bcf` | Bản này | Ảnh hưởng | Kiểm hồi quy |
+|---|---|---|---|---|
+| 1 | Bộ đọc lô lấy phần đã xong từ `status.json`. Ngắt cứng sau khi ghi nguyên tử một tệp đơn vị, trước khi cập nhật status, làm mất đơn vị đó dù tệp còn trọn (dev: ngắt sau đơn vị 2 đọc 1/2; sau đơn vị chất lượng cuối 300 tệp, đọc 299, cổng từ chối) | Đọc từ tệp đơn vị khớp bản kê; tách `ket_qua`, `loi`, `thieu`, `tep_sai`; báo lệch với status; mẫu số dự kiến `du_kien`/`chua_cham`; không chạy lại (mục 13.1, 13.2) | Không đổi nhãn hay đầu ra. Báo cáo `lo` có thêm trường; `lo.loi` nay đếm từ tệp | `R5StoppedBatch`: ngắt ngay sau lần ghi đơn vị 2 và đơn vị chất lượng cuối (trước cập nhật status), trước lần ghi, giữa lần ghi (tệp tạm); tệp lỗi/sai/lạ |
+| 2 | Lời nhắc kiểm mâu thuẫn chỉ phải có căn cứ dùng được ở **một** phiên bản bất kỳ trong phạm vi; phiếu nêu id của bản có nghiệm vẫn được nhận, và khi phiếu lẫn đầu ra cùng nhầm thì dòng được chấm `dung` | Lời nhắc phải đúng bằng hợp các lõi của đúng các phiên bản mâu thuẫn trong `tap_gan` của chính dòng (mục 4, 8.4), cho cả nhãn và đầu ra; mục `mau_thuan` không có tập mâu thuẫn bị từ chối | Phiếu có lời nhắc khác hợp lõi bị bác; đầu ra như vậy là `khong_hop_le`. Dev: không dòng nào của cách tính hay biến thể đổi điểm | `R6ConflictPrompt`: bản 1 mâu thuẫn, bản 2 có nghiệm; phiếu nhầm (bản khác, thiếu, thừa, kèm mục khác) bị bác; đầu ra nhầm `khong_hop_le`; cả hai cùng nhầm; mục `mau_thuan` không có tập |
+
+Kiểm phát triển: 81 bài. Kết quả `run dev` không đổi so với `f4f8bcf` ở mọi cách tính và biến thể (mục 8.7).

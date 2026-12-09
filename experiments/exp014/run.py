@@ -300,6 +300,27 @@ def check_check_locked(check, where, sc):
             raise ContractError(f"{where}: {kind} entry names something outside this query {entry!r}")
 
 
+def conflict_union(tap):
+    """The ids the user is asked to check when a set is in conflict (plan §4): the union of the cores of exactly the
+    request versions whose own status is `mau_thuan`."""
+    return sorted({i for e in tap["theo_ban"] if e["trang_thai"] == "mau_thuan" for i in e["mau_thuan"]})
+
+
+def check_conflict_prompt(check, tap, where):
+    """Bind the conflict prompt to the row's own cores, version by version (labels and outputs alike). A set in
+    conflict says nothing else: its check is exactly one `mau_thuan` entry naming `conflict_union`. A `mau_thuan`
+    entry without a set in conflict (or without any set) has no core to stand on."""
+    prompts = [e for e in check if e["loai"] == "mau_thuan"]
+    if tap is None or tap["trang_thai"] != "mau_thuan":
+        if prompts:
+            raise ContractError(f"{where}: a mau_thuan check needs a set whose status is mau_thuan")
+        return
+    want = [{"loai": "mau_thuan", "muc": conflict_union(tap)}]
+    if check != want:
+        raise ContractError(f"{where}: with a conflict the check must be exactly {want}, the union of the cores of the "
+                            f"versions in conflict (plan §4); got {check}")
+
+
 ANSWER_ROW = {"query_id", "at", "tap_gan", "claim", "check", "issues", "diagnostics", "stats"}
 LABEL_ROW = {"query_id", "labelled", "tap_gan", "claim", "check"}
 NO_SET = {Withhold.name, KeyOnlyUnassigned.name}
@@ -320,10 +341,12 @@ def check_answer_row(row, where, method, case, query):
                 raise ContractError(f"{where}: giu_loi reports no issues")
         else:
             check_issues(row["issues"], f"{where}.issues")
+        check_conflict_prompt(row["check"], None, f"{where}.check")
         return
     if row["tap_gan"] is None:
         raise ContractError(f"{where}.tap_gan: only {sorted(NO_SET)} may leave the assignment set null")
     check_tap(row["tap_gan"], f"{where}.tap_gan", sc)
+    check_conflict_prompt(row["check"], row["tap_gan"], f"{where}.check")
     if row["tap_gan"]["trang_thai"] == "xet_het":
         if row["issues"] is None:
             raise ContractError(f"{where}.issues: required when the set was searched to the end")
@@ -530,6 +553,7 @@ def check_sheet(sheet, cases, complete=True):
             check_tap(row["tap_gan"], f"{where}.tap_gan", sc, label=True)
             check_claim_locked(row["claim"], f"{where}.claim", sc)
             check_check_locked(row["check"], f"{where}.check", sc)
+            check_conflict_prompt(row["check"], row["tap_gan"], f"{where}.check")
 
 
 def check_answers(answers, cases, complete=True):
@@ -608,7 +632,10 @@ def compare_labels(sheet, answers, cases, complete=True):
                                     "want": {k: want[k] for k in ("tap_gan", "claim", "check")}})
         target = report["mutants" if method in mutant_names else "methods"]
         valid = [r for r in written if isinstance(r, dict) and isinstance(r.get("stats"), dict)]
-        target[method] = tally(scored) | {"cost": cost(valid)}
+        expected = sum(r["labelled"] for name in cases for r in sheet["cases"][name])
+        # Denominators stay those of the full batch: rows of a missing unit are counted as not scored, never dropped.
+        target[method] = tally(scored) | {"du_kien": expected, "chua_cham": expected - len(scored),
+                                          "cost": cost(valid)}
         report["rows"][method] = details
     for name, summary in report["mutants"].items():
         summary["detected"] = bool(report["rows"][name])
@@ -784,7 +811,7 @@ def run_batch(out_dir, units, work, deadline, meta):
             status["dang_chay"] = None
             atomic_write(out_dir / "status.json", status)
             if quality and unit is quality[-1]:
-                atomic_write(out_dir / "answers.json", assemble(out_dir, quality, set(status["xong"])))
+                atomic_write(out_dir / "answers.json", assemble(out_dir, quality))
         else:
             status["trang_thai"] = "xong"
     except DeadlineReached:                     # the alarm landed between units: the current unit is not saved
@@ -796,53 +823,105 @@ def run_batch(out_dir, units, work, deadline, meta):
     return status
 
 
-def assemble(out_dir, quality, done=None):
-    """Quality outputs of the finished units as {method: {case: rows}}. A unit that raised is kept as {"loi": reason}:
-    the scorer marks each of its queries `khong_hop_le` instead of dropping the batch."""
+def read_unit(out_dir, unit):
+    """What the folder holds for one manifest unit, read from its own file only (status.json is not trusted for this:
+    a kill between the atomic write of a unit and the next status update leaves a complete file that status does not
+    list yet). Returns (kind, payload):
+      ket_qua  the file is complete, names exactly this manifest unit and holds its result
+      loi      the same, but the unit raised; payload is the reason (its rows are scored khong_hop_le)
+      thieu    no file: never written (not started, cut by the deadline, or killed before os.replace)
+      tep_sai  a file that cannot be read or does not match its manifest entry; payload is the reason
+    """
+    path = out_dir / "units" / f"{unit['id']}.json"
+    if not path.exists():
+        return "thieu", None
+    try:
+        saved = json.loads(path.read_text())
+    except (OSError, ValueError) as error:
+        return "tep_sai", f"unreadable: {type(error).__name__}"
+    if not isinstance(saved, dict):
+        return "tep_sai", "not a JSON object"
+    body = set(saved) - set(unit)
+    if {k: saved.get(k) for k in unit} != unit or any(k in unit for k in ("ket_qua", "loi")):
+        return "tep_sai", "does not match its manifest entry"
+    if body == {"ket_qua"}:
+        return "ket_qua", saved["ket_qua"]
+    if body == {"loi"} and isinstance(saved["loi"], str):
+        return "loi", saved["loi"]
+    return "tep_sai", "needs exactly one of ket_qua or loi"
+
+
+def assemble(out_dir, quality):
+    """Quality outputs of the units whose files are complete, as {method: {case: rows}}. A unit that raised is kept as
+    {"loi": reason}: the scorer marks each of its queries `khong_hop_le` instead of dropping the batch."""
     answers = {}
     for unit in quality:
-        path = out_dir / "units" / f"{unit['id']}.json"
-        if path.exists() and (done is None or unit["id"] in done):
-            saved = json.loads(path.read_text())
-            answers.setdefault(unit["method"], {})[unit["case"]] = (
-                saved["ket_qua"] if "ket_qua" in saved else {"loi": saved["loi"]})
+        kind, payload = read_unit(out_dir, unit)
+        if kind == "ket_qua":
+            answers.setdefault(unit["method"], {})[unit["case"]] = payload
+        elif kind == "loi":
+            answers.setdefault(unit["method"], {})[unit["case"]] = {"loi": payload}
     return answers
 
 
 def load_run(out_dir):
-    """(answers, state) of a batch folder, complete or not. Read only: it never reruns anything."""
+    """(answers, state) of a batch folder, complete or stopped. Read only: it never reruns anything.
+
+    What is finished is decided by matching the unit files against the manifest in batch.json, not by status.json,
+    so a unit written just before a hard kill still counts. status.json is reported beside it, with every
+    disagreement. The expected denominators (units per phase) always come from the manifest."""
     batch = json.loads((out_dir / "batch.json").read_text())
-    status = json.loads((out_dir / "status.json").read_text())
+    try:
+        status = json.loads((out_dir / "status.json").read_text())
+    except (OSError, ValueError):
+        status = None
     units = batch["units"]
-    quality = [u for u in units if u["phan"] == "chat_luong"]
-    done = set(status["xong"])
-    unfinished = [u["id"] for u in units if u["id"] not in done]
-    state = {"trang_thai": status["trang_thai"], "han_chot_epoch": status["han_chot_epoch"],
-             "don_vi": len(units), "xong": len(done), "loi": status["loi"],
-             "bi_ngat": status["bi_ngat"], "dang_chay_khi_dung": status["dang_chay"],
-             "chua_xong": unfinished,
-             "chat_luong_du": all(u["id"] in done for u in quality),
-             "chi_phi_du": status["trang_thai"] == "xong" and not status["loi"],
+    kinds = {u["id"]: read_unit(out_dir, u) for u in units}
+    by = {k: [i for i, (kind, _) in kinds.items() if kind == k] for k in ("ket_qua", "loi", "thieu", "tep_sai")}
+    complete = set(by["ket_qua"]) | set(by["loi"])
+    unit_dir = out_dir / "units"
+    present = sorted(p.name for p in unit_dir.iterdir()) if unit_dir.exists() else []
+    phases = {}
+    for u in units:
+        count = phases.setdefault(u["phan"], {"du_kien": 0, "ket_qua": 0, "loi": 0, "thieu": 0, "tep_sai": 0})
+        count["du_kien"] += 1
+        count[kinds[u["id"]][0]] += 1
+    listed = set(status["xong"]) if status else set()
+    state = {"trang_thai": status["trang_thai"] if status else "khong_co_status",
+             "han_chot_epoch": batch["han_chot_epoch"], "don_vi": len(units), "xong": len(complete),
+             "theo_phan": phases, "ket_qua": by["ket_qua"], "loi": by["loi"], "thieu": by["thieu"],
+             "tep_sai": [{"id": i, "ly_do": kinds[i][1]} for i in by["tep_sai"]],
+             "chua_xong": [u["id"] for u in units if u["id"] not in complete],
+             "chat_luong_du": all(u["id"] in complete for u in units if u["phan"] == "chat_luong"),
+             "chi_phi_du": all(kinds[u["id"]][0] == "ket_qua" for u in units if u["phan"] != "chat_luong"),
+             "tep_la": [n for n in present if not n.startswith(".") and n[:-5] not in kinds],
+             "tep_tam": [n for n in present if n.startswith(".")],
+             "bi_ngat": status["bi_ngat"] if status else None,
+             "dang_chay_khi_dung": status["dang_chay"] if status else None,
+             "lech_status": {"xong_tren_dia_status_chua_ghi": sorted(complete - listed),
+                             "status_ghi_xong_tep_khong_dung": sorted(listed - complete)},
              "cases_sha256": batch.get("cases_sha256")}
-    if status["trang_thai"] == "dang_chay":
-        state["ghi_chu"] = ("status still says running: either the batch is still running or it was killed hard while "
-                            f"computing unit {status['dang_chay']}; that unit and every unit after it are unfinished")
-    return assemble(out_dir, quality, done), state
+    if state["trang_thai"] == "dang_chay":
+        state["ghi_chu"] = ("status still says running: either the batch is still running or it was killed hard "
+                            f"while at unit {status['dang_chay']}; finished units are read from their files, every "
+                            "unit in chua_xong is unfinished, and nothing is rerun")
+    return assemble(out_dir, [u for u in units if u["phan"] == "chat_luong"]), state
 
 
 def cost_results(out_dir, units):
     out = {"cases": {}, "scaling": []}
     for unit in units:
-        path = out_dir / "units" / f"{unit['id']}.json"
-        if unit["phan"] == "chat_luong" or not path.exists():
+        if unit["phan"] == "chat_luong":
             continue
-        saved = json.loads(path.read_text())
-        if unit["phan"] == "chi_phi_ca" and "ket_qua" in saved:
+        kind, payload = read_unit(out_dir, unit)
+        if kind != "ket_qua":
+            continue
+        if unit["phan"] == "chi_phi_ca":
             totals = out["cases"].setdefault(unit["method"], {})
-            for key, value in saved["ket_qua"].items():
+            for key, value in payload.items():
                 totals[key] = totals.get(key, 0) + value
-        elif "ket_qua" in saved:
-            out["scaling"].append(saved["ket_qua"])
+        else:
+            out["scaling"].append(payload)
     return out
 
 
