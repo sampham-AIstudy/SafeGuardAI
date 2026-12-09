@@ -6,9 +6,9 @@
  },
  "files": {
   "dev_cases.json": {
-   "sha256": "f2c5a8beacedfe7a577f6ca9b39d360ae3a5c4d86fa933860c378b901ac5cee7",
-   "cases": 11,
-   "queries": 20,
+   "sha256": "d7395fe237ab629569335dd76b39ad8d2a269320a75f57c818229bf2633a00da",
+   "cases": 18,
+   "queries": 35,
    "forbidden_keys": []
   },
   "cases.json": {

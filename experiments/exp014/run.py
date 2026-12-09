@@ -9,7 +9,9 @@ Modes
               be labelled (none skipped) unless --partial; --sheet-sha256 checks the seal
 
 The claim and check of each query are derived by the EXP-013 mechanism (`experiments/exp013/engine.py`, pinned in this
-experiment's registration and not modified). No model, no network. CPU and standard library only.
+experiment's registration and not modified), through `engine.PerVersion`, which pairs each request version only with
+the assignments formed from that version's own observation. Labels and outputs are locked to their query: the request,
+its versions in scope, the documents known at the query time, the items valid then and the constraint ids of the case. No model, no network. CPU and standard library only.
 """
 
 import argparse
@@ -25,11 +27,11 @@ import sys
 from time import perf_counter_ns
 import tracemalloc
 
-from experiments.exp013.engine import Certain
 from experiments.exp013.run import _keys, _strs, check_claim, check_issues, claim_score, export_leaks
 from experiments.exp014.baselines import KeyOnly, KeyOnlyUnassigned, Withhold
-from experiments.exp014.contract import ContractError, check_case, forbidden_keys
-from experiments.exp014.engine import Closed, Generate, Limited, canonical
+from experiments.exp014.contract import NAMED_PREFIX, ContractError, check_case, forbidden_keys
+from experiments.exp014.engine import (FIELDS, Closed, Generate, Limited, anon, canonical, is_anon,
+                                       overall_status)
 from experiments.exp014.mutants import MUTANTS
 
 HERE = Path(__file__).parent
@@ -134,40 +136,94 @@ def answers_for(cases, classes, repeat=1):
     return {cls.name: {name: run_method(cls, case, repeat=repeat) for name, case in cases.items()} for cls in classes}
 
 
-def derived(case, query, options):
-    """EXP-013 view of a query with the given option list (`?` allowed); used for leak checks and adjudication."""
+def derived_view(case, query):
+    """EXP-013 view of a query with no assignment; used by the export leak check."""
     gen = Generate()
-    return gen.derived_case(case, query, gen.variables(case, query["at"]), options)
+    return gen.derived_case(case, query, gen.variables(case, query["at"]), {})
 
 
-# ---- schema ------------------------------------------------------------------------------------------------------
-def check_options(options, where, variables=None):
+def words_on(case, query, theo_ban):
+    """What the pinned EXP-013 step says on the given per-version sets (each version with its own set)."""
+    gen = Generate()
+    tap = {"bien": gen.variables(case, query["at"]),
+           "theo_ban": [{"phien_ban": e["phien_ban"], "cach_gan": e["cach_gan"]} for e in theo_ban]}
+    inner = gen.words(case, query, tap)
+    return {"claim": inner["claim"], "check": inner["check"]}
+
+
+# ---- what a row may name: locked to the case, the query time, the request and its versions ------------------------
+def scope(case, query):
+    gen, at = Generate(), query["at"]
+    variables = gen.variables(case, at)
+    ledger = set(gen.known_items(case, at))
+    request = case["documents"][query["request"]]
+    known = [v for v in request["versions"] if v["known_at"] <= at]
+    versions = [v["version"] for v in gen.scope_versions(case, query)]
+    keys = {v["obs"]["ref"] for doc in case["documents"].values() if doc["kind"] != "bao_phu"
+            for v in doc["versions"] if v["known_at"] <= at and not v.get("retracted") and v["obs"]["ref"]}
+    ids = set()
+    for d in variables:
+        tags = [f"{d}@{v}" for v in versions] if d == query["request"] else [d]
+        ids |= {f"{f}:{t}" for f in ("khoa", *FIELDS) for t in tags}
+    ids |= {f"bao_phu:{d}" for d, doc in case["documents"].items() if doc["kind"] == "bao_phu"}
+    ids |= {f"{link['loai']}:{link['link_id']}" for link in case["links"]}
+    return {"request": query["request"], "at": at, "variables": variables, "versions": versions,
+            "dests": {v["version"]: v["dest"] for v in known}, "ledger": ledger,
+            "named": {NAMED_PREFIX + k for k in keys if k not in ledger}, "ids": ids,
+            "version_var": f"{query['request']}#phien_ban"}
+
+
+def check_options(options, where, sc):
     if not isinstance(options, list):
         raise ContractError(f"{where}: must be a list of options")
     for o in options:
-        if not isinstance(o, dict) or not all(isinstance(k, str) and isinstance(v, str) and v for k, v in o.items()):
-            raise ContractError(f"{where}: an option maps document ids to item ids or '?'")
-        if variables is not None and not set(o) <= set(variables):
-            raise ContractError(f"{where}: option assigns a document that is not a variable")
+        if not isinstance(o, dict) or set(o) != set(sc["variables"]):
+            raise ContractError(f"{where}: every option assigns exactly the documents known at the query time "
+                                f"{sc['variables']}")
+        unnamed = 0
+        for d in sc["variables"]:
+            x = o[d]
+            if not isinstance(x, str):
+                raise ContractError(f"{where}: item tokens are strings")
+            if is_anon(x):
+                if x == anon(unnamed + 1):
+                    unnamed += 1
+                elif x not in {anon(n) for n in range(1, unnamed + 1)}:
+                    raise ContractError(f"{where}: unnamed outside items must be numbered by first appearance in "
+                                        f"variable order (got {x!r} at {d})")
+            elif x not in sc["ledger"] and x not in sc["named"]:
+                raise ContractError(f"{where}: {x!r} is neither a ledger item known at {sc['at']} nor a key read "
+                                    "by then")
     if options != canonical(options):
         raise ContractError(f"{where}: options must be sorted, each sorted, without duplicates")
 
 
-def check_tap(tap, where, label=False):
-    _keys(tap, {"trang_thai", "cach_gan", "mau_thuan"} | (set() if label else {"bien"}), where)
+def check_tap(tap, where, sc, label=False):
+    _keys(tap, {"trang_thai", "theo_ban"} | (set() if label else {"bien"}), where)
+    if not label and tap["bien"] != sc["variables"]:
+        raise ContractError(f"{where}.bien: must be the documents known at the query time {sc['variables']}")
+    entries = tap["theo_ban"]
+    if not isinstance(entries, list) or [e.get("phien_ban") if isinstance(e, dict) else None
+                                         for e in entries] != sc["versions"]:
+        raise ContractError(f"{where}.theo_ban: one entry per request version in scope {sc['versions']}, in order")
     allowed = ("xet_het", "mau_thuan") if label else STATUSES
-    if tap["trang_thai"] not in allowed:
-        raise ContractError(f"{where}.trang_thai: must be one of {allowed}")
-    if not label:
-        _strs(tap["bien"], f"{where}.bien")
-    check_options(tap["cach_gan"], f"{where}.cach_gan", None if label else tap["bien"])
-    _strs(tap["mau_thuan"], f"{where}.mau_thuan")
-    if tap["trang_thai"] == "xet_het" and (not tap["cach_gan"] or tap["mau_thuan"]):
-        raise ContractError(f"{where}: xet_het needs at least one assignment and no conflict")
-    if tap["trang_thai"] == "mau_thuan" and (tap["cach_gan"] or not tap["mau_thuan"]):
-        raise ContractError(f"{where}: mau_thuan needs a conflict and no assignment")
-    if tap["trang_thai"] == "gioi_han" and (tap["cach_gan"] or tap["mau_thuan"]):
-        raise ContractError(f"{where}: gioi_han reports neither assignments nor a conflict")
+    for e in entries:
+        w = f"{where}.theo_ban[{e['phien_ban']}]"
+        _keys(e, {"phien_ban", "trang_thai", "cach_gan", "mau_thuan"}, w)
+        if e["trang_thai"] not in allowed:
+            raise ContractError(f"{w}.trang_thai: must be one of {allowed}")
+        check_options(e["cach_gan"], f"{w}.cach_gan", sc)
+        _strs(e["mau_thuan"], f"{w}.mau_thuan")
+        if not set(e["mau_thuan"]) <= sc["ids"]:
+            raise ContractError(f"{w}.mau_thuan: unknown constraint ids {sorted(set(e['mau_thuan']) - sc['ids'])}")
+        if e["trang_thai"] == "xet_het" and (not e["cach_gan"] or e["mau_thuan"]):
+            raise ContractError(f"{w}: xet_het needs at least one assignment and no conflict")
+        if e["trang_thai"] == "mau_thuan" and (e["cach_gan"] or not e["mau_thuan"]):
+            raise ContractError(f"{w}: mau_thuan needs a conflict and no assignment")
+        if e["trang_thai"] == "gioi_han" and (e["cach_gan"] or e["mau_thuan"]):
+            raise ContractError(f"{w}: gioi_han reports neither assignments nor a conflict")
+    if tap["trang_thai"] != overall_status(entries):
+        raise ContractError(f"{where}.trang_thai: must be {overall_status(entries)!r} given the versions")
 
 
 def check_key(entry):
@@ -201,21 +257,60 @@ def check_check(check, where):
         raise ContractError(f"{where}: check entries must be sorted and unique")
 
 
+def check_claim_locked(claim, where, sc):
+    check_claim(claim, where)
+    if claim["yeu_cau"] != sc["request"]:
+        raise ContractError(f"{where}.yeu_cau: must be the queried request {sc['request']!r}")
+    for item in claim["menh_de_theo_ban"]:
+        v = item["phien_ban"]
+        if v not in sc["versions"] or item["dich"] != sc["dests"][v]:
+            raise ContractError(f"{where}: ({v}, {item['dich']}) is not a request version in scope with its code")
+
+
+def check_check_locked(check, where, sc):
+    check_check(check, where)
+    request, variables = [sc["request"]], set(sc["variables"])
+    for entry in check:
+        kind = entry["loai"]
+        if kind == "phan_biet":
+            names = {x for alt in entry["lua_chon"] for x in alt}
+            ok = names <= variables | {sc["version_var"]}
+        elif kind in ("kiem_lai", "can_cu", "dich", "quyen"):
+            ok = entry["muc"] == request
+        elif kind in ("gan", "xung_dot"):
+            ok = set(entry["muc"]) <= variables
+        elif kind == "mau_thuan":
+            ok = bool(entry["muc"]) and set(entry["muc"]) <= sc["ids"]
+        else:
+            ok = entry["muc"] == sc["variables"]
+        if not ok:
+            raise ContractError(f"{where}: {kind} entry names something outside this query {entry!r}")
+
+
 ANSWER_ROW = {"query_id", "at", "tap_gan", "claim", "check", "issues", "diagnostics", "stats"}
 LABEL_ROW = {"query_id", "labelled", "tap_gan", "claim", "check"}
+NO_SET = {Withhold.name, KeyOnlyUnassigned.name}
 
 
-def check_answer_row(row, where, method):
+def check_answer_row(row, where, method, case, query):
     _keys(row, ANSWER_ROW, where)
-    check_claim(row["claim"], f"{where}.claim")
-    check_check(row["check"], f"{where}.check")
-    if method == Withhold.name:
-        if row["tap_gan"] is not None or row["issues"] is not None:
-            raise ContractError(f"{where}: giu_loi forms no assignment set and no issues")
+    sc = scope(case, query)
+    if row["query_id"] != query["query_id"] or row["at"] != query["at"]:
+        raise ContractError(f"{where}: query id and time must be those of the registered query")
+    check_claim_locked(row["claim"], f"{where}.claim", sc)
+    check_check_locked(row["check"], f"{where}.check", sc)
+    if method in NO_SET:
+        if row["tap_gan"] is not None:
+            raise ContractError(f"{where}: {method} forms no assignment set")
+        if method == Withhold.name:
+            if row["issues"] is not None:
+                raise ContractError(f"{where}: giu_loi reports no issues")
+        else:
+            check_issues(row["issues"], f"{where}.issues")
         return
     if row["tap_gan"] is None:
-        raise ContractError(f"{where}.tap_gan: only giu_loi may leave the assignment set null")
-    check_tap(row["tap_gan"], f"{where}.tap_gan")
+        raise ContractError(f"{where}.tap_gan: only {sorted(NO_SET)} may leave the assignment set null")
+    check_tap(row["tap_gan"], f"{where}.tap_gan", sc)
     if row["tap_gan"]["trang_thai"] == "xet_het":
         if row["issues"] is None:
             raise ContractError(f"{where}.issues: required when the set was searched to the end")
@@ -237,41 +332,62 @@ def status_score(got, want):
     return "bo_qua_mau_thuan" if want == "mau_thuan" else "mau_thuan_gia"
 
 
+def label_vs_exp013(want, case, query):
+    """The pinned EXP-013 step on the label's own sets. The hand label is kept as the label either way; a difference is
+    exported with both sides for arbitration, never used to change the label."""
+    if want["tap_gan"]["trang_thai"] != "xet_het":
+        return None
+    ref = words_on(case, query, want["tap_gan"]["theo_ban"])
+    if ref["claim"] == want["claim"] and ref["check"] == want["check"]:
+        return None
+    return {"nhan": {"claim": want["claim"], "check": want["check"]}, "exp013_tren_tap_nhan": ref}
+
+
 def score_row(got, want, case, query):
     g, w = {check_key(e) for e in got["check"]}, {check_key(e) for e in want["check"]}
     row = {"claim": claim_score(got["claim"], want["claim"]), "check": got["check"] == want["check"],
            "check_extra": len(g - w), "check_missing": len(w - g), "asks": bool(got["check"]),
            "unneeded_check": bool(got["check"]) and not want["check"],
            "missed_check": bool(want["check"]) and not got["check"],
-           "lo_du_kien": export_leaks(got, derived(case, query, []), query)}
+           "lo_du_kien": export_leaks(got, derived_view(case, query), query)}
     tap, label = got["tap_gan"], want["tap_gan"]
     if tap is not None:
         row["trang_thai"] = status_score(tap["trang_thai"], label["trang_thai"])
         if tap["trang_thai"] == label["trang_thai"] == "xet_het":
-            G, L = frozen(tap["cach_gan"]), frozen(label["cach_gan"])
-            row["bo_sot"], row["thua"] = len(L - G), len(G - L)
+            pairs = list(zip(tap["theo_ban"], label["theo_ban"], strict=True))
+            row["bo_sot"] = sum(len(frozen(l["cach_gan"]) - frozen(t["cach_gan"])) for t, l in pairs)
+            row["thua"] = sum(len(frozen(t["cach_gan"]) - frozen(l["cach_gan"])) for t, l in pairs)
+            row["kha_nang_nhan"] = sum(len(l["cach_gan"]) for l in label["theo_ban"])
         elif tap["trang_thai"] == label["trang_thai"] == "mau_thuan":
-            row["mau_thuan_dung"] = tap["mau_thuan"] == label["mau_thuan"]
-    row["phan_xu"] = adjudicate(row, got, want, case, query)
+            row["mau_thuan_dung"] = tap["theo_ban"] == label["theo_ban"]
+    row["phan_xu"] = adjudicate(row, got)
+    vuot = row["claim"]["noi_dung"] == "vuot"
+    row["bo_sot_cung_vuot"] = row.get("bo_sot", 0) > 0 and vuot
+    row["bo_sot_gay_vuot"] = False
+    if row["bo_sot_cung_vuot"]:
+        # Counterfactual, both sides through pinned EXP-013: the method's own set must reproduce the overclaim, and
+        # adding exactly the missing label options must remove it. Otherwise the two only co-occur.
+        own = [{"phien_ban": t["phien_ban"], "cach_gan": t["cach_gan"]} for t in tap["theo_ban"]]
+        repaired = [{"phien_ban": t["phien_ban"],
+                     "cach_gan": canonical(t["cach_gan"] + [o for o in l["cach_gan"] if o not in t["cach_gan"]])}
+                    for t, l in zip(tap["theo_ban"], label["theo_ban"], strict=True)]
+        before, after = words_on(case, query, own), words_on(case, query, repaired)
+        row["bo_sot_gay_vuot"] = (claim_score(before["claim"], want["claim"])["noi_dung"] == "vuot"
+                                  and claim_score(after["claim"], want["claim"])["noi_dung"] != "vuot")
     return row
 
 
-def adjudicate(row, got, want, case, query):
-    """Attribute a wrong row to the assignment set (link) or to the words (claim/check), or flag the label.
+def adjudicate(row, got):
+    """Attribute a wrong row to the assignment set (link) or to the words (claim/check), against the hand label.
 
-    nhan_can_doi_chieu       the label's claim/check is not what EXP-013 derives from the label's own assignment set
-    dung                     status, set, claim and check all match
-    sai_trang_thai           searched/contradiction/limit differs from the label
-    sai_lien_ket_doi_loi     the set differs from the label's and the claim or check differs too
-    sai_lien_ket_khong_doi_loi  the set differs but claim and check match: a link error that did not change the words
-    sai_loi                  same set (or no set), different claim or check
+    dung                        status, sets, claim and check all match
+    sai_trang_thai              searched/contradiction/limit differs from the label
+    sai_lien_ket_doi_loi        a set (or conflict) differs from the label's, and the claim or check differs too
+    sai_lien_ket_khong_doi_loi  a set differs but claim and check match: a link error that did not change the words
+    sai_loi                     same sets (or no set formed), different claim or check
+    A disagreement between the hand label and EXP-013 on the label's own sets is reported separately
+    (`nhan_lech_exp013`), with both, and never changes this attribution.
     """
-    label = want["tap_gan"]
-    if label["trang_thai"] == "xet_het":
-        ref_case = derived(case, query, label["cach_gan"])
-        ref = Certain().answer(ref_case, ref_case["queries"][0])
-        if ref["claim"] != want["claim"] or ref["check"] != want["check"]:
-            return "nhan_can_doi_chieu"
     words_ok = row["claim"]["noi_dung"] == "dung" and not row["claim"]["tien_de_vuot"] and row["check"]
     if got["tap_gan"] is None:
         return "dung" if words_ok else "sai_loi"
@@ -292,29 +408,34 @@ def tally(scored):
            "cap_thieu": 0, "tien_de_vuot": 0, "check_exact": 0, "check_extra": 0, "check_missing": 0, "asks": 0,
            "unneeded_check": 0, "missed_check": 0, "lo_du_kien": 0,
            "trang_thai": {"dung": 0, "gioi_han": 0, "bo_qua_mau_thuan": 0, "mau_thuan_gia": 0},
-           "tap_dung": 0, "tap_bo_sot": 0, "kha_nang_bo_sot": 0, "tap_thua": 0, "kha_nang_thua": 0,
-           "bo_sot_va_vuot": 0, "mau_thuan_dung": 0,
+           "mau_so_tap": 0, "tap_dung": 0, "tap_bo_sot": 0, "tap_thua": 0,
+           "mau_so_kha_nang": 0, "kha_nang_bo_sot": 0, "kha_nang_thua": 0,
+           "bo_sot_cung_vuot": 0, "bo_sot_gay_vuot": 0, "mau_so_mau_thuan": 0, "mau_thuan_dung": 0,
            "phan_xu": {k: 0 for k in ("dung", "sai_trang_thai", "sai_lien_ket_doi_loi", "sai_lien_ket_khong_doi_loi",
-                                      "sai_loi", "nhan_can_doi_chieu")}}
+                                      "sai_loi")}}
     for row in scored:
         out["claim"][row["claim"]["noi_dung"]] += 1
         for key in ("cap_vuot", "cap_yeu_hon", "cap_thieu", "tien_de_vuot"):
             out[key] += row["claim"][key]
-        for key in ("check_extra", "check_missing", "asks", "unneeded_check", "missed_check"):
+        for key in ("check_extra", "check_missing", "asks", "unneeded_check", "missed_check", "bo_sot_cung_vuot",
+                    "bo_sot_gay_vuot"):
             out[key] += row[key]
         out["check_exact"] += row["check"]
         out["lo_du_kien"] += bool(row["lo_du_kien"])
         out["phan_xu"][row["phan_xu"]] += 1
         if "trang_thai" in row:
             out["trang_thai"][row["trang_thai"]] += 1
-        if "bo_sot" in row:
+        if "bo_sot" in row:          # only rows where both sides searched to the end: the denominator of set metrics
+            out["mau_so_tap"] += 1
+            out["mau_so_kha_nang"] += row["kha_nang_nhan"]
             out["tap_dung"] += row["bo_sot"] == 0 and row["thua"] == 0
             out["tap_bo_sot"] += row["bo_sot"] > 0
             out["kha_nang_bo_sot"] += row["bo_sot"]
             out["tap_thua"] += row["thua"] > 0
             out["kha_nang_thua"] += row["thua"]
-            out["bo_sot_va_vuot"] += row["bo_sot"] > 0 and row["claim"]["noi_dung"] == "vuot"
-        out["mau_thuan_dung"] += row.get("mau_thuan_dung", False)
+        if "mau_thuan_dung" in row:
+            out["mau_so_mau_thuan"] += 1
+            out["mau_thuan_dung"] += row["mau_thuan_dung"]
     return out
 
 
@@ -326,16 +447,20 @@ def cost(rows):
 # ---- label sheets ------------------------------------------------------------------------------------------------
 def template(path=EVAL_CASES):
     cases = load_cases(path)
+    gen = Generate()
     return {"experiment": EXPERIMENT, "labeller": None, "sealed_before_outputs": None,
             "cases": {name: [{"query_id": q["query_id"], "labelled": False,
-                              "tap_gan": {"trang_thai": "xet_het", "cach_gan": [], "mau_thuan": []},
+                              "tap_gan": {"trang_thai": "xet_het", "theo_ban": [
+                                  {"phien_ban": v["version"], "trang_thai": "xet_het", "cach_gan": [],
+                                   "mau_thuan": []} for v in gen.scope_versions(case, q)]},
                               "claim": {"yeu_cau": q["request"], "menh_de_theo_ban": [], "gia_dinh_ban_mo": False},
                               "check": []} for q in case["queries"]]
                       for name, case in cases.items()}}
 
 
 def check_sheet(sheet, cases, complete=True):
-    """Experiment, labeller, seal, and exactly the registered cases and queries, in order, once each.
+    """Experiment, labeller, seal, and exactly the registered cases and queries, in order, once each; every labelled
+    row locked to its query (request, versions, documents known at the query time, valid items and constraint ids).
 
     complete=True (the batch gate): every registered query is labelled; nothing is skipped.
     """
@@ -352,7 +477,7 @@ def check_sheet(sheet, cases, complete=True):
         if not isinstance(rows, list) or [r.get("query_id") if isinstance(r, dict) else None for r in rows] != [
                 q["query_id"] for q in case["queries"]]:
             raise ContractError(f"{name}: query ids differ from the registered queries or their order")
-        for row in rows:
+        for row, query in zip(rows, case["queries"], strict=True):
             where = f"{name}.{row['query_id']}"
             _keys(row, LABEL_ROW, where)
             if not isinstance(row["labelled"], bool):
@@ -361,9 +486,10 @@ def check_sheet(sheet, cases, complete=True):
                 if complete:
                     raise ContractError(f"{where}: unlabelled; the batch needs every registered query labelled")
                 continue
-            check_tap(row["tap_gan"], f"{where}.tap_gan", label=True)
-            check_claim(row["claim"], f"{where}.claim")
-            check_check(row["check"], f"{where}.check")
+            sc = scope(case, query)
+            check_tap(row["tap_gan"], f"{where}.tap_gan", sc, label=True)
+            check_claim_locked(row["claim"], f"{where}.claim", sc)
+            check_check_locked(row["check"], f"{where}.check", sc)
 
 
 def check_answers(answers, cases):
@@ -378,17 +504,20 @@ def check_answers(answers, cases):
             if not isinstance(rows, list) or [r.get("query_id") if isinstance(r, dict) else None for r in rows] != [
                     q["query_id"] for q in case["queries"]]:
                 raise ContractError(f"{method}.{name}: query ids differ from the registered queries")
-            for row in rows:
-                check_answer_row(row, f"{method}.{name}.{row['query_id']}", method)
+            for row, query in zip(rows, case["queries"], strict=True):
+                check_answer_row(row, f"{method}.{name}.{row['query_id']}", method, case, query)
 
 
 def compare_labels(sheet, answers, cases, complete=True):
     check_sheet(sheet, cases, complete=complete)
     check_answers(answers, cases)
-    report = {"labelled": 0, "skipped": 0, "methods": {}, "mutants": {}, "rows": {}}
-    for name in cases:
-        for row in sheet["cases"][name]:
+    report = {"labelled": 0, "skipped": 0, "nhan_lech_exp013": [], "methods": {}, "mutants": {}, "rows": {}}
+    for name, case in cases.items():
+        for row, query in zip(sheet["cases"][name], case["queries"], strict=True):
             report["labelled" if row["labelled"] else "skipped"] += 1
+            diff = label_vs_exp013(row, case, query) if row["labelled"] else None
+            if diff is not None:
+                report["nhan_lech_exp013"].append({"case": name, "query_id": query["query_id"]} | diff)
     mutant_names = {m.name for m in MUTANTS}
     for method, by_case in answers.items():
         scored, details = [], []
@@ -410,13 +539,18 @@ def compare_labels(sheet, answers, cases, complete=True):
 
 
 # ---- synthetic cost ----------------------------------------------------------------------------------------------
+def sets_of(row):
+    return None if row["tap_gan"] is None else [(e["phien_ban"], e["trang_thai"], frozen(e["cach_gan"]))
+                                                for e in row["tap_gan"]["theo_ban"]]
+
+
 def against_reference(rows, reference):
-    """Label-free: status, set and claim relative to the open search on the same query. Not correctness."""
+    """Label-free: status, sets and claim relative to the open search on the same query. Not correctness."""
     out = {"trang_thai_khac": 0, "tap_khac": 0, "dung": 0, "vuot": 0, "chua_du": 0, "check_same": 0}
     for got, ref in zip(rows, reference, strict=True):
         if got["tap_gan"] is not None:
             out["trang_thai_khac"] += got["tap_gan"]["trang_thai"] != ref["tap_gan"]["trang_thai"]
-            out["tap_khac"] += frozen(got["tap_gan"]["cach_gan"]) != frozen(ref["tap_gan"]["cach_gan"])
+            out["tap_khac"] += sets_of(got) != sets_of(ref)
         out[claim_score(got["claim"], ref["claim"])["noi_dung"]] += 1
         out["check_same"] += got["check"] == ref["check"]
     return out
@@ -428,7 +562,7 @@ def scaling(seed, k, memory=True):
     ref = rows[REFERENCE]
     result = {"seed": seed, "k": k, "fingerprint": fingerprint(case),
               "trang_thai": [r["tap_gan"]["trang_thai"] for r in ref],
-              "cach_gan": [len(r["tap_gan"]["cach_gan"]) for r in ref],
+              "cach_gan": [sum(len(e["cach_gan"]) for e in r["tap_gan"]["theo_ban"]) for r in ref],
               "methods": {name: cost(r) for name, r in rows.items()},
               "vs_sinh_mo": {name: against_reference(r, ref) for name, r in rows.items()}}
     if memory:

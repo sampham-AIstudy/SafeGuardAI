@@ -1,44 +1,74 @@
-"""EXP-014 mechanism: form the assignment set from evidenced constraints, keep "not in the ledger" as a value, and tell
-a search limit apart from a real contradiction. The claim is then derived by the EXP-013 mechanism, unchanged.
+"""EXP-014 mechanism: form the assignment set from evidenced constraints, as concrete realisations, keep items outside
+the ledger with their identity, and tell a search limit apart from a real contradiction. The claim is then derived by
+the EXP-013 mechanism (`Certain`, unchanged), with each request version paired only with its own assignments.
 
-Per query, at its time `at`:
+Revision after D18 FIX FIRST at e0bd36b. Every returned assignment is a *concrete realisation*: a map from documents
+to items in which
 
-  variables    every request and confirmation with a version known at `at` (all start unassigned)
-  domain       the ledger items known at `at`, plus `?` = "an item not in the ledger" (open world)
+  items      are ledger items known at `at`; `ngoai:ma:<key>` = the one item outside the ledger whose key was read on a
+             document (two documents with the same such key share it, different keys are different items); or
+             `ngoai:an:<n>` = the n-th distinct unnamed item outside the ledger in this assignment (numbered by first
+             appearance in variable order, so each realisation has exactly one canonical form)
+  identity   `cung_khoan` is equality and `khac_khoan` is inequality of items, for every kind of item
+  attributes an item has one amount, one counterparty and one date: every usable observation on a document assigned
+             to it must agree with the others and with the ledger's recorded value (a null recorded value is free)
+  coverage   a usable coverage statement C says its listed items are all items of counterparty C.ben dated in C.ngay:
+             every item of the realisation whose (merged) counterparty and date fall in that scope must be listed
+
+So every assignment returned satisfies all usable evidence at once; no assignment rests on a local `?` that two
+constraints read differently.
+
+Per query, at its time `at`, and per request version in scope (the current one when `anchored`, otherwise every known
+version): the request's observation is that version's own observation; every other document uses its current version.
+
+  variables    every request and confirmation with a version known at `at`
   constraints  each with an id and an observed basis, used only if that basis is usable at `at` (known, current
                version not retracted, access grant not revoked):
-                 khoa:D            D's current version names item i  -> D = i  (or D = ? if i is not in the ledger)
-                 so_tien:D, ben:D  D's observed amount / counterparty -> D is an item with that value (or unrecorded),
-                                   or ?
-                 bao_phu:C:D       coverage statement C lists *all* items of its counterparty in its date range, and D's
-                                   observed counterparty and date fall in that scope -> D is one of the listed items
-                                   (removes ?; apart from a key naming a ledger item, and pair links to such a
-                                   document, nothing else removes ?)
-                 cung_khoan:L      link L says A and B share an item -> A = B, or both are ? (two unknown documents may
-                                   share an unknown item)
-                 khac_khoan:L      link L says A and B are different items -> not (A = B and A is a ledger item)
+                 khoa:D            D's item is the item with the key read on D
+                 so_tien:D, ben:D, ngay:D
+                                   D's item has that amount / counterparty / date
+                 bao_phu:C         coverage statement C (see above)
+                 cung_khoan:L, khac_khoan:L
+                                   L's two documents have the same / different items
+               ids of the queried request's observations carry its version: `khoa:R@2`
 
-The search enumerates every assignment that satisfies all usable constraints, depth first in variable order, values in
-sorted order with `?` first. It counts one node per value tried. Three outcomes, never conflated:
+The search enumerates every realisation depth first in variable order (values: unnamed outside items, named outside
+items, ledger items), one node per value tried. Per version, three outcomes, never conflated:
 
-  xet_het      the search finished; the set is every assignment compatible with the usable constraints
-  mau_thuan    the search finished and no assignment fits: a real contradiction in the evidence; a minimal conflicting
-               subset of constraint ids is reported (deletion filter in id order)
-  gioi_han     the node budget ran out first: a limit of this method, not a property of the evidence; nothing is claimed
+  xet_het      the search finished; the set is every realisation compatible with the usable constraints
+  mau_thuan    the search finished and none fits: a real contradiction; a minimal conflicting subset of constraint
+               ids is reported (deletion filter in id order)
+  gioi_han     the node budget ran out first: a limit of this method, not a property of the evidence
 
-Only `xet_het` sets are handed to EXP-013 (`experiments.exp013.engine.Certain`), as a derived EXP-013 case in which `?`
-for document D becomes the item token `ngoai:D`: a separate item with no source authority, so a request in it can never
-be confirmed or excluded, and a confirmation in it never speaks about another item. The derived case passes the
-EXP-013 contract.
+The query's status is `mau_thuan` if any version in scope is, else `gioi_han` if any is, else `xet_het`. Only then is
+anything handed to EXP-013: a derived EXP-013 case in which every item token is an item (outside items have no source
+authority) and `PerVersion` pairs each request version only with the assignments formed from that version.
 """
 
 from experiments.exp013.contract import check_case as check_case_013, contains
 from experiments.exp013.engine import Certain
-from experiments.exp014.contract import UNKNOWN_PREFIX
+from experiments.exp014.contract import ANON_PREFIX, NAMED_PREFIX, UNKNOWN_PREFIX
 
-UNKNOWN = "?"
 BUDGET = 200_000          # node budget of the full search (and of each check while minimising a conflict)
 SMALL_BUDGET = 200        # node budget of the limited variant `sinh_mo_gioi_han`
+FIELDS = ("so_tien", "ben", "ngay")
+LEDGER_FIELDS = ("so_tien", "ben")
+
+
+def named(key):
+    return NAMED_PREFIX + key
+
+
+def anon(n):
+    return f"{ANON_PREFIX}{n}"
+
+
+def is_anon(value):
+    return value.startswith(ANON_PREFIX)
+
+
+def is_outside(value):
+    return value.startswith(UNKNOWN_PREFIX)
 
 
 def empty_claim(request):
@@ -50,8 +80,24 @@ def new_stats():
             "stopped_early": False, "conflict_minimal": None}
 
 
+def overall_status(entries):
+    statuses = {e["trang_thai"] for e in entries}
+    return next(s for s in ("mau_thuan", "gioi_han", "xet_het") if s in statuses or s == "xet_het")
+
+
+class PerVersion(Certain):
+    """EXP-013's `Certain` (file unchanged); the only difference: request version v is paired only with the
+    assignments formed from version v's own observation, instead of every assignment with every version."""
+
+    def __init__(self, per_version):
+        self.per_version = per_version
+
+    def worlds(self, case, query):
+        return [(o, v) for v in self.request_versions(case, query) for o in self.per_version[v["version"]]]
+
+
 class Generate:
-    """Generate every assignment compatible with the evidenced constraints; keep `?` unless coverage removes it."""
+    """Generate every concrete realisation compatible with the evidenced constraints."""
 
     name = "sinh_mo"
     open_world = True
@@ -76,14 +122,28 @@ class Generate:
     def known_items(self, case, at):
         return sorted(i for i, row in case["items"].items() if row["known_at"] <= at)
 
+    def ledger(self, case, at):
+        return {i: case["items"][i] for i in self.known_items(case, at)}
+
     def variables(self, case, at):
         return sorted(d for d, doc in case["documents"].items()
                       if doc["kind"] in ("request", "confirmation") and self.current(doc, at) is not None)
 
-    def observed(self, case, doc_id, at, revoked):
+    def scope_versions(self, case, query):
+        request = case["documents"][query["request"]]
+        known = [v for v in request["versions"] if v["known_at"] <= query["at"]]
+        return [known[-1]] if query["anchored"] else known
+
+    def request_version(self, case, query, version):
+        """The request version whose observation is used for claims about `version` (itself)."""
+        return version
+
+    def observed(self, case, doc_id, at, revoked, version=None):
         doc = case["documents"][doc_id]
-        version = self.current(doc, at)
-        if version is None or version.get("retracted") or doc["access"] in revoked:
+        if doc["access"] in revoked:
+            return None
+        version = version if version is not None else self.current(doc, at)
+        if version is None or version.get("retracted"):
             return None
         return version["obs"]
 
@@ -97,86 +157,108 @@ class Generate:
                 out.append((d, version))
         return out
 
-    def in_scope(self, statement, obs):
-        return obs["ben"] == statement["ben"] and obs["ngay"] is not None and contains(statement["ngay"], obs["ngay"])
+    def in_scope(self, statement, ben, ngay):
+        return ben == statement["ben"] and ngay is not None and contains(statement["ngay"], ngay)
 
     def links(self, case, at, revoked, variables):
         return [link for link in case["links"] if link["known_at"] <= at and link["access"] not in revoked
                 and set(link["docs"]) <= set(variables)]
 
-    def constraints(self, case, query, variables, items):
+    def constraints(self, case, query, variables, ledger, version):
         at = query["at"]
         revoked = self.evidence_revoked(case, at)
         out = []
-        statements = self.coverage(case, at, revoked)
         for d in variables:
-            obs = self.observed(case, d, at, revoked)
+            mine = d == query["request"]
+            obs = self.observed(case, d, at, revoked, self.request_version(case, query, version) if mine else None)
             if obs is None:
                 continue
+            tag = f"{d}@{version['version']}" if mine else d
             if obs["ref"] is not None:
-                out.append({"id": f"khoa:{d}", "doc": d,
-                            "allowed": frozenset({obs["ref"]} if obs["ref"] in items else {UNKNOWN})})
-            for field in ("so_tien", "ben"):
+                out.append({"id": f"khoa:{tag}", "kind": "khoa", "doc": d,
+                            "value": obs["ref"] if obs["ref"] in ledger else named(obs["ref"])})
+            for field in FIELDS:
                 if obs[field] is not None:
-                    fits = {i for i in items if case["items"][i][field] in (None, obs[field])}
-                    out.append({"id": f"{field}:{d}", "doc": d, "allowed": frozenset(fits | {UNKNOWN})})
-            for c, statement in statements:
-                if self.in_scope(statement, obs):
-                    out.append({"id": f"bao_phu:{c}:{d}", "doc": d, "allowed": frozenset(statement["items"])})
+                    out.append({"id": f"{field}:{tag}", "kind": field, "doc": d, "value": obs[field]})
+        for c, statement in self.coverage(case, at, revoked):
+            out.append({"id": f"bao_phu:{c}", "kind": "bao_phu", "ben": statement["ben"], "ngay": statement["ngay"],
+                        "items": frozenset(statement["items"])})
         for link in self.links(case, at, revoked, variables):
             a, b = link["docs"]
-            out.append({"id": f"{link['loai']}:{link['link_id']}", "pair": link["loai"], "a": a, "b": b})
+            out.append({"id": f"{link['loai']}:{link['link_id']}", "kind": link["loai"], "a": a, "b": b})
         return sorted(out, key=lambda c: c["id"])
 
-    def domain(self, items):
-        return ([UNKNOWN] if self.open_world else []) + list(items)
-
-    # ---- search -----------------------------------------------------------------------------------------
+    # ---- one realisation ---------------------------------------------------------------------------------
     @staticmethod
     def pair_ok(kind, x, y):
-        if kind == "cung_khoan":
-            return x == y
-        return not (x == y and x != UNKNOWN)
+        return x == y if kind == "cung_khoan" else x != y
 
-    def search(self, variables, domain, constraints, budget, first_only=False):
-        """(options, nodes, finished). Options are dicts variable -> value, in enumeration order."""
-        allowed = {v: list(domain) for v in variables}
-        for c in constraints:
-            if "doc" in c:
-                allowed[c["doc"]] = [x for x in allowed[c["doc"]] if x in c["allowed"]]
+    def item_ok(self, item, docs, facts, ledger, statements):
+        """All observations on the documents of `item` agree with each other and the ledger; coverage holds."""
+        merged = {f: ledger[item][f] for f in LEDGER_FIELDS if item in ledger and ledger[item][f] is not None}
+        for d in docs:
+            for field, value in facts[d].items():
+                if merged.setdefault(field, value) != value:
+                    return False
+        return all(item in s["items"] or not self.in_scope(s, merged.get("ben"), merged.get("ngay"))
+                   for s in statements)
+
+    # ---- search -----------------------------------------------------------------------------------------
+    def search(self, variables, ledger, constraints, budget, first_only=False):
+        """(options, nodes, finished). Options are dicts variable -> item token, in enumeration order."""
+        keyed, facts, statements = {}, {v: {} for v in variables}, []
         position = {v: i for i, v in enumerate(variables)}
-        checks = {v: [] for v in variables}
+        pairs = {v: [] for v in variables}
         for c in constraints:
-            if "pair" in c:
-                checks[max(c["a"], c["b"], key=position.get)].append(c)
-        options, state = [], {"nodes": 0, "finished": True}
+            if c["kind"] == "khoa":
+                keyed[c["doc"]] = c["value"]
+            elif c["kind"] in FIELDS:
+                facts[c["doc"]][c["kind"]] = c["value"]
+            elif c["kind"] == "bao_phu":
+                statements.append(c)
+            else:
+                pairs[max(c["a"], c["b"], key=position.get)].append(c)
+        names = sorted({x for x in keyed.values() if is_outside(x)}) if self.open_world else []
+        static = {}
+        for v in variables:
+            values = [v_ for v_ in names + sorted(ledger) if keyed.get(v, v_) == v_]
+            static[v] = values
+        options, members, current = [], {}, {}
+        state = {"nodes": 0, "finished": True}
 
-        def walk(i, current):
+        def walk(i, anons):
             if i == len(variables):
                 options.append(dict(current))
                 return not first_only
             var = variables[i]
-            for value in allowed[var]:
+            values = static[var]
+            if self.open_world and var not in keyed:
+                values = [anon(n) for n in range(1, anons + 2)] + values
+            for value in values:
                 state["nodes"] += 1
                 if state["nodes"] > budget:
                     state["finished"] = False
                     return False
                 current[var] = value
-                if all(self.pair_ok(c["pair"], current[c["a"]], current[c["b"]]) for c in checks[var]):
-                    if not walk(i + 1, current):
+                members.setdefault(value, []).append(var)
+                if (self.item_ok(value, members[value], facts, ledger, statements)
+                        and all(self.pair_ok(c["kind"], current[c["a"]], current[c["b"]]) for c in pairs[var])):
+                    grown = anons + 1 if value == anon(anons + 1) else anons
+                    if not walk(i + 1, grown):
                         return False
+                members[value].pop()
                 del current[var]
             return True
 
-        walk(0, {})
+        walk(0, 0)
         return options, state["nodes"], state["finished"]
 
-    def minimal_conflict(self, variables, domain, constraints, stats):
-        """Deletion filter in id order: drop a constraint if the rest still admits no assignment."""
+    def minimal_conflict(self, variables, ledger, constraints, stats):
+        """Deletion filter in id order: drop a constraint if the rest still admits no realisation."""
         kept, minimal = list(constraints), True
         for c in list(constraints):
             trial = [k for k in kept if k is not c]
-            found, nodes, finished = self.search(variables, domain, trial, self.budget, first_only=True)
+            found, nodes, finished = self.search(variables, ledger, trial, self.budget, first_only=True)
             stats["mus_checks"] += 1
             stats["nodes"] += nodes
             if not finished:
@@ -185,31 +267,35 @@ class Generate:
                 kept = trial
         return sorted(k["id"] for k in kept), minimal
 
+    def classify(self, variables, ledger, constraints, options, finished, stats):
+        entry = {"trang_thai": "xet_het", "cach_gan": [], "mau_thuan": []}
+        if not finished:
+            entry["trang_thai"] = "gioi_han"
+        elif not options:
+            entry["trang_thai"] = "mau_thuan"
+            entry["mau_thuan"], minimal = self.minimal_conflict(variables, ledger, constraints, stats)
+            stats["conflict_minimal"] = minimal and stats["conflict_minimal"] is not False
+        else:
+            entry["cach_gan"] = canonical(options)
+        stats["options"] += len(entry["cach_gan"])
+        return entry
+
     def assignment_set(self, case, query, stats):
         at = query["at"]
-        items, variables = self.known_items(case, at), self.variables(case, at)
-        constraints = self.constraints(case, query, variables, items)
-        domain = self.domain(items)
-        options, nodes, finished = self.search(variables, domain, constraints, self.budget)
-        stats["nodes"] += nodes
-        return self.classify(variables, domain, constraints, options, finished, stats)
-
-    def classify(self, variables, domain, constraints, options, finished, stats):
-        tap = {"trang_thai": "xet_het", "bien": variables, "cach_gan": [], "mau_thuan": []}
-        if not finished:
-            tap["trang_thai"] = "gioi_han"
-        elif not options:
-            tap["trang_thai"] = "mau_thuan"
-            tap["mau_thuan"], minimal = self.minimal_conflict(variables, domain, constraints, stats)
-            stats["conflict_minimal"] = minimal
-        else:
-            tap["cach_gan"] = canonical(options)
-        stats["options"] = len(tap["cach_gan"])
-        return tap, [c["id"] for c in constraints]
+        ledger, variables = self.ledger(case, at), self.variables(case, at)
+        entries, used = [], set()
+        for version in self.scope_versions(case, query):
+            constraints = self.constraints(case, query, variables, ledger, version)
+            options, nodes, finished = self.search(variables, ledger, constraints, self.budget)
+            stats["nodes"] += nodes
+            entry = self.classify(variables, ledger, constraints, options, finished, stats)
+            entries.append({"phien_ban": version["version"]} | entry)
+            used |= {c["id"] for c in constraints}
+        return {"trang_thai": overall_status(entries), "bien": variables, "theo_ban": entries}, sorted(used)
 
     # ---- the answer -------------------------------------------------------------------------------------
-    def derived_case(self, case, query, variables, options):
-        """The EXP-013 case for this query: same documents without observations, and the generated set."""
+    def derived_case(self, case, query, variables, per_version):
+        """The EXP-013 case for this query: same documents without observations; every token an item."""
         docs = []
         for d, doc in sorted(case["documents"].items()):
             if doc["kind"] == "request":
@@ -225,29 +311,36 @@ class Generate:
                                              "valid": list(v["valid"])}))
                 docs.append({"doc_id": d, "kind": "confirmation", "item": None, "access": doc["access"],
                              "source": doc["source"], "versions": versions})
-        token = {v: UNKNOWN_PREFIX + v for v in variables}
-        raw = {"purpose": "derived from EXP-014 observations", "items": sorted(case["items"]) + sorted(token.values()),
+        union = canonical([o for options in per_version.values() for o in options])
+        tokens = sorted({x for o in union for x in o.values() if x not in case["items"]})
+        raw = {"purpose": "derived from EXP-014 observations", "items": sorted(case["items"]) + tokens,
                "sources": {s: [{"items": g["items"], "valid": list(g["valid"])} for g in grants]
                            for s, grants in case["sources"].items()},
                "documents": docs, "access": [dict(a) for a in case["access"]],
-               "assignments": [{"known_at": query["at"], "variables": variables,
-                                "options": [{v: token[v] if x == UNKNOWN else x for v, x in o.items()}
-                                            for o in options]}],
+               "assignments": [{"known_at": query["at"], "variables": variables, "options": union}],
                "queries": [dict(query)]}
         return check_case_013(raw, f"derived:{query['query_id']}")
+
+    def words(self, case, query, tap, detail=False):
+        """EXP-013 claim/check/issues for a searched-to-the-end set: version v only with its own assignments."""
+        per_version = {e["phien_ban"]: e["cach_gan"] for e in tap["theo_ban"]}
+        derived = self.derived_case(case, query, tap["bien"], per_version)
+        return PerVersion(per_version).answer(derived, derived["queries"][0], detail=detail)
 
     def answer(self, case, query, detail=False):
         stats = new_stats()
         tap, used = self.assignment_set(case, query, stats)
         if tap["trang_thai"] == "xet_het":
-            derived = self.derived_case(case, query, tap["bien"], tap["cach_gan"])
-            inner = Certain().answer(derived, derived["queries"][0], detail=detail)
+            inner = self.words(case, query, tap, detail)
             claim, check, issues, diagnostics = inner["claim"], inner["check"], inner["issues"], inner["diagnostics"]
             stats.update({k: inner["stats"][k] for k in ("worlds_evaluated", "doc_checks", "subset_checks",
                                                          "stopped_early")})
         else:
             claim, issues = empty_claim(query["request"]), None
-            muc = tap["mau_thuan"] if tap["trang_thai"] == "mau_thuan" else tap["bien"]
+            if tap["trang_thai"] == "mau_thuan":
+                muc = sorted({i for e in tap["theo_ban"] for i in e["mau_thuan"]})
+            else:
+                muc = tap["bien"]
             check = [{"loai": tap["trang_thai"], "muc": muc}]
             diagnostics = {"worlds": 0, "verdicts": {}, "rejected": {}}
         diagnostics = diagnostics | {"rang_buoc": used}
@@ -262,7 +355,7 @@ def canonical(options):
 
 
 class Closed(Generate):
-    """Ablation: the same search without `?`: every document must be a ledger item (closed world)."""
+    """Ablation: the same search with no item outside the ledger (closed world)."""
 
     name = "sinh_dong"
     open_world = False

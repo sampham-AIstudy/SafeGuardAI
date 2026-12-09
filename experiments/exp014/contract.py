@@ -23,9 +23,12 @@ FORBIDDEN = EXP013_FORBIDDEN | {"assignments", "assignment", "options", "complet
                                 "coverage_complete", "cach_gan", "tap_gan", "khoan_that", "item_of", "linked_item"}
 OBS_KEYS = {"ref", "so_tien", "ben", "ngay"}
 LINK_KINDS = ("cung_khoan", "khac_khoan")
-UNKNOWN_PREFIX = "ngoai:"       # internal item token for "an item not in the ledger"; item names may not contain ':'
+UNKNOWN_PREFIX = "ngoai:"       # item tokens for items not in the ledger; ledger item names may not contain ':'
+NAMED_PREFIX = "ngoai:ma:"      # + a key read on a document that names no ledger item: that one item, by its key
+ANON_PREFIX = "ngoai:an:"       # + n: the n-th distinct unnamed item outside the ledger within one assignment
 
-__all__ = ["ContractError", "check_case", "forbidden_keys", "FORBIDDEN", "UNKNOWN_PREFIX"]
+__all__ = ["ContractError", "check_case", "forbidden_keys", "FORBIDDEN", "UNKNOWN_PREFIX", "NAMED_PREFIX",
+           "ANON_PREFIX"]
 
 
 def forbidden_keys(node, path="$"):
