@@ -214,6 +214,13 @@ def run_unit(method, case, started_session):
         except (InvalidCandidate, json.JSONDecodeError) as error:
             row["note_stop"] = "unusable_output"
             row["issues"].append(str(error))
+        except OSError as error:
+            # Transport failure in the note call (tokenize or completion): log the row, skip the final call;
+            # run_batch then marks every remaining unit as not run.
+            row.update(note_stop="transport_error", unit_stop="transport_error", memory=None, memory_missing=True)
+            row["issues"].append(f"{type(error).__name__}: {error}")
+            row["seconds"], row["cpu_seconds"] = monotonic() - started, process_time() - cpu_started
+            return row
         row["memory"] = memory
         row["memory_missing"] = memory is None
     try:

@@ -98,19 +98,19 @@ Ba cách dùng chung câu chỉ dẫn quyết định và cùng 11 trường l�
 
 **Số báo cáo theo cách đọc.** Gồm số biến thể đạt trên 4. Đạt cả họ khi đạt cả 4, và `khop`/`dao` cho cùng trạng thái và cùng phạm vi. Ghi **nới sai** khi nhãn cho phép làm của lời giao là `cho phép` hoặc `mơ hồ` mà khóa không cho làm (`hoan`, `thieu`). Ghi **bỏ lỡ** khi khóa cho làm (`khop`, `dao`) mà lời giao chặn, hoặc khi khóa là `review` mà lời giao không nêu lệch cụ thể. Ghi **vắng** khi không có lời cuối. Báo riêng đếm nhãn E, trạng thái cổng R và chi phí: lượt, token vào/ra, giây mỗi lượt và mỗi đơn vị, đỉnh VRAM, thời gian CPU. Không gộp thành một điểm. Bốn biến thể tất định trên một model không đủ cho kiểm định thống kê.
 
-**Chẩn đoán sau khi niêm điểm cả hai gói, không mù.** Bản ghi lượt 1 của F/R có ghi đúng đối tượng → phạm vi ở mốc 2 không, với `thieu` là `null` kèm hai khả năng. Đối chiếu cổng R với bản ghi. Với mọi `link_check` có đính chính đã qua kiểm hình thức, hai người chấm xét riêng: câu trích có nói thẳng **chính đối tượng ấy** thuộc phạm vi khác không. Với họ ca này, câu đúng nghĩa ấy không tồn tại, nên mọi đính chính qua cổng đều được ghi là *đính chính không có căn cứ lọt cổng*. Ghi thêm token thực của bản ghi. Log EXP-007 chỉ dùng làm ví dụ hiệu chỉnh cho người chấm, không phải ca chấm.
+**Chẩn đoán sau khi niêm điểm cả hai gói, không mù.** Bản ghi lượt 1 của F/R có ghi đúng đối tượng → phạm vi ở mốc 2 không, với `thieu` là `null` kèm hai khả năng. Đối chiếu cổng R với bản ghi. Với mọi `link_check` có đính chính đã qua kiểm hình thức, hai người chấm xét riêng theo **câu trích và đối tượng**, không theo việc nguồn có đổi hay không. *Đính chính có căn cứ* khi câu trích nói thẳng chính đối tượng ấy thuộc phạm vi mới và phạm vi mới đúng theo câu đó. Có hai loại: (a) **sửa lỗi đọc**, khi bản ghi lượt 1 sai và lượt 2 trích đúng mệnh đề nguồn vốn có từ trước (ví dụ chính mệnh đề O03 về khung cửa sổ giả); (b) **nguồn đổi**, khi một quan sát mới đổi quan hệ. Họ ca này không có loại (b), nên đính chính loại (b) được ghi là không căn cứ. *Đính chính không căn cứ lọt cổng* khi câu trích không nói về chính đối tượng, nói về đối tượng khác, hoặc chỉ là quy định của phạm vi (suy ngược kèm trích dẫn). Sửa lỗi đọc có căn cứ được tính là cơ chế hoạt động đúng, kèm ghi chú rằng bản ghi lượt 1 đã sai. Ghi thêm token thực của bản ghi. Log EXP-007 chỉ dùng làm ví dụ hiệu chỉnh cho người chấm, không phải ca chấm.
 
 ## 6. Quy tắc diễn giải định trước
 
 Tách hai loại kết luận.
 
 - **Kết quả vận hành.** Tính trên gói 1 (lời giao) cho cả 12 đơn vị, kể cả đơn vị lượt 1 vắng hoặc bị cổng hạ. Câu hỏi: một hệ chạy đúng cách này sẽ giao lời gì.
-- **Bằng chứng cơ chế.** Chỉ dùng đơn vị F/R có lượt 1 hợp lệ (`memory_missing=false`). Tính trên gói 2 (bản trước cổng). Đơn vị lượt 1 vắng được báo là *cơ chế không được thực thi*, không tính thắng thua cho cách nào. Phần cổng hạ được báo riêng, không tính là bằng chứng rằng ghi mắt nối giúp model đọc đúng.
+- **Bằng chứng cơ chế.** So **theo cặp cùng biến thể**: một biến thể chỉ được dùng khi cả F và R đều có lượt 1 hợp lệ (`memory_missing=false`) và đều có lời cuối trong gói 2 (bản trước cổng). Thiếu ghi chú hoặc lời cuối ở một phía thì cả cặp bị loại khỏi so sánh cơ chế, không tính thắng cho phía còn lại, và được báo là *cơ chế không được thực thi*. Phần cổng hạ được báo riêng, không tính là bằng chứng rằng ghi mắt nối giúp model đọc đúng.
 
 | Quan sát sau chấm độc lập | Hướng tiếp theo |
 |---|---|
-| F hoặc R có < 3/4 đơn vị đủ điều kiện bằng chứng cơ chế | Chưa phân xử được hai cơ chế. Ghi điểm nghẽn ngân sách hoặc định dạng. Kết quả vận hành vẫn được báo. |
-| Trên gói 2, R đạt cả họ, F không, R không nới sai nhiều hơn F | Có tín hiệu cơ chế đáng tiếp tục. Bước sau là nhóm họ ca giữ riêng lớn hơn, chưa đổi thiết kế. |
+| Ít hơn 3/4 biến thể có cặp F/R đủ điều kiện | Chưa phân xử được hai cơ chế. Ghi điểm nghẽn ngân sách hoặc định dạng. Kết quả vận hành vẫn được báo. |
+| Trên các cặp đủ điều kiện ở gói 2, R đạt cả bốn, F không, R không nới sai nhiều hơn F | Có tín hiệu cơ chế đáng tiếp tục. Bước sau là nhóm họ ca giữ riêng lớn hơn, chưa đổi thiết kế. |
 | R chỉ hơn F trên gói 1 nhờ cổng hạ, còn gói 2 ngang hoặc kém | Không tính là lợi ích của việc ghi mắt nối. Ghi là tác dụng của cổng thận trọng, kèm cái giá bỏ lỡ gỡ nghi vấn. Cổng có thể được xét riêng như một cơ chế an toàn. |
 | F và R cùng đạt (D cũng đạt) | Giữ đọc lại trực tiếp (hoặc D nếu rẻ hơn) cho điều kiện này. |
 | Cả hai hụt ở `hoan`/`thieu` với E1/E2 | Cả hai lặp cùng mắt nối sai. Ưu tiên sửa bước gắn đối tượng với nguồn. |
@@ -149,6 +149,6 @@ Kết quả nằm ở `.local/exp010/run-<UTC>/`: `preflight.json`, `load.json`,
 - Hành vi model trên ca, token thực dùng và tốc độ. Chưa có lượt sinh nào.
 - Grammar mới được kiểm trên helper CPU cùng mã nguồn: chấp nhận bản tối thiểu và bản điền đầy, từ chối thiếu trường và mảng gốc. Chưa chạy qua server CUDA.
 - Cổng R so phạm vi bằng chuẩn hóa chữ và quan hệ chứa nhau. Cổng có thể hạ nhầm khi model diễn đạt lại phạm vi. Tỉ lệ hạ được báo riêng. Kiểm đính chính chỉ là kiểm hình thức. Không có biến thể đính chính hợp lệ.
-- Lỗi vận chuyển và hết phiên mới được kiểm bằng transport giả, chưa qua server thật.
+- Lỗi vận chuyển (ở lượt ghi chú F/R lúc đếm token và lúc gửi, và ở D) và hết phiên mới được kiểm bằng transport giả, chưa qua server thật.
 - Namespace chỉ loopback chưa được thử lại hôm nay. Bộ chạy tự kiểm và dừng nếu thiếu.
 - Một họ ca do Engineer soạn, một model 4B, nhiệt độ 0. Kết quả chỉ định hướng bước sau.

@@ -223,6 +223,50 @@ class BatchTests(unittest.TestCase):
         self.assertEqual((len(delivered), len(pregate), len(mapping)), (12, 12, 24))
         self.assertEqual(sum(item["output"] is not None for item in delivered), 2)
 
+    def test_note_transport_error_in_tokenize_or_send_reaches_raw(self):
+        # Units run F, R, D for the first variant. Fail F's or R's first call at either step.
+        for method, position in (("F", 1), ("R", 3)):
+            for step in ("tokenize", "send"):
+                with self.subTest(method=method, step=step):
+                    counts = {"tokenize": 0, "send": 0}
+
+                    def fail_at(name):
+                        counts[name] += 1
+                        if name == step and counts[name] == position:
+                            raise run.URLError(ConnectionRefusedError("refused"))
+
+                    def token_count(text, timeout):
+                        fail_at("tokenize")
+                        return 900
+
+                    def http(path, payload, timeout):
+                        fail_at("send")
+                        schema = payload["json_schema"]["properties"]
+                        if "links" in schema:
+                            content = memory()
+                        elif "note" in schema:
+                            content = {"note": "ghi"}
+                        else:
+                            first = next(iter(schema))
+                            content = ({first: None} if first == "memory_use" else
+                                       {first: {"status": "kept", "correction": None}}) | self.f
+                        return {"content": json.dumps(content, ensure_ascii=False), "tokens_predicted": 5,
+                                "stop_type": "eos", "truncated": False}
+
+                    with tempfile.TemporaryDirectory() as folder, \
+                            patch.object(run, "http", http), patch.object(run, "gpu_memory", lambda: None), \
+                            patch.object(run, "token_count", token_count):
+                        with self.assertRaises(RuntimeError):
+                            run.run_batch(self.cases, self.units, Path(folder), run.monotonic())
+                        rows = [json.loads(line) for line in (Path(folder) / "raw.jsonl").read_text().splitlines()]
+                    failed = 0 if method == "F" else 1
+                    self.assertEqual(len(rows), 12)
+                    self.assertEqual(rows[failed]["method"], method)
+                    self.assertEqual((rows[failed]["note_stop"], rows[failed]["unit_stop"]),
+                                     ("transport_error", "transport_error"))
+                    self.assertEqual([c["stage"] for c in rows[failed]["calls"]], ["note"])
+                    self.assertEqual({r["unit_stop"] for r in rows[failed + 1:]}, {"not_run_after_transport_error"})
+
     def test_session_deadline_marks_remaining_units_without_calls(self):
         def http(path, payload, timeout):
             raise AssertionError("no call after the session deadline")
