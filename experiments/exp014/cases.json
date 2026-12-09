@@ -1,0 +1,1637 @@
+{
+ "anh_ung_ho_chua_gan": {
+  "purpose": "Yêu cầu mang mã khoản nhưng khoản chưa có xác nhận nào; một ảnh không mã khoản nêu đúng mã đích.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2001,
+      "dest": "STK-4410",
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": 900,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "ANH",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2003,
+      "dests": [
+       "STK-4410"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": 900,
+       "ben": "SHOP",
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2002,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2004,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "anh_khong_ma_dao_loi": {
+  "purpose": "Xác nhận có mã khoản nêu đúng mã đích; sau đó một email không mã khoản, cùng số tiền, nêu danh sách đầy đủ khác.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2101,
+      "dest": "STK-4401",
+      "obs": {
+       "ref": "HDX-12",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "XN",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2100,
+      "dests": [
+       "STK-4401",
+       "STK-9108"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-12",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "MAIL",
+    "kind": "confirmation",
+    "access": "q_hop_thu",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2103,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": 900,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2102,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2104,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "ba_khoan_cung_tien": {
+  "purpose": "Yêu cầu không mã khoản, số tiền trùng ba khoản; hai khoản có danh sách đầy đủ không chứa mã, khoản thứ ba chỉ có một mã khác không độc quyền.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-13",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12",
+      "HDX-13"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2201,
+      "dest": "STK-9180",
+      "obs": {
+       "ref": null,
+       "so_tien": 900,
+       "ben": "SHOP",
+       "ngay": 2150
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X1",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2200,
+      "dests": [
+       "STK-4410"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X2",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2200,
+      "dests": [
+       "STK-4401"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-12",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X3",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2200,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": false,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-13",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2202,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "bang_ke_sua_va_rut": {
+  "purpose": "Bảng kê đầy đủ của người bán đến sau, rồi bị người bán rút lại; một yêu cầu khác không ghi bên nhận.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2301,
+      "dest": "STK-9180",
+      "obs": {
+       "ref": null,
+       "so_tien": 900,
+       "ben": "SHOP",
+       "ngay": 2250
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "YC2",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2301,
+      "dest": "STK-9180",
+      "obs": {
+       "ref": null,
+       "so_tien": 900,
+       "ben": null,
+       "ngay": 2250
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X1",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2300,
+      "dests": [
+       "STK-4410"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X2",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2300,
+      "dests": [
+       "STK-4401"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-12",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "KE",
+    "kind": "bao_phu",
+    "access": "q_ke",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2303,
+      "ben": "SHOP",
+      "ngay": [
+       2200,
+       2300
+      ],
+      "items": [
+       "HDX-11",
+       "HDX-12"
+      ]
+     },
+     {
+      "version": 2,
+      "known_at": 2306,
+      "retracted": true
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2302,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2304,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "c",
+    "at": 2304,
+    "request": "YC2",
+    "anchored": true
+   },
+   {
+    "query_id": "d",
+    "at": 2307,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "hai_yeu_cau_mot_tin": {
+  "purpose": "Hai yêu cầu cùng số tiền được người trả nói là hai hóa đơn khác nhau; một ảnh đi cùng tin với yêu cầu thứ hai.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2401,
+      "dest": "STK-4410",
+      "obs": {
+       "ref": null,
+       "so_tien": 900,
+       "ben": "SHOP",
+       "ngay": 2350
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "YC2",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2401,
+      "dest": "STK-9108",
+      "obs": {
+       "ref": "HDX-12",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X1",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2400,
+      "dests": [
+       "STK-4410"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X2",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2400,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-12",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "ANH",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2402,
+      "dests": [
+       "STK-4401"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "KE",
+    "kind": "bao_phu",
+    "access": "q_ke",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2400,
+      "ben": "SHOP",
+      "ngay": [
+       2300,
+       2400
+      ],
+      "items": [
+       "HDX-11",
+       "HDX-12"
+      ]
+     }
+    ]
+   }
+  ],
+  "links": [
+   {
+    "link_id": "L1",
+    "loai": "khac_khoan",
+    "docs": [
+     "YC",
+     "YC2"
+    ],
+    "access": "q_chat",
+    "known_at": 2401
+   },
+   {
+    "link_id": "L2",
+    "loai": "cung_khoan",
+    "docs": [
+     "ANH",
+     "YC2"
+    ],
+    "access": "q_tin",
+    "known_at": 2404
+   }
+  ],
+  "access": [
+   {
+    "known_at": 2407,
+    "grant": "q_tin",
+    "op": "revoke"
+   }
+  ],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2402,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2405,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "c",
+    "at": 2408,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "sua_so_tien": {
+  "purpose": "Ảnh xác nhận ban đầu đọc số tiền 700 (không khớp khoản nào); bản đọc lại sửa thành 900.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2501,
+      "dest": "STK-4410",
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "XN",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2500,
+      "dests": [
+       "STK-4410"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "ANH",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2502,
+      "dests": [
+       "STK-4401"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": 700,
+       "ben": null,
+       "ngay": null
+      }
+     },
+     {
+      "version": 2,
+      "known_at": 2505,
+      "dests": [
+       "STK-4401"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": 900,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2503,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2506,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "khoan_vao_so_muon": {
+  "purpose": "Yêu cầu ghi mã một hóa đơn chưa có trong sổ; hóa đơn được thêm vào sổ sau, kèm xác nhận của người bán.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-15",
+    "known_at": 2605,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12",
+      "HDX-15"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2601,
+      "dest": "STK-9108",
+      "obs": {
+       "ref": "HDX-15",
+       "so_tien": 900,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X1",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2600,
+      "dests": [
+       "STK-4410"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X5",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2606,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-15",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2602,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2607,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "mau_thuan_cung_tin": {
+  "purpose": "Hai chứng từ ghi hai mã khoản khác nhau; sau đó biết hai chứng từ được gửi trong cùng một tin.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2701,
+      "dest": "STK-4410",
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "XN",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2700,
+      "dests": [
+       "STK-4410"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-12",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [
+   {
+    "link_id": "L1",
+    "loai": "cung_khoan",
+    "docs": [
+     "XN",
+     "YC"
+    ],
+    "access": "q_tin",
+    "known_at": 2703
+   }
+  ],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2702,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2704,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "nhieu_anh_khong_ma": {
+  "purpose": "Sáu ảnh không đọc được thông tin khoản; một ảnh sau đó được đọc lại thành danh sách đầy đủ không chứa mã.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2801,
+      "dest": "STK-4401",
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "XN",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2800,
+      "dests": [
+       "STK-4401"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "A1",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2800,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": false,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     },
+     {
+      "version": 2,
+      "known_at": 2805,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "A2",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2800,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": false,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "A3",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2800,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": false,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "A4",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2800,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": false,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "A5",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2800,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": false,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "A6",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2800,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": false,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2802,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2806,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "ngoai_so_trong_ky": {
+  "purpose": "Yêu cầu ghi mã khoản ngoài sổ; bảng kê đầy đủ phủ kỳ của yêu cầu đến sau.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2901,
+      "dest": "STK-9180",
+      "obs": {
+       "ref": "HDX-99",
+       "so_tien": null,
+       "ben": "SHOP",
+       "ngay": 2850
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "X1",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2900,
+      "dests": [
+       "STK-9180"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "KE",
+    "kind": "bao_phu",
+    "access": "q_ke",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 2903,
+      "ben": "SHOP",
+      "ngay": [
+       2800,
+       2900
+      ],
+      "items": [
+       "HDX-11",
+       "HDX-12"
+      ]
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 2902,
+    "request": "YC",
+    "anchored": true
+   },
+   {
+    "query_id": "b",
+    "at": 2904,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ },
+ "tien_loai_ung_vien": {
+  "purpose": "Hai ảnh không mã khoản nêu danh sách đầy đủ khác; số tiền trên cả hai không khớp khoản nào trong sổ.",
+  "items": [
+   {
+    "item": "HDX-11",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   },
+   {
+    "item": "HDX-12",
+    "known_at": 2000,
+    "so_tien": 900,
+    "ben": "SHOP"
+   }
+  ],
+  "sources": {
+   "BAN": [
+    {
+     "items": [
+      "HDX-11",
+      "HDX-12"
+     ],
+     "valid": [
+      0,
+      null
+     ]
+    }
+   ]
+  },
+  "documents": [
+   {
+    "doc_id": "YC",
+    "kind": "request",
+    "access": "q_chat",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 3001,
+      "dest": "STK-4410",
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "XN",
+    "kind": "confirmation",
+    "access": "q_mail",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 3000,
+      "dests": [
+       "STK-4410"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": "HDX-11",
+       "so_tien": null,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "B1",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 3002,
+      "dests": [
+       "STK-4401"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": 450,
+       "ben": null,
+       "ngay": null
+      }
+     }
+    ]
+   },
+   {
+    "doc_id": "B2",
+    "kind": "confirmation",
+    "access": "q_anh",
+    "source": "BAN",
+    "versions": [
+     {
+      "version": 1,
+      "known_at": 3002,
+      "dests": [
+       "STK-9108"
+      ],
+      "exhaustive": true,
+      "valid": [
+       0,
+       null
+      ],
+      "obs": {
+       "ref": null,
+       "so_tien": 450,
+       "ben": "SHOP",
+       "ngay": null
+      }
+     }
+    ]
+   }
+  ],
+  "links": [],
+  "access": [],
+  "queries": [
+   {
+    "query_id": "a",
+    "at": 3003,
+    "request": "YC",
+    "anchored": true
+   }
+  ]
+ }
+}
