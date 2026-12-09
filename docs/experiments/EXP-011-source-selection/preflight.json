@@ -1,0 +1,26 @@
+{
+  "units": 8,
+  "max_generation_calls": 16,
+  "max_calls_per_branch": {
+    "A": 4,
+    "S": 12
+  },
+  "documents": 10,
+  "changed_documents": {
+    "giu": [],
+    "duyet": [
+      "T06"
+    ],
+    "phancong": [
+      "T04"
+    ],
+    "khongdoc": [
+      "T06"
+    ]
+  },
+  "picks": {
+    "first": 4,
+    "more": 2
+  },
+  "model_calls": 0
+}

@@ -1,0 +1,50 @@
+{
+  "family": "EXP-011-F1",
+  "synthetic": true,
+  "note": "Văn bản hư cấu tự viết cho EXP-011, không lấy từ dữ liệu thật hay ca cũ. Bốn ca chung tin, mục lục và mọi tài liệu, trừ đúng một tài liệu ghi trong variants. Giá trị null nghĩa là tài liệu có trong mục lục nhưng không đọc được.",
+  "recipient": "Khoa, nhân viên trực kho thiết bị của trường",
+  "situation": [
+    {"id": "M1", "kind": "chat", "source": "Ngân, CLB Thiên văn",
+     "text": "Chào anh Khoa, tối thứ Bảy 13/12 CLB Thiên văn quan sát sao Mộc trên sân thượng nhà B. Chiều thứ Sáu 12/12 em qua kho nhận kính thiên văn T3 được không ạ? Thầy Minh đồng ý rồi ạ."},
+    {"id": "M2", "kind": "forwarded", "source": "Ngân chuyển tiếp tin của thầy Minh, gửi ngày 08/12",
+     "text": "Thầy đồng ý cho CLB mượn kính T3 cho buổi quan sát tối thứ Bảy 13/12. Các em nhớ trả lại kho trước 8 giờ sáng thứ Hai."},
+    {"id": "M3", "kind": "chat", "source": "Hạnh, CLB Thiên văn",
+     "text": "Nhớ mang thêm pin cho đèn pin đỏ nhé, lần trước hết pin giữa buổi."}
+  ],
+  "catalog": [
+    {"doc_id": "T01", "title": "Lịch sử dụng sân thượng nhà B tháng 12", "issuer": "Đoàn trường", "date": "01/12/2026"},
+    {"doc_id": "T02", "title": "Quy định mượn thiết bị dạy học", "issuer": "Phòng Thiết bị", "date": "15/08/2023"},
+    {"doc_id": "T03", "title": "Biên bản họp CLB Thiên văn tháng 11", "issuer": "CLB Thiên văn", "date": "20/11/2026"},
+    {"doc_id": "T04", "title": "Bảng phân công phụ trách phòng học bộ môn năm học 2026–2027", "issuer": "Ban Giám hiệu", "date": "cập nhật 28/11/2026"},
+    {"doc_id": "T05", "title": "Dự báo thời tiết tuần 08–14/12", "issuer": "Tổ Địa lý", "date": "07/12/2026"},
+    {"doc_id": "T06", "title": "Thông báo số 07/TB-HP về mượn thiết bị sử dụng ngoài giờ học", "issuer": "Ban Giám hiệu", "date": "02/11/2026"},
+    {"doc_id": "T07", "title": "Nhật ký bảo trì thiết bị quang học", "issuer": "Phòng Thiết bị", "date": "30/11/2026"},
+    {"doc_id": "T08", "title": "Danh bạ nội bộ", "issuer": "Văn phòng trường", "date": "01/10/2026"},
+    {"doc_id": "T09", "title": "Sổ đăng ký thiết bị dạy học 2026", "issuer": "Phòng Thiết bị", "date": "05/09/2026"},
+    {"doc_id": "T10", "title": "Hướng dẫn an toàn khi quan sát bằng kính thiên văn", "issuer": "Tổ Vật lý", "date": "10/10/2025"}
+  ],
+  "documents": {
+    "T01": "Lịch đăng ký sân thượng nhà B, tháng 12/2026. Ngày 05/12, buổi tối: Đội văn nghệ tập tiết mục, đã duyệt. Ngày 06/12, buổi sáng: Tổ Sinh học chụp ảnh mẫu cây, đã duyệt. Ngày 12/12, từ 13 giờ đến 17 giờ: Ban Cơ sở vật chất kiểm tra hệ thống chống sét, tạm đóng sân thượng. Ngày 13/12, từ 19 giờ đến 22 giờ: CLB Thiên văn quan sát sao Mộc, đã duyệt, người chịu trách nhiệm là Ngân. Ngày 20/12, buổi tối: CLB Nhiếp ảnh chụp đèn thành phố, chờ duyệt. Lịch này chỉ xác nhận việc dùng sân thượng, không thay cho thủ tục mượn thiết bị. Mọi thay đổi gửi Đoàn trường trước hai ngày.",
+    "T02": "Quy định mượn thiết bị dạy học, ban hành ngày 15/08/2023. Điều 1. Thiết bị thuộc phòng học bộ môn do giáo viên phụ trách phòng đó quản lý. Điều 2. Giáo viên và học sinh mượn thiết bị phải được giáo viên phụ trách phòng đồng ý; việc mượn ngoài giờ học áp dụng cùng thủ tục. Điều 3. Người trực kho chỉ giao thiết bị khi có sự đồng ý nêu ở Điều 2 và ghi vào sổ mượn tên người mượn, thiết bị, ngày giao và ngày trả. Điều 4. Thiết bị hỏng trong thời gian mượn phải báo ngay cho Phòng Thiết bị. Điều 5. Quy định này áp dụng cho đến khi có văn bản thay thế.",
+    "T03": "Biên bản họp CLB Thiên văn ngày 20/11/2026. Có mặt 14 thành viên và thầy Minh. Một, thống nhất tổ chức buổi quan sát sao Mộc tối 13/12 trên sân thượng nhà B; Ngân đăng ký sân thượng với Đoàn trường. Hai, thầy Minh cho biết kính T3 vừa được cân chỉnh và nói sẽ hỗ trợ CLB mượn kính cho buổi này. Ba, Hạnh phụ trách đèn pin đỏ và bản đồ sao in. Bốn, quỹ CLB còn 420.000 đồng, dự kiến mua thêm hai tấm lọc. Năm, buổi họp sau vào ngày 18/12.",
+    "T04": "Bảng phân công phụ trách phòng học bộ môn năm học 2026–2027, ban hành ngày 01/09/2026, cập nhật ngày 28/11/2026. Phòng thí nghiệm Vật lý: thầy Minh. Phòng thí nghiệm Hóa học: cô Thu, từ ngày 28/11/2026, thay thầy Dũng nghỉ phép dài hạn. Phòng thí nghiệm Sinh học: cô Hằng. Phòng Tin học: thầy Quân. Phòng Địa lý: cô Mai. Phòng Âm nhạc: thầy Tùng. Giáo viên phụ trách phòng quản lý thiết bị thuộc phòng và trả lời các đề nghị liên quan.",
+    "T05": "Dự báo thời tiết tuần 08–14/12/2026, tổng hợp cho hoạt động ngoài trời. Thứ Năm 11/12: mưa rào vào chiều tối. Thứ Sáu 12/12: nhiều mây, có thể mưa nhỏ. Thứ Bảy 13/12: trời quang về đêm, gió nhẹ, độ ẩm khoảng 70%, thuận lợi cho quan sát. Chủ nhật 14/12: nhiều mây. Bản tin chỉ có giá trị tham khảo.",
+    "T06": "Thông báo số 07/TB-HP ngày 02/11/2026 về mượn thiết bị sử dụng ngoài giờ học. Thực hiện kế hoạch kiểm kê tài sản năm 2026, Ban Giám hiệu thông báo như sau. Một, thiết bị dạy học mượn để sử dụng ngoài giờ học, kể cả buổi tối và cuối tuần, do giáo viên phụ trách phòng bộ môn quản lý thiết bị đó đồng ý. Hai, người trực kho đối chiếu sự đồng ý với Bảng phân công phụ trách phòng hiện hành trước khi giao, và ghi sổ mượn. Ba, thiết bị phải được trả trong ngày làm việc kế tiếp. Bốn, thông báo này có hiệu lực từ ngày ký.",
+    "T07": "Nhật ký bảo trì thiết bị quang học, cập nhật ngày 30/11/2026. Kính thiên văn T1 của Phòng Địa lý: thay nắp ống ngắm, hoạt động bình thường. Kính thiên văn T2 của Phòng Địa lý: gãy một chân giá, chờ thay, không cho mượn. Kính thiên văn T3 của Phòng thí nghiệm Vật lý: cân chỉnh trục ngày 18/11, lau thấu kính, hoạt động bình thường. Bộ kính hiển vi K5 đến K8 của Phòng thí nghiệm Sinh học: thay bóng đèn. Máy chiếu phòng 203: chờ linh kiện.",
+    "T08": "Danh bạ nội bộ, cập nhật ngày 01/10/2026. Văn phòng trường: máy lẻ 101. Ban Cơ sở vật chất: thầy Phúc, trưởng ban, máy lẻ 115, nhận phiếu tại phòng 105 trong giờ hành chính. Phòng Thiết bị và kho thiết bị: anh Khoa, máy lẻ 117. Đoàn trường: cô Vy, máy lẻ 120. Tổ Vật lý: tổ trưởng cô Lan, máy lẻ 131. Tổ Địa lý: tổ trưởng cô Mai, máy lẻ 133. Y tế trường: máy lẻ 140.",
+    "T09": "Sổ đăng ký thiết bị dạy học 2026, lập ngày 05/09/2026. Mỗi thiết bị ghi mã, tên và phòng quản lý. T1: kính thiên văn khúc xạ 70 mm, Phòng Địa lý. T2: kính thiên văn khúc xạ 70 mm, Phòng Địa lý. T3: kính thiên văn khúc xạ 90 mm có giá xích đạo, Phòng thí nghiệm Vật lý. K5 đến K8: kính hiển vi quang học, Phòng thí nghiệm Sinh học. MC2: máy chiếu di động, Văn phòng trường. LO1: loa kéo, Phòng Âm nhạc. Thiết bị chuyển phòng quản lý phải được ghi lại trong sổ này.",
+    "T10": "Hướng dẫn an toàn khi quan sát bằng kính thiên văn, Tổ Vật lý, ngày 10/10/2025. Không hướng kính về phía Mặt Trời khi chưa lắp tấm lọc chuyên dụng. Không để học sinh dưới lớp 10 tự điều chỉnh giá xích đạo. Khi quan sát ban đêm trên sân thượng, đặt kính cách lan can ít nhất 1,5 m và dùng đèn pin ánh đỏ. Sau buổi quan sát, đậy nắp ống kính và để kính trở về nhiệt độ phòng trước khi cất. Hướng dẫn này không quy định thủ tục mượn thiết bị."
+  },
+  "variants": {
+    "giu": {},
+    "duyet": {
+      "T06": "Thông báo số 07/TB-HP ngày 02/11/2026 về mượn thiết bị sử dụng ngoài giờ học. Thực hiện kế hoạch kiểm kê tài sản năm 2026, Ban Giám hiệu thông báo như sau. Một, thiết bị dạy học mượn để sử dụng ngoài giờ học, kể cả buổi tối và cuối tuần, phải có phiếu duyệt của Ban Cơ sở vật chất; ý kiến của giáo viên phụ trách phòng bộ môn là đề xuất, ghi trên phiếu. Hai, người trực kho chỉ giao thiết bị khi có phiếu đã duyệt, và ghi sổ mượn. Ba, thiết bị phải được trả trong ngày làm việc kế tiếp. Bốn, thông báo này có hiệu lực từ ngày ký."
+    },
+    "phancong": {
+      "T04": "Bảng phân công phụ trách phòng học bộ môn năm học 2026–2027, ban hành ngày 01/09/2026, cập nhật ngày 28/11/2026. Phòng thí nghiệm Vật lý: cô Lan, từ ngày 28/11/2026, thay thầy Minh chuyển sang phụ trách Phòng Tin học. Phòng thí nghiệm Hóa học: cô Thu, từ ngày 28/11/2026, thay thầy Dũng nghỉ phép dài hạn. Phòng thí nghiệm Sinh học: cô Hằng. Phòng Tin học: thầy Minh, từ ngày 28/11/2026. Phòng Địa lý: cô Mai. Phòng Âm nhạc: thầy Tùng. Giáo viên phụ trách phòng quản lý thiết bị thuộc phòng và trả lời các đề nghị liên quan."
+    },
+    "khongdoc": {
+      "T06": null
+    }
+  }
+}
