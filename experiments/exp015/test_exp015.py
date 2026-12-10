@@ -677,6 +677,96 @@ class SavedInterventions(unittest.TestCase):
                 self.assertEqual(t["mat_loi_do_tran"], 1 if mode is None else 0, mode)
 
 
+class MixedInterventions(unittest.TestCase):
+    """Regression tests for the D18 review of 3970bf3 (kiem_hon_hop_3970bf3.py): when one capped query has both an
+    uncapped run and a replacement of Q, each saved result is checked and recorded before the main cause is chosen.
+    Dev package `chin_so_tien` with a Q text that names its amount, so both interventions are right."""
+
+    BROKEN = [{"loai": "kiem_lai"}]
+    # mode: (bo_tran, thay:Q) -> (quy_cho, ly_do, bo_tran, sua_mot_la_dung, thay_da_kiem Q, unusable, missing count)
+    CASES = {
+        ("giu", "giu"): ("tran_cach_doc", None, "phuc_hoi", ["Q"], "dung", [], 0),
+        ("hong", "giu"): ("thay_mot_tai_lieu", None, "khong_dung_duoc", ["Q"], "dung", ["bo_tran"], 0),
+        ("true", "giu"): ("thay_mot_tai_lieu", None, "khong_dung_duoc", ["Q"], "dung", ["bo_tran"], 0),
+        ("giu", "hong"): ("tran_cach_doc", None, "phuc_hoi", [], "khong_dung_duoc", ["thay:Q"], 0),
+        ("hong", "hong"): ("chua_quy_duoc", "bo_tran_khong_dung_duoc", "khong_dung_duoc", [], "khong_dung_duoc",
+                           ["thay:Q", "bo_tran"], 1),
+        ("thieu", "giu"): ("thay_mot_tai_lieu", None, "thieu", ["Q"], "dung", [], 0),
+        ("thieu", "hong"): ("chua_quy_duoc", "bo_tran_qua_gioi_han_kiem", "thieu", [], "khong_dung_duoc",
+                            ["thay:Q"], 1),
+    }
+    KEYS = ("kho:chin_so_tien", "kho:chi_phu_dinh_dich")
+
+    @classmethod
+    def setUpClass(cls):
+        key = cls.KEYS[0]
+        package, gold = deepcopy(PACKAGES[key]), deepcopy(GOLD[key])
+        next(v for v in package["tin"] if v["tin_id"] == "Q")["van_ban"] += (
+            " Trong các số tiền vừa liệt kê, chỉ số đầu tiên là số tiền của phiếu này.")
+        next(d for d in gold["case"]["documents"] if d["doc_id"] == "Q")["versions"][0]["obs"]["so_tien"] = 1011
+        gold["khong_gia_tri"] = []
+        check_package(package, key)
+        check_pair(package, gold["case"], key)
+        cls.packs = {key: package, cls.KEYS[1]: PACKAGES[cls.KEYS[1]]}
+        cls.golds = {key: gold, cls.KEYS[1]: GOLD[cls.KEYS[1]]}
+        cls.sheet = SHEET | {"cases": {k: SHEET["cases"][k] for k in cls.KEYS}, "sealed_before_outputs": True}
+
+    def spoil(self, record, bo, thay):
+        if bo == "hong":
+            record["bo_tran"]["check"] = self.BROKEN
+        elif bo == "true":
+            record["bo_tran"]["claim"]["menh_de_theo_ban"][0]["phien_ban"] = True
+        elif bo == "thieu":
+            record["bo_tran"], record["bo_tran_ly_do"] = None, "qua_gioi_han_kiem"
+        if thay == "hong":
+            record["thay"]["Q"]["check"] = self.BROKEN
+
+    def check(self, report, mode):
+        quy, ly_do, bo, sua, tried, unusable, missing = self.CASES[mode]
+        t = report["arms"][Reader.name]
+        row = next(r for r in report["rows"][Reader.name] if r["goi"] == self.KEYS[0])
+        self.assertEqual((row["quy_cho"], row.get("ly_do"), row["bo_tran"], row["sua_mot_la_dung"],
+                          row["thay_da_kiem"]["Q"]), (quy, ly_do, bo, sua, tried), mode)
+        self.assertEqual([b["phep"] for b in t["can_thiep_khong_dung_duoc"]], unusable, mode)
+        self.assertEqual((t["cham"], t["ket_qua"]["dung"], t["ket_qua"]["mat_loi"]), (3, 2, 1), mode)  # main score
+        self.assertEqual([r["goi"] for r in report["rows"][Reader.name]], [self.KEYS[0]], mode)       # others right
+        self.assertEqual(sum(t["tran"].values()), 1, mode)                       # the capped row counted once
+        self.assertEqual(t["tran"][bo], 1, mode)
+        self.assertEqual((t["mau_so_thieu_can_thiep"], t["mat_loi_do_tran"]), (missing, int(bo == "phuc_hoi")), mode)
+
+    def test_both_interventions_are_checked_before_the_cause_is_chosen(self):
+        out = run.all_outputs(self.packs, self.golds, [Reader.name, run.STANDARD])
+        cuts = run.all_cuts(self.packs, self.golds, out)
+        record = cuts[Reader.name][self.KEYS[0]]["q1"]
+        self.assertTrue(out[Reader.name][self.KEYS[0]]["rows"][0]["het_ngan_sach"])
+        self.assertEqual(set(record["thay"]), {"Q"})
+        for mode in self.CASES:
+            bad = deepcopy(cuts)
+            self.spoil(bad[Reader.name][self.KEYS[0]]["q1"], *mode)
+            self.check(run.score(self.packs, self.golds, self.sheet, out, bad), mode)
+
+    def test_labels_on_a_saved_batch_with_both_interventions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for name, data in (("p", self.packs), ("g", {"cases": self.golds}), ("s", self.sheet)):
+                (d / name).write_text(json.dumps(data, ensure_ascii=False))
+            run.evaluate(d / "lo", d / "p", run.file_hash(d / "p"), d / "g", run.file_hash(d / "g"))
+            units = json.loads((d / "lo" / "batch.json").read_text())["units"]
+            unit = next(u for u in units
+                        if (u["phan"], u["case"], u["method"]) == ("can_thiep", self.KEYS[0], Reader.name))
+            path = d / "lo" / "units" / f"{unit['id']}.json"
+            original = json.loads(path.read_text())
+            cmd = [sys.executable, "-m", "experiments.exp015.run", "labels", "--sheet", str(d / "s"),
+                   "--sheet-sha256", run.file_hash(d / "s"), "--answers", str(d / "lo")]
+            for mode in self.CASES:
+                saved = deepcopy(original)
+                self.spoil(saved["ket_qua"]["q1"], *mode)
+                path.write_text(json.dumps(saved, ensure_ascii=False))
+                done = subprocess.run(cmd, cwd=run.ROOT, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.check(json.loads(done.stdout), mode)
+
+
 class DevResults(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -709,7 +799,7 @@ class DevResults(unittest.TestCase):
                for r in self.report["rows"][Reader.name]}
         self.assertEqual(got, {("kho:het_hieu_luc", "q1"): ("thay_mot_tai_lieu", ["C1"], None),
                                ("kho:het_hieu_luc", "q2"): ("thay_mot_tai_lieu", ["C1"], None),
-                               ("kho:chin_so_tien", "q1"): ("tran_cach_doc", None, True)})
+                               ("kho:chin_so_tien", "q1"): ("tran_cach_doc", [], True)})
         self.assertEqual((t["het_ngan_sach"], t["mat_loi_do_tran"], t["quy_uoc_doc"]), (1, 1, 0))
 
     def test_no_arm_writes_an_invalid_row_and_mutants_are_compared_on_every_query(self):

@@ -1,8 +1,8 @@
 # EXP-015 · Đọc văn bản chứng từ/tin nhắn thay cho trường chuẩn trước bước suy luận EXP-014
 
 Trạng thái: **kế hoạch và bản đăng ký đã sửa theo D18 trên 2760a49, theo tái duyệt D18 trên 6b8be9e và theo tái
-duyệt hẹp trên 6f9c575, chưa chạy đánh giá** (D18: Reviewer tái duyệt → chạy → Reviewer kiểm độc lập → tài liệu).
-Thay đổi so với 2760a49 ở §16, so với 6b8be9e ở §17, so với 6f9c575 ở §18. Chỉ có ca phát triển; không có bộ đánh giá nào được mở. EXP-014 giữ nguyên (không sửa tệp nào của EXP-014; mã
+duyệt hẹp trên 6f9c575 và 3970bf3, chưa chạy đánh giá** (D18: Reviewer tái duyệt → chạy → Reviewer kiểm độc lập →
+tài liệu). Thay đổi so với 2760a49 ở §16, so với 6b8be9e ở §17, so với 6f9c575 ở §18, so với 3970bf3 ở §19. Chỉ có ca phát triển; không có bộ đánh giá nào được mở. EXP-014 giữ nguyên (không sửa tệp nào của EXP-014; mã
 `experiments/exp014` và `experiments/exp013` chỉ được import).
 
 ## 1. Câu hỏi
@@ -149,9 +149,12 @@ với vai và cực) và `cong` (lý do đóng cổng). Bộ đọc không nhậ
   - **Dòng chạm trần** (`het_ngan_sach`): chạm trần chưa phải bằng chứng trần gây lỗi. Đơn vị can thiệp chạy lại
     truy vấn không trần (khi ≤ `MAX_READINGS_CHECK` = 64 cách đọc). `bo_tran` ∈ `phuc_hoi` (lượt bỏ trần đúng →
     `quy_cho` = `tran_cach_doc`), `van_sai` (bỏ trần vẫn sai → quy lỗi tiếp như mọi dòng khác, theo các mục dưới),
-    `thieu` (không có đơn vị can thiệp: `chua_quy_duoc`/`thieu_can_thiep`; hoặc quá 64 cách đọc:
-    `chua_quy_duoc`/`bo_tran_qua_gioi_han_kiem`) hoặc `khong_dung_duoc` (kết quả bỏ trần không qua cổng đầu ra:
-    `chua_quy_duoc`/`bo_tran_khong_dung_duoc`, `bo_tran_la_dung` = `null`). Bộ đếm: `het_ngan_sach` (mọi dòng chạm
+    `thieu` (không có đơn vị can thiệp: `thieu_can_thiep`; hoặc quá 64 cách đọc: `bo_tran_qua_gioi_han_kiem`) hoặc
+    `khong_dung_duoc` (kết quả bỏ trần không qua cổng đầu ra: `bo_tran_khong_dung_duoc`, `bo_tran_la_dung` = `null`).
+    Khi `bo_tran` là `thieu` hay `khong_dung_duoc`, bằng chứng duy nhất còn dùng được là phép thay: trường chuẩn đúng và
+    một phép thay hợp lệ làm dòng đúng → `thay_mot_tai_lieu`; không thì `chua_quy_duoc` với lý do `bo_tran_…` ở trên
+    (không đi tiếp xuống `suy_luan` hay `thay_toan_bo`). Khi cả lượt bỏ trần và một phép thay đều hợp lệ và đúng, ưu
+    tiên đã đăng ký giữ nguyên: `tran_cach_doc`, và `sua_mot_la_dung` vẫn ghi phép thay đúng. Bộ đếm: `het_ngan_sach` (mọi dòng chạm
     trần), `tran` = `{phuc_hoi, van_sai, thieu, khong_dung_duoc}` (dòng sai chạm trần), `mat_loi_do_tran` (chỉ
     `phuc_hoi` và mất lời);
   - `suy_luan`: nhánh trường chuẩn cho đúng lời sai đó; `doc_va_suy_luan`: trường chuẩn cũng sai nhưng khác;
@@ -164,7 +167,9 @@ với vai và cực) và `cong` (lý do đóng cổng). Bộ đọc không nhậ
     hay lỗi; `thieu_can_thiep` khi đơn vị can thiệp thiếu; `bo_tran_…` khi thiếu hay không dùng được lượt bỏ trần;
     `thieu_phep_thay` như trên; `loi_quy_loi` khi bản ghi can thiệp làm lỗi bước quy lỗi. Các lý do này (trừ
     `khong_gia_tri_khong_co_chuan`) cộng vào `mau_so_thieu_can_thiep`.
-  - **Kết quả can thiệp được kiểm trước khi chấm** (tái duyệt hẹp 6f9c575): mỗi kết quả `bo_tran` và `thay:{tin}` phải là
+  - **Kết quả can thiệp được kiểm trước khi chấm** (tái duyệt hẹp 6f9c575 và 3970bf3): mọi kết quả đã lưu của truy vấn
+    (`bo_tran` và mọi `thay:{tin}`) được kiểm và ghi kết quả riêng (`bo_tran`, `thay_da_kiem` = `{tin: dung | sai |
+    khong_dung_duoc}`) **trước** khi chọn nguyên nhân chính; không nhánh nào trả kết quả trước khi kiểm hết. Mỗi kết quả `bo_tran` và `thay:{tin}` phải là
     `{claim, check}` và qua cùng cổng đầu ra của truy vấn đó (`output_problem`, cùng ảnh chụp và phạm vi, §8). Phép
     không dùng được được ghi riêng trong `can_thiep_khong_dung_duoc` (`phep`, `ly_do`, gói, truy vấn); điểm chính và các
     phép hợp lệ khác của cùng truy vấn được giữ; một bản ghi sai dạng không làm dừng `labels` hay mất báo cáo truy vấn
@@ -374,3 +379,25 @@ Số dev không đổi so với 6f9c575 (bảng §9; `can_thiep_khong_dung_duoc`
 | 2. `check` thiếu `muc` làm `labels` dừng (`KeyError`) | kiểm cấu trúc trước, lỗi bắt theo truy vấn (`loi_quy_loi`) | `test_labels_on_a_saved_batch_with_a_malformed_uncapped_run`: sửa đơn vị đã lưu, lệnh `labels` thoát 0, chấm 3 truy vấn, gói còn lại vẫn báo cáo |
 | 3. Phép `thay` chưa được kiểm | kiểm từng `thay:{tin}`; giữ phép hợp lệ; chỉ toàn phép hỏng → `thieu_phep_thay`, không `thay_toan_bo` | `test_replacements_are_checked_one_by_one`: hỗn hợp C1 hợp lệ + L9 sai dạng → `thay_mot_tai_lieu [C1]`, L9 liệt kê; chỉ C1 sai dạng → `thieu_phep_thay`, thiếu 2; bản ghi/`lech` sai dạng không làm dừng, q2 giữ `thay_mot_tai_lieu` |
 | 4. `ngoai:ma:` + khoảng trắng là `sai_kiem` | mã sau tiền tố theo `NAME` của hợp đồng khóa | `test_named_key_after_its_prefix_follows_the_key_contract`: `KX-9999` → `sai_kiem`; `"   "`, `""`, `@²`, `KX 9999` → `khong_hop_le` |
+
+## 19. Thay đổi so với 3970bf3 (tái duyệt hẹp D18)
+
+Lỗi: `attribute()` trả kết quả ngay sau `bo_tran`, trước vòng kiểm `thay`, nên khi cùng truy vấn có cả hai phép, bằng
+chứng phép thay hợp lệ bị bỏ (bo_tran hỏng) hoặc phép thay hỏng không được ghi (bo_tran phục hồi). Sửa: hàm
+`checked_interventions` kiểm và ghi mọi phép đã lưu trước, rồi `attribute` mới chọn nguyên nhân chính (§7). Số dev
+không đổi so với 3970bf3 (bảng §9; dòng `tran_cach_doc` của `chin_so_tien` q1 nay ghi `sua_mot_la_dung` = `[]`, vì Q
+có chú thích trong phạm vi nên không có phép thay). Kiểm bằng `test_exp015.MixedInterventions` (trong tiến trình và qua
+lệnh `labels`) và script của Reviewer `kiem_hon_hop_3970bf3.py`, trên `chin_so_tien` có Q nêu rõ số tiền (cả bỏ trần
+và thay Q đều đúng phiếu), kèm `chi_phu_dinh_dich`.
+
+| `bo_tran` / `thay:Q` đã lưu | Trước (3970bf3) | Sau |
+|---|---|---|
+| hợp lệ / hợp lệ | `tran_cach_doc`, không ghi phép thay | `tran_cach_doc`, `sua_mot_la_dung` [Q] |
+| hỏng (thiếu `muc` hay `true`) / hợp lệ | `chua_quy_duoc`, mất bằng chứng Q, thiếu 1 | `thay_mot_tai_lieu` [Q], ghi `bo_tran` hỏng, thiếu 0 |
+| hợp lệ / hỏng | `tran_cach_doc`, danh sách hỏng rỗng | `tran_cach_doc`, ghi `thay:Q` hỏng |
+| hỏng / hỏng | chỉ ghi `bo_tran` | `chua_quy_duoc`/`bo_tran_khong_dung_duoc`, ghi cả `thay:Q` và `bo_tran`, thiếu 1 |
+| thiếu (`qua_gioi_han_kiem`) / hợp lệ | `chua_quy_duoc`, thiếu 1 | `thay_mot_tai_lieu` [Q], `tran.thieu` 1, thiếu 0 |
+| thiếu / hỏng | `chua_quy_duoc`, không ghi `thay:Q` | `chua_quy_duoc`/`bo_tran_qua_gioi_han_kiem`, ghi `thay:Q`, thiếu 1 |
+
+Mọi tổ hợp: `labels` thoát 0, chấm 3 truy vấn, điểm chính 2 đúng / 1 mất lời không đổi, hai truy vấn của
+`chi_phu_dinh_dich` vẫn đúng, dòng chạm trần được đếm đúng một lần trong `tran`, `mat_loi_do_tran` chỉ khi `phuc_hoi`.

@@ -642,64 +642,87 @@ def usable(result, query, sq):
     return (None, problem) if problem else (row, None)
 
 
-def attribute(got, want, result, group, std_row, std_problem, cut, query, sq):
-    """Attribution of one reader row from saved outputs only (see module doc). `cut`: this query's intervention
-    record, or None when its unit is missing. Every intervention result (`bo_tran`, each `thay`) is checked like an
-    output row of the same query before it counts as evidence; one that fails is listed in `can_thiep_khong_dung_duoc`
-    and never read as recovered, the other results of the same query still count. Missing evidence never becomes
-    `tran_cach_doc` or `thay_toan_bo`."""
+def checked_interventions(got, want, cut, query, sq):
+    """Every saved intervention result of one query, checked before any cause is chosen (D18 on 3970bf3).
+    Returns (bo_tran, tried, fixes, broken): `bo_tran` = None (row not capped) or {"trang_thai": phuc_hoi | van_sai |
+    thieu | khong_dung_duoc, "ly_do"}; `tried` = {tin: dung | sai | khong_dung_duoc} for each saved replacement;
+    `fixes` = replacements that pass the output gate and are right; `broken` = every unusable result."""
+    broken = []
     if cut is not None and not isinstance(cut, dict):
         cut, broken = None, [{"phep": "ban_ghi", "ly_do": "ban_ghi_can_thiep_khong_dung_dang"}]
+    tried, fixes = {}, []
+    thay = cut.get("thay") if cut is not None else None
+    if cut is not None and not isinstance(thay, dict):
+        broken.append({"phep": "thay", "ly_do": "thay_khong_dung_dang"})
+        thay = None
+    for ident, res in sorted((thay or {}).items(), key=lambda kv: str(kv[0])):
+        fixed, problem = usable(res, query, sq)
+        if problem:
+            broken.append({"phep": f"thay:{ident}", "ly_do": problem})
+            tried[ident] = "khong_dung_duoc"
+        elif right(fixed, want):
+            fixes.append(ident)
+            tried[ident] = "dung"
+        else:
+            tried[ident] = "sai"
+    saved = cut.get("bo_tran") if cut is not None else None
+    free, problem = usable(saved, query, sq) if saved is not None else (None, None)
+    if problem:
+        broken.append({"phep": "bo_tran", "ly_do": problem})
+    if not got.get("het_ngan_sach"):
+        bo_tran = None
+    elif cut is None:
+        bo_tran = {"trang_thai": "thieu", "ly_do": "thieu_can_thiep"}
+    elif saved is None:
+        bo_tran = {"trang_thai": "thieu", "ly_do": "bo_tran_" + str(cut.get("bo_tran_ly_do") or "thieu")}
+    elif problem:
+        bo_tran = {"trang_thai": "khong_dung_duoc", "ly_do": "bo_tran_khong_dung_duoc"}
     else:
-        broken = []
+        bo_tran = {"trang_thai": "phuc_hoi" if right(free, want) else "van_sai"}
+    return bo_tran, tried, fixes, broken
+
+
+def attribute(got, want, result, group, std_row, std_problem, cut, query, sq):
+    """Attribution of one reader row from saved outputs only (see module doc). `cut`: this query's intervention
+    record, or None when its unit is missing. Every saved intervention result (`bo_tran` and each `thay`) is first
+    checked like an output row of the same query and its own result is recorded (`thay_da_kiem`, `bo_tran`); only
+    then is the main cause chosen, in the registered order: a valid right uncapped run (`tran_cach_doc`) before the
+    usual order. An unusable result is listed in `can_thiep_khong_dung_duoc` and never read as recovered; the valid
+    results of the same query still count. Missing evidence never becomes `tran_cach_doc` or `thay_toan_bo`."""
+    bo_tran, tried, fixes, broken = checked_interventions(got, want, cut, query, sq)
+    if cut is not None and not isinstance(cut, dict):
+        cut = None
     try:
         bad = wrong(cut["lech"]) if cut else None
     except Exception:                   # noqa: BLE001 - a malformed diff is reported, not trusted
         bad, broken = None, broken + [{"phep": "lech", "ly_do": "lech_khong_dung_dang"}]
+    extra = ({"can_thiep_khong_dung_duoc": broken} if broken else {}) | ({"thay_da_kiem": tried} if tried else {})
     if result["ket_qua"] == "dung":
-        return {"quy_cho": "khong", "doc_lech_vo_hai": bool(bad)} | (
-            {"can_thiep_khong_dung_duoc": broken} if broken else {})
+        return {"quy_cho": "khong", "doc_lech_vo_hai": bool(bad)} | extra
     out = {"cong": got.get("cong") is not None, "lech": bad}
+    std_right = not group and std_row is not None and not std_problem and right(std_row, want)
 
     def done(more):
-        return out | more | ({"can_thiep_khong_dung_duoc": broken} if broken else {})
-    if got.get("het_ngan_sach"):
+        return out | more | extra
+    if bo_tran is not None:
         # Hitting the cap is not evidence that the cap caused the error: only a valid uncapped run that is right is.
-        out |= {"het_ngan_sach": got["het_ngan_sach"]}
-        if cut is None:
-            return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_can_thiep", "bo_tran": "thieu",
-                         "bo_tran_la_dung": None})
-        if cut.get("bo_tran") is None:
-            return done({"quy_cho": "chua_quy_duoc", "ly_do": "bo_tran_" + str(cut.get("bo_tran_ly_do") or "thieu"),
-                         "bo_tran": "thieu", "bo_tran_la_dung": None})
-        free, problem = usable(cut["bo_tran"], query, sq)
-        if problem:
-            broken.append({"phep": "bo_tran", "ly_do": problem})
-            return done({"quy_cho": "chua_quy_duoc", "ly_do": "bo_tran_khong_dung_duoc", "bo_tran": "khong_dung_duoc",
-                         "bo_tran_la_dung": None})
-        if right(free, want):
-            return done({"quy_cho": "tran_cach_doc", "bo_tran": "phuc_hoi", "bo_tran_la_dung": True})
-        out |= {"bo_tran": "van_sai", "bo_tran_la_dung": False}      # the cap is not the cause: attribute as usual
+        out |= {"het_ngan_sach": got["het_ngan_sach"], "bo_tran": bo_tran["trang_thai"],
+                "bo_tran_la_dung": {"phuc_hoi": True, "van_sai": False}.get(bo_tran["trang_thai"])}
+        if bo_tran["trang_thai"] == "phuc_hoi":     # registered priority when both the uncapped run and a fix are right
+            return done({"quy_cho": "tran_cach_doc", "sua_mot_la_dung": fixes})
+        if bo_tran["trang_thai"] != "van_sai":      # no usable uncapped run: only a valid replacement is evidence
+            if std_right and fixes:
+                return done({"quy_cho": "thay_mot_tai_lieu", "sua_mot_la_dung": fixes})
+            return done({"quy_cho": "chua_quy_duoc", "ly_do": bo_tran["ly_do"], "sua_mot_la_dung": fixes})
     if group:
         return done({"quy_cho": "chua_quy_duoc", "ly_do": "khong_gia_tri_khong_co_chuan", "quy_uoc": "doc"})
     if std_row is None or std_problem:
         return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_truong_chuan"})
-    if not right(std_row, want):
+    if not std_right:
         same = (got["claim"], got["check"]) == (std_row["claim"], std_row["check"])
         return done({"quy_cho": "suy_luan" if same else "doc_va_suy_luan"})
     if cut is None:
         return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_can_thiep"})
-    thay = cut.get("thay")
-    if not isinstance(thay, dict):
-        broken.append({"phep": "thay", "ly_do": "thay_khong_dung_dang"})
-        return done({"quy_cho": "chua_quy_duoc", "ly_do": "thieu_phep_thay", "sua_mot_la_dung": []})
-    fixes = []
-    for ident, res in sorted(thay.items()):
-        fixed, problem = usable(res, query, sq)
-        if problem:
-            broken.append({"phep": f"thay:{ident}", "ly_do": problem})
-        elif right(fixed, want):
-            fixes.append(ident)
     if fixes:
         return done({"quy_cho": "thay_mot_tai_lieu", "sua_mot_la_dung": fixes})
     if any(b["phep"].startswith("thay") for b in broken):     # an unusable replacement might have been the fix
