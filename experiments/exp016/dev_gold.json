@@ -1,0 +1,2361 @@
+{
+ "meta": {
+  "experiment": "EXP-016",
+  "doi_ma": {
+   "HD-01": "KX-4101",
+   "HD-02": "KX-4102",
+   "HD-09": "KX-4109",
+   "HD-98": "KX-4198",
+   "HD-99": "KX-4199",
+   "TK-0027": "KX-2027",
+   "TK-0072": "KX-2072",
+   "TK-0035": "KX-2035"
+  },
+  "nguon": {
+   "exp014_dev_cases": "820a72e7082968817c7bebbd597e98cafb0a63027485053a3b0f2fe747a5f23f",
+   "exp014_dev_expected": "e85e930b41d08f4cc198f74d4650ae26d4006b5f9203fa370c798dca156084ca",
+   "dev_role": "141c8cfabea6ea5d0240a3028b408f6825702b9ab2e03c7d8b8e5c7ab5d94394"
+  },
+  "nguon_nhan": {
+   "thuong:thieu_ung_vien_dao_loi": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "thuong:quyen_khoa": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "thuong:bao_phu_theo_thoi_diem": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "thuong:sua_va_den_muon": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "thuong:mo_ho_giu_loi_hep": [
+    "nhan_tay_exp014"
+   ],
+   "vai:yc_phien": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "vai:yc_khong_dau": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "vai:vai_dung_dich_sai": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "vai:xn_thong_bao": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "vai:vai_dung_ma_khong_vai": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "vai:xn_du_noi_vong": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "vai:bp_danh_muc": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "vai:yc_nho": [
+    "nhan_tay_exp014",
+    "nhan_tay_exp014"
+   ],
+   "vai:yc_doc_nham_xac_nhan": [
+    "nhan_tay_exp014"
+   ],
+   "vai:yc_hai_goi_y": [
+    "nhan_tay_exp014"
+   ],
+   "vai:da_nghia_hai_so_tien": [
+    "moi_cach_doc",
+    "moi_cach_doc"
+   ],
+   "vai:vai_khong_ap_dung": [
+    "khong_liet_ke_duoc"
+   ]
+  },
+  "hien_tuong": {
+   "vai:yc_phien": [
+    "vai_khong_nhan_ra",
+    "doi_cach_noi"
+   ],
+   "vai:yc_khong_dau": [
+    "vai_khong_nhan_ra",
+    "doi_cach_noi",
+    "khong_dau"
+   ],
+   "vai:vai_dung_dich_sai": [
+    "vai_khong_nhan_ra",
+    "vai_dung_truong_sai",
+    "dinh_chinh",
+    "doi_cach_noi"
+   ],
+   "vai:xn_thong_bao": [
+    "vai_khong_nhan_ra",
+    "doi_cach_noi"
+   ],
+   "vai:vai_dung_ma_khong_vai": [
+    "vai_khong_nhan_ra",
+    "vai_ma_khong_ro",
+    "doi_cach_noi"
+   ],
+   "vai:xn_du_noi_vong": [
+    "vai_khong_nhan_ra",
+    "truong_khong_doc_duoc",
+    "doi_cach_noi"
+   ],
+   "vai:bp_danh_muc": [
+    "vai_khong_nhan_ra",
+    "doi_cach_noi"
+   ],
+   "vai:yc_nho": [
+    "vai_khong_nhan_ra",
+    "doi_cach_noi"
+   ],
+   "vai:yc_doc_nham_xac_nhan": [
+    "vai_doc_sai",
+    "doi_cach_noi"
+   ],
+   "vai:yc_hai_goi_y": [
+    "vai_mau_thuan",
+    "doi_cach_noi"
+   ],
+   "vai:da_nghia_hai_so_tien": [
+    "vai_khong_nhan_ra",
+    "mau_thuan_van_ban"
+   ],
+   "vai:vai_khong_ap_dung": [
+    "khong_ap_dung_vai"
+   ]
+  },
+  "muc_dich": {
+   "vai:yc_phien": "Yêu cầu chuyển tiền không có từ gợi ý yêu cầu bộ đọc biết (`Phiền`): các trường đọc được, chỉ thiếu loại tin.",
+   "vai:yc_khong_dau": "Cùng nghĩa với yc_phien, viết không dấu và dùng `500k`.",
+   "vai:vai_dung_dich_sai": "Cùng nghĩa với ca gốc (đích là KX-2027, câu sau sửa câu trước), nhưng bộ đọc coi `nhầm` là phủ định mã đứng sau nên đọc đích sai khi đã biết loại tin.",
+   "vai:xn_thong_bao": "Hai xác nhận của nguồn viết bằng `thông báo` / `báo`, không có từ gợi ý xác nhận bộ đọc biết.",
+   "vai:vai_dung_ma_khong_vai": "Loại tin không nhận ra và mã đích đứng sau `số nhận`, không có từ gợi ý vai mã: biết loại tin vẫn còn cổng vai mã (vai mã không thể cấp mà không lộ đích).",
+   "vai:xn_du_noi_vong": "Xác nhận nói đủ bằng câu vòng (`có thể dùng ..., ngoài ra không có tài khoản nào khác`): biết loại tin vẫn còn cổng ở trường đủ/không đủ.",
+   "vai:bp_danh_muc": "Bảng kê viết là `danh mục trọn vẹn`: văn bản tự nói danh sách đầy đủ, chỉ thiếu từ gợi ý bảng kê bộ đọc biết.",
+   "vai:yc_nho": "Yêu cầu bằng `Nhờ anh chuyển` (bộ đọc chỉ biết `nhờ chuyển` liền nhau).",
+   "vai:yc_doc_nham_xac_nhan": "Yêu cầu mở đầu bằng `Mình xác nhận:` nên bộ đọc đọc nhầm thành xác nhận của nguồn (loại sai, không phải thiếu).",
+   "vai:yc_hai_goi_y": "Yêu cầu có cả từ gợi ý yêu cầu và xác nhận (`xác nhận ... cần chuyển`): bộ đọc coi loại tin là mâu thuẫn.",
+   "vai:da_nghia_hai_so_tien": "Loại tin không nhận ra và số tiền cố ý không xác định (`500k hoặc 700k`): nhãn vai tách được khỏi đáp án, ca thuộc nhóm đa nghĩa.",
+   "vai:vai_khong_ap_dung": "Tin của NB chỉ liệt kê `HĐ ..., tài khoản ..., đầy đủ`, không nói là yêu cầu trả hay xác nhận tài khoản nhận: loại tin cố ý không xác định, nhãn đúng là giữ lời và kiểm tin đó; cấp vai sẽ cho đúng điều văn bản không nói."
+  }
+ },
+ "cases": {
+  "thuong:thieu_ung_vien_dao_loi": {
+   "case": {
+    "purpose": "Ảnh không mang mã khoản, cùng số tiền và bên nhận; nếu thuộc khoản của yêu cầu thì mâu thuẫn với xác nhận đã có.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": 500,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1003,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1002,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "thuong:quyen_khoa": {
+   "case": {
+    "purpose": "Ảnh mang mã khoản khác; sau đó mất quyền dùng ảnh.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [
+     {
+      "known_at": 1004,
+      "grant": "g_anh",
+      "op": "revoke"
+     }
+    ],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1005,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "thuong:bao_phu_theo_thoi_diem": {
+   "case": {
+    "purpose": "Như ca mơ hồ; sau đó người bán gửi bảng kê đầy đủ các khoản của bên nhận trong kỳ; rồi quyền dùng bảng kê bị thu hồi.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": 1000
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C2",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2035"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "BP",
+      "kind": "bao_phu",
+      "access": "g_ban",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1005,
+        "ben": "NB",
+        "ngay": [
+         900,
+         1100
+        ],
+        "items": [
+         "KX-4101",
+         "KX-4102"
+        ]
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [
+     {
+      "known_at": 1008,
+      "grant": "g_ban",
+      "op": "revoke"
+     }
+    ],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1006,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q3",
+      "at": 1009,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "thuong:sua_va_den_muon": {
+   "case": {
+    "purpose": "Ảnh đến muộn, mã khoản đọc nhầm ở bản đầu và được sửa ở bản sau.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1003,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       },
+       {
+        "version": 2,
+        "known_at": 1006,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1007,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "thuong:mo_ho_giu_loi_hep": {
+   "case": {
+    "purpose": "Yêu cầu không ghi mã khoản; hai khoản cùng số tiền đều có danh sách đầy đủ không chứa mã; còn khả năng khoản ngoài sổ.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": 1000
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C2",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2035"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:yc_phien": {
+   "case": {
+    "purpose": "Ảnh không mang mã khoản, cùng số tiền và bên nhận; nếu thuộc khoản của yêu cầu thì mâu thuẫn với xác nhận đã có.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": 500,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1003,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1002,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:yc_khong_dau": {
+   "case": {
+    "purpose": "Ảnh không mang mã khoản, cùng số tiền và bên nhận; nếu thuộc khoản của yêu cầu thì mâu thuẫn với xác nhận đã có.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": 500,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1003,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1002,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:vai_dung_dich_sai": {
+   "case": {
+    "purpose": "Ảnh không mang mã khoản, cùng số tiền và bên nhận; nếu thuộc khoản của yêu cầu thì mâu thuẫn với xác nhận đã có.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": 500,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1003,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1002,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:xn_thong_bao": {
+   "case": {
+    "purpose": "Ảnh mang mã khoản khác; sau đó mất quyền dùng ảnh.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [
+     {
+      "known_at": 1004,
+      "grant": "g_anh",
+      "op": "revoke"
+     }
+    ],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1005,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:vai_dung_ma_khong_vai": {
+   "case": {
+    "purpose": "Ảnh mang mã khoản khác; sau đó mất quyền dùng ảnh.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [
+     {
+      "known_at": 1004,
+      "grant": "g_anh",
+      "op": "revoke"
+     }
+    ],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1005,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:xn_du_noi_vong": {
+   "case": {
+    "purpose": "Ảnh mang mã khoản khác; sau đó mất quyền dùng ảnh.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [
+     {
+      "known_at": 1004,
+      "grant": "g_anh",
+      "op": "revoke"
+     }
+    ],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1005,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:bp_danh_muc": {
+   "case": {
+    "purpose": "Như ca mơ hồ; sau đó người bán gửi bảng kê đầy đủ các khoản của bên nhận trong kỳ; rồi quyền dùng bảng kê bị thu hồi.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": 1000
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C2",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2035"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "BP",
+      "kind": "bao_phu",
+      "access": "g_ban",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1005,
+        "ben": "NB",
+        "ngay": [
+         900,
+         1100
+        ],
+        "items": [
+         "KX-4101",
+         "KX-4102"
+        ]
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [
+     {
+      "known_at": 1008,
+      "grant": "g_ban",
+      "op": "revoke"
+     }
+    ],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1006,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q3",
+      "at": 1009,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:yc_nho": {
+   "case": {
+    "purpose": "Ảnh đến muộn, mã khoản đọc nhầm ở bản đầu và được sửa ở bản sau.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1003,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       },
+       {
+        "version": 2,
+        "known_at": 1006,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1004,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1007,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:yc_doc_nham_xac_nhan": {
+   "case": {
+    "purpose": "Yêu cầu không ghi mã khoản; hai khoản cùng số tiền đều có danh sách đầy đủ không chứa mã; còn khả năng khoản ngoài sổ.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": 1000
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C2",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2035"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:yc_hai_goi_y": {
+   "case": {
+    "purpose": "Yêu cầu không ghi mã khoản; hai khoản cùng số tiền đều có danh sách đầy đủ không chứa mã; còn khả năng khoản ngoài sổ.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": 1000
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C2",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2035"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": []
+  },
+  "vai:da_nghia_hai_so_tien": {
+   "case": {
+    "purpose": "Ảnh mang mã khoản khác; sau đó mất quyền dùng ảnh.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2027"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "P",
+      "kind": "confirmation",
+      "access": "g_anh",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [
+     {
+      "known_at": 1004,
+      "grant": "g_anh",
+      "op": "revoke"
+     }
+    ],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     },
+     {
+      "query_id": "q2",
+      "at": 1005,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": [
+    {
+     "tin": "R",
+     "phien_ban": 1,
+     "truong": "so_tien",
+     "trang_thai": "mau_thuan",
+     "cach_doc": [
+      {
+       "so_tien": 500
+      },
+      {
+       "so_tien": 700
+      }
+     ]
+    }
+   ]
+  },
+  "vai:vai_khong_ap_dung": {
+   "case": {
+    "purpose": "Yêu cầu không ghi mã khoản; hai khoản cùng số tiền đều có danh sách đầy đủ không chứa mã; còn khả năng khoản ngoài sổ.",
+    "items": [
+     {
+      "item": "KX-4101",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     },
+     {
+      "item": "KX-4102",
+      "known_at": 1000,
+      "so_tien": 500,
+      "ben": "NB"
+     }
+    ],
+    "sources": {
+     "NB": [
+      {
+       "items": [
+        "KX-4101",
+        "KX-4102"
+       ],
+       "valid": [
+        0,
+        null
+       ]
+      }
+     ]
+    },
+    "documents": [
+     {
+      "doc_id": "R",
+      "kind": "request",
+      "access": "g_chat",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1002,
+        "dest": "KX-2027",
+        "obs": {
+         "ref": null,
+         "so_tien": 500,
+         "ben": "NB",
+         "ngay": 1000
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C1",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2072"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4101",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     },
+     {
+      "doc_id": "C2",
+      "kind": "confirmation",
+      "access": "g_mail",
+      "source": "NB",
+      "versions": [
+       {
+        "version": 1,
+        "known_at": 1001,
+        "dests": [
+         "KX-2035"
+        ],
+        "exhaustive": true,
+        "valid": [
+         0,
+         null
+        ],
+        "obs": {
+         "ref": "KX-4102",
+         "so_tien": null,
+         "ben": null,
+         "ngay": null
+        }
+       }
+      ]
+     }
+    ],
+    "links": [],
+    "access": [],
+    "queries": [
+     {
+      "query_id": "q1",
+      "at": 1003,
+      "request": "R",
+      "anchored": true
+     }
+    ]
+   },
+   "khong_gia_tri": [
+    {
+     "tin": "C1",
+     "phien_ban": 1,
+     "truong": "kind",
+     "trang_thai": "khong_ro_vai",
+     "cach_doc": []
+    }
+   ]
+  }
+ }
+}

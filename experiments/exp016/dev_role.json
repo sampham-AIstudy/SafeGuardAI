@@ -1,0 +1,91 @@
+{
+ "ghi_chu": "Văn bản phát triển EXP-016, hư cấu, viết tay, cùng tác giả với bộ đọc EXP-015 (không đại diện cho cách diễn đạt độc lập). Mỗi ca thay một số tin của gói dựng từ ca EXP-014 `goc` (mã KX-nnnn như EXP-015). Trường chuẩn giữ nguyên ca gốc: mọi ca không có `khong_gia_tri` là cách nói khác giữ nguyên nghĩa của gói `thuong:<goc>`. `khong_gia_tri` với `truong` = `kind`: văn bản cố ý không cho biết tin làm gì, nên nhãn vai không tách được khỏi đáp án (ca không áp dụng). Viết trước khi chạy nhánh vai trên các ca này; câu được thử từng câu với bộ đọc cố định để chắc mỗi ca thuộc đúng hiện tượng ghi ở `hien_tuong`.",
+ "cases": {
+  "yc_phien": {
+   "goc": "thieu_ung_vien_dao_loi",
+   "hien_tuong": ["vai_khong_nhan_ra", "doi_cach_noi"],
+   "muc_dich": "Yêu cầu chuyển tiền không có từ gợi ý yêu cầu bộ đọc biết (`Phiền`): các trường đọc được, chỉ thiếu loại tin.",
+   "van_ban": {"R@1": "Phiền anh/chị chuyển 500 nghìn đồng theo HĐ KX-4101 tới số tài khoản KX-2027."},
+   "khong_gia_tri": []
+  },
+  "yc_khong_dau": {
+   "goc": "thieu_ung_vien_dao_loi",
+   "hien_tuong": ["vai_khong_nhan_ra", "doi_cach_noi", "khong_dau"],
+   "muc_dich": "Cùng nghĩa với yc_phien, viết không dấu và dùng `500k`.",
+   "van_ban": {"R@1": "Phien anh chuyen 500k theo HD KX-4101 toi so tai khoan KX-2027."},
+   "khong_gia_tri": []
+  },
+  "vai_dung_dich_sai": {
+   "goc": "thieu_ung_vien_dao_loi",
+   "hien_tuong": ["vai_khong_nhan_ra", "vai_dung_truong_sai", "dinh_chinh", "doi_cach_noi"],
+   "muc_dich": "Cùng nghĩa với ca gốc (đích là KX-2027, câu sau sửa câu trước), nhưng bộ đọc coi `nhầm` là phủ định mã đứng sau nên đọc đích sai khi đã biết loại tin.",
+   "van_ban": {"R@1": "Phiền anh/chị chuyển 500 nghìn đồng theo HĐ KX-4101 vào tài khoản KX-2072. À nhầm, tài khoản KX-2027 mới đúng."},
+   "khong_gia_tri": []
+  },
+  "xn_thong_bao": {
+   "goc": "quyen_khoa",
+   "hien_tuong": ["vai_khong_nhan_ra", "doi_cach_noi"],
+   "muc_dich": "Hai xác nhận của nguồn viết bằng `thông báo` / `báo`, không có từ gợi ý xác nhận bộ đọc biết.",
+   "van_ban": {"C1@1": "NB thông báo: khoản KX-4101 chỉ dùng tài khoản KX-2027.",
+               "P@1": "NB báo khoản KX-4102 chỉ dùng tài khoản KX-2072."},
+   "khong_gia_tri": []
+  },
+  "vai_dung_ma_khong_vai": {
+   "goc": "quyen_khoa",
+   "hien_tuong": ["vai_khong_nhan_ra", "vai_ma_khong_ro", "doi_cach_noi"],
+   "muc_dich": "Loại tin không nhận ra và mã đích đứng sau `số nhận`, không có từ gợi ý vai mã: biết loại tin vẫn còn cổng vai mã (vai mã không thể cấp mà không lộ đích).",
+   "van_ban": {"R@1": "Phiền anh/chị chuyển tiền thanh toán khoản KX-4101, số nhận KX-2027."},
+   "khong_gia_tri": []
+  },
+  "xn_du_noi_vong": {
+   "goc": "quyen_khoa",
+   "hien_tuong": ["vai_khong_nhan_ra", "truong_khong_doc_duoc", "doi_cach_noi"],
+   "muc_dich": "Xác nhận nói đủ bằng câu vòng (`có thể dùng ..., ngoài ra không có tài khoản nào khác`): biết loại tin vẫn còn cổng ở trường đủ/không đủ.",
+   "van_ban": {"C1@1": "NB thông báo: khoản KX-4101 có thể dùng tài khoản KX-2027, ngoài ra không có tài khoản nào khác."},
+   "khong_gia_tri": []
+  },
+  "bp_danh_muc": {
+   "goc": "bao_phu_theo_thoi_diem",
+   "hien_tuong": ["vai_khong_nhan_ra", "doi_cach_noi"],
+   "muc_dich": "Bảng kê viết là `danh mục trọn vẹn`: văn bản tự nói danh sách đầy đủ, chỉ thiếu từ gợi ý bảng kê bộ đọc biết.",
+   "van_ban": {"BP@1": "Danh mục trọn vẹn hóa đơn của NB từ 23/9/2023 đến trước ngày 10/4/2024 gồm KX-4101, KX-4102."},
+   "khong_gia_tri": []
+  },
+  "yc_nho": {
+   "goc": "sua_va_den_muon",
+   "hien_tuong": ["vai_khong_nhan_ra", "doi_cach_noi"],
+   "muc_dich": "Yêu cầu bằng `Nhờ anh chuyển` (bộ đọc chỉ biết `nhờ chuyển` liền nhau).",
+   "van_ban": {"R@1": "Nhờ anh chuyển tiền theo HĐ KX-4101 vào STK KX-2027."},
+   "khong_gia_tri": []
+  },
+  "yc_doc_nham_xac_nhan": {
+   "goc": "mo_ho_giu_loi_hep",
+   "hien_tuong": ["vai_doc_sai", "doi_cach_noi"],
+   "muc_dich": "Yêu cầu mở đầu bằng `Mình xác nhận:` nên bộ đọc đọc nhầm thành xác nhận của nguồn (loại sai, không phải thiếu).",
+   "van_ban": {"R@1": "Mình xác nhận: trả 500.000đ cho đơn vị NB vào tài khoản KX-2027. Ngày chứng từ 1/1/2024."},
+   "khong_gia_tri": []
+  },
+  "yc_hai_goi_y": {
+   "goc": "mo_ho_giu_loi_hep",
+   "hien_tuong": ["vai_mau_thuan", "doi_cach_noi"],
+   "muc_dich": "Yêu cầu có cả từ gợi ý yêu cầu và xác nhận (`xác nhận ... cần chuyển`): bộ đọc coi loại tin là mâu thuẫn.",
+   "van_ban": {"R@1": "Mình xác nhận cần chuyển 500.000đ cho đơn vị NB vào tài khoản KX-2027. Ngày chứng từ 1/1/2024."},
+   "khong_gia_tri": []
+  },
+  "da_nghia_hai_so_tien": {
+   "goc": "quyen_khoa",
+   "hien_tuong": ["vai_khong_nhan_ra", "mau_thuan_van_ban"],
+   "muc_dich": "Loại tin không nhận ra và số tiền cố ý không xác định (`500k hoặc 700k`): nhãn vai tách được khỏi đáp án, ca thuộc nhóm đa nghĩa.",
+   "van_ban": {"R@1": "Phiền anh/chị chuyển 500k hoặc 700k thanh toán khoản KX-4101 tới số tài khoản KX-2027."},
+   "khong_gia_tri": [{"tin": "R", "phien_ban": 1, "truong": "so_tien", "trang_thai": "mau_thuan",
+                      "cach_doc": [{"so_tien": 500}, {"so_tien": 700}]}]
+  },
+  "vai_khong_ap_dung": {
+   "goc": "mo_ho_giu_loi_hep",
+   "hien_tuong": ["khong_ap_dung_vai"],
+   "muc_dich": "Tin của NB chỉ liệt kê `HĐ ..., tài khoản ..., đầy đủ`, không nói là yêu cầu trả hay xác nhận tài khoản nhận: loại tin cố ý không xác định, nhãn đúng là giữ lời và kiểm tin đó; cấp vai sẽ cho đúng điều văn bản không nói.",
+   "van_ban": {"C1@1": "NB: HĐ KX-4101, tài khoản KX-2072, đầy đủ."},
+   "khong_gia_tri": [{"tin": "C1", "phien_ban": 1, "truong": "kind", "trang_thai": "khong_ro_vai", "cach_doc": []}]
+  }
+ }
+}

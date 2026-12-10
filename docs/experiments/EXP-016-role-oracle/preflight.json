@@ -1,0 +1,19 @@
+{
+ "environment": {
+  "python": "3.14.4",
+  "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "cpus": 16
+ },
+ "files": {
+  "dev_packages.json": "123988c9e63b5216929419fbdb196296136baf99a2b829cbc869d4be6166b8e7",
+  "dev_gold.json": "1a313221eb940ae3566c60bc1eda62de956500b5ae52ce4799bc42f9fdb4f61a",
+  "dev_labels.json": "8d32eb83018a0ca9031d0caf92fbb7f90c357ba9627687c9ce30119ee271eb92"
+ },
+ "goi": 17,
+ "ca_doc_lap": 5,
+ "tin": 55,
+ "truy_van": 32,
+ "khong_gia_tri": 3,
+ "khong_ap_dung_vai": 1,
+ "exp015_registration_problems": []
+}
