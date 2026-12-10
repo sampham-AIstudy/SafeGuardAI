@@ -6,11 +6,12 @@
  },
  "files": {
   "dev_packages.json": "123988c9e63b5216929419fbdb196296136baf99a2b829cbc869d4be6166b8e7",
-  "dev_gold.json": "1a313221eb940ae3566c60bc1eda62de956500b5ae52ce4799bc42f9fdb4f61a",
+  "dev_gold.json": "f844072bce9f5774a32fc1e1a0e9374542be127097160bdaf966309fc7a15227",
   "dev_labels.json": "8d32eb83018a0ca9031d0caf92fbb7f90c357ba9627687c9ce30119ee271eb92"
  },
  "goi": 17,
- "ca_doc_lap": 5,
+ "ma_ca_goc": "du",
+ "ca_goc": 5,
  "tin": 55,
  "truy_van": 32,
  "khong_gia_tri": 3,

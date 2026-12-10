@@ -84,6 +84,25 @@
     "khong_liet_ke_duoc"
    ]
   },
+  "ma_ca_goc": {
+   "thuong:thieu_ung_vien_dao_loi": "thieu_ung_vien_dao_loi",
+   "thuong:quyen_khoa": "quyen_khoa",
+   "thuong:bao_phu_theo_thoi_diem": "bao_phu_theo_thoi_diem",
+   "thuong:sua_va_den_muon": "sua_va_den_muon",
+   "thuong:mo_ho_giu_loi_hep": "mo_ho_giu_loi_hep",
+   "vai:yc_phien": "thieu_ung_vien_dao_loi",
+   "vai:yc_khong_dau": "thieu_ung_vien_dao_loi",
+   "vai:vai_dung_dich_sai": "thieu_ung_vien_dao_loi",
+   "vai:xn_thong_bao": "quyen_khoa",
+   "vai:vai_dung_ma_khong_vai": "quyen_khoa",
+   "vai:xn_du_noi_vong": "quyen_khoa",
+   "vai:bp_danh_muc": "bao_phu_theo_thoi_diem",
+   "vai:yc_nho": "sua_va_den_muon",
+   "vai:yc_doc_nham_xac_nhan": "mo_ho_giu_loi_hep",
+   "vai:yc_hai_goi_y": "mo_ho_giu_loi_hep",
+   "vai:da_nghia_hai_so_tien": "quyen_khoa",
+   "vai:vai_khong_ap_dung": "mo_ho_giu_loi_hep"
+  },
   "hien_tuong": {
    "vai:yc_phien": [
     "vai_khong_nhan_ra",

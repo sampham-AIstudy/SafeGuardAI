@@ -1,7 +1,8 @@
 """EXP-016 diagnostic arm: the frozen EXP-015 reader, told only the kind of each message (annotator knowledge).
 
-What the arm is given: for every message id of a package, the kind of that document in the standard fields
-(`request`, `confirmation` or `bao_phu`), taken mechanically from `truong_chuan` by `roles_of` and nothing else from it.
+What the arm is given: for every message of a query's snapshot (and no other: `run.visible_roles`, the history
+permitted at the query time), the kind of that document in the standard fields (`request`, `confirmation` or
+`bao_phu`), taken mechanically from `truong_chuan` by `roles_of` and nothing else from it.
 A kind names what a message does (asks for a payment, states where a source receives money, lists the items of a
 period). It never names a code, an amount, a date, a counterparty, a destination, an item key, a link between
 messages, a retraction, a query, an answer or a check item: those stay with the text and the frozen reader.

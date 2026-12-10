@@ -2,7 +2,8 @@
 (`thuong:<case>`, byte-for-byte the EXP-015 rendering) and the hand-written role cases of dev_role.json (`vai:<id>`).
 
   dev_packages.json   text packages (EXP-015 contract, `experiments.exp015.package`)
-  dev_gold.json       standard fields per package (the EXP-014 dev case, unchanged) and the versions left undetermined
+  dev_gold.json       standard fields per package (the EXP-014 dev case, unchanged) and the versions left undetermined;
+                      meta.ma_ca_goc = the base case of every package (the EXP-014 dev case it is built from)
   dev_labels.json     claim and check per query, by the EXP-015 label rules (plan EXP-015 §7): the EXP-014 dev label,
                       or for a query with an undetermined version in scope the label over every reading, or the gate
                       label (withhold, check that version) when the readings cannot be listed
@@ -94,6 +95,8 @@ def build():
                       "exp014_dev_expected": sha256(EXP014_EXPECTED.read_bytes()).hexdigest(),
                       "dev_role": sha256(SPEC.read_bytes()).hexdigest()},
             "nguon_nhan": sources,
+            "ma_ca_goc": {pid: (pid.split(":", 1)[1] if pid.startswith("thuong:") else spec["cases"][pid[4:]]["goc"])
+                          for pid in packages},
             "hien_tuong": {f"vai:{h}": s["hien_tuong"] for h, s in spec["cases"].items()},
             "muc_dich": {f"vai:{h}": s["muc_dich"] for h, s in spec["cases"].items()}}
     return {PACKAGES: packages, GOLD: {"meta": meta, "cases": gold}, LABELS: sheet}

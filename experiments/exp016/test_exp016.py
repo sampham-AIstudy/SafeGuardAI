@@ -15,7 +15,7 @@ import unittest
 from experiments.exp013.contract import ContractError
 from experiments.exp014 import run as run014
 from experiments.exp015 import run as r15
-from experiments.exp015.package import reader_input, snapshot
+from experiments.exp015.package import check_pair, reader_input, snapshot
 from experiments.exp015.reader import Reader
 from experiments.exp016 import build, run
 from experiments.exp016.role import KINDS, RoleGiven, roles_of
@@ -129,7 +129,7 @@ class DistinguishingExamples(unittest.TestCase):
         r = row("vai:yc_phien", "q1")
         self.assertEqual((r["ket_qua"][Reader.name], r["ket_qua"][run.ROLE], r["co_che"]),
                          ("mat_loi", "dung", "mo_cong_truong_dung"))
-        self.assertEqual(r["chi_tiet"]["vai_doc_lech"], ["R@1:khong_ro_vai->request"])
+        self.assertEqual((r["chi_tiet"]["vai_doc_lech"], r["chi_tiet"]["cong"]), (["R:khong_xac_dinh->request"], "dong->mo"))
 
     def test_right_role_wrong_field_is_a_new_overclaim(self):
         r = row("vai:vai_dung_dich_sai", "q1")
@@ -165,7 +165,11 @@ class DevResults(unittest.TestCase):
 
     def test_denominators(self):
         self.assertEqual(DEV["mau_so"], {"truy_van": 32, "khong_gia_tri": 3, "xac_dinh": 29, "goi": 17,
-                                         "khong_ap_dung_vai": 1, "ca_doc_lap": 5})
+                                         "khong_ap_dung_vai": 1, "ca_goc": 5, "ma_ca_goc": "du"})
+        m = DEV["cap"]["xac_dinh"]["mau_so"]
+        self.assertEqual({k: v if k == "du_kien" else v["truy_van"] for k, v in m.items()},
+                         {"du_kien": 29, "du": 29, "thieu": 0, "hong": 0, "tham_chieu_thu_hoi": 0})
+        self.assertEqual(DEV["cap"]["tham_chieu_thu_hoi"], {a: [] for a in (Reader.name, run.ROLE, run.STANDARD)})
 
     def test_arms(self):
         a = DEV["arms"]
@@ -178,13 +182,14 @@ class DevResults(unittest.TestCase):
 
     def test_paired_counts(self):
         x = DEV["cap"]["xac_dinh"]
-        got = {k: (x[k]["truy_van"], x[k]["goi_doc_lap"]) for k in
+        got = {k: (x[k]["truy_van"], x[k]["ca_goc"]) for k in
                ("cap", "mat_loi_khoi_phuc", "mat_loi_con", "vuot_moi", "dung_thanh_sai", "doi_muc_kiem",
-                "sai_kiem_moi", "sai_kiem_het", "chuan_dung_vai_chua_dung", "vai_da_dung_khac_dau_ra")}
+                "sai_kiem_moi", "sai_kiem_het", "mo_cong", "cap_vai_chuan", "chuan_dung_vai_chua_dung",
+                "vai_da_dung_khac_dau_ra")}
         self.assertEqual(got, {"cap": (29, 5), "mat_loi_khoi_phuc": (9, 5), "mat_loi_con": (4, 1), "vuot_moi": (1, 1),
                                "dung_thanh_sai": (0, 0), "doi_muc_kiem": (13, 5), "sai_kiem_moi": (0, 0),
-                               "sai_kiem_het": (3, 1), "chuan_dung_vai_chua_dung": (5, 2),
-                               "vai_da_dung_khac_dau_ra": (0, 0)})
+                               "sai_kiem_het": (3, 1), "mo_cong": (13, 5), "cap_vai_chuan": (29, 5),
+                               "chuan_dung_vai_chua_dung": (5, 2), "vai_da_dung_khac_dau_ra": (0, 0)})
         self.assertEqual({m: v["truy_van"] for m, v in x["co_che"].items()},
                          {"vai_da_dung": 12, "mo_cong_truong_dung": 11, "mo_cong_truong_sai": 2,
                           "cong_khac_con_dong": 4})
@@ -193,8 +198,241 @@ class DevResults(unittest.TestCase):
     def test_paraphrase_groups(self):
         p = DEV["cap"]["nhom_dien_dat"]
         self.assertEqual((p["nhom"], p["goi"], p["truy_van_nhom"]), (5, 15, 10))
-        self.assertEqual({a: v["mot_dau_ra"] for a, v in p["theo_nhanh"].items()},
-                         {Reader.name: 2, run.ROLE: 7, run.STANDARD: 10})
+        self.assertEqual({a: (v["du"], v["mot_dau_ra"]) for a, v in p["theo_nhanh"].items()},
+                         {Reader.name: (10, 2), run.ROLE: (10, 7), run.STANDARD: (10, 10)})
+
+    def test_section_10_on_dev(self):
+        """Dev only checks the rule runs: same author as the reader, not a result."""
+        c = DEV["muc_10"]
+        self.assertEqual((c["L"]["truy_van"], c["R"]["truy_van"], c["R"]["ca_goc"], c["L_lech_loai"]["ca_goc"]),
+                         (14, 9, 5, 5))
+        self.assertEqual((c["du_dieu_kien"], c["khoang"], c["ket_luan_manh"], c["ket_luan"]),
+                         (True, "hon_mot_nua", False, "khoang_va_loi_hai"))
+        self.assertEqual(c["hai"]["vuot_moi"]["dong"], ["vai:vai_dung_dich_sai.q1"])
+
+
+BASE = run.load_base_ids(run.DEV_GOLD)
+
+
+def single(pid, package=None, entry=None):
+    p, g = {pid: package or PACKAGES[pid]}, {pid: entry or GOLD[pid]}
+    outputs = run.all_outputs(p, g)
+    diags = run.all_diags(p, g, outputs)
+    return p, g, outputs, diags
+
+
+def report_of(p, g, outputs, diags):
+    return run.pair_report(p, g, SHEET, outputs, diags, run.base_ids(p, g, {k: BASE[k] for k in p}))
+
+
+def states(group):
+    return {k: v if k == "du_kien" else v["truy_van"] for k, v in group["mau_so"].items()}
+
+
+class D18Counterexamples(unittest.TestCase):
+    """Each counterexample of the Reviewer's D18 on 743393e (kiem_dev_EXP016_743393e.py), before -> after."""
+
+    # (1) pairs only when both rows are usable
+    def test_missing_reader_unit_counts_no_transition(self):
+        p, g, outputs, diags = single("vai:vai_dung_dich_sai")
+        del outputs[Reader.name]["vai:vai_dung_dich_sai"]
+        x = report_of(p, g, outputs, diags)["xac_dinh"]
+        self.assertEqual((x["chuyen"], x["doi_muc_kiem"]["truy_van"], x["vuot_moi"]["truy_van"]), ({}, 0, 0))
+        self.assertEqual(states(x), {"du_kien": 2, "du": 0, "thieu": 2, "hong": 0, "tham_chieu_thu_hoi": 0})
+
+    def test_missing_role_unit_is_no_right_to_wrong(self):
+        p, g, outputs, diags = single("thuong:quyen_khoa")
+        del outputs[run.ROLE]["thuong:quyen_khoa"]
+        x = report_of(p, g, outputs, diags)["xac_dinh"]
+        self.assertEqual((x["chuyen"], x["dung_thanh_sai"]["truy_van"], x["mau_so"]["thieu"]["truy_van"]), ({}, 0, 2))
+
+    def test_a_row_without_check_is_broken_not_a_crash(self):
+        p, g, outputs, diags = single("thuong:quyen_khoa")
+        del outputs[run.ROLE]["thuong:quyen_khoa"]["rows"][0]["check"]
+        rep = report_of(p, g, outputs, diags)
+        first = rep["dong"][0]
+        self.assertEqual((first["trang_thai_cap"], first["co_che"], first["doi_muc_kiem"]), ("hong", "khong_so_duoc", None))
+        self.assertEqual(states(rep["xac_dinh"]), {"du_kien": 2, "du": 1, "thieu": 0, "hong": 1, "tham_chieu_thu_hoi": 0})
+
+    def test_paraphrase_group_with_a_missing_member_is_not_counted(self):
+        outputs = run.all_outputs(PACKAGES, GOLD)
+        del outputs[run.ROLE]["vai:yc_phien"]
+        base = run.base_ids(PACKAGES, GOLD, BASE)
+        groups = run.paraphrase_groups(PACKAGES, GOLD, SHEET, outputs, base["ma"])
+        role = groups["theo_nhanh"][run.ROLE]
+        self.assertEqual((role["du"], role["thieu_hoac_hong"]), (8, 2))
+        self.assertEqual(groups["theo_nhanh"][Reader.name]["du"], 10)
+
+    # (2) real gate of both arms, the kind actually used (with retraction history)
+    def test_a_gate_open_in_both_arms_is_not_an_opening(self):
+        pid = "thuong:quyen_khoa"
+        package = deepcopy(PACKAGES[pid])
+        msg = next(t for t in package["tin"] if t["tin_id"] == "C1")
+        msg["van_ban"] = ("Sổ thu của NB, HĐ KX-4101. Dòng hướng dẫn cho khách ghi “vui lòng chuyển vào tài khoản "
+                          "KX-2027”. Đây là tài khoản nhận duy nhất của khoản này.")
+        first = report_of(*single(pid, package))["dong"][0]
+        self.assertEqual((first["ket_qua"][Reader.name], first["ket_qua"][run.ROLE]), ("vuot", "dung"))
+        self.assertEqual((first["chi_tiet"]["cong"], first["chi_tiet"]["vai_doc_lech"]),
+                         ("mo->mo", ["C1:request->confirmation"]))
+        self.assertTrue(first["co_che"].startswith("doi_loai_"))            # before: mo_cong_truong_sai
+
+    def test_a_retraction_takes_the_kind_of_its_earlier_version(self):
+        pid = "thuong:sua_va_den_muon"
+        package, entry = deepcopy(PACKAGES[pid]), deepcopy(GOLD[pid])
+        doc = next(d for d in entry["case"]["documents"] if d["doc_id"] == "P")
+        doc["versions"][1] = {"version": 2, "known_at": 1006, "retracted": True}
+        for t in package["tin"]:
+            if t["tin_id"] == "P":
+                t["van_ban"] = ("Theo bộ phận thu, với HĐ KX-4102 thì nơi ghi có duy nhất là tài khoản KX-2072."
+                                if t["phien_ban"] == 1 else "NB rút lại xác nhận trước đó.")
+        check_pair(package, entry["case"], pid)
+        q2 = report_of(*single(pid, package, entry))["dong"][1]
+        self.assertEqual((q2["co_che"], q2["chi_tiet"]["cong"], q2["dau_ra_giong"]),
+                         ("mo_cong_truong_dung", "dong->mo", False))         # before: vai_da_dung
+        self.assertEqual(q2["chi_tiet"]["nguon_loai_vai"], {"P": ["P@1:confirmation"]})
+        self.assertEqual(q2["chi_tiet"]["lich_su_loai"], ["P"])
+
+    def test_effective_kind_is_the_frozen_read_kind(self):
+        for pid, package in PACKAGES.items():
+            out = run.run_arm(run.ROLE, package, GOLD[pid])
+            for query in package["truy_van"]:
+                reading, scope = out["doc"][query["query_id"]], snapshot(package, query)[1]
+                by = {}
+                for v in reading["tin"]:
+                    by.setdefault(v["tin_id"], []).append(v)
+                for tid, vs in by.items():
+                    self.assertEqual(run.effective_kind(vs, scope[tid])["loai"], r15.read_kind(vs, scope[tid]))
+
+    # (3) an undetermined field does not hide the determined fields of the same version
+    def test_undetermined_amount_does_not_hide_a_wrong_destination(self):
+        pid = "vai:da_nghia_hai_so_tien"
+        package = deepcopy(PACKAGES[pid])
+        msg = next(t for t in package["tin"] if t["tin_id"] == "R")
+        msg["van_ban"] = msg["van_ban"].replace("KX-2027", "KX-2072. À nhầm, tài khoản KX-2027 mới đúng")
+        first = report_of(*single(pid, package))["dong"][0]
+        self.assertEqual(first["co_che"], "mo_cong_truong_sai")              # before: mo_cong_truong_dung
+        self.assertEqual((first["chi_tiet"]["truong_sai_vai"], first["chi_tiet"]["truong_khong_kiem"]),
+                         (["R@1.dest:sai"], ["R@1.so_tien"]))
+
+    def test_an_undetermined_kind_leaves_the_version_unchecked(self):
+        r = row("vai:vai_khong_ap_dung", "q1")
+        self.assertEqual((r["co_che"], r["chi_tiet"]["kiem_du"]), ("mo_cong_chua_kiem_du", False))
+
+    # (4) independent units: a sealed base-case id, checked against the events
+    def test_rewording_or_reordering_is_one_base_case(self):
+        pid = "thuong:quyen_khoa"
+        copies = [deepcopy(GOLD[pid]) for _ in range(3)]
+        copies[1]["case"]["purpose"] += "."
+        copies[2]["case"]["documents"].reverse()
+        self.assertEqual(len({run.events_key(c) for c in copies}), 1)       # before: 3 different case_key
+        packages = {f"b{i}": PACKAGES[pid] for i in range(3)}
+        gold = {f"b{i}": c for i, c in enumerate(copies)}
+        same = run.base_ids(packages, gold, {k: "quyen_khoa" for k in packages})
+        self.assertEqual((same["trang_thai"], set(same["ma"].values())), ("du", {"quyen_khoa"}))
+        self.assertEqual(run.base_ids(packages, gold, {k: k for k in packages})["trang_thai"], "khong_tuong_duong")
+        moved = deepcopy(copies[0])
+        moved["case"]["queries"][0]["at"] += 1
+        self.assertEqual(run.base_ids(packages, gold | {"b2": moved}, {k: "quyen_khoa" for k in packages})["loi"],
+                         ["quyen_khoa:su_kien_khac_nhau"])
+        self.assertEqual(run.base_ids(packages, gold, None)["trang_thai"], "thieu_ma_ca_goc")
+        self.assertEqual(run.base_ids(packages, gold, {"b0": "x"})["trang_thai"], "thieu_ma_ca_goc")
+
+    def test_without_base_case_ids_section_10_only_describes(self):
+        outputs = run.all_outputs(PACKAGES, GOLD)
+        report = run.score(PACKAGES, GOLD, SHEET, outputs, run.all_diags(PACKAGES, GOLD, outputs))
+        self.assertEqual((report["mau_so"]["ca_goc"], report["muc_10"]["ket_luan"]), (None, "chi_mo_ta"))
+        self.assertIn("ma_ca_goc:thieu_ma_ca_goc", report["muc_10"]["ly_do_chi_mo_ta"])
+        self.assertIsNone(report["cap"]["xac_dinh"]["cap"]["ca_goc"])
+
+    # (5) labels only from the history permitted at the query; revoked references reported apart
+    def test_labels_only_for_messages_of_the_snapshot(self):
+        pid = "vai:bp_danh_muc"
+        package, entry = deepcopy(PACKAGES[pid]), deepcopy(GOLD[pid])
+        msg = next(t for t in package["tin"] if t["tin_id"] == "BP")
+        msg["van_ban"] = msg["van_ban"].replace("trọn vẹn", "tham khảo một phần")
+        entry["khong_gia_tri"] = [{"tin": "BP", "phien_ban": 1, "truong": "kind", "trang_thai": "khong_ro_vai",
+                                   "cach_doc": []}]
+        seen, old = [], RoleGiven.read
+
+        def trace(self, data, **kwargs):
+            seen.append((sorted(self.roles), sorted({m["tin_id"] for m in data["tin"]})))
+            return old(self, data, **kwargs)
+        RoleGiven.read = trace
+        try:
+            run.run_arm(run.ROLE, package, entry)
+        finally:
+            RoleGiven.read = old
+        self.assertTrue(all(given == visible for given, visible in seen))   # before: BP given at q1 and q3
+        self.assertEqual([("BP" in given) for given, _ in seen], [False, True, False])
+        rep = report_of(*single(pid, package, entry))
+        self.assertEqual([(x["query_id"], x["phien_ban"]) for x in rep["khong_ap_dung_vai"]], [("q2", ["BP@1"])])
+        self.assertEqual(rep["xac_dinh"]["cap"]["dong"], ["vai:bp_danh_muc.q1", "vai:bp_danh_muc.q3"])
+
+    def test_a_revoked_request_named_by_version_is_an_access_violation(self):
+        pid = "vai:yc_phien"
+        package, entry = deepcopy(PACKAGES[pid]), deepcopy(GOLD[pid])
+        event = {"known_at": 1003, "grant": "g_chat", "op": "revoke"}
+        package["quyen"].append(event)
+        entry["case"]["access"].append(dict(event))
+        check_pair(package, entry["case"], pid)
+        rep = report_of(*single(pid, package, entry))
+        q2 = rep["dong"][1]
+        self.assertEqual(q2["tham_chieu_thu_hoi"], {Reader.name: ["kiem_lai:R@1"]})   # the frozen baseline too
+        self.assertEqual((q2["trang_thai_cap"], q2["co_che"]), ("tham_chieu_thu_hoi", "khong_so_duoc"))
+        self.assertNotIn(f"{pid}.q2", rep["xac_dinh"]["mat_loi_khoi_phuc"]["dong"])
+        self.assertEqual(rep["xac_dinh"]["mau_so"]["tham_chieu_thu_hoi"]["truy_van"], 1)
+        self.assertEqual(rep["tham_chieu_thu_hoi"][run.ROLE], [])
+        self.assertEqual(rep["tham_chieu_thu_hoi"][run.STANDARD], [])
+
+    def test_revoked_reference_forms(self):
+        package, query = PACKAGES["vai:yc_phien"], {"query_id": "q", "at": 2000, "request": "R", "anchored": True}
+        package = package | {"quyen": package["quyen"] + [{"known_at": 1, "grant": "g_chat", "op": "revoke"}]}
+        claim = {"yeu_cau": "R", "gia_dinh_ban_mo": False, "menh_de_theo_ban": []}
+        ok = [{"loai": "quyen", "muc": ["R"]}, {"loai": "kiem_lai", "muc": ["R"]}]
+        self.assertEqual(run.revoked_refs({"claim": claim, "check": ok}, package, query), [])
+        bad = {"claim": claim | {"menh_de_theo_ban": [{"phien_ban": 1, "dich": "KX-2027", "menh_de": "d_duoc_yeu_cau"}]},
+               "check": [{"loai": "mau_thuan", "muc": ["khoa:R@1"]}, {"loai": "phan_biet", "lua_chon": [["R#phien_ban"]]}]}
+        self.assertEqual(run.revoked_refs(bad, package, query), ["claim:R@1", "mau_thuan:khoa:R@1",
+                                                                 "phan_biet:R#phien_ban"])
+
+    # (6) §10: three ranges that do not overlap, sufficiency first, benefit and harm together
+    def test_section_10_ranges_and_conditions(self):
+        def cap(n_lost, n_back, cases=4, vuot=0, broken=0, status="du"):
+            rows = []
+            for i in range(n_lost):
+                rows.append({"goi": f"p{i}", "query_id": "q1", "ca": f"c{i % cases}", "nhom": "xac_dinh",
+                             "khong_ap_dung_vai": [], "trang_thai_cap": "du",
+                             "ket_qua": {Reader.name: "mat_loi", run.ROLE: "dung" if i < n_back else "mat_loi"},
+                             "chi_tiet": {"vai_doc_lech": ["R:khong_xac_dinh->request"]}})
+            empty = run._count([])
+            back = [r for r in rows if r["ket_qua"][run.ROLE] == "dung"]
+            x = {"mau_so": {"thieu": empty, "hong": run._count([{"goi": "z", "query_id": "q", "ca": "c"}] * broken)},
+                 "mat_loi_khoi_phuc": run._count(back), "sai_kiem_het": empty, "sai_kiem_moi": empty,
+                 "mat_loi_thanh_loi_khac": empty, "dung_thanh_sai": empty,
+                 "vuot_moi": run._count([{"goi": "v", "query_id": "q", "ca": "c0"}] * vuot)}
+            return {"xac_dinh": x, "dong": rows, "tham_chieu_thu_hoi": {}, "ma_ca_goc": {"trang_thai": status}}
+        rng = lambda *a, **k: run.conclusion(cap(*a, **k), True)["khoang"]
+        self.assertEqual([rng(10, r) for r in (1, 2, 5, 6)],
+                         ["duoi_mot_phan_nam", "tu_mot_phan_nam_den_mot_nua", "tu_mot_phan_nam_den_mot_nua",
+                          "hon_mot_nua"])
+        self.assertTrue(run.conclusion(cap(10, 6), True)["ket_luan_manh"])
+        self.assertFalse(run.conclusion(cap(10, 6, vuot=1), True)["ket_luan_manh"])     # a trade-off
+        self.assertEqual(run.conclusion(cap(10, 6, vuot=1), True)["ket_luan"], "khoang_va_loi_hai")
+        self.assertFalse(run.conclusion(cap(10, 6, cases=2), True)["ket_luan_manh"])
+        for args, kwargs, complete, why in (((5, 5), {}, True, "L_duoi_6"), ((10, 6), {}, False, "lo_chua_du"),
+                                            ((10, 6), {"cases": 2}, True, "lech_loai_duoi_3_ca_goc"),
+                                            ((10, 6), {"broken": 1}, True, "cap_thieu_hoac_hong"),
+                                            ((10, 6), {"status": "thieu_ma_ca_goc"}, True, "ma_ca_goc:thieu_ma_ca_goc")):
+            got = run.conclusion(cap(*args, **kwargs), complete)
+            self.assertEqual((got["ket_luan"], got["khoang"]), ("chi_mo_ta", None), why)
+            self.assertIn(why, got["ly_do_chi_mo_ta"])
+
+    def test_a_partial_batch_only_describes(self):
+        outputs = run.all_outputs(PACKAGES, GOLD)
+        report = run.score(PACKAGES, GOLD, SHEET, outputs, run.all_diags(PACKAGES, GOLD, outputs),
+                           base_mapping=BASE, complete=False)
+        self.assertEqual(report["muc_10"]["ly_do_chi_mo_ta"], ["lo_chua_du"])
+        self.assertEqual(report["muc_10"]["R_tren_L"], DEV["muc_10"]["R_tren_L"])
 
 
 class Scoring(unittest.TestCase):
@@ -250,12 +488,20 @@ class Files(unittest.TestCase):
         base = [sys.executable, "-m", "experiments.exp016.run"]
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "run"
+            mapping = Path(tmp) / "ma_ca_goc.json"
+            mapping.write_text(json.dumps({"experiment": "EXP-016", "ma_ca_goc": BASE}))
+            seal = ["--base-cases", str(mapping), "--base-cases-sha256", run.file_hash(mapping)]
+            bad_seal = subprocess.run(base + ["evaluate", "--out", str(out), "--packages", packages, "--packages-sha256",
+                                              digests[0], "--gold", gold, "--gold-sha256", digests[1], "--base-cases",
+                                              str(mapping), "--base-cases-sha256", "0" * 64],
+                                      cwd=run.ROOT, capture_output=True, text=True)
+            self.assertIn("hash missing or different", bad_seal.stderr)
             refused = subprocess.run(base + ["evaluate", "--out", str(out), "--packages", packages, "--packages-sha256",
                                              "0" * 64, "--gold", gold, "--gold-sha256", digests[1]],
                                      cwd=run.ROOT, capture_output=True, text=True)
             self.assertIn("hash missing or different", refused.stderr)
             cmd = base + ["evaluate", "--out", str(out), "--packages", packages, "--packages-sha256", digests[0],
-                          "--gold", gold, "--gold-sha256", digests[1], "--deadline-epoch", str(time.time() + 300)]
+                          "--gold", gold, "--gold-sha256", digests[1], "--deadline-epoch", str(time.time() + 300)] + seal
             done = subprocess.run(cmd, cwd=run.ROOT, capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, done.stderr)
             state = json.loads(done.stdout)["state"]
@@ -277,6 +523,9 @@ class Files(unittest.TestCase):
             finally:
                 r15.Generate.answer, Reader.read = answer, read
             self.assertTrue(report["can_thiep_du"])
+            self.assertEqual(report["base_cases_sha256"], run.file_hash(mapping))
+            self.assertEqual((report["mau_so"]["ma_ca_goc"], report["mau_so"]["ca_goc"]), ("du", 5))
+            self.assertEqual(report["muc_10"], DEV["muc_10"])
             for arm in (Reader.name, run.ROLE, run.STANDARD):
                 self.assertEqual(report["arms"][arm]["ket_qua"], DEV["arms"][arm]["ket_qua"], arm)
             for g in ("xac_dinh", "khong_gia_tri"):

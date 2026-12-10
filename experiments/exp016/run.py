@@ -9,11 +9,14 @@ Arms (same packages, same query snapshots, same EXP-014 engine, all from EXP-015
 
 Scoring: the EXP-015 scorer `score` (checked in D18 on 3e2b65f), called once with the reader in its reader slot and once
 with the role arm in that slot, so both reader arms get the same outcome rules, output gate and attribution
-(single-document replacement, uncapped readings) from saved units. Then a paired report per query (`pair_report`):
-transitions reader -> role arm, recovered lost answers, new overclaims, changed checks, the errors left, split
-determined / undetermined, with the number of independent standard cases behind each count, a mechanism per row
-(opened gate with right fields, opened gate with wrong fields, another gate still closed, role already read right),
-paraphrase groups, and the queries where the role label is not applicable.
+(single-document replacement, uncapped readings) from saved units; each arm keeps its own score. Then a paired report
+per query (`pair_report`), counted only on usable pairs (both rows present, valid and naming nothing revoked; the
+denominators du_kien / du / thieu / hong / tham_chieu_thu_hoi are reported): transitions reader -> role arm, recovered
+lost answers, new overclaims, changed checks, the errors left, split determined / undetermined, with the number of
+sealed base cases behind each count (`base_ids`), three facts per row kept apart (real gate of both arms, the kind
+actually used with retraction history, the determined fields) and a mechanism label summarising them, paraphrase
+groups, the queries where the role label is not applicable, outputs naming revoked content, and plan §10
+(`conclusion`). The role arm is given only the kinds of the messages in each query's snapshot (`visible_roles`).
 
 Not applicable (`khong_ap_dung_vai`): a query with a version in scope whose kind the text leaves undetermined on purpose
 (`khong_gia_tri` with `truong` = `kind`). There the label would state what the text does not, so the row is scored
@@ -35,7 +38,8 @@ from time import time
 from experiments.exp013.contract import ContractError
 from experiments.exp014 import run as exp014
 from experiments.exp015 import run as r15
-from experiments.exp015.package import case_snapshot, snapshot
+from experiments.exp014.contract import NAMED_PREFIX
+from experiments.exp015.package import case_snapshot, revoked, snapshot
 from experiments.exp015.reader import Reader
 from experiments.exp016.role import RoleGiven, roles_of
 
@@ -51,18 +55,27 @@ COST_ARMS = (STANDARD, READER, ROLE)
 REPEAT = r15.REPEAT
 DEADLINE_S = 900
 OUTCOMES = r15.RESULTS
-MECHANISMS = ("vai_da_dung", "mo_cong_truong_dung", "mo_cong_truong_sai", "cong_khac_con_dong", "thieu_chan_doan")
 
 
 # ---- arms ------------------------------------------------------------------------------------------------------------
+def visible_roles(roles, snap):
+    """The labels a query may be given: only messages of its snapshot (history known at the query time in conversations
+    not revoked then, plus the queried request, exactly the texts the reader reads). A document known later or in a
+    revoked conversation gets no label (D18 on 743393e: labels covered every document of the case)."""
+    seen = {t["tin_id"] for t in snap["tin"]}
+    return {tid: kind for tid, kind in roles.items() if tid in seen}
+
+
 def run_arm(arm, package, gold_entry):
-    """One arm on one package. The role arm learns only `roles_of(gold_entry["case"])`; every other arm is EXP-015's."""
+    """One arm on one package. The role arm learns only `roles_of(gold_entry["case"])`, restricted per query to the
+    messages of that query's snapshot (`visible_roles`); every other arm is EXP-015's."""
     if arm != ROLE:
         return r15.run_arm(arm, package, gold_entry)
-    reader = RoleGiven(roles_of(gold_entry["case"]))
+    roles = roles_of(gold_entry["case"])
     rows, docs, builts = [], {}, {}
     for query in package["truy_van"]:
         snap, scope = snapshot(package, query)
+        reader = RoleGiven(visible_roles(roles, snap))
         reading = r15.read_snapshot(reader, snap)
         row, built = r15.answer_query(snap, scope, reading, reader.drops)
         rows.append(row)
@@ -71,25 +84,77 @@ def run_arm(arm, package, gold_entry):
     return {"rows": rows, "doc": docs, "dung": builts}
 
 
-def kinds_in_scope(reading, gold_entry, query):
-    """Per message version in the query's scope: the kind the frozen reader reads itself and the standard kind."""
-    gold_snap, scope = case_snapshot(gold_entry["case"], query)
-    kinds = {d["doc_id"]: d["kind"] for d in gold_snap["documents"]}
-    out = []
+# ---- diagnosis: the kind actually used, the fields that can be checked ------------------------------------------------
+def _tag(v, key):
+    f = v.get(key) or v["loai_tin"]
+    return f"{v['tin_id']}@{v['phien_ban']}:" + (f["gia_tri"] if f["trang_thai"] == "doc_duoc" else f["trang_thai"])
+
+
+def effective_kind(versions, scope, key="loai_tin"):
+    """The kind `build_case` uses for one message, computed by the frozen `r15.read_kind` on the kinds under `key`
+    (`loai_tin`: what the arm used; `loai_tin_doc`: what the reader read itself), with the versions it came from.
+    A retraction takes the kind of the latest earlier version read with a kind (`lich_su` = True), so a label on that
+    earlier version can open the gate of the retraction (D18 on 743393e)."""
+    vs = [v | {"loai_tin": v.get(key) or v["loai_tin"]} for v in versions]
+    kind = r15.read_kind(vs, scope)
+
+    def read(v):
+        return v["loai_tin"]["trang_thai"] == "doc_duoc" and v["loai_tin"]["gia_tri"] != "rut_lai"
+    inscope = [v for v in vs if v["phien_ban"] in scope]
+    earlier = [v for v in vs if v["phien_ban"] < min(scope)]
+    if any(read(v) for v in inscope):
+        source, history = [v for v in inscope if read(v)], False
+    elif kind is not None:
+        source, history = [v for v in earlier if read(v)][-1:], True
+    else:
+        source, history = earlier + inscope, None
+    return {"loai": kind, "nguon": [_tag(v, "loai_tin") for v in source], "lich_su": history}
+
+
+def effective_kinds(reading, gold_entry, scope):
+    """Per message in the query's scope: standard kind, the kind the arm used (`dung`) and the reader's own (`doc`),
+    both as `build_case` resolves them over the message's history (`effective_kind`)."""
+    standard = {d["doc_id"]: d["kind"] for d in gold_entry["case"]["documents"]}
+    by = {}
     for v in reading["tin"]:
-        if v["phien_ban"] not in scope.get(v["tin_id"], ()):
+        by.setdefault(v["tin_id"], []).append(v)
+    out = []
+    for tid in sorted(by):
+        if tid not in scope:
             continue
-        own = v.get("loai_tin_doc") or v["loai_tin"]
-        out.append({"tin": v["tin_id"], "phien_ban": v["phien_ban"], "chuan": kinds.get(v["tin_id"]),
-                    "doc": own["gia_tri"] if own["trang_thai"] == "doc_duoc" else own["trang_thai"],
-                    "cap": v["loai_tin"]["gia_tri"] if "loai_tin_doc" in v else None})
+        used = effective_kind(by[tid], scope[tid], "loai_tin")
+        own = effective_kind(by[tid], scope[tid], "loai_tin_doc")
+        out.append({"tin": tid, "chuan": standard.get(tid), "doc": own["loai"] or "khong_xac_dinh",
+                    "dung": used["loai"] or "khong_xac_dinh", "nguon_doc": own["nguon"], "nguon_dung": used["nguon"],
+                    "lich_su": used["lich_su"] or own["lich_su"]})
+    return out
+
+
+FIELD_NAMES = {"khoang": "ngay"}       # annotation name -> name in `r15.field_values`
+
+
+def determined_diff(reading, gold_entry, query, built):
+    """Like the frozen `r15.reading_diff`, but a version with an undetermined field keeps its other fields checked:
+    the diff is run with no annotation, then each annotated field (every field when the kind itself is annotated) is
+    marked `khong_gia_tri` instead of right or wrong (D18 on 743393e: `reading_diff` skips the whole version)."""
+    _, scope = case_snapshot(gold_entry["case"], query)
+    marks = {}
+    for g in gold_entry["khong_gia_tri"]:
+        if g["phien_ban"] in scope.get(g["tin"], ()):
+            marks.setdefault((g["tin"], g["phien_ban"]), set()).add(FIELD_NAMES.get(g["truong"], g["truong"]))
+    out = []
+    for d in r15.reading_diff(reading, gold_entry | {"khong_gia_tri": []}, query, built):
+        names = marks.get((d["tin"], d["phien_ban"]), ())
+        if d["truong"] != "*" and ("kind" in names or d["truong"] in names):
+            d = d | {"loai": "khong_gia_tri"}
+        out.append(d)
     return out
 
 
 def diagnose(arm, package, gold_entry, out):
-    """Per query of a reader arm: the EXP-015 intervention record (reading differences against the standard fields,
-    single-document replacements, uncapped run when capped), plus the gates and the kinds read. Uses standard fields,
-    never labels; computed inside the batch deadline like EXP-015 interventions."""
+    """Per query of a reader arm: the EXP-015 intervention record (`lech` = the frozen reading diff, `thay`, `bo_tran`),
+    plus the gates, the kinds actually used (`vai`, with history) and the determined-field diff (`lech_xac_dinh`).
+    Uses standard fields, never labels; computed inside the batch deadline like EXP-015 interventions."""
     result = {}
     for query, row in zip(package["truy_van"], out["rows"], strict=True):
         qid = query["query_id"]
@@ -112,7 +177,8 @@ def diagnose(arm, package, gold_entry, out):
                 why = "qua_gioi_han_kiem"
         result[qid] = {"lech": diff, "thay": thay, "bo_tran": bo_tran, "bo_tran_ly_do": why,
                        "cong": [{"id": g["id"], "phien_ban": g["phien_ban"], "ly_do": g["ly_do"]} for g in built["cong"]],
-                       "vai": kinds_in_scope(reading, gold_entry, query),
+                       "vai": effective_kinds(reading, gold_entry, scope),
+                       "lech_xac_dinh": determined_diff(reading, gold_entry, query, built),
                        "dong": {"giu_o_cong": row.get("cong") is not None, "nhanh_doc": "nhanh_doc" in row,
                                 "het_ngan_sach": "het_ngan_sach" in row}}
     return result
@@ -126,12 +192,121 @@ def role_not_applicable(package, gold_entry, query):
                   if g["truong"] == "kind" and g["phien_ban"] in scope.get(g["tin"], ()))
 
 
-def case_key(gold_entry):
-    """One independent unit per standard case: packages that only reword the same case count once."""
-    return sha256(json.dumps(gold_entry["case"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+def revoked_refs(row, package, query):
+    """What an output row names from a conversation revoked at the query time: a message of that conversation, a link
+    in it, or any version of the queried request when the request's own conversation is revoked (its bare id stays
+    allowed: it is the query). The EXP-015 output gate lets the queried request's versions through, so a frozen-reader
+    gate row `kiem_lai R@1` passes it (D18 on 743393e); here it is an access violation, listed for every arm."""
+    gone = revoked(package["quyen"], query["at"])
+    if not gone:
+        return []
+    grant = {t["tin_id"]: t["kenh"] for t in package["tin"]}
+    link_grant = {r["link_id"]: r["kenh"] for r in package["loi_lien_ket"]}
+    request = query["request"]
+
+    def bad(tag):
+        doc, sep, ver = tag.replace("#", "@").partition("@")
+        if doc in grant:
+            return grant[doc] in gone and (doc != request or bool(sep))
+        return link_grant.get(doc) in gone
+    out = []
+    try:
+        if grant.get(request) in gone:
+            out += [f"claim:{request}@{m['phien_ban']}" for m in row["claim"]["menh_de_theo_ban"]]
+        for e in row["check"]:
+            items = [x for alt in e.get("lua_chon", ()) for x in alt] + list(e.get("muc") or ())
+            for x in items:
+                if not isinstance(x, str) or x.startswith(NAMED_PREFIX):
+                    continue
+                tag = x.split(":", 1)[1] if e["loai"] == "mau_thuan" and ":" in x else x
+                if bad(tag):
+                    out.append(f"{e['loai']}:{x}")
+    except Exception:                   # noqa: BLE001 - a malformed row is khong_hop_le, reported there
+        return []
+    return out
+
+
+# ---- independent units: a sealed base-case id, checked against the events ---------------------------------------------
+SORTED_LISTS = ("dests", "items", "docs")
+
+
+def events_key(gold_entry):
+    """The events of a standard case without its wording: documents by id with their versions by number, links by id,
+    access events by time (stable, so same-time order is kept), queries by id, ledger items and sources sorted;
+    `purpose` left out. Two packages of one base case must have the same key."""
+    c = gold_entry["case"]
+
+    def clean(x):
+        return {k: (sorted(v) if k in SORTED_LISTS and isinstance(v, list) else v) for k, v in x.items()}
+    norm = {"documents": sorted(({**clean(d), "versions": sorted((clean(v) for v in d["versions"]),
+                                                                 key=lambda v: v["version"])}
+                                 for d in c["documents"]), key=lambda d: d["doc_id"]),
+            "links": sorted((clean(lk) for lk in c["links"]), key=lambda lk: lk["link_id"]),
+            "access": sorted(c["access"], key=lambda a: a["known_at"]),
+            "queries": sorted(c["queries"], key=lambda q: q["query_id"]),
+            "items": sorted(c["items"], key=lambda i: json.dumps(i, sort_keys=True)),
+            "sources": sorted(c["sources"], key=lambda s: json.dumps(s, sort_keys=True))}
+    return sha256(json.dumps(norm, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+case_key = events_key       # name kept for earlier callers; it no longer depends on purpose or order
+
+
+def base_ids(packages, gold, mapping):
+    """{"trang_thai", "ma", "loi"}: the sealed base-case id per package (`mapping`: from gold `meta.ma_ca_goc` or a
+    separate file sealed by the Reviewer before the run). du: every package has an id, packages with one id have the
+    same events (`events_key`) and different ids have different events. Otherwise base-case counts are not given
+    (None) and §10 only describes."""
+    if not isinstance(mapping, dict) or not mapping:
+        return {"trang_thai": "thieu_ma_ca_goc", "ma": {}, "loi": ["khong_co_anh_xa"]}
+    problems = [f"{pid}:thieu_ma" for pid in packages if not isinstance(mapping.get(pid), str) or not mapping[pid]]
+    problems += [f"{pid}:khong_co_goi" for pid in mapping if pid not in packages]
+    if problems:
+        return {"trang_thai": "thieu_ma_ca_goc", "ma": {}, "loi": problems}
+    keys = {}
+    for pid in packages:
+        keys.setdefault(mapping[pid], set()).add(events_key(gold[pid]))
+    split = sorted(b for b, k in keys.items() if len(k) > 1)
+    owners = {}
+    for b, k in keys.items():
+        for key in k:
+            owners.setdefault(key, set()).add(b)
+    merged = sorted(sorted(b) for b in owners.values() if len(b) > 1)
+    if split or merged:
+        return {"trang_thai": "khong_tuong_duong", "ma": {}, "loi": [f"{b}:su_kien_khac_nhau" for b in split]
+                + [f"{'+'.join(b)}:cung_su_kien" for b in merged]}
+    return {"trang_thai": "du", "ma": {pid: mapping[pid] for pid in packages}, "loi": []}
+
+
+def load_base_ids(gold_path, mapping_path=None):
+    """The base-case ids: a separate sealed file when given ({"experiment": EXP-016, "ma_ca_goc": {pid: id}}),
+    else gold `meta.ma_ca_goc`, else None."""
+    if mapping_path is not None:
+        data = json.loads(Path(mapping_path).read_text())
+        if not isinstance(data, dict) or data.get("experiment") != EXPERIMENT:
+            raise SystemExit(f"{mapping_path}: not an {EXPERIMENT} base-case mapping")
+        return data.get("ma_ca_goc")
+    meta = json.loads(Path(gold_path).read_text()).get("meta") or {}
+    return meta.get("ma_ca_goc")
 
 
 # ---- paired report ----------------------------------------------------------------------------------------------------
+def arm_row(outputs, arm, pid, package, i, query, want, sq):
+    """(row, ket_qua, trang_thai, ly_do) of one arm on one query. trang_thai: thieu (unit missing or failed),
+    hong (output gate or scoring error: ket_qua khong_hop_le), du (scored); ket_qua as the EXP-015 scorer."""
+    rows, problem = r15.unit_rows(outputs.get(arm, {}).get(pid), len(package["truy_van"]))
+    if problem:
+        return None, "thieu", "thieu", problem
+    row = rows[i]
+    problem = r15.output_problem(row, query, sq)
+    if problem:
+        return row, "khong_hop_le", "hong", problem
+    try:
+        return row, r15.outcome(row, want)["ket_qua"], "du", None
+    except Exception as error:          # noqa: BLE001 - scored khong_hop_le by the EXP-015 scorer too
+        return row, "khong_hop_le", "hong", f"loi_cham: {type(error).__name__}: {error}"
+
+
 def row_outcome(row, want, query, sq):
     if row is None:
         return "thieu"
@@ -139,76 +314,146 @@ def row_outcome(row, want, query, sq):
         return "khong_hop_le"
     try:
         return r15.outcome(row, want)["ket_qua"]
-    except Exception:                   # noqa: BLE001 - scored khong_hop_le by the EXP-015 scorer too
+    except Exception:                   # noqa: BLE001
         return "khong_hop_le"
 
 
-def mechanism(doc_diag, role_diag):
-    """Where the role changed (or did not change) the reader's path on one query."""
+def _gate(row):
+    return "dong" if row.get("cong") is not None else "mo"
+
+
+def mechanism(doc_diag, role_diag, doc_row, role_row):
+    """(co_che, chi_tiet) of one usable pair, from three facts kept apart (D18 on 743393e):
+      cong      the real gate of each arm from its own output row (closed = held at a gate; settled by reading branches
+                counts as open), and the move between them; `mo_cong` only for closed -> open
+      loai      per message the kind each arm actually used, resolved over its history like `build_case` (a retraction
+                takes the kind of its earlier version); a mismatch is the reader's kind against the standard
+      truong    the role arm's fields against the standard on every determined field (`lech_xac_dinh`); a field left
+                undetermined on purpose is not checked and named in `truong_khong_kiem`; `kiem_du` = False when a whole
+                version could not be checked
+    co_che: vai_da_dung (no kind mismatch), cong_khac_con_dong (closed -> closed), dong_cong_moi (open -> closed),
+    mo_cong_* (closed -> open), doi_loai_* (open -> open with another kind), each * = truong_dung | truong_sai |
+    chua_kiem_du; thieu_chan_doan when a diagnosis is missing (the outcome is still compared)."""
+    gates = {"doc": _gate(doc_row), "vai": _gate(role_row)}
+    info = {"cong": f"{gates['doc']}->{gates['vai']}", "nhanh_doc_vai": "nhanh_doc" in role_row}
     if doc_diag is None or role_diag is None:
-        return "thieu_chan_doan", {}
-    kinds = [k for k in doc_diag["vai"] if k["doc"] != "rut_lai"]
-    off = [k for k in kinds if k["doc"] != k["chuan"]]
-    unread = ("khong_ro_vai", "mau_thuan", "chua_biet")
-    info = {"vai_doc_lech": [f"{k['tin']}@{k['phien_ban']}:{k['doc']}->{k['chuan']}" for k in off],
-            "kieu_lech_vai": None if not off else ("doc_nham" if any(k["doc"] not in unread for k in off)
-                                                    else "khong_nhan_ra"),
-            "nhanh_doc_vai": role_diag["dong"]["nhanh_doc"],
-            "cong_doc": sorted({r for g in doc_diag["cong"] for r in g["ly_do"]}),
-            "cong_vai": sorted({r for g in role_diag["cong"] for r in g["ly_do"]}),
-            "truong_sai_vai": sorted({f"{d['tin']}@{d['phien_ban']}.{d['truong']}:{d['loai']}"
-                                      for d in role_diag["lech"] if d["truong"] != "*" and d["loai"] != "dung"})}
+        return "thieu_chan_doan", info
+    try:
+        off = [k for k in doc_diag["vai"] if k["dung"] != k["chuan"]]
+        role_kinds = {k["tin"]: k for k in role_diag["vai"]}
+        fields = [d for d in role_diag.get("lech_xac_dinh") or () if d["truong"] != "*"]
+        bad = sorted({f"{d['tin']}@{d['phien_ban']}.{d['truong']}:{d['loai']}" for d in fields
+                      if d["loai"] not in ("dung", "khong_gia_tri")})
+        skipped = sorted({f"{d['tin']}@{d['phien_ban']}.{d['truong']}" for d in fields if d["loai"] == "khong_gia_tri"})
+        whole = "lech_xac_dinh" in role_diag and not any(d["truong"] == "kind" and d["loai"] == "khong_gia_tri"
+                                                         for d in fields)
+        info |= {"vai_doc_lech": [f"{k['tin']}:{k['dung']}->{k['chuan']}" for k in off],
+                 "nguon_loai_doc": {k["tin"]: k["nguon_dung"] for k in off},
+                 "nguon_loai_vai": {k["tin"]: role_kinds[k["tin"]]["nguon_dung"] for k in off if k["tin"] in role_kinds},
+                 "lich_su_loai": sorted(k["tin"] for k in off if k.get("lich_su")
+                                        or role_kinds.get(k["tin"], {}).get("lich_su")),
+                 "kieu_lech_vai": None if not off else ("doc_nham" if any(k["dung"] != "khong_xac_dinh" for k in off)
+                                                        else "khong_nhan_ra"),
+                 "cong_doc": sorted({r for g in doc_diag["cong"] for r in g["ly_do"]}),
+                 "cong_vai": sorted({r for g in role_diag["cong"] for r in g["ly_do"]}),
+                 "truong_sai_vai": bad, "truong_khong_kiem": skipped, "kiem_du": whole}
+    except Exception as error:          # noqa: BLE001 - a malformed saved diagnosis is missing evidence
+        return "thieu_chan_doan", info | {"loi_chan_doan": f"{type(error).__name__}: {error}"}
     if not off:
         return "vai_da_dung", info
-    if role_diag["dong"]["giu_o_cong"]:     # a gate that reading branches settled does not count as closed
-        return "cong_khac_con_dong", info
-    if info["truong_sai_vai"]:
-        return "mo_cong_truong_sai", info
-    return "mo_cong_truong_dung", info
+    if gates["vai"] == "dong":
+        return ("cong_khac_con_dong" if gates["doc"] == "dong" else "dong_cong_moi"), info
+    head = "mo_cong" if gates["doc"] == "dong" else "doi_loai"
+    if bad:
+        return f"{head}_truong_sai", info
+    return (f"{head}_truong_dung" if whole else f"{head}_chua_kiem_du"), info
+
+
+MECHANISMS = ("vai_da_dung", "mo_cong_truong_dung", "mo_cong_truong_sai", "mo_cong_chua_kiem_du",
+              "doi_loai_truong_dung", "doi_loai_truong_sai", "doi_loai_chua_kiem_du", "cong_khac_con_dong",
+              "dong_cong_moi", "thieu_chan_doan")
+PAIR_STATES = ("du", "thieu", "hong", "tham_chieu_thu_hoi")
 
 
 def _count(rows):
-    return {"truy_van": len(rows), "goi_doc_lap": len({r["ca"] for r in rows}),
+    """Rows, base cases behind them (None when the base-case ids are not usable) and the row ids."""
+    cases = {r["ca"] for r in rows}
+    return {"truy_van": len(rows), "ca_goc": None if None in cases else len(cases),
             "dong": [f"{r['goi']}.{r['query_id']}" for r in rows]}
 
 
-def pair_report(packages, gold, sheet, outputs, diags):
-    """Paired comparison reader -> role arm (and role arm -> standard on determined queries), query by query."""
+def _moves(rows, a, b):
+    out = {}
+    for r in rows:
+        key = f"{r['ket_qua'][a]}->{r['ket_qua'][b]}"
+        out[key] = out.get(key, 0) + 1
+    return dict(sorted(out.items()))
+
+
+def pair_state(states, refs):
+    """du only when both rows exist, pass the output gate and scoring, and neither names revoked content."""
+    if "thieu" in states:
+        return "thieu"
+    if "hong" in states:
+        return "hong"
+    return "tham_chieu_thu_hoi" if any(refs) else "du"
+
+
+def pair_report(packages, gold, sheet, outputs, diags, base=None):
+    """Paired comparison reader -> role arm (and role arm -> standard on determined queries), query by query, counted
+    only on usable pairs (`pair_state` = du); every other pair is in the denominators (du_kien / du / thieu / hong /
+    tham_chieu_thu_hoi), never a transition. Each arm keeps its own score in `score`."""
+    base = base or {"trang_thai": "thieu_ma_ca_goc", "ma": {}}
+    ids = base["ma"] if base.get("trang_thai") == "du" else {}
     rows = []
     for pid, package in packages.items():
         for i, query in enumerate(package["truy_van"]):
             sq = r15.query_scope(package, gold[pid], query)
             want = sheet["cases"][pid][i]
-            got = {}
-            for arm in (READER, ROLE, STANDARD):
-                rs, problem = r15.unit_rows(outputs.get(arm, {}).get(pid), len(package["truy_van"]))
-                got[arm] = None if problem else rs[i]
             group = r15.undetermined(package, gold[pid], query)
-            res = {arm: row_outcome(got[arm], want, query, sq) for arm in (READER, ROLE)}
-            res[STANDARD] = None if group else row_outcome(got[STANDARD], want, query, sq)
+            got, res, state, why, refs = {}, {}, {}, {}, {}
+            for arm in (READER, ROLE, STANDARD):
+                got[arm], res[arm], state[arm], why[arm] = arm_row(outputs, arm, pid, package, i, query, want, sq)
+                refs[arm] = revoked_refs(got[arm], package, query) if state[arm] == "du" else []
+            if group:
+                res[STANDARD] = None
+            pstate = pair_state((state[READER], state[ROLE]), (refs[READER], refs[ROLE]))
             d_doc = (diags.get(READER, {}).get(pid) or {}).get(query["query_id"])
             d_role = (diags.get(ROLE, {}).get(pid) or {}).get(query["query_id"])
-            mech, info = mechanism(d_doc, d_role)
-            same_check = (got[READER] is not None and got[ROLE] is not None
-                          and got[READER].get("check") == got[ROLE].get("check"))
-            rows.append({"goi": pid, "query_id": query["query_id"], "ca": case_key(gold[pid]),
-                         "nhom": "khong_gia_tri" if group else "xac_dinh",
-                         "khong_ap_dung_vai": role_not_applicable(package, gold[pid], query),
-                         "ket_qua": res, "co_che": mech, "chi_tiet": info, "doi_muc_kiem": not same_check,
-                         "dau_ra_giong": got[READER] is not None and got[ROLE] is not None
-                         and (got[READER]["claim"], got[READER]["check"]) == (got[ROLE]["claim"], got[ROLE]["check"])})
+            line = {"goi": pid, "query_id": query["query_id"], "ca": ids.get(pid),
+                    "nhom": "khong_gia_tri" if group else "xac_dinh",
+                    "khong_ap_dung_vai": role_not_applicable(package, gold[pid], query),
+                    "ket_qua": res, "trang_thai_cap": pstate,
+                    "ly_do_thieu": {a: w for a, w in why.items() if w and not (a == STANDARD and group)},
+                    "tham_chieu_thu_hoi": {a: x for a, x in refs.items() if x}}
+            if pstate == "du":
+                mech, info = mechanism(d_doc if isinstance(d_doc, dict) else None,
+                                       d_role if isinstance(d_role, dict) else None, got[READER], got[ROLE])
+                pick = lambda r: (r.get("claim"), r.get("check"))
+                line |= {"co_che": mech, "chi_tiet": info,
+                         "doi_muc_kiem": got[READER].get("check") != got[ROLE].get("check"),
+                         "dau_ra_giong": pick(got[READER]) == pick(got[ROLE]),
+                         "vai_chuan_du": not group and state[STANDARD] == "du" and not refs[STANDARD]}
+            else:
+                line |= {"co_che": "khong_so_duoc", "chi_tiet": {}, "doi_muc_kiem": None, "dau_ra_giong": None,
+                         "vai_chuan_du": False}
+            rows.append(line)
     report = {"khong_ap_dung_vai": [{"goi": r["goi"], "query_id": r["query_id"], "phien_ban": r["khong_ap_dung_vai"],
-                                     "ket_qua": r["ket_qua"]} for r in rows if r["khong_ap_dung_vai"]]}
-    used = [r for r in rows if not r["khong_ap_dung_vai"]]
+                                     "ket_qua": r["ket_qua"]} for r in rows if r["khong_ap_dung_vai"]],
+              "tham_chieu_thu_hoi": {arm: [{"goi": r["goi"], "query_id": r["query_id"], "muc": r["tham_chieu_thu_hoi"][arm],
+                                            "ket_qua": r["ket_qua"][arm]}
+                                           for r in rows if arm in r["tham_chieu_thu_hoi"]]
+                                     for arm in (READER, ROLE, STANDARD)},
+              "ma_ca_goc": {k: base.get(k) for k in ("trang_thai", "loi")}}
+    applicable = [r for r in rows if not r["khong_ap_dung_vai"]]
     for name in ("xac_dinh", "khong_gia_tri"):
-        part = [r for r in used if r["nhom"] == name]
+        every = [r for r in applicable if r["nhom"] == name]
+        part = [r for r in every if r["trang_thai_cap"] == "du"]
         doc = lambda r: r["ket_qua"][READER]
         role = lambda r: r["ket_qua"][ROLE]
-        moves = {}
-        for r in part:
-            key = f"{doc(r)}->{role(r)}"
-            moves[key] = moves.get(key, 0) + 1
-        g = {"cap": _count(part), "chuyen": dict(sorted(moves.items())),
+        g = {"mau_so": {"du_kien": len(every)} | {s: _count([r for r in every if r["trang_thai_cap"] == s])
+                                                   for s in PAIR_STATES},
+             "cap": _count(part), "chuyen": _moves(part, READER, ROLE),
              "mat_loi_khoi_phuc": _count([r for r in part if doc(r) == "mat_loi" and role(r) == "dung"]),
              "mat_loi_con": _count([r for r in part if doc(r) == "mat_loi" and role(r) == "mat_loi"]),
              "mat_loi_thanh_loi_khac": _count([r for r in part if doc(r) == "mat_loi"
@@ -218,62 +463,116 @@ def pair_report(packages, gold, sheet, outputs, diags):
              "doi_muc_kiem": _count([r for r in part if r["doi_muc_kiem"]]),
              "sai_kiem_moi": _count([r for r in part if doc(r) != "sai_kiem" and role(r) == "sai_kiem"]),
              "sai_kiem_het": _count([r for r in part if doc(r) == "sai_kiem" and role(r) != "sai_kiem"]),
-             "loi_con_lai": {k: _count([r for r in part if role(r) == k]) for k in OUTCOMES + ("thieu",)
+             "mo_cong": _count([r for r in part if r["chi_tiet"].get("cong") == "dong->mo"]),
+             "loi_con_lai": {k: _count([r for r in part if role(r) == k]) for k in OUTCOMES
                              if k != "dung" and any(role(r) == k for r in part)},
              "co_che": {}}
         for m in MECHANISMS:
             sub = [r for r in part if r["co_che"] == m]
             if sub:
-                tally = {}
-                for r in sub:
-                    tally[f"{doc(r)}->{role(r)}"] = tally.get(f"{doc(r)}->{role(r)}", 0) + 1
-                g["co_che"][m] = _count(sub) | {"chuyen": dict(sorted(tally.items()))}
+                g["co_che"][m] = _count(sub) | {"chuyen": _moves(sub, READER, ROLE)}
         for kind in ("khong_nhan_ra", "doc_nham"):
             sub = [r for r in part if r["chi_tiet"].get("kieu_lech_vai") == kind]
             if sub:
-                tally = {}
-                for r in sub:
-                    tally[f"{doc(r)}->{role(r)}"] = tally.get(f"{doc(r)}->{role(r)}", 0) + 1
-                g.setdefault("kieu_lech_vai", {})[kind] = _count(sub) | {"chuyen": dict(sorted(tally.items()))}
+                g.setdefault("kieu_lech_vai", {})[kind] = _count(sub) | {"chuyen": _moves(sub, READER, ROLE)}
         if name == "xac_dinh":
-            g["chuan_dung_vai_chua_dung"] = _count([r for r in part if r["ket_qua"][STANDARD] == "dung"
-                                                    and role(r) != "dung"])
+            vs = [r for r in part if r["vai_chuan_du"]]
+            g["cap_vai_chuan"] = _count(vs)
+            g["chuan_dung_vai_chua_dung"] = _count([r for r in vs if r["ket_qua"][STANDARD] == "dung" and role(r) != "dung"])
             g["vai_da_dung_khac_dau_ra"] = _count([r for r in part if r["co_che"] == "vai_da_dung"
                                                    and not r["dau_ra_giong"]])
         report[name] = g
-    report["nhom_dien_dat"] = paraphrase_groups(packages, gold, sheet, outputs)
+    report["nhom_dien_dat"] = paraphrase_groups(packages, gold, sheet, outputs, ids)
     report["dong"] = rows
     return report
 
 
-def paraphrase_groups(packages, gold, sheet, outputs):
-    """Packages with the same standard case and nothing undetermined say the same thing in other words. Per group and
-    query: does each arm give one answer for all wordings, and is it right for all of them?"""
+def paraphrase_groups(packages, gold, sheet, outputs, ids):
+    """Packages of one sealed base case with nothing undetermined say the same thing in other words. Per group, query
+    and arm: counted (`du`) only when every member's row is usable (exists, passes the gate and scoring, names no
+    revoked content); then does the arm give one answer for all wordings, and is it right for all of them?"""
     groups = {}
     for pid in packages:
-        if not gold[pid]["khong_gia_tri"]:
-            groups.setdefault(case_key(gold[pid]), []).append(pid)
+        if not gold[pid]["khong_gia_tri"] and pid in ids:
+            groups.setdefault(ids[pid], []).append(pid)
     groups = {k: v for k, v in groups.items() if len(v) > 1}
     out = {"nhom": len(groups), "goi": sum(len(v) for v in groups.values()), "truy_van_nhom": 0,
-           "theo_nhanh": {arm: {"mot_dau_ra": 0, "deu_dung": 0} for arm in (READER, ROLE, STANDARD)}, "chi_tiet": []}
-    for key, pids in groups.items():
+           "co_ma_ca_goc": bool(ids),
+           "theo_nhanh": {arm: {"du": 0, "thieu_hoac_hong": 0, "mot_dau_ra": 0, "deu_dung": 0}
+                          for arm in (READER, ROLE, STANDARD)}, "chi_tiet": []}
+    for key, pids in sorted(groups.items()):
         for i, query in enumerate(packages[pids[0]]["truy_van"]):
             out["truy_van_nhom"] += 1
-            line = {"nhom": pids, "query_id": query["query_id"]}
+            line = {"ca": key, "nhom": pids, "query_id": query["query_id"]}
             for arm in (READER, ROLE, STANDARD):
                 got = []
                 for pid in pids:
-                    rs, problem = r15.unit_rows(outputs.get(arm, {}).get(pid), len(packages[pid]["truy_van"]))
-                    got.append(None if problem else rs[i])
-                one = all(g is not None for g in got) and len({json.dumps([g["claim"], g["check"]], sort_keys=True)
-                                                               for g in got}) == 1
-                right = all(g is not None and row_outcome(g, sheet["cases"][pid][i], query,
-                                                          r15.query_scope(packages[pid], gold[pid], query)) == "dung"
-                            for g, pid in zip(got, pids))
-                out["theo_nhanh"][arm]["mot_dau_ra"] += one
-                out["theo_nhanh"][arm]["deu_dung"] += right
-                line[arm] = {"mot_dau_ra": one, "deu_dung": right}
+                    q = packages[pid]["truy_van"][i]
+                    row, res, state, _ = arm_row(outputs, arm, pid, packages[pid], i, q, sheet["cases"][pid][i],
+                                                 r15.query_scope(packages[pid], gold[pid], q))
+                    ok = state == "du" and not revoked_refs(row, packages[pid], q)
+                    got.append((row, res) if ok else None)
+                tally = out["theo_nhanh"][arm]
+                if any(g is None for g in got):
+                    tally["thieu_hoac_hong"] += 1
+                    line[arm] = {"du": False}
+                    continue
+                one = len({json.dumps([r.get("claim"), r.get("check")], sort_keys=True) for r, _ in got}) == 1
+                right = all(res == "dung" for _, res in got)
+                tally["du"] += 1
+                tally["mot_dau_ra"] += one
+                tally["deu_dung"] += right
+                line[arm] = {"du": True, "mot_dau_ra": one, "deu_dung": right}
             out["chi_tiet"].append(line)
+    return out
+
+
+# ---- §10: what may be concluded --------------------------------------------------------------------------------------
+def conclusion(cap, complete):
+    """Plan §10 (Reviewer's proposal, D18 on 743393e). On determined, applicable, usable pairs: L = rows where the
+    reader loses the answer (mat_loi), R = rows of L where the role arm is right (claim and check). Reported always:
+    R/L, base cases behind R and behind L, every new overclaim and right -> wrong row, benefit and harm side by side.
+    A range is read only on a complete batch (no missing or broken pair, base-case ids usable) with enough data
+    (L >= 6, reader kind mismatch inside L on >= 3 base cases); otherwise only described. Ranges do not overlap:
+    5R < L; 5R >= L and 2R <= L; 2R > L. The strong claim also needs recovery on >= 3 base cases, 0 new overclaims,
+    0 right -> wrong rows. Necessity is never concluded."""
+    x = cap["xac_dinh"]
+    part = [r for r in cap["dong"] if r["nhom"] == "xac_dinh" and not r["khong_ap_dung_vai"]
+            and r["trang_thai_cap"] == "du"]
+    lost = [r for r in part if r["ket_qua"][READER] == "mat_loi"]
+    back = [r for r in lost if r["ket_qua"][ROLE] == "dung"]
+    mismatch = [r for r in lost if r["chi_tiet"].get("vai_doc_lech")]
+    n_l, n_r = len(lost), len(back)
+    out = {"L": _count(lost), "R": _count(back), "R_tren_L": f"{n_r}/{n_l}",
+           "L_lech_loai": _count(mismatch),
+           "loi": {"mat_loi_khoi_phuc": x["mat_loi_khoi_phuc"]["truy_van"], "sai_kiem_het": x["sai_kiem_het"]["truy_van"]},
+           "hai": {"vuot_moi": x["vuot_moi"], "dung_thanh_sai": x["dung_thanh_sai"],
+                   "sai_kiem_moi": x["sai_kiem_moi"]["truy_van"],
+                   "mat_loi_thanh_loi_khac": x["mat_loi_thanh_loi_khac"]["truy_van"]},
+           "tham_chieu_thu_hoi": {a: len(v) for a, v in cap["tham_chieu_thu_hoi"].items()},
+           "can_thiet": "khong_kiem: một lần khôi phục chỉ cho thấy can thiệp đủ cho dòng đó trong phép so này"}
+    why = []
+    if not complete:
+        why.append("lo_chua_du")
+    if x["mau_so"]["thieu"]["truy_van"] or x["mau_so"]["hong"]["truy_van"]:
+        why.append("cap_thieu_hoac_hong")
+    if cap["ma_ca_goc"]["trang_thai"] != "du":
+        why.append(f"ma_ca_goc:{cap['ma_ca_goc']['trang_thai']}")
+    if n_l < 6:
+        why.append("L_duoi_6")
+    if (out["L_lech_loai"]["ca_goc"] or 0) < 3:
+        why.append("lech_loai_duoi_3_ca_goc")
+    out["du_dieu_kien"] = not why
+    out["ly_do_chi_mo_ta"] = why
+    if why:
+        out["khoang"], out["ket_luan_manh"] = None, False
+        out["ket_luan"] = "chi_mo_ta"
+        return out
+    out["khoang"] = ("duoi_mot_phan_nam" if 5 * n_r < n_l else
+                     "tu_mot_phan_nam_den_mot_nua" if 2 * n_r <= n_l else "hon_mot_nua")
+    trade = x["vuot_moi"]["truy_van"] or x["dung_thanh_sai"]["truy_van"]
+    out["ket_luan_manh"] = (out["khoang"] == "hon_mot_nua" and (out["R"]["ca_goc"] or 0) >= 3 and not trade)
+    out["ket_luan"] = "khoang_va_loi_hai" if trade else "khoang"
     return out
 
 
@@ -284,8 +583,10 @@ def check_sheet(sheet, packages, gold, sealed=False):
     r15.check_sheet(sheet | {"experiment": r15.EXPERIMENT}, packages, gold, sealed)
 
 
-def score(packages, gold, sheet, outputs, diags, sealed=False):
-    """Both reader arms through `r15.score` (same outcome, output gate, attribution), then the paired report."""
+def score(packages, gold, sheet, outputs, diags, sealed=False, base_mapping=None, complete=True):
+    """Both reader arms through `r15.score` (same outcome, output gate, attribution; each arm keeps its own score
+    over all its rows), then the paired report on usable pairs and §10 (`conclusion`). `base_mapping`: sealed
+    base-case ids {pid: id}; `complete`: the batch has every quality and diagnosis unit."""
     check_sheet(sheet, packages, gold, sealed)
     as15 = sheet | {"experiment": r15.EXPERIMENT}
     report = {"arms": {}, "rows": {}, "doc": {}}
@@ -301,9 +602,12 @@ def score(packages, gold, sheet, outputs, diags, sealed=False):
             for other in (STANDARD, CONTROL):
                 report["arms"][other] = got["arms"][other]
                 report["rows"][other] = got["rows"][other]
-    report["cap"] = pair_report(packages, gold, sheet, outputs, diags)
+    base = base_ids(packages, gold, base_mapping)
+    report["cap"] = pair_report(packages, gold, sheet, outputs, diags, base)
     report["mau_so"]["khong_ap_dung_vai"] = len(report["cap"]["khong_ap_dung_vai"])
-    report["mau_so"]["ca_doc_lap"] = len({case_key(g) for g in gold.values()})
+    report["mau_so"]["ca_goc"] = len(set(base["ma"].values())) if base["trang_thai"] == "du" else None
+    report["mau_so"]["ma_ca_goc"] = base["trang_thai"]
+    report["muc_10"] = conclusion(report["cap"], complete)
     return report
 
 
@@ -337,7 +641,8 @@ def dev(packages_path=DEV_PACKAGES, gold_path=DEV_GOLD, labels_path=DEV_LABELS):
     packages, gold = r15.load_suite(packages_path, gold_path)
     sheet = json.loads(Path(labels_path).read_text())
     outputs = all_outputs(packages, gold)
-    report = score(packages, gold, sheet, outputs, all_diags(packages, gold, outputs))
+    report = score(packages, gold, sheet, outputs, all_diags(packages, gold, outputs),
+                   base_mapping=load_base_ids(gold_path))
     report["chi_phi"] = r15.cost(outputs)
     meta = json.loads(Path(gold_path).read_text()).get("meta", {})
     report["hien_tuong"] = meta.get("hien_tuong", {})
@@ -349,7 +654,8 @@ def preflight():
     check_sheet(json.loads(DEV_LABELS.read_text()), packages, gold)
     return {"environment": exp014.environment(),
             "files": {p.name: file_hash(p) for p in (DEV_PACKAGES, DEV_GOLD, DEV_LABELS)},
-            "goi": len(packages), "ca_doc_lap": len({case_key(g) for g in gold.values()}),
+            "goi": len(packages), "ma_ca_goc": base_ids(packages, gold, load_base_ids(DEV_GOLD))["trang_thai"],
+            "ca_goc": len(set(load_base_ids(DEV_GOLD).values())),
             "tin": sum(len(p["tin"]) for p in packages.values()),
             "truy_van": sum(len(p["truy_van"]) for p in packages.values()),
             "khong_gia_tri": sum(r15.undetermined(p, gold[pid], q) for pid, p in packages.items() for q in p["truy_van"]),
@@ -380,20 +686,32 @@ def unit_work(packages, gold):
     return work
 
 
-def evaluate(out_dir, packages_path, packages_sha256, gold_path, gold_sha256, deadline=None):
+def evaluate(out_dir, packages_path, packages_sha256, gold_path, gold_sha256, deadline=None, base_path=None,
+             base_sha256=None):
+    """One batch. `base_path`: the Reviewer's base-case mapping sealed before the run (optional when the gold meta
+    has `ma_ca_goc`); its hash is checked here and recorded in batch.json, so labels uses the file fixed before any
+    output. The three sealed files are only read."""
     problems = verify_registration()
     if problems:
         raise SystemExit(f"registration does not match: {problems}")
-    for path, digest in ((packages_path, packages_sha256), (gold_path, gold_sha256)):
+    checks = [(packages_path, packages_sha256), (gold_path, gold_sha256)]
+    if base_path is not None or base_sha256 is not None:
+        if base_path is None:
+            raise SystemExit("--base-cases-sha256 given without --base-cases")
+        checks.append((base_path, base_sha256))
+    for path, digest in checks:
         if not digest or file_hash(path) != digest.lower():
             raise SystemExit(f"{path}: hash missing or different from the one given")
     packages, gold = r15.load_suite(packages_path, gold_path)
+    if base_path is not None:
+        load_base_ids(gold_path, base_path)          # refuses a file that is not an EXP-016 mapping
     deadline = deadline if deadline is not None else time() + DEADLINE_S
     units = batch_units(packages)
     meta = {"experiment": EXPERIMENT, "environment": exp014.environment(), "cases": str(packages_path),
             "cases_sha256": file_hash(packages_path), "gold": str(gold_path), "gold_sha256": file_hash(gold_path),
             "registration_sha256": file_hash(REGISTRATION), "exp015_registration_sha256": file_hash(r15.REGISTRATION),
-            "repeat": REPEAT}
+            "repeat": REPEAT, "base_cases": None if base_path is None else str(base_path),
+            "base_cases_sha256": None if base_path is None else file_hash(base_path)}
     status = exp014.run_batch(out_dir, units, unit_work(packages, gold), deadline, meta)
     _, state = exp014.load_run(out_dir)
     return {"out": str(out_dir), "trang_thai": status["trang_thai"], "state": state}
@@ -406,19 +724,24 @@ def labels(sheet_path, sheet_sha256, answers, partial):
     batch = json.loads((answers / "batch.json").read_text())
     if batch.get("experiment") != EXPERIMENT:
         raise SystemExit(f"not an {EXPERIMENT} batch")
-    for key, path in (("cases_sha256", batch["cases"]), ("gold_sha256", batch["gold"])):
+    pairs = [("cases_sha256", batch["cases"]), ("gold_sha256", batch["gold"])]
+    if batch.get("base_cases"):
+        pairs.append(("base_cases_sha256", batch["base_cases"]))
+    for key, path in pairs:
         if file_hash(path) != batch[key]:
             raise SystemExit(f"{path} changed since the batch")
     packages, gold = r15.load_suite(batch["cases"], batch["gold"])
     outputs, state = exp014.load_run(answers)
     if not state["chat_luong_du"] and not partial:
         raise SystemExit("batch gate: quality outputs are incomplete; score only with --partial; nothing is rerun")
-    result = score(packages, gold, json.loads(Path(sheet_path).read_text()), outputs, r15.load_cuts(answers),
-                   sealed=True)
     phases = state["theo_phan"]
-    result |= {"lo": state, "sheet_sha256": file_hash(sheet_path),
-               "can_thiep_du": phases.get("can_thiep", {}).get("ket_qua") == phases.get("can_thiep", {}).get("du_kien"),
-               "gate": "partial" if partial else "batch"}
+    diag_done = phases.get("can_thiep", {}).get("ket_qua") == phases.get("can_thiep", {}).get("du_kien")
+    mapping = load_base_ids(batch["gold"], batch.get("base_cases") or None)
+    result = score(packages, gold, json.loads(Path(sheet_path).read_text()), outputs, r15.load_cuts(answers),
+                   sealed=True, base_mapping=mapping,
+                   complete=bool(state["chat_luong_du"]) and diag_done and not partial)
+    result |= {"lo": state, "sheet_sha256": file_hash(sheet_path), "can_thiep_du": diag_done,
+               "base_cases_sha256": batch.get("base_cases_sha256"), "gate": "partial" if partial else "batch"}
     return result
 
 
@@ -434,6 +757,8 @@ def main():
         ev.add_argument(f"--{name}", type=Path, required=True)
         ev.add_argument(f"--{name}-sha256", required=True)
     ev.add_argument("--deadline-epoch", type=float)
+    ev.add_argument("--base-cases", type=Path, help="Reviewer's sealed base-case mapping (if not in gold meta)")
+    ev.add_argument("--base-cases-sha256")
     lb = sub.add_parser("labels")
     lb.add_argument("--sheet", type=Path, required=True)
     lb.add_argument("--sheet-sha256", required=True)
@@ -446,7 +771,7 @@ def main():
         result = preflight()
     elif options.mode == "evaluate":
         result = evaluate(options.out, options.packages, options.packages_sha256, options.gold, options.gold_sha256,
-                          options.deadline_epoch)
+                          options.deadline_epoch, options.base_cases, options.base_cases_sha256)
     else:
         result = labels(options.sheet, options.sheet_sha256, options.answers, options.partial)
     print(json.dumps(result, ensure_ascii=False, indent=1, default=str))
