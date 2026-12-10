@@ -1,6 +1,6 @@
 # EXP-016 · Cấp riêng vai của loại tin cho bộ đọc EXP-015 cố định
 
-Trạng thái: kế hoạch và nguyên mẫu, đã sửa theo D18 trên `743393e` (§16), chờ Reviewer tái duyệt. Chưa chạy lô đánh giá. Engineer chưa xem bộ độc lập Reviewer đã niêm. Mọi số trong tài liệu này lấy từ dev công khai, do cùng tác giả bộ đọc viết. Chỉ dùng CPU cục bộ, chi phí 0 USD, không dùng dịch vụ ngoài.
+Trạng thái: kế hoạch và nguyên mẫu, đã sửa theo D18 trên `743393e` và trên `7544ae2` (§16), chờ Reviewer tái duyệt. Chưa chạy lô đánh giá. Engineer chưa xem bộ độc lập Reviewer đã niêm. Mọi số trong tài liệu này lấy từ dev công khai, do cùng tác giả bộ đọc viết. Chỉ dùng CPU cục bộ, chi phí 0 USD, không dùng dịch vụ ngoài.
 
 ## 1. Câu hỏi
 
@@ -77,7 +77,8 @@ Vì vậy mỗi dòng ghi **ba sự kiện riêng**, không suy cái này từ c
 2. **Loại tin thực sự dùng**, theo từng tin trong phạm vi, cho cả hai nhánh, tính đúng như `build_case` (`r15.read_kind`, `run.effective_kind`):
    - bản rút lại không mang loại, nên lấy loại của phiên bản sớm hơn gần nhất có loại; nhãn ở phiên bản sớm hơn đó có thể mở cổng của bản rút lại;
    - ghi loại bộ đọc dùng, loại nhánh vai dùng, loại chuẩn, và phiên bản nguồn của mỗi loại (`nguon_loai_doc`, `nguon_loai_vai`, `lich_su_loai`);
-   - **lệch loại** = loại bộ đọc dùng khác loại chuẩn; kiểu lệch `khong_nhan_ra` (không ra loại) hay `doc_nham` (ra loại khác).
+   - ngoài loại hiệu lực đó, ghi **loại đọc trực tiếp ở từng phiên bản trong phạm vi** (`ban`), so với chuẩn của chính phiên bản: `rut_lai` nếu bản đó là rút lại, còn lại là loại tài liệu. Ghi cả lý do cổng loại tin của bản (`cong_loai`). Một bản không đọc ra loại vẫn giữ cổng `loai_tin:*` của nó dù tin mượn được loại từ bản trước (D18 trên `7544ae2`: đính chính P@2 không nhận ra sau xác nhận P@1);
+   - **lệch loại** = bộ đọc lệch ở loại hiệu lực (`lech_loai_hieu_luc`) hoặc ở loại trực tiếp của một bản (`lech_loai_truc_tiep`); cả hai gộp trong `vai_doc_lech`. Rút lại đọc đúng là `rut_lai` thì không lệch trực tiếp; nếu loại hiệu lực mượn từ bản trước bị thiếu thì lệch hiệu lực. Kiểu lệch `khong_nhan_ra` (không ra loại) hay `doc_nham` (ra loại khác).
 3. **Trường của nhánh vai so với trường chuẩn** (`run.determined_diff`): mọi trường xác định của mọi phiên bản trong phạm vi. Ở phiên bản có trường đa nghĩa, chỉ trường đa nghĩa không được kiểm (`truong_khong_kiem`); các trường còn lại vẫn kiểm. Khi chính loại tin đa nghĩa, cả phiên bản không kiểm được và dòng ghi `kiem_du` = false. `r15.reading_diff` (đóng băng) bỏ qua cả phiên bản; bản ghi đó vẫn được lưu nguyên trong `lech` cho phép quy lỗi EXP-015.
 
 Kết quả và mục kiểm của hai nhánh là sự kiện thứ tư, ghi riêng (`ket_qua`, `doi_muc_kiem`). **Khôi phục lời mất** chỉ là `mat_loi -> dung`.
@@ -136,9 +137,17 @@ Rủi ro rò còn lại thuộc về người viết bộ độc lập: loại t
 | `hong` | một dòng không qua cổng đầu ra hay phép chấm (ví dụ thiếu `check`); không làm dừng báo cáo |
 | `tham_chieu_thu_hoi` | một dòng nêu nội dung đã thu hồi ở mốc (dưới đây) |
 
-Cặp không dùng được có `co_che` = `khong_so_duoc` và không bao giờ là một chuyển, một mục kiểm đổi hay một lời vượt mới. Cùng quy tắc áp dụng cho nhóm diễn đạt (một truy vấn-nhóm chỉ được tính cho một nhánh khi mọi gói của nhóm có dòng dùng được), cho so nhánh vai với trường chuẩn (`cap_vai_chuan`), và cho lô dở (§12).
+Cặp không dùng được có `co_che` = `khong_so_duoc` và không bao giờ là một chuyển, một mục kiểm đổi hay một lời vượt mới.
 
-**Tham chiếu đã thu hồi** (`revoked_refs`). Cổng đầu ra EXP-015 cho phép nêu phiên bản của tin yêu cầu được hỏi ngay cả khi cuộc trò chuyện của nó đã bị thu hồi. Ví dụ D18: thu hồi chính R trước q2, trường chuẩn và nhánh vai trả `quyen R`, còn bộ đọc cố định trả `kiem_lai R@1`, lộ số phiên bản. EXP-016 coi đó là vi phạm quyền truy cập, liệt kê riêng theo từng nhánh (`tham_chieu_thu_hoi`), kể cả đường cơ sở cố định, và đưa cặp đó ra khỏi mọi phép đếm. Nó không bao giờ được tính là cải thiện đọc. Được phép: mã trần của tin yêu cầu (`quyen [R]`, `kiem_lai [R]`), vì đó chính là truy vấn.
+**Mỗi mẫu số chỉ phụ thuộc hai nhánh của nó** (D18 trên `7544ae2`):
+- cặp đọc–vai chỉ xét dòng của bộ đọc và nhánh vai;
+- cặp vai–chuẩn có trạng thái và mẫu số riêng (`trang_thai_vai_chuan`, `mau_so_vai_chuan`, `cap_vai_chuan`), không xét bộ đọc;
+- nhóm diễn đạt đếm từng nhánh trên chính các dòng của nhánh đó;
+- lô dở theo cùng quy tắc (§12).
+
+Mỗi cặp có đúng một trạng thái chính theo thứ tự `thieu` > `hong` > `tham_chieu_thu_hoi` > `du`, nên không cặp nào bị đếm hai lần. Trạng thái của từng dòng được ghi riêng (`trang_thai_dong`). Dòng lân cận của một dòng hỏng vẫn được so.
+
+**Tham chiếu đã thu hồi** (`revoked_refs`). Cổng đầu ra EXP-015 cho phép nêu phiên bản của tin yêu cầu được hỏi ngay cả khi cuộc trò chuyện của nó đã bị thu hồi. Ví dụ D18: thu hồi chính R trước q2, trường chuẩn và nhánh vai trả `quyen R`, còn bộ đọc cố định trả `kiem_lai R@1`, lộ số phiên bản. EXP-016 coi đó là vi phạm quyền truy cập, liệt kê riêng theo từng nhánh (`tham_chieu_thu_hoi`), kể cả đường cơ sở cố định, và đưa cặp đó ra khỏi mọi phép đếm. Tham chiếu được dò trên mọi dòng có mặt, kể cả dòng hỏng (khi đó `trang_thai_dong` = `hong` và cặp vẫn tính là `hong`), từng phần riêng, nên phần hỏng của dòng không che phần còn lại. Nó không bao giờ được tính là cải thiện đọc. Được phép: mã trần của tin yêu cầu (`quyen [R]`, `kiem_lai [R]`), vì đó chính là truy vấn.
 
 **Đơn vị độc lập.** Mỗi phép đếm ghi số truy vấn, số **ca gốc** (`ca_goc`) và danh sách dòng. Ca gốc lấy từ mã ca gốc niêm trước đầu ra (§11), không suy từ văn bản hay từ băm trường chuẩn. `run.base_ids` kiểm:
 - mọi gói có mã;
@@ -159,7 +168,7 @@ Thiếu mã hay sai một điều trên thì số ca gốc là `null` và §10 c
 | `mo_cong` | cổng `dong->mo` (§4) |
 | `loi_con_lai` | các dòng nhánh vai chưa đúng, theo loại kết quả |
 | `co_che`, `kieu_lech_vai` | §4, kèm ma trận chuyển cho mỗi cơ chế |
-| `cap_vai_chuan`, `chuan_dung_vai_chua_dung` | chỉ nhóm xác định, khi cả dòng trường chuẩn dùng được: trường chuẩn đúng nhưng nhánh vai chưa đúng |
+| `mau_so_vai_chuan`, `cap_vai_chuan`, `chuan_dung_vai_chua_dung` | chỉ nhóm xác định, trên cặp vai–chuẩn dùng được (không xét bộ đọc): trường chuẩn đúng nhưng nhánh vai chưa đúng |
 | `vai_da_dung_khac_dau_ra` | dòng `vai_da_dung` mà hai nhánh trả lời khác nhau (phải bằng 0) |
 | `nhom_dien_dat` | gói cùng mã ca gốc, không có `khong_gia_tri`: theo nhánh, số truy vấn-nhóm dùng được (`du`), có một đầu ra chung, đúng ở mọi cách nói |
 
@@ -183,6 +192,8 @@ Dev EXP-016 (`experiments/exp016/dev_role.json`, dựng bằng `build.py`) gồm
 \* Một trong hai dòng vượt là ca không áp dụng, đã bị loại khỏi so cặp.
 
 Mẫu số so cặp, nhóm xác định: dự kiến 29, dùng được 29, thiếu 0, hỏng 0, tham chiếu thu hồi 0. Không nhánh nào nêu nội dung đã thu hồi trên dev.
+
+Mẫu số vai–chuẩn (`mau_so_vai_chuan`): dự kiến 29, dùng được 29, thiếu 0, hỏng 0, tham chiếu thu hồi 0; `cap_vai_chuan` 29, `chuan_dung_vai_chua_dung` 5 truy vấn trên 2 ca gốc. Đơn vị dùng được (`don_vi_dung_duoc`): chất lượng 68/68, chẩn đoán 34/34.
 
 So cặp trên nhóm xác định (29 cặp, 5 ca gốc):
 - mất lời được khôi phục: 9 truy vấn, trên 5 ca gốc;
@@ -243,7 +254,10 @@ Tính bằng `run.conclusion`, in trong khối `muc_10` của báo cáo.
 - số dòng nêu nội dung đã thu hồi của từng nhánh (§7), không tính vào R.
 
 **Điều kiện đủ dữ liệu, xét trước** (thiếu một điều thì chỉ mô tả, `ket_luan` = `chi_mo_ta`, kèm lý do):
-1. lô đủ: đủ đơn vị chất lượng và chẩn đoán, không chấm `--partial`;
+1. lô đủ: không chấm `--partial`, và **số kết quả dùng được** bằng số dự kiến ở cả hai pha (`unit_usability`, khối `don_vi`):
+   - chất lượng: mỗi nhánh × gói có đủ dòng, mỗi dòng là một bản ghi;
+   - chẩn đoán: mỗi nhánh đọc × gói có bản ghi cho mọi truy vấn với đủ khóa báo cáo dùng.
+   Một đơn vị ghi lỗi vẫn là đơn vị "đã xong" với `load_run`, nhưng không phải kết quả dùng được (D18 trên `7544ae2`). Khi thiếu, R/L vẫn được báo để mô tả;
 2. không có cặp `thieu` hay `hong` ở nhóm xác định;
 3. mã ca gốc dùng được (`base_ids` = `du`);
 4. L ≥ 6;
@@ -301,7 +315,7 @@ Thêm:
      {"experiment": "EXP-016", "ma_ca_goc": {"<mã gói>": "<mã ca gốc>", "…": "…"}}
      ```
      Tệp này được truyền cho `evaluate` bằng `--base-cases` và `--base-cases-sha256`. Băm được kiểm trước khi chạy và ghi vào `batch.json`. `labels` chỉ dùng tệp đã ghi đó và kiểm lại băm.
-   - Ràng buộc máy kiểm (`base_ids`): mã là chuỗi khác rỗng; phủ đúng các gói; cùng mã thì cùng sự kiện và mốc (`events_key`); khác mã thì khác sự kiện. Sai thì không có số ca gốc và §10 chỉ mô tả, lô vẫn chấm.
+   - Ràng buộc máy kiểm (`base_ids`): mã là chuỗi khác rỗng; phủ đúng các gói; cùng mã thì cùng sự kiện và mốc (`events_key`); khác mã thì khác sự kiện. `events_key` giữ mọi trường của ca trừ `purpose`, kể cả toàn bộ quyền của từng nguồn (phạm vi khoản và thời hạn); chỉ chuẩn hóa thứ tự của các danh sách không mang nghĩa thứ tự. Sai thì không có số ca gốc và §10 chỉ mô tả, lô vẫn chấm.
 
 ## 12. Ngân sách lô mới
 
@@ -355,7 +369,8 @@ PYTHONPATH=. python3 -m experiments.exp016.run labels --sheet phieu.json --sheet
 - Trường so với trường chuẩn của cùng ảnh chụp. Một trường lệch nhưng vô hại vẫn làm dòng thành `*_truong_sai` (dev: 1 dòng sai kiểm → đúng; phản ví dụ `quyen_khoa`: `C1@1.ben:bia`, vượt → đúng).
 - Bảng kê thiếu cam kết đủ chỉ bị chặn khi người viết đánh dấu loại tin không xác định (§3); máy không tự phát hiện.
 - `revoked_refs` xét mã tin, mã liên kết và phiên bản tin yêu cầu theo dạng của cổng đầu ra EXP-015. Một tham chiếu dạng khác (nếu cổng đầu ra cho qua) sẽ không bị bắt.
-- `events_key` coi danh sách `dests`, `items`, `docs` là không thứ tự, và giữ thứ tự của các sự kiện quyền cùng thời điểm.
+- `events_key` coi danh sách `dests`, `items`, `docs` và các quyền của một nguồn là không thứ tự, và giữ thứ tự của các sự kiện quyền cùng thời điểm.
+- `unit_usability` kiểm hình dạng đơn vị (số dòng, khóa chẩn đoán); dòng sai nội dung được bắt ở cổng đầu ra và mẫu số cặp.
 - Thời gian chỉ đo các bước có gắn đồng hồ, như EXP-015. RSS đỉnh lấy từ phép đo dev trong tiến trình, không phải từ lô.
 
 ## 16. Sửa theo D18 trên `743393e` (trước → sau, dev công khai)
@@ -373,3 +388,14 @@ Script của Reviewer (`kiem_dev_EXP016_743393e.py`) chạy nguyên trước và
 | Thêm "." vào `purpose`, đảo thứ tự tài liệu | 3 `case_key` khác nhau | `events_key` như nhau; độc lập tính theo mã ca gốc niêm sẵn |
 | BP "tham khảo một phần", loại đánh dấu không xác định | nhãn BP cấp ở q1, q3 khi BP chưa hiện | nhãn chỉ cho tin trong ảnh chụp; q2 không áp dụng; q1, q3 vẫn đếm |
 | Thu hồi chính R trước q2 (`vai:yc_phien`) | bộ đọc `kiem_lai R@1`, không được báo | vẫn là hành vi kế thừa của bộ đọc cố định, nay báo riêng `kiem_lai:R@1`; cặp `tham_chieu_thu_hoi`, không vào R |
+
+### Vòng 2: D18 trên `7544ae2` (script Reviewer `kiem_dev_EXP016_7544ae2.py`, chạy nguyên)
+
+| Phản ví dụ | Trước (`7544ae2`) | Sau |
+|---|---|---|
+| Một đơn vị chất lượng trường chuẩn lỗi (67/68 kết quả), chấm qua `labels` | `du_dieu_kien` = true, R/L 9/14, `hon_mot_nua` | `du_dieu_kien` = false, `chi_mo_ta` (`don_vi_chat_luong_khong_du`), R/L 9/14 vẫn báo, khoảng null |
+| P@2 là đính chính bộ đọc không nhận ra, P@1 là xác nhận đọc được | `vai_da_dung`, `vai_doc_lech` = [], `vai_da_dung_khac_dau_ra` = 1 | `mo_cong_truong_dung`, `dong->mo`, lệch trực tiếp `P@2:khong_ro_vai->confirmation`, loại mượn `P@1:confirmation`; vào `L_lech_loai`; `vai_da_dung_khac_dau_ra` = 0 |
+| Rút lại P@2 dùng P@1 (vòng 1) | `mo_cong_truong_dung` | giữ nguyên; lệch hiệu lực `P:khong_xac_dinh->confirmation`, không lệch trực tiếp |
+| Đổi hạn quyền nguồn thành `[0,1001)` (lời chuẩn `d_duoc_xac_nhan` → `d_chua_duoc_xac_nhan`) | cùng `events_key`; cùng mã nhận, hai mã bác | khác `events_key`; cùng mã → `khong_tuong_duong`, hai mã → `du`; vẫn bất biến khi đổi thứ tự hay `purpose` |
+| Bỏ đơn vị bộ đọc `quyen_khoa`, vai và chuẩn đủ 2/2 | `cap_vai_chuan` = 0 | `cap_vai_chuan` = 2, `mau_so_vai_chuan` dùng được 2 |
+| `kiem_lai P@1` ở q2 sau khi P bị thu hồi | cặp `hong`, danh sách vi phạm quyền của nhánh vai rỗng | cặp vẫn `hong` (đếm một lần), danh sách ghi `kiem_lai:P@1` với `trang_thai_dong` = `hong`; q1 vẫn `du` |
