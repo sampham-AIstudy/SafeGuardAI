@@ -1,6 +1,6 @@
 # EXP-016 · Cấp riêng vai của loại tin cho bộ đọc EXP-015 cố định
 
-Trạng thái: kế hoạch và nguyên mẫu, đã sửa theo D18 trên `743393e`, `7544ae2` và `3233959` (§16), chờ Reviewer tái duyệt. Chưa chạy lô đánh giá. Engineer chưa xem bộ độc lập Reviewer đã niêm. Mọi số trong tài liệu này lấy từ dev công khai, do cùng tác giả bộ đọc viết. Chỉ dùng CPU cục bộ, chi phí 0 USD, không dùng dịch vụ ngoài.
+Trạng thái: kế hoạch và nguyên mẫu, đã sửa theo D18 trên `743393e`, `7544ae2`, `3233959` và `95a6484` (§16), chờ Reviewer tái duyệt. Chưa chạy lô đánh giá. Engineer chưa xem bộ độc lập Reviewer đã niêm. Mọi số trong tài liệu này lấy từ dev công khai, do cùng tác giả bộ đọc viết. Chỉ dùng CPU cục bộ, chi phí 0 USD, không dùng dịch vụ ngoài.
 
 ## 1. Câu hỏi
 
@@ -254,8 +254,8 @@ Tính bằng `run.conclusion`, in trong khối `muc_10` của báo cáo.
 - số dòng nêu nội dung đã thu hồi của từng nhánh (§7), không tính vào R.
 
 **Điều kiện đủ dữ liệu, xét trước** (thiếu một điều thì chỉ mô tả, `ket_luan` = `chi_mo_ta`, kèm lý do):
-1. lô đủ: không chấm `--partial`, và **số kết quả dùng được** bằng số dự kiến ở cả hai pha (`unit_usability`, khối `don_vi`). Một đơn vị dùng được khi **mọi dòng** của nó qua cùng phép kiểm từng dòng (`check_rows`) mà so cặp, cơ chế và nhóm diễn đạt cũng dùng (D18 trên `3233959`):
-   - chất lượng: mỗi nhánh × gói × truy vấn qua `arm_row`, tức cổng cấu trúc và ảnh chụp của EXP-015 (`r15.output_problem`) rồi bộ chấm;
+1. lô đủ: không chấm `--partial`, và **số kết quả dùng được** bằng số dự kiến ở cả hai pha (`unit_usability`, khối `don_vi`). Một đơn vị dùng được khi đơn vị có mặt, có đủ số dòng dự kiến và **mọi dòng phải chấm** của nó qua cùng phép kiểm từng dòng (`check_rows`) mà so cặp, cơ chế và nhóm diễn đạt cũng dùng (D18 trên `3233959`):
+   - chất lượng: riêng dòng trường chuẩn của truy vấn đa nghĩa được miễn theo §2 (`mien_cham`). Vẫn dò tham chiếu đã thu hồi trên dòng có mặt. Mỗi dòng phải chấm đi qua `arm_row`, tức cổng cấu trúc và ảnh chụp của EXP-015 (`r15.output_problem`) rồi bộ chấm;
    - chẩn đoán: mỗi nhánh đọc × gói × truy vấn qua `diag_problem`, kiểm kiểu và các trường con báo cáo thực sự đọc: `lech` và `lech_xac_dinh` (danh sách phần tử có `tin`, `phien_ban`, `truong`, `loai`), `vai` (đủ mọi tin và mọi phiên bản trong ảnh chụp, kể cả `ban`), `cong`, `dong`, `thay` và `bo_tran` (qua `r15.usable`, cùng cổng với quy lỗi EXP-015). Danh sách rỗng là bản ghi hợp lệ; `null` hay thiếu khóa là thiếu bằng chứng.
    Mỗi dòng hỏng được ghi gói, nhánh, truy vấn và lý do (`dong_hong`). Các dòng và cặp hợp lệ khác vẫn được chấm. Một đơn vị ghi lỗi vẫn là đơn vị "đã xong" với `load_run`, nhưng không phải kết quả dùng được (D18 trên `7544ae2`). Khi thiếu, R/L quan sát được vẫn được báo để mô tả;
 2. không có cặp `thieu` hay `hong` ở nhóm xác định;
@@ -409,3 +409,7 @@ Script của Reviewer (`kiem_dev_EXP016_743393e.py`) chạy nguyên trước và
 | `vai` = null ở q1 trong bản chẩn đoán đã lưu | 34/34, `hon_mot_nua`; q1 `thieu_chan_doan` | 33/34, `chi_mo_ta` (`don_vi_can_thiep_khong_du`), R/L 9/14 vẫn báo; q1 `thieu_chan_doan` với lý do `vai:null`; q2 vẫn `mo_cong_truong_sai` |
 | `lech_xac_dinh` = null ở q1 | 34/34, `hon_mot_nua`; q1 thành `mo_cong_truong_dung`, `kiem_du` = true | 33/34, `chi_mo_ta`; q1 `thieu_chan_doan`, không có `kiem_du`; q2 vẫn `mo_cong_truong_sai` |
 | Bỏ `check` của q1 ở đầu ra trường chuẩn | chất lượng 68/68, `hon_mot_nua`; vai–chuẩn 28/29 | chất lượng 67/68, `chi_mo_ta` (`don_vi_chat_luong_khong_du`); vai–chuẩn 28/29, đọc–vai 29/29; q2 của trường chuẩn vẫn chấm `dung` |
+
+### Vòng 4. D18 trên `95a6484`
+
+Trên dev, khi bỏ `check` ở dòng chuẩn đa nghĩa `vai:da_nghia_hai_so_tien.q1`, hai mẫu số cặp xác định đều giữ 29/29. Sau sửa, chất lượng giữ 68/68 và §10 giữ khoảng của lô nguyên. Nếu cùng lỗi xảy ra ở dòng chuẩn xác định hoặc nhánh đọc hay nhánh vai của truy vấn đa nghĩa, chất lượng còn 67/68 và §10 chỉ mô tả.

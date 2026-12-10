@@ -332,13 +332,15 @@ def load_base_ids(gold_path, mapping_path=None):
 
 
 # ---- paired report ----------------------------------------------------------------------------------------------------
-def arm_row(outputs, arm, pid, package, i, query, want, sq):
+def arm_row(outputs, arm, pid, package, i, query, want, sq, *, exempt):
     """(row, ket_qua, trang_thai, ly_do) of one arm on one query. trang_thai: thieu (unit missing or failed),
     hong (output gate or scoring error: ket_qua khong_hop_le), du (scored); ket_qua as the EXP-015 scorer."""
     rows, problem = r15.unit_rows(outputs.get(arm, {}).get(pid), len(package["truy_van"]))
     if problem:
         return None, "thieu", "thieu", problem
     row = rows[i]
+    if exempt:
+        return row, None, "mien_cham", None
     problem = r15.output_problem(row, query, sq)
     if problem:
         return row, "khong_hop_le", "hong", problem
@@ -698,8 +700,10 @@ def check_rows(packages, gold, sheet, outputs, diags):
         for i, query in enumerate(package["truy_van"]):
             sq = r15.query_scope(package, gold[pid], query)
             want = sheet["cases"][pid][i]
+            ambiguous = r15.undetermined(package, gold[pid], query)
             for arm in ARMS:
-                q[(arm, pid, i)] = arm_row(outputs, arm, pid, package, i, query, want, sq)
+                q[(arm, pid, i)] = arm_row(outputs, arm, pid, package, i, query, want, sq,
+                                           exempt=arm == STANDARD and ambiguous)
             for arm in READER_ARMS:
                 d[(arm, pid, i)] = diag_problem(diags.get(arm, {}).get(pid), package, gold[pid], query, sq)
     return {"chat_luong": q, "can_thiep": d}
@@ -707,7 +711,7 @@ def check_rows(packages, gold, sheet, outputs, diags):
 
 def unit_usability(packages, checks):
     """Usable results against the expected units, per phase, from the per-row checks (`check_rows`, D18 on 7544ae2 and
-    3233959). A unit (arm x package) is usable when every one of its rows is: a failed unit, a row the output gate or
+    3233959). A unit (arm x package) is usable when it exists with the expected row count and every required row is usable: a failed unit, a row the output gate or
     the scorer refuses, or a diagnosis record with a missing or malformed field makes it unusable. Every broken row is
     listed with package, arm, query and reason (`dong_hong`); valid rows and pairs are still reported elsewhere.
     Returns {phase: {"du_kien", "dung_duoc", "khong_dung_duoc": ["arm|package: why", ...], "dong_hong": [...]}}."""
@@ -737,7 +741,7 @@ def conclusion(cap, complete, units=None):
     reader loses the answer (mat_loi), R = rows of L where the role arm is right (claim and check). Reported always:
     R/L, base cases behind R and behind L, every new overclaim and right -> wrong row, benefit and harm side by side.
     A range is read only on a complete batch (every quality and diagnosis unit usable against the expected count,
-    `unit_usability`, every row of every unit passing `check_rows`, broken rows listed in `dong_hong`; no missing
+    `unit_usability`, every required row passing `check_rows`, broken rows listed in `dong_hong`; no missing
     or broken pair; base-case ids usable) with enough data
     (L >= 6, reader kind mismatch inside L on >= 3 base cases); otherwise only described. Ranges do not overlap:
     5R < L; 5R >= L and 2R <= L; 2R > L. The strong claim also needs recovery on >= 3 base cases, 0 new overclaims,

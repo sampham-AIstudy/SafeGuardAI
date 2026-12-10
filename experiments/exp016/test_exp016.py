@@ -665,6 +665,23 @@ class D18Counterexamples3233959(unittest.TestCase):
         self.assertNotIn("kiem_du", q1["chi_tiet"])
         self.assertEqual(q2["co_che"], "mo_cong_truong_sai")
 
+    def test_ambiguous_standard_exemption_requires_an_intact_unit(self):
+        self.PID = "vai:da_nghia_hai_so_tien"
+        def remove_check(rec):
+            del rec["rows"][0]["check"]
+
+        report = self.labels_with("chat_luong", run.STANDARD, remove_check)
+        self.assertEqual(report["muc_10"], DEV["muc_10"])
+        self.assertEqual(self.rows(report)[0]["trang_thai_dong"][run.STANDARD], "mien_cham")
+
+        for arm in (run.READER, run.ROLE):
+            with self.subTest(arm=arm):
+                report = self.labels_with("chat_luong", arm, remove_check)
+                self.assertEqual(report["muc_10"]["don_vi"]["chat_luong"]["dung_duoc"], 67)
+        report = self.labels_with("chat_luong", run.STANDARD, lambda rec: rec["rows"].pop())
+        self.assertEqual(report["muc_10"]["don_vi"]["chat_luong"]["dung_duoc"], 67)
+        self.assertIsNone(report["muc_10"]["khoang"])
+
     def test_a_standard_row_without_check_is_a_broken_quality_unit(self):
         def change(rec):
             del rec["rows"][0]["check"]
