@@ -476,7 +476,7 @@ class D18Counterexamples7544ae2(unittest.TestCase):
         diags = run.all_diags(PACKAGES, GOLD, outputs)
         diags[run.ROLE]["vai:yc_phien"] = {"loi": "giả lập"}
         del diags[Reader.name]["vai:yc_nho"]["q1"]["vai"]
-        units = run.unit_usability(PACKAGES, outputs, diags)
+        units = run.unit_usability(PACKAGES, run.check_rows(PACKAGES, GOLD, SHEET, outputs, diags))
         self.assertEqual((units["can_thiep"]["du_kien"], units["can_thiep"]["dung_duoc"]), (34, 32))
         report = run.score(PACKAGES, GOLD, SHEET, outputs, diags, base_mapping=BASE)
         self.assertEqual(report["muc_10"]["ly_do_chi_mo_ta"], ["don_vi_can_thiep_khong_du"])
@@ -584,6 +584,171 @@ class D18Counterexamples7544ae2(unittest.TestCase):
         row = {"claim": None, "check": [None, {"loai": "kiem_lai"}, {"loai": "kiem_lai", "muc": ["R@1", 3]}]}
         self.assertEqual(run.revoked_refs(row, package, query), ["kiem_lai:R@1"])
         self.assertEqual(run.revoked_refs(None, package, query), [])
+
+
+class D18Counterexamples3233959(unittest.TestCase):
+    """The Reviewer's D18 on 3233959 (kiem_dev_EXP016_3233959.py): one per-row check (`check_rows`) is shared by the
+    pairs, the diagnosis mechanism, the usable-unit count and §10. Through `evaluate` / `labels` on dev, with broken
+    rows inside otherwise complete units, before -> after."""
+    PID = "vai:vai_dung_dich_sai"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = Path(cls.tmp.name)
+        cls.sheet = root / "nhan.json"
+        cls.sheet.write_text(json.dumps(SHEET | {"sealed_before_outputs": True}, ensure_ascii=False))
+        cls.batch = root / "lo"
+        run.evaluate(cls.batch, run.DEV_PACKAGES, run.file_hash(run.DEV_PACKAGES), run.DEV_GOLD,
+                     run.file_hash(run.DEV_GOLD))
+        cls.units = json.loads((cls.batch / "batch.json").read_text())["units"]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def unit_file(self, phase, arm):
+        u = next(u for u in self.units if (u["phan"], u["method"], u["case"]) == (phase, arm, self.PID))
+        return self.batch / "units" / (u["id"] + ".json")
+
+    def labels_with(self, phase, arm, change):
+        """labels on the saved batch with one saved unit changed in place, then restored."""
+        path = self.unit_file(phase, arm)
+        saved = path.read_bytes()
+        try:
+            rec = json.loads(saved)
+            change(rec["ket_qua"])
+            path.write_text(json.dumps(rec, ensure_ascii=False))
+            return run.labels(self.sheet, run.file_hash(self.sheet), self.batch, False)
+        finally:
+            path.write_bytes(saved)
+
+    def rows(self, report):
+        return [x for x in report["cap"]["dong"] if x["goi"] == self.PID]
+
+    def test_the_untouched_batch_is_complete(self):
+        report = run.labels(self.sheet, run.file_hash(self.sheet), self.batch, False)
+        c = report["muc_10"]
+        self.assertEqual(c["don_vi"], {"chat_luong": {"du_kien": 68, "dung_duoc": 68},
+                                       "can_thiep": {"du_kien": 34, "dung_duoc": 34}})
+        self.assertEqual(c["dong_hong"], {"chat_luong": [], "can_thiep": []})
+        self.assertEqual((c["du_dieu_kien"], c["khoang"], c["R_tren_L"]), (True, "hon_mot_nua", "9/14"))
+        self.assertEqual([x["co_che"] for x in self.rows(report)], ["mo_cong_truong_sai", "mo_cong_truong_sai"])
+
+    def check_described_only(self, report, phase, units, broken):
+        c = report["muc_10"]
+        self.assertEqual(c["don_vi"][phase]["dung_duoc"], units)
+        self.assertEqual(c["dong_hong"][phase], broken)
+        self.assertEqual((c["du_dieu_kien"], c["khoang"], c["ket_luan"], c["R_tren_L"]),
+                         (False, None, "chi_mo_ta", "9/14"))
+        self.assertIn(f"don_vi_{phase}_khong_du", c["ly_do_chi_mo_ta"])
+
+    def test_a_null_kind_list_is_missing_evidence(self):
+        def change(rec):
+            rec["q1"]["vai"] = None
+        report = self.labels_with("can_thiep", run.ROLE, change)
+        self.check_described_only(report, "can_thiep", 33, [{"goi": self.PID, "nhanh": run.ROLE, "query_id": "q1",
+                                                              "ly_do": "vai:null"}])          # before: 34/34, a range
+        q1, q2 = self.rows(report)
+        self.assertEqual((q1["co_che"], q1["chi_tiet"]["chan_doan_hong"]), ("thieu_chan_doan", {run.ROLE: "vai:null"}))
+        self.assertEqual(q2["co_che"], "mo_cong_truong_sai")                                     # neighbour kept
+        self.assertEqual(report["cap"]["xac_dinh"]["cap"]["truy_van"], 29)
+
+    def test_a_null_determined_diff_never_reads_as_every_field_right(self):
+        def change(rec):
+            rec["q1"]["lech_xac_dinh"] = None
+        report = self.labels_with("can_thiep", run.ROLE, change)
+        self.check_described_only(report, "can_thiep", 33, [{"goi": self.PID, "nhanh": run.ROLE, "query_id": "q1",
+                                                              "ly_do": "lech_xac_dinh:null"}])
+        q1, q2 = self.rows(report)
+        self.assertEqual(q1["co_che"], "thieu_chan_doan")                    # before: mo_cong_truong_dung, kiem_du True
+        self.assertNotIn("kiem_du", q1["chi_tiet"])
+        self.assertEqual(q2["co_che"], "mo_cong_truong_sai")
+
+    def test_a_standard_row_without_check_is_a_broken_quality_unit(self):
+        def change(rec):
+            del rec["rows"][0]["check"]
+        report = self.labels_with("chat_luong", run.STANDARD, change)
+        self.check_described_only(report, "chat_luong", 67, [{"goi": self.PID, "nhanh": run.STANDARD, "query_id": "q1",
+                                                               "ly_do": "dong_khong_dung_dang"}])   # before: 68/68
+        x = report["cap"]["xac_dinh"]
+        self.assertEqual((x["cap"]["truy_van"], x["cap_vai_chuan"]["truy_van"]), (29, 28))
+        q1, q2 = self.rows(report)
+        self.assertEqual((q1["trang_thai_vai_chuan"], q2["trang_thai_vai_chuan"]), ("hong", "du"))
+        self.assertEqual(q2["ket_qua"][run.STANDARD], "dung")                                     # q2 still scored
+
+    def test_a_failed_diagnosis_unit_counts_33_of_34(self):
+        real = run.unit_work
+
+        def failing(packages, gold):
+            work = real(packages, gold)
+
+            def one(unit):
+                if (unit["phan"], unit["method"], unit["case"]) == ("can_thiep", run.ROLE, self.PID):
+                    raise ValueError("giả lập đơn vị chẩn đoán lỗi")
+                return work(unit)
+            return one
+        with tempfile.TemporaryDirectory() as tmp:
+            batch = Path(tmp) / "lo"
+            run.unit_work = failing
+            try:
+                run.evaluate(batch, run.DEV_PACKAGES, run.file_hash(run.DEV_PACKAGES), run.DEV_GOLD,
+                             run.file_hash(run.DEV_GOLD))
+            finally:
+                run.unit_work = real
+            report = run.labels(self.sheet, run.file_hash(self.sheet), batch, False)
+        self.check_described_only(report, "can_thiep", 33, [
+            {"goi": self.PID, "nhanh": run.ROLE, "query_id": q, "ly_do": "thieu_don_vi"} for q in ("q1", "q2")])
+        self.assertEqual([x["co_che"] for x in self.rows(report)], ["thieu_chan_doan", "thieu_chan_doan"])
+        self.assertEqual(report["cap"]["xac_dinh"]["cap"]["truy_van"], 29)
+
+
+class DiagnosisRecordChecks(unittest.TestCase):
+    """`diag_problem` on sub-fields: null or missing is missing evidence; an empty list is a valid record."""
+    PID = "vai:vai_dung_dich_sai"
+
+    def problem(self, change):
+        package = PACKAGES[self.PID]
+        out = run.run_arm(run.ROLE, package, GOLD[self.PID])
+        cut = run.diagnose(run.ROLE, package, GOLD[self.PID], out)
+        change(cut["q1"])
+        query = package["truy_van"][0]
+        return run.diag_problem(cut, package, GOLD[self.PID], query, r15.query_scope(package, GOLD[self.PID], query))
+
+    def test_valid_records(self):
+        self.assertIsNone(self.problem(lambda r: None))
+        for key in ("lech", "lech_xac_dinh", "cong"):
+            with self.subTest(key=key):
+                self.assertIsNone(self.problem(lambda r: r.update({key: []})))        # empty: nothing differs / no gate
+        self.assertIsNone(self.problem(lambda r: r.update({"thay": {}, "bo_tran": None})))
+
+    def test_missing_or_malformed_sub_fields(self):
+        cases = {
+            "vai:null": lambda r: r.update({"vai": None}),
+            "vai:thieu_tin:C1,R": lambda r: r.update({"vai": []}),
+            "vai:C1.ban:phan_tu_khong_dung_dang": lambda r: r["vai"][0]["ban"].__setitem__(0, None),
+            "vai:C1.ban:khong_khop_pham_vi": lambda r: r["vai"][0].update({"ban": []}),
+            "vai:phan_tu_khong_dung_dang": lambda r: r["vai"][0].update({"dung": None}),
+            "lech_xac_dinh:null": lambda r: r.update({"lech_xac_dinh": None}),
+            "lech_xac_dinh:phan_tu_khong_dung_dang": lambda r: r.update({"lech_xac_dinh": [{"truong": "dest"}]}),
+            "lech:null": lambda r: r.update({"lech": None}),
+            "cong:null": lambda r: r.update({"cong": None}),
+            "cong:phan_tu_khong_dung_dang": lambda r: r.update({"cong": [{"id": "C1", "phien_ban": 1, "ly_do": None}]}),
+            "dong:null": lambda r: r.update({"dong": None}),
+            "thay:null": lambda r: r.update({"thay": None}),
+            "thay:C1:dong_khong_dung_dang": lambda r: r.update({"thay": {"C1": {"claim": None}}}),
+            "thieu_khoa:vai": lambda r: r.pop("vai"),
+        }
+        for want, change in cases.items():
+            with self.subTest(want=want):
+                self.assertEqual(self.problem(change), want)
+
+    def test_a_missing_record_and_a_failed_unit(self):
+        package, query = PACKAGES[self.PID], PACKAGES[self.PID]["truy_van"][0]
+        sq = r15.query_scope(package, GOLD[self.PID], query)
+        self.assertEqual(run.diag_problem(None, package, GOLD[self.PID], query, sq), "thieu_don_vi")
+        self.assertEqual(run.diag_problem({"loi": "x"}, package, GOLD[self.PID], query, sq), "loi_don_vi")
+        self.assertEqual(run.diag_problem({}, package, GOLD[self.PID], query, sq), "thieu_ban_ghi")
 
 
 class Scoring(unittest.TestCase):

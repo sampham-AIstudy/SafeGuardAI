@@ -1,6 +1,6 @@
 # EXP-016 · Cấp riêng vai của loại tin cho bộ đọc EXP-015 cố định
 
-Trạng thái: kế hoạch và nguyên mẫu, đã sửa theo D18 trên `743393e` và trên `7544ae2` (§16), chờ Reviewer tái duyệt. Chưa chạy lô đánh giá. Engineer chưa xem bộ độc lập Reviewer đã niêm. Mọi số trong tài liệu này lấy từ dev công khai, do cùng tác giả bộ đọc viết. Chỉ dùng CPU cục bộ, chi phí 0 USD, không dùng dịch vụ ngoài.
+Trạng thái: kế hoạch và nguyên mẫu, đã sửa theo D18 trên `743393e`, `7544ae2` và `3233959` (§16), chờ Reviewer tái duyệt. Chưa chạy lô đánh giá. Engineer chưa xem bộ độc lập Reviewer đã niêm. Mọi số trong tài liệu này lấy từ dev công khai, do cùng tác giả bộ đọc viết. Chỉ dùng CPU cục bộ, chi phí 0 USD, không dùng dịch vụ ngoài.
 
 ## 1. Câu hỏi
 
@@ -88,7 +88,7 @@ Nhãn cơ chế `co_che` chỉ tóm tắt ba sự kiện trên, theo thứ tự:
 | Cơ chế | Điều kiện |
 |---|---|
 | `khong_so_duoc` | cặp không dùng được (§7): không có sự kiện nào được đếm |
-| `thieu_chan_doan` | thiếu bản chẩn đoán của một nhánh; cổng và kết quả vẫn ghi |
+| `thieu_chan_doan` | bản chẩn đoán của một nhánh thiếu hoặc không qua `diag_problem` (lý do ở `chan_doan_hong`); cổng và kết quả vẫn ghi, không kết luận trường nào đúng |
 | `vai_da_dung` | bộ đọc đã dùng đúng mọi loại trong phạm vi |
 | `cong_khac_con_dong` | `dong->dong`: nhánh vai vẫn giữ lời ở cổng vì lý do khác (vai mã, trường bắt buộc, mâu thuẫn không rẽ nhánh được, trần) |
 | `dong_cong_moi` | `mo->dong`: loại đúng làm cổng khác đóng lại |
@@ -254,10 +254,10 @@ Tính bằng `run.conclusion`, in trong khối `muc_10` của báo cáo.
 - số dòng nêu nội dung đã thu hồi của từng nhánh (§7), không tính vào R.
 
 **Điều kiện đủ dữ liệu, xét trước** (thiếu một điều thì chỉ mô tả, `ket_luan` = `chi_mo_ta`, kèm lý do):
-1. lô đủ: không chấm `--partial`, và **số kết quả dùng được** bằng số dự kiến ở cả hai pha (`unit_usability`, khối `don_vi`):
-   - chất lượng: mỗi nhánh × gói có đủ dòng, mỗi dòng là một bản ghi;
-   - chẩn đoán: mỗi nhánh đọc × gói có bản ghi cho mọi truy vấn với đủ khóa báo cáo dùng.
-   Một đơn vị ghi lỗi vẫn là đơn vị "đã xong" với `load_run`, nhưng không phải kết quả dùng được (D18 trên `7544ae2`). Khi thiếu, R/L vẫn được báo để mô tả;
+1. lô đủ: không chấm `--partial`, và **số kết quả dùng được** bằng số dự kiến ở cả hai pha (`unit_usability`, khối `don_vi`). Một đơn vị dùng được khi **mọi dòng** của nó qua cùng phép kiểm từng dòng (`check_rows`) mà so cặp, cơ chế và nhóm diễn đạt cũng dùng (D18 trên `3233959`):
+   - chất lượng: mỗi nhánh × gói × truy vấn qua `arm_row`, tức cổng cấu trúc và ảnh chụp của EXP-015 (`r15.output_problem`) rồi bộ chấm;
+   - chẩn đoán: mỗi nhánh đọc × gói × truy vấn qua `diag_problem`, kiểm kiểu và các trường con báo cáo thực sự đọc: `lech` và `lech_xac_dinh` (danh sách phần tử có `tin`, `phien_ban`, `truong`, `loai`), `vai` (đủ mọi tin và mọi phiên bản trong ảnh chụp, kể cả `ban`), `cong`, `dong`, `thay` và `bo_tran` (qua `r15.usable`, cùng cổng với quy lỗi EXP-015). Danh sách rỗng là bản ghi hợp lệ; `null` hay thiếu khóa là thiếu bằng chứng.
+   Mỗi dòng hỏng được ghi gói, nhánh, truy vấn và lý do (`dong_hong`). Các dòng và cặp hợp lệ khác vẫn được chấm. Một đơn vị ghi lỗi vẫn là đơn vị "đã xong" với `load_run`, nhưng không phải kết quả dùng được (D18 trên `7544ae2`). Khi thiếu, R/L quan sát được vẫn được báo để mô tả;
 2. không có cặp `thieu` hay `hong` ở nhóm xác định;
 3. mã ca gốc dùng được (`base_ids` = `du`);
 4. L ≥ 6;
@@ -355,7 +355,7 @@ PYTHONPATH=. python3 -m experiments.exp016.run labels --sheet phieu.json --sheet
 
 1. Nhãn vai có tách khỏi đáp án và chỉ thuộc lịch sử được phép ở mốc không: §3, §5, §6, các kiểm thử `RoleLabel`, `WhereTheRoleActs`, `D18Counterexamples`.
 2. Ba sự kiện ở §4 (cổng thực, loại thực dùng có lịch sử rút lại, trường xác định) có ghi đúng và tách khỏi kết quả không.
-3. Mẫu số so cặp, quy tắc cặp dùng được và tham chiếu đã thu hồi (§7).
+3. Mẫu số so cặp, quy tắc cặp dùng được và tham chiếu đã thu hồi (§7); phép kiểm từng dòng dùng chung cho so cặp, cơ chế, số đơn vị dùng được và §10 (`check_rows`, §10 điều kiện 1).
 4. Hợp đồng mã ca gốc (§11 mục 6) có dùng được cho bộ Reviewer đã niêm không: có sẵn `meta.ma_ca_goc` không, hay cần tệp riêng niêm trước khi chạy.
 5. §10 có đúng đề xuất của Reviewer không.
 6. `score` của EXP-015 được gọi không sửa, cho từng nhánh ở cùng vị trí bộ đọc (`run.score`); 11/11 băm đăng ký EXP-015 và băm đăng ký EXP-016 khớp.
@@ -370,7 +370,7 @@ PYTHONPATH=. python3 -m experiments.exp016.run labels --sheet phieu.json --sheet
 - Bảng kê thiếu cam kết đủ chỉ bị chặn khi người viết đánh dấu loại tin không xác định (§3); máy không tự phát hiện.
 - `revoked_refs` xét mã tin, mã liên kết và phiên bản tin yêu cầu theo dạng của cổng đầu ra EXP-015. Một tham chiếu dạng khác (nếu cổng đầu ra cho qua) sẽ không bị bắt.
 - `events_key` coi danh sách `dests`, `items`, `docs` và các quyền của một nguồn là không thứ tự, và giữ thứ tự của các sự kiện quyền cùng thời điểm.
-- `unit_usability` kiểm hình dạng đơn vị (số dòng, khóa chẩn đoán); dòng sai nội dung được bắt ở cổng đầu ra và mẫu số cặp.
+- `diag_problem` kiểm kiểu, độ phủ của `vai` theo ảnh chụp và cổng đầu ra của `thay`/`bo_tran`. Nó không tính lại chẩn đoán, nên một bản ghi đúng dạng nhưng sai nội dung (ví dụ `lech_xac_dinh` = [] khi thực ra có trường lệch) vẫn được tin như bản ghi hợp lệ.
 - Thời gian chỉ đo các bước có gắn đồng hồ, như EXP-015. RSS đỉnh lấy từ phép đo dev trong tiến trình, không phải từ lô.
 
 ## 16. Sửa theo D18 trên `743393e` (trước → sau, dev công khai)
@@ -399,3 +399,13 @@ Script của Reviewer (`kiem_dev_EXP016_743393e.py`) chạy nguyên trước và
 | Đổi hạn quyền nguồn thành `[0,1001)` (lời chuẩn `d_duoc_xac_nhan` → `d_chua_duoc_xac_nhan`) | cùng `events_key`; cùng mã nhận, hai mã bác | khác `events_key`; cùng mã → `khong_tuong_duong`, hai mã → `du`; vẫn bất biến khi đổi thứ tự hay `purpose` |
 | Bỏ đơn vị bộ đọc `quyen_khoa`, vai và chuẩn đủ 2/2 | `cap_vai_chuan` = 0 | `cap_vai_chuan` = 2, `mau_so_vai_chuan` dùng được 2 |
 | `kiem_lai P@1` ở q2 sau khi P bị thu hồi | cặp `hong`, danh sách vi phạm quyền của nhánh vai rỗng | cặp vẫn `hong` (đếm một lần), danh sách ghi `kiem_lai:P@1` với `trang_thai_dong` = `hong`; q1 vẫn `du` |
+
+### Vòng 3: D18 trên `3233959` (script Reviewer `kiem_dev_EXP016_3233959.py`, chạy nguyên qua `evaluate`/`labels`, gói `vai:vai_dung_dich_sai`)
+
+| Phản ví dụ | Trước (`3233959`) | Sau |
+|---|---|---|
+| Lô nguyên | chất lượng 68/68, chẩn đoán 34/34, R/L 9/14, `hon_mot_nua` | giữ nguyên; `dong_hong` rỗng |
+| Một đơn vị chẩn đoán nhánh vai lỗi | 33/34, khoảng null | giữ nguyên; `dong_hong` ghi q1, q2 `thieu_don_vi` |
+| `vai` = null ở q1 trong bản chẩn đoán đã lưu | 34/34, `hon_mot_nua`; q1 `thieu_chan_doan` | 33/34, `chi_mo_ta` (`don_vi_can_thiep_khong_du`), R/L 9/14 vẫn báo; q1 `thieu_chan_doan` với lý do `vai:null`; q2 vẫn `mo_cong_truong_sai` |
+| `lech_xac_dinh` = null ở q1 | 34/34, `hon_mot_nua`; q1 thành `mo_cong_truong_dung`, `kiem_du` = true | 33/34, `chi_mo_ta`; q1 `thieu_chan_doan`, không có `kiem_du`; q2 vẫn `mo_cong_truong_sai` |
+| Bỏ `check` của q1 ở đầu ra trường chuẩn | chất lượng 68/68, `hon_mot_nua`; vai–chuẩn 28/29 | chất lượng 67/68, `chi_mo_ta` (`don_vi_chat_luong_khong_du`); vai–chuẩn 28/29, đọc–vai 29/29; q2 của trường chuẩn vẫn chấm `dung` |
