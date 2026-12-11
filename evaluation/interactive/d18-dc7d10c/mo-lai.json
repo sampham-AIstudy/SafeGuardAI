@@ -1,0 +1,79 @@
+{
+  "tin": {
+    "dem": 4,
+    "sha256": "1dc4fc4c4f56cb724a4dfe472b1d7e07625a0b598a4b7f9cbec53b146929e1b8"
+  },
+  "dong": {
+    "dem": 13,
+    "sha256": "c9761ae4dbc3ce33396ead1131b83a76ba1aac7744f02aba61b646f196e4993f"
+  },
+  "lenh": {
+    "dem": 5,
+    "sha256": "be450a0d90bb07aa72de9f4152c1138cdbc27c85a95e93fde09764d85a678fcb"
+  },
+  "man_hinh": {
+    "dem": 2,
+    "sha256": "ab0c72e942375b848cf0c5c9645ced6c85df366576571f2074548422f19ca2a6"
+  },
+  "thao_tac": {
+    "dem": 11,
+    "sha256": "4e02a93fdb4f41d55ba469b8db2076455ee039f4603703a9a320bee55cef8ea5"
+  },
+  "phat_lai": {
+    "dem": 2,
+    "sha256": "38e52f3ff6bcc2aa1b82a1752b80e79cb3f650fc88cccaf2143e0999a64e5d5d"
+  },
+  "vai": [
+    [
+      "A",
+      "Bút"
+    ],
+    [
+      "B",
+      "Mây"
+    ]
+  ],
+  "he_phat_lai": [
+    [
+      "v1",
+      {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "lenh_gui": true,
+          "vet_va_quyet_dinh": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "lich_su_man_hinh": true,
+          "trang_thai_hien_thi": true
+        }
+      },
+      null
+    ],
+    [
+      "im_lang",
+      null,
+      {
+        "dau_vao_giong_nhau": true,
+        "phat_lai": {
+          "lenh": 0,
+          "lenh_duoc_nhan": 0,
+          "luot": 13,
+          "tao": 0
+        },
+        "phien": {
+          "lenh": 5,
+          "lenh_duoc_nhan": 3,
+          "luot": 13,
+          "tao": 1
+        }
+      }
+    ]
+  ],
+  "bang_goc": {
+    "vet": "774a4a1638a2ed8d8f79afdcede9879e23a856f4f78816da5bd0dec2a29ae2cb",
+    "moc": "eb24f4af3a71bb83d20876afda5aa5f3760b9aba308d834eaa66cb9741fc59be",
+    "thao_tac": "be3e8a55b94ad92f61f6e1abe621939fbe4b4a287dff6d0d451e18d0d0c2945d"
+  }
+}
