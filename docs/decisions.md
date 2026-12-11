@@ -346,3 +346,10 @@ Quyết định: Lấy hệ thống nghiên cứu tích hợp đang vận hành 
 Phương án đã xét: tiếp tục hoàn thiện riêng từng thành phần trước khi tích hợp hoặc dùng đường chạy chung để nhận diện thiếu hụt và thử dần các cơ chế.
 Lý do: năng lực tự phát hiện và giá trị của các thiết kế chưa được chứng minh trong cùng một hệ thống. Đối thủ là nguồn tham khảo có giới hạn, benchmark phục vụ đánh giá Safeguard theo giai đoạn. Giữ quyền hiện hành về nguyên mẫu, dữ liệu, chi phí và triển khai. Nguồn phê duyệt: người dùng, kênh mini-safeguard, tin 47cf9a16-5943-4c20-857d-5be606f0ef69 ngày 11/12/2026.
 Phân tích: [Phân tích cho D35](project/vision-to-evidence.md#phân-tích-cho-d35)
+
+## D36: Bắt đầu xây và đo phiên bản nghiên cứu tích hợp đầu tiên
+Ngày: 2026-12-11 | Trạng thái: accepted
+Quyết định: Xây dựng, chạy và đo phiên bản đầu theo phương án và tiêu chí của D35, trong phạm vi hiện hành và theo D18. Bộ đọc quy tắc và việc tìm đề nghị hành động là điểm xuất phát có thể thay thế; giữ chiều khám phá quan hệ của D31 và kiểm nguyên nhân bằng vết cùng phép so phân biệt.
+Phương án đã xét: bắt đầu tích hợp với cơ chế thay thế được hoặc kéo dài thiết kế tổng thể trước khi chạy.
+Lý do: người dùng chấp nhận chất lượng ban đầu thấp để thu bằng chứng vận hành, giao nhóm tự quyết các lựa chọn nghiên cứu có thể thay thế. Nguồn: kênh mini-safeguard, tin c590a33f-d9cd-44a4-a5ab-3336222df77d.
+Phân tích: [Phân tích cho D36](project/vision-to-evidence.md#phân-tích-cho-d36)
