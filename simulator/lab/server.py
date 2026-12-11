@@ -4,6 +4,8 @@ Chỉ nghe trên loopback. Mỗi cửa sổ nhắn tin gắn với một danh t�
 khi sửa/thu hồi và chỉ trả thẻ của chính danh tính đó. Inspector đọc mọi thứ của phiên theo đường riêng.
 """
 
+import base64
+import binascii
 import json
 import mimetypes
 from http import HTTPStatus
@@ -11,13 +13,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
 import time
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from experiments.integrated.run import SYSTEMS, percentiles
-from simulator.lab.session import Refused, Session, Store, _brief
+from simulator.lab.layers import four_layers
+from simulator.lab.session import SAFEGUARD, Refused, Session, Store, _brief
+from simulator.messaging import protocol
 
 STATIC = Path(__file__).with_name("static")
 PAGES = {"/": "home.html"}
+SMALL_BODY = 64_000
+UPLOAD_BODY = 15_000_000     # một tệp 10 MiB sau base64 cộng chữ và khung JSON
+CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:"
+FILE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 
 
 class Lab:
@@ -85,21 +93,39 @@ def _windows(session: Session) -> dict:
     return {pid: f"/chat/{token}" for token, pid in session.windows.items()}
 
 
-def chat_state(session: Session, me: str) -> dict:
+def _chat_parts(token: str, item: dict) -> list[dict]:
+    """Phần của phiên bản hiện hành cho cửa sổ chat: chữ, hoặc tệp kèm địa chỉ tải qua cổng quyền."""
+    out = []
+    for part in item["ban"][-1].get("phan", []):
+        if part["loai"] == "chu":
+            out.append({"ma": part["ma"], "loai": "chu", "noi_dung": part["noi_dung"]})
+        else:
+            out.append({"ma": part["ma"], "loai": "tep", "dang": part["dang"], "ten": part["ten"], "kieu": part["kieu"],
+                        "kich_thuoc": part["kich_thuoc"], "tai_san": part["tai_san"],
+                        "url": f"/api/chat/{token}/tep?tin={item['tin']}&phan={part['ma']}&v={part['tai_san'][:12]}"})
+    return out
+
+
+def chat_state(session: Session, me: str, token: str = "") -> dict:
     other = next(p for p in session.people if p["id"] != me)
     messages = []
     for item in sorted(session.messages().values(), key=lambda m: int(m["tin"][1:])):
         if not item["ban"]:
             continue
         last = item["ban"][-1]
-        messages.append({"tin": item["tin"], "nguoi_gui": item["nguoi_gui"], "cua_toi": item["nguoi_gui"] == me,
-                         "noi_dung": None if item["thu_hoi"] else last["noi_dung"], "ban": last["ban"],
-                         "da_sua": last["ban"] > 1, "thu_hoi": bool(item["thu_hoi"]), "doc_duoc": item["doc_duoc"],
-                         "wall": item["wall"]})
+        gone = bool(item["thu_hoi"])
+        entry = {"tin": item["tin"], "nguoi_gui": item["nguoi_gui"], "cua_toi": item["nguoi_gui"] == me,
+                 "noi_dung": None if gone else last["noi_dung"], "ban": last["ban"],
+                 "da_sua": last["ban"] > 1, "thu_hoi": gone, "doc_duoc": item["doc_duoc"],
+                 "wall": item["wall"]}
+        if session.rich:
+            entry["phan"] = [] if gone else _chat_parts(token, item)
+            entry["quyen_phan"] = item["quyen_phan"]
+        messages.append(entry)
     screen = session.engine.screen_entry(me)
     return {"phien": session.id, "ten_phien": session.name, "toi": _person(session, me),
             "ban": other, "nhip": session.open_tick, "tick_ms": session.tick_ms, "tin": messages, "the": screen,
-            "he": session.system}
+            "he": session.system, "dinh_dang": session.format, "gioi_han": session.limits()}
 
 
 def _command(session: Session, entry: dict) -> dict:
@@ -184,9 +210,14 @@ def inspect_state(session: Session, since: int) -> dict:
                         for op in session.rejections],
             "thao_tac": [{"so": op["so"], "nhip": op["tick"], "nguoi": op["nguoi"], "loai": op["loai"],
                           "ket_qua": op["ket_qua"], "wall": op["wall"],
-                          "su_kien": [e["id"] for e in op["du_lieu"].get("su_kien", [])]}
+                          "su_kien": [e["id"] for e in op["du_lieu"].get("su_kien", [])],
+                          "nen_tang": [e["id"] for e in op["du_lieu"].get("nen_tang", [])]}
                          for op in session.ops if op["tick"] is not None],
-            "phat_lai": replays, "do_tre": durations, "moi_truong": session.environment_report()}
+            "phat_lai": replays, "do_tre": durations, "moi_truong": session.environment_report(),
+            "dinh_dang": session.format, "bon_lop": four_layers(session),
+            "chieu": session.projection.origin if session.rich else None,
+            "truy_cap": session.access_log() if session.rich else [],
+            "gioi_han": session.limits()}
 
 
 def replay_detail(session: Session, rid: str) -> dict:
@@ -216,14 +247,27 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'")
-        for key, value in (extra or {}).items():
+        extra = dict(extra or {})
+        self.send_header("Content-Security-Policy", extra.pop("Content-Security-Policy", CSP))
+        for key, value in extra.items():
             self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
 
     def _json(self, status: int, value, extra=None):
         self._send(status, json.dumps(value, ensure_ascii=False).encode(), "application/json; charset=utf-8", extra)
+
+    def _file(self, body: FileBody):
+        """Ảnh hiện tại chỗ với kiểu nhận từ byte; mọi tệp khác (và khi `tai=1`) là tệp tải về."""
+        part = body.part
+        inline = part["dang"] == "anh" and not body.download
+        name = part["ten"]
+        ascii_name = "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\;' else "_" for ch in name) or "tep"
+        disposition = (f'{"inline" if inline else "attachment"}; filename="{ascii_name}"; '
+                       f"filename*=UTF-8''{quote(name, safe='')}")
+        self._send(200, body.data, part["kieu"] if inline else (part["kieu"] if part["dang"] == "pdf"
+                                                                 else "application/octet-stream"),
+                   {"Content-Disposition": disposition, "Content-Security-Policy": FILE_CSP})
 
     def _static(self, name: str):
         path = (STATIC / name).resolve()
@@ -234,11 +278,19 @@ class Handler(BaseHTTPRequestHandler):
             ctype += "; charset=utf-8"
         self._send(200, path.read_bytes(), ctype)
 
-    def _body(self) -> dict:
+    def _body(self, limit: int = SMALL_BODY) -> dict:
         if not (self.headers.get("Content-Type") or "").startswith("application/json"):
             raise Refused("can_json", 415)
         length = int(self.headers.get("Content-Length") or 0)
-        if length > 64_000:
+        if length > limit:
+            self.close_connection = True
+            if length <= 4 * UPLOAD_BODY:     # đọc bỏ để trình duyệt nhận được câu trả lời 413
+                left = length
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 1 << 20))
+                    if not chunk:
+                        break
+                    left -= len(chunk)
             raise Refused("qua_lon", 413)
         try:
             value = json.loads(self.rfile.read(length) or b"{}")
@@ -274,9 +326,12 @@ class Handler(BaseHTTPRequestHandler):
                     self.lab.session(parts[1])
                 return self._static("inspect.html")
             if parts[:1] == ["api"]:
-                body = self._body() if method == "POST" else {}
+                upload = len(parts) == 4 and parts[1] == "chat" and parts[3] == "gui"
+                body = self._body(UPLOAD_BODY if upload else SMALL_BODY) if method == "POST" else {}
                 with self.lab.lock:
                     status, value, extra = self._api(method, parts[1:], query, body)
+                if isinstance(value, FileBody):
+                    return self._file(value)
                 return self._json(status, value, extra)
             return self._json(404, {"loi": "khong_tim_thay"})
         except Refused as refusal:
@@ -301,7 +356,10 @@ class Handler(BaseHTTPRequestHandler):
             session, me = lab.by_token(parts[1])
             action = parts[2] if len(parts) > 2 else None
             if method == "GET" and action == "trang_thai":
-                return 200, chat_state(session, me), None
+                return 200, chat_state(session, me, parts[1]), None
+            if method == "GET" and action == "tep":
+                part, data = session.fetch(me, me, query.get("tin", ""), query.get("phan", ""), "chat")
+                return 200, FileBody(part, data, query.get("tai") == "1"), None
             if method == "GET" and action == "the":
                 wanted = query.get("nguoi", me)
                 if wanted != me:
@@ -312,13 +370,20 @@ class Handler(BaseHTTPRequestHandler):
                 raise Refused("khong_tim_thay", 404)
             request = body.get("ma_yeu_cau")
             if action == "gui":
-                return 200, session.send(me, body.get("noi_dung"), request, bool(body.get("doc_duoc", True))), None
+                files = _decode_files(body.get("tep"))
+                permissions = body.get("quyen")
+                if permissions is not None and not isinstance(permissions, dict):
+                    raise Refused("quyen_khong_hop_le")
+                return 200, session.send(me, body.get("noi_dung"), request, bool(body.get("doc_duoc", True)),
+                                         files=files, permissions=permissions), None
             if action == "sua":
                 return 200, session.edit(me, str(body.get("tin")), body.get("noi_dung"), request), None
             if action == "thu_hoi":
                 return 200, session.withdraw(me, str(body.get("tin")), request), None
             if action == "quyen":
-                return 200, session.permission(me, str(body.get("tin")), bool(body.get("doc_duoc")), request), None
+                code = body.get("phan")
+                return 200, session.permission(me, str(body.get("tin")), bool(body.get("doc_duoc")), request,
+                                               phan=None if code is None else str(code)), None
             if action == "da_ve":
                 return 200, session.ack(me, body.get("lenh"), body.get("tab")), None
             raise Refused("khong_tim_thay", 404)
@@ -332,6 +397,18 @@ class Handler(BaseHTTPRequestHandler):
                 return 200, session.engine.stream(), disposition
             if method == "GET" and action == "phat_lai" and len(parts) == 4:
                 return 200, replay_detail(session, parts[3]), None
+            if method == "GET" and action == "nen_tang":
+                disposition = {"Content-Disposition": f'attachment; filename="nen-tang-{session.id}.json"'}
+                return 200, session.export_platform(), disposition
+            if method == "GET" and action == "safeguard" and parts[3:] == ["xem"]:
+                if not session.rich:
+                    raise Refused("phien_cu_chi_van_ban", 404)
+                return 200, {"xem": session.platform.safeguard_view(), "nhip": session.open_tick,
+                             "ghi_chu": "Những gì vai Safeguard được cổng quyền cho xem lúc này (gồm thao tác ở nhịp "
+                                        "đang mở). Phần bị chặn chỉ còn mã và loại."}, None
+            if method == "GET" and action == "safeguard" and parts[3:] == ["tep"]:
+                part, data = session.fetch(SAFEGUARD, None, query.get("tin", ""), query.get("phan", ""), "inspector")
+                return 200, FileBody(part, data, query.get("tai") == "1"), None
             if method != "POST":
                 raise Refused("khong_tim_thay", 404)
             if action == "tam_loi":
@@ -344,6 +421,33 @@ class Handler(BaseHTTPRequestHandler):
                     raise Refused("he_khong_co")
                 return 200, session.replay(system), None
         raise Refused("khong_tim_thay", 404)
+
+
+class FileBody:
+    """Byte một phần tệp đã qua cổng quyền."""
+
+    def __init__(self, part: dict, data: bytes, download: bool):
+        self.part, self.data, self.download = part, data, download
+
+
+def _decode_files(value) -> list[dict]:
+    if value in (None, []):
+        return []
+    if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
+        raise Refused("tep_khong_hop_le")
+    if len(value) > protocol.MAX_FILES_PER_MESSAGE:
+        raise Refused("qua_nhieu_tep")
+    out = []
+    for item in value:
+        text = item.get("base64")
+        if not isinstance(text, str) or len(text) > UPLOAD_BODY:
+            raise Refused("tep_khong_hop_le")
+        try:
+            data = base64.b64decode(text, validate=True)
+        except (binascii.Error, ValueError):
+            raise Refused("tep_khong_hop_le") from None
+        out.append({"ten": item.get("ten"), "du_lieu": data})
+    return out
 
 
 def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765):
