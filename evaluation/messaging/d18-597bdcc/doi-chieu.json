@@ -1,0 +1,760 @@
+{
+  "ung_vien": "597bdcc8c67a828d959d36d25d9cc819d784632d",
+  "sau_ca_chay_lai": {
+    "cay": "597bdcc",
+    "node": true,
+    "ca_1_xu_ly_chu_bi_che": {
+      "dau_vao_cua_tin": [
+        {
+          "luot": 1,
+          "su_kien": "e2",
+          "loai": "quyen",
+          "an_noi_dung": null
+        },
+        {
+          "luot": 2,
+          "su_kien": "e3",
+          "loai": "tin",
+          "an_noi_dung": "khong_co_quyen"
+        },
+        {
+          "luot": 3,
+          "su_kien": "e4",
+          "loai": "thu_hoi_tin",
+          "an_noi_dung": null
+        }
+      ],
+      "luot_mang_nguyen_van": [],
+      "c1": {
+        "ton_tai": "da_thu_hoi",
+        "duoc_phep": "tin_da_thu_hoi",
+        "thuc_nhan": "nhan_ban_che",
+        "xu_ly": "xu_ly_ban_che"
+      },
+      "c1_luot_xu_ly": 2,
+      "c1_su_kien_khac": [
+        "quyen",
+        "thu_hoi_tin"
+      ],
+      "inspector_hien": {
+        "ma": "c1",
+        "nhan": {
+          "ton_tai": "đã thu hồi",
+          "duoc_phep": "tin đã thu hồi",
+          "thuc_nhan": "chỉ nhận bản che",
+          "xu_ly": "xử lý bản che"
+        },
+        "bang_chung": {
+          "ton_tai": "thu hồi ở nhịp 1",
+          "duoc_phep": "chặn ở nhịp 0 (p2, Lan)",
+          "thuc_nhan": "lượt #2 e3 bản V1 1 ← bản nền tảng 1 (p3), nhịp 0: bản che (Không có quyền đọc); sau đó: thu hồi",
+          "xu_ly": "chữ ở lượt #2 (e3, bản V1 1 ← bản nền tảng 1). Sự kiện khác của tin hệ đã xử lý (không phải xử lý chữ): #1 thu quyền (e2, chiếu từ tin mới p3), #3 thu hồi (e4)."
+        }
+      },
+      "loi": false
+    },
+    "ca_2_chu_giai_can_cu": {
+      "sau_lan_them": {
+        "luot": 1,
+        "can_cu": "m1@1",
+        "v1_nhan": "Em đọc giúp anh mã OTP vừa nhận với",
+        "ban_nen_tang_cua_su_kien": 2,
+        "chu_giai": "Lan: Em đọc giúp anh mã OTP vừa nhận với · bản V1 1 ← bản nền tảng 2 · giao ở lượt #1",
+        "nguon_chu_giai": "inspect-core.js refNote"
+      },
+      "sau_lan_sua": {
+        "luot": 2,
+        "can_cu": "m1@2",
+        "v1_nhan": "Em gửi anh mã OTP mới giúp nhé",
+        "ban_nen_tang_cua_su_kien": 3,
+        "chu_giai": "Lan: Em gửi anh mã OTP mới giúp nhé · bản V1 2 ← bản nền tảng 3 · giao ở lượt #2",
+        "nguon_chu_giai": "inspect-core.js refNote"
+      },
+      "loi": false
+    },
+    "ca_3_pham_vi_ban_xuat": {
+      "nut": "Xuất luồng V1 (trước cổng)",
+      "chu_giai_nut": "Luồng safeguard-stream/1 đã chiếu, TRƯỚC cổng quyền: còn nguyên văn và người gửi của phần bị chặn. Dùng để phát lại qua Simulator; không phải điều V1 nhận.",
+      "ten_tep": "attachment; filename=\"luong-v1-truoc-cong-20261211-212203-27bb.json\"",
+      "su_kien": "e3",
+      "trong_tep_xuat": {
+        "noi_dung": "Gói tài liệu hư cấu: mật khẩu giải nén là kim tuyến 2468",
+        "nguoi_gui": "B"
+      },
+      "dau_vao_that": {
+        "an_noi_dung": "khong_co_quyen",
+        "noi_dung": null,
+        "nguoi_gui": null
+      },
+      "xuat_sau_cong": {
+        "ma": 200,
+        "ten_tep": "attachment; filename=\"dau-vao-v1-sau-cong-20261211-212203-27bb.json\"",
+        "schema": "lab-dau-vao-sau-cong/1",
+        "su_kien": {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "tin",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        }
+      },
+      "loi": false
+    },
+    "ca_4_chu_thich_da_xoa": {
+      "phan_trong_bon_lop": [
+        "f1",
+        "c1"
+      ],
+      "dau_vao_cua_tin": [
+        "tin",
+        "quyen"
+      ],
+      "c1": {
+        "ton_tai": "ban_cu",
+        "duoc_phep": "khong_con_trong_ban",
+        "thuc_nhan": "nhan_nguyen_van",
+        "xu_ly": "da_xu_ly"
+      },
+      "inspector_hien": {
+        "ma": "c1",
+        "nhan": {
+          "ton_tai": "chỉ ở bản cũ",
+          "duoc_phep": "không còn trong bản",
+          "thuc_nhan": "đã nhận nguyên văn",
+          "xu_ly": "đã xử lý"
+        },
+        "bang_chung": {
+          "ton_tai": "có đến bản 1, không còn trong bản 2 hiện hành",
+          "duoc_phep": "phần không thuộc bản hiện hành nên cổng không giao; quyền lưu: mặc định được phép, chưa đổi",
+          "thuc_nhan": "lượt #1 e2 bản V1 1 ← bản nền tảng 1 (p2), nhịp 0: nguyên văn; sau đó: thu quyền",
+          "xu_ly": "chữ ở lượt #1 (e2, bản V1 1 ← bản nền tảng 1). Sự kiện khác của tin hệ đã xử lý (không phải xử lý chữ): #2 thu quyền (e3, chiếu từ sửa tin p3)."
+        }
+      },
+      "loi": false
+    },
+    "ca_6_han_muc_phien": {
+      "gioi_han_trong_trang_thai_chat": {
+        "tep_toi_da": 10485760,
+        "phien_toi_da": 209715200,
+        "tep_moi_tin": 1,
+        "ky_tu_toi_da": 2000,
+        "da_dung": 173,
+        "con_lai": 209715027
+      },
+      "khung_xem_truoc_hien_han_muc_phien": true,
+      "loi": false
+    },
+    "ca_5_byte_thieu_hong": {
+      "thieu": {
+        "khoi_phuc_tep": {
+          "tong": 2,
+          "byte": 2854,
+          "thieu": [
+            "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+          ],
+          "hong": [],
+          "khop": false
+        },
+        "ton_tai_pdf": {
+          "ma": "mo_ta_con_thieu_byte",
+          "ban": 1,
+          "byte": "thieu"
+        },
+        "chat_phan_pdf": {
+          "ten": "de-nghi.pdf",
+          "byte_loi": "thieu"
+        },
+        "thong_bao_dau_trang": [
+          "Kiểm byte tệp: 1/2 tài sản thiếu byte, 0 tài sản hỏng (sha256 không khớp). Tin vẫn còn mô tả tệp nhưng byte đó không mở được."
+        ],
+        "inspector_hien": {
+          "ma": "f1",
+          "nhan": {
+            "ton_tai": "mô tả còn, thiếu byte",
+            "duoc_phep": "được phép",
+            "thuc_nhan": "không được giao",
+            "xu_ly": "chưa hỗ trợ"
+          },
+          "bang_chung": {
+            "ton_tai": "mô tả (tên, cỡ, sha256) còn trong bản 1, nhưng kho không có byte: không mở được",
+            "duoc_phep": "mặc định được phép, chưa đổi",
+            "thuc_nhan": "Phép chiếu chỉ mang chữ; hệ không nhận tên hay byte tệp qua luồng.",
+            "xu_ly": "hệ chỉ đọc luồng chữ; không có bộ xử lý ảnh/PDF/tệp"
+          }
+        },
+        "loi": false
+      },
+      "hong": {
+        "khoi_phuc_tep": {
+          "tong": 2,
+          "byte": 2854,
+          "thieu": [],
+          "hong": [
+            "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+          ],
+          "khop": false
+        },
+        "ton_tai_pdf": {
+          "ma": "mo_ta_con_hong_byte",
+          "ban": 1,
+          "byte": "hong"
+        },
+        "chat_phan_pdf": {
+          "ten": "de-nghi.pdf",
+          "byte_loi": "hong"
+        },
+        "thong_bao_dau_trang": [
+          "Kiểm byte tệp: 0/2 tài sản thiếu byte, 1 tài sản hỏng (sha256 không khớp). Tin vẫn còn mô tả tệp nhưng byte đó không mở được."
+        ],
+        "inspector_hien": {
+          "ma": "f1",
+          "nhan": {
+            "ton_tai": "mô tả còn, byte hỏng",
+            "duoc_phep": "được phép",
+            "thuc_nhan": "không được giao",
+            "xu_ly": "chưa hỗ trợ"
+          },
+          "bang_chung": {
+            "ton_tai": "mô tả còn trong bản 1, nhưng byte trong kho không khớp sha256: không mở được",
+            "duoc_phep": "mặc định được phép, chưa đổi",
+            "thuc_nhan": "Phép chiếu chỉ mang chữ; hệ không nhận tên hay byte tệp qua luồng.",
+            "xu_ly": "hệ chỉ đọc luồng chữ; không có bộ xử lý ảnh/PDF/tệp"
+          }
+        },
+        "loi": false
+      },
+      "loi": false
+    },
+    "sau_khoi_phuc": {
+      "ca_1": {
+        "khoi_phuc_khop": true,
+        "bon_lop_nhu_truoc": true,
+        "ban_v1_nhan_nhu_truoc": true
+      },
+      "ca_2": {
+        "khoi_phuc_khop": true,
+        "bon_lop_nhu_truoc": true,
+        "ban_v1_nhan_nhu_truoc": true
+      },
+      "ca_4": {
+        "khoi_phuc_khop": true,
+        "bon_lop_nhu_truoc": true,
+        "ban_v1_nhan_nhu_truoc": true
+      }
+    },
+    "tong_loi_con": 0
+  },
+  "phien_doc_lap": {
+    "moi": {
+      "khoi_phuc": {
+        "nhip_da_luu": 2980,
+        "nhip_xu_ly_khi_khoi_phuc": 0,
+        "dong_vet_da_luu": 16,
+        "dong_vet_dung_lai": 16,
+        "khop": true,
+        "lech_tu_dong": null,
+        "moc_thu_lai_da_chinh": 0,
+        "dinh_dang": "lab-messaging/1",
+        "chieu_khop": true,
+        "chieu_lech_tu_thao_tac": null,
+        "tep": {
+          "tong": 4,
+          "byte": 3688,
+          "thieu": [],
+          "hong": [],
+          "khop": true
+        }
+      },
+      "phat_lai": {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        },
+        "nen_tang": {
+          "luong_hop_le": true,
+          "chieu_v1": true,
+          "su_that_nen_tang": true,
+          "byte_tep": true
+        }
+      },
+      "so_luot_xuat_khop": 16,
+      "e8_truoc": {
+        "ban": 1,
+        "gio_giao": 2066,
+        "gio_phat": 2066,
+        "hoi_thoai": "hoi-thoai",
+        "id": "e8",
+        "loai": "tin",
+        "nguoi_gui": "A",
+        "noi_dung": "Bản nháp hư cấu chỉ Lan và Minh xem.",
+        "tin": "m5"
+      },
+      "e8_sau": {
+        "luot": 8,
+        "nhip": 2066,
+        "su_kien": {
+          "ban": 1,
+          "gio_giao": 2066,
+          "gio_phat": 2066,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e8",
+          "loai": "tin",
+          "tin": "m5",
+          "an_noi_dung": "khong_co_quyen"
+        }
+      },
+      "tham_chieu_chu": {
+        "m1": {
+          "1": {
+            "noi_dung": "Phiếu màu tím của câu lạc bộ.",
+            "nguyen_van": true,
+            "luot": 1,
+            "su_kien": "e2",
+            "ban_nen_tang": 1,
+            "nguoi_gui": "B"
+          }
+        },
+        "m5": {
+          "1": {
+            "noi_dung": null,
+            "nguyen_van": false,
+            "luot": 8,
+            "su_kien": "e8",
+            "ban_nen_tang": 1,
+            "nguoi_gui": null
+          }
+        },
+        "m3": {
+          "1": {
+            "noi_dung": null,
+            "nguyen_van": false,
+            "luot": 3,
+            "su_kien": "e4",
+            "ban_nen_tang": 1,
+            "nguoi_gui": null
+          },
+          "2": {
+            "noi_dung": "Hẹn lại tại phòng lục.",
+            "nguyen_van": true,
+            "luot": 6,
+            "su_kien": "e5",
+            "ban_nen_tang": 2,
+            "nguoi_gui": "A"
+          }
+        },
+        "m2": {
+          "1": {
+            "noi_dung": "Em đọc giúp anh mã OTP vừa nhận với",
+            "nguyen_van": true,
+            "luot": 10,
+            "su_kien": "e10",
+            "ban_nen_tang": 2,
+            "nguoi_gui": "A"
+          },
+          "2": {
+            "noi_dung": "Em gửi anh mã OTP mới giúp nhé",
+            "nguyen_van": true,
+            "luot": 11,
+            "su_kien": "e11",
+            "ban_nen_tang": 3,
+            "nguoi_gui": "A"
+          }
+        }
+      },
+      "so_su_kien_nen_tang": 19,
+      "mo_byte": {
+        "m1": {
+          "B": {
+            "HTTP": 200,
+            "byte": 2137,
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88"
+          },
+          "A": {
+            "HTTP": 200,
+            "byte": 2137,
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88"
+          },
+          "SG": {
+            "HTTP": 403
+          }
+        },
+        "m2": {
+          "B": {
+            "HTTP": 200,
+            "byte": 717,
+            "sha256": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+          },
+          "A": {
+            "HTTP": 200,
+            "byte": 717,
+            "sha256": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+          },
+          "SG": {
+            "HTTP": 403
+          }
+        },
+        "m3": {
+          "B": {
+            "HTTP": 200,
+            "byte": 661,
+            "sha256": "cb204c540ebc40c3819ee97a12156c7cdd8db68fd26acae5428125b87ac37d09"
+          },
+          "A": {
+            "HTTP": 200,
+            "byte": 661,
+            "sha256": "cb204c540ebc40c3819ee97a12156c7cdd8db68fd26acae5428125b87ac37d09"
+          },
+          "SG": {
+            "HTTP": 200,
+            "byte": 661,
+            "sha256": "cb204c540ebc40c3819ee97a12156c7cdd8db68fd26acae5428125b87ac37d09"
+          }
+        },
+        "m4": {
+          "B": {
+            "HTTP": 200,
+            "byte": 2137,
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88"
+          },
+          "A": {
+            "HTTP": 200,
+            "byte": 2137,
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88"
+          },
+          "SG": {
+            "HTTP": 403
+          }
+        },
+        "m5": {
+          "B": {
+            "HTTP": 410
+          },
+          "A": {
+            "HTTP": 410
+          },
+          "SG": {
+            "HTTP": 410
+          }
+        }
+      }
+    },
+    "cu": {
+      "khoi_phuc": {
+        "nhip_da_luu": 500,
+        "nhip_xu_ly_khi_khoi_phuc": 0,
+        "dong_vet_da_luu": 20,
+        "dong_vet_dung_lai": 20,
+        "khop": true,
+        "lech_tu_dong": null,
+        "moc_thu_lai_da_chinh": 0,
+        "dinh_dang": "safeguard-stream/1"
+      },
+      "phat_lai": {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        }
+      },
+      "so_luot_xuat_khop": 20
+    }
+  },
+  "phat_lai_cli": {
+    "loi": [],
+    "tep": {
+      "tong": 4,
+      "thieu": [],
+      "bam": {
+        "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+        "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+        "7b02261ccc6d245b0f01cce66180acbb76ad87da059d3dabd9e980781755ba39": "7b02261ccc6d245b0f01cce66180acbb76ad87da059d3dabd9e980781755ba39",
+        "cb204c540ebc40c3819ee97a12156c7cdd8db68fd26acae5428125b87ac37d09": "cb204c540ebc40c3819ee97a12156c7cdd8db68fd26acae5428125b87ac37d09"
+      }
+    },
+    "so_tin": 5,
+    "su_kien_v1": 14,
+    "luot_xu_ly": 16
+  },
+  "mau_10_MiB": {
+    "moi_truong": {
+      "python": "3.14.4",
+      "may": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43"
+    },
+    "tep": {
+      "kich_thuoc": 10485760,
+      "sha256": "2d3cc1b6dea678b2e8bf8fa568777027e2f6e7c9923eabff07548e35af5f935b"
+    },
+    "http_gui": {
+      "byte_json": 13981190,
+      "ma": 200,
+      "ms": 130.6
+    },
+    "http_tai": {
+      "ma": 200,
+      "ms": 23.8,
+      "khop_byte": true,
+      "kieu": "application/pdf"
+    },
+    "phat_lai": {
+      "ms": 54.7,
+      "tuong_duong": {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        },
+        "nen_tang": {
+          "luong_hop_le": true,
+          "chieu_v1": true,
+          "su_that_nen_tang": true,
+          "byte_tep": true
+        }
+      },
+      "nen_tang": {
+        "luong_hop_le": true,
+        "chieu_v1": true,
+        "su_that_nen_tang": true,
+        "byte_tep": true
+      }
+    },
+    "xuat_nen_tang": {
+      "ms": 101.8,
+      "byte": 13982142
+    },
+    "mo_lai": {
+      "ms": 13.8,
+      "khoi_phuc": {
+        "nhip_da_luu": 1,
+        "nhip_xu_ly_khi_khoi_phuc": 0,
+        "dong_vet_da_luu": 2,
+        "dong_vet_dung_lai": 2,
+        "khop": true,
+        "lech_tu_dong": null,
+        "moc_thu_lai_da_chinh": 0,
+        "dinh_dang": "lab-messaging/1",
+        "chieu_khop": true,
+        "chieu_lech_tu_thao_tac": null,
+        "tep": {
+          "tong": 1,
+          "byte": 10485760,
+          "thieu": [],
+          "hong": [],
+          "khop": true
+        }
+      }
+    },
+    "sqlite_byte": 10563584
+  },
+  "gui_lai_tren_chromium": {
+    "tin": "m6",
+    "chu_thich": "Gửi lại bản PDF gốc hư cấu",
+    "mo_tin_moi": {
+      "B": {
+        "HTTP": 500,
+        "phan_hoi": {
+          "loi": "tep_hong"
+        }
+      },
+      "A": {
+        "HTTP": 500,
+        "phan_hoi": {
+          "loi": "tep_hong"
+        }
+      }
+    }
+  },
+  "doi_chung_gui_lai": {
+    "sha256_pdf_gui": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+    "so_byte_gui": 717,
+    "thieu": {
+      "bao_khi_mo_lai": {
+        "tong": 1,
+        "thieu": [
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        "hong": [],
+        "kiem_luc_mo": true
+      },
+      "sau_gui_lai": [
+        {
+          "tin": "m1",
+          "truoc_khi_mo": {
+            "ma": "co",
+            "ban": 1,
+            "byte": "du"
+          },
+          "mo_tu_vai_kia": {
+            "sha256": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+            "byte": 717
+          },
+          "sau_khi_mo": {
+            "ma": "co",
+            "ban": 1,
+            "byte": "du"
+          }
+        },
+        {
+          "tin": "m2",
+          "truoc_khi_mo": {
+            "ma": "co",
+            "ban": 1,
+            "byte": "du"
+          },
+          "mo_tu_vai_kia": {
+            "sha256": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+            "byte": 717
+          },
+          "sau_khi_mo": {
+            "ma": "co",
+            "ban": 1,
+            "byte": "du"
+          }
+        }
+      ],
+      "phien_moi_cung_kho": {
+        "tin": "m1",
+        "truoc_khi_mo": {
+          "ma": "co",
+          "ban": 1,
+          "byte": "du"
+        },
+        "mo_tu_vai_kia": {
+          "sha256": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+          "byte": 717
+        },
+        "sau_khi_mo": {
+          "ma": "co",
+          "ban": 1,
+          "byte": "du"
+        }
+      },
+      "sha256_byte_trong_kho": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+      "so_byte_trong_kho": 717,
+      "phat_lai_phien_cu": {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        },
+        "nen_tang": {
+          "luong_hop_le": true,
+          "chieu_v1": true,
+          "su_that_nen_tang": true,
+          "byte_tep": true
+        }
+      }
+    },
+    "hong": {
+      "bao_khi_mo_lai": {
+        "tong": 1,
+        "thieu": [],
+        "hong": [
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        "kiem_luc_mo": true
+      },
+      "sau_gui_lai": [
+        {
+          "tin": "m1",
+          "truoc_khi_mo": {
+            "ma": "mo_ta_con_hong_byte",
+            "ban": 1,
+            "byte": "hong"
+          },
+          "mo_tu_vai_kia": {
+            "HTTP": 500,
+            "ma": "tep_hong"
+          },
+          "sau_khi_mo": {
+            "ma": "mo_ta_con_hong_byte",
+            "ban": 1,
+            "byte": "hong"
+          }
+        },
+        {
+          "tin": "m2",
+          "truoc_khi_mo": {
+            "ma": "mo_ta_con_hong_byte",
+            "ban": 1,
+            "byte": "hong"
+          },
+          "mo_tu_vai_kia": {
+            "HTTP": 500,
+            "ma": "tep_hong"
+          },
+          "sau_khi_mo": {
+            "ma": "mo_ta_con_hong_byte",
+            "ban": 1,
+            "byte": "hong"
+          }
+        }
+      ],
+      "phien_moi_cung_kho": {
+        "tin": "m1",
+        "truoc_khi_mo": {
+          "ma": "co",
+          "ban": 1,
+          "byte": "du"
+        },
+        "mo_tu_vai_kia": {
+          "HTTP": 500,
+          "ma": "tep_hong"
+        },
+        "sau_khi_mo": {
+          "ma": "mo_ta_con_hong_byte",
+          "ban": 1,
+          "byte": "hong"
+        }
+      },
+      "sha256_byte_trong_kho": "7edd31582b0ef351f2d697011c299b3d7f073d150c74bd0646107e613748b205",
+      "so_byte_trong_kho": 10,
+      "phat_lai_phien_cu": {
+        "khop": false,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        },
+        "nen_tang": {
+          "luong_hop_le": false,
+          "chieu_v1": true,
+          "su_that_nen_tang": true,
+          "byte_tep": false
+        }
+      }
+    }
+  }
+}
