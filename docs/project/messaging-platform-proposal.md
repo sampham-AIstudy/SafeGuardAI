@@ -1,6 +1,8 @@
 # Đề xuất mở rộng Messaging Platform của Safeguard Lab
 
-**Chờ người dùng xem xét.** Mốc khảo sát là `e13ae76`, mã Lab được D18 nghiệm thu ở `7a6cb09`. Đề xuất mở rộng công cụ nghiên cứu cục bộ để người dùng kể một câu chuyện qua nhiều loại tin, rồi quan sát chính xác phần nào tới được Safeguard. Giữ Python, SQLite, hai vai hư cấu và giao diện hiện có ở đợt đầu. Không cần dịch vụ ngoài, phân tích tệp, OCR, ASR hay model mới.
+### Phân tích cho D38
+
+**Đã duyệt cả ba đợt theo D38.** Mốc khảo sát là `e13ae76`, mã Lab được D18 nghiệm thu ở `7a6cb09`. Đề xuất mở rộng công cụ nghiên cứu cục bộ để người dùng kể một câu chuyện qua nhiều loại tin, rồi quan sát chính xác phần nào tới được Safeguard. Giữ Python, SQLite, hai vai hư cấu và giao diện hiện có ở đợt đầu. Không cần dịch vụ ngoài, phân tích tệp, OCR, ASR hay model mới.
 
 ## Khoảng cách so với Lab hiện tại
 
@@ -56,4 +58,4 @@ Người dùng xem bản tóm tắt trước, mở chi tiết để thấy dữ 
 
 **Mốc bảo toàn và kiểm độc lập.** Trước và sau mỗi đợt chạy đủ 114 kiểm cũ với Node, kiểm 22 băm EXP-017 và đối chiếu các phiên văn bản chuẩn về đầu vào, quyết định, lệnh và vòng đời thẻ. Không dùng tập niêm phong để chỉnh hành vi. Bổ sung bộ dữ liệu hư cấu riêng cho nền tảng mới và kết quả kỳ vọng theo từng vai. So Lab và Simulator về thứ tự, quyền, nội dung, quan hệ, biên nhận đã ghi và băm tệp; ghi riêng thời gian trình duyệt, không đòi tạo lại thời gian thực khi phát lại. Gói xuất phục vụ nghiên cứu phải ghi rõ phạm vi dữ liệu toàn nền tảng và tách khỏi bản giao hạn quyền. Đo kích thước cơ sở dữ liệu, thời gian gửi/mở lại/phát lại trên cùng bộ mẫu trước khi tối ưu. Reviewer độc lập chạy bản clone sạch, thao tác Chromium và kiểm một trường hợp mất quyền giữa phiên. Chỉ bàn giao khi có commit xác định, hướng dẫn, fixture, kết quả và giới hạn trong kho.
 
-**Quyết định đề nghị duyệt.** Ưu tiên đợt 1 với giao thức nền tảng riêng, tệp trong SQLite và phép chiếu V1. Hai điểm hành vi cần thống nhất trước các đợt sau là nghĩa của “đã đọc” và vòng đời bản chuyển tiếp. Nhóm nhỏ chỉ nên đưa lên trước nếu câu hỏi nghiên cứu đầu tiên cần thay đổi thành viên. Tất cả các đợt dùng loopback và dữ liệu hư cấu, chi phí dịch vụ bằng không.
+**Kiến nghị ban đầu tại `7ec5503`.** Ưu tiên đợt 1 với giao thức nền tảng riêng, tệp trong SQLite và phép chiếu V1. Hai điểm hành vi cần thống nhất trước các đợt sau là nghĩa của “đã đọc” và vòng đời bản chuyển tiếp. Nhóm nhỏ chỉ nên đưa lên trước nếu câu hỏi nghiên cứu đầu tiên cần thay đổi thành viên. Tất cả các đợt dùng loopback và dữ liệu hư cấu, chi phí dịch vụ bằng không.

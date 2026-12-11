@@ -360,3 +360,10 @@ Quyết định: Cho phép xây và duy trì trong kho một nền tảng nhắn
 Phương án đã xét: mở rộng nền tảng mô phỏng bằng giao diện tương tác; làm trình xem lại vết; tích hợp một máy chủ nhắn tin độc lập.
 Lý do: người dùng cần trực tiếp nhắn tin, quan sát và đi sâu vào dữ liệu khi cần. Ưu tiên bản đơn giản, ổn định, có hướng dẫn sử dụng. Khi kiểm tương đương, phân biệt ngữ nghĩa xử lý và vòng đời cảnh báo với hành vi của trình duyệt. Nguồn phê duyệt: người dùng, kênh mini-safeguard, tin bd616396-12bb-4d43-88d5-44c9c29d8b2e ngày 11/12/2026, duyệt phần “Phần cần duyệt” tại commit `01df2ae`.
 Phân tích: [Phân tích cho D37](project/interactive-messaging.md#phân-tích-cho-d37)
+
+## D38: Triển khai ba đợt mở rộng Messaging Platform và nghiệm thu độc lập sau từng đợt
+Ngày: 2026-12-11 | Trạng thái: accepted
+Quyết định: Triển khai tuần tự cả ba đợt tại `7ec5503` theo D18, dùng giao thức nền tảng riêng có phiên bản, lớp chuyển đổi cho V1 và SQLite lưu tệp ban đầu; có thể đổi cách lưu khi có bằng chứng kỹ thuật. Chấp nhận biên nhận đọc theo vùng nhìn của tab hoạt động và bản chuyển tiếp có quyền, vòng đời riêng ở đích; giữ bốn lớp thông tin trong Inspector, V1, EXP-017, khả năng tái lập, môi trường cục bộ hư cấu, chi phí dịch vụ bằng không; ngoài phạm vi có nhóm và V2.
+Phương án đã xét: mã hóa mọi thứ thành chữ; mở rộng Lab và giữ đường chạy V1; thay bằng máy chủ nhắn tin khác. Về tiến độ, duyệt từng đợt hoặc duyệt cả ba với nghiệm thu độc lập sau từng đợt.
+Lý do: người dùng cần trải nghiệm nhắn tin tự nhiên, gồm cả tài liệu và tệp thông thường, độc lập với khả năng phân tích của Safeguard; chỉ trình lại khi ảnh hưởng đáng kể tới phạm vi, mục tiêu, chi phí hay quyết định đã chấp nhận. Nguồn phê duyệt: người dùng, kênh mini-safeguard, tin 544a3027-6bd3-4027-9cb4-3f46fa9b2668.
+Phân tích: [Phân tích cho D38](project/messaging-platform-proposal.md#phân-tích-cho-d38), phương án gốc tại `7ec5503`.
