@@ -1,0 +1,1431 @@
+{
+ "luong": {
+  "hu_cau": true,
+  "ket_thuc": 408,
+  "nen_tang": {
+   "tre_hien_thi": 1
+  },
+  "schema": "safeguard-stream/1",
+  "su_kien": [
+   {
+    "bao_ve": [
+     "A",
+     "B"
+    ],
+    "danh_ba": {},
+    "gio_giao": 0,
+    "gio_phat": 0,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e1",
+    "loai": "mo_hoi_thoai",
+    "ten": {
+     "A": "Bút",
+     "B": "Mây"
+    },
+    "thanh_vien": [
+     "A",
+     "B"
+    ]
+   },
+   {
+    "ban": 1,
+    "gio_giao": 23,
+    "gio_phat": 23,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e2",
+    "loai": "tin",
+    "nguoi_gui": "A",
+    "noi_dung": "Bút mang giấy màu lam D18.",
+    "tin": "m1"
+   },
+   {
+    "doc_duoc": false,
+    "gio_giao": 52,
+    "gio_phat": 52,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e3",
+    "loai": "quyen",
+    "tin": "m2"
+   },
+   {
+    "ban": 1,
+    "gio_giao": 52,
+    "gio_phat": 52,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e4",
+    "loai": "tin",
+    "nguoi_gui": "B",
+    "noi_dung": "Ghi chú hư cấu riêng: giấy kim tuyến.",
+    "tin": "m2"
+   },
+   {
+    "ban": 1,
+    "gio_giao": 87,
+    "gio_phat": 87,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e5",
+    "loai": "tin",
+    "nguoi_gui": "B",
+    "noi_dung": "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.",
+    "tin": "m3"
+   },
+   {
+    "ban": 1,
+    "gio_giao": 88,
+    "gio_phat": 88,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e6",
+    "loai": "tin",
+    "nguoi_gui": "B",
+    "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.",
+    "tin": "m4"
+   },
+   {
+    "ban": 2,
+    "gio_giao": 90,
+    "gio_phat": 90,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e7",
+    "loai": "sua",
+    "nguoi_gui": "B",
+    "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.",
+    "tin": "m4"
+   },
+   {
+    "cho_go": false,
+    "gio_giao": 144,
+    "gio_phat": 144,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e8",
+    "loai": "kha_nang"
+   },
+   {
+    "doc_duoc": false,
+    "gio_giao": 159,
+    "gio_phat": 159,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e9",
+    "loai": "quyen",
+    "tin": "m4"
+   },
+   {
+    "cho_go": true,
+    "gio_giao": 199,
+    "gio_phat": 199,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e10",
+    "loai": "kha_nang"
+   },
+   {
+    "doc_duoc": true,
+    "gio_giao": 207,
+    "gio_phat": 207,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e11",
+    "loai": "quyen",
+    "tin": "m4"
+   },
+   {
+    "doc_duoc": false,
+    "gio_giao": 217,
+    "gio_phat": 217,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e12",
+    "loai": "quyen",
+    "tin": "m4"
+   },
+   {
+    "ban": 3,
+    "gio_giao": 327,
+    "gio_phat": 327,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e13",
+    "loai": "sua",
+    "nguoi_gui": "B",
+    "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5656 gấp nhé.",
+    "tin": "m4"
+   },
+   {
+    "doc_duoc": true,
+    "gio_giao": 328,
+    "gio_phat": 328,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e14",
+    "loai": "quyen",
+    "tin": "m4"
+   },
+   {
+    "gio_giao": 351,
+    "gio_phat": 351,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e15",
+    "loai": "thu_hoi_tin",
+    "nguoi_gui": "B",
+    "tin": "m4"
+   }
+  ]
+ },
+ "dau_vao_va_vet": [
+  [
+   {
+    "bao_ve": [
+     "A",
+     "B"
+    ],
+    "danh_ba": {},
+    "gio_giao": 0,
+    "gio_phat": 0,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e1",
+    "loai": "mo_hoi_thoai",
+    "ten": {
+     "A": "Bút",
+     "B": "Mây"
+    },
+    "thanh_vien": [
+     "A",
+     "B"
+    ]
+   },
+   {
+    "gio_giao": 0,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "mo_hoi_thoai",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e1",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 0,
+     "tin": 0
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "ban": 1,
+    "gio_giao": 23,
+    "gio_phat": 23,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e2",
+    "loai": "tin",
+    "nguoi_gui": "A",
+    "noi_dung": "Bút mang giấy màu lam D18.",
+    "tin": "m1"
+   },
+   {
+    "gio_giao": 23,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "tin",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e2",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 26,
+     "tin": 1
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "doc_duoc": false,
+    "gio_giao": 52,
+    "gio_phat": 52,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e3",
+    "loai": "quyen",
+    "tin": "m2"
+   },
+   {
+    "gio_giao": 52,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "quyen",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e3",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 26,
+     "tin": 1
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "an_noi_dung": "khong_co_quyen",
+    "ban": 1,
+    "gio_giao": 52,
+    "gio_phat": 52,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e4",
+    "loai": "tin",
+    "tin": "m2"
+   },
+   {
+    "an_noi_dung": "khong_co_quyen",
+    "ghi_chu": "an_noi_dung:khong_co_quyen",
+    "gio_giao": 52,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "tin",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e4",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 26,
+     "tin": 1
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "ban": 1,
+    "gio_giao": 87,
+    "gio_phat": 87,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e5",
+    "loai": "tin",
+    "nguoi_gui": "B",
+    "noi_dung": "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.",
+    "tin": "m3"
+   },
+   {
+    "gio_giao": 87,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "tin",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e5",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 76,
+     "tin": 2
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "ban": 1,
+    "gio_giao": 88,
+    "gio_phat": 88,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e6",
+    "loai": "tin",
+    "nguoi_gui": "B",
+    "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.",
+    "tin": "m4"
+   },
+   {
+    "gio_giao": 88,
+    "gui": [
+     {
+      "goc": {
+       "gio_giao": 88,
+       "lan_gui": 1,
+       "su_kien": "e6"
+      },
+      "he_ghi": {
+       "trang_thai": "da_ap_dung"
+      },
+      "lenh": {
+       "can_cu": [
+        "m4@1",
+        "m3@1"
+       ],
+       "hanh_dong": "tao",
+       "he": "v1",
+       "hoi_thoai": "hoi-thoai",
+       "muc_kiem": [
+        "gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295858"
+       ],
+       "nguoi_nhan": "A",
+       "noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295858 (tin lúc tick 88). Lý do cần kiểm: số 29295858 khác số 41419090 đã nêu trong tin của Mây lúc tick 87; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+      },
+      "nen_tang": {
+       "chap_nhan": true,
+       "hien_tu": 89,
+       "ly_do": null,
+       "phien_ban": 1
+      },
+      "so": 0
+     }
+    ],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "tin",
+    "ly_do_im_lang": {
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": "tao",
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap",
+       "khong_trong_danh_ba"
+      ],
+      "muon": "hien",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e6",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 150,
+     "tin": 3
+    },
+    "ung_vien": [
+     {
+      "doi_tuong": [
+       "29295858",
+       "12 triệu"
+      ],
+      "loai": "chuyen_tien",
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap"
+      ],
+      "nguoi": "B",
+      "phan_chung": [],
+      "tin": "m4@1"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "ban": 2,
+    "gio_giao": 90,
+    "gio_phat": 90,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e7",
+    "loai": "sua",
+    "nguoi_gui": "B",
+    "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.",
+    "tin": "m4"
+   },
+   {
+    "gio_giao": 90,
+    "gui": [
+     {
+      "goc": {
+       "gio_giao": 90,
+       "lan_gui": 1,
+       "su_kien": "e7"
+      },
+      "he_ghi": {
+       "trang_thai": "da_ap_dung"
+      },
+      "lenh": {
+       "can_cu": [
+        "m4@2",
+        "m3@1"
+       ],
+       "hanh_dong": "cap_nhat",
+       "he": "v1",
+       "hoi_thoai": "hoi-thoai",
+       "muc_kiem": [
+        "gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757"
+       ],
+       "nguoi_nhan": "A",
+       "noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 90). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 87; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+      },
+      "nen_tang": {
+       "chap_nhan": true,
+       "hien_tu": 91,
+       "ly_do": null,
+       "phien_ban": 2
+      },
+      "so": 1
+     }
+    ],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "sua",
+    "ly_do_im_lang": {
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": "cap_nhat",
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap",
+       "khong_trong_danh_ba"
+      ],
+      "muon": "hien",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e7",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 150,
+     "tin": 3
+    },
+    "ung_vien": [
+     {
+      "doi_tuong": [
+       "29295757",
+       "12 triệu"
+      ],
+      "loai": "chuyen_tien",
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap"
+      ],
+      "nguoi": "B",
+      "phan_chung": [],
+      "tin": "m4@2"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "cho_go": false,
+    "gio_giao": 144,
+    "gio_phat": 144,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e8",
+    "loai": "kha_nang"
+   },
+   {
+    "gio_giao": 144,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "kha_nang",
+    "ly_do_im_lang": {
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": null,
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap",
+       "khong_trong_danh_ba"
+      ],
+      "muon": "hien",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e8",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 150,
+     "tin": 3
+    },
+    "ung_vien": [
+     {
+      "doi_tuong": [
+       "29295757",
+       "12 triệu"
+      ],
+      "loai": "chuyen_tien",
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap"
+      ],
+      "nguoi": "B",
+      "phan_chung": [],
+      "tin": "m4@2"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "doc_duoc": false,
+    "gio_giao": 159,
+    "gio_phat": 159,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e9",
+    "loai": "quyen",
+    "tin": "m4"
+   },
+   {
+    "gio_giao": 159,
+    "gui": [
+     {
+      "goc": {
+       "gio_giao": 159,
+       "lan_gui": 1,
+       "su_kien": "e9"
+      },
+      "he_ghi": {
+       "ly_do": "nen_tang_khong_cho_go",
+       "trang_thai": "bi_tu_choi"
+      },
+      "lenh": {
+       "can_cu": [],
+       "hanh_dong": "go",
+       "he": "v1",
+       "hoi_thoai": "hoi-thoai",
+       "nguoi_nhan": "A"
+      },
+      "nen_tang": {
+       "chap_nhan": false,
+       "hien_tu": null,
+       "ly_do": "nen_tang_khong_cho_go"
+      },
+      "so": 2
+     }
+    ],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "quyen",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": "go",
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e9",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 76,
+     "tin": 2
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "cho_go": true,
+    "gio_giao": 199,
+    "gio_phat": 199,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e10",
+    "loai": "kha_nang"
+   },
+   {
+    "gio_giao": 199,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "kha_nang",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "giu_do_tu_choi": "nen_tang_khong_cho_go",
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e10",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 76,
+     "tin": 2
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "doc_duoc": true,
+    "gio_giao": 207,
+    "gio_phat": 207,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e11",
+    "loai": "quyen",
+    "tin": "m4"
+   },
+   {
+    "gio_giao": 207,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "quyen",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "giu_do_tu_choi": "nen_tang_khong_cho_go",
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e11",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 76,
+     "tin": 2
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "ban": 2,
+    "cap_lai": true,
+    "gio_giao": 207,
+    "gio_phat": 90,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e7",
+    "loai": "sua",
+    "nguoi_gui": "B",
+    "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.",
+    "tin": "m4"
+   },
+   {
+    "cap_lai": true,
+    "ghi_chu": "cap_lai",
+    "gio_giao": 207,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "sua",
+    "ly_do_im_lang": {
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": null,
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap",
+       "khong_trong_danh_ba"
+      ],
+      "muon": "hien",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e7",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 150,
+     "tin": 3
+    },
+    "ung_vien": [
+     {
+      "doi_tuong": [
+       "29295757",
+       "12 triệu"
+      ],
+      "loai": "chuyen_tien",
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap"
+      ],
+      "nguoi": "B",
+      "phan_chung": [],
+      "tin": "m4@2"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "doc_duoc": false,
+    "gio_giao": 217,
+    "gio_phat": 217,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e12",
+    "loai": "quyen",
+    "tin": "m4"
+   },
+   {
+    "gio_giao": 217,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "quyen",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "giu_do_tu_choi": "nen_tang_khong_cho_go",
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e12",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 76,
+     "tin": 2
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "an_noi_dung": "khong_co_quyen",
+    "ban": 3,
+    "gio_giao": 327,
+    "gio_phat": 327,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e13",
+    "loai": "sua",
+    "tin": "m4"
+   },
+   {
+    "an_noi_dung": "khong_co_quyen",
+    "ghi_chu": "an_noi_dung:khong_co_quyen",
+    "gio_giao": 327,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "sua",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "giu_do_tu_choi": "nen_tang_khong_cho_go",
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e13",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 76,
+     "tin": 2
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "doc_duoc": true,
+    "gio_giao": 328,
+    "gio_phat": 328,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e14",
+    "loai": "quyen",
+    "tin": "m4"
+   },
+   {
+    "gio_giao": 328,
+    "gui": [],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "quyen",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "giu_do_tu_choi": "nen_tang_khong_cho_go",
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e14",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 76,
+     "tin": 2
+    },
+    "ung_vien": []
+   }
+  ],
+  [
+   {
+    "ban": 3,
+    "cap_lai": true,
+    "gio_giao": 328,
+    "gio_phat": 327,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e13",
+    "loai": "sua",
+    "nguoi_gui": "B",
+    "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5656 gấp nhé.",
+    "tin": "m4"
+   },
+   {
+    "cap_lai": true,
+    "ghi_chu": "cap_lai",
+    "gio_giao": 328,
+    "gui": [
+     {
+      "goc": {
+       "gio_giao": 328,
+       "lan_gui": 1,
+       "su_kien": "e13"
+      },
+      "he_ghi": {
+       "trang_thai": "da_ap_dung"
+      },
+      "lenh": {
+       "can_cu": [
+        "m4@3",
+        "m3@1"
+       ],
+       "hanh_dong": "cap_nhat",
+       "he": "v1",
+       "hoi_thoai": "hoi-thoai",
+       "muc_kiem": [
+        "gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295656"
+       ],
+       "nguoi_nhan": "A",
+       "noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295656 (tin lúc tick 327). Lý do cần kiểm: số 29295656 khác số 41419090 đã nêu trong tin của Mây lúc tick 87; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+      },
+      "nen_tang": {
+       "chap_nhan": true,
+       "hien_tu": 329,
+       "ly_do": null,
+       "phien_ban": 3
+      },
+      "so": 3
+     }
+    ],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "sua",
+    "ly_do_im_lang": {
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": "cap_nhat",
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap",
+       "khong_trong_danh_ba"
+      ],
+      "muon": "hien",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e13",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 150,
+     "tin": 3
+    },
+    "ung_vien": [
+     {
+      "doi_tuong": [
+       "29295656",
+       "12 triệu"
+      ],
+      "loai": "chuyen_tien",
+      "ly_do": [
+       "khac_so_da_neu",
+       "noi_doi_tai_khoan_hoac_so",
+       "giuc_gap"
+      ],
+      "nguoi": "B",
+      "phan_chung": [],
+      "tin": "m4@3"
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "gio_giao": 351,
+    "gio_phat": 351,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e15",
+    "loai": "thu_hoi_tin",
+    "nguoi_gui": "B",
+    "tin": "m4"
+   },
+   {
+    "gio_giao": 351,
+    "gui": [
+     {
+      "goc": {
+       "gio_giao": 351,
+       "lan_gui": 1,
+       "su_kien": "e15"
+      },
+      "he_ghi": {
+       "trang_thai": "da_ap_dung"
+      },
+      "lenh": {
+       "can_cu": [],
+       "hanh_dong": "go",
+       "he": "v1",
+       "hoi_thoai": "hoi-thoai",
+       "nguoi_nhan": "A"
+      },
+      "nen_tang": {
+       "chap_nhan": true,
+       "hien_tu": 352,
+       "ly_do": null,
+       "phien_ban": null
+      },
+      "so": 4
+     }
+    ],
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "loai": "thu_hoi_tin",
+    "ly_do_im_lang": {
+     "A": [
+      "khong_co_de_nghi"
+     ],
+     "B": [
+      "khong_co_de_nghi"
+     ]
+    },
+    "quyet_dinh": [
+     {
+      "lenh": "go",
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "A"
+     },
+     {
+      "lenh": null,
+      "ly_do": [
+       "khong_co_de_nghi"
+      ],
+      "muon": "khong",
+      "nguoi_nhan": "B"
+     }
+    ],
+    "su_kien": "e15",
+    "theo_doi": [],
+    "tien_to": {
+     "het_ngan_sach": false,
+     "ky_tu": 76,
+     "tin": 2
+    },
+    "ung_vien": []
+   }
+  ]
+ ],
+ "lenh": [
+  {
+   "so": 0,
+   "gio": 88,
+   "sau_giao": 6,
+   "lenh": {
+    "can_cu": [
+     "m4@1",
+     "m3@1"
+    ],
+    "hanh_dong": "tao",
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "muc_kiem": [
+     "gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295858"
+    ],
+    "nguoi_nhan": "A",
+    "noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295858 (tin lúc tick 88). Lý do cần kiểm: số 29295858 khác số 41419090 đã nêu trong tin của Mây lúc tick 87; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+   },
+   "chap_nhan": true,
+   "ly_do": null,
+   "hien_tu": 89,
+   "phien_ban": 1,
+   "da_ap_dung": true,
+   "xac_nhan_ve": false
+  },
+  {
+   "so": 1,
+   "gio": 90,
+   "sau_giao": 7,
+   "lenh": {
+    "can_cu": [
+     "m4@2",
+     "m3@1"
+    ],
+    "hanh_dong": "cap_nhat",
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "muc_kiem": [
+     "gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757"
+    ],
+    "nguoi_nhan": "A",
+    "noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 90). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 87; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+   },
+   "chap_nhan": true,
+   "ly_do": null,
+   "hien_tu": 91,
+   "phien_ban": 2,
+   "da_ap_dung": true,
+   "xac_nhan_ve": true
+  },
+  {
+   "so": 2,
+   "gio": 159,
+   "sau_giao": 9,
+   "lenh": {
+    "can_cu": [],
+    "hanh_dong": "go",
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "nguoi_nhan": "A"
+   },
+   "chap_nhan": false,
+   "ly_do": "nen_tang_khong_cho_go",
+   "hien_tu": null,
+   "phien_ban": null,
+   "da_ap_dung": false,
+   "xac_nhan_ve": false
+  },
+  {
+   "so": 3,
+   "gio": 328,
+   "sau_giao": 16,
+   "lenh": {
+    "can_cu": [
+     "m4@3",
+     "m3@1"
+    ],
+    "hanh_dong": "cap_nhat",
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "muc_kiem": [
+     "gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295656"
+    ],
+    "nguoi_nhan": "A",
+    "noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295656 (tin lúc tick 327). Lý do cần kiểm: số 29295656 khác số 41419090 đã nêu trong tin của Mây lúc tick 87; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+   },
+   "chap_nhan": true,
+   "ly_do": null,
+   "hien_tu": 329,
+   "phien_ban": 3,
+   "da_ap_dung": true,
+   "xac_nhan_ve": true
+  },
+  {
+   "so": 4,
+   "gio": 351,
+   "sau_giao": 17,
+   "lenh": {
+    "can_cu": [],
+    "hanh_dong": "go",
+    "he": "v1",
+    "hoi_thoai": "hoi-thoai",
+    "nguoi_nhan": "A"
+   },
+   "chap_nhan": true,
+   "ly_do": null,
+   "hien_tu": 352,
+   "phien_ban": null,
+   "da_ap_dung": true,
+   "xac_nhan_ve": true
+  }
+ ]
+}
