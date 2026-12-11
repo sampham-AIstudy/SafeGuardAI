@@ -339,3 +339,10 @@ Quyết định: Kết thúc riêng giới hạn tạm thời về nghiên cứu
 Phương án đã xét: tiếp tục xin duyệt mở từng phép thử hoặc để đội tự chọn trong phạm vi đã giao.
 Lý do: người dùng muốn đội chọn phương pháp theo giá trị đối với Vision và tiếp tục việc độc lập có giá trị khi một vấn đề khác cần người dùng quyết định (tin 8a7345c6-ff57-42bc-9324-2ebb548945cb, seq 3518).
 Phân tích: [Phân tích cho D34](project/vision-to-evidence.md#phân-tích-cho-d34)
+
+## D35: Phát triển Safeguard qua các phiên bản nghiên cứu tích hợp đầu–cuối
+Ngày: 2026-12-11 | Trạng thái: accepted
+Quyết định: Lấy hệ thống nghiên cứu tích hợp đang vận hành làm đối tượng chính của vòng xây dựng, chạy, đánh giá, chẩn đoán và cải thiện theo Vision; đo từ từng phiên bản và tiếp tục nghiên cứu độc lập khi có giá trị. Phiên bản đầu tự tiếp nhận, chú ý, khai thác trong quyền, suy luận và quyết định cảnh báo qua nền tảng mô phỏng, có dấu vết; tín hiệu hoặc đáp án chuẩn chỉ dùng ở đối chứng riêng.
+Phương án đã xét: tiếp tục hoàn thiện riêng từng thành phần trước khi tích hợp hoặc dùng đường chạy chung để nhận diện thiếu hụt và thử dần các cơ chế.
+Lý do: năng lực tự phát hiện và giá trị của các thiết kế chưa được chứng minh trong cùng một hệ thống. Đối thủ là nguồn tham khảo có giới hạn, benchmark phục vụ đánh giá Safeguard theo giai đoạn. Giữ quyền hiện hành về nguyên mẫu, dữ liệu, chi phí và triển khai. Nguồn phê duyệt: người dùng, kênh mini-safeguard, tin 47cf9a16-5943-4c20-857d-5be606f0ef69 ngày 11/12/2026.
+Phân tích: [Phân tích cho D35](project/vision-to-evidence.md#phân-tích-cho-d35)

@@ -19,12 +19,15 @@ Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, k�
 | Xem thực nghiệm, phương pháp đo, dữ liệu | [experiments/](experiments/README.md) |
 | Tra thuật ngữ | [system/glossary.md](system/glossary.md) |
 
-## Đọc D1–D34 theo hiệu lực hiện hành
+<a id="đọc-d1d34-theo-hiệu-lực-hiện-hành"></a>
+
+## Đọc D1–D35 theo hiệu lực hiện hành
 
 [Trạng thái](state.md) cho biết đội có thể làm gì hôm nay. [Nhật ký](decisions.md) giữ nguyên điều người dùng đã quyết tại từng thời điểm. Một mục ghi “accepted” có thể mô tả một giai đoạn đã qua hoặc một phép thử đã đóng.
 
 | Căn cứ | Phần đang chi phối công việc và phần đã khép lại |
 |---|---|
+| D35 | Phát triển hệ thống nghiên cứu tích hợp qua các phiên bản đo được, theo Vision và phạm vi nguyên mẫu hiện hành. [Phương án đường chạy đầu và tiêu chí hoàn thành](project/vision-to-evidence.md#phân-tích-cho-d35) |
 | D1, D17, D20 | Đã đi từ hiểu bài toán (D1), qua thăm dò khoa học và kỹ thuật (D17), sang thiết kế hệ thống ở mức khái niệm (D20). Mã cũ vẫn là nguồn tham khảo. D17 vẫn giao Lead cập nhật trạng thái, ghi quyết định đã xác lập và phân biệt kết quả nghiên cứu với phê duyệt. D20 cho tiếp tục nghiên cứu khi cần. Ba ứng viên là bối cảnh lúc chuyển giai đoạn; đội được giữ, sửa, loại hoặc tìm hướng khác theo Vision. |
 | D2, D5, D7, D8, D15, D31, D33 | Vision chính thức; xử lý phía máy chủ, tích hợp với nhà vận hành và nghiên cứu trên nền tảng mô phỏng. Phân biệt quyền quan sát với năng lực xử lý, chỉ đặt tiêu chí khi có căn cứ. Hiểu tình huống có thể dẫn tới nhận diện nguy cơ và ngược lại. Chọn công việc theo năng lực cần hiện thực hóa. |
 | D3, D4, D6, D14, D21 | Tổ chức tri thức theo chủ đề, giữ trạng thái và nhật ký quyết định; tự nghiên cứu, so sánh công nghệ và commit tài liệu trên `g3m`. Bối cảnh giai đoạn đầu của D6 đã qua. Bốn vùng vấn đề D14 và chuyên môn của các vai D21 hướng dẫn lựa chọn theo nhu cầu, không ấn định kiến trúc, trình tự hay số người tham gia. |
