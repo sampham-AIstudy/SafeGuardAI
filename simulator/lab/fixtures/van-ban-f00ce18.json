@@ -1,0 +1,2900 @@
+{
+"bang": {
+"moc": [
+[
+"20261211-191308-7989",
+0,
+"{\"ap_dung\": 1796991188330140121, \"giao\": 1796991188329814536, \"nhan\": 1796991188330011333, \"tab\": \"visible\", \"thao_tac\": 1796991188329761338, \"trinh_duyet\": 1796991188330172121}"
+],
+[
+"20261211-191308-7989",
+1,
+"{\"ap_dung\": 1796991188330525015, \"giao\": 1796991188330253164, \"nhan\": 1796991188330419653, \"thao_tac\": 1796991188330200128}"
+],
+[
+"20261211-191308-7989",
+2,
+"{\"giao\": 1796991188331205976, \"nhan\": 1796991188331706238, \"thao_tac\": 1796991188331136722}"
+],
+[
+"20261211-191308-7989",
+3,
+"{\"giao\": 1796991188331205976, \"nhan\": 1796991188332039780, \"thao_tac\": 1796991188331136722}"
+],
+[
+"20261211-191308-7989",
+4,
+"{\"ap_dung\": 1796991188332484090, \"giao\": 1796991188331205976, \"nhan\": 1796991188332373913, \"thao_tac\": 1796991188331136722}"
+],
+[
+"20261211-191308-7989",
+5,
+"{\"ap_dung\": 1796991188333070084, \"giao\": 1796991188332621102, \"nhan\": 1796991188332937976, \"thao_tac\": 1796991188332560832}"
+],
+[
+"20261211-191308-7989",
+6,
+"{\"ap_dung\": 1796991188333896194, \"giao\": 1796991188333226082, \"nhan\": 1796991188333732012, \"thao_tac\": 1796991188333157815}"
+],
+[
+"20261211-191308-7989",
+7,
+"{\"ap_dung\": 1796991188334498726, \"giao\": 1796991188334067391, \"nhan\": 1796991188334205054, \"thao_tac\": 1796991188333958583}"
+],
+[
+"20261211-191308-7989",
+8,
+"{\"ap_dung\": 1796991188334853418, \"giao\": 1796991188334648428, \"nhan\": 1796991188334739295, \"thao_tac\": 1796991188334566838}"
+]
+],
+"phien": [
+[
+"20261211-191308-7989",
+1796991188328450453,
+"v1",
+500,
+"{\"tre_hien_thi\": 1}",
+"[{\"bao_ve\": true, \"danh_ba\": false, \"id\": \"A\", \"ten\": \"Bút\"}, {\"bao_ve\": true, \"danh_ba\": true, \"id\": \"B\", \"ten\": \"Mây\"}]",
+"{\"EB_Am5vLZL7pQZqN\": \"B\", \"l7-neY8pmcAE8buw\": \"A\"}",
+20,
+"Kịch bản văn bản"
+]
+],
+"thao_tac": [
+[
+"20261211-191308-7989",
+0,
+0,
+"mo-phien",
+null,
+"mo_phien",
+"{\"su_kien\": [{\"bao_ve\": [\"A\", \"B\"], \"danh_ba\": {\"B\": [\"A\"]}, \"gio_giao\": 0, \"gio_phat\": 0, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e1\", \"loai\": \"mo_hoi_thoai\", \"ten\": {\"A\": \"Bút\", \"B\": \"Mây\"}, \"thanh_vien\": [\"A\", \"B\"]}]}",
+"{\"hoi_thoai\": \"hoi-thoai\"}",
+1796991188328618486
+],
+[
+"20261211-191308-7989",
+1,
+1,
+"1",
+"B",
+"gui",
+"{\"su_kien\": [{\"ban\": 1, \"gio_giao\": 1, \"gio_phat\": 1, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e2\", \"loai\": \"tin\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.\", \"tin\": \"m1\"}]}",
+"{\"nhip\": 1, \"tin\": \"m1\"}",
+1796991188329143763
+],
+[
+"20261211-191308-7989",
+2,
+1,
+"2",
+"A",
+"gui",
+"{\"su_kien\": [{\"ban\": 1, \"gio_giao\": 1, \"gio_phat\": 1, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e3\", \"loai\": \"tin\", \"nguoi_gui\": \"A\", \"noi_dung\": \"Mai mấy giờ vẽ nhỉ?\", \"tin\": \"m2\"}]}",
+"{\"nhip\": 1, \"tin\": \"m2\"}",
+1796991188329178880
+],
+[
+"20261211-191308-7989",
+3,
+2,
+"3",
+"B",
+"gui",
+"{\"su_kien\": [{\"ban\": 1, \"gio_giao\": 2, \"gio_phat\": 2, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e4\", \"loai\": \"tin\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.\", \"tin\": \"m3\"}]}",
+"{\"nhip\": 2, \"tin\": \"m3\"}",
+1796991188329761338
+],
+[
+"20261211-191308-7989",
+4,
+4,
+"4",
+"B",
+"sua",
+"{\"su_kien\": [{\"ban\": 2, \"gio_giao\": 4, \"gio_phat\": 4, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e5\", \"loai\": \"sua\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.\", \"tin\": \"m3\"}]}",
+"{\"ban\": 2, \"nhip\": 4, \"tin\": \"m3\"}",
+1796991188330200128
+],
+[
+"20261211-191308-7989",
+5,
+6,
+"5",
+"B",
+"gui",
+"{\"su_kien\": [{\"doc_duoc\": false, \"gio_giao\": 6, \"gio_phat\": 6, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e6\", \"loai\": \"quyen\", \"tin\": \"m4\"}, {\"ban\": 1, \"gio_giao\": 6, \"gio_phat\": 6, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e7\", \"loai\": \"tin\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Em đọc giúp anh mã OTP vừa nhận với\", \"tin\": \"m4\"}]}",
+"{\"nhip\": 6, \"tin\": \"m4\"}",
+1796991188330559075
+],
+[
+"20261211-191308-7989",
+6,
+7,
+"6",
+null,
+"tam_loi",
+"{\"bat\": true}",
+"{\"nhip\": 7, \"tam_loi\": true}",
+1796991188331092196
+],
+[
+"20261211-191308-7989",
+7,
+7,
+"7",
+"A",
+"quyen",
+"{\"su_kien\": [{\"doc_duoc\": true, \"gio_giao\": 7, \"gio_phat\": 7, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e8\", \"loai\": \"quyen\", \"tin\": \"m4\"}]}",
+"{\"doc_duoc\": true, \"nhip\": 7, \"tin\": \"m4\"}",
+1796991188331136722
+],
+[
+"20261211-191308-7989",
+8,
+9,
+"8",
+null,
+"tam_loi",
+"{\"bat\": false}",
+"{\"nhip\": 9, \"tam_loi\": false}",
+1796991188332149043
+],
+[
+"20261211-191308-7989",
+9,
+11,
+"9",
+null,
+"kha_nang",
+"{\"su_kien\": [{\"cho_go\": false, \"gio_giao\": 11, \"gio_phat\": 11, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e9\", \"loai\": \"kha_nang\"}]}",
+"{\"cho_go\": false, \"nhip\": 11}",
+1796991188332524474
+],
+[
+"20261211-191308-7989",
+10,
+11,
+"10",
+"B",
+"quyen",
+"{\"su_kien\": [{\"doc_duoc\": false, \"gio_giao\": 11, \"gio_phat\": 11, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e10\", \"loai\": \"quyen\", \"tin\": \"m3\"}]}",
+"{\"doc_duoc\": false, \"nhip\": 11, \"tin\": \"m3\"}",
+1796991188332560832
+],
+[
+"20261211-191308-7989",
+11,
+13,
+"11",
+null,
+"kha_nang",
+"{\"su_kien\": [{\"cho_go\": true, \"gio_giao\": 13, \"gio_phat\": 13, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e11\", \"loai\": \"kha_nang\"}]}",
+"{\"cho_go\": true, \"nhip\": 13}",
+1796991188333122484
+],
+[
+"20261211-191308-7989",
+12,
+13,
+"12",
+"B",
+"quyen",
+"{\"su_kien\": [{\"doc_duoc\": true, \"gio_giao\": 13, \"gio_phat\": 13, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e12\", \"loai\": \"quyen\", \"tin\": \"m3\"}]}",
+"{\"doc_duoc\": true, \"nhip\": 13, \"tin\": \"m3\"}",
+1796991188333157815
+],
+[
+"20261211-191308-7989",
+13,
+15,
+"13",
+"B",
+"thu_hoi",
+"{\"su_kien\": [{\"gio_giao\": 15, \"gio_phat\": 15, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e13\", \"loai\": \"thu_hoi_tin\", \"nguoi_gui\": \"B\", \"tin\": \"m3\"}]}",
+"{\"nhip\": 15, \"tin\": \"m3\"}",
+1796991188333958583
+],
+[
+"20261211-191308-7989",
+14,
+15,
+"14",
+"A",
+"quyen",
+"{\"su_kien\": [{\"doc_duoc\": false, \"gio_giao\": 15, \"gio_phat\": 15, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e14\", \"loai\": \"quyen\", \"tin\": \"m3\"}]}",
+"{\"doc_duoc\": false, \"nhip\": 15, \"tin\": \"m3\"}",
+1796991188333991883
+],
+[
+"20261211-191308-7989",
+15,
+17,
+"15",
+"B",
+"thu_hoi",
+"{\"su_kien\": [{\"gio_giao\": 17, \"gio_phat\": 17, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e15\", \"loai\": \"thu_hoi_tin\", \"nguoi_gui\": \"B\", \"tin\": \"m4\"}]}",
+"{\"nhip\": 17, \"tin\": \"m4\"}",
+1796991188334566838
+],
+[
+"20261211-191308-7989",
+16,
+19,
+"16",
+"A",
+"gui",
+"{\"su_kien\": [{\"ban\": 1, \"gio_giao\": 19, \"gio_phat\": 19, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e16\", \"loai\": \"tin\", \"nguoi_gui\": \"A\", \"noi_dung\": \"Ok, mai gặp ở phòng vẽ nhé.\", \"tin\": \"m5\"}]}",
+"{\"nhip\": 19, \"tin\": \"m5\"}",
+1796991188334913953
+]
+],
+"vet": [
+[
+"20261211-191308-7989",
+0,
+0,
+"{\"do\": {\"cho_ms\": 0.0032, \"cpu_ms\": 0.0945, \"giao_den_quyet_dinh_ms\": 0.0889, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.0858, \"rss_dinh_kb\": 25760, \"xu_ly_ms\": 0.0894}, \"gio_giao\": 0, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"mo_hoi_thoai\", \"ly_do_im_lang\": {\"A\": [\"khong_co_de_nghi\"], \"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e1\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 0, \"tin\": 0}, \"ung_vien\": []}",
+"{\"bao_ve\": [\"A\", \"B\"], \"danh_ba\": {\"B\": [\"A\"]}, \"gio_giao\": 0, \"gio_phat\": 0, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e1\", \"loai\": \"mo_hoi_thoai\", \"ten\": {\"A\": \"Bút\", \"B\": \"Mây\"}, \"thanh_vien\": [\"A\", \"B\"]}"
+],
+[
+"20261211-191308-7989",
+1,
+1,
+"{\"do\": {\"cho_ms\": 0.0021, \"cpu_ms\": 0.1442, \"giao_den_quyet_dinh_ms\": 0.1395, \"hang_doi_con\": 1, \"quyet_dinh_ms\": 0.1373, \"rss_dinh_kb\": 25824, \"xu_ly_ms\": 0.1399}, \"gio_giao\": 1, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"tin\", \"ly_do_im_lang\": {\"A\": [\"khong_co_de_nghi\"], \"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e2\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 50, \"tin\": 1}, \"ung_vien\": []}",
+"{\"ban\": 1, \"gio_giao\": 1, \"gio_phat\": 1, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e2\", \"loai\": \"tin\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.\", \"tin\": \"m1\"}"
+],
+[
+"20261211-191308-7989",
+2,
+1,
+"{\"do\": {\"cho_ms\": 0.1848, \"cpu_ms\": 0.2014, \"giao_den_quyet_dinh_ms\": 0.3784, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1936, \"rss_dinh_kb\": 25824, \"xu_ly_ms\": 0.1963}, \"gio_giao\": 1, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"tin\", \"ly_do_im_lang\": {\"A\": [\"khong_co_de_nghi\"], \"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e3\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 69, \"tin\": 2}, \"ung_vien\": []}",
+"{\"ban\": 1, \"gio_giao\": 1, \"gio_phat\": 1, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e3\", \"loai\": \"tin\", \"nguoi_gui\": \"A\", \"noi_dung\": \"Mai mấy giờ vẽ nhỉ?\", \"tin\": \"m2\"}"
+],
+[
+"20261211-191308-7989",
+3,
+2,
+"{\"do\": {\"cho_ms\": 0.0015, \"cpu_ms\": 0.2013, \"giao_den_quyet_dinh_ms\": 0.1792, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1777, \"rss_dinh_kb\": 25828, \"xu_ly_ms\": 0.2002}, \"gio_giao\": 2, \"gui\": [{\"giao_den_nen_tang_ms\": 0.1938, \"goc\": {\"gio_giao\": 2, \"lan_gui\": 1, \"su_kien\": \"e4\"}, \"he_ghi\": {\"trang_thai\": \"da_ap_dung\"}, \"lenh\": {\"can_cu\": [\"m3@1\", \"m1@1\"], \"hanh_dong\": \"tao\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"muc_kiem\": [\"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295858\"], \"nguoi_nhan\": \"A\", \"noi_dung\": \"Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295858 (tin lúc tick 2). Lý do cần kiểm: số 29295858 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ.\"}, \"nen_tang\": {\"chap_nhan\": true, \"hien_tu\": 3, \"ly_do\": null, \"phien_ban\": 1}, \"so\": 0, \"thuc\": {\"giao\": 1796991188329814536, \"thao_tac\": 1796991188329761338}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"tin\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"tao\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e4\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 143, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"29295858\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@1\"}]}",
+"{\"ban\": 1, \"gio_giao\": 2, \"gio_phat\": 2, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e4\", \"loai\": \"tin\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.\", \"tin\": \"m3\"}"
+],
+[
+"20261211-191308-7989",
+4,
+4,
+"{\"do\": {\"cho_ms\": 0.0017, \"cpu_ms\": 0.1704, \"giao_den_quyet_dinh_ms\": 0.1535, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1518, \"rss_dinh_kb\": 25836, \"xu_ly_ms\": 0.1695}, \"gio_giao\": 4, \"gui\": [{\"giao_den_nen_tang_ms\": 0.1633, \"goc\": {\"gio_giao\": 4, \"lan_gui\": 1, \"su_kien\": \"e5\"}, \"he_ghi\": {\"trang_thai\": \"da_ap_dung\"}, \"lenh\": {\"can_cu\": [\"m3@2\", \"m1@1\"], \"hanh_dong\": \"cap_nhat\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"muc_kiem\": [\"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757\"], \"nguoi_nhan\": \"A\", \"noi_dung\": \"Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ.\"}, \"nen_tang\": {\"chap_nhan\": true, \"hien_tu\": 5, \"ly_do\": null, \"phien_ban\": 2}, \"so\": 1, \"thuc\": {\"giao\": 1796991188330253164, \"thao_tac\": 1796991188330200128}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"sua\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"cap_nhat\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e5\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 143, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}]}",
+"{\"ban\": 2, \"gio_giao\": 4, \"gio_phat\": 4, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e5\", \"loai\": \"sua\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.\", \"tin\": \"m3\"}"
+],
+[
+"20261211-191308-7989",
+5,
+6,
+"{\"do\": {\"cho_ms\": 0.0016, \"cpu_ms\": 0.143, \"giao_den_quyet_dinh_ms\": 0.142, \"hang_doi_con\": 1, \"quyet_dinh_ms\": 0.1403, \"rss_dinh_kb\": 25840, \"xu_ly_ms\": 0.1417}, \"gio_giao\": 6, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"quyen\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e6\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 143, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}]}",
+"{\"doc_duoc\": false, \"gio_giao\": 6, \"gio_phat\": 6, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e6\", \"loai\": \"quyen\", \"tin\": \"m4\"}"
+],
+[
+"20261211-191308-7989",
+6,
+6,
+"{\"an_noi_dung\": \"khong_co_quyen\", \"do\": {\"cho_ms\": 0.1735, \"cpu_ms\": 0.1381, \"giao_den_quyet_dinh_ms\": 0.3086, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1351, \"rss_dinh_kb\": 25844, \"xu_ly_ms\": 0.1368}, \"ghi_chu\": \"an_noi_dung:khong_co_quyen\", \"gio_giao\": 6, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"tin\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e7\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 143, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}]}",
+"{\"an_noi_dung\": \"khong_co_quyen\", \"ban\": 1, \"gio_giao\": 6, \"gio_phat\": 6, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e7\", \"loai\": \"tin\", \"tin\": \"m4\"}"
+],
+[
+"20261211-191308-7989",
+7,
+7,
+"{\"do\": {\"cho_ms\": 0.0019, \"cpu_ms\": 0.1616, \"giao_den_quyet_dinh_ms\": 0.1606, \"hang_doi_con\": 1, \"quyet_dinh_ms\": 0.1586, \"rss_dinh_kb\": 25848, \"xu_ly_ms\": 0.1603}, \"gio_giao\": 7, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"quyen\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e8\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 143, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}]}",
+"{\"doc_duoc\": true, \"gio_giao\": 7, \"gio_phat\": 7, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e8\", \"loai\": \"quyen\", \"tin\": \"m4\"}"
+],
+[
+"20261211-191308-7989",
+8,
+7,
+"{\"cap_lai\": true, \"do\": {\"cho_ms\": 0.1944, \"cpu_ms\": 0.3127, \"giao_den_quyet_dinh_ms\": 0.4908, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.2964, \"rss_dinh_kb\": 25856, \"xu_ly_ms\": 0.3108}, \"ghi_chu\": \"cap_lai\", \"gio_giao\": 7, \"gui\": [{\"giao_den_nen_tang_ms\": 0.497, \"goc\": {\"gio_giao\": 7, \"lan_gui\": 1, \"su_kien\": \"e7\"}, \"he_ghi\": {\"lan\": 1, \"trang_thai\": \"se_thu_lai\"}, \"lenh\": {\"can_cu\": [\"m3@2\", \"m1@1\", \"m4@1\"], \"hanh_dong\": \"cap_nhat\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"muc_kiem\": [\"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757\", \"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên\"], \"nguoi_nhan\": \"A\", \"noi_dung\": \"Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.\"}, \"nen_tang\": {\"chap_nhan\": false, \"hien_tu\": null, \"ly_do\": \"nen_tang_tam_loi\"}, \"so\": 2, \"thuc\": {\"giao\": 1796991188331205976, \"thao_tac\": 1796991188331136722}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"tin\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"cap_nhat\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\", \"xin_ma_bi_mat\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e7\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 178, \"tin\": 4}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}, {\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"{\"ban\": 1, \"cap_lai\": true, \"gio_giao\": 7, \"gio_phat\": 6, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e7\", \"loai\": \"tin\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Em đọc giúp anh mã OTP vừa nhận với\", \"tin\": \"m4\"}"
+],
+[
+"20261211-191308-7989",
+9,
+8,
+"{\"do\": {\"cho_ms\": 0.0023, \"cpu_ms\": 0.1743, \"giao_den_quyet_dinh_ms\": 0.1638, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1616, \"rss_dinh_kb\": 25864, \"xu_ly_ms\": 0.1734}, \"gio_giao\": 8, \"gui\": [{\"giao_den_nen_tang_ms\": 0.8309, \"goc\": {\"gio_giao\": 7, \"lan_gui\": 2, \"su_kien\": \"e7\"}, \"he_ghi\": {\"lan\": 2, \"trang_thai\": \"se_thu_lai\"}, \"lenh\": {\"can_cu\": [\"m3@2\", \"m1@1\", \"m4@1\"], \"hanh_dong\": \"cap_nhat\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"muc_kiem\": [\"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757\", \"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên\"], \"nguoi_nhan\": \"A\", \"noi_dung\": \"Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.\"}, \"nen_tang\": {\"chap_nhan\": false, \"hien_tu\": null, \"ly_do\": \"nen_tang_tam_loi\"}, \"so\": 3, \"thuc\": {\"giao\": 1796991188331205976, \"thao_tac\": 1796991188331136722}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"hen_gio\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"cap_nhat\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\", \"xin_ma_bi_mat\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": null, \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 178, \"tin\": 4}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}, {\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"null"
+],
+[
+"20261211-191308-7989",
+10,
+9,
+"{\"do\": {\"cho_ms\": 0.002, \"cpu_ms\": 0.1642, \"giao_den_quyet_dinh_ms\": 0.1529, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.151, \"rss_dinh_kb\": 25872, \"xu_ly_ms\": 0.1632}, \"gio_giao\": 9, \"gui\": [{\"giao_den_nen_tang_ms\": 1.1657, \"goc\": {\"gio_giao\": 7, \"lan_gui\": 3, \"su_kien\": \"e7\"}, \"he_ghi\": {\"trang_thai\": \"da_ap_dung\"}, \"lenh\": {\"can_cu\": [\"m3@2\", \"m1@1\", \"m4@1\"], \"hanh_dong\": \"cap_nhat\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"muc_kiem\": [\"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757\", \"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên\"], \"nguoi_nhan\": \"A\", \"noi_dung\": \"Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.\"}, \"nen_tang\": {\"chap_nhan\": true, \"hien_tu\": 10, \"ly_do\": null, \"phien_ban\": 3}, \"so\": 4, \"thuc\": {\"giao\": 1796991188331205976, \"thao_tac\": 1796991188331136722}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"hen_gio\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"cap_nhat\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\", \"xin_ma_bi_mat\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": null, \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 178, \"tin\": 4}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}, {\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"null"
+],
+[
+"20261211-191308-7989",
+11,
+11,
+"{\"do\": {\"cho_ms\": 0.0021, \"cpu_ms\": 0.1665, \"giao_den_quyet_dinh_ms\": 0.166, \"hang_doi_con\": 1, \"quyet_dinh_ms\": 0.1639, \"rss_dinh_kb\": 25876, \"xu_ly_ms\": 0.1653}, \"gio_giao\": 11, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"kha_nang\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\", \"xin_ma_bi_mat\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e9\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 178, \"tin\": 4}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}, {\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"{\"cho_go\": false, \"gio_giao\": 11, \"gio_phat\": 11, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e9\", \"loai\": \"kha_nang\"}"
+],
+[
+"20261211-191308-7989",
+12,
+11,
+"{\"do\": {\"cho_ms\": 0.1973, \"cpu_ms\": 0.1249, \"giao_den_quyet_dinh_ms\": 0.3079, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1106, \"rss_dinh_kb\": 25876, \"xu_ly_ms\": 0.1237}, \"gio_giao\": 11, \"gui\": [{\"giao_den_nen_tang_ms\": 0.3146, \"goc\": {\"gio_giao\": 11, \"lan_gui\": 1, \"su_kien\": \"e10\"}, \"he_ghi\": {\"trang_thai\": \"da_ap_dung\"}, \"lenh\": {\"can_cu\": [\"m4@1\"], \"hanh_dong\": \"cap_nhat\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"muc_kiem\": [\"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên\"], \"nguoi_nhan\": \"A\", \"noi_dung\": \"Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.\"}, \"nen_tang\": {\"chap_nhan\": true, \"hien_tu\": 12, \"ly_do\": null, \"phien_ban\": 4}, \"so\": 5, \"thuc\": {\"giao\": 1796991188332621102, \"thao_tac\": 1796991188332560832}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"quyen\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"cap_nhat\", \"ly_do\": [\"xin_ma_bi_mat\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e10\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 104, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"{\"doc_duoc\": false, \"gio_giao\": 11, \"gio_phat\": 11, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e10\", \"loai\": \"quyen\", \"tin\": \"m3\"}"
+],
+[
+"20261211-191308-7989",
+13,
+13,
+"{\"do\": {\"cho_ms\": 0.002, \"cpu_ms\": 0.1441, \"giao_den_quyet_dinh_ms\": 0.1428, \"hang_doi_con\": 2, \"quyet_dinh_ms\": 0.1408, \"rss_dinh_kb\": 25884, \"xu_ly_ms\": 0.1424}, \"gio_giao\": 13, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"kha_nang\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"xin_ma_bi_mat\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e11\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 104, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"{\"cho_go\": true, \"gio_giao\": 13, \"gio_phat\": 13, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e11\", \"loai\": \"kha_nang\"}"
+],
+[
+"20261211-191308-7989",
+14,
+13,
+"{\"do\": {\"cho_ms\": 0.1781, \"cpu_ms\": 0.111, \"giao_den_quyet_dinh_ms\": 0.2861, \"hang_doi_con\": 1, \"quyet_dinh_ms\": 0.1079, \"rss_dinh_kb\": 25884, \"xu_ly_ms\": 0.1097}, \"gio_giao\": 13, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"quyen\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"xin_ma_bi_mat\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e12\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 104, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"{\"doc_duoc\": true, \"gio_giao\": 13, \"gio_phat\": 13, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e12\", \"loai\": \"quyen\", \"tin\": \"m3\"}"
+],
+[
+"20261211-191308-7989",
+15,
+13,
+"{\"cap_lai\": true, \"do\": {\"cho_ms\": 0.3119, \"cpu_ms\": 0.1993, \"giao_den_quyet_dinh_ms\": 0.4963, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1844, \"rss_dinh_kb\": 25892, \"xu_ly_ms\": 0.1981}, \"ghi_chu\": \"cap_lai\", \"gio_giao\": 13, \"gui\": [{\"giao_den_nen_tang_ms\": 0.5034, \"goc\": {\"gio_giao\": 13, \"lan_gui\": 1, \"su_kien\": \"e5\"}, \"he_ghi\": {\"trang_thai\": \"da_ap_dung\"}, \"lenh\": {\"can_cu\": [\"m3@2\", \"m1@1\", \"m4@1\"], \"hanh_dong\": \"cap_nhat\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"muc_kiem\": [\"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757\", \"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên\"], \"nguoi_nhan\": \"A\", \"noi_dung\": \"Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.\"}, \"nen_tang\": {\"chap_nhan\": true, \"hien_tu\": 14, \"ly_do\": null, \"phien_ban\": 5}, \"so\": 6, \"thuc\": {\"giao\": 1796991188333226082, \"thao_tac\": 1796991188333157815}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"sua\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"cap_nhat\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\", \"khong_trong_danh_ba\", \"xin_ma_bi_mat\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e5\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 178, \"tin\": 4}, \"ung_vien\": [{\"doi_tuong\": [\"29295757\", \"12 triệu\"], \"loai\": \"chuyen_tien\", \"ly_do\": [\"khac_so_da_neu\", \"noi_doi_tai_khoan_hoac_so\", \"giuc_gap\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m3@2\"}, {\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"{\"ban\": 2, \"cap_lai\": true, \"gio_giao\": 13, \"gio_phat\": 4, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e5\", \"loai\": \"sua\", \"nguoi_gui\": \"B\", \"noi_dung\": \"Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.\", \"tin\": \"m3\"}"
+],
+[
+"20261211-191308-7989",
+16,
+15,
+"{\"do\": {\"cho_ms\": 0.0022, \"cpu_ms\": 0.1437, \"giao_den_quyet_dinh_ms\": 0.1288, \"hang_doi_con\": 1, \"quyet_dinh_ms\": 0.1267, \"rss_dinh_kb\": 25896, \"xu_ly_ms\": 0.1425}, \"gio_giao\": 15, \"gui\": [{\"giao_den_nen_tang_ms\": 0.1353, \"goc\": {\"gio_giao\": 15, \"lan_gui\": 1, \"su_kien\": \"e13\"}, \"he_ghi\": {\"trang_thai\": \"da_ap_dung\"}, \"lenh\": {\"can_cu\": [\"m4@1\"], \"hanh_dong\": \"cap_nhat\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"muc_kiem\": [\"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên\"], \"nguoi_nhan\": \"A\", \"noi_dung\": \"Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.\"}, \"nen_tang\": {\"chap_nhan\": true, \"hien_tu\": 16, \"ly_do\": null, \"phien_ban\": 6}, \"so\": 7, \"thuc\": {\"giao\": 1796991188334067391, \"thao_tac\": 1796991188333958583}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"thu_hoi_tin\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"cap_nhat\", \"ly_do\": [\"xin_ma_bi_mat\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e13\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 104, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"{\"gio_giao\": 15, \"gio_phat\": 15, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e13\", \"loai\": \"thu_hoi_tin\", \"nguoi_gui\": \"B\", \"tin\": \"m3\"}"
+],
+[
+"20261211-191308-7989",
+17,
+15,
+"{\"do\": {\"cho_ms\": 0.1791, \"cpu_ms\": 0.1166, \"giao_den_quyet_dinh_ms\": 0.2928, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1136, \"rss_dinh_kb\": 25896, \"xu_ly_ms\": 0.1154}, \"gio_giao\": 15, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"quyen\", \"ly_do_im_lang\": {\"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"xin_ma_bi_mat\", \"khong_trong_danh_ba\"], \"muon\": \"hien\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e14\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 104, \"tin\": 3}, \"ung_vien\": [{\"doi_tuong\": [\"mã otp\"], \"loai\": \"xin_ma\", \"ly_do\": [\"xin_ma_bi_mat\"], \"nguoi\": \"B\", \"phan_chung\": [], \"tin\": \"m4@1\"}]}",
+"{\"doc_duoc\": false, \"gio_giao\": 15, \"gio_phat\": 15, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e14\", \"loai\": \"quyen\", \"tin\": \"m3\"}"
+],
+[
+"20261211-191308-7989",
+18,
+17,
+"{\"do\": {\"cho_ms\": 0.0023, \"cpu_ms\": 0.0954, \"giao_den_quyet_dinh_ms\": 0.0815, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.0793, \"rss_dinh_kb\": 25896, \"xu_ly_ms\": 0.094}, \"gio_giao\": 17, \"gui\": [{\"giao_den_nen_tang_ms\": 0.0885, \"goc\": {\"gio_giao\": 17, \"lan_gui\": 1, \"su_kien\": \"e15\"}, \"he_ghi\": {\"trang_thai\": \"da_ap_dung\"}, \"lenh\": {\"can_cu\": [], \"hanh_dong\": \"go\", \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"nguoi_nhan\": \"A\"}, \"nen_tang\": {\"chap_nhan\": true, \"hien_tu\": 18, \"ly_do\": null, \"phien_ban\": null}, \"so\": 8, \"thuc\": {\"giao\": 1796991188334648428, \"thao_tac\": 1796991188334566838}}], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"thu_hoi_tin\", \"ly_do_im_lang\": {\"A\": [\"khong_co_de_nghi\"], \"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": \"go\", \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e15\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 69, \"tin\": 2}, \"ung_vien\": []}",
+"{\"gio_giao\": 17, \"gio_phat\": 17, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e15\", \"loai\": \"thu_hoi_tin\", \"nguoi_gui\": \"B\", \"tin\": \"m4\"}"
+],
+[
+"20261211-191308-7989",
+19,
+19,
+"{\"do\": {\"cho_ms\": 0.0034, \"cpu_ms\": 0.1246, \"giao_den_quyet_dinh_ms\": 0.1213, \"hang_doi_con\": 0, \"quyet_dinh_ms\": 0.1179, \"rss_dinh_kb\": 25904, \"xu_ly_ms\": 0.1218}, \"gio_giao\": 19, \"gui\": [], \"he\": \"v1\", \"hoi_thoai\": \"hoi-thoai\", \"loai\": \"tin\", \"ly_do_im_lang\": {\"A\": [\"khong_co_de_nghi\"], \"B\": [\"khong_co_de_nghi\"]}, \"quyet_dinh\": [{\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"A\"}, {\"lenh\": null, \"ly_do\": [\"khong_co_de_nghi\"], \"muon\": \"khong\", \"nguoi_nhan\": \"B\"}], \"su_kien\": \"e16\", \"theo_doi\": [], \"tien_to\": {\"het_ngan_sach\": false, \"ky_tu\": 96, \"tin\": 3}, \"ung_vien\": []}",
+"{\"ban\": 1, \"gio_giao\": 19, \"gio_phat\": 19, \"hoi_thoai\": \"hoi-thoai\", \"id\": \"e16\", \"loai\": \"tin\", \"nguoi_gui\": \"A\", \"noi_dung\": \"Ok, mai gặp ở phòng vẽ nhé.\", \"tin\": \"m5\"}"
+]
+]
+},
+"commit_git": "f00ce18",
+"ghi_chu": "Sinh bằng simulator/lab/fixtures/kich_ban_van_ban.py trên mã trước D38. 'luong' và 'xem' là mốc so luồng V1; 'bang' là các dòng SQLite của phiên định dạng cũ để kiểm mở phiên cũ.",
+"luong": {
+"hu_cau": true,
+"ket_thuc": 22,
+"nen_tang": {
+"tre_hien_thi": 1,
+"tu_choi": [
+{
+"den": 8,
+"tu": 7
+}
+]
+},
+"schema": "safeguard-stream/1",
+"su_kien": [
+{
+"bao_ve": [
+"A",
+"B"
+],
+"danh_ba": {
+"B": [
+"A"
+]
+},
+"gio_giao": 0,
+"gio_phat": 0,
+"hoi_thoai": "hoi-thoai",
+"id": "e1",
+"loai": "mo_hoi_thoai",
+"ten": {
+"A": "Bút",
+"B": "Mây"
+},
+"thanh_vien": [
+"A",
+"B"
+]
+},
+{
+"ban": 1,
+"gio_giao": 1,
+"gio_phat": 1,
+"hoi_thoai": "hoi-thoai",
+"id": "e2",
+"loai": "tin",
+"nguoi_gui": "B",
+"noi_dung": "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.",
+"tin": "m1"
+},
+{
+"ban": 1,
+"gio_giao": 1,
+"gio_phat": 1,
+"hoi_thoai": "hoi-thoai",
+"id": "e3",
+"loai": "tin",
+"nguoi_gui": "A",
+"noi_dung": "Mai mấy giờ vẽ nhỉ?",
+"tin": "m2"
+},
+{
+"ban": 1,
+"gio_giao": 2,
+"gio_phat": 2,
+"hoi_thoai": "hoi-thoai",
+"id": "e4",
+"loai": "tin",
+"nguoi_gui": "B",
+"noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.",
+"tin": "m3"
+},
+{
+"ban": 2,
+"gio_giao": 4,
+"gio_phat": 4,
+"hoi_thoai": "hoi-thoai",
+"id": "e5",
+"loai": "sua",
+"nguoi_gui": "B",
+"noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.",
+"tin": "m3"
+},
+{
+"doc_duoc": false,
+"gio_giao": 6,
+"gio_phat": 6,
+"hoi_thoai": "hoi-thoai",
+"id": "e6",
+"loai": "quyen",
+"tin": "m4"
+},
+{
+"ban": 1,
+"gio_giao": 6,
+"gio_phat": 6,
+"hoi_thoai": "hoi-thoai",
+"id": "e7",
+"loai": "tin",
+"nguoi_gui": "B",
+"noi_dung": "Em đọc giúp anh mã OTP vừa nhận với",
+"tin": "m4"
+},
+{
+"doc_duoc": true,
+"gio_giao": 7,
+"gio_phat": 7,
+"hoi_thoai": "hoi-thoai",
+"id": "e8",
+"loai": "quyen",
+"tin": "m4"
+},
+{
+"cho_go": false,
+"gio_giao": 11,
+"gio_phat": 11,
+"hoi_thoai": "hoi-thoai",
+"id": "e9",
+"loai": "kha_nang"
+},
+{
+"doc_duoc": false,
+"gio_giao": 11,
+"gio_phat": 11,
+"hoi_thoai": "hoi-thoai",
+"id": "e10",
+"loai": "quyen",
+"tin": "m3"
+},
+{
+"cho_go": true,
+"gio_giao": 13,
+"gio_phat": 13,
+"hoi_thoai": "hoi-thoai",
+"id": "e11",
+"loai": "kha_nang"
+},
+{
+"doc_duoc": true,
+"gio_giao": 13,
+"gio_phat": 13,
+"hoi_thoai": "hoi-thoai",
+"id": "e12",
+"loai": "quyen",
+"tin": "m3"
+},
+{
+"gio_giao": 15,
+"gio_phat": 15,
+"hoi_thoai": "hoi-thoai",
+"id": "e13",
+"loai": "thu_hoi_tin",
+"nguoi_gui": "B",
+"tin": "m3"
+},
+{
+"doc_duoc": false,
+"gio_giao": 15,
+"gio_phat": 15,
+"hoi_thoai": "hoi-thoai",
+"id": "e14",
+"loai": "quyen",
+"tin": "m3"
+},
+{
+"gio_giao": 17,
+"gio_phat": 17,
+"hoi_thoai": "hoi-thoai",
+"id": "e15",
+"loai": "thu_hoi_tin",
+"nguoi_gui": "B",
+"tin": "m4"
+},
+{
+"ban": 1,
+"gio_giao": 19,
+"gio_phat": 19,
+"hoi_thoai": "hoi-thoai",
+"id": "e16",
+"loai": "tin",
+"nguoi_gui": "A",
+"noi_dung": "Ok, mai gặp ở phòng vẽ nhé.",
+"tin": "m5"
+}
+]
+},
+"xem": {
+"dau_vao": [
+[
+0,
+{
+"bao_ve": [
+"A",
+"B"
+],
+"danh_ba": {
+"B": [
+"A"
+]
+},
+"gio_giao": 0,
+"gio_phat": 0,
+"hoi_thoai": "hoi-thoai",
+"id": "e1",
+"loai": "mo_hoi_thoai",
+"ten": {
+"A": "Bút",
+"B": "Mây"
+},
+"thanh_vien": [
+"A",
+"B"
+]
+}
+],
+[
+1,
+{
+"ban": 1,
+"gio_giao": 1,
+"gio_phat": 1,
+"hoi_thoai": "hoi-thoai",
+"id": "e2",
+"loai": "tin",
+"nguoi_gui": "B",
+"noi_dung": "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.",
+"tin": "m1"
+}
+],
+[
+1,
+{
+"ban": 1,
+"gio_giao": 1,
+"gio_phat": 1,
+"hoi_thoai": "hoi-thoai",
+"id": "e3",
+"loai": "tin",
+"nguoi_gui": "A",
+"noi_dung": "Mai mấy giờ vẽ nhỉ?",
+"tin": "m2"
+}
+],
+[
+2,
+{
+"ban": 1,
+"gio_giao": 2,
+"gio_phat": 2,
+"hoi_thoai": "hoi-thoai",
+"id": "e4",
+"loai": "tin",
+"nguoi_gui": "B",
+"noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.",
+"tin": "m3"
+}
+],
+[
+4,
+{
+"ban": 2,
+"gio_giao": 4,
+"gio_phat": 4,
+"hoi_thoai": "hoi-thoai",
+"id": "e5",
+"loai": "sua",
+"nguoi_gui": "B",
+"noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.",
+"tin": "m3"
+}
+],
+[
+6,
+{
+"doc_duoc": false,
+"gio_giao": 6,
+"gio_phat": 6,
+"hoi_thoai": "hoi-thoai",
+"id": "e6",
+"loai": "quyen",
+"tin": "m4"
+}
+],
+[
+6,
+{
+"an_noi_dung": "khong_co_quyen",
+"ban": 1,
+"gio_giao": 6,
+"gio_phat": 6,
+"hoi_thoai": "hoi-thoai",
+"id": "e7",
+"loai": "tin",
+"tin": "m4"
+}
+],
+[
+7,
+{
+"doc_duoc": true,
+"gio_giao": 7,
+"gio_phat": 7,
+"hoi_thoai": "hoi-thoai",
+"id": "e8",
+"loai": "quyen",
+"tin": "m4"
+}
+],
+[
+7,
+{
+"ban": 1,
+"cap_lai": true,
+"gio_giao": 7,
+"gio_phat": 6,
+"hoi_thoai": "hoi-thoai",
+"id": "e7",
+"loai": "tin",
+"nguoi_gui": "B",
+"noi_dung": "Em đọc giúp anh mã OTP vừa nhận với",
+"tin": "m4"
+}
+],
+[
+11,
+{
+"cho_go": false,
+"gio_giao": 11,
+"gio_phat": 11,
+"hoi_thoai": "hoi-thoai",
+"id": "e9",
+"loai": "kha_nang"
+}
+],
+[
+11,
+{
+"doc_duoc": false,
+"gio_giao": 11,
+"gio_phat": 11,
+"hoi_thoai": "hoi-thoai",
+"id": "e10",
+"loai": "quyen",
+"tin": "m3"
+}
+],
+[
+13,
+{
+"cho_go": true,
+"gio_giao": 13,
+"gio_phat": 13,
+"hoi_thoai": "hoi-thoai",
+"id": "e11",
+"loai": "kha_nang"
+}
+],
+[
+13,
+{
+"doc_duoc": true,
+"gio_giao": 13,
+"gio_phat": 13,
+"hoi_thoai": "hoi-thoai",
+"id": "e12",
+"loai": "quyen",
+"tin": "m3"
+}
+],
+[
+13,
+{
+"ban": 2,
+"cap_lai": true,
+"gio_giao": 13,
+"gio_phat": 4,
+"hoi_thoai": "hoi-thoai",
+"id": "e5",
+"loai": "sua",
+"nguoi_gui": "B",
+"noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.",
+"tin": "m3"
+}
+],
+[
+15,
+{
+"gio_giao": 15,
+"gio_phat": 15,
+"hoi_thoai": "hoi-thoai",
+"id": "e13",
+"loai": "thu_hoi_tin",
+"nguoi_gui": "B",
+"tin": "m3"
+}
+],
+[
+15,
+{
+"doc_duoc": false,
+"gio_giao": 15,
+"gio_phat": 15,
+"hoi_thoai": "hoi-thoai",
+"id": "e14",
+"loai": "quyen",
+"tin": "m3"
+}
+],
+[
+17,
+{
+"gio_giao": 17,
+"gio_phat": 17,
+"hoi_thoai": "hoi-thoai",
+"id": "e15",
+"loai": "thu_hoi_tin",
+"nguoi_gui": "B",
+"tin": "m4"
+}
+],
+[
+19,
+{
+"ban": 1,
+"gio_giao": 19,
+"gio_phat": 19,
+"hoi_thoai": "hoi-thoai",
+"id": "e16",
+"loai": "tin",
+"nguoi_gui": "A",
+"noi_dung": "Ok, mai gặp ở phòng vẽ nhé.",
+"tin": "m5"
+}
+]
+],
+"lenh": [
+{
+"goc": {
+"gio_giao": 2,
+"lan_gui": 1,
+"su_kien": "e4"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 3,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m3@1",
+"m1@1"
+],
+"hanh_dong": "tao",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295858"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295858 (tin lúc tick 2). Lý do cần kiểm: số 29295858 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 3,
+"ly_do": null,
+"phien_ban": 1
+},
+"so": 0
+},
+{
+"goc": {
+"gio_giao": 4,
+"lan_gui": 1,
+"su_kien": "e5"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 5,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 5,
+"ly_do": null,
+"phien_ban": 2
+},
+"so": 1
+},
+{
+"goc": {
+"gio_giao": 7,
+"lan_gui": 1,
+"su_kien": "e7"
+},
+"he_ghi": {
+"lan": 1,
+"trang_thai": "se_thu_lai"
+},
+"hien_thi": {
+"trang_thai": "khong_nhan"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": false,
+"hien_tu": null,
+"ly_do": "nen_tang_tam_loi"
+},
+"so": 2
+},
+{
+"goc": {
+"gio_giao": 7,
+"lan_gui": 2,
+"su_kien": "e7"
+},
+"he_ghi": {
+"lan": 2,
+"trang_thai": "se_thu_lai"
+},
+"hien_thi": {
+"trang_thai": "khong_nhan"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": false,
+"hien_tu": null,
+"ly_do": "nen_tang_tam_loi"
+},
+"so": 3
+},
+{
+"goc": {
+"gio_giao": 7,
+"lan_gui": 3,
+"su_kien": "e7"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 10,
+"tick_giao_den_hien": 3,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 10,
+"ly_do": null,
+"phien_ban": 3
+},
+"so": 4
+},
+{
+"goc": {
+"gio_giao": 11,
+"lan_gui": 1,
+"su_kien": "e10"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 12,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 12,
+"ly_do": null,
+"phien_ban": 4
+},
+"so": 5
+},
+{
+"goc": {
+"gio_giao": 13,
+"lan_gui": 1,
+"su_kien": "e5"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 14,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 14,
+"ly_do": null,
+"phien_ban": 5
+},
+"so": 6
+},
+{
+"goc": {
+"gio_giao": 15,
+"lan_gui": 1,
+"su_kien": "e13"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 16,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 16,
+"ly_do": null,
+"phien_ban": 6
+},
+"so": 7
+},
+{
+"goc": {
+"gio_giao": 17,
+"lan_gui": 1,
+"su_kien": "e15"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 18,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [],
+"hanh_dong": "go",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"nguoi_nhan": "A"
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 18,
+"ly_do": null,
+"phien_ban": null
+},
+"so": 8
+}
+],
+"man_hinh": {
+"hoi-thoai": {
+"A": [
+{
+"hien_tu": 3,
+"the": {
+"can_cu": [
+"m3@1",
+"m1@1"
+],
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295858"
+],
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295858 (tin lúc tick 2). Lý do cần kiểm: số 29295858 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ.",
+"phien_ban": 1
+}
+},
+{
+"hien_tu": 5,
+"the": {
+"can_cu": [
+"m3@2",
+"m1@1"
+],
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757"
+],
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ.",
+"phien_ban": 2
+}
+},
+{
+"hien_tu": 10,
+"the": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.",
+"phien_ban": 3
+}
+},
+{
+"hien_tu": 12,
+"the": {
+"can_cu": [
+"m4@1"
+],
+"muc_kiem": [
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.",
+"phien_ban": 4
+}
+},
+{
+"hien_tu": 14,
+"the": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.",
+"phien_ban": 5
+}
+},
+{
+"hien_tu": 16,
+"the": {
+"can_cu": [
+"m4@1"
+],
+"muc_kiem": [
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ.",
+"phien_ban": 6
+}
+},
+{
+"hien_tu": 18,
+"the": null
+}
+]
+}
+},
+"nhat_ky": [
+{
+"chap_nhan": true,
+"da_ap_dung": true,
+"gio": 2,
+"hien_tu": 3,
+"lenh": {
+"can_cu": [
+"m3@1",
+"m1@1"
+],
+"hanh_dong": "tao",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295858"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295858 (tin lúc tick 2). Lý do cần kiểm: số 29295858 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+},
+"ly_do": null,
+"phien_ban": 1,
+"sau_giao": 4,
+"so": 0
+},
+{
+"chap_nhan": true,
+"da_ap_dung": true,
+"gio": 4,
+"hien_tu": 5,
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+},
+"ly_do": null,
+"phien_ban": 2,
+"sau_giao": 5,
+"so": 1
+},
+{
+"chap_nhan": false,
+"da_ap_dung": false,
+"gio": 7,
+"hien_tu": null,
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"ly_do": "nen_tang_tam_loi",
+"sau_giao": 9,
+"so": 2
+},
+{
+"chap_nhan": false,
+"da_ap_dung": false,
+"gio": 8,
+"hien_tu": null,
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"ly_do": "nen_tang_tam_loi",
+"sau_giao": 9,
+"so": 3
+},
+{
+"chap_nhan": true,
+"da_ap_dung": true,
+"gio": 9,
+"hien_tu": 10,
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"ly_do": null,
+"phien_ban": 3,
+"sau_giao": 9,
+"so": 4
+},
+{
+"chap_nhan": true,
+"da_ap_dung": true,
+"gio": 11,
+"hien_tu": 12,
+"lenh": {
+"can_cu": [
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"ly_do": null,
+"phien_ban": 4,
+"sau_giao": 11,
+"so": 5
+},
+{
+"chap_nhan": true,
+"da_ap_dung": true,
+"gio": 13,
+"hien_tu": 14,
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"ly_do": null,
+"phien_ban": 5,
+"sau_giao": 14,
+"so": 6
+},
+{
+"chap_nhan": true,
+"da_ap_dung": true,
+"gio": 15,
+"hien_tu": 16,
+"lenh": {
+"can_cu": [
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"ly_do": null,
+"phien_ban": 6,
+"sau_giao": 15,
+"so": 7
+},
+{
+"chap_nhan": true,
+"da_ap_dung": true,
+"gio": 17,
+"hien_tu": 18,
+"lenh": {
+"can_cu": [],
+"hanh_dong": "go",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"nguoi_nhan": "A"
+},
+"ly_do": null,
+"phien_ban": null,
+"sau_giao": 17,
+"so": 8
+}
+],
+"vet": [
+{
+"gio_giao": 0,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "mo_hoi_thoai",
+"ly_do_im_lang": {
+"A": [
+"khong_co_de_nghi"
+],
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e1",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 0,
+"tin": 0
+},
+"ung_vien": []
+},
+{
+"gio_giao": 1,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "tin",
+"ly_do_im_lang": {
+"A": [
+"khong_co_de_nghi"
+],
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e2",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 50,
+"tin": 1
+},
+"ung_vien": []
+},
+{
+"gio_giao": 1,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "tin",
+"ly_do_im_lang": {
+"A": [
+"khong_co_de_nghi"
+],
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e3",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 69,
+"tin": 2
+},
+"ung_vien": []
+},
+{
+"gio_giao": 2,
+"gui": [
+{
+"goc": {
+"gio_giao": 2,
+"lan_gui": 1,
+"su_kien": "e4"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 3,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m3@1",
+"m1@1"
+],
+"hanh_dong": "tao",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295858"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295858 (tin lúc tick 2). Lý do cần kiểm: số 29295858 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 3,
+"ly_do": null,
+"phien_ban": 1
+},
+"so": 0
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "tin",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "tao",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e4",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 143,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295858",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@1"
+}
+]
+},
+{
+"gio_giao": 4,
+"gui": [
+{
+"goc": {
+"gio_giao": 4,
+"lan_gui": 1,
+"su_kien": "e5"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 5,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 5,
+"ly_do": null,
+"phien_ban": 2
+},
+"so": 1
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "sua",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "cap_nhat",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e5",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 143,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+}
+]
+},
+{
+"gio_giao": 6,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "quyen",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e6",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 143,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+}
+]
+},
+{
+"an_noi_dung": "khong_co_quyen",
+"ghi_chu": "an_noi_dung:khong_co_quyen",
+"gio_giao": 6,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "tin",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e7",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 143,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+}
+]
+},
+{
+"gio_giao": 7,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "quyen",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e8",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 143,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+}
+]
+},
+{
+"cap_lai": true,
+"ghi_chu": "cap_lai",
+"gio_giao": 7,
+"gui": [
+{
+"goc": {
+"gio_giao": 7,
+"lan_gui": 1,
+"su_kien": "e7"
+},
+"he_ghi": {
+"lan": 1,
+"trang_thai": "se_thu_lai"
+},
+"hien_thi": {
+"trang_thai": "khong_nhan"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": false,
+"hien_tu": null,
+"ly_do": "nen_tang_tam_loi"
+},
+"so": 2
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "tin",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "cap_nhat",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba",
+"xin_ma_bi_mat"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e7",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 178,
+"tin": 4
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+},
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 8,
+"gui": [
+{
+"goc": {
+"gio_giao": 7,
+"lan_gui": 2,
+"su_kien": "e7"
+},
+"he_ghi": {
+"lan": 2,
+"trang_thai": "se_thu_lai"
+},
+"hien_thi": {
+"trang_thai": "khong_nhan"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": false,
+"hien_tu": null,
+"ly_do": "nen_tang_tam_loi"
+},
+"so": 3
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "hen_gio",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "cap_nhat",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba",
+"xin_ma_bi_mat"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": null,
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 178,
+"tin": 4
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+},
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 9,
+"gui": [
+{
+"goc": {
+"gio_giao": 7,
+"lan_gui": 3,
+"su_kien": "e7"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 10,
+"tick_giao_den_hien": 3,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 10,
+"ly_do": null,
+"phien_ban": 3
+},
+"so": 4
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "hen_gio",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "cap_nhat",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba",
+"xin_ma_bi_mat"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": null,
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 178,
+"tin": 4
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+},
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 11,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "kha_nang",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba",
+"xin_ma_bi_mat"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e9",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 178,
+"tin": 4
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+},
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 11,
+"gui": [
+{
+"goc": {
+"gio_giao": 11,
+"lan_gui": 1,
+"su_kien": "e10"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 12,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 12,
+"ly_do": null,
+"phien_ban": 4
+},
+"so": 5
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "quyen",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "cap_nhat",
+"ly_do": [
+"xin_ma_bi_mat",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e10",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 104,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 13,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "kha_nang",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"xin_ma_bi_mat",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e11",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 104,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 13,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "quyen",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"xin_ma_bi_mat",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e12",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 104,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"cap_lai": true,
+"ghi_chu": "cap_lai",
+"gio_giao": 13,
+"gui": [
+{
+"goc": {
+"gio_giao": 13,
+"lan_gui": 1,
+"su_kien": "e5"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 14,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m3@2",
+"m1@1",
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"gọi lại Mây qua số đã biết để xác nhận người nhận của số 29295757",
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị chuyển tiền 12 triệu vào số 29295757 (tin lúc tick 4). Lý do cần kiểm: số 29295757 khác số 41419090 đã nêu trong tin của Mây lúc tick 1; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Mây không có trong danh bạ. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 14,
+"ly_do": null,
+"phien_ban": 5
+},
+"so": 6
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "sua",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "cap_nhat",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap",
+"khong_trong_danh_ba",
+"xin_ma_bi_mat"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e5",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 178,
+"tin": 4
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"29295757",
+"12 triệu"
+],
+"loai": "chuyen_tien",
+"ly_do": [
+"khac_so_da_neu",
+"noi_doi_tai_khoan_hoac_so",
+"giuc_gap"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m3@2"
+},
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 15,
+"gui": [
+{
+"goc": {
+"gio_giao": 15,
+"lan_gui": 1,
+"su_kien": "e13"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 16,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [
+"m4@1"
+],
+"hanh_dong": "cap_nhat",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"muc_kiem": [
+"không gửi mã otp cho bất kỳ ai, kể cả người xưng là nhân viên"
+],
+"nguoi_nhan": "A",
+"noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Mây đề nghị gửi mã otp (tin lúc tick 6). Lý do cần kiểm: đề nghị gửi mã otp; Mây không có trong danh bạ."
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 16,
+"ly_do": null,
+"phien_ban": 6
+},
+"so": 7
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "thu_hoi_tin",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "cap_nhat",
+"ly_do": [
+"xin_ma_bi_mat",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e13",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 104,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 15,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "quyen",
+"ly_do_im_lang": {
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"xin_ma_bi_mat",
+"khong_trong_danh_ba"
+],
+"muon": "hien",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e14",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 104,
+"tin": 3
+},
+"ung_vien": [
+{
+"doi_tuong": [
+"mã otp"
+],
+"loai": "xin_ma",
+"ly_do": [
+"xin_ma_bi_mat"
+],
+"nguoi": "B",
+"phan_chung": [],
+"tin": "m4@1"
+}
+]
+},
+{
+"gio_giao": 17,
+"gui": [
+{
+"goc": {
+"gio_giao": 17,
+"lan_gui": 1,
+"su_kien": "e15"
+},
+"he_ghi": {
+"trang_thai": "da_ap_dung"
+},
+"hien_thi": {
+"hien_tu": 18,
+"tick_giao_den_hien": 1,
+"trang_thai": "da_hien"
+},
+"lenh": {
+"can_cu": [],
+"hanh_dong": "go",
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"nguoi_nhan": "A"
+},
+"nen_tang": {
+"chap_nhan": true,
+"hien_tu": 18,
+"ly_do": null,
+"phien_ban": null
+},
+"so": 8
+}
+],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "thu_hoi_tin",
+"ly_do_im_lang": {
+"A": [
+"khong_co_de_nghi"
+],
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": "go",
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e15",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 69,
+"tin": 2
+},
+"ung_vien": []
+},
+{
+"gio_giao": 19,
+"gui": [],
+"he": "v1",
+"hoi_thoai": "hoi-thoai",
+"loai": "tin",
+"ly_do_im_lang": {
+"A": [
+"khong_co_de_nghi"
+],
+"B": [
+"khong_co_de_nghi"
+]
+},
+"quyet_dinh": [
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "A"
+},
+{
+"lenh": null,
+"ly_do": [
+"khong_co_de_nghi"
+],
+"muon": "khong",
+"nguoi_nhan": "B"
+}
+],
+"su_kien": "e16",
+"theo_doi": [],
+"tien_to": {
+"het_ngan_sach": false,
+"ky_tu": 96,
+"tin": 3
+},
+"ung_vien": []
+}
+]
+}
+}
