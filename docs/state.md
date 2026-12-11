@@ -1,7 +1,7 @@
 # Trạng thái
 Cập nhật: 2026-12-11
 Giai đoạn: Phát triển hệ thống nghiên cứu tích hợp đầu–cuối theo vòng xây dựng, chạy, đánh giá, chẩn đoán và cải thiện (D35). Thiết kế khái niệm tiếp tục phục vụ vòng này.
-Trọng tâm D33–D35: [hiện thực hóa Vision qua từng phiên bản](project/vision-to-evidence.md#phân-tích-cho-d35), bắt đầu bằng tự nhận diện tình huống từ hội thoại đang diễn tiến đến cảnh báo trên nền tảng mô phỏng; đang xây và đo phiên bản đầu theo D36.
+Trọng tâm D33–D35: [hiện thực hóa Vision qua từng phiên bản](project/vision-to-evidence.md#phân-tích-cho-d35), bắt đầu bằng tự nhận diện tình huống từ hội thoại đang diễn tiến đến cảnh báo trên nền tảng mô phỏng; dùng [phiên bản đầu đã đo và hậu kiểm](experiments/EXP-017-integrated-v1/results.md) làm mốc theo D36.
 Phạm vi đang làm:
 - Được phép: hình thành, phân tích, so sánh, sửa hay loại thiết kế khái niệm; nghiên cứu, kể cả so sánh công nghệ; tự commit `docs/` (D6, D14, D20).
 - Được phép: thực nghiệm và nguyên mẫu nghiên cứu có kế hoạch qua Reviewer trong `experiments/` và `simulator/`, không dịch vụ ngoài, không dữ liệu thật, không chi phí (D9, D11, D18); đọc tài liệu công khai về miền lừa đảo (D19).

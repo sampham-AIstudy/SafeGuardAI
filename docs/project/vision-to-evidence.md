@@ -2,6 +2,8 @@
 
 Định hướng hiện hành ngày 11/12/2026 nằm ở [phương pháp tích hợp và phương án phiên bản đầu](#phân-tích-cho-d35).
 
+Ngày 11/12/2026, phiên bản đầu đã nối được đường từ sự kiện đến màn hình mô phỏng. Trên lô độc lập, hệ tự chú ý đúng tin trước hạn ở 6/9 ca nguy cơ, hiện kịp và đúng ở 2/9, báo nhầm 1/8 ca lành. [Đường chạy, giới hạn và số đo](../experiments/EXP-017-integrated-v1/results.md)
+
 Ngày 09/12/2026. **Đánh giá của Research Lead.** Có cơ sở kỹ thuật để nghiên cứu một hệ thống tích hợp, có khả năng tìm và dùng căn cứ trong những điều kiện xác định. Chưa có lần chạy chứng minh toàn chuỗi từ tự nhận ra tình huống đến lời khuyên có căn cứ, đúng đối tượng và còn kịp. Mức ích lợi thực tế với người dùng là câu hỏi riêng. [Vision](../vision.md) · [Đối chiếu đường chạy với mã](event-to-alert-path-2026-12-09.md)
 
 ### Phân tích cho D33
