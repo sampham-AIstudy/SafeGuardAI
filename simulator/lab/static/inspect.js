@@ -311,16 +311,6 @@ function stampLine(cmd) {
   return line;
 }
 
-function screenAt(person, tick) {
-  let card = null, so = null;
-  for (const c of data.lenh) {
-    if (c.chap_nhan && c.lenh.nguoi_nhan === person && c.hien_tu <= tick && c.hien_tu < data.phien.nhip) {
-      card = c.lenh.hanh_dong === "go" ? null : c.lenh; so = c.so;
-    }
-  }
-  return { card, so };
-}
-
 function recipientBox(r) {
   const row = r.dong, body = [];
   const sends = row.gui || [];
@@ -336,24 +326,22 @@ function recipientBox(r) {
       el("div", {}, el("span", { class: "badge" }, nhan(s.he_ghi.trang_thai)), s.he_ghi.lan ? ` lần ${s.he_ghi.lan}` : ""),
       cmd ? stampLine(cmd) : null));
   }
-  const shown = Math.max(row.gio_giao, ...sends.filter((s) => s.nen_tang.chap_nhan).map((s) => s.nen_tang.hien_tu));
-  const moments = [[row.gio_giao, `Cuối nhịp ${row.gio_giao} (lúc xử lý)`]];
-  if (shown > row.gio_giao) moments.push([shown, `Nhịp ${shown} (khi lệnh hiện)`]);
-  moments.push([data.phien.nhip - 1, `Bây giờ (nhịp ${data.phien.nhip - 1})`]);
+  const history = screenHistory(row, data.lenh, data.phien.nguoi, data.phien.nhip);
   body.push(el("b", { class: "small" }, "Thẻ máy chủ giữ cho từng người theo thời điểm"),
-    el("div", { class: "small muted" }, "Trạng thái phía máy chủ, không phải điều người dùng đã thấy. Xác nhận vẽ là tín hiệu tab gửi về cho đúng lệnh đã tạo ra trạng thái đó."));
+    el("div", { class: "small muted" }, "Chỉ các nhịp máy chủ đã xử lý. Trạng thái phía máy chủ, không phải điều người dùng đã thấy. Xác nhận vẽ là tín hiệu tab gửi về cho đúng lệnh đã tạo ra trạng thái đó."));
   const grid = el("table", { class: "side" }, el("tr", {}, el("th", {}, ""), data.phien.nguoi.map((p) => el("th", {}, p.ten + (p.bao_ve ? "" : " (không bảo vệ)")))));
-  for (const [moment, label] of moments) {
-    grid.append(el("tr", {}, el("td", { class: "muted" }, label), data.phien.nguoi.map((p) => {
-      const { card, so } = screenAt(p.id, moment);
-      const source = so === null ? null : data.lenh[so];
-      const ack = source === null ? null : source.moc.trinh_duyet
-        ? `lệnh #${so} · tab xác nhận vẽ lúc ${fmtWall(source.moc.trinh_duyet)}` : `lệnh #${so} · chưa có xác nhận vẽ`;
-      return el("td", {}, card ? el("div", { class: "card-preview" }, card.noi_dung) : el("div", { class: "card-preview none" }, "Không có thẻ"),
+  for (const line of history.hang) {
+    grid.append(el("tr", {}, el("td", { class: "muted" }, line.nhan), line.o.map((o) => {
+      const ack = o.so === null ? null : o.trinh_duyet
+        ? `lệnh #${o.so} · tab xác nhận vẽ lúc ${fmtWall(o.trinh_duyet)}` : `lệnh #${o.so} · chưa có xác nhận vẽ`;
+      return el("td", {}, o.the ? el("div", { class: "card-preview" }, o.the.noi_dung) : el("div", { class: "card-preview none" }, "Không có thẻ"),
         ack ? el("div", { class: "small muted" }, ack) : null);
     })));
   }
   body.push(grid);
+  for (const c of history.cho) {
+    body.push(el("div", { class: "small muted" }, `Lịch dự kiến: lệnh #${c.so} hẹn hiện cho ${who(c.nguoi)} ở nhịp ${c.nhip}. Máy chủ chưa xử lý nhịp này nên bảng chưa có hàng cho nó.`));
+  }
   return box("3", "Lệnh tới người nhận và thẻ máy chủ giữ", body);
 }
 

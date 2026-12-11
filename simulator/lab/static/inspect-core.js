@@ -79,6 +79,41 @@ function ackText(ack, name, card) {
   return `Tab ${name} đã xác nhận vẽ ${state}${source} lúc ${fmtWall(ack.luc)}${hidden}.`;
 }
 
+// Bảng "Thẻ máy chủ giữ cho từng người theo thời điểm" của một lượt. `next` là nhịp đang mở (`phien.nhip`): máy chủ
+// mới xử lý xong các nhịp < next. Chỉ dựng hàng cho nhịp đã xử lý, nên một hàng đã hiện không đổi giá trị khi đồng hồ
+// chạy tiếp. Nhịp hiện lệnh còn ở tương lai chỉ vào `cho` (lịch dự kiến, không kèm thẻ).
+// Trả { hang: [{ nhip, nhan, o: [{ nguoi, the, so, trinh_duyet }] }], cho: [{ so, nhip, nguoi }] }.
+function screenHistory(row, commands, people, next) {
+  const now = next - 1;
+  const labels = new Map();
+  const add = (tick, label) => labels.set(tick, [...(labels.get(tick) || []), label]);
+  const cho = [];
+  add(row.gio_giao, `Cuối nhịp ${row.gio_giao} (lúc xử lý)`);
+  for (const s of row.gui || []) {
+    const at = s.nen_tang && s.nen_tang.chap_nhan ? s.nen_tang.hien_tu : null;
+    if (at === null || at === undefined || at <= row.gio_giao) continue;
+    if (at <= now) add(at, `Nhịp ${at} (khi lệnh #${s.so} hiện)`);
+    else cho.push({ so: s.so, nhip: at, nguoi: s.lenh.nguoi_nhan });
+  }
+  if (now >= row.gio_giao) add(now, `Bây giờ (nhịp ${now})`);
+  const held = (person, tick) => {
+    let last = null;
+    for (const c of commands) {
+      if (c.chap_nhan && c.da_ap_dung && c.lenh.nguoi_nhan === person && c.hien_tu <= tick && tick <= now) last = c;
+    }
+    return last;
+  };
+  const hang = [...labels.keys()].sort((a, b) => a - b).map((tick) => ({
+    nhip: tick, nhan: labels.get(tick).join(" · "),
+    o: people.map((p) => {
+      const c = held(p.id, tick);
+      return { nguoi: p.id, the: c && c.lenh.hanh_dong !== "go" ? c.lenh : null, so: c ? c.so : null,
+        trinh_duyet: c && c.moc ? c.moc.trinh_duyet || null : null };
+    }),
+  }));
+  return { hang, cho };
+}
+
 // `cmd` là một phần tử của `lenh` trong /trang_thai (có `ket_qua` do máy chủ tính). Trả
 // { cls, text, held?: { label, card }, ack?: string }; `card` null nghĩa là máy chủ không giữ thẻ nào.
 function commandOutcome(cmd, name) {

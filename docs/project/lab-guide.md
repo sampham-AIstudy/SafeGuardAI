@@ -32,7 +32,7 @@ Máy chủ in địa chỉ đang dùng, mặc định `http://127.0.0.1:8765/`; 
 | Sơ đồ đường đi (trên cùng) | Hai người dùng → cổng quyền → Safeguard → lệnh → màn hình từng người, kèm số đếm và thẻ đang hiện. Khối liên quan tới lượt đang chọn được tô viền. | Bấm một lượt để xem đường đi của riêng lượt đó. |
 | Hội thoại (trái) | Sự thật nền tảng: mọi bản sửa, quyền đọc, thu hồi, thao tác bị máy chủ từ chối. | Bấm một tin để lọc các lượt liên quan tới tin đó. |
 | Dòng xử lý (giữa) | Mỗi lượt một dòng, đọc từ trái sang phải: điều được giao › điều được chú ý › quyết định từng người › lệnh và kết quả. Màu: tím là chú ý, vàng là cảnh báo, xám là im lặng, đỏ là bị che hoặc bị từ chối. | Lọc “Chỉ lượt có ứng viên, cảnh báo hoặc lệnh”. “Tự chọn lượt mới nhất” chọn lượt mới nhất trong danh sách đang hiển thị (theo bộ lọc và tin đang lọc). Bấm một lượt để chọn tay; chế độ tự chọn tắt cho tới khi bật lại. Cột chi tiết chỉ trình bày lượt có trong danh sách: bộ lọc không còn lượt nào thì cột trống; lượt chọn tay bị lọc ẩn thì tạm ẩn và hiện lại khi bỏ lọc. |
-| Chi tiết lượt (phải) | ① Nền tảng đã giao: chỉ bản giao thật. ② Safeguard xử lý: ứng viên, đối tượng, lý do, phản chứng, mục theo dõi, quyết định và lý do im lặng. ③ Lệnh tới người nhận và thẻ máy chủ giữ: mỗi lệnh tách **ý định** (điều Safeguard yêu cầu) khỏi **kết quả thực tế** (bị từ chối; chờ áp dụng; máy chủ đã áp nhưng tab chưa xác nhận vẽ; đã xác nhận vẽ). Khi bị từ chối hoặc đang chờ, khung kết quả ghi thẻ máy chủ đang giữ cho người nhận (kèm lệnh đã tạo ra nó) và **xác nhận vẽ** của đúng trạng thái đó: chưa xác nhận, đã xác nhận trước thời điểm này, hay chỉ xác nhận sau đó. Bảng cuối khung ghi thẻ máy chủ giữ cho từng người ở cuối nhịp, lúc lệnh hiện và hiện tại, kèm xác nhận vẽ của lệnh tương ứng. | “Dữ liệu gốc của lượt (JSON)” ở cuối. |
+| Chi tiết lượt (phải) | ① Nền tảng đã giao: chỉ bản giao thật. ② Safeguard xử lý: ứng viên, đối tượng, lý do, phản chứng, mục theo dõi, quyết định và lý do im lặng. ③ Lệnh tới người nhận và thẻ máy chủ giữ: mỗi lệnh tách **ý định** (điều Safeguard yêu cầu) khỏi **kết quả thực tế** (bị từ chối; chờ áp dụng; máy chủ đã áp nhưng tab chưa xác nhận vẽ; đã xác nhận vẽ). Khi bị từ chối hoặc đang chờ, khung kết quả ghi thẻ máy chủ đang giữ cho người nhận (kèm lệnh đã tạo ra nó) và **xác nhận vẽ** của đúng trạng thái đó: chưa xác nhận, đã xác nhận trước thời điểm này, hay chỉ xác nhận sau đó. Bảng cuối khung ghi thẻ máy chủ giữ cho từng người ở cuối nhịp xử lý, lúc lệnh hiện và hiện tại, kèm xác nhận vẽ của lệnh tương ứng. Bảng chỉ có hàng cho nhịp máy chủ đã xử lý, nên một hàng đã hiện không đổi khi đồng hồ chạy tiếp. Nhịp hẹn hiện còn ở tương lai chỉ được ghi là lịch dự kiến dưới bảng, cùng nhịp hẹn trong khung kết quả “chờ áp dụng”. | “Dữ liệu gốc của lượt (JSON)” ở cuối. |
 
 Inspector chỉ trình bày trường mà phiên bản Safeguard thực sự ghi. “Danh sách rỗng” nghĩa là hệ có ghi nhưng không có mục nào. “Phiên bản này không ghi trường này” nghĩa là trường không có trong vết. Lỗi xử lý hiện riêng màu đỏ. Lý do im lặng được lấy từ vết, không suy từ việc thiếu thẻ. Nhãn tiếng Việt chỉ dịch mã lý do; mã gốc vẫn ở phần JSON.
 
@@ -53,8 +53,8 @@ Bộ máy phiên sống (`simulator/lab/engine.py`) dùng nguyên `Platform`, c�
 - `simulator/lab/engine.py`: xử lý từng nhịp, xuất luồng, so tương đương.
 - `simulator/lab/session.py`: phiên, thao tác, kiểm tác giả, khử trùng theo mã yêu cầu, SQLite, khôi phục, phát lại.
 - `simulator/lab/server.py`, `__main__.py`: máy chủ HTTP thư viện chuẩn, đồng hồ nhịp, kiểm `Host` loopback và yêu cầu JSON cho mọi thao tác ghi.
-- `simulator/lab/static/`: trang chủ, cửa sổ nhắn tin, Inspector (HTML, CSS, JavaScript, không tải gì từ ngoài). `inspect-core.js` giữ phần thuần của Inspector: chọn lượt, khung đầu vào, ý định và kết quả lệnh.
-- `simulator/lab/test_lab.py`: kiểm thử. `inspect_core_run.js` chạy `inspect-core.js` bằng Node trên dữ liệu Inspector thật cho năm kiểm thử giao diện.
+- `simulator/lab/static/`: trang chủ, cửa sổ nhắn tin, Inspector (HTML, CSS, JavaScript, không tải gì từ ngoài). `inspect-core.js` giữ phần thuần của Inspector: chọn lượt, khung đầu vào, ý định và kết quả lệnh, bảng thẻ theo thời điểm.
+- `simulator/lab/test_lab.py`: kiểm thử. `inspect_core_run.js` chạy `inspect-core.js` bằng Node trên dữ liệu Inspector thật cho sáu kiểm thử giao diện.
 
 Nhật ký gốc của phiên là bảng `thao_tac`. Khi mở lại, trạng thái Safeguard và nền tảng được dựng lại bằng cách chạy lại nhật ký. Phần tất định phải khớp vết đã lưu; số đo đồng hồ thực của lần chạy gốc được giữ. Nếu lệch, Inspector hiện cảnh báo đỏ. Thao tác đã ghi nhưng nhịp chưa kịp đóng khi máy chủ dừng sẽ được xử lý ngay khi khôi phục. Lệnh đang chờ thử lại được gắn lại mốc giao gốc từ lần gửi đầu đã lưu. Đồng hồ đơn điệu (dùng cho “giao→nền tảng” tính bằng ms) không qua được lần khởi động lại, nên trường đó của lần gửi lại sau khôi phục để trống. Phiên lưu bằng `8818b37` có thể đã ghi giờ khôi phục cho lần gửi lại; khi mở, các mốc đó được chỉnh theo lần gửi đầu trong bộ nhớ (bảng SQLite cũ không bị ghi đè) và số lần chỉnh hiện ở `khoi_phuc.moc_thu_lai_da_chinh`.
 
@@ -86,8 +86,9 @@ sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
 - Khung đầu vào của tin bị che không chứa nội dung hay người gửi.
 - Tự chọn lượt mới nhất chọn đúng lượt cuối của danh sách đang hiển thị, kể cả khi lượt cuối là lượt im lặng.
 - Bộ lọc rỗng xóa chi tiết, cả khi tự chọn và khi chọn tay; chuyển bộ lọc và bỏ lọc trả về lượt mới nhất (tự chọn) hoặc lượt đã chọn tay.
+- Bảng thẻ theo thời điểm, đọc cùng một lượt sau từng nhịp 7 đến 12 với đồng hồ do kiểm thử điều khiển: lệnh cập nhật nhận ở nhịp 7, hẹn hiện ở nhịp 10. Trước nhịp 10 bảng không có hàng nhịp 10, chỉ có lịch dự kiến và khung kết quả ghi “chờ áp dụng ở nhịp 10”. Đúng nhịp 10, hàng nhịp 10 có thẻ của lệnh #1. Sau đó hàng này giữ nguyên; mọi hàng đã hiện ở mọi lượt không đổi giá trị về sau.
 
-Năm kiểm thử giao diện cần `node` (đã thử Node 24); không có `node` thì chúng được bỏ qua và ghi lý do.
+Sáu kiểm thử giao diện (`InspectorViews`, `ClosedTabAndEmptyFilter`, `ScreenHistoryClock`) cần `node` (đã thử Node 24); không có `node` thì chúng được bỏ qua và ghi lý do.
 
 ## Giới hạn của bản này
 
@@ -100,13 +101,25 @@ Năm kiểm thử giao diện cần `node` (đã thử Node 24); không có `nod
 
 ## Đối chiếu từ bản sao sạch của kho
 
-Tại `8818b37`, Research Lead đã thử trên bản clone cục bộ mới có đầy đủ lịch sử Git, bằng Python 3.14.4. Cả 106 kiểm thử dưới đây đạt, 22 tệp đăng ký EXP-017 khớp băm. Máy chủ khởi động trên cổng loopback tự chọn bằng `python3 -m simulator.lab --port 0` và trang đầu trả HTTP 200. Phép kiểm này xác nhận khả năng khởi chạy từ mã đã commit. Nghiệm thu thao tác trên hai cửa sổ và Inspector thuộc bước kiểm độc lập D18.
+Cần Python 3 (đã thử 3.14.4), `node` trên `PATH` (đã thử Node 24) và bản clone có đủ lịch sử Git. Thiếu `node` thì sáu kiểm thử giao diện bị bỏ qua; dòng cuối khi đó ghi `OK (skipped=6)`, không phải đạt đủ. Thiếu lịch sử Git thì hai kiểm thử cũ báo lỗi, vì chúng đọc dữ liệu ở commit trước.
 
 Từ gốc bản clone, chạy:
 
 ```bash
+node --version
 sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
 python3 -m unittest simulator.lab.test_lab experiments.integrated.test_integrated experiments.exp017.test_exp017 experiments.exp001.test_exp001 experiments.exp003.test_exp003 experiments.exp005.test_exp005
+python3 -m simulator.lab --port 0
 ```
 
-Khi thử trên bản giải nén bằng `git archive`, hai kiểm thử cũ báo lỗi vì thiếu lịch sử Git dùng để đọc dữ liệu ở commit trước. Để đối chiếu toàn bộ 106 phép kiểm, dùng bản clone đủ lịch sử. [Phiên hư cấu và cách tái lập chuẩn Simulator](../../evaluation/interactive/README.md)
+Kết quả mong đợi: 22 dòng `OK` của tệp đăng ký EXP-017; `Ran 114 tests` và `OK`, không có `skipped`; lệnh cuối in địa chỉ loopback, trang đầu trả HTTP 200 (dừng bằng Ctrl+C). Muốn chạy riêng các hồi quy giao diện của D18: `python3 -m unittest -v simulator.lab.test_lab.InspectorViews simulator.lab.test_lab.ClosedTabAndEmptyFilter simulator.lab.test_lab.ScreenHistoryClock`.
+
+Khi dùng bản giải nén bằng `git archive`, chạy lệnh kiểm thử với `GIT_DIR=<kho>/.git GIT_WORK_TREE=<thư mục giải nén>` để hai kiểm thử cũ đọc được lịch sử.
+
+Bằng chứng kiểm độc lập D18 nằm trong kho, mỗi lần một thư mục, kèm lệnh tái lập ở `README.md`:
+
+- [Lần đầu tại `8818b37`](../../evaluation/interactive/d18-8818b37/README.md): bốn lỗi Inspector, sửa ở `ab93893`.
+- [Tái kiểm tại `ab93893`](../../evaluation/interactive/d18-ab93893/README.md): tab đóng và bộ lọc rỗng, sửa ở `dc7d10c`.
+- [Tái kiểm tại `dc7d10c`](../../evaluation/interactive/d18-dc7d10c/README.md): bảng thẻ ở nhịp chưa chạy, sửa ở commit sau `d61fa43` với hồi quy `ScreenHistoryClock`.
+
+Phép kiểm khởi chạy này chỉ xác nhận mã đã commit chạy được. Nghiệm thu thao tác trên hai cửa sổ và Inspector thuộc bước kiểm độc lập D18. [Phiên hư cấu và cách tái lập chuẩn Simulator](../../evaluation/interactive/README.md)

@@ -13,6 +13,8 @@ for (const name of ["common.js", "inspect-core.js"]) {
 const core = vm.runInContext("({ visibleRows, followTarget, deliveredView, commandIntent, commandOutcome })", context);
 // detailTarget có từ bản sửa tái kiểm D18; thiếu thì ghi null để kiểm thử báo lỗi bằng phép so, không bằng ngoại lệ.
 core.detailTarget = vm.runInContext("typeof detailTarget === 'function' ? detailTarget : null", context);
+// screenHistory có từ bản sửa tái kiểm D18 tại dc7d10c; thiếu thì ghi null như trên.
+core.screenHistory = vm.runInContext("typeof screenHistory === 'function' ? screenHistory : null", context);
 
 const state = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const rows = state.dong;
@@ -28,4 +30,5 @@ process.stdout.write(JSON.stringify({
   y_dinh: state.lenh.map((c) => core.commandIntent(c.lenh, who(c.lenh.nguoi_nhan))),
   ket_qua: state.lenh.map((c) => core.commandOutcome(c, who(c.lenh.nguoi_nhan))),
   chi_tiet: cases.map((c) => (core.detailTarget ? core.detailTarget(rows, c.loc, c.chon, c.tu_chon) : null)),
+  lich_su: rows.map((r) => (core.screenHistory ? core.screenHistory(r.dong, state.lenh, state.phien.nguoi, state.phien.nhip) : null)),
 }));

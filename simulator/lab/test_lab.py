@@ -541,6 +541,71 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         self.assertIn('class: `trow${r.i === shown.i ? " sel" : ""}`', source)
 
 
+class ScreenHistoryClock(InspectorBase):
+    """D18 tái kiểm tại dc7d10c: bảng thẻ theo thời điểm chỉ có nhịp máy chủ đã xử lý; nhịp hẹn hiện là lịch dự kiến."""
+
+    UPDATE = "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 {} gấp nhé."
+
+    def _history(self, session):
+        state = inspect_state(session, 0)
+        return state, self._views(state)
+
+    def test_same_row_before_at_and_after_apply_tick(self):
+        # Đồng hồ kiểm soát: chỉ tick() trong kiểm thử mới đóng nhịp. Tab Bút không mở nên không có xác nhận vẽ.
+        session = Session.create(self.store, people=[{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True}],
+                                 display_delay=3)
+        session.tick()
+        session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "1")
+        session.tick()
+        session.send("B", self.UPDATE.format("5858"), "2")
+        for _ in range(5):
+            session.tick()
+        session.edit("B", "m2", self.UPDATE.format("5757"), "3")
+        session.tick()                                   # đóng nhịp 7: lệnh cập nhật #1 được nhận, hẹn hiện ở nhịp 10
+        state, _ = self._history(session)
+        update = state["lenh"][1]
+        self.assertEqual((update["lenh"]["hanh_dong"], update["gio"], update["hien_tu"], update["da_ap_dung"]),
+                         ("cap_nhat", 7, 10, False))
+        row = next(r["i"] for r in state["dong"] if any(s["so"] == 1 for s in r["dong"].get("gui", [])))
+        snapshots, pending = {}, {}
+        while True:                                       # đọc cùng lượt sau mỗi nhịp 7, 8, 9, 10, 11, 12
+            state, history = self._history(session)
+            snapshots[state["phien"]["nhip"] - 1] = history["lich_su"]
+            pending[state["phien"]["nhip"] - 1] = history["ket_qua"][1]["text"]
+            if state["phien"]["nhip"] - 1 == 12:
+                break
+            session.tick()
+        self.assertIsNotNone(snapshots[12][row], "thiếu screenHistory trong inspect-core.js")
+        for done in (7, 8, 9):                            # trước nhịp áp dụng: không có hàng nhịp 10, chỉ có lịch dự kiến
+            view = snapshots[done][row]
+            self.assertEqual([h["nhip"] for h in view["hang"]], [7, done] if done > 7 else [7], done)
+            self.assertEqual(view["cho"], [{"so": 1, "nhip": 10, "nguoi": "A"}], done)
+            self.assertIn("chờ áp dụng ở nhịp 10", pending[done])          # ô kết quả vẫn ghi lịch dự kiến
+        at = {h["nhip"]: h for h in snapshots[10][row]["hang"]}   # đúng nhịp áp dụng
+        self.assertEqual(snapshots[10][row]["cho"], [])
+        self.assertEqual(at[10]["nhan"], "Nhịp 10 (khi lệnh #1 hiện) · Bây giờ (nhịp 10)")
+        but = at[10]["o"][0]
+        self.assertEqual((but["nguoi"], but["so"], but["trinh_duyet"]), ("A", 1, None))
+        self.assertIn("29295757", but["the"]["noi_dung"])
+        self.assertIn("29295858", at[7]["o"][0]["the"]["noi_dung"])
+        after = {h["nhip"]: h for h in snapshots[12][row]["hang"]}   # sau nhịp áp dụng
+        self.assertEqual(sorted(after), [7, 10, 12])
+        self.assertEqual(after[10]["o"], at[10]["o"])
+        self.assertEqual(after[10]["nhan"], "Nhịp 10 (khi lệnh #1 hiện)")
+        # bất biến: mọi lượt, mọi hàng đã hiện ở một thời điểm giữ nguyên giá trị khi đồng hồ chạy tiếp
+        final = [{h["nhip"]: h["o"] for h in view["hang"]} for view in snapshots[12]]
+        for done, views in snapshots.items():
+            for i, view in enumerate(views):
+                for h in view["hang"]:
+                    self.assertLessEqual(h["nhip"], done)
+                    if h["nhip"] in final[i]:
+                        self.assertEqual(h["o"], final[i][h["nhip"]], (done, i, h["nhip"]))
+        source = INSPECT_JS.read_text(encoding="utf-8")   # trang dựng bảng bằng đúng hàm đã kiểm
+        self.assertIn("const history = screenHistory(row, data.lenh, data.phien.nguoi, data.phien.nhip);", source)
+        self.assertNotIn("function screenAt", source)
+        self.assertIn("Lịch dự kiến: lệnh #", source)
+
+
 class Http(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
