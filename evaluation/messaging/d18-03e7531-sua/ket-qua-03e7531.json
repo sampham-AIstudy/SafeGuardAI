@@ -1,0 +1,161 @@
+{
+ "cay": "03e7531",
+ "node": true,
+ "ca_1_xu_ly_chu_bi_che": {
+  "dau_vao_cua_tin": [
+   {
+    "luot": 1,
+    "su_kien": "e2",
+    "loai": "quyen",
+    "an_noi_dung": null
+   },
+   {
+    "luot": 2,
+    "su_kien": "e3",
+    "loai": "tin",
+    "an_noi_dung": "khong_co_quyen"
+   },
+   {
+    "luot": 3,
+    "su_kien": "e4",
+    "loai": "thu_hoi_tin",
+    "an_noi_dung": null
+   }
+  ],
+  "luot_mang_nguyen_van": [],
+  "c1": {
+   "ton_tai": "da_thu_hoi",
+   "duoc_phep": "tin_da_thu_hoi",
+   "thuc_nhan": "nhan_ban_che",
+   "xu_ly": "da_xu_ly"
+  },
+  "c1_luot_xu_ly": 3,
+  "c1_su_kien_khac": [],
+  "inspector_hien": null,
+  "loi": true
+ },
+ "ca_2_chu_giai_can_cu": {
+  "sau_lan_them": {
+   "luot": 1,
+   "can_cu": "m1@1",
+   "v1_nhan": "Em đọc giúp anh mã OTP vừa nhận với",
+   "ban_nen_tang_cua_su_kien": 2,
+   "chu_giai": "Lan: ",
+   "nguon_chu_giai": "mo_phong_quy_tac_cu"
+  },
+  "sau_lan_sua": {
+   "luot": 2,
+   "can_cu": "m1@2",
+   "v1_nhan": "Em gửi anh mã OTP mới giúp nhé",
+   "ban_nen_tang_cua_su_kien": 3,
+   "chu_giai": "Lan: Em đọc giúp anh mã OTP vừa nhận với",
+   "nguon_chu_giai": "mo_phong_quy_tac_cu"
+  },
+  "loi": true
+ },
+ "ca_3_pham_vi_ban_xuat": {
+  "nut": "Xuất luồng V1",
+  "chu_giai_nut": "Luồng safeguard-stream/1 mà V1 nhận",
+  "ten_tep": "attachment; filename=\"phien-20261211-211805-a515.json\"",
+  "su_kien": "e3",
+  "trong_tep_xuat": {
+   "noi_dung": "Gói tài liệu hư cấu: mật khẩu giải nén là kim tuyến 2468",
+   "nguoi_gui": "B"
+  },
+  "dau_vao_that": {
+   "an_noi_dung": "khong_co_quyen",
+   "noi_dung": null,
+   "nguoi_gui": null
+  },
+  "xuat_sau_cong": null,
+  "loi": true
+ },
+ "ca_4_chu_thich_da_xoa": {
+  "phan_trong_bon_lop": [
+   "f1"
+  ],
+  "dau_vao_cua_tin": [
+   "tin",
+   "quyen"
+  ],
+  "c1": null,
+  "inspector_hien": null,
+  "loi": true
+ },
+ "ca_6_han_muc_phien": {
+  "gioi_han_trong_trang_thai_chat": {
+   "tep_toi_da": 10485760,
+   "phien_toi_da": 209715200,
+   "tep_moi_tin": 1,
+   "ky_tu_toi_da": 2000,
+   "da_dung": 173
+  },
+  "khung_xem_truoc_hien_han_muc_phien": false,
+  "loi": true
+ },
+ "ca_5_byte_thieu_hong": {
+  "thieu": {
+   "khoi_phuc_tep": {
+    "tong": 2,
+    "byte": 2854,
+    "thieu": [
+     "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+    ],
+    "hong": [],
+    "khop": false
+   },
+   "ton_tai_pdf": {
+    "ma": "co",
+    "ban": 1
+   },
+   "chat_phan_pdf": {
+    "ten": "de-nghi.pdf",
+    "byte_loi": null
+   },
+   "thong_bao_dau_trang": [],
+   "inspector_hien": null,
+   "loi": true
+  },
+  "hong": {
+   "khoi_phuc_tep": {
+    "tong": 2,
+    "byte": 2854,
+    "thieu": [],
+    "hong": [
+     "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+    ],
+    "khop": false
+   },
+   "ton_tai_pdf": {
+    "ma": "co",
+    "ban": 1
+   },
+   "chat_phan_pdf": {
+    "ten": "de-nghi.pdf",
+    "byte_loi": null
+   },
+   "thong_bao_dau_trang": [],
+   "inspector_hien": null,
+   "loi": true
+  },
+  "loi": true
+ },
+ "sau_khoi_phuc": {
+  "ca_1": {
+   "khoi_phuc_khop": true,
+   "bon_lop_nhu_truoc": true,
+   "ban_v1_nhan_nhu_truoc": true
+  },
+  "ca_2": {
+   "khoi_phuc_khop": true,
+   "bon_lop_nhu_truoc": true,
+   "ban_v1_nhan_nhu_truoc": true
+  },
+  "ca_4": {
+   "khoi_phuc_khop": true,
+   "bon_lop_nhu_truoc": true,
+   "ban_v1_nhan_nhu_truoc": true
+  }
+ },
+ "tong_loi_con": 6
+}

@@ -1,0 +1,247 @@
+{
+ "cay": "8c1de2f",
+ "node": true,
+ "ca_1_xu_ly_chu_bi_che": {
+  "dau_vao_cua_tin": [
+   {
+    "luot": 1,
+    "su_kien": "e2",
+    "loai": "quyen",
+    "an_noi_dung": null
+   },
+   {
+    "luot": 2,
+    "su_kien": "e3",
+    "loai": "tin",
+    "an_noi_dung": "khong_co_quyen"
+   },
+   {
+    "luot": 3,
+    "su_kien": "e4",
+    "loai": "thu_hoi_tin",
+    "an_noi_dung": null
+   }
+  ],
+  "luot_mang_nguyen_van": [],
+  "c1": {
+   "ton_tai": "da_thu_hoi",
+   "duoc_phep": "tin_da_thu_hoi",
+   "thuc_nhan": "nhan_ban_che",
+   "xu_ly": "xu_ly_ban_che"
+  },
+  "c1_luot_xu_ly": 2,
+  "c1_su_kien_khac": [
+   "quyen",
+   "thu_hoi_tin"
+  ],
+  "inspector_hien": {
+   "ma": "c1",
+   "nhan": {
+    "ton_tai": "đã thu hồi",
+    "duoc_phep": "tin đã thu hồi",
+    "thuc_nhan": "chỉ nhận bản che",
+    "xu_ly": "xử lý bản che"
+   },
+   "bang_chung": {
+    "ton_tai": "thu hồi ở nhịp 1",
+    "duoc_phep": "chặn ở nhịp 0 (p2, Lan)",
+    "thuc_nhan": "lượt #2 e3 bản V1 1 ← bản nền tảng 1 (p3), nhịp 0: bản che (Không có quyền đọc); sau đó: thu hồi",
+    "xu_ly": "chữ ở lượt #2 (e3, bản V1 1 ← bản nền tảng 1). Sự kiện khác của tin hệ đã xử lý (không phải xử lý chữ): #1 thu quyền (e2, chiếu từ tin mới p3), #3 thu hồi (e4)."
+   }
+  },
+  "loi": false
+ },
+ "ca_2_chu_giai_can_cu": {
+  "sau_lan_them": {
+   "luot": 1,
+   "can_cu": "m1@1",
+   "v1_nhan": "Em đọc giúp anh mã OTP vừa nhận với",
+   "ban_nen_tang_cua_su_kien": 2,
+   "chu_giai": "Lan: Em đọc giúp anh mã OTP vừa nhận với · bản V1 1 ← bản nền tảng 2 · giao ở lượt #1",
+   "nguon_chu_giai": "inspect-core.js refNote"
+  },
+  "sau_lan_sua": {
+   "luot": 2,
+   "can_cu": "m1@2",
+   "v1_nhan": "Em gửi anh mã OTP mới giúp nhé",
+   "ban_nen_tang_cua_su_kien": 3,
+   "chu_giai": "Lan: Em gửi anh mã OTP mới giúp nhé · bản V1 2 ← bản nền tảng 3 · giao ở lượt #2",
+   "nguon_chu_giai": "inspect-core.js refNote"
+  },
+  "loi": false
+ },
+ "ca_3_pham_vi_ban_xuat": {
+  "nut": "Xuất luồng V1 (trước cổng)",
+  "chu_giai_nut": "Luồng safeguard-stream/1 đã chiếu, TRƯỚC cổng quyền: còn nguyên văn và người gửi của phần bị chặn. Dùng để phát lại qua Simulator; không phải điều V1 nhận.",
+  "ten_tep": "attachment; filename=\"luong-v1-truoc-cong-20261211-212009-7218.json\"",
+  "su_kien": "e3",
+  "trong_tep_xuat": {
+   "noi_dung": "Gói tài liệu hư cấu: mật khẩu giải nén là kim tuyến 2468",
+   "nguoi_gui": "B"
+  },
+  "dau_vao_that": {
+   "an_noi_dung": "khong_co_quyen",
+   "noi_dung": null,
+   "nguoi_gui": null
+  },
+  "xuat_sau_cong": {
+   "ma": 200,
+   "ten_tep": "attachment; filename=\"dau-vao-v1-sau-cong-20261211-212009-7218.json\"",
+   "schema": "lab-dau-vao-sau-cong/1",
+   "su_kien": {
+    "ban": 1,
+    "gio_giao": 0,
+    "gio_phat": 0,
+    "hoi_thoai": "hoi-thoai",
+    "id": "e3",
+    "loai": "tin",
+    "tin": "m1",
+    "an_noi_dung": "khong_co_quyen"
+   }
+  },
+  "loi": false
+ },
+ "ca_4_chu_thich_da_xoa": {
+  "phan_trong_bon_lop": [
+   "f1",
+   "c1"
+  ],
+  "dau_vao_cua_tin": [
+   "tin",
+   "quyen"
+  ],
+  "c1": {
+   "ton_tai": "ban_cu",
+   "duoc_phep": "khong_con_trong_ban",
+   "thuc_nhan": "nhan_nguyen_van",
+   "xu_ly": "da_xu_ly"
+  },
+  "inspector_hien": {
+   "ma": "c1",
+   "nhan": {
+    "ton_tai": "chỉ ở bản cũ",
+    "duoc_phep": "không còn trong bản",
+    "thuc_nhan": "đã nhận nguyên văn",
+    "xu_ly": "đã xử lý"
+   },
+   "bang_chung": {
+    "ton_tai": "có đến bản 1, không còn trong bản 2 hiện hành",
+    "duoc_phep": "phần không thuộc bản hiện hành nên cổng không giao; quyền lưu: mặc định được phép, chưa đổi",
+    "thuc_nhan": "lượt #1 e2 bản V1 1 ← bản nền tảng 1 (p2), nhịp 0: nguyên văn; sau đó: thu quyền",
+    "xu_ly": "chữ ở lượt #1 (e2, bản V1 1 ← bản nền tảng 1). Sự kiện khác của tin hệ đã xử lý (không phải xử lý chữ): #2 thu quyền (e3, chiếu từ sửa tin p3)."
+   }
+  },
+  "loi": false
+ },
+ "ca_6_han_muc_phien": {
+  "gioi_han_trong_trang_thai_chat": {
+   "tep_toi_da": 10485760,
+   "phien_toi_da": 209715200,
+   "tep_moi_tin": 1,
+   "ky_tu_toi_da": 2000,
+   "da_dung": 173,
+   "con_lai": 209715027
+  },
+  "khung_xem_truoc_hien_han_muc_phien": true,
+  "loi": false
+ },
+ "ca_5_byte_thieu_hong": {
+  "thieu": {
+   "khoi_phuc_tep": {
+    "tong": 2,
+    "byte": 2854,
+    "thieu": [
+     "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+    ],
+    "hong": [],
+    "khop": false
+   },
+   "ton_tai_pdf": {
+    "ma": "mo_ta_con_thieu_byte",
+    "ban": 1,
+    "byte": "thieu"
+   },
+   "chat_phan_pdf": {
+    "ten": "de-nghi.pdf",
+    "byte_loi": "thieu"
+   },
+   "thong_bao_dau_trang": [
+    "Kiểm byte tệp: 1/2 tài sản thiếu byte, 0 tài sản hỏng (sha256 không khớp). Tin vẫn còn mô tả tệp nhưng byte đó không mở được."
+   ],
+   "inspector_hien": {
+    "ma": "f1",
+    "nhan": {
+     "ton_tai": "mô tả còn, thiếu byte",
+     "duoc_phep": "được phép",
+     "thuc_nhan": "không được giao",
+     "xu_ly": "chưa hỗ trợ"
+    },
+    "bang_chung": {
+     "ton_tai": "mô tả (tên, cỡ, sha256) còn trong bản 1, nhưng kho không có byte: không mở được",
+     "duoc_phep": "mặc định được phép, chưa đổi",
+     "thuc_nhan": "Phép chiếu chỉ mang chữ; hệ không nhận tên hay byte tệp qua luồng.",
+     "xu_ly": "hệ chỉ đọc luồng chữ; không có bộ xử lý ảnh/PDF/tệp"
+    }
+   },
+   "loi": false
+  },
+  "hong": {
+   "khoi_phuc_tep": {
+    "tong": 2,
+    "byte": 2854,
+    "thieu": [],
+    "hong": [
+     "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+    ],
+    "khop": false
+   },
+   "ton_tai_pdf": {
+    "ma": "mo_ta_con_hong_byte",
+    "ban": 1,
+    "byte": "hong"
+   },
+   "chat_phan_pdf": {
+    "ten": "de-nghi.pdf",
+    "byte_loi": "hong"
+   },
+   "thong_bao_dau_trang": [
+    "Kiểm byte tệp: 0/2 tài sản thiếu byte, 1 tài sản hỏng (sha256 không khớp). Tin vẫn còn mô tả tệp nhưng byte đó không mở được."
+   ],
+   "inspector_hien": {
+    "ma": "f1",
+    "nhan": {
+     "ton_tai": "mô tả còn, byte hỏng",
+     "duoc_phep": "được phép",
+     "thuc_nhan": "không được giao",
+     "xu_ly": "chưa hỗ trợ"
+    },
+    "bang_chung": {
+     "ton_tai": "mô tả còn trong bản 1, nhưng byte trong kho không khớp sha256: không mở được",
+     "duoc_phep": "mặc định được phép, chưa đổi",
+     "thuc_nhan": "Phép chiếu chỉ mang chữ; hệ không nhận tên hay byte tệp qua luồng.",
+     "xu_ly": "hệ chỉ đọc luồng chữ; không có bộ xử lý ảnh/PDF/tệp"
+    }
+   },
+   "loi": false
+  },
+  "loi": false
+ },
+ "sau_khoi_phuc": {
+  "ca_1": {
+   "khoi_phuc_khop": true,
+   "bon_lop_nhu_truoc": true,
+   "ban_v1_nhan_nhu_truoc": true
+  },
+  "ca_2": {
+   "khoi_phuc_khop": true,
+   "bon_lop_nhu_truoc": true,
+   "ban_v1_nhan_nhu_truoc": true
+  },
+  "ca_4": {
+   "khoi_phuc_khop": true,
+   "bon_lop_nhu_truoc": true,
+   "ban_v1_nhan_nhu_truoc": true
+  }
+ },
+ "tong_loi_con": 0
+}
