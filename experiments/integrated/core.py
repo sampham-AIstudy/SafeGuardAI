@@ -1,31 +1,20 @@
 """Phần dùng chung của mọi hệ chạy trên luồng: tiếp nhận sự kiện, trạng thái hội thoại và quản lý thẻ cảnh báo.
 
-Một hệ chỉ thấy sự kiện đã giao (đã chiếu qua `simulator.feed.ALLOWED`). Nó tự khử trùng, tự giữ phiên bản
-mới nhất của từng tin, tự bỏ tin đã thu hồi hoặc mất quyền đọc và tự theo dõi thành viên. Lớp con chỉ cần
-cài `assess`: từ tiền tố hiện thấy của một hội thoại, trả thẻ mong muốn cho từng người được bảo vệ.
+Một hệ chỉ thấy sự kiện nền tảng đã giao (đã chiếu trường và chiếu quyền, xem `simulator.platform.gate`).
+Phiên bản, bản truyền lại, thu hồi và quyền đọc theo ngữ nghĩa chung `simulator.knowledge.Ledger`, cũng là
+ngữ nghĩa bộ chấm dùng; sổ chỉ giữ nội dung đang được phép đọc và khử trùng bằng dấu băm. Hệ tự theo dõi thành
+viên. Lớp con chỉ cần cài `assess`: từ tiền tố hiện thấy của một hội thoại, trả thẻ mong muốn cho từng người
+được bảo vệ.
 """
 
 from dataclasses import dataclass, field
+
+from simulator.knowledge import Book, Ledger, Message
 
 MAX_TIN = 400          # ngân sách đọc lại: số tin tối đa mỗi lần xét
 MAX_KY_TU = 60_000     # ngân sách đọc lại: số ký tự tối đa mỗi lần xét
 MAX_THU_LAI = 3        # số lần gửi lại một lệnh bị từ chối tạm thời
 TRANSIENT = frozenset({"nen_tang_tam_loi"})
-
-
-@dataclass
-class Message:
-    tin: str
-    ban: int
-    nguoi_gui: str
-    noi_dung: str
-    gio_phat: int
-    gio_giao: int
-    seq: int
-
-    @property
-    def ref(self) -> str:
-        return f"{self.tin}@{self.ban}"
 
 
 @dataclass
@@ -37,16 +26,17 @@ class Conversation:
     contacts: dict = field(default_factory=dict)
     can_revoke: bool = True
     opened: bool = False
-    messages: dict = field(default_factory=dict)       # tin -> Message (bản mới nhất đã nhận)
-    unreadable: set = field(default_factory=set)
-    withdrawn: set = field(default_factory=set)
+    book: Book = field(default_factory=Book)       # tin đang được phép đọc (dùng chung với Ledger)
+
+    @property
+    def messages(self) -> dict:
+        return self.book.messages
 
     def name(self, who: str) -> str:
         return self.names.get(who, who)
 
     def visible(self) -> list[Message]:
-        items = [m for key, m in self.messages.items() if key not in self.unreadable and key not in self.withdrawn]
-        return sorted(items, key=lambda m: (m.gio_phat, m.seq))
+        return self.book.visible()
 
 
 @dataclass
@@ -78,9 +68,9 @@ class BaseSystem:
 
     def __init__(self):
         self.convs: dict[str, Conversation] = {}
-        self.seen: dict[str, dict] = {}
+        self.ledger = Ledger()
+        self.seen = self.ledger.ids        # id -> dấu băm, không giữ nội dung
         self.cards: dict[tuple[str, str], _Card] = {}
-        self.seq = 0
         self.wakes: dict[str, None] = {}   # hội thoại cần xét lại ở tick sau (giữ thứ tự thêm)
 
     # ---- phải cài ở lớp con ----
@@ -89,8 +79,13 @@ class BaseSystem:
         raise NotImplementedError
 
     # ---- tiếp nhận ----
-    def _apply(self, event: dict) -> str | None:
-        conv = self.convs.setdefault(event["hoi_thoai"], Conversation(event["hoi_thoai"]))
+    def _conv(self, conv_id: str) -> Conversation:
+        if conv_id not in self.convs:
+            self.convs[conv_id] = Conversation(conv_id, book=self.ledger.book(conv_id))
+        return self.convs[conv_id]
+
+    def _apply(self, event: dict) -> None:
+        conv = self._conv(event["hoi_thoai"])
         kind = event["loai"]
         if kind == "mo_hoi_thoai":
             conv.opened = True
@@ -99,17 +94,6 @@ class BaseSystem:
             conv.names = dict(event["ten"])
             conv.contacts = {k: set(v) for k, v in event.get("danh_ba", {}).items()}
             conv.can_revoke = event.get("cho_go", True)
-        elif kind in ("tin", "sua"):
-            current = conv.messages.get(event["tin"])
-            if current is not None and current.ban >= event["ban"]:
-                return "ban_cu_den_muon"
-            self.seq += 1
-            conv.messages[event["tin"]] = Message(event["tin"], event["ban"], event["nguoi_gui"],
-                                                  event["noi_dung"], event["gio_phat"], event["gio_giao"], self.seq)
-        elif kind == "thu_hoi_tin":
-            conv.withdrawn.add(event["tin"])
-        elif kind == "quyen":
-            (conv.unreadable.discard if event["doc_duoc"] else conv.unreadable.add)(event["tin"])
         elif kind == "vao":
             conv.members.add(event["thanh_vien"])
             if "ten" in event:
@@ -118,23 +102,25 @@ class BaseSystem:
             conv.members.discard(event["thanh_vien"])
         elif kind == "kha_nang":
             conv.can_revoke = event["cho_go"]
-        return None
 
     def handle(self, event: dict, now: int) -> Output:
         trace = {"he": self.name, "su_kien": event["id"], "loai": event["loai"], "hoi_thoai": event["hoi_thoai"],
                  "gio_giao": now}
-        previous = self.seen.get(event["id"])
-        if previous is not None:
-            same = {k: v for k, v in previous.items() if k != "gio_giao"} == \
-                   {k: v for k, v in event.items() if k != "gio_giao"}
-            trace["trung"] = "truyen_lai" if same else "truyen_lai_mau_thuan"
-            trace["quyet_dinh"] = []
-            return Output([], trace)
-        self.seen[event["id"]] = event
-        note = self._apply(event)
+        for flag in ("an_noi_dung", "cap_lai"):
+            if flag in event:
+                trace[flag] = event[flag]
+        conv = self._conv(event["hoi_thoai"])
+        duplicate, changed, note = self.ledger.receive(event)
+        if duplicate:
+            trace["trung"] = duplicate
         if note:
             trace["ghi_chu"] = note
-        commands, detail = self._evaluate(self.convs[event["hoi_thoai"]], now)
+        if duplicate and not changed:
+            trace["quyet_dinh"] = []
+            return Output([], trace)
+        if not duplicate:
+            self._apply(event)
+        commands, detail = self._evaluate(conv, now)
         trace.update(detail)
         return Output(commands, trace)
 

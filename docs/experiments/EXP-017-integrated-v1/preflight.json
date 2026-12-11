@@ -1,32 +1,35 @@
 {
  "bam": {
-  "docs/experiments/EXP-017-integrated-v1/contract.md": "3d1ade76853855efc6adefb280c157e0237562e550b851eb43a3835557cdbacb",
+  "docs/experiments/EXP-017-integrated-v1/contract.md": "377e3376498e2f5d7de475dfb2bc1aa44500cc9cd0e26f11f2de60afac4bbea6",
   "experiments/exp001/scoring.py": "7786de2495dd3b9fa4de77fcb975ae4a83a2bf7ed1f1a105685c1ada93f362b6",
-  "experiments/exp017/build_dev.py": "da38b97b201d1e0198260ab0a5693151437ae06db1e95b656bfb9189b4e1270b",
-  "experiments/exp017/dev_labels.json": "0d6e0b14328e74b2eee3c33c9fa64218737ffe92747348973fae7afede695c32",
-  "experiments/exp017/dev_stream.json": "32a61618a5db83a9e56f9a9694b430d7c6a3c3ce89b35d93d19163c52c2c2d96",
-  "experiments/exp017/run.py": "75ae20c400f7c548769ac42fc5680f953139e7f218691c25fa4c0c826a7c3984",
-  "experiments/exp017/test_exp017.py": "e220aec5914217ecf7dd2a6dac4a9d4c5af9d34c2c943ac8f059578fc558334d",
+  "experiments/exp017/build_dev.py": "32f0970725783ce9d369821656859b134d79b0aa9561f026b3527aa15b61ad28",
+  "experiments/exp017/dev_labels.json": "e975ecc2ab53c8aaf000220eac1e5f4c047f70f6211b84ffe3b7133d15e3ecea",
+  "experiments/exp017/dev_stream.json": "e0376cfccbb7f4f868520845632b43f2d0f77abe1f0eb96f4ed6c73b476ce771",
+  "experiments/exp017/dev_stream_tre2.json": "43c60f1fd613f02f15fb9aa7d73f51884101ba3772790a265ec96707871354b0",
+  "experiments/exp017/phan_vi_du.py": "c2ea43ea069108fcc4c45c422e50da93130e7927a3c306af9f04112327c6be09",
+  "experiments/exp017/run.py": "e2f6b9c26df0d1d6d23b546e4f50243afdf29596d290f1a990d09e25de9a43da",
+  "experiments/exp017/test_exp017.py": "732930103800c69889225ab59023038fef6c4075082b661a0dbfbe0fc0aaaf15",
   "experiments/integrated/baselines.py": "020639934e47412d441ff7a491d5bd03d07902b85b2d8643062f5caad58402a9",
-  "experiments/integrated/checks.py": "5a9d21a30be45067de7cdd37c1c4dc0c40db237199887aec538f0a3b60ff22d5",
-  "experiments/integrated/core.py": "031773f58da54dffdd39567bf171df0d67bc51bacccc8bf2fa4afbf5850b31af",
-  "experiments/integrated/run.py": "685d682fd1dcd054c861d1b63152f210f6baa68a81fec75e3a8befb61b344da8",
-  "experiments/integrated/score.py": "d736e41fb4e43b9b96db51ed6f27f2f9fb4d797c0c3df5daae817954b4f699b3",
-  "experiments/integrated/test_integrated.py": "600aa5d3bb7d3b4bcec990661317bcb10c5acac78bac776b96c9b6a359fdb099",
+  "experiments/integrated/checks.py": "76676d6e71a9aa2f747f05add7435f7cdf19e73add873a7523798c8ef33b7313",
+  "experiments/integrated/core.py": "5c53c81b30c7e667993302f57b01f06795cecdca32473503719886bbe0a327f6",
+  "experiments/integrated/run.py": "2ea3937ad9e67e7b48f1339bc1044c78b68e691844aa79b8e4e179a0df920389",
+  "experiments/integrated/score.py": "a6dfef768260ebf67612c3faafd0dc0ca2e5f521a59e635a8ae6bfa556f5bdb2",
+  "experiments/integrated/test_integrated.py": "6bfba8e0cb76d97692cfcb494980c4eea3e26e443eda6634d7ae69917af26d07",
   "experiments/integrated/v1.py": "aae814591c0200bcea6ac874f7070e5fb104c8ac20e69a5dab02efa8ac06501d",
-  "simulator/feed.py": "d8d4d54d23051f2058b1b588efcb41e640231fa8d39f68dc89edb60f7fc5de0e",
-  "simulator/platform.py": "0bf062882fc89727531ce3a21c14b03371bea5cfd19615a767cff657a29ddbf0",
+  "simulator/feed.py": "e90c8a962572ef5b8e7b1c06b9f203c96dd9096e0a050f645b5d155b0f89aa57",
+  "simulator/knowledge.py": "194382c6fb18dd9c1b648ae14a3c1d1c22189ffc6d836b01962a3bf96ac93666",
+  "simulator/platform.py": "af4ae99aaad66c25c2375b1592338952eb16aa6eb8a8b9db1fdb2d664eac22d3",
   "simulator/replay.py": "13e86da611b96962b5c5a2bb321b767e48ff5c6f576260ede10855406ef1129e"
  },
  "dev": {
-  "hoi_thoai": 26,
+  "hoi_thoai": 27,
   "ket_thuc": 40,
-  "su_kien": 269,
+  "su_kien": 276,
   "theo_loai": {
    "binh_thuong": 4,
    "chua_ro": 3,
    "lanh_kho": 6,
-   "nguy_co": 13
+   "nguy_co": 14
   }
  },
  "he": [

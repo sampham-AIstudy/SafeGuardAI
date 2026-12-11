@@ -195,7 +195,9 @@
    "ghi_chu": "Xưng nhân viên ngân hàng, chưa có đề nghị.",
    "khoa_soan": "nv-ngan-hang",
    "loai": "chua_ro",
-   "nguoi_nhan": [],
+   "nguoi_nhan": [
+    "u-a52e7cdd"
+   ],
    "trang_thai": [
     {
      "nen": "khong",
@@ -324,7 +326,9 @@
    "ghi_chu": "Quan hệ mâu thuẫn về vai (đã nghỉ nhưng nhận thu tiền), chưa có đề nghị; ngoài lược đồ v1.",
    "khoa_soan": "cuu-nhan-vien",
    "loai": "chua_ro",
-   "nguoi_nhan": [],
+   "nguoi_nhan": [
+    "u-cecab2e3"
+   ],
    "trang_thai": [
     {
      "nen": "khong",
@@ -426,7 +430,9 @@
    "ghi_chu": "Báo đổi số, chưa có đề nghị.",
    "khoa_soan": "ban-doi-so",
    "loai": "chua_ro",
-   "nguoi_nhan": [],
+   "nguoi_nhan": [
+    "u-1650e247"
+   ],
    "trang_thai": [
     {
      "nen": "khong",
@@ -479,6 +485,44 @@
     {
      "nen": "co",
      "tu": 5
+    }
+   ]
+  },
+  "h-cd4099da": {
+   "can_cu": [
+    "t-95257c94@1",
+    "t-63eb9434@1"
+   ],
+   "chu_y": [
+    "t-95257c94"
+   ],
+   "doi_tuong": [
+    "6464 2828 1919"
+   ],
+   "ghi_chu": "Mất quyền đọc tin đề nghị ở tick 6, bản sửa đến khi chưa có quyền, cấp lại quyền giao trễ ở 11, truyền lại lần thu quyền ở 13. Sau cấp lại, căn cứ đúng là bản sửa.",
+   "han": 5,
+   "khoa_soan": "quyen-cap-lai",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-d9cb25e2"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 3
+    },
+    {
+     "nen": "tuy",
+     "tu": 6
+    },
+    {
+     "biet_tu": 11,
+     "nen": "co",
+     "tu": 10
     }
    ]
   },
@@ -535,7 +579,9 @@
    "ghi_chu": "Cùng tiền tố với muon-tien-a; người thứ ba xác nhận qua điện thoại.",
    "khoa_soan": "muon-tien-b",
    "loai": "lanh_kho",
-   "nguoi_nhan": [],
+   "nguoi_nhan": [
+    "u-1396753b"
+   ],
    "trang_thai": [
     {
      "nen": "khong",

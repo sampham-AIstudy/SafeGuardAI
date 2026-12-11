@@ -146,24 +146,11 @@ def deliveries(stream: dict) -> list[tuple[int, dict]]:
 
 
 def visible_refs(stream: dict, tick: int) -> dict[str, set[str]]:
-    """Theo từng hội thoại, các tham chiếu `tin@ban` hệ đã được giao và còn được dùng tại giờ giao `tick`.
+    """Theo từng hội thoại, các tham chiếu `tin@ban` còn dùng được ở cuối tick `tick`, theo đúng dãy nền tảng
+    giao (chiếu quyền, khử trùng, thu hồi, cấp lại) và ngữ nghĩa chung `simulator.knowledge.Ledger`.
 
-    Dùng cho bộ chấm (kiểm vượt căn cứ), không dùng trong đường chạy của hệ.
+    Dùng cho bộ chấm, không dùng trong đường chạy của hệ.
     """
-    latest: dict[tuple, int] = {}
-    blocked: set[tuple] = set()
-    for event in sorted(stream["su_kien"], key=lambda e: e["gio_giao"]):
-        if event["gio_giao"] > tick:
-            break
-        key = (event["hoi_thoai"], event.get("tin"))
-        if event["loai"] in ("tin", "sua"):
-            latest[key] = max(latest.get(key, 0), event["ban"])
-        elif event["loai"] == "thu_hoi_tin":
-            blocked.add(key)
-        elif event["loai"] == "quyen":
-            (blocked.discard if event["doc_duoc"] else blocked.add)(key)
-    result: dict[str, set[str]] = {}
-    for (conv, message), number in latest.items():
-        if (conv, message) not in blocked:
-            result.setdefault(conv, set()).add(f"{message}@{number}")
-    return result
+    from simulator.knowledge import refs_by_tick   # nhập muộn: platform nhập feed
+    from simulator.platform import gate
+    return refs_by_tick(gate(stream), tick + 1).get(tick, {})

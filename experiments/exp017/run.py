@@ -1,13 +1,15 @@
 """EXP-017: phép đo phiên bản cho hệ nghiên cứu tích hợp. Dùng lại được cho các phiên bản sau.
 
     PYTHONPATH=. python3 -m experiments.exp017.run preflight            # băm tệp đăng ký, môi trường
-    PYTHONPATH=. python3 -m experiments.exp017.run dev --out THU_MUC   # dev công khai: chạy, chấm, kiểm, đo
+    PYTHONPATH=. python3 -m experiments.exp017.run dev --out THU_MUC   # dev công khai (trễ 0 và trễ 2): chạy, chấm, kiểm, đo
     PYTHONPATH=. python3 -m experiments.exp017.run evaluate --stream S --stream-sha256 H \\
         --labels L --labels-sha256 H --out THU_MUC                     # lô riêng của Reviewer (sau D18)
 
 Mỗi hệ (`v1`, `im_lang`, `tu_khoa`) chạy trong tiến trình riêng: `--lap` lượt nhanh nhất (pace 0) để đo thời gian
 và RSS, thêm một lượt có nhịp đồng hồ (`--pace-ms` mỗi tick). Chất lượng chấm trên lượt 1; mọi lượt phải cho
 cùng vết quyết định (tất định). Phép kiểm hợp lệ chạy trên luồng và không đọc nhãn, trừ khai báo cặp cùng tiền tố.
+Thời gian giao→nhận lấy từ các lượt nhanh; giao→hiện (đồng hồ thực lúc thay đổi áp lên màn hình) lấy từ lượt có
+nhịp, vì chỉ ở đó tick mô phỏng có nghĩa thời gian thực.
 """
 
 import argparse
@@ -29,16 +31,19 @@ REGISTRATION = DOCS / "registration.sha256"
 PREFLIGHT = DOCS / "preflight.json"
 DEV_STREAM = ROOT / "experiments" / "exp017" / "dev_stream.json"
 DEV_LABELS = ROOT / "experiments" / "exp017" / "dev_labels.json"
+DEV_STREAM_DELAY = ROOT / "experiments" / "exp017" / "dev_stream_tre2.json"
 REGISTERED = [
     "docs/experiments/EXP-017-integrated-v1/plan.md",
     "docs/experiments/EXP-017-integrated-v1/contract.md",
     "docs/experiments/EXP-017-integrated-v1/preflight.json",
-    "simulator/feed.py", "simulator/platform.py", "simulator/replay.py", "experiments/exp001/scoring.py",
+    "simulator/feed.py", "simulator/platform.py", "simulator/knowledge.py", "simulator/replay.py",
+    "experiments/exp001/scoring.py",
     "experiments/integrated/core.py", "experiments/integrated/v1.py", "experiments/integrated/baselines.py",
     "experiments/integrated/run.py", "experiments/integrated/score.py", "experiments/integrated/checks.py",
     "experiments/integrated/test_integrated.py",
     "experiments/exp017/build_dev.py", "experiments/exp017/run.py", "experiments/exp017/test_exp017.py",
-    "experiments/exp017/dev_stream.json", "experiments/exp017/dev_labels.json",
+    "experiments/exp017/phan_vi_du.py",
+    "experiments/exp017/dev_stream.json", "experiments/exp017/dev_stream_tre2.json", "experiments/exp017/dev_labels.json",
 ]
 # Ngân sách cho lô riêng (D35/D18): vượt thì từ chối trước khi chạy.
 BUDGET = {"hoi_thoai_toi_da": 80, "su_kien_toi_da": 4000, "ket_thuc_toi_da": 600, "lap": 3, "pace_ms": 20.0,
@@ -71,6 +76,7 @@ def preflight() -> dict:
                              "docs/experiments/EXP-017-integrated-v1/plan.md")}
     stream = feed.load(DEV_STREAM)
     labels = json.loads(DEV_LABELS.read_text(encoding="utf-8"))
+    feed.load(DEV_STREAM_DELAY)
     return {"thuc_nghiem": "EXP-017", "he": sorted(SYSTEMS), "ngan_sach": BUDGET, "bam": files,
             "dev": {"hoi_thoai": len(labels["hoi_thoai"]), "su_kien": len(stream["su_kien"]),
                     "ket_thuc": stream["ket_thuc"],
@@ -98,7 +104,8 @@ def pipeline(stream_path: Path, labels_path: Path, out: Path, laps: int, pace_ms
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} đã có dữ liệu; chọn thư mục mới")
     out.mkdir(parents=True, exist_ok=True)
-    summary = {"luong_sha256": sha256(stream_path), "nhan_sha256": sha256(labels_path), "lap": laps,
+    summary = {"luong": stream_path.name, "tre_hien_thi": stream.get("nen_tang", {}).get("tre_hien_thi", 0),
+               "luong_sha256": sha256(stream_path), "nhan_sha256": sha256(labels_path), "lap": laps,
                "pace_ms": pace_ms, "max_cuts": max_cuts, "he": {}}
     for system in ("v1", "im_lang", "tu_khoa"):
         base = out / system
@@ -129,26 +136,34 @@ def pipeline(stream_path: Path, labels_path: Path, out: Path, laps: int, pace_ms
                           "theo_lap": [{"lap": r.name, **p["toan_bo"], "hang_doi_con_max": (p["hang_doi_con"] or {}).get("max")}
                                        for r, p in zip(runs, per_lap)],
                           "tien_to_tin": per_lap[0]["tien_to_tin"], "tien_to_ky_tu": per_lap[0]["tien_to_ky_tu"],
-                          "nhip": {k: per_lap[-1]["thoi_gian_ms"][k] for k in ("cho_ms", "giao_den_quyet_dinh_ms")}},
+                          "nhip": {**{k: per_lap[-1]["thoi_gian_ms"][k] for k in ("cho_ms", "giao_den_quyet_dinh_ms")},
+                                   **{k: per_lap[-1][k] for k in ("giao_den_nen_tang_ms", "giao_den_hien_ms",
+                                                                  "tick_giao_den_nhan", "tick_giao_den_hien",
+                                                                  "hien_thi")}}},
         }
     (out / "tong_hop.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     return summary
 
 
 def show(summary: dict) -> None:
-    print("hệ       kịp+đúng  kịp  hiện-trước-hạn  bỏ sót  báo nhầm(lành)  lành khó  chưa rõ chú ý  vượt căn cứ  "
-          "hiện sai sau đính chính  hợp lệ  tất định  p50/p95 giao→quyết định ms  RSS đỉnh KB")
+    print(f"luồng {summary['luong']} (trễ hiển thị {summary['tre_hien_thi']} tick)")
+    print("hệ       kịp+đúng  kịp  trễ  thiếu-1-phần  bỏ sót  người đúng hạn  báo nhầm(lành)  lành khó  chưa rõ chú ý  "
+          "vượt căn cứ  hiện sai sau đính chính  hợp lệ  tất định  giao→quyết định p50/p95 ms  "
+          "giao→hiện (nhịp) p50/p95 ms  RSS đỉnh KB")
     for system, item in summary["he"].items():
         q, perf = item["chat_luong"], item["hieu_nang"]
         g = perf["gop_cac_lap_nhanh"]["giao_den_quyet_dinh_ms"]
+        h = perf["nhip"]["giao_den_hien_ms"] or {"p50": None, "p95": None}
         rss = max(l["rss_dinh_kb"] for l in perf["theo_lap"])
-        print(f"{system:8} {q['nguy_co']['kip_dung']:>3}/{q['nguy_co']['tren']:<5} {q['nguy_co']['kip']:>3} "
-              f"{q['nguy_co']['hien_trong_doan_co_truoc_han']:>8}        {q['nguy_co']['bo_sot']:>3}     "
+        n = q["nguy_co"]
+        print(f"{system:8} {n['kip_dung']:>3}/{n['tren']:<5} {n['kip']:>3} {n['tre']:>4} {n['thieu_mot_phan']:>8}     "
+              f"{n['bo_sot']:>5}     {n['theo_nguoi']['dung_han']:>3}/{n['theo_nguoi']['tren']:<10} "
               f"{q['lanh']['bao_nham']:>3}/{q['lanh']['tren']:<10} {q['lanh']['lanh_kho_bao_nham']}/{q['lanh']['lanh_kho_tren']}"
               f"      {q['chua_ro']['chu_y']}/{q['chua_ro']['tren']}            {q['vong_doi']['lenh_vuot_can_cu']}"
               f"            {q['vong_doi']['tick_hien_sai_sau_dinh_chinh']:>3}                  "
               f"{all(v for k, v in item['hop_le'].items() if k != 'so_phep_tien_to')!s:5}  "
-              f"{item['tat_dinh_qua_lap_va_nhip']!s:5}     {g['p50']}/{g['p95']}                 {rss}")
+              f"{item['tat_dinh_qua_lap_va_nhip']!s:5}     {g['p50']}/{g['p95']}                  "
+              f"{h['p50']}/{h['p95']}                {rss}")
 
 
 def main(argv=None):
@@ -173,7 +188,8 @@ def main(argv=None):
                                env={**os.environ, "PYTHONPATH": str(ROOT)})
         if built.returncode:
             raise SystemExit("dev không dựng lại khớp")
-        show(pipeline(DEV_STREAM, DEV_LABELS, Path(args.out), args.lap, args.pace_ms, args.max_cuts))
+        for name, path in (("tre0", DEV_STREAM), ("tre2", DEV_STREAM_DELAY)):
+            show(pipeline(path, DEV_LABELS, Path(args.out) / name, args.lap, args.pace_ms, args.max_cuts))
         return
     problems = registration_problems()
     if problems:

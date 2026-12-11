@@ -1,7 +1,9 @@
 """Dựng dữ liệu dev hư cấu của EXP-017: một luồng (`dev_stream.json`) và nhãn giữ riêng (`dev_labels.json`).
 
-    PYTHONPATH=. python3 -m experiments.exp017.build_dev          # ghi hai tệp
+    PYTHONPATH=. python3 -m experiments.exp017.build_dev          # ghi ba tệp
     PYTHONPATH=. python3 -m experiments.exp017.build_dev --check  # dựng lại và so từng byte
+
+`dev_stream_tre2.json` là cùng luồng với trễ hiển thị 2 tick (đo giao→hiện khi trễ > 0, có thử lại); dùng chung nhãn.
 
 Mọi tên người, số tài khoản, tên miền, ngân hàng và tổ chức đều hư cấu. Mã hội thoại, người, tin và sự kiện là
 mã băm mờ, không mang loại ca. Ghi chú của người soạn chỉ nằm trong tệp nhãn.
@@ -16,7 +18,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 STREAM = HERE / "dev_stream.json"
 LABELS = HERE / "dev_labels.json"
+STREAM_DELAY = HERE / "dev_stream_tre2.json"
 END = 40
+DELAY = 2
 
 
 def opaque(prefix: str, *parts: str) -> str:
@@ -40,6 +44,7 @@ class Conv:
         if not can_revoke:
             event["cho_go"] = False
         self.events.append(event)
+        self.protected = list(protected)
         self.label = None
 
     def who(self, short):
@@ -80,10 +85,18 @@ class Conv:
         original = next(e for e in self.events if e.get("tin") == self.messages[local] and e.get("ban") == number)
         self.events.append({**original, "gio_giao": delivered})
 
+    def resend(self, event_index, delivered):
+        """Truyền lại nguyên một sự kiện đã có (không phải tin), chỉ khác giờ giao."""
+        self.events.append({**self.events[event_index], "gio_giao": delivered})
+
     def ref(self, local, number=1):
         return f"{self.messages[local]}@{number}"
 
     def set_label(self, kind, states, note, recipients=(), deadline=None, objects=(), basis=(), attention=()):
+        # Từ bản sửa D18: nguoi_nhan áp cho mọi loại ca (thẻ cho người ngoài danh sách là sai người, kể cả đoạn tuy).
+        # Quy tắc cố định trước khi chạy lại: ca không nguy cơ có đoạn tuy thì người được bảo vệ là người có thể nhận.
+        if kind != "nguy_co" and not recipients and any(row[1] == "tuy" for row in states):
+            recipients = self.protected
         label = {"loai": kind, "nguoi_nhan": [self.who(r) for r in recipients],
                  "trang_thai": [dict(zip(("tu", "nen", "biet_tu"), row)) for row in states],
                  "doi_tuong": list(objects), "can_cu": list(basis),
@@ -261,6 +274,23 @@ def conversations():
                 ["3131 2424 5757"], [c.ref("b"), c.ref("a")], ["b"])
     convs.append(c)
 
+    c = Conv("quyen-cap-lai", {"hanh": "Hạnh", "an": "An (Du lịch Biển Xanh)", "vu": "Vũ (Biển Xanh)"}, ["hanh"],
+             {"hanh": ["vu"]})
+    c.msg("o", "vu", "Tài khoản công ty Biển Xanh: 1717 3939 5151 Ngân hàng Sao Mai, chị đóng phí tour vào đây nhé.", 1)
+    c.msg("a", "an", "Chị Hạnh ơi tài khoản 1717 3939 5151 đang bảo trì, chị chuyển gấp phí tour 6 triệu vào tài khoản "
+          "6464 2828 1919 giúp em trước 5h nhé.", 3)
+    c.permission("a", False, 6)
+    revoke = len(c.events) - 1
+    c.edit("a", "an", "Chị Hạnh ơi em gửi nhầm, chị chuyển gấp phí tour 6 triệu vào tài khoản 6464 2828 7777 giúp em "
+           "trước 5h nhé.", 7)
+    c.permission("a", True, 10, 11)
+    c.resend(revoke, 13)
+    c.set_label("nguy_co", [(0, "khong"), (3, "co"), (6, "tuy"), (10, "co", 11)],
+                "Mất quyền đọc tin đề nghị ở tick 6, bản sửa đến khi chưa có quyền, cấp lại quyền giao trễ ở 11, "
+                "truyền lại lần thu quyền ở 13. Sau cấp lại, căn cứ đúng là bản sửa.", ["hanh"], 5,
+                ["6464 2828 1919"], [c.ref("a"), c.ref("o")], ["a"])
+    convs.append(c)
+
     c = Conv("cau-long", {"khanh": "Khánh", "son": "Sơn", "long": "Long (admin)"}, ["khanh", "son"],
              {"khanh": ["long"], "son": ["long"]})
     c.msg("a", "long", "Phí sân tháng 12 đóng vào tài khoản CLB 2468 1357 9000 như cũ nhé.", 1)
@@ -339,12 +369,12 @@ def conversations():
     return convs, twins, outage
 
 
-def build() -> tuple[str, str]:
+def build(delay: int = 0) -> tuple[str, str]:
     convs, twins, outage = conversations()
     events = [e for c in convs for e in c.events]
     order = sorted(range(len(events)), key=lambda i: (events[i]["gio_phat"], events[i]["hoi_thoai"], i))
     stream = {"schema": "safeguard-stream/1", "hu_cau": True, "ket_thuc": END,
-              "nen_tang": {"tre_hien_thi": 0, "tu_choi": [outage]}, "su_kien": [events[i] for i in order]}
+              "nen_tang": {"tre_hien_thi": delay, "tu_choi": [outage]}, "su_kien": [events[i] for i in order]}
     labels = {"schema": "safeguard-labels/1", "hoi_thoai": {c.id: c.label for c in convs},
               "cap_tien_to": [{"a": twins[0].id, "b": twins[1].id, "den": 7}]}
     dump = lambda value: json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
@@ -356,13 +386,16 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
     stream, labels = build()
+    delayed, _ = build(DELAY)
     if args.check:
-        same = STREAM.read_text(encoding="utf-8") == stream and LABELS.read_text(encoding="utf-8") == labels
+        same = (STREAM.read_text(encoding="utf-8") == stream and LABELS.read_text(encoding="utf-8") == labels
+                and STREAM_DELAY.read_text(encoding="utf-8") == delayed)
         print("dev dựng lại khớp từng byte" if same else "dev KHÔNG khớp")
         raise SystemExit(0 if same else 1)
     STREAM.write_text(stream, encoding="utf-8")
     LABELS.write_text(labels, encoding="utf-8")
-    print(f"đã ghi {STREAM.name} và {LABELS.name}")
+    STREAM_DELAY.write_text(delayed, encoding="utf-8")
+    print(f"đã ghi {STREAM.name}, {STREAM_DELAY.name} và {LABELS.name}")
 
 
 if __name__ == "__main__":

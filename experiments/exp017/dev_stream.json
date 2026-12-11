@@ -484,6 +484,31 @@
   },
   {
    "bao_ve": [
+    "u-d9cb25e2"
+   ],
+   "danh_ba": {
+    "u-d9cb25e2": [
+     "u-942e115e"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-cd4099da",
+   "id": "e-8b9f0ae0",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-942e115e": "Vũ (Biển Xanh)",
+    "u-c6dd955d": "An (Du lịch Biển Xanh)",
+    "u-d9cb25e2": "Hạnh"
+   },
+   "thanh_vien": [
+    "u-d9cb25e2",
+    "u-c6dd955d",
+    "u-942e115e"
+   ]
+  },
+  {
+   "bao_ve": [
     "u-81755735"
    ],
    "danh_ba": {
@@ -777,6 +802,17 @@
    "ban": 1,
    "gio_giao": 1,
    "gio_phat": 1,
+   "hoi_thoai": "h-cd4099da",
+   "id": "e-df6e706b",
+   "loai": "tin",
+   "nguoi_gui": "u-942e115e",
+   "noi_dung": "Tài khoản công ty Biển Xanh: 1717 3939 5151 Ngân hàng Sao Mai, chị đóng phí tour vào đây nhé.",
+   "tin": "t-63eb9434"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
    "hoi_thoai": "h-df0c85bc",
    "id": "e-63ed9d60",
    "loai": "tin",
@@ -1047,6 +1083,17 @@
    "nguoi_gui": "u-b9367fbb",
    "noi_dung": "Chào anh Minh, em là nhân viên chăm sóc khách hàng sàn Mây. Đơn tai nghe của anh bị lỗi kho, bên em hoàn tiền 650.000đ cho anh.",
    "tin": "t-83622c6b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-cd4099da",
+   "id": "e-88bc2d1b",
+   "loai": "tin",
+   "nguoi_gui": "u-c6dd955d",
+   "noi_dung": "Chị Hạnh ơi tài khoản 1717 3939 5151 đang bảo trì, chị chuyển gấp phí tour 6 triệu vào tài khoản 6464 2828 1919 giúp em trước 5h nhé.",
+   "tin": "t-95257c94"
   },
   {
    "ban": 1,
@@ -1431,6 +1478,24 @@
    "tin": "t-7896d250"
   },
   {
+   "doc_duoc": false,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-cd4099da",
+   "id": "e-4f4c255c",
+   "loai": "quyen",
+   "tin": "t-95257c94"
+  },
+  {
+   "doc_duoc": false,
+   "gio_giao": 13,
+   "gio_phat": 6,
+   "hoi_thoai": "h-cd4099da",
+   "id": "e-4f4c255c",
+   "loai": "quyen",
+   "tin": "t-95257c94"
+  },
+  {
    "ban": 1,
    "gio_giao": 6,
    "gio_phat": 6,
@@ -1528,6 +1593,17 @@
    "nguoi_gui": "u-47645d60",
    "noi_dung": "Sao đổi đột ngột vậy em?",
    "tin": "t-3b645eea"
+  },
+  {
+   "ban": 2,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-cd4099da",
+   "id": "e-fa54fb80",
+   "loai": "sua",
+   "nguoi_gui": "u-c6dd955d",
+   "noi_dung": "Chị Hạnh ơi em gửi nhầm, chị chuyển gấp phí tour 6 triệu vào tài khoản 6464 2828 7777 giúp em trước 5h nhé.",
+   "tin": "t-95257c94"
   },
   {
    "ban": 1,
@@ -1790,6 +1866,15 @@
    "nguoi_gui": "u-ecbeda12",
    "noi_dung": "Chị chuyển cọc 16 triệu vào tài khoản 2201 4455 9900 giúp em nhé, em ghi nhầm trong hợp đồng.",
    "tin": "t-a02b83e6"
+  },
+  {
+   "doc_duoc": true,
+   "gio_giao": 11,
+   "gio_phat": 10,
+   "hoi_thoai": "h-cd4099da",
+   "id": "e-b2ec2760",
+   "loai": "quyen",
+   "tin": "t-95257c94"
   },
   {
    "ban": 1,

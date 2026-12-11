@@ -20,7 +20,7 @@ from pathlib import Path
 from experiments.integrated.run import execute
 from simulator import feed
 
-TIMING = {"do", "giao_den_nen_tang_ms", "dong_ho_ns"}
+TIMING = {"do", "giao_den_nen_tang_ms", "giao_den_hien_ms", "dong_ho_ns", "ap_dung_ns"}
 NEUTRAL = "Ừ, để mình xem lại rồi nhắn sau."
 
 
@@ -179,7 +179,15 @@ def positional(rows: list, stream: dict, conv: str, until: int) -> list:
     names.update({e["id"]: f"su_kien#{i}" for i, e in enumerate(events)})
     names[conv] = "hoi_thoai"
     picked = [r for r in rows if r.get("hoi_thoai") == conv and r["gio_giao"] <= until]
-    return unmap(picked, names)
+    return unmap(_drop(picked, "so"), names)   # `so` là số thứ tự lệnh toàn luồng, khác nhau giữa hai hội thoại
+
+
+def _drop(value, key: str):
+    if isinstance(value, dict):
+        return {k: _drop(v, key) for k, v in value.items() if k != key}
+    if isinstance(value, list):
+        return [_drop(v, key) for v in value]
+    return value
 
 
 def check_pairs(stream: dict, system: str, pairs: list, base: list | None = None) -> dict:

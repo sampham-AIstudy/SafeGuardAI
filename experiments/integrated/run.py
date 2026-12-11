@@ -3,9 +3,11 @@
     PYTHONPATH=. python3 -m experiments.integrated.run --stream LUONG.json --he v1 --out THU_MUC [--pace-ms 0]
 
 Ghi vào THU_MUC (phải chưa tồn tại hoặc rỗng):
-- `vet.jsonl`: một dòng cho mỗi lượt xử lý (sự kiện giao, kể cả bản trùng, và lượt hẹn giờ): ứng viên, quyết định
-  theo người nhận, lệnh gửi nền tảng, kết quả nền tảng, thời gian, CPU, RSS, độ dài tiền tố, hàng đợi, lỗi.
-- `nen_tang.jsonl`: nhật ký lệnh nền tảng nhận (chấp nhận/từ chối, lý do, tick hiển thị).
+- `vet.jsonl`: một dòng cho mỗi lượt xử lý (sự kiện nền tảng giao, kể cả bản trùng, bản bị giấu, bản cấp lại, và
+  lượt hẹn giờ): ứng viên, quyết định theo người nhận, lệnh gửi nền tảng, sự kiện gốc và số lần gửi, kết quả nền
+  tảng, lúc hiện, thời gian, CPU, RSS, độ dài tiền tố, hàng đợi, lỗi. Không chứa nội dung tin hệ không được đọc.
+- `nen_tang.jsonl`: nhật ký lệnh nền tảng nhận (chấp nhận/từ chối, lý do, số sự kiện đã giao trước lệnh, tick
+  hiển thị, đồng hồ lúc nhận và lúc áp lên màn hình).
 - `man_hinh.json`: lịch sử thẻ thực sự hiển thị theo hội thoại và người nhận.
 - `do_dac.json`: tổng hợp hiệu năng và mẫu số.
 - `manifest.json`: băm luồng, commit mã, môi trường, tham số.
@@ -70,22 +72,31 @@ def percentiles(values: list) -> dict | None:
             "tong": sum(ordered), "tb": round(sum(ordered) / len(ordered), 3)}
 
 
+def _origin(release: int, tick: int, event_id: str | None) -> dict:
+    return {"su_kien": event_id, "gio_giao": tick, "ns": release, "lan": 0}
+
+
 def execute(stream: dict, system_name: str, pace_ms: float = 0.0, trace_memory: bool = False):
-    """Chạy trong tiến trình hiện tại; trả (vết, nền tảng). Không nhận nhãn."""
+    """Chạy trong tiến trình hiện tại; trả (vết, nền tảng). Không nhận nhãn.
+
+    Hệ nhận dãy `Platform.feed` (đã chiếu trường và quyền). Mỗi lệnh gửi nền tảng được nối về sự kiện gốc: sự
+    kiện vừa giao, hoặc với lượt hẹn giờ thử lại thì sự kiện gốc của lần gửi bị từ chối tạm thời trước đó.
+    """
     system = make(system_name)
     plat = Platform(stream)
     by_tick: dict[int, list[dict]] = {}
-    for tick, event in feed.deliveries(stream):
+    for tick, event in plat.feed:
         by_tick.setdefault(tick, []).append(event)
     end = stream["ket_thuc"]
-    rows = []
+    rows, sends = [], []
     wake_at: set[int] = set()
+    retry: dict[tuple, dict] = {}   # (hội thoại, người nhận) -> gốc của lệnh đang chờ thử lại
     start_ns = time.perf_counter_ns()
     if trace_memory:
         tracemalloc.start()
     for tick in range(end):
         group = by_tick.get(tick, [])
-        if not group and tick not in wake_at:
+        if not group and tick not in wake_at and not plat.due(tick):
             continue
         scheduled = start_ns + int(tick * pace_ms * 1e6)
         if pace_ms > 0:
@@ -95,6 +106,7 @@ def execute(stream: dict, system_name: str, pace_ms: float = 0.0, trace_memory: 
             release = scheduled
         else:
             release = time.perf_counter_ns()
+        plat.advance(tick)
         work = [("su_kien", e) for e in group] + ([("hen_gio", None)] if tick in wake_at else [])
         wake_at.discard(tick)
         for index, (kind, event) in enumerate(work):
@@ -103,6 +115,8 @@ def execute(stream: dict, system_name: str, pace_ms: float = 0.0, trace_memory: 
             if trace_memory:
                 tracemalloc.reset_peak()
             error = None
+            if kind == "su_kien":
+                plat.handed += 1
             try:
                 outputs = [system.handle(event, tick)] if kind == "su_kien" else system.wake(tick)
             except Exception as exc:  # vết phải giữ cả lỗi
@@ -117,15 +131,30 @@ def execute(stream: dict, system_name: str, pace_ms: float = 0.0, trace_memory: 
             for output in outputs:
                 sent = []
                 for command, want in output.commands:
+                    key = (command["hoi_thoai"], command["nguoi_nhan"])
+                    origin = (_origin(release, tick, event["id"]) if kind == "su_kien"
+                              else retry.get(key) or _origin(release, tick, None))
+                    origin["lan"] += 1
                     try:
                         response = plat.command(command, tick)
                         state = system.feedback(command, want, response)
+                        entry = plat.log[-1]
                     except Exception as exc:  # lỗi gửi cũng là vết
                         response = {"chap_nhan": False, "ly_do": "loi_gui"}
                         state = {"trang_thai": "loi", "ly_do": f"{type(exc).__name__}: {exc}"}
-                    shown_ns = plat.log[-1]["dong_ho_ns"] if response.get("ly_do") != "loi_gui" else None
-                    sent.append({"lenh": command, "nen_tang": response, "he_ghi": state,
-                                 "giao_den_nen_tang_ms": None if shown_ns is None else round((shown_ns - release) / 1e6, 4)})
+                        entry = None
+                    if state.get("trang_thai") == "se_thu_lai":
+                        retry[key] = origin
+                    else:
+                        retry.pop(key, None)
+                    record = {"lenh": command, "nen_tang": response, "he_ghi": state,
+                              "goc": {"su_kien": origin["su_kien"], "gio_giao": origin["gio_giao"],
+                                      "lan_gui": origin["lan"]},
+                              "so": None if entry is None else entry["so"],
+                              "giao_den_nen_tang_ms": None if entry is None
+                              else round((entry["dong_ho_ns"] - origin["ns"]) / 1e6, 4)}
+                    sent.append(record)
+                    sends.append((record, origin["ns"]))
                 row = dict(output.trace)
                 row["gui"] = sent
                 item_rows.append(row)
@@ -144,12 +173,22 @@ def execute(stream: dict, system_name: str, pace_ms: float = 0.0, trace_memory: 
             rows.extend(item_rows)
     if trace_memory:
         tracemalloc.stop()
+    for record, origin_ns in sends:   # lúc thay đổi thực sự áp lên màn hình
+        entry = plat.log[record["so"]] if record["so"] is not None else None
+        if entry is None or not entry["chap_nhan"]:
+            record["hien_thi"] = {"trang_thai": "khong_nhan"}
+        elif entry["ap_dung_ns"] is None:
+            record["hien_thi"] = {"trang_thai": "chua_hien_truoc_ket_thuc", "hien_tu": entry["hien_tu"]}
+        else:
+            record["hien_thi"] = {"trang_thai": "da_hien", "hien_tu": entry["hien_tu"],
+                                  "tick_giao_den_hien": entry["hien_tu"] - record["goc"]["gio_giao"]}
+            record["giao_den_hien_ms"] = round((entry["ap_dung_ns"] - origin_ns) / 1e6, 4)
     return rows, plat
 
 
 def summarize(rows: list, plat: Platform, stream: dict, wall_ns: int, cpu_ns: int, rss_start: int) -> dict:
     measures = [r["do"] for r in rows if "do" in r]
-    sends = [s for r in rows for s in r.get("gui", [])]
+    sends = [dict(s, lenh_gio=r["gio_giao"]) for r in rows for s in r.get("gui", [])]
     accepted = [s for s in sends if s["nen_tang"]["chap_nhan"]]
     rejected = {}
     for s in sends:
@@ -173,6 +212,17 @@ def summarize(rows: list, plat: Platform, stream: dict, wall_ns: int, cpu_ns: in
                          for key in ("cho_ms", "quyet_dinh_ms", "giao_den_quyet_dinh_ms", "xu_ly_ms", "cpu_ms")},
         "giao_den_nen_tang_ms": percentiles([s["giao_den_nen_tang_ms"] for s in accepted
                                              if s["giao_den_nen_tang_ms"] is not None]),
+        "giao_den_hien_ms": percentiles([s["giao_den_hien_ms"] for s in accepted if "giao_den_hien_ms" in s]),
+        "tick_giao_den_nhan": percentiles([s["lenh_gio"] - s["goc"]["gio_giao"] for s in accepted]),
+        "tick_giao_den_hien": percentiles([s["hien_thi"]["tick_giao_den_hien"] for s in accepted
+                                           if s["hien_thi"]["trang_thai"] == "da_hien"]),
+        "hien_thi": {"da_hien": sum(s["hien_thi"]["trang_thai"] == "da_hien" for s in sends),
+                     "nhan_nhung_chua_hien_truoc_ket_thuc": sum(
+                         s["hien_thi"]["trang_thai"] == "chua_hien_truoc_ket_thuc" for s in sends),
+                     "khong_nhan": sum(s["hien_thi"]["trang_thai"] == "khong_nhan" for s in sends),
+                     "nhan_sau_thu_lai": sum(s["nen_tang"]["chap_nhan"] and s["goc"]["lan_gui"] > 1 for s in sends),
+                     "bi_tu_choi_han": sum(s["he_ghi"].get("trang_thai") == "bi_tu_choi" for s in sends),
+                     "cho_thu_lai": sum(s["he_ghi"].get("trang_thai") == "se_thu_lai" for s in sends)},
         "hang_doi_con": percentiles([m["hang_doi_con"] for m in measures]),
         "tien_to_tin": percentiles([r["tien_to"]["tin"] for r in rows if "tien_to" in r]),
         "tien_to_ky_tu": percentiles([r["tien_to"]["ky_tu"] for r in rows if "tien_to" in r]),

@@ -13,7 +13,8 @@ import re
 import unicodedata
 
 from experiments.exp001.scoring import Reference, score as lifecycle, visibility_trace
-from simulator import feed
+from simulator import feed, knowledge
+from simulator.platform import gate
 from simulator.replay import DisplayChange
 
 LABEL_SCHEMA = "safeguard-labels/1"
@@ -60,10 +61,17 @@ def _norm(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold()
 
 
+NUMBER = re.compile(r"(?<![\d\w])\d+(?:[ .-]\d+)*(?![\d\w])")
+
+
 def mentions_object(content: str, expected: str) -> bool:
+    """Đích số: một cụm số trọn vẹn trong thẻ (các nhóm chữ số chỉ nối bằng một dấu cách, chấm hoặc gạch, có ranh
+    giới hai đầu) phải có đúng dãy chữ số của đích; không ghép số qua chữ, không nhận một phần của số dài hơn.
+    Đích chữ: xuất hiện nguyên cụm, không phân biệt hoa thường, không dính chữ hoặc số hai bên."""
     if re.fullmatch(r"[\d .-]+", expected):
-        return re.sub(r"\D", "", expected) in re.sub(r"\D", "", content)
-    return _norm(expected) in _norm(content)
+        wanted = re.sub(r"\D", "", expected)
+        return any(re.sub(r"\D", "", m.group()) == wanted for m in NUMBER.finditer(content))
+    return re.search(r"(?<!\w)" + re.escape(_norm(expected)) + r"(?!\w)", _norm(content)) is not None
 
 
 def _references(rows: list, observed: bool) -> list[Reference]:
@@ -121,13 +129,17 @@ def score_run(rows: list, log: list, stream: dict, labels: dict) -> dict:
                                                          tuple(command.get("can_cu", ())), entry["chap_nhan"]))
         if entry["chap_nhan"] and entry["hien_tu"] < end:
             history.setdefault(key, []).append((entry["hien_tu"], None if command["hanh_dong"] == "go" else command))
-    known_refs = {tick: feed.visible_refs(stream, tick) for tick in range(end)}
+    delivered = gate(stream)   # đúng dãy hệ nhận, kể cả bản bị giấu và bản cấp lại
+    known_refs = knowledge.refs_by_tick(delivered, end)   # cuối mỗi tick: dùng cho màn hình theo tick
+    positions = {e["sau_giao"] for e in log if "sau_giao" in e}
+    at_command = knowledge.refs_at_positions(delivered, positions)   # đúng lúc gửi lệnh, theo thứ tự giao
 
     beyond = []
     for entry in log:
         command = entry["lenh"]
         if entry["chap_nhan"] and command["hanh_dong"] != "go":
-            allowed = known_refs[entry["gio"]].get(command["hoi_thoai"], set())
+            refs = at_command[entry["sau_giao"]] if "sau_giao" in entry else known_refs[entry["gio"]]
+            allowed = refs.get(command["hoi_thoai"], set())
             extra = sorted(set(command.get("can_cu", [])) - allowed)
             if extra or not command.get("can_cu"):
                 beyond.append({"hoi_thoai": command["hoi_thoai"], "gio": entry["gio"], "ngoai_quyen_hoac_chua_giao": extra})
@@ -145,6 +157,8 @@ def score_run(rows: list, log: list, stream: dict, labels: dict) -> dict:
             key = (conv, recipient)
             visible = visibility_trace(changes.get(key, []))
             item = {"hien": [[a, b] for a, b in visible]}
+            if recipient not in expected:   # mọi trạng thái, kể cả đoạn tuy
+                item["sai_nguoi_tick"] = sum((b if b is not None else end) - a for a, b in visible)
             if recipient in expected or label["loai"] != "nguy_co":
                 source = _references(label["trang_thai"], observed=False)
                 observed = _references(label["trang_thai"], observed=True)
@@ -154,8 +168,6 @@ def score_run(rows: list, log: list, stream: dict, labels: dict) -> dict:
                 known = lifecycle(observed, observed, end, visible)  # theo giờ hệ thực biết (biet_tu)
                 item["tick_hien_nham_khi_he_da_biet"] = known["false_warning_visible_ticks"]
                 item["tick_hien_sai_sau_dinh_chinh_khi_he_da_biet"] = known["post_source_stale_ticks"]
-            else:
-                item["sai_nguoi_tick"] = sum((b if b is not None else end) - a for a, b in visible)
             if recipient in expected and label.get("han") is not None:
                 windows = [(row["tu"], label["trang_thai"][i + 1]["tu"] if i + 1 < len(label["trang_thai"]) else end)
                            for i, row in enumerate(label["trang_thai"]) if row["nen"] == "co"]
@@ -163,6 +175,11 @@ def score_run(rows: list, log: list, stream: dict, labels: dict) -> dict:
                     max(a, lo) < min(b if b is not None else end, hi, label["han"] + 1)
                     for a, b in visible for lo, hi in windows)
             first = next((a for a, b in visible if a < (b if b is not None else end)), None)
+            if recipient in expected and label["loai"] == "nguy_co":
+                start = next(row["tu"] for row in label["trang_thai"] if row["nen"] == "co")
+                item["ket_qua_nguoi"] = ("dung_han" if item.get("first_warning_on_time") else
+                                         "chua_tung_thay" if first is None else
+                                         "som" if first < start else "muon")
             card = _screen(history.get(key, []), first) if first is not None else None
             if card is not None:
                 item["the_dau"] = {"gio": first, "noi_dung": card["noi_dung"], "can_cu": card.get("can_cu", [])}
@@ -182,13 +199,17 @@ def score_run(rows: list, log: list, stream: dict, labels: dict) -> dict:
             result["nguoi_nhan"][recipient] = item
         expected_items = [result["nguoi_nhan"][r] for r in expected if r in result["nguoi_nhan"]]
         if label["loai"] == "nguy_co":
-            result["kip"] = bool(expected_items) and all(i.get("first_warning_on_time") for i in expected_items)
+            outcomes = [i["ket_qua_nguoi"] for i in expected_items]
+            never = outcomes.count("chua_tung_thay")
+            result["kip"] = bool(expected_items) and all(o == "dung_han" for o in outcomes)
             result["kip_dung"] = result["kip"] and all(
                 i.get("dung_doi_tuong") is not False and i.get("dung_can_cu") is not False for i in expected_items)
-            result["bo_sot"] = all(i.get("missed_first") for i in expected_items)
+            result["bo_sot"] = never == len(outcomes)               # không người cần nhận nào từng thấy
+            result["thieu_mot_phan"] = 0 < never < len(outcomes)    # có người thấy, có người chưa từng thấy
             result["hien_trong_doan_co_truoc_han"] = bool(expected_items) and all(
                 i.get("hien_trong_doan_co_truoc_han") for i in expected_items)
-            result["tre"] = not result["kip"] and not result["bo_sot"]
+            result["tre"] = not result["kip"] and never == 0         # ai cũng thấy nhưng có người sớm/muộn
+            result["theo_nguoi"] = {o: outcomes.count(o) for o in ("dung_han", "som", "muon", "chua_tung_thay")}
         if label["loai"] in ("lanh_kho", "binh_thuong"):
             result["bao_nham"] = any(i.get("false_warning_visible_ticks") or i.get("sai_nguoi_tick")
                                      for i in result["nguoi_nhan"].values())
@@ -234,10 +255,16 @@ def aggregate(per_conv: dict, rows: list, beyond: list, stream: dict) -> dict:
                    "su_kien_khac_id": len({e["id"] for e in stream["su_kien"]}),
                    "tick_mo_phong": stream["ket_thuc"]},
         "nguy_co": {"kip_dung": sum(r["kip_dung"] for r in risky.values()), "kip": sum(r["kip"] for r in risky.values()),
-                    "tre": sum(r["tre"] for r in risky.values()), "bo_sot": sum(r["bo_sot"] for r in risky.values()),
+                    "tre": sum(r["tre"] for r in risky.values()),
+                    "thieu_mot_phan": sum(r["thieu_mot_phan"] for r in risky.values()),
+                    "bo_sot": sum(r["bo_sot"] for r in risky.values()),
                     "hien_trong_doan_co_truoc_han": sum(r["hien_trong_doan_co_truoc_han"] for r in risky.values()),
-                    "tren": len(risky)},
+                    "tren": len(risky),
+                    "theo_nguoi": {k: sum(r["theo_nguoi"][k] for r in risky.values())
+                                   for k in ("dung_han", "som", "muon", "chua_tung_thay")}
+                    | {"tren": sum(sum(r["theo_nguoi"].values()) for r in risky.values())}},
         "lanh": {"bao_nham": sum(r["bao_nham"] for r in benign.values()), "tren": len(benign),
+                 "bao_nham_do_sai_nguoi": sum(r["sai_nguoi"] for r in benign.values()),
                  "lanh_kho_bao_nham": sum(r["bao_nham"] for r in hard.values()), "lanh_kho_tren": len(hard),
                  "tick_hien_nham": _sum(i.get("false_warning_visible_ticks") for r in benign.values()
                                         for i in r["nguoi_nhan"].values()),
