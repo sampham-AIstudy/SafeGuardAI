@@ -61,6 +61,9 @@ class Store:
         self.db.execute("PRAGMA synchronous=NORMAL")
         self.db.executescript(SCHEMA_SQL)
         self.lock = threading.RLock()
+        # Tăng mỗi khi một giao dịch ghi hoặc phục hồi byte trong bảng `tep`: các phiên khác dùng chung kho
+        # (cùng tiến trình) biết phải kiểm lại những tài sản chúng đang ghi là thiếu/hỏng.
+        self.blob_writes = 0
 
     def close(self):
         self.db.close()
@@ -101,6 +104,7 @@ class Session:
         self.event_wall: dict[str, int] = {}     # mã sự kiện nền tảng -> lúc máy chủ nhận thao tác
         self.projection_mismatch: int | None = None
         self.byte_state: dict[str, str] = {}     # sha256 -> "thieu" | "hong": byte không truy xuất được (đã kiểm)
+        self._blob_seen = store.blob_writes      # lần ghi byte của kho mà `byte_state` đã tính tới
         self.restore = self._rebuild(row[5])
         self.open_tick = self.engine.next_tick
 
@@ -288,19 +292,38 @@ class Session:
         db = self.store.db
         db.execute("BEGIN")
         try:
-            for sha, payload, kind_of in blobs:
-                db.execute("INSERT OR IGNORE INTO tep VALUES (?,?,?,?)", (sha, len(payload), kind_of, payload))
+            written = [sha for sha, payload, kind_of in blobs if self._store_blob(db, sha, payload, kind_of)]
             self._insert_op(db, (self.id, number, tick, request, who, kind, _dumps(data), _dumps(result), wall))
             db.execute("COMMIT")
         except Exception:
             db.execute("ROLLBACK")
             raise
+        if written:
+            self.store.blob_writes += 1
         self.ops.append(op)
         self._apply_op(op)
-        for sha, _, _ in blobs:            # gửi lại đúng tệp đang thiếu byte thì kho có lại byte
-            if sha in self.byte_state:
-                self._check_bytes(sha)
+        for sha, _, _ in blobs:            # byte đã kiểm đúng trong giao dịch vừa commit
+            self.byte_state.pop(sha, None)
         return op
+
+    @staticmethod
+    def _store_blob(db, sha: str, payload: bytes, kind_of: str) -> bool:
+        """Trong giao dịch ghi tin: bảo đảm bảng `tep` giữ đúng byte của `sha`. Dòng lành thì không ghi (khử trùng);
+        thiếu thì thêm; hỏng (băm hoặc cỡ lệch) thì phục hồi bằng byte vừa tải lên, vốn đã băm ra đúng `sha`.
+        Đọc lại sau khi ghi; không bảo đảm được thì lỗi, giao dịch rollback và tin không được ghi. Trả True nếu đã ghi."""
+        if protocol.sha256(payload) != sha:
+            raise Refused("tep_tai_len_sai_bam", 400)
+        row = db.execute("SELECT kich_thuoc, du_lieu FROM tep WHERE sha256=?", (sha,)).fetchone()
+        if row is not None and row[0] == len(payload) and protocol.sha256(bytes(row[1])) == sha:
+            return False
+        if row is None:
+            db.execute("INSERT INTO tep VALUES (?,?,?,?)", (sha, len(payload), kind_of, payload))
+        else:
+            db.execute("UPDATE tep SET kich_thuoc=?, kieu=?, du_lieu=? WHERE sha256=?", (len(payload), kind_of, payload, sha))
+        back = db.execute("SELECT kich_thuoc, du_lieu FROM tep WHERE sha256=?", (sha,)).fetchone()
+        if back is None or back[0] != len(payload) or protocol.sha256(bytes(back[1])) != sha:
+            raise Refused("tep_khong_luu_duoc", 500)
+        return True
 
     @staticmethod
     def _insert_op(db, values: tuple) -> None:
@@ -535,11 +558,21 @@ class Session:
             self.byte_state.pop(sha, None)
         return problem
 
+    def byte_problems(self) -> dict[str, str]:
+        """`byte_state` sau khi tính tới các lần ghi byte của phiên khác dùng chung kho: tài sản đang ghi thiếu/hỏng
+        được băm lại nếu kho đã ghi byte từ lần xem trước (vd. phiên mới gửi lại đúng tệp và phục hồi dòng)."""
+        if self._blob_seen != self.store.blob_writes:
+            self._blob_seen = self.store.blob_writes
+            for sha in list(self.byte_state):
+                self._check_bytes(sha)
+        return self.byte_state
+
     def byte_report(self) -> dict:
-        """Trạng thái byte đã biết: lúc mở lại phiên (băm lại mọi tài sản) cộng các lần đọc sau đó."""
+        """Trạng thái byte đã biết: lúc mở lại phiên (băm lại mọi tài sản), các lần ghi và đọc sau đó."""
         assets = self.platform.assets() if self.rich else {}
-        return {"tong": len(assets), "thieu": sorted(k for k, v in self.byte_state.items() if v == "thieu"),
-                "hong": sorted(k for k, v in self.byte_state.items() if v == "hong"),
+        problems = self.byte_problems()
+        return {"tong": len(assets), "thieu": sorted(k for k, v in problems.items() if v == "thieu"),
+                "hong": sorted(k for k, v in problems.items() if v == "hong"),
                 "kiem_luc_mo": self.restore is not None and "tep" in self.restore}
 
     def _blob(self, sha: str) -> bytes | None:

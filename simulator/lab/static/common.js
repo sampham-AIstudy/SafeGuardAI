@@ -40,6 +40,9 @@ const NHAN = {
   phan_khong_thuoc_ban_hien_hanh: "Phần không thuộc bản hiện hành", phan_khong_phai_tep: "Phần này không phải tệp",
   khong_trong_hoi_thoai: "Không trong hội thoại", tep_thieu: "Thiếu byte tệp trong kho", tep_hong: "Byte tệp không khớp băm",
   quyen_khong_hop_le: "Quyền gửi kèm không hợp lệ",
+  tep_khong_luu_duoc: "Máy chủ không lưu được đúng byte tệp; tin chưa được gửi",
+  tep_tai_len_sai_bam: "Tệp tải lên không khớp băm; tin chưa được gửi",
+  loi_may_chu: "Máy chủ gặp lỗi",
   // loại sự kiện
   mo_hoi_thoai: "Mở hội thoại", tin: "Tin mới", sua: "Sửa tin", thu_hoi_tin: "Thu hồi tin", quyen: "Quyền đọc",
   vao: "Vào hội thoại", roi: "Rời hội thoại", kha_nang: "Khả năng gỡ thẻ", hen_gio: "Hẹn giờ thử lại",

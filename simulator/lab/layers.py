@@ -188,7 +188,7 @@ def four_layers(session) -> dict:
     """tin -> {ban_v1, phan: [{ma, loai, dang, ten, ton_tai, duoc_phep, thuc_nhan, xu_ly}]}."""
     log = session.access_log() if session.rich else []
     version_map = session.projection.version_map if session.rich else {}
-    byte_state = getattr(session, "byte_state", {})
+    byte_state = session.byte_problems() if hasattr(session, "byte_problems") else {}
     out = {}
     for tin, message in session.messages().items():
         if not message["ban"]:

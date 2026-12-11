@@ -124,7 +124,7 @@ def chat_state(session: Session, me: str, token: str = "") -> dict:
                  "da_sua": last["ban"] > 1, "thu_hoi": gone, "doc_duoc": item["doc_duoc"],
                  "wall": item["wall"]}
         if session.rich:
-            entry["phan"] = [] if gone else _chat_parts(token, item, session.byte_state)
+            entry["phan"] = [] if gone else _chat_parts(token, item, session.byte_problems())
             entry["quyen_phan"] = item["quyen_phan"]
         messages.append(entry)
     screen = session.engine.screen_entry(me)
