@@ -55,6 +55,8 @@ class _Card:
     shown: Desired | None = None
     rejected: tuple | None = None     # (hành động, khóa thẻ, lý do) bị từ chối hẳn
     attempts: int = 0
+    pending: tuple | None = None      # lệnh và nội dung đang chờ thử lại
+    retry_at: int = 0
 
 
 @dataclass
@@ -71,7 +73,7 @@ class BaseSystem:
         self.ledger = Ledger()
         self.seen = self.ledger.ids        # id -> dấu băm, không giữ nội dung
         self.cards: dict[tuple[str, str], _Card] = {}
-        self.wakes: dict[str, None] = {}   # hội thoại cần xét lại ở tick sau (giữ thứ tự thêm)
+
 
     # ---- phải cài ở lớp con ----
     def assess(self, conv: Conversation, now: int, prefix: list[Message]) -> tuple[dict, dict]:
@@ -124,19 +126,24 @@ class BaseSystem:
         trace.update(detail)
         return Output(commands, trace)
 
+    @property
+    def wakes(self):
+        return any(card.pending is not None for card in self.cards.values())
+
     def wake(self, now: int) -> list[Output]:
         """Xét lại các hội thoại có lệnh bị từ chối tạm thời; runner gọi ở tick kế tiếp."""
         outputs = []
-        due, self.wakes = list(self.wakes), {}
+        due = dict.fromkeys(conv for (conv, _), card in self.cards.items()
+                            if card.pending is not None and card.retry_at <= now)
         for conv_id in due:
-            commands, detail = self._evaluate(self.convs[conv_id], now)
+            commands, detail = self._evaluate(self.convs[conv_id], now, retry=True)
             trace = {"he": self.name, "su_kien": None, "loai": "hen_gio", "hoi_thoai": conv_id, "gio_giao": now,
                      **detail}
             outputs.append(Output(commands, trace))
         return outputs
 
     # ---- đọc lại tiền tố và quyết định thẻ ----
-    def _evaluate(self, conv: Conversation, now: int):
+    def _evaluate(self, conv: Conversation, now: int, *, retry: bool = False):
         if not conv.opened:
             return [], {"quyet_dinh": [], "ghi_chu": "chua_biet_hoi_thoai"}
         full = conv.visible()
@@ -159,10 +166,17 @@ class BaseSystem:
             shown = card.shown
             if (want.key() if want else None) == (shown.key() if shown else None):
                 decision["lenh"] = None
+                card.pending, card.attempts = None, 0
             else:
                 action = "go" if want is None else ("tao" if shown is None else "cap_nhat")
                 wanted_key = want.key() if want else None
-                if card.rejected and card.rejected[:2] == (action, wanted_key):
+                request = (action, wanted_key)
+                if card.pending != request:
+                    card.pending, card.attempts = None, 0
+                if card.pending and (not retry or now < card.retry_at):
+                    decision["lenh"] = None
+                    decision["thu_lai_tu"] = card.retry_at
+                elif card.rejected and card.rejected[:2] == (action, wanted_key):
                     decision["lenh"] = None
                     decision["giu_do_tu_choi"] = card.rejected[2]
                 else:
@@ -177,18 +191,19 @@ class BaseSystem:
         detail["quyet_dinh"] = decisions
         return commands, detail
 
-    def feedback(self, command: dict, want: Desired | None, response: dict) -> dict:
+    def feedback(self, command: dict, want: Desired | None, response: dict, now: int) -> dict:
         """Ghi kết quả nền tảng; phân biệt hệ muốn gỡ với nền tảng đã gỡ."""
         card = self.cards[(command["hoi_thoai"], command["nguoi_nhan"])]
         if response["chap_nhan"]:
-            card.shown, card.rejected, card.attempts = want, None, 0
+            card.shown, card.rejected, card.attempts, card.pending = want, None, 0, None
             return {"trang_thai": "da_ap_dung"}
         reason = response["ly_do"]
         wanted_key = want.key() if want else None
         if reason in TRANSIENT and card.attempts < MAX_THU_LAI:
             card.attempts += 1
-            self.wakes[command["hoi_thoai"]] = None
+            card.pending = (command["hanh_dong"], wanted_key)
+            card.retry_at = now + 1
             return {"trang_thai": "se_thu_lai", "lan": card.attempts}
         card.rejected = (command["hanh_dong"], wanted_key, reason)
-        card.attempts = 0
+        card.attempts, card.pending = 0, None
         return {"trang_thai": "bi_tu_choi", "ly_do": reason}

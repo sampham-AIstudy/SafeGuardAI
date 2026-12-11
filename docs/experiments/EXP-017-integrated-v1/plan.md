@@ -254,3 +254,7 @@ Reviewer tái lập năm nhóm lỗi bằng `kiem_dev_EXP017_9775b65.py` trên l
 
 **Số dev trước/sau** (`v1`, luồng trễ 0): kịp+đúng 12/13 → 13/14 (thêm ca `quyen-cap-lai`). Chạy mã mới trên 26 hội thoại và nhãn cũ cho đúng số cũ của `v1`: 12/13 kịp+đúng, 1/10 báo nhầm lành. `tick_sai_nguoi` nay đếm cả ca lành nên tăng (v1 35, `tu_khoa` 180).
 
+
+### Tái duyệt lịch thử lại sau 4296eb4
+
+Mỗi lệnh bị từ chối tạm có lịch riêng theo hội thoại, người nhận và nội dung mong muốn. Lần gửi lại sớm nhất là nhịp sau. Sự kiện mới làm thay đổi nội dung mong muốn được xét ngay. Trong đối chứng dev, B gửi ở 3/4/5/6 và hiện ở 8 cả khi chạy riêng lẫn khi A cũng đang chờ thử lại.

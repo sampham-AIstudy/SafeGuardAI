@@ -31,6 +31,22 @@ EXPECTED = {
 STREAMS = {"tre0": STREAM, "tre2": feed.load(exp.DEV_STREAM_DELAY)}
 
 
+class RetryIsolation(unittest.TestCase):
+    def test_another_conversations_timer_cannot_spend_a_retry(self):
+        from experiments.integrated.test_integrated import ACCOUNT_OLD, REQUEST_NEW, msg, opening, stream
+        for starts in ({"B": 3}, {"B": 3, "A": 2}):
+            events, outages = [], []
+            for conv, tick in starts.items():
+                events.extend([opening(conv), msg(conv+"1", "t1", "u2", ACCOUNT_OLD, 1, conv=conv),
+                               msg(conv+"2", "t2", "u2", REQUEST_NEW, tick, conv=conv)])
+                outages.append({"hoi_thoai": conv, "tu": tick, "den": 5 if conv == "B" else 2})
+            rows, _ = execute(stream(sorted(events, key=lambda e: e["gio_giao"]),
+                                     tre_hien_thi=2, tu_choi=outages), "v1")
+            sends = [(r["gio_giao"], a["goc"]["su_kien"], a["hien_thi"].get("hien_tu"))
+                     for r in rows for a in r["gui"] if a["lenh"]["hoi_thoai"] == "B"]
+            self.assertEqual(sends, [(3, "B2", None), (4, "B2", None), (5, "B2", None), (6, "B2", 8)])
+
+
 class DevData(unittest.TestCase):
     def test_rebuild_is_byte_identical(self):
         stream, labels = build_dev.build()

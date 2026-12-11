@@ -137,7 +137,7 @@ def execute(stream: dict, system_name: str, pace_ms: float = 0.0, trace_memory: 
                     origin["lan"] += 1
                     try:
                         response = plat.command(command, tick)
-                        state = system.feedback(command, want, response)
+                        state = system.feedback(command, want, response, tick)
                         entry = plat.log[-1]
                     except Exception as exc:  # lỗi gửi cũng là vết
                         response = {"chap_nhan": False, "ly_do": "loi_gui"}
