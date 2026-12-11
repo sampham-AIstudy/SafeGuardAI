@@ -161,14 +161,56 @@ class Session:
                 self.engine.rows[index] = row
         for lenh, data in self.store.db.execute("SELECT lenh, du_lieu FROM moc WHERE phien=?", (self.id,)):
             self.engine.stamps[lenh] = json.loads(data)
+        fixed = self._retry_origins()
         self._saved = {lenh: _dumps(data) for lenh, data in self.engine.stamps.items()}
         self.persisted_rows = min(len(stored), rebuilt)
         report = {"nhip_da_luu": stored_next, "nhip_xu_ly_khi_khoi_phuc": target - stored_next,
                   "dong_vet_da_luu": len(stored), "dong_vet_dung_lai": rebuilt, "khop": mismatch is None,
-                  "lech_tu_dong": mismatch}
+                  "lech_tu_dong": mismatch, "moc_thu_lai_da_chinh": fixed}
         if target != stored_next or rebuilt > len(stored):
             self._persist()
         return report
+
+    def _retry_origins(self) -> int:
+        """Giữ mốc giao gốc cho lần gửi lại qua khôi phục; trả số lần gửi đã chỉnh.
+
+        Mọi lần gửi của cùng một nguồn (cùng người nhận, sự kiện và nhịp giao gốc) mang mốc của lần gửi đầu. Khi dựng
+        lại, lịch thử lại của bộ máy mang đồng hồ của lúc dựng, nên được đặt lại theo lần gửi đầu đã lưu. Đồng hồ đơn
+        điệu không qua được lần khởi động lại: độ trễ giao→nền tảng của lần gửi lại sau khôi phục là không biết (None).
+        Dữ liệu lưu trước bản sửa có thể có lần gửi lại mang giờ dựng lại: khi đọc, mốc được chỉnh theo lần gửi đầu
+        và độ trễ đơn điệu thành không biết. Không còn lần gửi đầu thì mốc gốc là không biết.
+        """
+        unknown = {"giao": None, "thao_tac": None}
+
+        def head_of(key, goc):
+            head = heads.get(key)
+            if head is None or (head["goc"]["su_kien"], head["goc"]["gio_giao"]) != (goc["su_kien"], goc["gio_giao"]):
+                return dict(unknown)
+            return dict(head.get("thuc") or unknown)
+
+        heads: dict[tuple, dict] = {}
+        fixed = 0
+        for row in self.engine.rows:
+            for send in row.get("gui", []):
+                key = (send["lenh"].get("hoi_thoai"), send["lenh"].get("nguoi_nhan"))
+                if send["goc"]["lan_gui"] == 1:
+                    heads[key] = send
+                    continue
+                want = head_of(key, send["goc"])
+                if send.get("thuc") == want:
+                    continue
+                send["thuc"], send["giao_den_nen_tang_ms"] = want, None
+                fixed += 1
+                stamp = self.engine.stamps.get(send["so"]) if send["so"] is not None else None
+                for field in ("giao", "thao_tac") if stamp is not None else ():
+                    if want[field] is None:
+                        stamp.pop(field, None)
+                    else:
+                        stamp[field] = want[field]
+        for key, origin in self.engine.retry.items():
+            want = head_of(key, origin)
+            origin["wall"], origin["thao_tac"], origin["ns"] = want["giao"], want["thao_tac"], None
+        return fixed
 
     # ---- ghi thao tác ----
     def _record(self, kind: str, who: str | None, request: str, events: list[dict], result: dict,

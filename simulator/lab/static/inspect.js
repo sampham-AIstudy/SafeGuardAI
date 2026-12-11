@@ -25,8 +25,8 @@ async function poll() {
     return;
   }
   if (document.getElementById("follow").checked) {
-    const latest = [...rows].reverse().find((r) => interesting(r)) || rows[rows.length - 1];
-    if (latest && !messageFilter) selected = latest.i;
+    const latest = followTarget(rows, currentFilter());   // lượt mới nhất trong danh sách đang hiển thị
+    if (latest !== null) selected = latest;
   }
   const signature = JSON.stringify([rows.length, data.lenh, data.tin, data.man_hinh, data.tu_choi.length, data.phat_lai.length,
     data.phien.tam_loi, data.phien.cho_go, selected, messageFilter, document.getElementById("onlyAction").checked]);
@@ -73,6 +73,7 @@ document.getElementById("revocable").addEventListener("click", async () => {
   try { await api(`${BASE}/cho_go`, { ma_yeu_cau: requestId(), cho_go: !data.phien.cho_go }); poll(); } catch (e) { toast(e.message); }
 });
 document.getElementById("onlyAction").addEventListener("change", () => { lastRender = ""; poll(); });
+document.getElementById("follow").addEventListener("change", () => { lastRender = ""; poll(); });
 document.getElementById("clearsel").addEventListener("click", () => { messageFilter = null; lastRender = ""; poll(); });
 
 // ---- sơ đồ đường đi ----
@@ -144,17 +145,8 @@ function renderTruth() {
   }
 }
 
-// ---- dòng xử lý ----
-function interesting(r) {
-  return (r.dong.ung_vien || []).length || (r.dong.gui || []).length || (r.dong.quyet_dinh || []).some((d) => d.muon === "hien") || r.dong.loi;
-}
-
-function touches(r, tin) {
-  if (r.dau_vao && r.dau_vao.tin === tin) return true;
-  const refs = [...(r.dong.ung_vien || []).map((c) => c.tin), ...(r.dong.theo_doi || []).map((c) => c.tin),
-    ...(r.dong.gui || []).flatMap((s) => s.lenh.can_cu || [])];
-  return refs.some((ref) => ref && ref.split("@")[0] === tin);
-}
+// ---- dòng xử lý (interesting, touches, visibleRows, followTarget ở inspect-core.js) ----
+const currentFilter = () => ({ only: document.getElementById("onlyAction").checked, tin: messageFilter });
 
 function inputStage(r) {
   const e = r.dau_vao, row = r.dong;
@@ -200,8 +192,7 @@ function rowStages(r) {
 
 function renderTimeline() {
   const box = document.getElementById("timeline");
-  const only = document.getElementById("onlyAction").checked;
-  let list = rows.filter((r) => (!only || interesting(r)) && (!messageFilter || touches(r, messageFilter)));
+  let list = visibleRows(rows, currentFilter());
   document.getElementById("rowcount").textContent = `${list.length}/${rows.length} lượt`;
   document.getElementById("filterNote").textContent = messageFilter ? `đang lọc theo ${messageFilter}` : "";
   list = list.slice(-400).reverse();
@@ -225,31 +216,15 @@ function box(num, title, ...body) {
   return el("div", { class: "box" }, el("h4", {}, el("span", { class: "num" }, num), title), el("div", { class: "body" }, body));
 }
 
+// Chỉ hiển thị bản giao thật (r.dau_vao); nguyên văn tin bị che không bao giờ vào khung này.
 function deliveredBox(r) {
-  const e = r.dau_vao, row = r.dong;
+  const e = r.dau_vao;
   if (!e) return box("1", "Nền tảng đã giao", el("div", {}, "Không có sự kiện mới: Safeguard được đánh thức để thử lại lệnh bị từ chối tạm thời."));
-  const kv = el("div", { class: "kv" },
-    el("div", {}, "Sự kiện"), el("div", { class: "mono" }, `${e.id} · ${nhan(e.loai)}`),
-    el("div", {}, "Nhịp giao"), el("div", {}, String(e.gio_giao)));
+  const view = deliveredView(e, r.dong, who);
+  const kv = el("div", { class: "kv" }, view.kv.map(([k, v]) => [el("div", {}, k), el("div", { class: k === "Người gửi" || k === "Nhịp giao" ? "" : "mono" }, v)]));
   const body = [kv];
-  if (e.tin) kv.append(el("div", {}, "Tin"), el("div", { class: "mono" }, e.ban ? `${e.tin}@${e.ban}` : e.tin));
-  if (e.loai === "tin" || e.loai === "sua") {
-    if (e.an_noi_dung) {
-      body.push(el("div", { class: "redacted" }, `🔒 Bản che: ${nhan(e.an_noi_dung)}. Safeguard không nhận nội dung và người gửi.`));
-      const truth = truthOf(e.tin);
-      const version = truth && truth.ban.find((b) => b.ban === e.ban);
-      if (version) body.push(el("div", { class: "small muted" }, "Sự thật nền tảng (chỉ Inspector thấy): ", el("span", { class: "quote" }, `${who(truth.nguoi_gui)}: ${version.noi_dung}`)));
-    } else {
-      kv.append(el("div", {}, "Người gửi"), el("div", {}, who(e.nguoi_gui)));
-      body.push(el("div", { class: "quote" }, e.noi_dung));
-      if (e.cap_lai) body.push(el("span", { class: "badge violet" }, "↻ Nền tảng giao lại bản mới nhất sau khi cấp quyền"));
-    }
-  }
-  if (e.loai === "quyen") body.push(el("div", {}, e.doc_duoc ? "Nền tảng cấp lại quyền đọc tin này cho Safeguard." : "Nền tảng thu quyền đọc: Safeguard phải bỏ nội dung đã giữ."));
-  if (e.loai === "thu_hoi_tin") body.push(el("div", {}, `${who(e.nguoi_gui)} thu hồi tin; nội dung không còn được dùng làm căn cứ.`));
-  if (e.loai === "mo_hoi_thoai") body.push(el("div", {}, `Thành viên: ${e.thanh_vien.map(who).join(", ")} · được bảo vệ: ${e.bao_ve.map(who).join(", ")}`));
-  if (row.trung) body.push(el("span", { class: "badge amber" }, nhan(row.trung)));
-  if (row.ghi_chu) body.push(el("div", { class: "small muted" }, "Safeguard ghi chú khi nhận: ", nhan(row.ghi_chu.replace(/^an_noi_dung:/, ""))));
+  if (view.quote !== null) body.push(el("div", { class: "quote" }, view.quote));
+  for (const note of view.notes) body.push(el(note.cls.startsWith("badge") ? "span" : "div", { class: note.cls || null }, note.text));
   return box("1", "Nền tảng đã giao cho Safeguard", body);
 }
 
@@ -295,11 +270,25 @@ function processingBox(r) {
   return box("2", `Safeguard ${row.he || data.phien.he} xử lý`, body);
 }
 
-function cardPreview(command) {
-  if (command.hanh_dong === "go") return el("div", { class: "card-preview none" }, "Gỡ thẻ: người nhận không còn thấy cảnh báo.");
-  return el("div", { class: "card-preview" }, command.noi_dung,
-    command.muc_kiem && command.muc_kiem.length ? el("ul", { style: "margin:4px 0 0 16px;padding:0" }, command.muc_kiem.map((x) => el("li", {}, x))) : null,
-    el("div", { class: "small" }, "Căn cứ: ", (command.can_cu || []).map(refChip)));
+function cardContent(card) {
+  return el("div", { class: "card-preview" }, card.noi_dung,
+    card.muc_kiem && card.muc_kiem.length ? el("ul", { style: "margin:4px 0 0 16px;padding:0" }, card.muc_kiem.map((x) => el("li", {}, x))) : null,
+    el("div", { class: "small" }, card.phien_ban ? `Thẻ bản ${card.phien_ban} · ` : "", "Căn cứ: ", (card.can_cu || []).map(refChip)));
+}
+
+// Ý định: điều Safeguard yêu cầu. Không nói gì về điều người nhận thấy.
+function intentBox(command) {
+  const name = who(command.nguoi_nhan);
+  return el("div", { class: "intent" }, el("div", { class: "small muted" }, "Ý định của lệnh"),
+    el("div", {}, commandIntent(command, name)), command.hanh_dong === "go" ? null : cardContent(command));
+}
+
+// Kết quả thực tế: nền tảng nhận/từ chối, máy chủ đã áp dụng chưa, trình duyệt đã xác nhận vẽ chưa.
+function outcomeBox(cmd) {
+  const name = who(cmd.lenh.nguoi_nhan);
+  const out = commandOutcome(cmd, name);
+  return el("div", { class: `outcome ${out.cls}` }, el("div", { class: "small muted" }, "Kết quả thực tế"), el("div", {}, out.text),
+    out.seen ? el("div", { class: "small" }, out.seen.label, ":", out.seen.card ? cardContent(out.seen.card) : el("div", { class: "card-preview none" }, "Không có thẻ")) : null);
 }
 
 function stampLine(cmd) {
@@ -312,8 +301,10 @@ function stampLine(cmd) {
   points.forEach(([key, label], index) => {
     if (index) line.append(el("span", { class: "sep" }, "→"));
     const note = key === "trinh_duyet" && m.tab === "hidden" ? " (tab đang ẩn)" : "";
-    line.append(el("span", { class: `stamp${m[key] ? "" : " miss"}`, title: m[key] ? fmtWall(m[key]) : "chưa có hoặc không ghi" },
-      label + note, el("b", {}, m[key] ? (m[key] === first ? "0" : "+" + fmtMs((m[key] - first) / 1e6)) : "—")));
+    // Mọi lệnh có mốc giao; thiếu nghĩa là mốc gốc không còn (dữ liệu lưu trước khi có mốc này).
+    const unknown = !m[key] && key === "giao";
+    line.append(el("span", { class: `stamp${m[key] ? "" : " miss"}`, title: m[key] ? fmtWall(m[key]) : unknown ? "không biết: mốc giao gốc không còn trong dữ liệu đã lưu" : "chưa có hoặc không ghi" },
+      label + note, el("b", {}, m[key] ? (m[key] === first ? "0" : "+" + fmtMs((m[key] - first) / 1e6)) : unknown ? "không biết" : "—")));
   });
   return line;
 }
@@ -333,17 +324,15 @@ function recipientBox(r) {
   const sends = row.gui || [];
   if (!sends.length) body.push(el("div", { class: "empty small" }, "Lượt này không gửi lệnh nào tới nền tảng."));
   for (const s of sends) {
-    const cmd = data.lenh[s.so] || { moc: {}, ms: {} };
-    const result = s.nen_tang.chap_nhan
-      ? el("span", { class: "badge green" }, `nền tảng nhận · hiện từ nhịp ${s.nen_tang.hien_tu}${s.nen_tang.phien_ban ? ` · thẻ bản ${s.nen_tang.phien_ban}` : ""}`)
-      : el("span", { class: "badge red" }, `bị từ chối: ${nhan(s.nen_tang.ly_do)}`);
-    const status = !s.nen_tang.chap_nhan ? null : cmd.da_ap_dung ? el("span", { class: "badge green" }, "đã áp lên màn hình") : el("span", { class: "badge amber" }, "đang chờ tới nhịp hiển thị");
+    const cmd = data.lenh[s.so];
+    const outcome = cmd ? outcomeBox(cmd)
+      : el("div", { class: "outcome bad" }, el("div", { class: "small muted" }, "Kết quả thực tế"), `Lệnh không tới nền tảng (${nhan(s.nen_tang.ly_do)}). Màn hình không đổi.`);
     body.push(el("div", { class: "cmd" },
       el("div", {}, el("b", {}, `Lệnh #${s.so ?? "—"}: ${nhan(s.lenh.hanh_dong)} cho ${who(s.lenh.nguoi_nhan)}`), " ",
         el("span", { class: "small muted" }, `từ sự kiện ${s.goc.su_kien || "hẹn giờ"} (nhịp ${s.goc.gio_giao}), lần gửi ${s.goc.lan_gui}`)),
-      cardPreview(s.lenh),
-      el("div", {}, result, " ", status, " ", el("span", { class: "badge" }, nhan(s.he_ghi.trang_thai)), s.he_ghi.lan ? ` lần ${s.he_ghi.lan}` : ""),
-      s.so !== null && s.so !== undefined ? stampLine(cmd) : null));
+      el("div", { class: "intent-outcome" }, intentBox(s.lenh), outcome),
+      el("div", {}, el("span", { class: "badge" }, nhan(s.he_ghi.trang_thai)), s.he_ghi.lan ? ` lần ${s.he_ghi.lan}` : ""),
+      cmd ? stampLine(cmd) : null));
   }
   const shown = Math.max(row.gio_giao, ...sends.filter((s) => s.nen_tang.chap_nhan).map((s) => s.nen_tang.hien_tu));
   const moments = [[row.gio_giao, `Cuối nhịp ${row.gio_giao} (lúc xử lý)`]];

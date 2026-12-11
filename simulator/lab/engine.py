@@ -181,13 +181,14 @@ class Engine:
                               "goc": {"su_kien": origin["su_kien"], "gio_giao": origin["gio_giao"],
                                       "lan_gui": origin["lan"]},
                               "so": None if entry is None else entry["so"],
-                              "giao_den_nen_tang_ms": None if entry is None
+                              "giao_den_nen_tang_ms": None if entry is None or origin["ns"] is None
                               else round((entry["dong_ho_ns"] - origin["ns"]) / 1e6, 4),
                               "thuc": {"giao": origin["wall"], "thao_tac": origin["thao_tac"]}}
                     if entry is not None:
                         stamp = self.stamps.setdefault(entry["so"], {})
                         stamp["nhan"] = received_wall
-                        stamp["giao"] = origin["wall"]
+                        if origin["wall"] is not None:   # None: mốc gốc không còn (xem Session._retry_origins)
+                            stamp["giao"] = origin["wall"]
                         if origin["thao_tac"] is not None:
                             stamp["thao_tac"] = origin["thao_tac"]
                         if entry["ap_dung_ns"] is not None:

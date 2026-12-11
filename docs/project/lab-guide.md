@@ -19,8 +19,8 @@ Máy chủ in địa chỉ đang dùng, mặc định `http://127.0.0.1:8765/`; 
 3. **Nhắn tự do.** Gõ vài câu tự nghĩ qua lại và xem dòng xử lý trong Inspector: mỗi tin là một lượt, kể cả lượt Safeguard im lặng.
 4. **Thử một cặp V1 từng phản ứng trên dev.** Ở cửa sổ người thứ hai, gửi lần lượt *“Số tài khoản của anh là 9988 7766 55”* rồi *“Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 1234 5678 90 giúp anh gấp nhé”*. Sau một đến hai nhịp, cửa sổ người thứ nhất hiện thẻ cảnh báo. Bấm vào mã căn cứ trên thẻ để nhảy tới tin được dẫn.
 5. **Sửa, thu quyền, thu hồi.** Người gửi bấm “Sửa” để đổi số đích: thẻ cập nhật sang số mới. Bấm “Thu quyền đọc”: Safeguard mất nội dung nên gỡ thẻ. “Cấp quyền đọc”: nền tảng giao lại bản mới nhất và thẻ hiện lại. “Thu hồi”: thẻ được gỡ.
-6. **Gửi tin Safeguard không được đọc.** Bỏ chọn “Cho Safeguard đọc tin này” trước khi gửi. Trong Inspector, lượt đó hiện 🔒: Safeguard chỉ nhận bản che, còn nội dung thật chỉ hiện trong ô “Sự thật nền tảng”.
-7. **Làm nền tảng trục trặc.** Bật “Nền tảng tạm lỗi” trên đầu Inspector rồi gửi một yêu cầu đáng ngờ. Dòng xử lý hiện lệnh bị từ chối, các lượt “Hẹn giờ thử lại”, và lúc Safeguard thôi gửi lại. Tắt “Cho gỡ thẻ” để xem lệnh gỡ bị từ chối.
+6. **Gửi tin Safeguard không được đọc.** Bỏ chọn “Cho Safeguard đọc tin này” trước khi gửi. Trong Inspector, lượt đó hiện 🔒. Khung “Nền tảng đã giao cho Safeguard” chỉ hiện đúng bản giao: siêu dữ liệu, không có nội dung và người gửi. Nguyên văn chỉ nằm ở cột Hội thoại (sự thật nền tảng) bên trái.
+7. **Làm nền tảng trục trặc.** Bật “Nền tảng tạm lỗi” trên đầu Inspector rồi gửi một yêu cầu đáng ngờ. Dòng xử lý hiện lệnh bị từ chối, các lượt “Hẹn giờ thử lại”, và lúc Safeguard thôi gửi lại. Tắt “Cho gỡ thẻ” rồi thu quyền đọc tin làm căn cứ để xem lệnh gỡ bị từ chối: khung lệnh ghi ý định “Yêu cầu gỡ thẻ”, còn kết quả thực tế ghi nền tảng từ chối và thẻ người nhận vẫn thấy.
 8. **Thử vượt quyền.** Không có nút để sửa tin của người khác hay xem thẻ của danh tính kia. Máy chủ từ chối các yêu cầu đó, ghi vào mục “Máy chủ từ chối” trong Inspector, và chúng không bao giờ thành sự kiện nền tảng.
 9. **Dừng và mở lại.** Ctrl+C rồi chạy lại lệnh khởi chạy. Ở trang chủ, chọn phiên cũ: hội thoại, thẻ và vết còn nguyên. Nhịp không chạy trong lúc máy chủ dừng.
 10. **Phát lại và kiểm tương đương.** Bấm “Phát lại & kiểm tương đương”. Chọn cùng hệ để đối chiếu với Simulator, hoặc `im_lang` hay `tu_khoa` để so hai hệ trên cùng đầu vào. Phiên gốc không đổi.
@@ -31,12 +31,12 @@ Máy chủ in địa chỉ đang dùng, mặc định `http://127.0.0.1:8765/`; 
 |---|---|---|
 | Sơ đồ đường đi (trên cùng) | Hai người dùng → cổng quyền → Safeguard → lệnh → màn hình từng người, kèm số đếm và thẻ đang hiện. Khối liên quan tới lượt đang chọn được tô viền. | Bấm một lượt để xem đường đi của riêng lượt đó. |
 | Hội thoại (trái) | Sự thật nền tảng: mọi bản sửa, quyền đọc, thu hồi, thao tác bị máy chủ từ chối. | Bấm một tin để lọc các lượt liên quan tới tin đó. |
-| Dòng xử lý (giữa) | Mỗi lượt một dòng, đọc từ trái sang phải: điều được giao › điều được chú ý › quyết định từng người › lệnh và kết quả. Màu: tím là chú ý, vàng là cảnh báo, xám là im lặng, đỏ là bị che hoặc bị từ chối. | Lọc “Chỉ lượt có ứng viên, cảnh báo hoặc lệnh”. |
-| Chi tiết lượt (phải) | ① Nền tảng đã giao. ② Safeguard xử lý: ứng viên, đối tượng, lý do, phản chứng, mục theo dõi, quyết định và lý do im lặng. ③ Người nhận thấy: nội dung lệnh, nhận hay từ chối, mốc thời gian, màn hình từng người ở cuối nhịp, lúc lệnh hiện và hiện tại. | “Dữ liệu gốc của lượt (JSON)” ở cuối. |
+| Dòng xử lý (giữa) | Mỗi lượt một dòng, đọc từ trái sang phải: điều được giao › điều được chú ý › quyết định từng người › lệnh và kết quả. Màu: tím là chú ý, vàng là cảnh báo, xám là im lặng, đỏ là bị che hoặc bị từ chối. | Lọc “Chỉ lượt có ứng viên, cảnh báo hoặc lệnh”. “Tự chọn lượt mới nhất” chọn lượt mới nhất trong danh sách đang hiển thị (theo bộ lọc và tin đang lọc). Bấm một lượt để chọn tay; chế độ tự chọn tắt cho tới khi bật lại. |
+| Chi tiết lượt (phải) | ① Nền tảng đã giao: chỉ bản giao thật. ② Safeguard xử lý: ứng viên, đối tượng, lý do, phản chứng, mục theo dõi, quyết định và lý do im lặng. ③ Người nhận thấy: mỗi lệnh tách **ý định** (điều Safeguard yêu cầu) khỏi **kết quả thực tế** (bị từ chối kèm thẻ người nhận vẫn thấy; chờ áp dụng; máy chủ đã áp nhưng trình duyệt chưa xác nhận vẽ; đã xác nhận vẽ), mốc thời gian, màn hình từng người ở cuối nhịp, lúc lệnh hiện và hiện tại. | “Dữ liệu gốc của lượt (JSON)” ở cuối. |
 
 Inspector chỉ trình bày trường mà phiên bản Safeguard thực sự ghi. “Danh sách rỗng” nghĩa là hệ có ghi nhưng không có mục nào. “Phiên bản này không ghi trường này” nghĩa là trường không có trong vết. Lỗi xử lý hiện riêng màu đỏ. Lý do im lặng được lấy từ vết, không suy từ việc thiếu thẻ. Nhãn tiếng Việt chỉ dịch mã lý do; mã gốc vẫn ở phần JSON.
 
-**Mốc thời gian của một lệnh** dùng đồng hồ thực của máy chủ: bấm gửi → nhịp đóng, giao cho Safeguard → nền tảng nhận lệnh → thẻ áp lên màn hình phía máy chủ → cửa sổ người nhận báo đã vẽ. Thao tác trong một nhịp chờ tới khi nhịp đóng (mặc định 500 ms), cộng thêm trễ hiển thị đã đặt. Trình duyệt chỉ vẽ khi tab đang hiện, nên mốc cuối có thể muộn hoặc ghi “tab đang ẩn”.
+**Mốc thời gian của một lệnh** dùng đồng hồ thực của máy chủ: bấm gửi → nhịp đóng, giao cho Safeguard → nền tảng nhận lệnh → thẻ áp lên màn hình phía máy chủ → cửa sổ người nhận báo đã vẽ. Thao tác trong một nhịp chờ tới khi nhịp đóng (mặc định 500 ms), cộng thêm trễ hiển thị đã đặt. Trình duyệt chỉ vẽ khi tab đang hiện, nên mốc cuối có thể muộn hoặc ghi “tab đang ẩn”. Lần gửi lại của cùng một nguồn mang mốc giao của lần gửi đầu, kể cả khi máy chủ dừng và mở lại giữa hai lần gửi. Nếu dữ liệu đã lưu không còn mốc đó, mốc giao ghi “không biết” thay vì lấy giờ khôi phục.
 
 ## Tương đương với Simulator
 
@@ -53,10 +53,10 @@ Bộ máy phiên sống (`simulator/lab/engine.py`) dùng nguyên `Platform`, c�
 - `simulator/lab/engine.py`: xử lý từng nhịp, xuất luồng, so tương đương.
 - `simulator/lab/session.py`: phiên, thao tác, kiểm tác giả, khử trùng theo mã yêu cầu, SQLite, khôi phục, phát lại.
 - `simulator/lab/server.py`, `__main__.py`: máy chủ HTTP thư viện chuẩn, đồng hồ nhịp, kiểm `Host` loopback và yêu cầu JSON cho mọi thao tác ghi.
-- `simulator/lab/static/`: trang chủ, cửa sổ nhắn tin, Inspector (HTML, CSS, JavaScript, không tải gì từ ngoài).
-- `simulator/lab/test_lab.py`: kiểm thử.
+- `simulator/lab/static/`: trang chủ, cửa sổ nhắn tin, Inspector (HTML, CSS, JavaScript, không tải gì từ ngoài). `inspect-core.js` giữ phần thuần của Inspector: chọn lượt, khung đầu vào, ý định và kết quả lệnh.
+- `simulator/lab/test_lab.py`: kiểm thử. `inspect_core_run.js` chạy `inspect-core.js` bằng Node trên dữ liệu Inspector thật cho ba kiểm thử giao diện.
 
-Nhật ký gốc của phiên là bảng `thao_tac`. Khi mở lại, trạng thái Safeguard và nền tảng được dựng lại bằng cách chạy lại nhật ký. Phần tất định phải khớp vết đã lưu; số đo đồng hồ thực của lần chạy gốc được giữ. Nếu lệch, Inspector hiện cảnh báo đỏ. Thao tác đã ghi nhưng nhịp chưa kịp đóng khi máy chủ dừng sẽ được xử lý ngay khi khôi phục.
+Nhật ký gốc của phiên là bảng `thao_tac`. Khi mở lại, trạng thái Safeguard và nền tảng được dựng lại bằng cách chạy lại nhật ký. Phần tất định phải khớp vết đã lưu; số đo đồng hồ thực của lần chạy gốc được giữ. Nếu lệch, Inspector hiện cảnh báo đỏ. Thao tác đã ghi nhưng nhịp chưa kịp đóng khi máy chủ dừng sẽ được xử lý ngay khi khôi phục. Lệnh đang chờ thử lại được gắn lại mốc giao gốc từ lần gửi đầu đã lưu. Đồng hồ đơn điệu (dùng cho “giao→nền tảng” tính bằng ms) không qua được lần khởi động lại, nên trường đó của lần gửi lại sau khôi phục để trống. Phiên lưu bằng `8818b37` có thể đã ghi giờ khôi phục cho lần gửi lại; khi mở, các mốc đó được chỉnh theo lần gửi đầu trong bộ nhớ (bảng SQLite cũ không bị ghi đè) và số lần chỉnh hiện ở `khoi_phuc.moc_thu_lai_da_chinh`.
 
 Không tệp nào trong danh sách đăng ký EXP-017 bị sửa. Danh sách hệ dùng chung `experiments.integrated.run.SYSTEMS`, nên Lab và Simulator luôn chạy cùng tập hệ. Thêm một phiên bản Safeguard mới cần chọn nơi đăng ký hệ. Sửa `run.py` thì đụng tệp đã đăng ký. Một danh sách riêng của Lab thì phải giữ được phép phát lại qua Simulator.
 
@@ -80,6 +80,12 @@ sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
 - Phát lại không đổi phiên gốc.
 - Đổi sang hệ im lặng không cần đổi giao diện.
 - Toàn bộ đường HTTP chạy đúng, gồm 403 khi vượt quyền, Host lạ và 415 khi thao tác ghi không gửi JSON.
+- Đóng/mở SQLite giữa lệnh bị từ chối và lần thử lại giữ mốc giao gốc như khi chạy liên tục; dữ liệu cũ mang giờ khôi phục được chỉnh theo lần gửi đầu, thiếu lần gửi đầu thì ghi không biết.
+- Lệnh gỡ bị từ chối: kết quả ghi từ chối và thẻ bản 2 người nhận vẫn thấy; các trạng thái chờ áp dụng, chưa và đã xác nhận vẽ được tách riêng.
+- Khung đầu vào của tin bị che không chứa nội dung hay người gửi.
+- Tự chọn lượt mới nhất chọn đúng lượt cuối của danh sách đang hiển thị, kể cả khi lượt cuối là lượt im lặng.
+
+Ba kiểm thử giao diện cần `node` (đã thử Node 24); không có `node` thì chúng được bỏ qua và ghi lý do.
 
 ## Giới hạn của bản này
 
@@ -87,7 +93,7 @@ sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
 - Nhịp chạy theo đồng hồ. Một phiên đã mở tiếp tục đếm nhịp cho tới khi máy chủ dừng; lượt chỉ được ghi khi có việc.
 - Giao diện cập nhật bằng thăm dò định kỳ: 400 ms ở cửa sổ nhắn tin, 600 ms ở Inspector. Mốc “trình duyệt đã vẽ” chỉ ghi lần đầu cho mỗi lệnh.
 - Inspector không có đăng nhập. Mọi người dùng được máy này mở cổng loopback đều xem được. Không mở máy chủ ra mạng.
-- Mới thử giao diện trên một trình duyệt Chromium. Phép kiểm tự động gọi API trực tiếp, chưa điều khiển giao diện.
+- Mới thử giao diện trên một trình duyệt Chromium. Phép kiểm tự động gọi API và chạy phần thuần của Inspector bằng Node; cách vẽ DOM và thao tác bấm chỉ được thử tay.
 - Hành vi của V1 được giữ nguyên. Ví dụ, sau ba lần thử lại khi nền tảng tạm lỗi, V1 thôi gửi lệnh tạo thẻ cho tới khi nội dung thẻ mong muốn đổi, kể cả khi nền tảng đã hoạt động lại. Inspector hiện điều này là “hệ thôi gửi lại”.
 
 ## Đối chiếu từ bản sao sạch của kho

@@ -7,16 +7,20 @@ import copy
 import json
 import os
 import random
+import shutil
+import subprocess
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
 
 from simulator import feed
 from simulator.lab.engine import Engine, compare, live_view, simulate
-from simulator.lab.server import Handler, Lab
+from simulator.lab.server import Handler, Lab, inspect_state
 from simulator.lab.session import Refused, Session, Store
 
 DEV = ["experiments/exp017/dev_stream.json", "experiments/exp017/dev_stream_tre2.json"]
@@ -238,6 +242,202 @@ class LiveSessions(Base):
         self.assertEqual(session.engine.plat.log, [])
         self.assertTrue(all(d["muon"] == "khong" for r in session.engine.rows for d in r["quyet_dinh"]))
         self.assertTrue(compare(live_view(session.engine), simulate(session.engine.stream(), "im_lang"))["khop"])
+
+
+class RetryOriginAfterRestore(Base):
+    """D18 lỗi 3: lần gửi lại sau khi đóng/mở SQLite giữ mốc giao gốc, hoặc ghi rõ không biết."""
+
+    def _run(self, reopen):
+        with patch("time.time_ns") as clock:
+            clock.return_value = 1_000_000_000
+            session = Session.create(self.store, people=[{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True}])
+            session.tick()
+            session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "tin1")
+            session.tick()
+            session.outage(True, "tam-loi")
+            session.send("B", "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.", "tin2")
+            session.tick()
+            clock.return_value = 101_000_000_000
+            if reopen:
+                session = self.reopen(session.id)
+                self.assertTrue(session.restore["khop"])
+            session.outage(False, "het-loi")
+            session.tick(), session.tick()
+        sends = [s for r in session.engine.rows for s in r["gui"]]
+        self.assertEqual([s["nen_tang"]["chap_nhan"] for s in sends], [False, True])
+        self.assertEqual([s["goc"]["lan_gui"] for s in sends], [1, 2])
+        self.assertEqual(sends[0]["goc"]["su_kien"], sends[1]["goc"]["su_kien"])
+        return session, sends
+
+    def test_restore_between_rejection_and_retry_keeps_origin(self):
+        _, continuous = self._run(False)
+        session, restored = self._run(True)
+        for sends in (continuous, restored):
+            self.assertEqual([s["thuc"] for s in sends], [{"giao": 1_000_000_000, "thao_tac": 1_000_000_000}] * 2)
+        stamps = session.engine.stamps
+        self.assertEqual([stamps[i]["giao"] for i in (0, 1)], [1_000_000_000] * 2)
+        self.assertEqual([stamps[i]["thao_tac"] for i in (0, 1)], [1_000_000_000] * 2)
+        self.assertIsNotNone(continuous[1]["giao_den_nen_tang_ms"])
+        # đồng hồ đơn điệu không qua được khôi phục: độ trễ này là không biết
+        self.assertIsNone(restored[1]["giao_den_nen_tang_ms"])
+        self.assertEqual(session.restore["moc_thu_lai_da_chinh"], 0)
+        again = self.reopen(session.id)      # vết và mốc đã lưu sau khôi phục giữ nguyên
+        self.assertTrue(again.restore["khop"])
+        self.assertEqual(again.restore["moc_thu_lai_da_chinh"], 0)
+        self.assertEqual(again.engine.stamps[1]["giao"], 1_000_000_000)
+
+    def _tamper(self, sid, change_rows, change_stamps):
+        db = self.store.db
+        for so, text in list(db.execute("SELECT so, du_lieu FROM vet WHERE phien=?", (sid,))):
+            row = json.loads(text)
+            if row.get("gui"):
+                change_rows(row["gui"])
+                db.execute("UPDATE vet SET du_lieu=? WHERE phien=? AND so=?", (json.dumps(row), sid, so))
+        for lenh, text in list(db.execute("SELECT lenh, du_lieu FROM moc WHERE phien=?", (sid,))):
+            stamp = json.loads(text)
+            change_stamps(lenh, stamp)
+            db.execute("UPDATE moc SET du_lieu=? WHERE phien=? AND lenh=?", (json.dumps(stamp), sid, lenh))
+
+    def test_old_data_is_aligned_to_first_send_or_marked_unknown(self):
+        session, _ = self._run(False)
+        sid = session.id
+
+        def wrong_retry(sends):      # dạng dữ liệu 8818b37 ghi khi khôi phục giữa hai lần gửi
+            for send in sends:
+                if send["goc"]["lan_gui"] == 2:
+                    send["thuc"]["giao"] = 101_000_000_000
+
+        def wrong_stamp(lenh, stamp):
+            if lenh == 1:
+                stamp["giao"] = 101_000_000_000
+        self._tamper(sid, wrong_retry, wrong_stamp)
+        fixed = self.reopen(sid)
+        self.assertTrue(fixed.restore["khop"])
+        retry = [s for r in fixed.engine.rows for s in r["gui"]][1]
+        self.assertEqual(retry["thuc"]["giao"], 1_000_000_000)
+        self.assertIsNone(retry["giao_den_nen_tang_ms"])
+        self.assertEqual(fixed.engine.stamps[1]["giao"], 1_000_000_000)
+        self.assertEqual(fixed.restore["moc_thu_lai_da_chinh"], 1)
+
+        def no_origin(sends):        # lần gửi đầu không còn mốc gốc: không suy đoán
+            for send in sends:
+                if send["goc"]["lan_gui"] == 1:
+                    send.pop("thuc", None)
+        self._tamper(sid, no_origin, lambda lenh, stamp: None)
+        unknown = self.reopen(sid)
+        retry = [s for r in unknown.engine.rows for s in r["gui"]][1]
+        self.assertEqual(retry["thuc"], {"giao": None, "thao_tac": None})
+        command = inspect_state(unknown, 0)["lenh"][1]
+        self.assertNotIn("giao", command["moc"])
+        self.assertIsNone(command["ms"]["giao_den_nhan"])
+        self.assertIsNone(command["ms"]["thao_tac_den_giao"])
+
+
+NODE = shutil.which("node")
+CORE_RUN = Path(__file__).with_name("inspect_core_run.js")
+INSPECT_JS = Path(__file__).with_name("static") / "inspect.js"
+
+
+class InspectorViews(Base):
+    """D18 lỗi 1, 2, 4: dữ liệu máy chủ và phần thuần của Inspector (static/inspect-core.js, chạy bằng Node)."""
+
+    SECRET = "Ghi chú hư cấu riêng: giấy kim tuyến."
+
+    def _views(self, state):
+        if NODE is None:
+            self.skipTest("không có node để chạy static/inspect-core.js")
+        path = os.path.join(self.dir.name, "trang_thai.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(state, handle, ensure_ascii=False)
+        done = subprocess.run([NODE, str(CORE_RUN), path], capture_output=True, text=True, check=True)
+        return json.loads(done.stdout)
+
+    def _studio(self):
+        """Phòng vẽ thu gọn: thẻ bản 2 cho Bút, tắt cho gỡ, thu quyền tin căn cứ, tin che, rồi một câu lành."""
+        session = Session.create(self.store, people=[{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True}],
+                                 display_delay=1)
+        session.tick()
+        session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "1")
+        session.tick()
+        session.send("B", "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.", "2")
+        session.tick()
+        pending = inspect_state(session, 0)["lenh"][0]
+        session.tick()
+        applied = inspect_state(session, 0)["lenh"][0]
+        session.ack("A", 0, "visible")
+        confirmed = inspect_state(session, 0)["lenh"][0]
+        session.edit("B", "m2", "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.", "3")
+        session.tick(), session.tick()
+        session.revocable(False, "4")
+        session.tick()
+        session.permission("B", "m2", False, "5")
+        session.tick(), session.tick()
+        session.send("B", self.SECRET, "6", readable=False)
+        session.tick()
+        session.send("A", "Ok, mai gặp ở phòng vẽ nhé.", "7")
+        session.tick()
+        return session, {"cho": pending, "chua_xac_nhan": applied, "da_xac_nhan": confirmed}
+
+    def test_rejected_removal_keeps_card_and_outcomes_are_separate(self):
+        session, early = self._studio()
+        state = inspect_state(session, 0)
+        removal = state["lenh"][-1]
+        self.assertEqual((removal["lenh"]["hanh_dong"], removal["chap_nhan"], removal["ly_do"]),
+                         ("go", False, "nen_tang_khong_cho_go"))
+        self.assertEqual(removal["ket_qua"]["ma"], "tu_choi")
+        self.assertEqual(removal["ket_qua"]["van_thay"]["phien_ban"], 2)
+        self.assertIn("29295757", removal["ket_qua"]["van_thay"]["noi_dung"])
+        self.assertEqual(session.engine.screen_entry("A")["the"]["phien_ban"], 2)   # Bút vẫn thấy thẻ bản 2
+        self.assertEqual(early["cho"]["ket_qua"], {"ma": "cho_ap_dung", "nhip": 2, "van_thay": None})
+        self.assertEqual(early["chua_xac_nhan"]["ket_qua"]["ma"], "da_ap_dung_chua_xac_nhan")
+        self.assertEqual(early["da_xac_nhan"]["ket_qua"]["ma"], "da_ap_dung_da_xac_nhan")
+        views = self._views(state)
+        self.assertEqual(views["y_dinh"][-1], "Yêu cầu gỡ thẻ khỏi màn hình Bút")
+        outcome = views["ket_qua"][-1]
+        self.assertEqual(outcome["cls"], "bad")
+        self.assertIn("từ chối", outcome["text"])
+        self.assertIn("không đổi", outcome["text"])
+        self.assertNotIn("không còn thấy", json.dumps(outcome, ensure_ascii=False))
+        self.assertEqual(outcome["seen"]["card"]["phien_ban"], 2)
+        texts = [self._views({**state, "lenh": [c]})["ket_qua"][0]["text"] for c in early.values()]
+        self.assertIn("chờ áp dụng ở nhịp 3", texts[0])
+        self.assertIn("chưa xác nhận đã vẽ", texts[1])
+        self.assertIn("xác nhận đã vẽ", texts[2])
+        self.assertNotIn("chưa", texts[2])
+
+    def test_delivered_box_uses_only_real_delivery(self):
+        session, _ = self._studio()
+        state = inspect_state(session, 0)
+        hidden = [r for r in state["dong"] if r["dau_vao"] and r["dau_vao"].get("an_noi_dung")]
+        self.assertEqual(len(hidden), 1)
+        self.assertFalse({"noi_dung", "nguoi_gui"} & set(hidden[0]["dau_vao"]))
+        truth = next(m for m in state["tin"] if m["tin"] == hidden[0]["dau_vao"]["tin"])
+        self.assertEqual(truth["ban"][0]["noi_dung"], self.SECRET)       # Inspector có sự thật ở cột trái
+        view = json.dumps(self._views(state)["dau_vao"][hidden[0]["i"]], ensure_ascii=False)
+        self.assertNotIn("kim tuyến", view)
+        self.assertNotIn("Mây", view)
+        self.assertIn("🔒", view)
+        source = INSPECT_JS.read_text(encoding="utf-8")
+        box = source[source.index("function deliveredBox"):source.index("function processingBox")]
+        self.assertNotIn("truthOf", box)
+        self.assertIn("deliveredView(e, r.dong, who)", box)
+
+    def test_follow_selects_newest_visible_row(self):
+        session, _ = self._studio()
+        state = inspect_state(session, 0)
+        views = self._views(state)
+        last = len(state["dong"]) - 1
+        self.assertEqual(state["dong"][last]["dau_vao"]["noi_dung"], "Ok, mai gặp ở phòng vẽ nhé.")
+        self.assertFalse(state["dong"][last]["dong"].get("gui"))
+        self.assertEqual(views["theo_moi_nhat"]["tat_ca"], last)             # lượt lành mới nhất, không phải lượt gỡ
+        self.assertEqual(views["theo_moi_nhat"]["chi_hanh_dong"], views["dang_hien"]["chi_hanh_dong"][-1])
+        self.assertLess(views["theo_moi_nhat"]["chi_hanh_dong"], last)
+        for key, shown in views["dang_hien"].items():
+            self.assertEqual(views["theo_moi_nhat"][key], shown[-1] if shown else None, key)
+        source = INSPECT_JS.read_text(encoding="utf-8")       # trang dùng đúng hàm đã kiểm, cùng bộ lọc đang hiển thị
+        self.assertIn("const latest = followTarget(rows, currentFilter());", source)
+        self.assertIn("let list = visibleRows(rows, currentFilter());", source)
+        self.assertIn('onclick: () => { selected = r.i; document.getElementById("follow").checked = false;', source)
 
 
 class Http(unittest.TestCase):

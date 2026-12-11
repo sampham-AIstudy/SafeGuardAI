@@ -109,7 +109,26 @@ def _command(session: Session, entry: dict) -> dict:
             "chap_nhan": entry["chap_nhan"], "ly_do": entry["ly_do"], "hien_tu": entry["hien_tu"],
             "phien_ban": entry.get("phien_ban"), "da_ap_dung": applied,
             "trang_thai": ("tu_choi" if not entry["chap_nhan"] else "da_hien" if applied else "cho_hien"),
-            "moc": stamps, "ms": _durations(stamps)}
+            "ket_qua": _outcome(session, entry, stamps), "moc": stamps, "ms": _durations(stamps)}
+
+
+def _outcome(session: Session, entry: dict, stamps: dict) -> dict:
+    """Kết quả thực tế của một lệnh, tách khỏi ý định trong `lenh`.
+
+    `tu_choi`: màn hình không đổi vì lệnh này; `van_thay` là thẻ người nhận đang thấy ở nhịp gửi lệnh.
+    `cho_ap_dung`: nền tảng đã nhận, chưa tới nhịp hiển thị; `van_thay` là thẻ người nhận đang thấy bây giờ.
+    `da_ap_dung_chua_xac_nhan` / `da_ap_dung_da_xac_nhan`: máy chủ đã áp lên màn hình; cửa sổ người nhận
+    chưa / đã báo vẽ xong (tab đóng hoặc ẩn có thể không báo).
+    """
+    recipient = entry["lenh"].get("nguoi_nhan")
+    if not entry["chap_nhan"] or entry["ap_dung_ns"] is None:
+        rejected = not entry["chap_nhan"]
+        tick = entry["gio"] if rejected else session.engine.next_tick - 1
+        seen = session.engine.screen_entry(recipient, tick) if recipient else None
+        return {"ma": "tu_choi" if rejected else "cho_ap_dung", "nhip": tick,
+                "van_thay": None if seen is None else seen["the"]}
+    return {"ma": "da_ap_dung_da_xac_nhan" if "trinh_duyet" in stamps else "da_ap_dung_chua_xac_nhan",
+            "nhip": entry["hien_tu"]}
 
 
 def _durations(stamps: dict) -> dict:

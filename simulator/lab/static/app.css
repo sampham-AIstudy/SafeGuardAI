@@ -160,6 +160,16 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .cmd { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .card-preview { background: var(--amber-soft); border: 1px solid #f0c36d; border-radius: 8px; padding: 6px 8px; font-size: 13px; }
 .card-preview.none { background: var(--grey-soft); border-color: var(--line); color: var(--muted); }
+.intent-outcome { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.intent, .outcome { border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.intent { border: 1px dashed var(--line); }
+.outcome { border: 1px solid var(--line); }
+.outcome.bad { background: var(--red-soft); border-color: #f3c2bd; }
+.outcome.wait { background: var(--amber-soft); border-color: #f0c36d; }
+.outcome.ok { background: var(--green-soft); border-color: #a9dcbc; }
+.outcome .card-preview { margin-top: 2px; background: #fff; }
+.outcome .card-preview.none { background: #fff; }
+@media (max-width: 900px) { .intent-outcome { grid-template-columns: 1fr; } }
 .timeline { display: flex; align-items: center; gap: 0; font-size: 11px; flex-wrap: wrap; }
 .timeline .pt { display: flex; flex-direction: column; align-items: center; min-width: 74px; }
 .timeline .pt .d { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
