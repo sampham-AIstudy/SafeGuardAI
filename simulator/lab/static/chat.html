@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhắn tin</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="chat">
+  <header>
+    <div class="avatar" id="avatar">?</div>
+    <div class="who"><b id="me">…</b> <span id="protect"></span><div class="small muted" id="peer"></div></div>
+    <div class="small muted" id="clock"></div>
+  </header>
+  <div class="guard" id="guard">Đang tải…</div>
+  <div class="messages" id="messages"></div>
+  <form class="composer" id="composer">
+    <div class="line">
+      <textarea id="text" placeholder="Nhập tin nhắn hư cấu… (Enter để gửi, Shift+Enter xuống dòng)" maxlength="2000"></textarea>
+      <button class="primary" type="submit">Gửi</button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="readable" checked> Cho Safeguard đọc tin này</label>
+      <span>Bỏ chọn: nền tảng chỉ giao cho Safeguard một bản đã che nội dung.</span>
+    </div>
+  </form>
+</div>
+<script src="/static/common.js"></script>
+<script src="/static/chat.js"></script>
+</body>
+</html>

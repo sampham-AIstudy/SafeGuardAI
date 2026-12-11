@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safeguard Lab</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="home">
+  <h1>Safeguard Lab</h1>
+  <div class="muted">Nền tảng nhắn tin nghiên cứu cục bộ cùng Safeguard Inspector. Chỉ dùng danh tính và nội dung hư cấu.</div>
+  <div class="grid">
+    <form class="panel" id="new">
+      <b>Phiên mới</b>
+      <div class="person">
+        <label>Danh tính thứ nhất <input type="text" name="ten0" value="Lan" maxlength="40" required></label>
+        <label class="inline"><input type="checkbox" name="bv0" checked> Được Safeguard bảo vệ</label>
+        <label class="inline"><input type="checkbox" name="db0"> Đã lưu người kia trong danh bạ</label>
+      </div>
+      <div class="person">
+        <label>Danh tính thứ hai <input type="text" name="ten1" value="Minh" maxlength="40" required></label>
+        <label class="inline"><input type="checkbox" name="bv1" checked> Được Safeguard bảo vệ</label>
+        <label class="inline"><input type="checkbox" name="db1"> Đã lưu người kia trong danh bạ</label>
+      </div>
+      <label>Phiên bản Safeguard <select name="he" id="systems"></select></label>
+      <div class="row2">
+        <label>Một nhịp (ms) <input type="number" name="tick_ms" value="500" min="50" max="10000" step="50"></label>
+        <label>Trễ hiển thị (nhịp) <input type="number" name="tre" value="1" min="0" max="20"></label>
+      </div>
+      <button class="primary" type="submit">Tạo phiên và mở Inspector</button>
+      <div class="small muted">Thao tác trong một nhịp được xử lý khi nhịp đóng. Trễ hiển thị là số nhịp từ lúc nền tảng nhận lệnh đến lúc thẻ thực sự hiện.</div>
+    </form>
+    <div class="panel sessions">
+      <h2>Mở lại phiên</h2>
+      <div id="list"><div class="session-item empty">Đang tải…</div></div>
+    </div>
+  </div>
+  <div class="hint small">Mẹo: Inspector có nút mở hai cửa sổ nhắn tin. Đặt ba cửa sổ cạnh nhau để thấy cùng lúc người gửi, người nhận và điều Safeguard đang làm.</div>
+</div>
+<script src="/static/common.js"></script>
+<script src="/static/home.js"></script>
+</body>
+</html>

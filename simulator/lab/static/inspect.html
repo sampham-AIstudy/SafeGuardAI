@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safeguard Inspector</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="insp">
+  <header>
+    <a href="/" title="Danh sách phiên">←</a>
+    <h1>Safeguard Inspector</h1>
+    <span id="title" class="muted"></span>
+    <span class="badge blue" id="system"></span>
+    <span class="small"><span class="live-dot"></span> <b id="tick">nhịp —</b> <span class="muted" id="pace"></span></span>
+    <span class="spacer"></span>
+    <div class="controls">
+      <span id="windows"></span>
+      <span class="toggle" id="outage" title="Bật: mọi lệnh tới nền tảng bị từ chối tạm thời (Safeguard sẽ thử lại)"><span class="dot"></span>Nền tảng tạm lỗi</span>
+      <span class="toggle okon" id="revocable" title="Nền tảng có cho Safeguard gỡ thẻ không"><span class="dot"></span>Cho gỡ thẻ</span>
+      <button id="replay">Phát lại &amp; kiểm tương đương</button>
+      <a id="export" class="small">Xuất luồng</a>
+    </div>
+  </header>
+  <div id="banner"></div>
+  <section class="flow" id="flow"></section>
+  <main>
+    <div class="col truth">
+      <div class="panel">
+        <h3>Hội thoại <span class="muted small">sự thật nền tảng</span><span class="spacer"></span><button class="small" id="clearsel" hidden>Bỏ lọc</button></h3>
+        <div class="scroll" id="truth"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <h3>Dòng xử lý <span class="muted small" id="rowcount"></span><span class="spacer"></span><span class="lat" id="latency"></span></h3>
+        <div class="filters">
+          <label><input type="checkbox" id="onlyAction"> Chỉ lượt có ứng viên, cảnh báo hoặc lệnh</label>
+          <label><input type="checkbox" id="follow" checked> Tự chọn lượt mới nhất</label>
+          <span id="filterNote" class="muted"></span>
+        </div>
+        <div class="scroll" id="timeline"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <h3>Chi tiết lượt</h3>
+        <div class="scroll"><div class="detail" id="detail"><div class="empty">Chọn một lượt ở giữa để xem.</div></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/static/common.js"></script>
+<script src="/static/inspect.js"></script>
+</body>
+</html>

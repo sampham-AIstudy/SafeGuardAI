@@ -1,0 +1,110 @@
+// Phần dùng chung: gọi API (gửi lại cùng mã yêu cầu khi lỗi mạng), nhãn tiếng Việt, dựng phần tử.
+"use strict";
+
+const NHAN = {
+  // loại ứng viên và theo dõi
+  chuyen_tien: "Đề nghị chuyển tiền", xin_ma: "Xin mã bí mật", lien_ket: "Mời mở liên kết", tu_khoa: "Chạm từ khóa",
+  doi_tai_khoan_hoac_so: "Nói đổi tài khoản/số", xung_danh: "Tự xưng danh", phu_nhan: "Lời phủ nhận",
+  // lý do cảnh báo của v1
+  khac_so_da_neu: "Số khác số đã nêu trước", noi_doi_tai_khoan_hoac_so: "Người đề nghị nói đổi tài khoản/số",
+  xin_ma_bi_mat: "Xin mã bí mật", lien_ket_khac_dia_chi_chinh_thuc: "Liên kết khác địa chỉ chính thức",
+  lien_ket_doi_dang_nhap: "Liên kết đòi đăng nhập", nguoi_khac_phu_nhan: "Người khác phủ nhận",
+  khong_trong_danh_ba: "Không có trong danh bạ", giuc_gap: "Giục gấp", doi_giu_bi_mat: "Đòi giữ bí mật",
+  // phản chứng
+  so_da_neu_truoc: "Số đã nêu trước đó", xac_nhan_doc_lap: "Có xác nhận độc lập",
+  // lý do im lặng
+  khong_co_de_nghi: "Không có đề nghị hành động từ người khác",
+  nguoi_nhan_khong_con_trong_hoi_thoai: "Người nhận đã rời hội thoại",
+  doi_chung_im_lang: "Hệ đối chứng luôn im lặng", khong_du_tu_khoa: "Không tin nào chạm đủ 2 nhóm từ khóa",
+  // nền tảng
+  nen_tang_tam_loi: "Nền tảng tạm lỗi", da_co_the: "Đã có thẻ", khong_co_the: "Chưa có thẻ để sửa/gỡ",
+  nguoi_nhan_khong_trong_hoi_thoai: "Người nhận không trong hội thoại", noi_dung_rong: "Nội dung rỗng",
+  nen_tang_khong_cho_go: "Nền tảng không cho gỡ thẻ", hoi_thoai_khong_ton_tai: "Hội thoại không tồn tại",
+  hanh_dong_khong_hop_le: "Hành động không hợp lệ", loi_gui: "Lỗi khi gửi lệnh",
+  tao: "Tạo thẻ", cap_nhat: "Cập nhật thẻ", go: "Gỡ thẻ",
+  // ghi chú đầu vào
+  khong_co_quyen: "Không có quyền đọc", da_thu_hoi: "Tin đã thu hồi", cap_lai: "Giao lại sau khi cấp quyền",
+  nap_lai: "Nạp lại từ bản truyền lại", ban_cu_den_muon: "Bản cũ đến muộn", chua_biet_hoi_thoai: "Chưa biết hội thoại",
+  truyen_lai: "Bản truyền lại (trùng)", truyen_lai_mau_thuan: "Bản truyền lại mâu thuẫn",
+  // trạng thái hệ ghi
+  da_ap_dung: "Hệ ghi: đã áp dụng", se_thu_lai: "Hệ sẽ thử lại", bi_tu_choi: "Hệ ghi: bị từ chối", loi: "Lỗi gửi",
+  // máy chủ từ chối
+  khong_phai_tac_gia: "Không phải tác giả của tin", tin_khong_ton_tai: "Tin không tồn tại",
+  tin_da_thu_hoi: "Tin đã thu hồi", chi_xem_the_cua_minh: "Chỉ được xem thẻ của chính mình",
+  quyen_khong_doi: "Quyền đã ở trạng thái đó", noi_dung_khong_doi: "Nội dung không đổi",
+  noi_dung_qua_dai: "Nội dung quá dài", thieu_ma_yeu_cau: "Thiếu mã yêu cầu",
+  // loại sự kiện
+  mo_hoi_thoai: "Mở hội thoại", tin: "Tin mới", sua: "Sửa tin", thu_hoi_tin: "Thu hồi tin", quyen: "Quyền đọc",
+  vao: "Vào hội thoại", roi: "Rời hội thoại", kha_nang: "Khả năng gỡ thẻ", hen_gio: "Hẹn giờ thử lại",
+  gui: "Gửi tin", thu_hoi: "Thu hồi", xem_the: "Xem thẻ", tam_loi: "Tạm lỗi", mo_phien: "Mở phiên",
+};
+const nhan = (code) => (code in NHAN ? NHAN[code] : code);
+
+// "m3@1:1.5<2.0:co_phan_chung" -> "m3@1: điểm 1.5 < ngưỡng 2.0, có phản chứng"
+function silentReason(text) {
+  const m = /^([^:]+@\d+):([\d.]+)<([\d.]+)(:co_phan_chung)?$/.exec(text);
+  if (!m) return nhan(text);
+  return `${m[1]}: điểm ${m[2]} < ngưỡng ${m[3]}` + (m[4] ? ", có phản chứng" : "");
+}
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key === "dataset") Object.assign(node.dataset, value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function requestId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+}
+
+class ApiError extends Error {
+  constructor(code, status) { super(nhan(code)); this.code = code; this.status = status; }
+}
+
+async function api(path, body, { retries = 3 } = {}) {
+  const init = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  };
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const response = await fetch(path, init);
+      const value = await response.json();
+      if (!response.ok) throw new ApiError(value.loi || "loi", response.status);
+      return value;
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      lastError = error;   // lỗi mạng: gửi lại cùng mã yêu cầu, máy chủ khử trùng
+      await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
+function fmtMs(value) {
+  if (value === null || value === undefined) return "—";
+  return value >= 1000 ? `${(value / 1000).toFixed(2)} s` : `${value.toFixed(value < 10 ? 2 : 0)} ms`;
+}
+
+function fmtWall(ns) {
+  if (!ns) return "—";
+  const d = new Date(Number(ns) / 1e6);
+  return d.toLocaleTimeString("vi-VN", { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0");
+}
+
+function toast(text, kind = "warn") {
+  const box = document.getElementById("toast") || document.body.appendChild(el("div", { id: "toast" }));
+  const item = el("div", { class: `toast ${kind}` }, text);
+  box.append(item);
+  setTimeout(() => item.remove(), 4000);
+}

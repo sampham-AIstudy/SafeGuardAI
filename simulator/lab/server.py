@@ -1,0 +1,318 @@
+"""Máy chủ web cục bộ của phòng thí nghiệm nhắn tin: hai cửa sổ danh tính, Safeguard Inspector, đồng hồ nhịp.
+
+Chỉ nghe trên loopback. Mỗi cửa sổ nhắn tin gắn với một danh tính qua mã riêng trong đường dẫn; máy chủ kiểm tác giả
+khi sửa/thu hồi và chỉ trả thẻ của chính danh tính đó. Inspector đọc mọi thứ của phiên theo đường riêng.
+"""
+
+import json
+import mimetypes
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import threading
+import time
+from urllib.parse import parse_qs, urlparse
+
+from experiments.integrated.run import SYSTEMS, percentiles
+from simulator.lab.session import Refused, Session, Store, _brief
+
+STATIC = Path(__file__).with_name("static")
+PAGES = {"/": "home.html"}
+
+
+class Lab:
+    """Các phiên đang mở và đồng hồ nhịp. Mọi truy cập trạng thái phiên đi qua `store.lock`."""
+
+    def __init__(self, db_path: str, run_clock: bool = True):
+        self.store = Store(db_path)
+        self.lock = self.store.lock
+        self.sessions: dict[str, Session] = {}
+        self.schedule: dict[str, tuple[int, int]] = {}   # id -> (đồng hồ mốc ns, nhịp mốc)
+        self.stop = threading.Event()
+        self.clock = threading.Thread(target=self._run_clock, daemon=True) if run_clock else None
+        if self.clock:
+            self.clock.start()
+
+    def close(self):
+        self.stop.set()
+        if self.clock:
+            self.clock.join(timeout=2)
+        with self.lock:
+            self.store.close()
+
+    def session(self, sid: str) -> Session:
+        if sid not in self.sessions:
+            self.sessions[sid] = Session(self.store, sid)
+            self.schedule[sid] = (time.monotonic_ns(), self.sessions[sid].open_tick)
+        return self.sessions[sid]
+
+    def by_token(self, token: str) -> tuple[Session, str]:
+        for session in self.sessions.values():
+            if token in session.windows:
+                return session, session.windows[token]
+        for (sid, windows) in self.store.db.execute("SELECT id, cua_so FROM phien"):
+            if token in json.loads(windows):
+                session = self.session(sid)
+                return session, session.windows[token]
+        raise Refused("cua_so_khong_hop_le", 404)
+
+    def _run_clock(self):
+        while not self.stop.wait(0.005):
+            with self.lock:
+                now = time.monotonic_ns()
+                for sid, session in list(self.sessions.items()):
+                    anchor, base = self.schedule[sid]
+                    budget = 500
+                    while budget and now >= anchor + (session.open_tick - base + 1) * session.tick_ms * 1_000_000:
+                        session.tick()
+                        budget -= 1
+                    if not budget:   # máy bị treo lâu: dời mốc thay vì dồn nhịp
+                        self.schedule[sid] = (now, session.open_tick)
+
+    def tick_now(self, sid: str, count: int = 1) -> None:
+        """Chỉ dùng cho kiểm thử khi tắt đồng hồ."""
+        session = self.session(sid)
+        for _ in range(count):
+            session.tick()
+
+
+# ---- dữ liệu cho giao diện ----
+def _person(session: Session, pid: str) -> dict:
+    return next(p for p in session.people if p["id"] == pid)
+
+
+def _windows(session: Session) -> dict:
+    return {pid: f"/chat/{token}" for token, pid in session.windows.items()}
+
+
+def chat_state(session: Session, me: str) -> dict:
+    other = next(p for p in session.people if p["id"] != me)
+    messages = []
+    for item in sorted(session.messages().values(), key=lambda m: int(m["tin"][1:])):
+        if not item["ban"]:
+            continue
+        last = item["ban"][-1]
+        messages.append({"tin": item["tin"], "nguoi_gui": item["nguoi_gui"], "cua_toi": item["nguoi_gui"] == me,
+                         "noi_dung": None if item["thu_hoi"] else last["noi_dung"], "ban": last["ban"],
+                         "da_sua": last["ban"] > 1, "thu_hoi": bool(item["thu_hoi"]), "doc_duoc": item["doc_duoc"],
+                         "wall": item["wall"]})
+    screen = session.engine.screen_entry(me)
+    return {"phien": session.id, "ten_phien": session.name, "toi": _person(session, me),
+            "ban": other, "nhip": session.open_tick, "tick_ms": session.tick_ms, "tin": messages, "the": screen,
+            "he": session.system}
+
+
+def _command(session: Session, entry: dict) -> dict:
+    stamps = session.engine.stamps.get(entry["so"], {})
+    applied = entry["ap_dung_ns"] is not None
+    return {"so": entry["so"], "gio": entry["gio"], "sau_giao": entry["sau_giao"], "lenh": entry["lenh"],
+            "chap_nhan": entry["chap_nhan"], "ly_do": entry["ly_do"], "hien_tu": entry["hien_tu"],
+            "phien_ban": entry.get("phien_ban"), "da_ap_dung": applied,
+            "trang_thai": ("tu_choi" if not entry["chap_nhan"] else "da_hien" if applied else "cho_hien"),
+            "moc": stamps, "ms": _durations(stamps)}
+
+
+def _durations(stamps: dict) -> dict:
+    def gap(a, b):
+        return round((stamps[b] - stamps[a]) / 1e6, 2) if a in stamps and b in stamps else None
+    return {"thao_tac_den_giao": gap("thao_tac", "giao"), "giao_den_nhan": gap("giao", "nhan"),
+            "nhan_den_ap_dung": gap("nhan", "ap_dung"), "ap_dung_den_trinh_duyet": gap("ap_dung", "trinh_duyet"),
+            "thao_tac_den_trinh_duyet": gap("thao_tac", "trinh_duyet"), "giao_den_ap_dung": gap("giao", "ap_dung")}
+
+
+def inspect_state(session: Session, since: int) -> dict:
+    engine = session.engine
+    rows = [{"i": i, "dong": engine.rows[i], "dau_vao": engine.inputs[i]} for i in range(since, len(engine.rows))]
+    commands = [_command(session, entry) for entry in engine.plat.log]
+    replays = [{"id": rid, "he": system, "tao_luc": created, "ket_thuc": end,
+                "tuong_duong": _brief(json.loads(result)["tuong_duong"]),
+                "so_sanh_he": json.loads(result)["so_sanh_he"]}
+               for rid, system, created, end, result in session.store.db.execute(
+                   "SELECT id, he, tao_luc, ket_thuc, ket_qua FROM phat_lai WHERE phien=? ORDER BY tao_luc",
+                   (session.id,))]
+    durations = {key: percentiles([c["ms"][key] for c in commands if c["ms"][key] is not None])
+                 for key in ("giao_den_ap_dung", "ap_dung_den_trinh_duyet", "thao_tac_den_trinh_duyet")}
+    return {"phien": {"id": session.id, "ten": session.name, "he": session.system, "tick_ms": session.tick_ms,
+                      "tre_hien_thi": engine.config["tre_hien_thi"], "nhip": session.open_tick,
+                      "nguoi": session.people, "cua_so": _windows(session), "tam_loi": engine.outage,
+                      "cho_go": session.can_revoke, "khoi_phuc": session.restore, "tao_luc": session.created},
+            "tin": sorted(session.messages().values(), key=lambda m: int(m["tin"][1:])),
+            "dong": rows, "tong_dong": len(engine.rows), "lenh": commands,
+            "man_hinh": {p["id"]: engine.screen_entry(p["id"]) for p in session.people},
+            "tu_choi": [{"so": op["so"], "nguoi": op["nguoi"], "loai": op["loai"], **op["ket_qua"], "wall": op["wall"]}
+                        for op in session.rejections],
+            "thao_tac": [{"so": op["so"], "nhip": op["tick"], "nguoi": op["nguoi"], "loai": op["loai"],
+                          "ket_qua": op["ket_qua"], "wall": op["wall"],
+                          "su_kien": [e["id"] for e in op["du_lieu"].get("su_kien", [])]}
+                         for op in session.ops if op["tick"] is not None],
+            "phat_lai": replays, "do_tre": durations, "moi_truong": session.environment_report()}
+
+
+def replay_detail(session: Session, rid: str) -> dict:
+    row = session.store.db.execute("SELECT he, ket_thuc, luong, ket_qua FROM phat_lai WHERE id=? AND phien=?",
+                                   (rid, session.id)).fetchone()
+    if row is None:
+        raise Refused("phat_lai_khong_ton_tai", 404)
+    result = json.loads(row[3])
+    return {"id": rid, "he": row[0], "ket_thuc": row[1], "luong": json.loads(row[2]), **result}
+
+
+# ---- HTTP ----
+class Handler(BaseHTTPRequestHandler):
+    lab: Lab = None
+    server_version = "SafeguardLab/1"
+
+    def log_message(self, format, *args):   # yên lặng; lỗi vẫn trả về trình duyệt
+        pass
+
+    def _host_ok(self) -> bool:
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
+        return host in ("127.0.0.1", "localhost", "::1")
+
+    def _send(self, status: int, body: bytes, ctype: str, extra: dict | None = None):
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'")
+        for key, value in (extra or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, status: int, value, extra=None):
+        self._send(status, json.dumps(value, ensure_ascii=False).encode(), "application/json; charset=utf-8", extra)
+
+    def _static(self, name: str):
+        path = (STATIC / name).resolve()
+        if STATIC.resolve() not in path.parents or not path.is_file():
+            return self._json(404, {"loi": "khong_tim_thay"})
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype == "application/javascript":
+            ctype += "; charset=utf-8"
+        self._send(200, path.read_bytes(), ctype)
+
+    def _body(self) -> dict:
+        if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+            raise Refused("can_json", 415)
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 64_000:
+            raise Refused("qua_lon", 413)
+        try:
+            value = json.loads(self.rfile.read(length) or b"{}")
+        except json.JSONDecodeError:
+            raise Refused("json_khong_hop_le") from None
+        if not isinstance(value, dict):
+            raise Refused("json_khong_hop_le")
+        return value
+
+    def do_GET(self):
+        self._dispatch("GET")
+
+    def do_POST(self):
+        self._dispatch("POST")
+
+    def _dispatch(self, method: str):
+        if not self._host_ok():
+            return self._json(403, {"loi": "host_khong_hop_le"})
+        url = urlparse(self.path)
+        parts = [p for p in url.path.split("/") if p]
+        query = {k: v[-1] for k, v in parse_qs(url.query).items()}
+        try:
+            if method == "GET" and url.path in PAGES:
+                return self._static(PAGES[url.path])
+            if method == "GET" and parts[:1] == ["static"] and len(parts) == 2:
+                return self._static(parts[1])
+            if method == "GET" and len(parts) == 2 and parts[0] == "chat":
+                with self.lab.lock:
+                    self.lab.by_token(parts[1])
+                return self._static("chat.html")
+            if method == "GET" and len(parts) == 2 and parts[0] == "inspect":
+                with self.lab.lock:
+                    self.lab.session(parts[1])
+                return self._static("inspect.html")
+            if parts[:1] == ["api"]:
+                body = self._body() if method == "POST" else {}
+                with self.lab.lock:
+                    status, value, extra = self._api(method, parts[1:], query, body)
+                return self._json(status, value, extra)
+            return self._json(404, {"loi": "khong_tim_thay"})
+        except Refused as refusal:
+            return self._json(refusal.status, {"loi": refusal.code})
+        except Exception as exc:   # lỗi máy chủ vẫn trả JSON để giao diện hiện
+            return self._json(500, {"loi": "loi_may_chu", "chi_tiet": f"{type(exc).__name__}: {exc}"})
+
+    def _api(self, method, parts, query, body):
+        lab = self.lab
+        if parts == ["he"] and method == "GET":
+            return 200, sorted(SYSTEMS), None
+        if parts == ["phien"] and method == "GET":
+            return 200, lab.store.sessions(), None
+        if parts == ["phien"] and method == "POST":
+            session = Session.create(lab.store, people=body.get("nguoi") or [], system=body.get("he", "v1"),
+                                     tick_ms=int(body.get("tick_ms", 500)), display_delay=int(body.get("tre_hien_thi", 1)),
+                                     name=str(body.get("ten", "")))
+            lab.sessions[session.id] = session
+            lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
+            return 201, {"id": session.id, "inspector": f"/inspect/{session.id}", "cua_so": _windows(session)}, None
+        if len(parts) >= 2 and parts[0] == "chat":
+            session, me = lab.by_token(parts[1])
+            action = parts[2] if len(parts) > 2 else None
+            if method == "GET" and action == "trang_thai":
+                return 200, chat_state(session, me), None
+            if method == "GET" and action == "the":
+                wanted = query.get("nguoi", me)
+                if wanted != me:
+                    session.refuse(me, "xem_the", None, "chi_xem_the_cua_minh", {"nguoi_bi_hoi": wanted})
+                    raise Refused("chi_xem_the_cua_minh", 403)
+                return 200, session.engine.screen_entry(me), None
+            if method != "POST":
+                raise Refused("khong_tim_thay", 404)
+            request = body.get("ma_yeu_cau")
+            if action == "gui":
+                return 200, session.send(me, body.get("noi_dung"), request, bool(body.get("doc_duoc", True))), None
+            if action == "sua":
+                return 200, session.edit(me, str(body.get("tin")), body.get("noi_dung"), request), None
+            if action == "thu_hoi":
+                return 200, session.withdraw(me, str(body.get("tin")), request), None
+            if action == "quyen":
+                return 200, session.permission(me, str(body.get("tin")), bool(body.get("doc_duoc")), request), None
+            if action == "da_ve":
+                return 200, session.ack(me, body.get("lenh"), body.get("tab")), None
+            raise Refused("khong_tim_thay", 404)
+        if len(parts) >= 2 and parts[0] == "inspect":
+            session = lab.session(parts[1])
+            action = parts[2] if len(parts) > 2 else None
+            if method == "GET" and action == "trang_thai":
+                return 200, inspect_state(session, max(0, int(query.get("tu", 0)))), None
+            if method == "GET" and action == "luong":
+                disposition = {"Content-Disposition": f'attachment; filename="phien-{session.id}.json"'}
+                return 200, session.engine.stream(), disposition
+            if method == "GET" and action == "phat_lai" and len(parts) == 4:
+                return 200, replay_detail(session, parts[3]), None
+            if method != "POST":
+                raise Refused("khong_tim_thay", 404)
+            if action == "tam_loi":
+                return 200, session.outage(bool(body.get("bat")), body.get("ma_yeu_cau")), None
+            if action == "cho_go":
+                return 200, session.revocable(bool(body.get("cho_go")), body.get("ma_yeu_cau")), None
+            if action == "phat_lai":
+                system = body.get("he", session.system)
+                if system not in SYSTEMS:
+                    raise Refused("he_khong_co")
+                return 200, session.replay(system), None
+        raise Refused("khong_tim_thay", 404)
+
+
+def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765):
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        raise SystemExit("Chỉ nghe trên loopback (127.0.0.1).")
+    lab = Lab(db_path)
+    handler = type("BoundHandler", (Handler,), {"lab": lab})
+    try:
+        httpd = ThreadingHTTPServer((host, port), handler)
+    except OSError:
+        httpd = ThreadingHTTPServer((host, 0), handler)
+    httpd.daemon_threads = True
+    return lab, httpd
