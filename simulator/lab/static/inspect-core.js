@@ -25,6 +25,18 @@ function followTarget(rows, filter) {
   return list.length ? list[list.length - 1].i : null;
 }
 
+// Lượt được trình bày ở cột chi tiết. Chỉ trình bày lượt đang có trong danh sách hiển thị, để chi tiết không
+// bao giờ thuộc về lượt ngoài bộ lọc. Khi tự chọn: lượt mới nhất của danh sách, hoặc không có gì khi danh sách
+// rỗng. Khi chọn tay: giữ `selected`; lượt bị bộ lọc ẩn thì tạm không trình bày và hiện lại khi bỏ lọc.
+// Trả { i, ly_do }: `ly_do` là "rong" (không có lượt khớp), "ngoai_bo_loc" hoặc "chua_chon" khi i là null.
+function detailTarget(rows, filter, selected, follow) {
+  const list = visibleRows(rows, filter);
+  if (!list.length) return { i: null, ly_do: "rong" };
+  if (follow) return { i: list[list.length - 1].i, ly_do: null };
+  if (selected === null || selected === undefined) return { i: null, ly_do: "chua_chon" };
+  return list.some((r) => r.i === selected) ? { i: selected, ly_do: null } : { i: null, ly_do: "ngoai_bo_loc" };
+}
+
 // ---- khung "Nền tảng đã giao cho Safeguard": chỉ dựng từ bản giao thật `e` ----
 function deliveredView(e, row, who) {
   const view = { kv: [["Sự kiện", `${e.id} · ${nhan(e.loai)}`], ["Nhịp giao", String(e.gio_giao)]], quote: null, notes: [] };
@@ -55,26 +67,41 @@ function commandIntent(command, name) {
   return `Yêu cầu ${nhan(command.hanh_dong)} cho ${name}`;
 }
 
+// Xác nhận vẽ của trạng thái thẻ máy chủ đang giữ (`ket_qua.xac_nhan`, theo lệnh đã tạo ra trạng thái đó).
+// Chỉ nói điều tab đã báo; không suy ra người dùng đã thấy.
+function ackText(ack, name, card) {
+  const state = card ? `thẻ bản ${card.phien_ban}` : "trạng thái không có thẻ";
+  const source = ack && ack.lenh !== undefined ? ` (lệnh #${ack.lenh})` : "";
+  const hidden = ack && ack.tab === "hidden" ? ", khi tab đang ẩn" : "";
+  if (!ack || ack.ma === "khong_co_lenh") return `Chưa từng có lệnh nào được áp cho ${name}: không có trạng thái thẻ nào để tab xác nhận.`;
+  if (ack.ma === "chua_xac_nhan") return `Tab ${name} chưa xác nhận đã vẽ ${state}${source}. Không biết ${name} có đang thấy trạng thái này hay không.`;
+  if (ack.ma === "xac_nhan_sau") return `Tại thời điểm này tab ${name} chưa xác nhận ${state}${source}; tab chỉ báo đã vẽ sau đó, lúc ${fmtWall(ack.luc)}${hidden}.`;
+  return `Tab ${name} đã xác nhận vẽ ${state}${source} lúc ${fmtWall(ack.luc)}${hidden}.`;
+}
+
 // `cmd` là một phần tử của `lenh` trong /trang_thai (có `ket_qua` do máy chủ tính). Trả
-// { cls, text, seen?: { label, card } }; `card` null nghĩa là người nhận không có thẻ.
+// { cls, text, held?: { label, card }, ack?: string }; `card` null nghĩa là máy chủ không giữ thẻ nào.
 function commandOutcome(cmd, name) {
   const k = cmd.ket_qua || {};
   const go = cmd.lenh.hanh_dong === "go";
   const what = go ? `gỡ thẻ khỏi màn hình ${name}` : `áp thẻ${cmd.phien_ban ? ` bản ${cmd.phien_ban}` : ""} lên màn hình ${name}`;
+  const card = k.the_may_chu || null;
   if (k.ma === "tu_choi") {
-    return { cls: "bad", text: `Nền tảng từ chối (${nhan(cmd.ly_do)}). Màn hình của ${name} không đổi vì lệnh này.`,
-      seen: { label: `Lúc đó (nhịp ${k.nhip}) ${name} vẫn thấy`, card: k.van_thay || null } };
+    return { cls: "bad", text: `Nền tảng từ chối (${nhan(cmd.ly_do)}). Lệnh này không đổi thẻ máy chủ giữ cho ${name}.`,
+      held: { label: `Thẻ máy chủ giữ cho ${name} ở nhịp ${k.nhip}${k.lenh_the !== null && k.lenh_the !== undefined ? ` (từ lệnh #${k.lenh_the})` : ""}`, card },
+      ack: ackText(k.xac_nhan, name, card) };
   }
   if (k.ma === "cho_ap_dung") {
-    return { cls: "wait", text: `Nền tảng đã nhận, chờ áp dụng ở nhịp ${cmd.hien_tu}. Trước nhịp đó màn hình của ${name} chưa đổi.`,
-      seen: { label: `Bây giờ (nhịp ${k.nhip}) ${name} vẫn thấy`, card: k.van_thay || null } };
+    return { cls: "wait", text: `Nền tảng đã nhận, chờ áp dụng ở nhịp ${cmd.hien_tu}. Máy chủ chưa đổi thẻ của ${name} trước nhịp đó.`,
+      held: { label: `Thẻ máy chủ đang giữ cho ${name} ở nhịp ${k.nhip}${k.lenh_the !== null && k.lenh_the !== undefined ? ` (từ lệnh #${k.lenh_the})` : ""}`, card },
+      ack: ackText(k.xac_nhan, name, card) };
   }
   if (k.ma === "da_ap_dung_chua_xac_nhan") {
-    return { cls: "wait", text: `Máy chủ đã ${what} ở nhịp ${k.nhip}. Cửa sổ ${name} chưa xác nhận đã vẽ (tab đóng, ẩn hoặc chưa tải lại).` };
+    return { cls: "wait", text: `Máy chủ đã ${what} ở nhịp ${k.nhip}. Tab ${name} chưa xác nhận đã vẽ trạng thái do lệnh này tạo ra (tab đóng, ẩn hoặc chưa tải lại).` };
   }
   if (k.ma === "da_ap_dung_da_xac_nhan") {
     const hidden = cmd.moc && cmd.moc.tab === "hidden" ? " khi tab đang ẩn" : "";
-    return { cls: "ok", text: `Máy chủ đã ${what} ở nhịp ${k.nhip}. Cửa sổ ${name} xác nhận đã vẽ${hidden}.` };
+    return { cls: "ok", text: `Máy chủ đã ${what} ở nhịp ${k.nhip}. Tab ${name} xác nhận đã vẽ trạng thái do lệnh này tạo ra${hidden}.` };
   }
   return { cls: "wait", text: "Chưa có kết quả từ nền tảng." };
 }

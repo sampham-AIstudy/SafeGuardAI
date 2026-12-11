@@ -4,7 +4,8 @@ const SID = location.pathname.split("/").filter(Boolean)[1];
 const BASE = `/api/inspect/${SID}`;
 const rows = [];          // mọi dòng vết đã tải (bất biến)
 let data = null;          // trạng thái mới nhất (tin, lệnh, màn hình…)
-let selected = null;      // chỉ số dòng đang chọn
+let selected = null;      // lượt người dùng chọn tay (hoặc lượt tự chọn gần nhất)
+let shown = { i: null, ly_do: "chua_chon" }; // lượt đang trình bày ở cột chi tiết (detailTarget)
 let messageFilter = null; // mã tin đang lọc
 let lastRender = "";
 
@@ -24,12 +25,12 @@ async function poll() {
     document.getElementById("tick").textContent = "mất kết nối";
     return;
   }
-  if (document.getElementById("follow").checked) {
-    const latest = followTarget(rows, currentFilter());   // lượt mới nhất trong danh sách đang hiển thị
-    if (latest !== null) selected = latest;
-  }
+  const follow = document.getElementById("follow").checked;
+  // chỉ trình bày lượt có trong danh sách đang hiển thị; bộ lọc rỗng thì cột chi tiết trống
+  shown = detailTarget(rows, currentFilter(), selected, follow);
+  if (follow) selected = shown.i;
   const signature = JSON.stringify([rows.length, data.lenh, data.tin, data.man_hinh, data.tu_choi.length, data.phat_lai.length,
-    data.phien.tam_loi, data.phien.cho_go, selected, messageFilter, document.getElementById("onlyAction").checked]);
+    data.phien.tam_loi, data.phien.cho_go, selected, shown, messageFilter, document.getElementById("onlyAction").checked]);
   renderHeader();
   if (signature !== lastRender) {
     lastRender = signature;
@@ -86,7 +87,7 @@ function renderFlow() {
   const cands = rows.reduce((n, r) => n + ((r.dong.ung_vien || []).length ? 1 : 0), 0);
   const warns = rows.reduce((n, r) => n + (r.dong.quyet_dinh || []).filter((d) => d.muon === "hien").length, 0);
   const cmds = data.lenh;
-  const sel = rows[selected];
+  const sel = shown.i === null ? null : rows[shown.i];
   const hot = sel ? stagesOf(sel) : {};
   const node = (key, title, big, sub, extra) => el("div", { class: `node${hot[key] ? " hot" : ""}` }, el("h4", {}, title), el("div", { class: "big" }, big), el("div", { class: "sub" }, sub), extra || null);
   const arrow = () => el("div", { class: "arrow" }, "→");
@@ -95,7 +96,7 @@ function renderFlow() {
     const screen = data.man_hinh[person.id];
     const card = screen && screen.the;
     screens.append(el("div", { class: `node screen${hot["screen_" + person.id] ? " hot" : ""}` },
-      el("h4", {}, `Màn hình ${person.ten}`, person.bao_ve ? "" : " · không bảo vệ"),
+      el("h4", {}, `Thẻ máy chủ giữ cho ${person.ten}`, person.bao_ve ? "" : " · không bảo vệ"),
       el("div", { class: `mini${card ? " on" : ""}` }, card ? `⚠ ${card.noi_dung}` : "Không có thẻ")));
   }
   flow.replaceChildren(
@@ -196,7 +197,7 @@ function renderTimeline() {
   document.getElementById("rowcount").textContent = `${list.length}/${rows.length} lượt`;
   document.getElementById("filterNote").textContent = messageFilter ? `đang lọc theo ${messageFilter}` : "";
   list = list.slice(-400).reverse();
-  box.replaceChildren(...list.map((r) => el("div", { class: `trow${r.i === selected ? " sel" : ""}`, onclick: () => { selected = r.i; document.getElementById("follow").checked = false; lastRender = ""; poll(); } },
+  box.replaceChildren(...list.map((r) => el("div", { class: `trow${r.i === shown.i ? " sel" : ""}`, onclick: () => { selected = r.i; document.getElementById("follow").checked = false; lastRender = ""; poll(); } },
     el("div", { class: "tick" }, `nhịp ${r.dong.gio_giao}`, el("div", { class: "muted" }, `#${r.i}`)),
     el("div", { class: "stages" }, rowStages(r)))));
   if (!list.length) box.append(el("div", { class: "empty", style: "padding:12px" }, rows.length ? "Không có lượt khớp bộ lọc." : "Chưa có lượt xử lý."));
@@ -288,7 +289,8 @@ function outcomeBox(cmd) {
   const name = who(cmd.lenh.nguoi_nhan);
   const out = commandOutcome(cmd, name);
   return el("div", { class: `outcome ${out.cls}` }, el("div", { class: "small muted" }, "Kết quả thực tế"), el("div", {}, out.text),
-    out.seen ? el("div", { class: "small" }, out.seen.label, ":", out.seen.card ? cardContent(out.seen.card) : el("div", { class: "card-preview none" }, "Không có thẻ")) : null);
+    out.held ? el("div", { class: "small" }, out.held.label, ":", out.held.card ? cardContent(out.held.card) : el("div", { class: "card-preview none" }, "Không có thẻ")) : null,
+    out.ack ? el("div", { class: "small ack" }, "Xác nhận vẽ: ", out.ack) : null);
 }
 
 function stampLine(cmd) {
@@ -326,7 +328,7 @@ function recipientBox(r) {
   for (const s of sends) {
     const cmd = data.lenh[s.so];
     const outcome = cmd ? outcomeBox(cmd)
-      : el("div", { class: "outcome bad" }, el("div", { class: "small muted" }, "Kết quả thực tế"), `Lệnh không tới nền tảng (${nhan(s.nen_tang.ly_do)}). Màn hình không đổi.`);
+      : el("div", { class: "outcome bad" }, el("div", { class: "small muted" }, "Kết quả thực tế"), `Lệnh không tới nền tảng (${nhan(s.nen_tang.ly_do)}). Thẻ máy chủ giữ không đổi.`);
     body.push(el("div", { class: "cmd" },
       el("div", {}, el("b", {}, `Lệnh #${s.so ?? "—"}: ${nhan(s.lenh.hanh_dong)} cho ${who(s.lenh.nguoi_nhan)}`), " ",
         el("span", { class: "small muted" }, `từ sự kiện ${s.goc.su_kien || "hẹn giờ"} (nhịp ${s.goc.gio_giao}), lần gửi ${s.goc.lan_gui}`)),
@@ -338,22 +340,33 @@ function recipientBox(r) {
   const moments = [[row.gio_giao, `Cuối nhịp ${row.gio_giao} (lúc xử lý)`]];
   if (shown > row.gio_giao) moments.push([shown, `Nhịp ${shown} (khi lệnh hiện)`]);
   moments.push([data.phien.nhip - 1, `Bây giờ (nhịp ${data.phien.nhip - 1})`]);
-  body.push(el("b", { class: "small" }, "Màn hình từng người theo thời điểm"));
+  body.push(el("b", { class: "small" }, "Thẻ máy chủ giữ cho từng người theo thời điểm"),
+    el("div", { class: "small muted" }, "Trạng thái phía máy chủ, không phải điều người dùng đã thấy. Xác nhận vẽ là tín hiệu tab gửi về cho đúng lệnh đã tạo ra trạng thái đó."));
   const grid = el("table", { class: "side" }, el("tr", {}, el("th", {}, ""), data.phien.nguoi.map((p) => el("th", {}, p.ten + (p.bao_ve ? "" : " (không bảo vệ)")))));
   for (const [moment, label] of moments) {
     grid.append(el("tr", {}, el("td", { class: "muted" }, label), data.phien.nguoi.map((p) => {
-      const { card } = screenAt(p.id, moment);
-      return el("td", {}, card ? el("div", { class: "card-preview" }, card.noi_dung) : el("div", { class: "card-preview none" }, "Không có thẻ"));
+      const { card, so } = screenAt(p.id, moment);
+      const source = so === null ? null : data.lenh[so];
+      const ack = source === null ? null : source.moc.trinh_duyet
+        ? `lệnh #${so} · tab xác nhận vẽ lúc ${fmtWall(source.moc.trinh_duyet)}` : `lệnh #${so} · chưa có xác nhận vẽ`;
+      return el("td", {}, card ? el("div", { class: "card-preview" }, card.noi_dung) : el("div", { class: "card-preview none" }, "Không có thẻ"),
+        ack ? el("div", { class: "small muted" }, ack) : null);
     })));
   }
   body.push(grid);
-  return box("3", "Người nhận thấy", body);
+  return box("3", "Lệnh tới người nhận và thẻ máy chủ giữ", body);
 }
+
+const EMPTY_DETAIL = {
+  rong: "Không có lượt khớp bộ lọc: không có chi tiết để trình bày.",
+  ngoai_bo_loc: "Lượt đã chọn nằm ngoài bộ lọc hiện tại. Bỏ lọc để xem lại, hoặc chọn một lượt trong danh sách.",
+  chua_chon: "Chọn một lượt ở giữa để xem.",
+};
 
 function renderDetail() {
   const box = document.getElementById("detail");
-  const r = rows[selected];
-  if (!r) { box.replaceChildren(el("div", { class: "empty" }, "Chọn một lượt ở giữa để xem.")); return; }
+  const r = shown.i === null ? null : rows[shown.i];
+  if (!r) { box.replaceChildren(el("div", { class: "empty" }, EMPTY_DETAIL[shown.ly_do] || EMPTY_DETAIL.chua_chon)); return; }
   const related = (r.dong.gui || []).map((s) => data.lenh[s.so]).filter(Boolean);
   box.replaceChildren(
     el("h2", {}, `Lượt #${r.i} · nhịp ${r.dong.gio_giao} `, el("span", { class: "muted small" }, r.dong.do ? `quyết định trong ${fmtMs(r.dong.do.quyet_dinh_ms)}, chờ nhịp ${fmtMs(r.dong.do.cho_ms)}` : "")),

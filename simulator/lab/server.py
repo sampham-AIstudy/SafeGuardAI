@@ -115,20 +115,42 @@ def _command(session: Session, entry: dict) -> dict:
 def _outcome(session: Session, entry: dict, stamps: dict) -> dict:
     """Kết quả thực tế của một lệnh, tách khỏi ý định trong `lenh`.
 
-    `tu_choi`: màn hình không đổi vì lệnh này; `van_thay` là thẻ người nhận đang thấy ở nhịp gửi lệnh.
-    `cho_ap_dung`: nền tảng đã nhận, chưa tới nhịp hiển thị; `van_thay` là thẻ người nhận đang thấy bây giờ.
-    `da_ap_dung_chua_xac_nhan` / `da_ap_dung_da_xac_nhan`: máy chủ đã áp lên màn hình; cửa sổ người nhận
-    chưa / đã báo vẽ xong (tab đóng hoặc ẩn có thể không báo).
+    `tu_choi`: lệnh không đổi thẻ máy chủ giữ cho người nhận; `the_may_chu` là thẻ đó ở nhịp gửi lệnh.
+    `cho_ap_dung`: nền tảng đã nhận, chưa tới nhịp hiển thị; `the_may_chu` là thẻ máy chủ giữ ở nhịp hiện tại.
+    Với hai trường hợp này, `xac_nhan` cho biết tab người nhận đã báo vẽ đúng trạng thái thẻ đó hay chưa (theo lệnh
+    tạo ra trạng thái ấy và thời điểm báo). Thẻ máy chủ giữ không có nghĩa là người dùng đã thấy.
+    `da_ap_dung_chua_xac_nhan` / `da_ap_dung_da_xac_nhan`: máy chủ đã áp lệnh; tab người nhận chưa / đã báo vẽ
+    trạng thái do chính lệnh này tạo ra (tab đóng hoặc ẩn có thể không báo).
     """
+    if entry["chap_nhan"] and entry["ap_dung_ns"] is not None:
+        return {"ma": "da_ap_dung_da_xac_nhan" if "trinh_duyet" in stamps else "da_ap_dung_chua_xac_nhan",
+                "nhip": entry["hien_tu"]}
+    rejected = not entry["chap_nhan"]
     recipient = entry["lenh"].get("nguoi_nhan")
-    if not entry["chap_nhan"] or entry["ap_dung_ns"] is None:
-        rejected = not entry["chap_nhan"]
-        tick = entry["gio"] if rejected else session.engine.next_tick - 1
-        seen = session.engine.screen_entry(recipient, tick) if recipient else None
-        return {"ma": "tu_choi" if rejected else "cho_ap_dung", "nhip": tick,
-                "van_thay": None if seen is None else seen["the"]}
-    return {"ma": "da_ap_dung_da_xac_nhan" if "trinh_duyet" in stamps else "da_ap_dung_chua_xac_nhan",
-            "nhip": entry["hien_tu"]}
+    tick = entry["gio"] if rejected else session.engine.next_tick - 1
+    held = session.engine.screen_entry(recipient, tick) if recipient else None
+    moment = stamps.get("nhan") if rejected else None      # None: so với bây giờ
+    return {"ma": "tu_choi" if rejected else "cho_ap_dung", "nhip": tick,
+            "the_may_chu": None if held is None else held["the"],
+            "lenh_the": None if held is None else held["so"],
+            "xac_nhan": _ack(session, held, moment)}
+
+
+def _ack(session: Session, held: dict | None, moment: int | None) -> dict:
+    """Xác nhận vẽ của trạng thái thẻ máy chủ đang giữ, theo đúng lệnh đã tạo ra trạng thái đó.
+
+    `khong_co_lenh`: chưa từng có lệnh được áp cho người này (không có gì để vẽ).
+    `chua_xac_nhan`: tab chưa báo vẽ trạng thái này. `da_xac_nhan`: đã báo trước `moment` (hoặc trước bây giờ).
+    `xac_nhan_sau`: chỉ báo sau `moment`. `khong_biet_thoi_diem`: có báo nhưng thiếu mốc để so.
+    """
+    if held is None:
+        return {"ma": "khong_co_lenh"}
+    stamp = session.engine.stamps.get(held["so"], {})
+    if "trinh_duyet" not in stamp:
+        return {"ma": "chua_xac_nhan", "lenh": held["so"]}
+    when = stamp["trinh_duyet"]
+    code = ("da_xac_nhan" if moment is None or when <= moment else "xac_nhan_sau")
+    return {"ma": code, "lenh": held["so"], "luc": when, "tab": stamp.get("tab")}
 
 
 def _durations(stamps: dict) -> dict:

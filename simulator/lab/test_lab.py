@@ -338,18 +338,23 @@ CORE_RUN = Path(__file__).with_name("inspect_core_run.js")
 INSPECT_JS = Path(__file__).with_name("static") / "inspect.js"
 
 
-class InspectorViews(Base):
-    """D18 lỗi 1, 2, 4: dữ liệu máy chủ và phần thuần của Inspector (static/inspect-core.js, chạy bằng Node)."""
+class InspectorBase(Base):
+    """Dữ liệu Inspector thật và phần thuần của Inspector (static/inspect-core.js, chạy bằng Node)."""
 
     SECRET = "Ghi chú hư cấu riêng: giấy kim tuyến."
 
-    def _views(self, state):
+    def _views(self, state, cases=()):
         if NODE is None:
             self.skipTest("không có node để chạy static/inspect-core.js")
         path = os.path.join(self.dir.name, "trang_thai.json")
         with open(path, "w", encoding="utf-8") as handle:
             json.dump(state, handle, ensure_ascii=False)
-        done = subprocess.run([NODE, str(CORE_RUN), path], capture_output=True, text=True, check=True)
+        args = [NODE, str(CORE_RUN), path]
+        if cases:
+            args.append(os.path.join(self.dir.name, "ca_chi_tiet.json"))
+            with open(args[-1], "w", encoding="utf-8") as handle:
+                json.dump(list(cases), handle)
+        done = subprocess.run(args, capture_output=True, text=True, check=True)
         return json.loads(done.stdout)
 
     def _studio(self):
@@ -378,6 +383,11 @@ class InspectorViews(Base):
         session.tick()
         return session, {"cho": pending, "chua_xac_nhan": applied, "da_xac_nhan": confirmed}
 
+
+
+class InspectorViews(InspectorBase):
+    """D18 tại 8818b37, lỗi 1, 2, 4."""
+
     def test_rejected_removal_keeps_card_and_outcomes_are_separate(self):
         session, early = self._studio()
         state = inspect_state(session, 0)
@@ -385,10 +395,12 @@ class InspectorViews(Base):
         self.assertEqual((removal["lenh"]["hanh_dong"], removal["chap_nhan"], removal["ly_do"]),
                          ("go", False, "nen_tang_khong_cho_go"))
         self.assertEqual(removal["ket_qua"]["ma"], "tu_choi")
-        self.assertEqual(removal["ket_qua"]["van_thay"]["phien_ban"], 2)
-        self.assertIn("29295757", removal["ket_qua"]["van_thay"]["noi_dung"])
-        self.assertEqual(session.engine.screen_entry("A")["the"]["phien_ban"], 2)   # Bút vẫn thấy thẻ bản 2
-        self.assertEqual(early["cho"]["ket_qua"], {"ma": "cho_ap_dung", "nhip": 2, "van_thay": None})
+        self.assertEqual((removal["ket_qua"].get("the_may_chu") or {}).get("phien_ban"), 2)
+        self.assertIn("29295757", removal["ket_qua"]["the_may_chu"]["noi_dung"])
+        self.assertEqual(session.engine.screen_entry("A")["the"]["phien_ban"], 2)   # máy chủ vẫn giữ thẻ bản 2
+        self.assertEqual(removal["ket_qua"]["xac_nhan"], {"ma": "chua_xac_nhan", "lenh": 1})
+        self.assertEqual(early["cho"]["ket_qua"], {"ma": "cho_ap_dung", "nhip": 2, "the_may_chu": None,
+                                                    "lenh_the": None, "xac_nhan": {"ma": "khong_co_lenh"}})
         self.assertEqual(early["chua_xac_nhan"]["ket_qua"]["ma"], "da_ap_dung_chua_xac_nhan")
         self.assertEqual(early["da_xac_nhan"]["ket_qua"]["ma"], "da_ap_dung_da_xac_nhan")
         views = self._views(state)
@@ -398,7 +410,9 @@ class InspectorViews(Base):
         self.assertIn("từ chối", outcome["text"])
         self.assertIn("không đổi", outcome["text"])
         self.assertNotIn("không còn thấy", json.dumps(outcome, ensure_ascii=False))
-        self.assertEqual(outcome["seen"]["card"]["phien_ban"], 2)
+        self.assertEqual(outcome["held"]["card"]["phien_ban"], 2)
+        self.assertNotIn("vẫn thấy", json.dumps(outcome, ensure_ascii=False))
+        self.assertIn("chưa xác nhận đã vẽ thẻ bản 2 (lệnh #1)", outcome["ack"])
         texts = [self._views({**state, "lenh": [c]})["ket_qua"][0]["text"] for c in early.values()]
         self.assertIn("chờ áp dụng ở nhịp 3", texts[0])
         self.assertIn("chưa xác nhận đã vẽ", texts[1])
@@ -435,9 +449,96 @@ class InspectorViews(Base):
         for key, shown in views["dang_hien"].items():
             self.assertEqual(views["theo_moi_nhat"][key], shown[-1] if shown else None, key)
         source = INSPECT_JS.read_text(encoding="utf-8")       # trang dùng đúng hàm đã kiểm, cùng bộ lọc đang hiển thị
-        self.assertIn("const latest = followTarget(rows, currentFilter());", source)
+        self.assertIn("shown = detailTarget(rows, currentFilter(), selected, follow);", source)
         self.assertIn("let list = visibleRows(rows, currentFilter());", source)
         self.assertIn('onclick: () => { selected = r.i; document.getElementById("follow").checked = false;', source)
+
+
+class ClosedTabAndEmptyFilter(InspectorBase):
+    """D18 tái kiểm tại ab93893: thẻ máy chủ giữ khác điều tab đã vẽ; bộ lọc rỗng không giữ chi tiết cũ."""
+
+    UPDATE = "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 {} gấp nhé."
+
+    def _outcomes(self, session, so):
+        state = inspect_state(session, 0)
+        return state["lenh"][so], self._views(state)["ket_qua"][so]
+
+    def test_closed_tab_rejected_and_pending_report_server_card_and_ack(self):
+        session = Session.create(self.store, people=[{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True}],
+                                 display_delay=2)
+        session.tick()
+        session.send("A", "Mai mấy giờ vẽ nhỉ?", "a1")       # Bút gửi một tin rồi đóng tab: không xác nhận vẽ nào
+        session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "b1")
+        session.tick()
+        session.send("B", self.UPDATE.format("5858"), "b2")
+        for _ in range(4):
+            session.tick()
+        session.edit("B", "m3", self.UPDATE.format("5757"), "b3")
+        session.tick()
+        # lệnh cập nhật đang chờ áp dụng; máy chủ giữ bản 1, tab Bút chưa xác nhận bản nào
+        pending, view = self._outcomes(session, 1)
+        self.assertEqual(pending["ket_qua"]["ma"], "cho_ap_dung")
+        self.assertEqual((pending["ket_qua"].get("the_may_chu") or {}).get("phien_ban"), 1)
+        self.assertEqual(pending["ket_qua"].get("xac_nhan"), {"ma": "chua_xac_nhan", "lenh": 0})
+        self.assertIn("Thẻ máy chủ đang giữ cho Bút", view["held"]["label"])
+        self.assertIn("Tab Bút chưa xác nhận đã vẽ thẻ bản 1 (lệnh #0)", view["ack"])
+        for _ in range(3):
+            session.tick()
+        session.revocable(False, "b4")
+        session.tick()
+        session.permission("B", "m3", False, "b5")
+        session.tick(), session.tick()
+        rejected, view = self._outcomes(session, 2)
+        self.assertEqual((rejected["lenh"]["hanh_dong"], rejected["chap_nhan"]), ("go", False))
+        self.assertEqual((rejected["ket_qua"].get("the_may_chu") or {}).get("phien_ban"), 2)
+        self.assertEqual(rejected["ket_qua"]["xac_nhan"], {"ma": "chua_xac_nhan", "lenh": 1})
+        self.assertIn("Thẻ máy chủ giữ cho Bút ở nhịp", view["held"]["label"])
+        self.assertIn("chưa xác nhận đã vẽ thẻ bản 2 (lệnh #1)", view["ack"])
+        # Bút mở lại sau lần từ chối: tab xác nhận bản 2, nhưng muộn hơn lúc từ chối
+        session.ack("A", 1, "visible")
+        rejected, view = self._outcomes(session, 2)
+        self.assertEqual(rejected["ket_qua"]["xac_nhan"]["ma"], "xac_nhan_sau")
+        self.assertIn("tab chỉ báo đã vẽ sau đó", view["ack"])
+        # sửa trong lúc bị che rồi cấp quyền: cập nhật bản 3 chờ áp dụng, máy chủ giữ bản 2 đã được xác nhận
+        session.edit("B", "m3", self.UPDATE.format("5656"), "b6")
+        session.tick()
+        session.permission("B", "m3", True, "b7")
+        session.tick()
+        so = len(session.engine.plat.log) - 1
+        pending, view = self._outcomes(session, so)
+        self.assertEqual(pending["ket_qua"]["ma"], "cho_ap_dung")
+        self.assertEqual(pending["ket_qua"]["xac_nhan"]["ma"], "da_xac_nhan")
+        self.assertIn("Tab Bút đã xác nhận vẽ thẻ bản 2 (lệnh #1)", view["ack"])
+        everything = json.dumps(self._views(inspect_state(session, 0))["ket_qua"], ensure_ascii=False)
+        self.assertNotIn("vẫn thấy", everything)       # không nói thay người dùng điều họ thấy
+
+    def test_empty_filter_clears_detail_and_restores(self):
+        session, _ = self._studio()
+        state = inspect_state(session, 0)
+        last = len(state["dong"]) - 1
+        benign = state["dong"][last]["dau_vao"]["tin"]           # tin lành cuối, không có lượt hành động nào
+        removal = next(r["i"] for r in state["dong"] if any(s["lenh"]["hanh_dong"] == "go" for s in r["dong"].get("gui", [])))
+        cases = [
+            {"loc": {"only": True}, "chon": None, "tu_chon": True},                     # 0. tự chọn, chỉ lượt hành động
+            {"loc": {"only": True, "tin": benign}, "chon": removal, "tu_chon": True},   # 1. chuyển sang bộ lọc rỗng
+            {"loc": {}, "chon": None, "tu_chon": True},                                 # 2. bỏ lọc: về lượt mới nhất
+            {"loc": {"only": True, "tin": benign}, "chon": removal, "tu_chon": False},  # 3. chọn tay, bộ lọc rỗng
+            {"loc": {"tin": benign}, "chon": removal, "tu_chon": False},                # 4. chọn tay, lượt bị lọc ẩn
+            {"loc": {}, "chon": removal, "tu_chon": False},                             # 5. khôi phục danh sách
+            {"loc": {}, "chon": None, "tu_chon": False},                                # 6. chưa chọn
+        ]
+        got = self._views(state, cases)["chi_tiet"]
+        self.assertEqual(got[0], {"i": removal, "ly_do": None})
+        self.assertEqual(got[1], {"i": None, "ly_do": "rong"})
+        self.assertEqual(got[2], {"i": last, "ly_do": None})
+        self.assertEqual(got[3], {"i": None, "ly_do": "rong"})
+        self.assertEqual(got[4], {"i": None, "ly_do": "ngoai_bo_loc"})
+        self.assertEqual(got[5], {"i": removal, "ly_do": None})
+        self.assertEqual(got[6], {"i": None, "ly_do": "chua_chon"})
+        source = INSPECT_JS.read_text(encoding="utf-8")   # trang trình bày đúng lượt detailTarget trả về
+        self.assertIn("if (follow) selected = shown.i;", source)
+        self.assertIn("const r = shown.i === null ? null : rows[shown.i];", source)
+        self.assertIn('class: `trow${r.i === shown.i ? " sel" : ""}`', source)
 
 
 class Http(unittest.TestCase):
