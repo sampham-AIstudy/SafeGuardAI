@@ -121,5 +121,6 @@ Bằng chứng kiểm độc lập D18 nằm trong kho, mỗi lần một thư m
 - [Lần đầu tại `8818b37`](../../evaluation/interactive/d18-8818b37/README.md): bốn lỗi Inspector, sửa ở `ab93893`.
 - [Tái kiểm tại `ab93893`](../../evaluation/interactive/d18-ab93893/README.md): tab đóng và bộ lọc rỗng, sửa ở `dc7d10c`.
 - [Tái kiểm tại `dc7d10c`](../../evaluation/interactive/d18-dc7d10c/README.md): bảng thẻ ở nhịp chưa chạy, sửa ở commit sau `d61fa43` với hồi quy `ScreenHistoryClock`.
+- [Nghiệm thu tại `7a6cb09`](../../evaluation/interactive/d18-7a6cb09/README.md): D18 chấp nhận bàn giao. Commit `251db98` bổ sung báo cáo, ảnh Chromium, dữ liệu máy chủ và lệnh tái lập trên đúng bản mã đã kiểm.
 
 Phép kiểm khởi chạy này chỉ xác nhận mã đã commit chạy được. Nghiệm thu thao tác trên hai cửa sổ và Inspector thuộc bước kiểm độc lập D18. [Phiên hư cấu và cách tái lập chuẩn Simulator](../../evaluation/interactive/README.md)
