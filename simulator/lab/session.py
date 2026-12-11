@@ -696,7 +696,7 @@ class Session:
         hashes_ok = not files["thieu"] and all(files["bam"].get(k) == k for k in wanted)
         parts = {"luong_hop_le": {"khop": not result["loi"], "loi": result["loi"][:20]},
                  "chieu_v1": {"khop": result["luong_v1"] == stream,
-                              "so_phien": len(stream["su_kien"]), "so_phat_lai": len(result["luong_v1"]["su_kien"]),
+                              "so_phien": len(stream["su_kien"]), "so_simulator": len(result["luong_v1"]["su_kien"]),
                               "lech_dau_tien": _first_event_diff(stream["su_kien"], result["luong_v1"]["su_kien"])},
                  "su_that_nen_tang": {"khop": result["nen_tang"] == live_summary,
                                       "so_tin": len(live_summary["tin"])},

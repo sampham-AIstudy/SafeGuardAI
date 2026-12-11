@@ -16,13 +16,24 @@
   <div class="guard" id="guard">Đang tải…</div>
   <div class="messages" id="messages"></div>
   <form class="composer" id="composer">
+    <div class="attachment" id="attachment" hidden></div>
     <div class="line">
-      <textarea id="text" placeholder="Nhập tin nhắn hư cấu… (Enter để gửi, Shift+Enter xuống dòng)" maxlength="2000"></textarea>
-      <button class="primary" type="submit">Gửi</button>
+      <button type="button" class="icon" id="attach" title="Đính kèm ảnh hoặc tệp" hidden>📎</button>
+      <input type="file" id="file" hidden>
+      <textarea id="text" placeholder="Nhập tin nhắn hư cấu…" maxlength="2000" rows="1"></textarea>
+      <button class="primary" type="submit" id="send">Gửi</button>
     </div>
     <div class="opts">
-      <label><input type="checkbox" id="readable" checked> Cho Safeguard đọc tin này</label>
-      <span>Bỏ chọn: nền tảng chỉ giao cho Safeguard một bản đã che nội dung.</span>
+      <div class="share-wrap">
+        <button type="button" class="share" id="share" title="Phần nào của tin sắp gửi được giao cho Safeguard đọc">🛡 Safeguard đọc</button>
+        <div class="share-menu" id="share-menu" hidden>
+          <div class="menu-title">Safeguard được đọc tin sắp gửi</div>
+          <label class="menu-check"><input type="checkbox" id="share-chu" checked> chữ</label>
+          <label class="menu-check" id="share-file" hidden><input type="checkbox" id="share-tep" checked> tệp đính kèm</label>
+          <div class="small muted">Phần bỏ chọn: nền tảng không cho Safeguard đọc. Có thể đổi sau trong menu ⋯ của tin.</div>
+        </div>
+      </div>
+      <span class="small muted" id="hint">Enter để gửi · Shift+Enter xuống dòng · kéo thả hoặc dán ảnh vào đây</span>
     </div>
   </form>
 </div>

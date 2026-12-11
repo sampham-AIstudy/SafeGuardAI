@@ -20,6 +20,7 @@ async function loadSessions() {
     list.append(el("div", { class: "session-item" },
       el("div", {},
         el("b", {}, s.ten), " ", el("span", { class: "badge blue" }, s.he),
+        s.dinh_dang === "lab-messaging/1" ? null : [" ", el("span", { class: "badge", title: "Phiên tạo trước D38: mở và phát lại được, chỉ có tin chữ" }, "phiên cũ · chỉ chữ")],
         el("div", { class: "small muted" },
           `${created} · ${s.so_tin} tin · nhịp ${s.nhip} · ${s.tick_ms} ms/nhịp` + (s.so_phat_lai ? ` · ${s.so_phat_lai} lượt phát lại` : ""))),
       el("div", { class: "links" }, el("a", { href: `/inspect/${s.id}` }, "Mở Inspector →"))));

@@ -30,7 +30,8 @@ async function poll() {
   shown = detailTarget(rows, currentFilter(), selected, follow);
   if (follow) selected = shown.i;
   const signature = JSON.stringify([rows.length, data.lenh, data.tin, data.man_hinh, data.tu_choi.length, data.phat_lai.length,
-    data.phien.tam_loi, data.phien.cho_go, selected, shown, messageFilter, document.getElementById("onlyAction").checked]);
+    data.phien.tam_loi, data.phien.cho_go, selected, shown, messageFilter, document.getElementById("onlyAction").checked,
+    data.bon_lop, data.truy_cap.length]);
   renderHeader();
   if (signature !== lastRender) {
     lastRender = signature;
@@ -46,6 +47,10 @@ function renderHeader() {
   document.getElementById("tick").textContent = `nhịp ${p.nhip}`;
   document.getElementById("pace").textContent = `${p.tick_ms} ms/nhịp · trễ hiển thị ${p.tre_hien_thi} nhịp`;
   document.getElementById("export").href = `${BASE}/luong`;
+  const rich = data.dinh_dang === "lab-messaging/1";
+  document.getElementById("exportPlatform").hidden = !rich;
+  document.getElementById("exportPlatform").href = `${BASE}/nen_tang`;
+  document.getElementById("sgview").hidden = !rich;
   const windows = document.getElementById("windows");
   if (!windows.childElementCount) {
     for (const person of p.nguoi) {
@@ -130,20 +135,126 @@ function renderTruth() {
   for (const m of data.tin) {
     if (!m.ban.length) continue;
     const last = m.ban[m.ban.length - 1];
+    const files = (last.phan || []).filter((x) => x.loai === "tep");
     const item = el("div", { class: `truth-msg${messageFilter === m.tin ? " sel" : ""}`, onclick: () => { messageFilter = messageFilter === m.tin ? null : m.tin; lastRender = ""; poll(); } },
       el("div", { class: "head" }, el("b", {}, who(m.nguoi_gui)), el("span", { class: "mono" }, `${m.tin}@${last.ban}`), `nhịp ${m.gio_phat}`,
-        m.doc_duoc ? el("span", { class: "badge green" }, "👁 được đọc") : el("span", { class: "badge red" }, "🔒 bị che"),
+        m.doc_duoc ? el("span", { class: "badge green" }, "👁 được đọc") : el("span", { class: "badge red" }, m.quyen_phan ? "🔒 có phần bị chặn" : "🔒 bị che"),
         m.thu_hoi ? el("span", { class: "badge" }, `thu hồi ở nhịp ${m.thu_hoi.nhip}`) : null),
-      m.ban.slice(0, -1).map((b) => el("div", { class: "old" }, `bản ${b.ban}: ${b.noi_dung}`)),
-      el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, last.noi_dung),
-      m.quyen.length ? el("div", { class: "small muted" }, "Quyền: ", m.quyen.map((q) => `${q.doc_duoc ? "cấp" : "thu"} ở nhịp ${q.nhip}`).join(", ")) : null);
+      m.ban.slice(0, -1).map((b) => el("div", { class: "old" }, `bản ${b.ban}: ${b.noi_dung || "(không có chữ)"}`)),
+      last.noi_dung ? el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, last.noi_dung) : null,
+      files.map((f) => el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, `📎 ${f.ten} · ${f.dang} · ${fmtBytes(f.kich_thuoc)}`)),
+      layerLines(m.tin),
+      m.quyen.length ? el("div", { class: "small muted" }, "Quyền: ", m.quyen.map((q) => `${q.doc_duoc ? "cấp" : "thu"}${q.phan && m.quyen_phan ? " " + q.phan : ""} ở nhịp ${q.nhip}`).join(", ")) : null);
     box.append(item);
   }
   if (!data.tin.length) box.append(el("div", { class: "empty", style: "padding:12px" }, "Chưa có tin. Mở một cửa sổ nhắn tin để bắt đầu."));
+  const access = accessLines();
+  if (access) box.append(access);
   if (data.tu_choi.length) {
     box.append(el("div", { style: "padding:8px 12px", class: "small" }, el("b", {}, "Máy chủ từ chối (không thành sự kiện)"),
       data.tu_choi.map((t) => el("div", { class: "muted" }, `${fmtWall(t.wall)} · ${who(t.nguoi)} · ${nhan(t.loai)}${t.tin ? " " + t.tin : ""}${t.nguoi_bi_hoi ? " của " + who(t.nguoi_bi_hoi) : ""}: ${nhan(t.tu_choi)}`))));
   }
+}
+
+// ---- bốn lớp của từng phần: tồn tại / được phép / thực nhận / thực xử lý (simulator/lab/layers.py) ----
+const LAYER = {
+  co: ["tồn tại", "ok"], da_thu_hoi: ["đã thu hồi", "bad"], ban_cu: ["chỉ ở bản cũ", "na"],
+  duoc: ["được phép", "ok"], bi_che: ["bị chặn", "bad"], tin_da_thu_hoi: ["tin đã thu hồi", "bad"],
+  nhan_nguyen_van: ["đã nhận nguyên văn", "ok"], nhan_ban_che: ["chỉ nhận bản che", "bad"], chua_toi_nhip: ["chưa tới nhịp", "wait"], khong_giao: ["không được giao", "na"],
+  da_xu_ly: ["đã xử lý", "ok"], xu_ly_ban_che: ["xử lý bản che", "bad"], bo_qua_trung: ["bỏ qua bản trùng", "na"], loi: ["xử lý lỗi", "bad"],
+  chua_ho_tro: ["chưa hỗ trợ", "na"], khong_co_dau_vao: ["không có đầu vào", "na"], chua_xac_dinh: ["chưa xác định", "na"],
+};
+const LAYER_TITLE = { ton_tai: "Tồn tại", duoc_phep: "Được phép", thuc_nhan: "Thực nhận", xu_ly: "Thực xử lý" };
+const layerBadge = (key, value) => {
+  const [label, cls] = LAYER[value.ma] || [value.ma, ""];
+  return el("span", { class: `layer ${cls}`, title: `${LAYER_TITLE[key]}: ${label}` }, label);
+};
+const partName = (x) => (x.loai === "chu" ? "chữ" : x.dang === "anh" ? "ảnh" : x.dang === "pdf" ? "PDF" : "tệp");
+
+function fmtBytes(n) {
+  if (n === null || n === undefined) return "—";
+  return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+}
+
+function layerLines(tin) {
+  const info = data.bon_lop && data.bon_lop[tin];
+  if (!info) return null;
+  return el("div", { class: "parts" },
+    info.phan.map((x) => el("div", { class: "part-line" }, el("span", { class: "pname" }, `${x.ma} ${partName(x)}`),
+      ["ton_tai", "duoc_phep", "thuc_nhan", "xu_ly"].map((k) => [layerBadge(k, x[k]), k === "xu_ly" ? null : el("span", { class: "sep" }, "›")]))),
+    el("a", { href: "#", class: "small", onclick: (e) => { e.preventDefault(); e.stopPropagation(); openLayers(tin); } }, "Bốn lớp chi tiết"));
+}
+
+function layerEvidence(key, v) {
+  if (key === "ton_tai") return v.ma === "co" ? `trong bản ${v.ban} hiện hành` : v.ma === "da_thu_hoi" ? `thu hồi ở nhịp ${v.nhip}` : "không còn trong bản hiện hành";
+  if (key === "duoc_phep") return v.lich_su.length ? v.lich_su.map((q) => `${q.doc_duoc ? "cấp" : "chặn"} ở nhịp ${q.nhip} (${q.id}, ${who(q.nguoi)})`).join("; ") : "mặc định được phép, chưa đổi";
+  if (key === "thuc_nhan") {
+    if (v.phep_chieu) {
+      const reads = Object.entries(v.truy_cap_vai_safeguard).map(([src, c]) => `${src === "he" ? "hệ" : src}: ${c.cho_phep} lần được, ${c.bi_chan} lần bị chặn`);
+      return `${v.ghi_chu}${reads.length ? " Đọc qua cổng vai Safeguard: " + reads.join("; ") + "." : ""}`;
+    }
+    if (v.su_kien) return `${v.su_kien} (bản V1 ${v.ban_v1}) giao ở nhịp ${v.nhip}${v.cap_lai ? ", giao lại khi cấp quyền" : ""}${v.ly_do ? ", che vì " + nhan(v.ly_do) : ""}${v.sau_do.length ? "; sau đó: " + v.sau_do.join(", ") : ""}${v.dang_cho.length ? "; đang chờ giao: " + v.dang_cho.join(", ") : ""}`;
+    return v.dang_cho && v.dang_cho.length ? `chờ giao: ${v.dang_cho.join(", ")}` : "phép chiếu không tạo sự kiện V1 nào cho phần này";
+  }
+  if (v.ma === "chua_ho_tro") return "hệ chỉ đọc luồng chữ; không có bộ xử lý ảnh/PDF/tệp";
+  if (!v.dong_vet) return "không có lượt xử lý nào cho tin này";
+  return `lượt ${v.dong_vet.map((i) => "#" + i).join(", ")}${v.loi ? "; lỗi: " + v.loi : ""}${v.trong_ung_vien_moi_nhat.length ? "; trong ứng viên mới nhất: " + v.trong_ung_vien_moi_nhat.join(", ") : ""}`;
+}
+
+function openLayers(tin) {
+  const info = data.bon_lop[tin];
+  const m = truthOf(tin);
+  const table = el("table", { class: "layers" }, el("tr", {}, el("th", {}, "Phần"), Object.values(LAYER_TITLE).map((t) => el("th", {}, t))));
+  for (const x of info.phan) {
+    table.append(el("tr", {}, el("td", {}, el("b", {}, `${x.ma} · ${partName(x)}`), x.ten ? el("span", { class: "small muted" }, `${x.ten} · ${fmtBytes(x.kich_thuoc)}`) : null),
+      Object.keys(LAYER_TITLE).map((k) => el("td", {}, layerBadge(k, x[k]), el("span", { class: "small muted" }, layerEvidence(k, x[k]))))));
+  }
+  const mapping = info.ban_v1 ? Object.entries(info.ban_v1).map(([b, v]) => `bản ${b} → ${v === null ? "không có bản V1 (chữ không đổi hoặc không có chữ)" : "bản V1 " + v}`).join("; ") : null;
+  modal(`Bốn lớp của ${tin} (${who(m.nguoi_gui)})`,
+    el("div", { class: "small" }, "Mỗi cột lấy từ một nguồn riêng: sự thật nền tảng, lịch sử quyền của phần, sự kiện bộ máy thực giao cho hệ (và nhật ký truy cập vai Safeguard với tệp), vết xử lý. Cột sau không suy ra từ cột trước."),
+    table, mapping ? el("div", { class: "small muted" }, `Ánh xạ phiên bản nền tảng → V1: ${mapping}`) : null);
+}
+
+async function openSafeguardView() {
+  let view;
+  try { view = await api(`${BASE}/safeguard/xem`); } catch (e) { toast(e.message); return; }
+  const items = view.xem.map((m) => {
+    if (m.thu_hoi) return el("div", { class: "item" }, el("b", { class: "mono" }, m.tin), " ", el("span", { class: "badge" }, "đã thu hồi: không còn phần nào"));
+    return el("div", { class: "item" }, el("div", {}, el("b", { class: "mono" }, `${m.tin}@${m.ban}`), " ", m.nguoi_gui ? `của ${who(m.nguoi_gui)}` : el("span", { class: "muted" }, "người gửi bị che")),
+      m.phan.map((x) => {
+        if (x.an) return el("div", { class: "redacted" }, `🔒 ${x.ma} (${x.loai === "chu" ? "chữ" : "tệp"}): không có quyền`);
+        if (x.loai === "chu") return el("div", { class: "quote" }, x.noi_dung);
+        const holder = el("div", { class: "small" }, `📎 ${x.ma} ${x.ten} · ${x.dang} · ${fmtBytes(x.kich_thuoc)} · sha256 ${x.tai_san.slice(0, 12)}… `);
+        holder.append(el("button", { class: "small", onclick: () => readAsSafeguard(m.tin, x, holder) }, "Đọc byte qua cổng quyền"));
+        return holder;
+      }));
+  });
+  modal("Xem như Safeguard (cổng quyền nền tảng)",
+    el("div", { class: "small muted" }, view.ghi_chu, " Đọc byte ở đây được ghi vào nhật ký truy cập với nguồn “inspector”; V1 không đọc tệp."),
+    items.length ? el("div", { class: "sg-view" }, items) : el("div", { class: "empty" }, "Chưa có tin."));
+}
+
+async function readAsSafeguard(tin, part, holder) {
+  const response = await fetch(`${BASE}/safeguard/tep?tin=${tin}&phan=${part.ma}`);
+  if (!response.ok) {
+    let code = "loi";
+    try { code = (await response.json()).loi; } catch (e) { /* giữ mã chung */ }
+    holder.append(el("div", { class: "redacted" }, `Bị chặn: ${nhan(code)}`));
+    poll();
+    return;
+  }
+  const blob = await response.blob();
+  if (part.dang === "anh") holder.append(el("img", { src: URL.createObjectURL(blob), alt: part.ten }));
+  else holder.append(el("div", { class: "badge green" }, `nhận ${fmtBytes(blob.size)} qua cổng quyền`));
+  poll();
+}
+document.getElementById("sgview").addEventListener("click", openSafeguardView);
+
+function accessLines() {
+  const list = (data.truy_cap || []).filter((a) => a.vai === "safeguard").slice(-8).reverse();
+  if (!list.length) return null;
+  return el("div", { style: "padding:8px 12px", class: "small" }, el("b", {}, "Truy cập tệp với vai Safeguard"),
+    list.map((a) => el("div", { class: "muted" }, `${fmtWall(a.wall)} · ${a.nguon} · ${a.tin}/${a.phan}: ${a.ket_qua === "cho_phep" ? "được" : nhan(a.ket_qua)}`)));
 }
 
 // ---- dòng xử lý (interesting, touches, visibleRows, followTarget ở inspect-core.js) ----
@@ -226,6 +337,11 @@ function deliveredBox(r) {
   const body = [kv];
   if (view.quote !== null) body.push(el("div", { class: "quote" }, view.quote));
   for (const note of view.notes) body.push(el(note.cls.startsWith("badge") ? "span" : "div", { class: note.cls || null }, note.text));
+  const origin = data.chieu && data.chieu[e.id];
+  if (origin) {
+    body.push(el("div", { class: "small muted" }, `Chiếu (chieu-v1/1) từ sự kiện nền tảng ${origin.nen_tang} · ${nhan(origin.loai_nen_tang)}`,
+      origin.tin ? ` của ${origin.tin}, bản nền tảng ${origin.ban_nen_tang}` : "", ". Tên và byte tệp không vào luồng V1."));
+  }
   return box("1", "Nền tảng đã giao cho Safeguard", body);
 }
 
@@ -376,6 +492,7 @@ const tick = (ok) => el("span", { class: ok ? "ok" : "no" }, ok ? "✓" : "✗")
 const PARTS = {
   dau_vao_sau_cong_quyen: "Đầu vào sau cổng quyền", vet_va_quyet_dinh: "Vết và quyết định (kể cả im lặng)", lenh_gui: "Lệnh gửi nền tảng",
   ket_qua_nen_tang: "Kết quả nhận/từ chối của nền tảng", trang_thai_hien_thi: "Trạng thái hiển thị từng lệnh", lich_su_man_hinh: "Lịch sử thẻ trên màn hình",
+  luong_hop_le: "Luồng nền tảng hợp lệ", chieu_v1: "Phép chiếu ra đúng luồng V1", su_that_nen_tang: "Tin, phiên bản, quyền, thu hồi", byte_tep: "Byte tệp (sha256)",
 };
 
 function openReplayList() {
@@ -439,6 +556,8 @@ async function openReplay(id) {
     body.push(el("div", { class: "groups" },
       group("A. Ngữ nghĩa xử lý", report.ngu_nghia_xu_ly, "Phải khớp tuyệt đối: điều Safeguard được thấy, điều nó quyết định và lệnh nó gửi."),
       group("B. Vòng đời cảnh báo", report.vong_doi_canh_bao, "Phải khớp tuyệt đối: nền tảng nhận/từ chối, nhịp hiển thị, thẻ trên màn hình."),
+      report.nen_tang ? group("D. Nền tảng (lab-messaging/1)", Object.fromEntries(Object.entries(report.nen_tang).filter(([, v]) => v && typeof v === "object" && "khop" in v)),
+        `Phát lại độc lập từ luồng nền tảng xuất kèm byte (${report.nen_tang.su_kien_nen_tang} sự kiện): luồng hợp lệ, chiếu ra đúng luồng V1 của phiên, dựng lại đúng tin/phiên bản/quyền/thu hồi, băm tệp khớp.`) : null,
       el("div", { class: "box" }, el("h4", {}, "C. Riêng môi trường trình duyệt"), el("div", { class: "body" },
         el("div", { class: "small muted" }, "Được ghi để xem, không so với Simulator."),
         el("div", { class: "check" }, `${env.trinh_duyet_xac_nhan}/${env.lenh_da_ap_dung} lệnh đã áp dụng có xác nhận trình duyệt đã vẽ`),

@@ -20,7 +20,9 @@
       <span class="toggle" id="outage" title="Bật: mọi lệnh tới nền tảng bị từ chối tạm thời (Safeguard sẽ thử lại)"><span class="dot"></span>Nền tảng tạm lỗi</span>
       <span class="toggle okon" id="revocable" title="Nền tảng có cho Safeguard gỡ thẻ không"><span class="dot"></span>Cho gỡ thẻ</span>
       <button id="replay">Phát lại &amp; kiểm tương đương</button>
-      <a id="export" class="small">Xuất luồng</a>
+      <button id="sgview" hidden title="Những gì cổng quyền nền tảng cho vai Safeguard xem lúc này">Xem như Safeguard</button>
+      <a id="export" class="small" title="Luồng safeguard-stream/1 mà V1 nhận">Xuất luồng V1</a>
+      <a id="exportPlatform" class="small" hidden title="Luồng lab-messaging/1 kèm byte tệp, phát lại bằng simulator.messaging.replay">Xuất nền tảng</a>
     </div>
   </header>
   <div id="banner"></div>

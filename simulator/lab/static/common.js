@@ -33,6 +33,13 @@ const NHAN = {
   tin_da_thu_hoi: "Tin đã thu hồi", chi_xem_the_cua_minh: "Chỉ được xem thẻ của chính mình",
   quyen_khong_doi: "Quyền đã ở trạng thái đó", noi_dung_khong_doi: "Nội dung không đổi",
   noi_dung_qua_dai: "Nội dung quá dài", thieu_ma_yeu_cau: "Thiếu mã yêu cầu",
+  // tệp và quyền từng phần (lab-messaging/1)
+  tep_qua_lon: "Tệp quá lớn (tối đa 10 MB)", vuot_han_muc_phien: "Phiên đã dùng hết dung lượng tệp (200 MB)",
+  qua_nhieu_tep: "Mỗi tin chỉ kèm một tệp", tep_rong: "Tệp rỗng", tep_khong_hop_le: "Tệp gửi lên không hợp lệ",
+  qua_lon: "Yêu cầu quá lớn", phan_khong_ton_tai: "Phần tin không tồn tại", phien_cu_chi_van_ban: "Phiên cũ chỉ có tin chữ",
+  phan_khong_thuoc_ban_hien_hanh: "Phần không thuộc bản hiện hành", phan_khong_phai_tep: "Phần này không phải tệp",
+  khong_trong_hoi_thoai: "Không trong hội thoại", tep_thieu: "Thiếu byte tệp trong kho", tep_hong: "Byte tệp không khớp băm",
+  quyen_khong_hop_le: "Quyền gửi kèm không hợp lệ",
   // loại sự kiện
   mo_hoi_thoai: "Mở hội thoại", tin: "Tin mới", sua: "Sửa tin", thu_hoi_tin: "Thu hồi tin", quyen: "Quyền đọc",
   vao: "Vào hội thoại", roi: "Rời hội thoại", kha_nang: "Khả năng gỡ thẻ", hen_gio: "Hẹn giờ thử lại",
