@@ -89,3 +89,16 @@ sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
 - Inspector không có đăng nhập. Mọi người dùng được máy này mở cổng loopback đều xem được. Không mở máy chủ ra mạng.
 - Mới thử giao diện trên một trình duyệt Chromium. Phép kiểm tự động gọi API trực tiếp, chưa điều khiển giao diện.
 - Hành vi của V1 được giữ nguyên. Ví dụ, sau ba lần thử lại khi nền tảng tạm lỗi, V1 thôi gửi lệnh tạo thẻ cho tới khi nội dung thẻ mong muốn đổi, kể cả khi nền tảng đã hoạt động lại. Inspector hiện điều này là “hệ thôi gửi lại”.
+
+## Đối chiếu từ bản sao sạch của kho
+
+Tại `8818b37`, Research Lead đã thử trên bản clone cục bộ mới có đầy đủ lịch sử Git, bằng Python 3.14.4. Cả 106 kiểm thử dưới đây đạt, 22 tệp đăng ký EXP-017 khớp băm. Máy chủ khởi động trên cổng loopback tự chọn bằng `python3 -m simulator.lab --port 0` và trang đầu trả HTTP 200. Phép kiểm này xác nhận khả năng khởi chạy từ mã đã commit. Nghiệm thu thao tác trên hai cửa sổ và Inspector thuộc bước kiểm độc lập D18.
+
+Từ gốc bản clone, chạy:
+
+```bash
+sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
+python3 -m unittest simulator.lab.test_lab experiments.integrated.test_integrated experiments.exp017.test_exp017 experiments.exp001.test_exp001 experiments.exp003.test_exp003 experiments.exp005.test_exp005
+```
+
+Khi thử trên bản giải nén bằng `git archive`, hai kiểm thử cũ báo lỗi vì thiếu lịch sử Git dùng để đọc dữ liệu ở commit trước. Để đối chiếu toàn bộ 106 phép kiểm, dùng bản clone đủ lịch sử. [Phiên hư cấu và cách tái lập chuẩn Simulator](../../evaluation/interactive/README.md)
