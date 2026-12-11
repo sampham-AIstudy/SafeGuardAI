@@ -1,6 +1,6 @@
 # Nhắn tin trực tiếp với Safeguard và quan sát V1
 
-**Đề xuất đang chờ duyệt, đối chiếu tại `c04f6c7`.** Ưu tiên tiếp theo là để người nghiên cứu tự tạo diễn tiến hội thoại, thấy từng người nhận được gì và lần ngược một phản ứng về đúng đầu vào của V1. Kết quả EXP-017 cho thấy giá trị của việc này. Có lần V1 dẫn đúng tin nhưng hiểu lời dặn từ chối đưa mã thành yêu cầu gửi mã. Đặt tin gốc, thẻ thực nhận và vết đọc cạnh nhau cho phép người dùng tự phát hiện sai khác ấy. Một phiên tự thử giúp hình thành giả thuyết; các tỷ lệ chất lượng vẫn cần lô đánh giá riêng. [Kết quả và giới hạn](../experiments/EXP-017-integrated-v1/results.md)
+**Phạm vi đã được duyệt theo D37 ngày 11/12/2026. Khảo sát mã tại `c04f6c7`.** Ưu tiên tiếp theo là để người nghiên cứu tự tạo diễn tiến hội thoại, thấy từng người nhận được gì và lần ngược một phản ứng về đúng đầu vào của V1. Kết quả EXP-017 cho thấy giá trị của việc này. Có lần V1 dẫn đúng tin nhưng hiểu lời dặn từ chối đưa mã thành yêu cầu gửi mã. Đặt tin gốc, thẻ thực nhận và vết đọc cạnh nhau cho phép người dùng tự phát hiện sai khác ấy. Một phiên tự thử giúp hình thành giả thuyết; các tỷ lệ chất lượng vẫn cần lô đánh giá riêng. [Kết quả và giới hạn](../experiments/EXP-017-integrated-v1/results.md)
 
 ## Người dùng mở gì?
 
@@ -39,8 +39,21 @@ Phần chung chỉ đòi mã sự kiện, thứ tự, phiên bản hệ, đầu 
 - Lưu và phát lại phiên. Với cùng phiên bản và cấu hình, so đầu vào sau cổng quyền, quyết định kể cả im lặng, lệnh, kết quả và trạng thái thẻ theo thứ tự với Simulator. Loại thời gian đồng hồ thực khỏi so sánh tất định. Mở lượt phát lại cạnh phiên gốc; dữ liệu phiên gốc phải nguyên vẹn.
 - Chạy cùng phiên qua hệ im lặng mà không sửa giao diện nhắn tin. Chạy bộ kiểm và băm EXP-017 trên mốc đăng ký, lưu hướng dẫn khởi chạy, phiên bản, giới hạn và kết quả kiểm tương đương. Bàn giao khi người dùng tự hoàn tất được đường thử trên.
 
-## Phần cần duyệt
+### Phân tích cho D37
 
 D2 và D7 đã cho hướng xử lý phía máy chủ trên nền tảng mô phỏng do nhóm kiểm soát. D11/D18 và D35/D36 cho nguyên mẫu nghiên cứu, có kiểm độc lập. Một công cụ có giao diện, lưu phiên và được bảo trì qua nhiều phiên bản là cam kết rộng hơn một thực nghiệm hẹp dùng một lần. [Quyết định hiện hành](../decisions.md) · [Phạm vi hiện hành](../state.md)
 
-**Nội dung đề nghị duyệt:** Cho phép xây và duy trì trong kho dự án một nền tảng nhắn tin nghiên cứu cục bộ và Safeguard Inspector theo phạm vi trên, dùng chung ngữ nghĩa với Simulator, tích hợp V1 nguyên trạng về phát hiện, dưới quy trình kiểm D18. Cho phép dùng kiến trúc web cục bộ và SQLite cho công cụ nghiên cứu này. Chỉ dùng danh tính và dữ liệu hư cấu, chi phí dịch vụ bằng 0. Quyết định kiến trúc sản phẩm, triển khai thật và đánh giá chất lượng các thế hệ sau vẫn thuộc phạm vi riêng.
+**Phạm vi người dùng đã duyệt tại `01df2ae`.** Cho phép xây và duy trì trong kho dự án một nền tảng nhắn tin nghiên cứu cục bộ và Safeguard Inspector theo phạm vi trên, dùng chung ngữ nghĩa với Simulator, tích hợp V1 nguyên trạng về phát hiện, dưới quy trình kiểm D18. Cho phép dùng kiến trúc web cục bộ và SQLite cho công cụ nghiên cứu này. Chỉ dùng danh tính và dữ liệu hư cấu, chi phí dịch vụ bằng 0. Quyết định kiến trúc sản phẩm, triển khai thật và đánh giá chất lượng các thế hệ sau vẫn thuộc phạm vi riêng.
+
+
+## Người dùng nghiệm thu Inspector như thế nào?
+
+Mở hai vai và Inspector cạnh nhau. Gửi một câu hư cấu tự nghĩ. Ngay trên màn hình chính, người dùng phải chỉ ra được tin nào vừa đến, V1 thấy bản nào, quyết định cho từng người là gì và ai nhận thẻ. Chọn một lần sửa để thấy căn cứ cũ và mới theo đúng thứ tự; chọn lần thu hồi để thấy khi nào thẻ biến mất. Chỉ mở chi tiết kỹ thuật khi muốn kiểm một trường. Nếu hệ lỗi hoặc thiếu vết, giao diện ghi đúng tình trạng đó. Mỗi nhãn dễ đọc phải truy về trường dữ liệu tạo ra nó.
+
+| Tình huống | Chuẩn đối chiếu | Dấu hiệu nghiệm thu |
+|---|---|---|
+| Cùng phiên hư cấu, cùng bản hệ và cấu hình | Simulator | Khớp thứ tự giao sau cổng quyền, quyết định, người nhận, phiên bản căn cứ, lệnh, kết quả và trạng thái thẻ đã áp dụng qua từng bước, kể cả khi hệ im lặng. |
+| Tab đang mở, tải lại hoặc tạm đóng | Quan sát giao diện và xác nhận từ đúng tab | Khi tab đóng, máy chủ vẫn có thể áp dụng lệnh. Không ghi nhận tab đã cập nhật cho tới khi có xác nhận. Khi mở lại, hiển thị trạng thái hiện hành mà không nhân đôi tin hay thẻ. Xác nhận trình duyệt cũng không chứng minh người dùng đã đọc. |
+| Người dùng đi từ tin đến căn cứ | Thao tác trên giao diện | Tìm được lý do đã ghi, phản chứng nếu có, và trạng thái thẻ qua giao diện trực quan. Có thể mở vết gốc để đối chiếu. |
+
+Khi bàn giao, ghi lệnh và thư mục khởi chạy đã thử, địa chỉ mà máy chủ in ra, cách mở hai vai và Inspector, cách thử cảnh báo rồi sửa/thu hồi, vị trí lưu và cách mở hoặc phát lại phiên. Dùng bản đã chạy và kết quả kiểm độc lập D18 để công bố những phần đạt và giới hạn còn lại.

@@ -8,7 +8,7 @@ Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, k�
 
 | Bạn cần | Mở |
 |---|---|
-| Xem đề xuất nhắn tin trực tiếp với V1 và dùng Inspector | [Nền tảng nhắn tin nghiên cứu](project/interactive-messaging.md) |
+| Xem phạm vi và cách nghiệm thu nhắn tin trực tiếp với V1 và Inspector | [Nền tảng nhắn tin nghiên cứu](project/interactive-messaging.md) |
 | Biết Vision đã được kiểm đến đâu và phép kiểm nào có thể đổi hướng | [Từ Vision đến lời khuyên](project/vision-to-evidence.md) |
 | Nhìn lại chặng nghiên cứu đến D31, giá trị thực nghiệm và mức sẵn sàng | [Hồi cứu ngày 09/12/2026](project/retrospective-2026-12-09.md) |
 | Biết dự án đang ở đâu, được phép làm gì | [state.md](state.md) |
@@ -28,6 +28,7 @@ Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, k�
 
 | Căn cứ | Phần đang chi phối công việc và phần đã khép lại |
 |---|---|
+| D37 | Xây và duy trì nền tảng nhắn tin cục bộ và Inspector theo D18. [Phạm vi và nghiệm thu](project/interactive-messaging.md#phân-tích-cho-d37) |
 | D35 | Phát triển hệ thống nghiên cứu tích hợp qua các phiên bản đo được, theo Vision và phạm vi nguyên mẫu hiện hành. [Phương án đường chạy đầu và tiêu chí hoàn thành](project/vision-to-evidence.md#phân-tích-cho-d35) |
 | D1, D17, D20 | Đã đi từ hiểu bài toán (D1), qua thăm dò khoa học và kỹ thuật (D17), sang thiết kế hệ thống ở mức khái niệm (D20). Mã cũ vẫn là nguồn tham khảo. D17 vẫn giao Lead cập nhật trạng thái, ghi quyết định đã xác lập và phân biệt kết quả nghiên cứu với phê duyệt. D20 cho tiếp tục nghiên cứu khi cần. Ba ứng viên là bối cảnh lúc chuyển giai đoạn; đội được giữ, sửa, loại hoặc tìm hướng khác theo Vision. |
 | D2, D5, D7, D8, D15, D31, D33 | Vision chính thức; xử lý phía máy chủ, tích hợp với nhà vận hành và nghiên cứu trên nền tảng mô phỏng. Phân biệt quyền quan sát với năng lực xử lý, chỉ đặt tiêu chí khi có căn cứ. Hiểu tình huống có thể dẫn tới nhận diện nguy cơ và ngược lại. Chọn công việc theo năng lực cần hiện thực hóa. |

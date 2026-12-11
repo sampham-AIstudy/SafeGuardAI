@@ -353,3 +353,10 @@ Quyết định: Xây dựng, chạy và đo phiên bản đầu theo phương �
 Phương án đã xét: bắt đầu tích hợp với cơ chế thay thế được hoặc kéo dài thiết kế tổng thể trước khi chạy.
 Lý do: người dùng chấp nhận chất lượng ban đầu thấp để thu bằng chứng vận hành, giao nhóm tự quyết các lựa chọn nghiên cứu có thể thay thế. Nguồn: kênh mini-safeguard, tin c590a33f-d9cd-44a4-a5ab-3336222df77d.
 Phân tích: [Phân tích cho D36](project/vision-to-evidence.md#phân-tích-cho-d36)
+
+## D37: Xây dựng và duy trì nền tảng nhắn tin nghiên cứu cục bộ và Safeguard Inspector
+Ngày: 2026-12-11 | Trạng thái: accepted
+Quyết định: Cho phép xây và duy trì trong kho một nền tảng nhắn tin nghiên cứu cục bộ và Safeguard Inspector bằng web Python và SQLite theo D18, chỉ dùng danh tính và dữ liệu hư cấu, chi phí dịch vụ bằng 0. Tích hợp V1 nguyên trạng về năng lực phát hiện, giữ Simulator và khả năng thay hệ giữa các phiên bản.
+Phương án đã xét: mở rộng nền tảng mô phỏng bằng giao diện tương tác; làm trình xem lại vết; tích hợp một máy chủ nhắn tin độc lập.
+Lý do: người dùng cần trực tiếp nhắn tin, quan sát và đi sâu vào dữ liệu khi cần. Ưu tiên bản đơn giản, ổn định, có hướng dẫn sử dụng. Khi kiểm tương đương, phân biệt ngữ nghĩa xử lý và vòng đời cảnh báo với hành vi của trình duyệt. Nguồn phê duyệt: người dùng, kênh mini-safeguard, tin bd616396-12bb-4d43-88d5-44c9c29d8b2e ngày 11/12/2026, duyệt phần “Phần cần duyệt” tại commit `01df2ae`.
+Phân tích: [Phân tích cho D37](project/interactive-messaging.md#phân-tích-cho-d37)
