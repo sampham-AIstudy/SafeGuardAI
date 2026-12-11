@@ -16,7 +16,7 @@ import time
 from urllib.parse import parse_qs, quote, urlparse
 
 from experiments.integrated.run import SYSTEMS, percentiles
-from simulator.lab.layers import four_layers
+from simulator.lab.layers import four_layers, v1_versions
 from simulator.lab.session import SAFEGUARD, Refused, Session, Store, _brief
 from simulator.messaging import protocol
 
@@ -93,9 +93,12 @@ def _windows(session: Session) -> dict:
     return {pid: f"/chat/{token}" for token, pid in session.windows.items()}
 
 
-def _chat_parts(token: str, item: dict) -> list[dict]:
-    """Phần của phiên bản hiện hành cho cửa sổ chat: chữ, hoặc tệp kèm địa chỉ tải qua cổng quyền."""
+def _chat_parts(token: str, item: dict, byte_state: dict | None = None) -> list[dict]:
+    """Phần của phiên bản hiện hành cho cửa sổ chat: chữ, hoặc tệp kèm địa chỉ tải qua cổng quyền.
+
+    `byte_loi`: byte của tệp đã được kiểm là thiếu/hỏng trong kho (lúc mở lại phiên hoặc lần đọc gần nhất)."""
     out = []
+    byte_state = byte_state or {}
     for part in item["ban"][-1].get("phan", []):
         if part["loai"] == "chu":
             out.append({"ma": part["ma"], "loai": "chu", "noi_dung": part["noi_dung"]})
@@ -103,6 +106,8 @@ def _chat_parts(token: str, item: dict) -> list[dict]:
             out.append({"ma": part["ma"], "loai": "tep", "dang": part["dang"], "ten": part["ten"], "kieu": part["kieu"],
                         "kich_thuoc": part["kich_thuoc"], "tai_san": part["tai_san"],
                         "url": f"/api/chat/{token}/tep?tin={item['tin']}&phan={part['ma']}&v={part['tai_san'][:12]}"})
+            if part["tai_san"] in byte_state:
+                out[-1]["byte_loi"] = byte_state[part["tai_san"]]
     return out
 
 
@@ -119,7 +124,7 @@ def chat_state(session: Session, me: str, token: str = "") -> dict:
                  "da_sua": last["ban"] > 1, "thu_hoi": gone, "doc_duoc": item["doc_duoc"],
                  "wall": item["wall"]}
         if session.rich:
-            entry["phan"] = [] if gone else _chat_parts(token, item)
+            entry["phan"] = [] if gone else _chat_parts(token, item, session.byte_state)
             entry["quyen_phan"] = item["quyen_phan"]
         messages.append(entry)
     screen = session.engine.screen_entry(me)
@@ -214,10 +219,25 @@ def inspect_state(session: Session, since: int) -> dict:
                           "nen_tang": [e["id"] for e in op["du_lieu"].get("nen_tang", [])]}
                          for op in session.ops if op["tick"] is not None],
             "phat_lai": replays, "do_tre": durations, "moi_truong": session.environment_report(),
-            "dinh_dang": session.format, "bon_lop": four_layers(session),
+            "dinh_dang": session.format, "bon_lop": four_layers(session), "ban_v1_nhan": v1_versions(session),
+            "byte": session.byte_report() if session.rich else None,
             "chieu": session.projection.origin if session.rich else None,
             "truy_cap": session.access_log() if session.rich else [],
             "gioi_han": session.limits()}
+
+
+RECEIVED_SCHEMA = "lab-dau-vao-sau-cong/1"
+
+
+def received_inputs(session: Session) -> dict:
+    """Đầu vào hệ thực nhận sau cổng quyền, theo lượt: phần bị chặn chỉ còn siêu dữ liệu (`an_noi_dung`)."""
+    engine = session.engine
+    return {"schema": RECEIVED_SCHEMA, "hu_cau": True, "phien": session.id, "he": session.system,
+            "ket_thuc": engine.next_tick,
+            "pham_vi": "Những gì hệ thực nhận sau cổng quyền nền tảng, theo lượt xử lý (lượt hẹn giờ không có sự kiện). "
+                       "Không dùng để phát lại: luồng phát lại là luồng V1 trước cổng.",
+            "luot": [{"luot": i, "nhip": engine.rows[i].get("gio_giao"), "su_kien": engine.inputs[i]}
+                     for i in range(len(engine.rows))]}
 
 
 def replay_detail(session: Session, rid: str) -> dict:
@@ -393,8 +413,12 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and action == "trang_thai":
                 return 200, inspect_state(session, max(0, int(query.get("tu", 0)))), None
             if method == "GET" and action == "luong":
-                disposition = {"Content-Disposition": f'attachment; filename="phien-{session.id}.json"'}
+                # luồng safeguard-stream/1 TRƯỚC cổng quyền: còn nguyên văn phần bị chặn, dùng để phát lại
+                disposition = {"Content-Disposition": f'attachment; filename="luong-v1-truoc-cong-{session.id}.json"'}
                 return 200, session.engine.stream(), disposition
+            if method == "GET" and action == "dau_vao":
+                disposition = {"Content-Disposition": f'attachment; filename="dau-vao-v1-sau-cong-{session.id}.json"'}
+                return 200, received_inputs(session), disposition
             if method == "GET" and action == "phat_lai" and len(parts) == 4:
                 return 200, replay_detail(session, parts[3]), None
             if method == "GET" and action == "nen_tang":

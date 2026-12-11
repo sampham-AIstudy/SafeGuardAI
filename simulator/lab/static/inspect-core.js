@@ -140,3 +140,80 @@ function commandOutcome(cmd, name) {
   }
   return { cls: "wait", text: "Chưa có kết quả từ nền tảng." };
 }
+
+// ---- bốn lớp của từng phần (simulator/lab/layers.py): nhãn và bằng chứng dẫn tới đúng lượt, bản, phần ----
+const LAYER = {
+  co: ["tồn tại", "ok"], da_thu_hoi: ["đã thu hồi", "bad"], ban_cu: ["chỉ ở bản cũ", "na"],
+  mo_ta_con_thieu_byte: ["mô tả còn, thiếu byte", "bad"], mo_ta_con_hong_byte: ["mô tả còn, byte hỏng", "bad"],
+  duoc: ["được phép", "ok"], bi_che: ["bị chặn", "bad"], tin_da_thu_hoi: ["tin đã thu hồi", "bad"], khong_con_trong_ban: ["không còn trong bản", "na"],
+  nhan_nguyen_van: ["đã nhận nguyên văn", "ok"], nhan_ban_che: ["chỉ nhận bản che", "bad"], ban_moi_bi_che: ["bản mới chỉ nhận bản che", "bad"],
+  chua_toi_nhip: ["chưa tới nhịp", "wait"], khong_giao: ["không được giao", "na"],
+  da_xu_ly: ["đã xử lý", "ok"], xu_ly_ban_che: ["xử lý bản che", "bad"], bo_qua_trung: ["bỏ qua bản trùng", "na"], loi: ["xử lý lỗi", "bad"],
+  chua_ho_tro: ["chưa hỗ trợ", "na"], khong_co_dau_vao: ["không có đầu vào", "na"], chua_xac_dinh: ["chưa xác định", "na"],
+};
+
+function deliveryText(c) {
+  const source = c.ban_nen_tang === null || c.ban_nen_tang === undefined ? "" : ` ← bản nền tảng ${c.ban_nen_tang}${c.su_kien_nen_tang ? ` (${c.su_kien_nen_tang})` : ""}`;
+  const how = c.nguyen_van ? "nguyên văn" : `bản che${c.ly_do ? ` (${nhan(c.ly_do)})` : ""}`;
+  return `lượt #${c.luot} ${c.su_kien} bản V1 ${c.ban_v1}${source}, nhịp ${c.nhip}: ${how}${c.cap_lai ? ", giao lại khi cấp quyền" : ""}`;
+}
+
+function otherEventText(o) {
+  const what = o.loai === "quyen" ? (o.doc_duoc ? "cấp quyền" : "thu quyền") : o.loai === "thu_hoi_tin" ? "thu hồi" : nhan(o.loai);
+  // V1 nhận "thu quyền" cả khi chú thích bị xóa (phép chiếu từ sự kiện sửa), không chỉ khi người dùng đổi quyền
+  const source = o.nguon && o.nguon !== o.loai ? `, chiếu từ ${nhan(o.nguon).toLowerCase()} ${o.su_kien_nen_tang}` : "";
+  return `#${o.luot} ${what} (${o.su_kien}${source})${o.xu_ly === "loi" ? " lỗi" : ""}`;
+}
+
+// Câu bằng chứng của một ô bốn lớp. `who` đổi mã người sang tên.
+function layerEvidence(key, v, who) {
+  if (key === "ton_tai") {
+    if (v.ma === "co") return `trong bản ${v.ban} hiện hành${v.byte === "du" ? " · byte có trong kho" : ""}`;
+    if (v.ma === "mo_ta_con_thieu_byte") return `mô tả (tên, cỡ, sha256) còn trong bản ${v.ban}, nhưng kho không có byte: không mở được`;
+    if (v.ma === "mo_ta_con_hong_byte") return `mô tả còn trong bản ${v.ban}, nhưng byte trong kho không khớp sha256: không mở được`;
+    if (v.ma === "da_thu_hoi") return `thu hồi ở nhịp ${v.nhip}`;
+    return v.ban_cuoi ? `có đến bản ${v.ban_cuoi}, không còn trong bản ${v.ban_hien_hanh} hiện hành` : "không còn trong bản hiện hành";
+  }
+  if (key === "duoc_phep") {
+    const history = v.lich_su.length ? v.lich_su.map((q) => `${q.doc_duoc ? "cấp" : "chặn"} ở nhịp ${q.nhip} (${q.id}, ${who(q.nguoi)})`).join("; ") : "mặc định được phép, chưa đổi";
+    if (v.ma === "khong_con_trong_ban") return `phần không thuộc bản hiện hành nên cổng không giao; quyền lưu: ${history}`;
+    return history;
+  }
+  if (key === "thuc_nhan") {
+    if (v.phep_chieu) {
+      const reads = Object.entries(v.truy_cap_vai_safeguard).map(([src, c]) => `${src === "he" ? "hệ" : src}: ${c.cho_phep} lần được, ${c.bi_chan} lần bị chặn`);
+      return `${v.ghi_chu}${reads.length ? " Đọc qua cổng vai Safeguard: " + reads.join("; ") + "." : ""}`;
+    }
+    if (v.cac_lan && v.cac_lan.length) {
+      const later = { "quyen:false": "thu quyền", "quyen:true": "cấp quyền", thu_hoi_tin: "thu hồi" };
+      return `${v.cac_lan.map(deliveryText).join("; ")}${v.sau_do.length ? "; sau đó: " + v.sau_do.map((x) => later[x] || x).join(", ") : ""}${v.dang_cho.length ? "; đang chờ giao: " + v.dang_cho.join(", ") : ""}`;
+    }
+    return v.dang_cho && v.dang_cho.length ? `chờ giao: ${v.dang_cho.join(", ")}` : "phép chiếu không tạo sự kiện V1 nào cho phần này";
+  }
+  if (v.ma === "chua_ho_tro") return "hệ chỉ đọc luồng chữ; không có bộ xử lý ảnh/PDF/tệp";
+  const others = v.su_kien_khac && v.su_kien_khac.length
+    ? ` Sự kiện khác của tin hệ đã xử lý (không phải xử lý chữ): ${v.su_kien_khac.map(otherEventText).join(", ")}.` : "";
+  if (v.luot === undefined) return `không có lượt nào giao nội dung chữ.${others}`;
+  return `chữ ở lượt #${v.luot} (${v.su_kien}, bản V1 ${v.ban_v1}${v.ban_nen_tang !== null && v.ban_nen_tang !== undefined ? ` ← bản nền tảng ${v.ban_nen_tang}` : ""})${v.loi ? "; lỗi: " + v.loi : ""}${v.trong_ung_vien_moi_nhat.length ? "; trong ứng viên mới nhất: " + v.trong_ung_vien_moi_nhat.join(", ") : ""}.${others}`;
+}
+
+// Chú giải căn cứ `m2@2`: số sau @ là bản V1, tra trong chữ V1 thực nhận sau cổng (`ban_v1_nhan`), không phải bản nền tảng.
+function refNote(ref, versions, who) {
+  const [tin, ban] = String(ref).split("@");
+  const v = versions && versions[tin] && versions[tin][ban];
+  if (!v) return `${ref}: V1 chưa được giao bản này`;
+  const source = v.ban_nen_tang === null || v.ban_nen_tang === undefined ? "" : ` ← bản nền tảng ${v.ban_nen_tang}`;
+  if (!v.nguyen_van) return `${ref}: V1 chỉ nhận bản che (lượt #${v.luot}, bản V1 ${ban}${source})`;
+  return `${who(v.nguoi_gui)}: ${v.noi_dung} · bản V1 ${ban}${source} · giao ở lượt #${v.luot}`;
+}
+
+// Thông báo khôi phục ở đầu Inspector: vết, phép chiếu và byte tệp đã kiểm.
+function restoreNotes(restore, bytes) {
+  const out = [];
+  if (restore && !restore.khop) out.push(`Khôi phục phiên lệch với vết đã lưu từ dòng ${restore.lech_tu_dong}. Kết quả sau mốc này cần kiểm lại.`);
+  if (restore && restore.chieu_khop === false) out.push(`Phép chiếu dựng lại lệch bản đã lưu từ thao tác ${restore.chieu_lech_tu_thao_tac}.`);
+  if (bytes && (bytes.thieu.length || bytes.hong.length)) {
+    out.push(`Kiểm byte tệp: ${bytes.thieu.length}/${bytes.tong} tài sản thiếu byte, ${bytes.hong.length} tài sản hỏng (sha256 không khớp). Tin vẫn còn mô tả tệp nhưng byte đó không mở được.`);
+  }
+  return out;
+}

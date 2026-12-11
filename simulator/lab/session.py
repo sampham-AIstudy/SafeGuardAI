@@ -100,6 +100,7 @@ class Session:
         self.platform_count = 0                  # số sự kiện nền tảng đã ghi
         self.event_wall: dict[str, int] = {}     # mã sự kiện nền tảng -> lúc máy chủ nhận thao tác
         self.projection_mismatch: int | None = None
+        self.byte_state: dict[str, str] = {}     # sha256 -> "thieu" | "hong": byte không truy xuất được (đã kiểm)
         self.restore = self._rebuild(row[5])
         self.open_tick = self.engine.next_tick
 
@@ -210,6 +211,8 @@ class Session:
             report["chieu_khop"] = self.projection_mismatch is None
             report["chieu_lech_tu_thao_tac"] = self.projection_mismatch
             report["tep"] = self.verify_files()
+            self.byte_state = {**{sha: "thieu" for sha in report["tep"]["thieu"]},
+                               **{sha: "hong" for sha in report["tep"]["hong"]}}
         if target != stored_next or rebuilt > len(stored):
             self._persist()
         return report
@@ -294,6 +297,9 @@ class Session:
             raise
         self.ops.append(op)
         self._apply_op(op)
+        for sha, _, _ in blobs:            # gửi lại đúng tệp đang thiếu byte thì kho có lại byte
+            if sha in self.byte_state:
+                self._check_bytes(sha)
         return op
 
     @staticmethod
@@ -514,9 +520,27 @@ class Session:
         return sum(a["kich_thuoc"] for a in self.platform.assets().values())
 
     def limits(self) -> dict:
+        used = self.used_bytes() if self.rich else 0
         return {"tep_toi_da": protocol.MAX_FILE, "phien_toi_da": protocol.MAX_SESSION,
                 "tep_moi_tin": protocol.MAX_FILES_PER_MESSAGE, "ky_tu_toi_da": MAX_KY_TU,
-                "da_dung": self.used_bytes() if self.rich else 0}
+                "da_dung": used, "con_lai": max(protocol.MAX_SESSION - used, 0)}
+
+    def _check_bytes(self, sha: str) -> str | None:
+        """Kiểm lại byte của một tài sản; cập nhật `byte_state`; trả lỗi ("thieu"/"hong") hoặc None."""
+        data = self._blob(sha)
+        problem = "thieu" if data is None else "hong" if protocol.sha256(data) != sha else None
+        if problem:
+            self.byte_state[sha] = problem
+        else:
+            self.byte_state.pop(sha, None)
+        return problem
+
+    def byte_report(self) -> dict:
+        """Trạng thái byte đã biết: lúc mở lại phiên (băm lại mọi tài sản) cộng các lần đọc sau đó."""
+        assets = self.platform.assets() if self.rich else {}
+        return {"tong": len(assets), "thieu": sorted(k for k, v in self.byte_state.items() if v == "thieu"),
+                "hong": sorted(k for k, v in self.byte_state.items() if v == "hong"),
+                "kiem_luc_mo": self.restore is not None and "tep" in self.restore}
 
     def _blob(self, sha: str) -> bytes | None:
         row = self.store.db.execute("SELECT du_lieu FROM tep WHERE sha256=?", (sha,)).fetchone()
@@ -549,6 +573,10 @@ class Session:
                 reason = "tep_thieu"
             elif protocol.sha256(data) != part["tai_san"]:
                 reason = "tep_hong"
+            if reason:
+                self.byte_state[part["tai_san"]] = "thieu" if reason == "tep_thieu" else "hong"
+            else:
+                self.byte_state.pop(part["tai_san"], None)
         number = self.store.db.execute("SELECT COUNT(*) FROM truy_cap WHERE phien=?", (self.id,)).fetchone()[0]
         self.store.db.execute("INSERT INTO truy_cap VALUES (?,?,?,?,?,?,?,?,?,?)",
                               (self.id, number, time.time_ns(), role, who, str(tin), str(code),

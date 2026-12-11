@@ -31,7 +31,7 @@ async function poll() {
   if (follow) selected = shown.i;
   const signature = JSON.stringify([rows.length, data.lenh, data.tin, data.man_hinh, data.tu_choi.length, data.phat_lai.length,
     data.phien.tam_loi, data.phien.cho_go, selected, shown, messageFilter, document.getElementById("onlyAction").checked,
-    data.bon_lop, data.truy_cap.length]);
+    data.bon_lop, data.truy_cap.length, data.ban_v1_nhan, data.byte]);
   renderHeader();
   if (signature !== lastRender) {
     lastRender = signature;
@@ -47,6 +47,7 @@ function renderHeader() {
   document.getElementById("tick").textContent = `nhịp ${p.nhip}`;
   document.getElementById("pace").textContent = `${p.tick_ms} ms/nhịp · trễ hiển thị ${p.tre_hien_thi} nhịp`;
   document.getElementById("export").href = `${BASE}/luong`;
+  document.getElementById("exportInputs").href = `${BASE}/dau_vao`;
   const rich = data.dinh_dang === "lab-messaging/1";
   document.getElementById("exportPlatform").hidden = !rich;
   document.getElementById("exportPlatform").href = `${BASE}/nen_tang`;
@@ -61,9 +62,12 @@ function renderHeader() {
   document.getElementById("outage").classList.toggle("on", p.tam_loi);
   document.getElementById("revocable").classList.toggle("okon", p.cho_go);
   const banner = document.getElementById("banner");
-  const restore = p.khoi_phuc;
-  banner.replaceChildren(restore && !restore.khop
-    ? el("div", { class: "banner" }, `Khôi phục phiên lệch với vết đã lưu từ dòng ${restore.lech_tu_dong}. Kết quả sau mốc này cần kiểm lại.`) : "");
+  const notes = restoreNotes(p.khoi_phuc, data.byte);
+  const text = notes.join(" ");
+  if (banner.dataset.text !== text) {
+    banner.dataset.text = text;
+    banner.replaceChildren(...notes.map((n) => el("div", { class: "banner" }, n)));
+  }
   const lat = data.do_tre;
   const latency = document.getElementById("latency");
   latency.replaceChildren(
@@ -157,13 +161,7 @@ function renderTruth() {
 }
 
 // ---- bốn lớp của từng phần: tồn tại / được phép / thực nhận / thực xử lý (simulator/lab/layers.py) ----
-const LAYER = {
-  co: ["tồn tại", "ok"], da_thu_hoi: ["đã thu hồi", "bad"], ban_cu: ["chỉ ở bản cũ", "na"],
-  duoc: ["được phép", "ok"], bi_che: ["bị chặn", "bad"], tin_da_thu_hoi: ["tin đã thu hồi", "bad"],
-  nhan_nguyen_van: ["đã nhận nguyên văn", "ok"], nhan_ban_che: ["chỉ nhận bản che", "bad"], chua_toi_nhip: ["chưa tới nhịp", "wait"], khong_giao: ["không được giao", "na"],
-  da_xu_ly: ["đã xử lý", "ok"], xu_ly_ban_che: ["xử lý bản che", "bad"], bo_qua_trung: ["bỏ qua bản trùng", "na"], loi: ["xử lý lỗi", "bad"],
-  chua_ho_tro: ["chưa hỗ trợ", "na"], khong_co_dau_vao: ["không có đầu vào", "na"], chua_xac_dinh: ["chưa xác định", "na"],
-};
+// LAYER, layerEvidence, refNote, restoreNotes ở inspect-core.js (kiểm bằng Node).
 const LAYER_TITLE = { ton_tai: "Tồn tại", duoc_phep: "Được phép", thuc_nhan: "Thực nhận", xu_ly: "Thực xử lý" };
 const layerBadge = (key, value) => {
   const [label, cls] = LAYER[value.ma] || [value.ma, ""];
@@ -185,34 +183,20 @@ function layerLines(tin) {
     el("a", { href: "#", class: "small", onclick: (e) => { e.preventDefault(); e.stopPropagation(); openLayers(tin); } }, "Bốn lớp chi tiết"));
 }
 
-function layerEvidence(key, v) {
-  if (key === "ton_tai") return v.ma === "co" ? `trong bản ${v.ban} hiện hành` : v.ma === "da_thu_hoi" ? `thu hồi ở nhịp ${v.nhip}` : "không còn trong bản hiện hành";
-  if (key === "duoc_phep") return v.lich_su.length ? v.lich_su.map((q) => `${q.doc_duoc ? "cấp" : "chặn"} ở nhịp ${q.nhip} (${q.id}, ${who(q.nguoi)})`).join("; ") : "mặc định được phép, chưa đổi";
-  if (key === "thuc_nhan") {
-    if (v.phep_chieu) {
-      const reads = Object.entries(v.truy_cap_vai_safeguard).map(([src, c]) => `${src === "he" ? "hệ" : src}: ${c.cho_phep} lần được, ${c.bi_chan} lần bị chặn`);
-      return `${v.ghi_chu}${reads.length ? " Đọc qua cổng vai Safeguard: " + reads.join("; ") + "." : ""}`;
-    }
-    if (v.su_kien) return `${v.su_kien} (bản V1 ${v.ban_v1}) giao ở nhịp ${v.nhip}${v.cap_lai ? ", giao lại khi cấp quyền" : ""}${v.ly_do ? ", che vì " + nhan(v.ly_do) : ""}${v.sau_do.length ? "; sau đó: " + v.sau_do.join(", ") : ""}${v.dang_cho.length ? "; đang chờ giao: " + v.dang_cho.join(", ") : ""}`;
-    return v.dang_cho && v.dang_cho.length ? `chờ giao: ${v.dang_cho.join(", ")}` : "phép chiếu không tạo sự kiện V1 nào cho phần này";
-  }
-  if (v.ma === "chua_ho_tro") return "hệ chỉ đọc luồng chữ; không có bộ xử lý ảnh/PDF/tệp";
-  if (!v.dong_vet) return "không có lượt xử lý nào cho tin này";
-  return `lượt ${v.dong_vet.map((i) => "#" + i).join(", ")}${v.loi ? "; lỗi: " + v.loi : ""}${v.trong_ung_vien_moi_nhat.length ? "; trong ứng viên mới nhất: " + v.trong_ung_vien_moi_nhat.join(", ") : ""}`;
-}
-
 function openLayers(tin) {
   const info = data.bon_lop[tin];
   const m = truthOf(tin);
   const table = el("table", { class: "layers" }, el("tr", {}, el("th", {}, "Phần"), Object.values(LAYER_TITLE).map((t) => el("th", {}, t))));
   for (const x of info.phan) {
     table.append(el("tr", {}, el("td", {}, el("b", {}, `${x.ma} · ${partName(x)}`), x.ten ? el("span", { class: "small muted" }, `${x.ten} · ${fmtBytes(x.kich_thuoc)}`) : null),
-      Object.keys(LAYER_TITLE).map((k) => el("td", {}, layerBadge(k, x[k]), el("span", { class: "small muted" }, layerEvidence(k, x[k]))))));
+      Object.keys(LAYER_TITLE).map((k) => el("td", {}, layerBadge(k, x[k]), el("span", { class: "small muted" }, layerEvidence(k, x[k], who))))));
   }
   const mapping = info.ban_v1 ? Object.entries(info.ban_v1).map(([b, v]) => `bản ${b} → ${v === null ? "không có bản V1 (chữ không đổi hoặc không có chữ)" : "bản V1 " + v}`).join("; ") : null;
+  const text = info.phan.find((x) => x.loai === "chu");
   modal(`Bốn lớp của ${tin} (${who(m.nguoi_gui)})`,
-    el("div", { class: "small" }, "Mỗi cột lấy từ một nguồn riêng: sự thật nền tảng, lịch sử quyền của phần, sự kiện bộ máy thực giao cho hệ (và nhật ký truy cập vai Safeguard với tệp), vết xử lý. Cột sau không suy ra từ cột trước."),
-    table, mapping ? el("div", { class: "small muted" }, `Ánh xạ phiên bản nền tảng → V1: ${mapping}`) : null);
+    el("div", { class: "small" }, "Mỗi cột lấy từ một nguồn riêng: sự thật nền tảng (mọi phiên bản, byte đã kiểm), lịch sử quyền của phần, sự kiện nội dung bộ máy thực giao cho hệ sau cổng (và nhật ký truy cập vai Safeguard với tệp), vết của đúng lượt giao nội dung đó. Cột sau không suy ra từ cột trước."),
+    table, mapping ? el("div", { class: "small muted" }, `Ánh xạ phiên bản nền tảng → V1: ${mapping}`) : null,
+    text && text.xu_ly.su_kien_khac && text.xu_ly.su_kien_khac.length ? el("div", { class: "small muted" }, "Thực xử lý của phần chữ chỉ tính lượt giao nội dung chữ. Lượt hệ xử lý sự kiện quyền hoặc thu hồi được ghi riêng, không có nghĩa là hệ đã đọc chữ.") : null);
 }
 
 async function openSafeguardView() {
@@ -319,9 +303,7 @@ const notRecorded = (what) => el("div", { class: "notrec" }, `${what}: phiên b�
 
 function refChip(ref) {
   if (!ref) return null;
-  const m = truthOf(ref.split("@")[0]);
-  const version = m && m.ban.find((b) => `${m.tin}@${b.ban}` === ref);
-  return el("span", { class: "chip ref", title: version ? `${who(m.nguoi_gui)}: ${version.noi_dung}` : ref, onclick: () => { messageFilter = ref.split("@")[0]; lastRender = ""; poll(); } }, ref);
+  return el("span", { class: "chip ref", title: refNote(ref, data.ban_v1_nhan, who), onclick: () => { messageFilter = ref.split("@")[0]; lastRender = ""; poll(); } }, ref);
 }
 
 function box(num, title, ...body) {
@@ -492,7 +474,7 @@ const tick = (ok) => el("span", { class: ok ? "ok" : "no" }, ok ? "✓" : "✗")
 const PARTS = {
   dau_vao_sau_cong_quyen: "Đầu vào sau cổng quyền", vet_va_quyet_dinh: "Vết và quyết định (kể cả im lặng)", lenh_gui: "Lệnh gửi nền tảng",
   ket_qua_nen_tang: "Kết quả nhận/từ chối của nền tảng", trang_thai_hien_thi: "Trạng thái hiển thị từng lệnh", lich_su_man_hinh: "Lịch sử thẻ trên màn hình",
-  luong_hop_le: "Luồng nền tảng hợp lệ", chieu_v1: "Phép chiếu ra đúng luồng V1", su_that_nen_tang: "Tin, phiên bản, quyền, thu hồi", byte_tep: "Byte tệp (sha256)",
+  luong_hop_le: "Luồng nền tảng hợp lệ", chieu_v1: "Phép chiếu ra đúng luồng V1 (trước cổng)", su_that_nen_tang: "Tin, phiên bản, quyền, thu hồi", byte_tep: "Byte tệp (sha256)",
 };
 
 function openReplayList() {

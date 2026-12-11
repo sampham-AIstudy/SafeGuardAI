@@ -234,6 +234,9 @@ button.icon:hover { background: var(--grey-soft); }
 .attachment .file-meta { flex: 1; }
 .attachment .remove { border: 0; background: transparent; font-size: 14px; color: var(--muted); }
 .too-big { color: var(--red); }
+.attachment .quota { display: block; font-size: 11px; }
+.file-card.broken { opacity: .8; border: 1px dashed var(--red); cursor: default; }
+.file-card.broken .file-icon { background: var(--red-soft); color: var(--red); }
 .share-wrap { position: relative; }
 .share { border: 0; background: var(--green-soft); color: var(--green); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
 .share.off { background: var(--red-soft); color: var(--red); }

@@ -37,7 +37,7 @@ async function refresh() {
   }
   state = next;
   document.getElementById("clock").textContent = `nhịp ${state.nhip}`;
-  const signature = JSON.stringify([state.tin, state.the, editing, menuFor]);
+  const signature = JSON.stringify([state.tin, state.the, editing, menuFor, state.gioi_han]);
   if (signature !== lastSignature) {
     lastSignature = signature;
     if (editing !== null && document.querySelector(".editor")) renderGuard(state.toi);   // giữ chữ đang sửa
@@ -55,13 +55,18 @@ function render() {
   document.getElementById("protect").replaceChildren(me.bao_ve ? el("span", { class: "badge green" }, "được Safeguard bảo vệ") : el("span", { class: "badge" }, "không được bảo vệ"));
   document.getElementById("peer").textContent = `Đang nhắn với ${peer.ten} · ${state.ten_phien}`;
   document.getElementById("attach").hidden = !rich();
-  document.getElementById("attach").title = rich()
-    ? `Đính kèm ảnh hoặc tệp (tối đa ${fmtSize(state.gioi_han.tep_toi_da)})` : "Phiên cũ chỉ có tin chữ";
+  document.getElementById("attach").title = rich() ? `Đính kèm ảnh hoặc tệp: ${quotaText()}` : "Phiên cũ chỉ có tin chữ";
   document.getElementById("hint").textContent = rich()
     ? "Enter để gửi · Shift+Enter xuống dòng · kéo thả hoặc dán ảnh vào đây" : "Enter để gửi · Shift+Enter xuống dòng · phiên cũ chỉ có tin chữ";
-  renderShare();
+  renderAttachment();
   renderGuard(me);
   renderMessages();
+}
+
+// Hạn mức hiện trước khi gửi: mỗi tệp và dung lượng tệp còn lại của phiên (tệp đã có trong phiên không tính lại).
+function quotaText() {
+  const g = state.gioi_han;
+  return `tối đa ${fmtSize(g.tep_toi_da)} mỗi tệp · phiên đã dùng ${fmtSize(g.da_dung)}, còn ${fmtSize(g.con_lai)} trong ${fmtSize(g.phien_toi_da)}`;
 }
 
 function renderGuard(me) {
@@ -115,6 +120,12 @@ function imageNode(part) {
 }
 
 function fileCard(part) {
+  if (part.byte_loi) {
+    return el("div", { class: "file-card broken", title: "Máy chủ không còn byte đúng của tệp này" },
+      el("span", { class: `file-icon ${part.dang}` }, "!"),
+      el("span", { class: "file-meta" }, el("span", { class: "file-name" }, part.ten),
+        el("span", { class: "small" }, `${fmtSize(part.kich_thuoc)} · ${part.byte_loi === "thieu" ? "không còn dữ liệu trong kho" : "dữ liệu trong kho bị hỏng"}`)));
+  }
   const icon = part.dang === "pdf" ? "PDF" : (part.ten.split(".").pop() || "tệp").slice(0, 4).toUpperCase();
   return el("a", { class: "file-card", href: `${part.url}&tai=1`, download: part.ten, title: `Tải ${part.ten}` },
     el("span", { class: `file-icon ${part.dang}` }, icon),
@@ -129,7 +140,7 @@ function bubbleBody(m) {
   const text = parts.filter((p) => p.loai === "chu").map((p) => p.noi_dung).join("\n");
   const onlyImage = files.length && files.every((p) => p.dang === "anh") && !text;
   return el("div", { class: `bubble${files.length ? " has-file" : ""}${onlyImage ? " bare" : ""}` },
-    files.map((p) => (p.dang === "anh" ? imageNode(p) : fileCard(p))),
+    files.map((p) => (p.dang === "anh" && !p.byte_loi ? imageNode(p) : fileCard(p))),
     text ? el("div", { class: "caption" }, text) : null);
 }
 
@@ -253,12 +264,18 @@ function renderAttachment() {
   const box = document.getElementById("attachment");
   if (!attached) { box.hidden = true; box.replaceChildren(); renderShare(); return; }
   const { file, url } = attached;
-  const big = file.size > state.gioi_han.tep_toi_da;
+  const g = state.gioi_han;
+  const big = file.size > g.tep_toi_da;
+  const over = !big && file.size > g.con_lai;
+  const status = big ? `${fmtSize(file.size)} · quá ${fmtSize(g.tep_toi_da)}, không gửi được`
+    : over ? `${fmtSize(file.size)} · vượt dung lượng còn lại của phiên (${fmtSize(g.con_lai)}); chỉ gửi được nếu tệp này đã có trong phiên`
+      : fmtSize(file.size);
   box.hidden = false;
   box.replaceChildren(
     url ? el("img", { class: "thumb", src: url, alt: file.name }) : el("span", { class: "file-icon" }, file.name.split(".").pop().slice(0, 4).toUpperCase() || "TỆP"),
     el("div", { class: "file-meta" }, el("span", { class: "file-name" }, file.name),
-      el("span", { class: `small${big ? " too-big" : ""}` }, big ? `${fmtSize(file.size)} · quá ${fmtSize(state.gioi_han.tep_toi_da)}, không gửi được` : fmtSize(file.size))),
+      el("span", { class: `small${big || over ? " too-big" : ""}` }, status),
+      el("span", { class: "small muted quota" }, quotaText())),
     el("button", { type: "button", class: "remove", title: "Bỏ tệp", onclick: () => setAttachment(null) }, "✕"));
   renderShare();
 }

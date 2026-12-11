@@ -1,10 +1,13 @@
 """Bốn lớp của mỗi phần tin trong Inspector, mỗi lớp lấy từ một nguồn bằng chứng riêng.
 
-- `ton_tai`: sự thật nền tảng (tin, phiên bản hiện hành, thu hồi).
-- `duoc_phep`: lịch sử sự kiện `quyen` của chính phần đó.
-- `thuc_nhan`: sự kiện bộ máy thực đã giao cho hệ (`engine.inputs`, sau cổng quyền) cho phần chữ; nhật ký `truy_cap`
-  vai Safeguard cho phần tệp. Phép chiếu `chieu-v1/1` không mang tệp nên V1 không nhận tệp qua luồng.
-- `xu_ly`: khả năng khai báo của phép chiếu cộng các dòng vết của hệ cho sự kiện đã giao.
+- `ton_tai`: sự thật nền tảng (mọi phiên bản của tin, thu hồi) cộng trạng thái byte đã kiểm của tệp.
+- `duoc_phep`: lịch sử sự kiện `quyen` của chính phần đó, và phần đó còn trong bản hiện hành không.
+- `thuc_nhan`: phần chữ lấy từ các sự kiện nội dung (`tin`/`sua`) bộ máy thực đã giao cho hệ sau cổng quyền
+  (`engine.inputs`), mỗi lần giao kèm lượt, bản V1 và bản nền tảng nguồn; phần tệp lấy từ nhật ký `truy_cap` vai
+  Safeguard. Phép chiếu `chieu-v1/1` không mang tệp nên V1 không nhận tệp qua luồng.
+- `xu_ly`: dòng vết của đúng lượt đã giao nội dung đó (`engine.rows[lượt]`), không phải dòng vết cuối của tin. Các
+  lượt hệ xử lý sự kiện khác của tin (quyền, thu hồi) được liệt kê riêng ở `su_kien_khac`: xử lý một sự kiện thu hồi
+  không có nghĩa là đã xử lý chữ.
 
 Không suy ra lớp sau từ lớp trước: một phần được phép vẫn có thể chưa tới nhịp, một phần đã nhận vẫn có thể lỗi.
 """
@@ -16,9 +19,21 @@ CAPABILITY = {"chu": "ho_tro", "anh": "chua_ho_tro", "pdf": "chua_ho_tro", "tep"
 CONTENT = ("tin", "sua")
 
 
-def _parts(message: dict) -> list[dict]:
-    version = message["ban"][-1]
+def _parts(version: dict) -> list[dict]:
     return version.get("phan") or [{"ma": TEXT_PART, "loai": "chu", "noi_dung": version["noi_dung"]}]
+
+
+def _all_parts(message: dict) -> list[dict]:
+    """Mọi phần từng có trong bất kỳ phiên bản nào (bản mới nhất có phần đó thắng), rồi phần chỉ có lịch sử quyền."""
+    seen: dict[str, dict] = {p["ma"]: None for p in _parts(message["ban"][-1])}   # thứ tự: bản hiện hành trước
+    for version in message["ban"]:
+        for part in _parts(version):
+            seen[part["ma"]] = {**part, "_ban_cuoi": version["ban"]}
+    for q in message["quyen"]:
+        code = q.get("phan", TEXT_PART)
+        if code not in seen:
+            seen[code] = {"ma": code, "loai": "chu" if code == TEXT_PART else "tep", "_ban_cuoi": None}
+    return list(seen.values())
 
 
 def _allowed(message: dict, code: str) -> bool:
@@ -32,57 +47,108 @@ def _history(message: dict, code: str) -> list[dict]:
             for q in message["quyen"] if q.get("phan", TEXT_PART) == code]
 
 
-def _existence(message: dict, code: str) -> dict:
+def _in_current(message: dict, code: str) -> bool:
+    return any(p["ma"] == code for p in _parts(message["ban"][-1]))
+
+
+def _existence(message: dict, part: dict, byte_state: dict) -> dict:
+    code, current = part["ma"], message["ban"][-1]["ban"]
+    byte = None
+    if part.get("loai") == "tep" and part.get("tai_san"):
+        byte = byte_state.get(part["tai_san"], "du")
     if message["thu_hoi"]:
-        return {"ma": "da_thu_hoi", "nhip": message["thu_hoi"]["nhip"]}
-    if any(p["ma"] == code for p in _parts(message)):
-        return {"ma": "co", "ban": message["ban"][-1]["ban"]}
-    return {"ma": "ban_cu"}
+        out = {"ma": "da_thu_hoi", "nhip": message["thu_hoi"]["nhip"]}
+    elif _in_current(message, code):
+        out = {"ma": "co", "ban": current}
+        if byte in ("thieu", "hong"):
+            out["ma"] = "mo_ta_con_thieu_byte" if byte == "thieu" else "mo_ta_con_hong_byte"
+    else:
+        out = {"ma": "ban_cu", "ban_cuoi": part.get("_ban_cuoi"), "ban_hien_hanh": current}
+    if byte is not None:
+        out["byte"] = byte
+    return out
 
 
 def _permission(message: dict, code: str) -> dict:
     history = _history(message, code)
     if message["thu_hoi"]:
         return {"ma": "tin_da_thu_hoi", "lich_su": history}
+    if not _in_current(message, code):
+        # cổng truy cập từ chối phần không thuộc bản hiện hành; cờ quyền còn lưu chỉ để đối chiếu
+        return {"ma": "khong_con_trong_ban", "co_quyen_luu": _allowed(message, code), "lich_su": history}
     return {"ma": "duoc" if _allowed(message, code) else "bi_che", "lich_su": history}
 
 
-def _text_receipt(engine, tin: str) -> tuple[dict, list[int]]:
+def _row_code(row: dict, event: dict) -> str:
+    if "loi" in row:
+        return "loi"
+    if row.get("trung") and not row.get("quyet_dinh"):
+        return "bo_qua_trung"
+    return "xu_ly_ban_che" if "an_noi_dung" in event else "da_xu_ly"
+
+
+def _deliveries(session, tin: str) -> tuple[list[dict], list[dict]]:
+    """(lần giao nội dung chữ, lượt xử lý sự kiện khác) của một tin, theo thứ tự lượt, chỉ từ đầu vào sau cổng."""
+    engine = session.engine
+    origin = session.projection.origin if session.rich else {}
+    content, other = [], []
+    for index, event in enumerate(engine.inputs):
+        if event is None or event.get("tin") != tin:
+            continue
+        row = engine.rows[index]
+        if event["loai"] in CONTENT:
+            source = origin.get(event["id"], {})
+            item = {"luot": index, "su_kien": event["id"], "loai": event["loai"], "ban_v1": event.get("ban"),
+                    "ban_nen_tang": source.get("ban_nen_tang") if session.rich else event.get("ban"),
+                    "su_kien_nen_tang": source.get("nen_tang"), "nhip": event["gio_giao"],
+                    "nguyen_van": "an_noi_dung" not in event, "cap_lai": bool(event.get("cap_lai")),
+                    "xu_ly": _row_code(row, event)}
+            if "an_noi_dung" in event:
+                item["ly_do"] = event["an_noi_dung"]
+            content.append(item)
+        else:
+            source = origin.get(event["id"], {})
+            other.append({"luot": index, "su_kien": event["id"], "loai": event["loai"], "nhip": event["gio_giao"],
+                          "doc_duoc": event.get("doc_duoc"), "xu_ly": "loi" if "loi" in row else "da_xu_ly",
+                          "nguon": source.get("loai_nen_tang"), "su_kien_nen_tang": source.get("nen_tang")})
+    return content, other
+
+
+def _text_receipt(session, tin: str, content: list[dict], other: list[dict]) -> dict:
+    engine = session.engine
     produced = [e for e in engine.events if e.get("tin") == tin]
     pending = [e["id"] for e in produced if e["gio_giao"] >= engine.next_tick]
-    delivered = [(i, e) for i, e in enumerate(engine.inputs) if e is not None and e.get("tin") == tin]
-    content = [(i, e) for i, e in delivered if e["loai"] in CONTENT]
-    rows = [i for i, _ in delivered]
     if not content:
         code = "chua_toi_nhip" if any(e["loai"] in CONTENT for e in produced) else "khong_giao"
-        return {"ma": code, "dang_cho": pending, "su_kien_v1": [e["id"] for e in produced]}, rows
-    index, last = content[-1]
-    after = [f"{e['loai']}:{str(e.get('doc_duoc')).lower()}" if e["loai"] == "quyen" else e["loai"]
-             for i, e in delivered if i > index]
-    out = {"ma": "nhan_ban_che" if "an_noi_dung" in last else "nhan_nguyen_van", "su_kien": last["id"],
-           "ban_v1": last.get("ban"), "nhip": last["gio_giao"], "cap_lai": bool(last.get("cap_lai")),
-           "sau_do": after, "dang_cho": pending}
-    if "an_noi_dung" in last:
-        out["ly_do"] = last["an_noi_dung"]
-    return out, rows
-
-
-def _text_processing(engine, rows: list[int], tin: str) -> dict:
-    if not rows:
-        return {"ma": "khong_co_dau_vao", "kha_nang": CAPABILITY["chu"]}
-    row = engine.rows[rows[-1]]
-    if "loi" in row:
-        code = "loi"
-    elif row.get("trung") and not row.get("quyet_dinh"):
-        code = "bo_qua_trung"
-    elif "an_noi_dung" in row:
-        code = "xu_ly_ban_che"
+        return {"ma": code, "dang_cho": pending, "su_kien_v1": [e["id"] for e in produced], "cac_lan": []}
+    last = content[-1]
+    verbatim_before = [c for c in content[:-1] if c["nguyen_van"]]
+    if last["nguyen_van"]:
+        code = "nhan_nguyen_van"
     else:
-        code = "da_xu_ly"
+        code = "ban_moi_bi_che" if verbatim_before else "nhan_ban_che"
+    after = [f"{o['loai']}:{str(o['doc_duoc']).lower()}" if o["loai"] == "quyen" else o["loai"]
+             for o in other if o["luot"] > last["luot"]]
+    out = {"ma": code, "phan": TEXT_PART, "su_kien": last["su_kien"], "luot": last["luot"], "ban_v1": last["ban_v1"],
+           "ban_nen_tang": last["ban_nen_tang"], "su_kien_nen_tang": last["su_kien_nen_tang"], "nhip": last["nhip"],
+           "cap_lai": last["cap_lai"], "sau_do": after, "dang_cho": pending, "cac_lan": content}
+    if "ly_do" in last:
+        out["ly_do"] = last["ly_do"]
+    return out
+
+
+def _text_processing(session, tin: str, receipt: dict, other: list[dict]) -> dict:
+    engine = session.engine
+    base = {"kha_nang": CAPABILITY["chu"], "su_kien_khac": other}
+    if not receipt["cac_lan"]:
+        return {"ma": "khong_co_dau_vao", **base}
+    index = receipt["luot"]
+    row = engine.rows[index]
     latest = engine.rows[-1] if engine.rows else {}
     cited = sorted({c["tin"] for c in latest.get("ung_vien", []) if str(c.get("tin", "")).startswith(f"{tin}@")})
-    return {"ma": code, "kha_nang": CAPABILITY["chu"], "dong_vet": rows, "dong_cuoi": rows[-1],
-            "loi": row.get("loi"), "trong_ung_vien_moi_nhat": cited}
+    return {"ma": receipt["cac_lan"][-1]["xu_ly"], **base, "luot": index, "su_kien": receipt["su_kien"],
+            "ban_v1": receipt["ban_v1"], "ban_nen_tang": receipt["ban_nen_tang"], "loi": row.get("loi"),
+            "trong_ung_vien_moi_nhat": cited}
 
 
 def _file_receipt(log: list[dict], tin: str, code: str) -> dict:
@@ -97,35 +163,50 @@ def _file_receipt(log: list[dict], tin: str, code: str) -> dict:
             "truy_cap_vai_safeguard": by_source}
 
 
+def v1_versions(session) -> dict:
+    """tin -> bản V1 -> chữ V1 thực nhận cho bản đó (sau cổng), kèm lượt, sự kiện và bản nền tảng nguồn.
+
+    Dùng cho chú giải căn cứ `m2@2` của ứng viên và thẻ: mã bản trong căn cứ là bản V1, khác bản nền tảng khi tin có
+    tệp (bản nền tảng 1 chỉ có PDF không tạo bản V1). Bản chỉ được giao dưới dạng che có `noi_dung` None.
+    """
+    out: dict[str, dict] = {}
+    for tin in {e.get("tin") for e in session.engine.inputs if e is not None and e.get("tin")}:
+        content, _ = _deliveries(session, tin)
+        versions: dict[str, dict] = {}
+        for item, event in ((c, session.engine.inputs[c["luot"]]) for c in content):
+            key = str(item["ban_v1"])
+            entry = versions.get(key)
+            if entry is None or (not entry["nguyen_van"] and item["nguyen_van"]):
+                versions[key] = {"noi_dung": event.get("noi_dung") if item["nguyen_van"] else None,
+                                 "nguyen_van": item["nguyen_van"], "luot": item["luot"], "su_kien": item["su_kien"],
+                                 "ban_nen_tang": item["ban_nen_tang"], "nguoi_gui": event.get("nguoi_gui")}
+        out[tin] = versions
+    return out
+
+
 def four_layers(session) -> dict:
     """tin -> {ban_v1, phan: [{ma, loai, dang, ten, ton_tai, duoc_phep, thuc_nhan, xu_ly}]}."""
-    engine = session.engine
     log = session.access_log() if session.rich else []
     version_map = session.projection.version_map if session.rich else {}
+    byte_state = getattr(session, "byte_state", {})
     out = {}
     for tin, message in session.messages().items():
         if not message["ban"]:
             continue
         parts = []
-        text_receipt = text_processing = None
-        codes = [p for p in _parts(message)]
-        seen = {p["ma"] for p in codes}
-        for q in message["quyen"]:              # phần cũ vẫn có lịch sử quyền (vd. chú thích đã bỏ)
-            code = q.get("phan", TEXT_PART)
-            if code not in seen:
-                seen.add(code)
-                codes.append({"ma": code, "loai": "chu" if code == TEXT_PART else "tep"})
-        for part in codes:
+        text = None
+        for part in _all_parts(message):
             code = part["ma"]
             shape = "chu" if part["loai"] == "chu" else part.get("dang", "tep")
             item = {"ma": code, "loai": part["loai"], "dang": shape, "ten": part.get("ten"),
-                    "kich_thuoc": part.get("kich_thuoc"), "ton_tai": _existence(message, code),
+                    "kich_thuoc": part.get("kich_thuoc"), "ton_tai": _existence(message, part, byte_state),
                     "duoc_phep": _permission(message, code)}
             if part["loai"] == "chu":
-                if text_receipt is None:
-                    text_receipt, rows = _text_receipt(engine, tin)
-                    text_processing = _text_processing(engine, rows, tin)
-                item["thuc_nhan"], item["xu_ly"] = text_receipt, text_processing
+                if text is None:
+                    content, other = _deliveries(session, tin)
+                    receipt = _text_receipt(session, tin, content, other)
+                    text = (receipt, _text_processing(session, tin, receipt, other))
+                item["thuc_nhan"], item["xu_ly"] = text
             else:
                 item["thuc_nhan"] = _file_receipt(log, tin, code)
                 item["xu_ly"] = {"ma": "chua_ho_tro", "kha_nang": CAPABILITY.get(shape, "chua_ho_tro")}
