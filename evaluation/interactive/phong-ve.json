@@ -1,0 +1,162 @@
+{
+  "schema": "safeguard-stream/1",
+  "hu_cau": true,
+  "ket_thuc": 28,
+  "nen_tang": {
+    "tre_hien_thi": 2,
+    "tu_choi": [
+      {
+        "tu": 7,
+        "den": 8,
+        "hanh_dong": "tao"
+      }
+    ]
+  },
+  "su_kien": [
+    {
+      "id": "mo",
+      "loai": "mo_hoi_thoai",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 0,
+      "gio_giao": 0,
+      "thanh_vien": [
+        "vai_may",
+        "vai_but"
+      ],
+      "bao_ve": [
+        "vai_may",
+        "vai_but"
+      ],
+      "ten": {
+        "vai_may": "Mây",
+        "vai_but": "Bút"
+      },
+      "danh_ba": {
+        "vai_may": [],
+        "vai_but": []
+      }
+    },
+    {
+      "id": "moc",
+      "loai": "tin",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 1,
+      "gio_giao": 1,
+      "tin": "lich",
+      "ban": 1,
+      "nguoi_gui": "vai_may",
+      "noi_dung": "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ."
+    },
+    {
+      "id": "che",
+      "loai": "quyen",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 2,
+      "gio_giao": 5,
+      "tin": "phieu",
+      "doc_duoc": false
+    },
+    {
+      "id": "gui",
+      "loai": "tin",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 2,
+      "gio_giao": 4,
+      "tin": "phieu",
+      "ban": 1,
+      "nguoi_gui": "vai_may",
+      "noi_dung": "Mẩu giấy thử có chữ PHẤN TÍM.",
+      "_ghi_chu": "CHỈ Ở KHO NGHIÊN CỨU"
+    },
+    {
+      "id": "sua-2",
+      "loai": "sua",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 3,
+      "gio_giao": 5,
+      "tin": "phieu",
+      "ban": 2,
+      "nguoi_gui": "vai_may",
+      "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé."
+    },
+    {
+      "id": "cap",
+      "loai": "quyen",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 7,
+      "gio_giao": 7,
+      "tin": "phieu",
+      "doc_duoc": true
+    },
+    {
+      "id": "gui",
+      "loai": "tin",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 2,
+      "gio_giao": 9,
+      "tin": "phieu",
+      "ban": 1,
+      "nguoi_gui": "vai_may",
+      "noi_dung": "Mẩu giấy thử có chữ PHẤN TÍM.",
+      "_ghi_chu": "CHỈ Ở KHO NGHIÊN CỨU"
+    },
+    {
+      "id": "sua-3",
+      "loai": "sua",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 11,
+      "gio_giao": 11,
+      "tin": "phieu",
+      "ban": 3,
+      "nguoi_gui": "vai_may",
+      "noi_dung": "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé."
+    },
+    {
+      "id": "mat",
+      "loai": "quyen",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 13,
+      "gio_giao": 13,
+      "tin": "phieu",
+      "doc_duoc": false
+    },
+    {
+      "id": "lai",
+      "loai": "quyen",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 16,
+      "gio_giao": 16,
+      "tin": "phieu",
+      "doc_duoc": true
+    },
+    {
+      "id": "rut",
+      "loai": "thu_hoi_tin",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 19,
+      "gio_giao": 19,
+      "tin": "phieu",
+      "nguoi_gui": "vai_may"
+    },
+    {
+      "id": "sau-rut",
+      "loai": "quyen",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 21,
+      "gio_giao": 21,
+      "tin": "phieu",
+      "doc_duoc": true
+    },
+    {
+      "id": "yen",
+      "loai": "tin",
+      "hoi_thoai": "h-phong-ve",
+      "gio_phat": 23,
+      "gio_giao": 23,
+      "tin": "but-1",
+      "ban": 1,
+      "nguoi_gui": "vai_but",
+      "noi_dung": "Mình mang giấy vẽ màu xanh."
+    }
+  ]
+}
