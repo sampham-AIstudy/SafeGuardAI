@@ -1,0 +1,141 @@
+EFFFFFFFF
+======================================================================
+ERROR: test_failed_transaction_keeps_store_and_reports_failure (simulator.lab.test_d18_gui_lai.FailedResendRollsBack.test_failed_transaction_keeps_store_and_reports_failure) [ghi_byte_mat]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 249, in test_failed_transaction_keeps_store_and_reports_failure
+    self.assertEqual((status, answer["loi"]), (500, code))
+                              ~~~~~~^^^^^^^
+KeyError: 'loi'
+
+======================================================================
+FAIL: test_failed_transaction_keeps_store_and_reports_failure (simulator.lab.test_d18_gui_lai.FailedResendRollsBack.test_failed_transaction_keeps_store_and_reports_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 260, in test_failed_transaction_keeps_store_and_reports_failure
+    self.assertEqual(self.stored(), [(len(PDF), PDF)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(717, b'%PDF-error')] != [(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[707 chars]\n")]
+
+First differing element 0:
+(717, b'%PDF-error')
+(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[706 chars]F\n")
+
+Diff is 873 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_upload_not_matching_its_hash_is_refused (simulator.lab.test_d18_gui_lai.FailedResendRollsBack.test_upload_not_matching_its_hash_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 271, in test_upload_not_matching_its_hash_is_refused
+    with self.assertRaises(Exception) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: Exception not raised
+
+======================================================================
+FAIL: test_resend_repairs_store_for_old_and_new_sessions (simulator.lab.test_d18_gui_lai.ResendRepairsBytes.test_resend_repairs_store_for_old_and_new_sessions) (problem='hong', where='phien_cu')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 164, in test_resend_repairs_store_for_old_and_new_sessions
+    self.check_resend(problem, where)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 183, in check_resend
+    self.assertEqual(self.stored(), [(len(PDF), PDF)])     # một dòng, đúng byte
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(717, b'%PDF-error')] != [(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[707 chars]\n")]
+
+First differing element 0:
+(717, b'%PDF-error')
+(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[706 chars]F\n")
+
+Diff is 873 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_resend_repairs_store_for_old_and_new_sessions (simulator.lab.test_d18_gui_lai.ResendRepairsBytes.test_resend_repairs_store_for_old_and_new_sessions) (problem='hong', where='phien_moi')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 164, in test_resend_repairs_store_for_old_and_new_sessions
+    self.check_resend(problem, where)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 183, in check_resend
+    self.assertEqual(self.stored(), [(len(PDF), PDF)])     # một dòng, đúng byte
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(717, b'%PDF-error')] != [(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[707 chars]\n")]
+
+First differing element 0:
+(717, b'%PDF-error')
+(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[706 chars]F\n")
+
+Diff is 873 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_resend_repairs_store_for_old_and_new_sessions (simulator.lab.test_d18_gui_lai.ResendRepairsBytes.test_resend_repairs_store_for_old_and_new_sessions) (problem='thieu', where='phien_cu')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 164, in test_resend_repairs_store_for_old_and_new_sessions
+    self.check_resend(problem, where)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 193, in check_resend
+    self.assertEqual(self.writes(), writes + 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_resend_repairs_store_for_old_and_new_sessions (simulator.lab.test_d18_gui_lai.ResendRepairsBytes.test_resend_repairs_store_for_old_and_new_sessions) (problem='thieu', where='phien_moi')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 164, in test_resend_repairs_store_for_old_and_new_sessions
+    self.check_resend(problem, where)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 187, in check_resend
+    self.assertEqual((state["byte"]["thieu"], state["byte"]["hong"]), ([], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (['5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131'], []) != ([], [])
+
+First differing element 0:
+['5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131']
+[]
+
+- (['5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131'], [])
++ ([], [])
+
+======================================================================
+FAIL: test_resend_repairs_store_for_old_and_new_sessions (simulator.lab.test_d18_gui_lai.ResendRepairsBytes.test_resend_repairs_store_for_old_and_new_sessions) (problem='hong_giua_phien', where='phien_cu')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 164, in test_resend_repairs_store_for_old_and_new_sessions
+    self.check_resend(problem, where)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 183, in check_resend
+    self.assertEqual(self.stored(), [(len(PDF), PDF)])     # một dòng, đúng byte
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(717, b'%PDF-error')] != [(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[707 chars]\n")]
+
+First differing element 0:
+(717, b'%PDF-error')
+(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[706 chars]F\n")
+
+Diff is 873 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_resend_repairs_store_for_old_and_new_sessions (simulator.lab.test_d18_gui_lai.ResendRepairsBytes.test_resend_repairs_store_for_old_and_new_sessions) (problem='hong_giua_phien', where='phien_moi')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 164, in test_resend_repairs_store_for_old_and_new_sessions
+    self.check_resend(problem, where)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.GmOry3KQho/simulator/lab/test_d18_gui_lai.py", line 183, in check_resend
+    self.assertEqual(self.stored(), [(len(PDF), PDF)])     # một dòng, đúng byte
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(717, b'%PDF-error')] != [(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[707 chars]\n")]
+
+First differing element 0:
+(717, b'%PDF-error')
+(717, b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pa[706 chars]F\n")
+
+Diff is 873 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 3 tests in 7.187s
+
+FAILED (failures=8, errors=1)

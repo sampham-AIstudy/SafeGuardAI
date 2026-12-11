@@ -52,7 +52,7 @@ Phép chiếu `chieu-v1/1` chỉ mang chữ, nên một tệp được phép v�
 - *Thực xử lý* chỉ lấy từ dòng vết của lượt giao nội dung chữ. Hệ xử lý một sự kiện quyền hay thu hồi của cùng tin được liệt kê riêng là “Sự kiện khác của tin hệ đã xử lý (không phải xử lý chữ)”, kèm sự kiện nền tảng tạo ra nó. Chữ bị chặn rồi thu hồi vì thế vẫn là “xử lý bản che”, không thành “đã xử lý”.
 - Chú thích đã xóa (để trống khi sửa) vẫn có hàng `c1`: “chỉ ở bản cũ”, “không còn trong bản”, cùng lượt đã nhận trước đó.
 - Chú giải của mã căn cứ (rê chuột lên `m2@1` trong thẻ) tra **bản V1** qua bảng ánh xạ, không tra số bản nền tảng: “Lan: … · bản V1 1 ← bản nền tảng 2 · giao ở lượt #4”. Bản chỉ được giao dạng che thì ghi “chỉ nhận bản che”, không lộ chữ.
-- Khi mở lại phiên, mọi byte tệp được băm lại. Tài sản thiếu hoặc hỏng hiện ở thanh đầu Inspector (“Kiểm byte tệp: …”), ở lớp tồn tại của phần đó, và thành thẻ tệp “!” trong cửa sổ nhắn tin. Gửi lại đúng tệp đó làm trạng thái trở về bình thường.
+- Khi mở lại phiên, mọi byte tệp được băm lại. Tài sản thiếu hoặc hỏng hiện ở thanh đầu Inspector (“Kiểm byte tệp: …”), ở lớp tồn tại của phần đó, và thành thẻ tệp “!” trong cửa sổ nhắn tin. Gửi lại đúng tệp đó, từ phiên này hay từ một phiên khác dùng chung kho, phục hồi byte trong kho; Inspector và cửa sổ nhắn tin của mọi phiên đang mở trở về bình thường mà không cần mở tệp hay tải lại trang.
 
 Inspector chỉ trình bày trường mà phiên bản Safeguard thực sự ghi. “Danh sách rỗng” nghĩa là hệ có ghi nhưng không có mục nào. “Phiên bản này không ghi trường này” nghĩa là trường không có trong vết. Lỗi xử lý hiện riêng màu đỏ. Lý do im lặng được lấy từ vết, không suy từ việc thiếu thẻ. Nhãn tiếng Việt chỉ dịch mã lý do; mã gốc vẫn ở phần JSON.
 
@@ -87,14 +87,14 @@ python3 -m simulator.messaging.replay nen-tang-<phiên>.json --out <thư mục m
 
 Nhật ký gốc của phiên là bảng `thao_tac`. Khi mở lại, trạng thái Safeguard và nền tảng được dựng lại bằng cách chạy lại nhật ký. Phần tất định phải khớp vết đã lưu; số đo đồng hồ thực của lần chạy gốc được giữ. Nếu lệch, Inspector hiện cảnh báo đỏ. Thao tác đã ghi nhưng nhịp chưa kịp đóng khi máy chủ dừng sẽ được xử lý ngay khi khôi phục. Lệnh đang chờ thử lại được gắn lại mốc giao gốc từ lần gửi đầu đã lưu. Đồng hồ đơn điệu (dùng cho “giao→nền tảng” tính bằng ms) không qua được lần khởi động lại, nên trường đó của lần gửi lại sau khôi phục để trống. Phiên lưu bằng `8818b37` có thể đã ghi giờ khôi phục cho lần gửi lại; khi mở, các mốc đó được chỉnh theo lần gửi đầu trong bộ nhớ (bảng SQLite cũ không bị ghi đè) và số lần chỉnh hiện ở `khoi_phuc.moc_thu_lai_da_chinh`.
 
-**Định dạng phiên.** Phiên tạo từ D38 ghi `"dinh_dang": "lab-messaging/1"` trong cấu hình. Phiên cũ không có khóa này được mở bằng đường cũ, không chuyển đổi, không ghi đè: đọc, gửi tin chữ và phát lại như trước, không đính kèm tệp (trang chủ ghi “phiên cũ · chỉ chữ”). Byte tệp nằm trong bảng `tep` của cùng tệp SQLite, khóa là sha256, nên tệp gửi lại không tốn thêm chỗ. Byte và thao tác được ghi trong một giao dịch: lỗi giữa chừng thì không có tin, cũng không có byte mồ côi. Khi mở lại, mọi tệp phiên tham chiếu được băm lại; thiếu hoặc hỏng được ghi ở `khoi_phuc.tep` và hiện trong Inspector, bốn lớp và cửa sổ nhắn tin, và phép chiếu được chạy lại, so với bản đã lưu (`khoi_phuc.chieu_khop`). Bảng `truy_cap` ghi mọi lần tải tệp (vai, nguồn, kết quả), cả khi bị chặn.
+**Định dạng phiên.** Phiên tạo từ D38 ghi `"dinh_dang": "lab-messaging/1"` trong cấu hình. Phiên cũ không có khóa này được mở bằng đường cũ, không chuyển đổi, không ghi đè: đọc, gửi tin chữ và phát lại như trước, không đính kèm tệp (trang chủ ghi “phiên cũ · chỉ chữ”). Byte tệp nằm trong bảng `tep` của cùng tệp SQLite, khóa là sha256, nên tệp gửi lại không tốn thêm chỗ. Byte và thao tác được ghi trong một giao dịch: lỗi giữa chừng thì không có tin, cũng không có byte mồ côi. Trong giao dịch đó, dòng cùng băm được kiểm: dòng lành thì giữ nguyên, không ghi lại; thiếu thì thêm; hỏng (băm hoặc cỡ lệch) thì được phục hồi bằng byte vừa tải lên, rồi đọc lại để kiểm. Không lưu được đúng byte thì cả tin lẫn phần phục hồi bị rollback, máy chủ trả lỗi và cửa sổ nhắn tin báo “tin chưa được gửi”, giữ nguyên chữ và tệp trong khung soạn. Khi mở lại, mọi tệp phiên tham chiếu được băm lại; thiếu hoặc hỏng được ghi ở `khoi_phuc.tep` và hiện trong Inspector, bốn lớp và cửa sổ nhắn tin, và phép chiếu được chạy lại, so với bản đã lưu (`khoi_phuc.chieu_khop`). Bảng `truy_cap` ghi mọi lần tải tệp (vai, nguồn, kết quả), cả khi bị chặn.
 
 Không tệp nào trong danh sách đăng ký EXP-017 bị sửa. Danh sách hệ dùng chung `experiments.integrated.run.SYSTEMS`, nên Lab và Simulator luôn chạy cùng tập hệ. Thêm một phiên bản Safeguard mới cần chọn nơi đăng ký hệ. Sửa `run.py` thì đụng tệp đã đăng ký. Một danh sách riêng của Lab thì phải giữ được phép phát lại qua Simulator.
 
 ## Kiểm thử
 
 ```bash
-python3 -m unittest simulator.lab.test_lab simulator.lab.test_media simulator.lab.test_d18_dot1 simulator.messaging.test_messaging -v
+python3 -m unittest simulator.lab.test_lab simulator.lab.test_media simulator.lab.test_d18_dot1 simulator.lab.test_d18_gui_lai simulator.messaging.test_messaging -v
 python3 -m unittest experiments.integrated.test_integrated experiments.exp017.test_exp017
 sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
 ```
@@ -138,6 +138,13 @@ sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
 - Byte thiếu hoặc hỏng khi mở lại: lớp tồn tại, `byte_loi` trong cửa sổ nhắn tin, thông báo đầu Inspector; gửi lại tệp đúng thì hết lỗi.
 - HTTP: tên và lược đồ hai tệp xuất, phần bị chặn không có chữ trong bản sau cổng; `gioi_han.con_lai` của cửa sổ nhắn tin.
 
+`test_d18_gui_lai` (lỗi chặn D18 tại `597bdcc`) gửi lại PDF qua đường gửi HTTP thật khi dòng tài sản cùng băm bị hỏng, bị thiếu, hoặc bị ghi đè lúc máy chủ đang chạy. Mỗi tình trạng được gửi lại từ phiên cũ và từ phiên mới dùng chung kho, rồi kiểm:
+
+- kho còn một dòng đúng byte; Inspector và chat của phiên cũ hết báo lỗi khi chưa ai mở tệp; vai kia mở được tin cũ và tin mới;
+- Safeguard vẫn bị chặn đọc tệp; hạn mức không tính lại tệp đã có; cùng mã yêu cầu không thêm tin; gửi lại tệp lành không ghi byte;
+- phát lại khớp gồm nhóm byte; mở lại máy chủ khớp, kể cả phiên định dạng cũ trong cùng kho;
+- cấy lỗi khi ghi thao tác hoặc khi ghi byte: trả lỗi 500, không có tin, dòng hỏng giữ nguyên (đã rollback); gửi lại cùng mã yêu cầu sau đó thì được.
+
 Sáu kiểm thử giao diện (`InspectorViews`, `ClosedTabAndEmptyFilter`, `ScreenHistoryClock`) cần `node` (đã thử Node 24); không có `node` thì chúng được bỏ qua và ghi lý do.
 
 ## Giới hạn của bản này
@@ -146,6 +153,7 @@ Sáu kiểm thử giao diện (`InspectorViews`, `ClosedTabAndEmptyFilter`, `Scr
 - Tệp (đợt 1): một tệp mỗi tin, 10 MB mỗi tệp, 200 MB tệp khác nhau mỗi phiên; ảnh nhận dạng PNG, JPEG, GIF, WebP từ byte đầu, PDF từ `%PDF-`, mọi định dạng khác là tệp thông thường (tải về, không xem trước, không chạy). Sửa tin chỉ đổi chữ; muốn đổi tệp thì thu hồi rồi gửi lại. Tải lên là một yêu cầu JSON base64 (khoảng 14 MB cho tệp 10 MB), không có thanh tiến trình. V1 và Simulator chưa đọc nội dung ảnh, PDF hay tệp.
 - Nhịp chạy theo đồng hồ. Một phiên đã mở tiếp tục đếm nhịp cho tới khi máy chủ dừng; lượt chỉ được ghi khi có việc.
 - Giao diện cập nhật bằng thăm dò định kỳ: 400 ms ở cửa sổ nhắn tin, 600 ms ở Inspector. Mốc “trình duyệt đã vẽ” chỉ ghi lần đầu cho mỗi lệnh.
+- Byte bị sửa từ bên ngoài Lab khi máy chủ đang chạy (vd. một chương trình khác ghi vào SQLite) chỉ được phát hiện ở lần mở tệp đầu tiên hoặc khi mở lại phiên; Lab không quét kho liên tục. Mọi lần Lab tự ghi byte đều được kiểm trong giao dịch. Bộ đếm cho các phiên dùng chung kho chỉ có trong một tiến trình máy chủ.
 - Inspector không có đăng nhập. Mọi người dùng được máy này mở cổng loopback đều xem được. Không mở máy chủ ra mạng.
 - Mới thử giao diện trên một trình duyệt Chromium. Phép kiểm tự động gọi API và chạy phần thuần của Inspector bằng Node; cách vẽ DOM và thao tác bấm chỉ được thử tay. Ở lần tự kiểm đợt 1, tệp được đưa vào bằng sự kiện thả tệp tạo trong trang; ở lần sửa sau `03e7531`, tệp được chọn qua hộp chọn tệp của Chromium (giao thức điều khiển trình duyệt), chưa qua hộp thoại của hệ điều hành.
 - Hành vi của V1 được giữ nguyên. Ví dụ, sau ba lần thử lại khi nền tảng tạm lỗi, V1 thôi gửi lệnh tạo thẻ cho tới khi nội dung thẻ mong muốn đổi, kể cả khi nền tảng đã hoạt động lại. Inspector hiện điều này là “hệ thôi gửi lại”.
@@ -159,11 +167,11 @@ Từ gốc bản clone, chạy:
 ```bash
 node --version
 sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256
-python3 -m unittest simulator.lab.test_lab simulator.lab.test_media simulator.lab.test_d18_dot1 simulator.messaging.test_messaging experiments.integrated.test_integrated experiments.exp017.test_exp017 experiments.exp001.test_exp001 experiments.exp003.test_exp003 experiments.exp005.test_exp005
+python3 -m unittest simulator.lab.test_lab simulator.lab.test_media simulator.lab.test_d18_dot1 simulator.lab.test_d18_gui_lai simulator.messaging.test_messaging experiments.integrated.test_integrated experiments.exp017.test_exp017 experiments.exp001.test_exp001 experiments.exp003.test_exp003 experiments.exp005.test_exp005
 python3 -m simulator.lab --port 0
 ```
 
-Kết quả mong đợi: 22 dòng `OK` của tệp đăng ký EXP-017; `Ran 139 tests` và `OK`, không có `skipped` (114 kiểm thử có từ D18, 18 kiểm thử đợt 1 D38 và 7 kiểm thử sửa sau `03e7531`); lệnh cuối in địa chỉ loopback, trang đầu trả HTTP 200 (dừng bằng Ctrl+C). Muốn chạy riêng các hồi quy giao diện của D18: `python3 -m unittest -v simulator.lab.test_lab.InspectorViews simulator.lab.test_lab.ClosedTabAndEmptyFilter simulator.lab.test_lab.ScreenHistoryClock`.
+Kết quả mong đợi: 22 dòng `OK` của tệp đăng ký EXP-017; `Ran 142 tests` và `OK`, không có `skipped` (114 kiểm thử có từ D18, 18 kiểm thử đợt 1 D38, 7 kiểm thử sửa sau `03e7531` và 3 kiểm thử sửa sau `597bdcc`); lệnh cuối in địa chỉ loopback, trang đầu trả HTTP 200 (dừng bằng Ctrl+C). Muốn chạy riêng các hồi quy giao diện của D18: `python3 -m unittest -v simulator.lab.test_lab.InspectorViews simulator.lab.test_lab.ClosedTabAndEmptyFilter simulator.lab.test_lab.ScreenHistoryClock`.
 
 Khi dùng bản giải nén bằng `git archive`, chạy lệnh kiểm thử với `GIT_DIR=<kho>/.git GIT_WORK_TREE=<thư mục giải nén>` để hai kiểm thử cũ đọc được lịch sử.
 
@@ -176,5 +184,7 @@ Bằng chứng kiểm độc lập D18 nằm trong kho, mỗi lần một thư m
 - [Tự kiểm đợt 1 D38](../../evaluation/messaging/dot1-tu-kiem/README.md): số đo tệp 10 MB, mở lại, phát lại, ảnh Chromium; chưa phải kiểm độc lập.
 - [Kiểm độc lập đợt 1 tại `03e7531`](../../evaluation/messaging/d18-03e7531/README.md): sáu lỗi Inspector, chặn đợt 1.
 - [Tự kiểm bản sửa sáu ca](../../evaluation/messaging/d18-03e7531-sua/README.md): tái hiện trước/sau (6 → 0 lỗi), kiểm sau khôi phục, ảnh Chromium; chưa phải kiểm độc lập.
+- [Tái kiểm độc lập tại `597bdcc`](../../evaluation/messaging/d18-597bdcc/README.md): gửi lại PDF khi kho giữ byte hỏng, chặn đợt 1.
+- [Tự kiểm bản sửa gửi lại](../../evaluation/messaging/d18-597bdcc-sua/README.md): bản đúng, hỏng, thiếu, hỏng giữa phiên, rollback (7 → 0 ca lỗi); ảnh Chromium; chưa phải kiểm độc lập.
 
 Phép kiểm khởi chạy này chỉ xác nhận mã đã commit chạy được. Nghiệm thu thao tác trên hai cửa sổ và Inspector thuộc bước kiểm độc lập D18. [Phiên hư cấu và cách tái lập chuẩn Simulator](../../evaluation/interactive/README.md)
