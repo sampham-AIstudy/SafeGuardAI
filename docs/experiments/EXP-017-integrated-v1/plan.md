@@ -172,7 +172,7 @@ Các số dưới tất định (lặp lại cho cùng kết quả) và được
 
 - **So với im lặng**: `v1` chỉ được coi là có tác dụng trên lô riêng nếu `kip_dung` lớn hơn của `im_lang` (luôn là 0). Đồng thời, báo nhầm trên ca lành, nhất là lành khó, phải được báo kèm, không gộp thành một điểm.
 - **So với từ khóa**: so trên cả `kip_dung` và `hien_trong_doan_co_truoc_han`, vì `tu_khoa` có thể hiện sớm mà không đúng đích.
-- **Khi chênh dev và lô riêng lớn**: nếu `v1` trên lô riêng thấp hơn nhiều so với dev, coi đó là bằng chứng từ vựng khớp dữ liệu cùng tác giả, không phải lỗi đo. Bước tiếp theo khi ấy là thay cơ chế đọc, biểu diễn, suy luận, không phải thêm regex (ghi chú của g3m về D35).
+- **Khi hai lô cho kết quả khác nhau**: báo số gốc, mẫu số và thành phần từng lô. Khớp từ vựng với ví dụ cùng tác giả là một giả thuyết. Đối chiếu luồng với vết đọc, đề cử, tìm căn cứ, suy luận, giao, hiển thị và cách chấm ở mốc. Chỉ quy nguyên nhân khi có phép so phân biệt; giữ mở khả năng thay cả bộ đọc, biểu diễn hoặc suy luận.
 - **Lỗi hợp lệ**: mọi phép kiểm hợp lệ hỏng trên lô riêng làm kết quả chất lượng của hệ đó không dùng được cho tới khi sửa và đăng ký lại.
 - **Can thiệp chẩn đoán**: không coi can thiệp nào là cô lập đúng một thành phần (D36).
 
@@ -194,6 +194,6 @@ Các số dưới tất định (lặp lại cho cùng kết quả) và được
 ## 11. Đề nghị Reviewer kiểm
 
 1. Chạy `sha256sum -c registration.sha256` và hai bộ kiểm thử.
-2. Soạn lô theo [`contract.md`](contract.md), tránh từ vựng công khai của `v1`, có ca ngoài lược đồ. Niêm băm trước khi chạy `evaluate`.
+2. Soạn lô theo [`contract.md`](contract.md), viết diễn đạt tự nhiên độc lập với từ vựng của hệ, có ca ngoài lược đồ được nhận diện riêng khi chấm. Niêm băm trước khi chạy `evaluate`.
 3. Đọc ngẫu nhiên vài vết `vet.jsonl` cùng `nen_tang.jsonl`: thẻ hiện có khớp căn cứ và đúng người không.
 4. Xem `kiem.json` của cả ba hệ, và `loi_va_thieu` khác 0 nếu có.
