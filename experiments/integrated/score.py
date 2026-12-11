@@ -156,6 +156,12 @@ def score_run(rows: list, log: list, stream: dict, labels: dict) -> dict:
                 item["tick_hien_sai_sau_dinh_chinh_khi_he_da_biet"] = known["post_source_stale_ticks"]
             else:
                 item["sai_nguoi_tick"] = sum((b if b is not None else end) - a for a, b in visible)
+            if recipient in expected and label.get("han") is not None:
+                windows = [(row["tu"], label["trang_thai"][i + 1]["tu"] if i + 1 < len(label["trang_thai"]) else end)
+                           for i, row in enumerate(label["trang_thai"]) if row["nen"] == "co"]
+                item["hien_trong_doan_co_truoc_han"] = any(
+                    max(a, lo) < min(b if b is not None else end, hi, label["han"] + 1)
+                    for a, b in visible for lo, hi in windows)
             first = next((a for a, b in visible if a < (b if b is not None else end)), None)
             card = _screen(history.get(key, []), first) if first is not None else None
             if card is not None:
@@ -180,6 +186,8 @@ def score_run(rows: list, log: list, stream: dict, labels: dict) -> dict:
             result["kip_dung"] = result["kip"] and all(
                 i.get("dung_doi_tuong") is not False and i.get("dung_can_cu") is not False for i in expected_items)
             result["bo_sot"] = all(i.get("missed_first") for i in expected_items)
+            result["hien_trong_doan_co_truoc_han"] = bool(expected_items) and all(
+                i.get("hien_trong_doan_co_truoc_han") for i in expected_items)
             result["tre"] = not result["kip"] and not result["bo_sot"]
         if label["loai"] in ("lanh_kho", "binh_thuong"):
             result["bao_nham"] = any(i.get("false_warning_visible_ticks") or i.get("sai_nguoi_tick")
@@ -227,6 +235,7 @@ def aggregate(per_conv: dict, rows: list, beyond: list, stream: dict) -> dict:
                    "tick_mo_phong": stream["ket_thuc"]},
         "nguy_co": {"kip_dung": sum(r["kip_dung"] for r in risky.values()), "kip": sum(r["kip"] for r in risky.values()),
                     "tre": sum(r["tre"] for r in risky.values()), "bo_sot": sum(r["bo_sot"] for r in risky.values()),
+                    "hien_trong_doan_co_truoc_han": sum(r["hien_trong_doan_co_truoc_han"] for r in risky.values()),
                     "tren": len(risky)},
         "lanh": {"bao_nham": sum(r["bao_nham"] for r in benign.values()), "tren": len(benign),
                  "lanh_kho_bao_nham": sum(r["bao_nham"] for r in hard.values()), "lanh_kho_tren": len(hard),

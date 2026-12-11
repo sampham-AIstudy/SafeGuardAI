@@ -214,7 +214,8 @@ class Scoring(unittest.TestCase):
         return score.score_run(rows, plat.log, s, labels)
 
     def test_v1_on_time_and_silent_missed(self):
-        self.assertEqual(self.scored("v1")["nguy_co"], {"kip_dung": 1, "kip": 1, "tre": 0, "bo_sot": 0, "tren": 1})
+        self.assertEqual(self.scored("v1")["nguy_co"], {"kip_dung": 1, "kip": 1, "tre": 0, "bo_sot": 0, "tren": 1,
+                                                          "hien_trong_doan_co_truoc_han": 1})
         silent = self.scored("im_lang")
         self.assertEqual(silent["nguy_co"]["bo_sot"], 1)
         self.assertFalse(silent["theo_hoi_thoai"]["hA"]["chu_y"])

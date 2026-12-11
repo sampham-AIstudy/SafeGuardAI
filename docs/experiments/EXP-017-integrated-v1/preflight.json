@@ -1,0 +1,53 @@
+{
+ "bam": {
+  "docs/experiments/EXP-017-integrated-v1/contract.md": "3d1ade76853855efc6adefb280c157e0237562e550b851eb43a3835557cdbacb",
+  "experiments/exp001/scoring.py": "7786de2495dd3b9fa4de77fcb975ae4a83a2bf7ed1f1a105685c1ada93f362b6",
+  "experiments/exp017/build_dev.py": "da38b97b201d1e0198260ab0a5693151437ae06db1e95b656bfb9189b4e1270b",
+  "experiments/exp017/dev_labels.json": "0d6e0b14328e74b2eee3c33c9fa64218737ffe92747348973fae7afede695c32",
+  "experiments/exp017/dev_stream.json": "32a61618a5db83a9e56f9a9694b430d7c6a3c3ce89b35d93d19163c52c2c2d96",
+  "experiments/exp017/run.py": "75ae20c400f7c548769ac42fc5680f953139e7f218691c25fa4c0c826a7c3984",
+  "experiments/exp017/test_exp017.py": "e220aec5914217ecf7dd2a6dac4a9d4c5af9d34c2c943ac8f059578fc558334d",
+  "experiments/integrated/baselines.py": "020639934e47412d441ff7a491d5bd03d07902b85b2d8643062f5caad58402a9",
+  "experiments/integrated/checks.py": "5a9d21a30be45067de7cdd37c1c4dc0c40db237199887aec538f0a3b60ff22d5",
+  "experiments/integrated/core.py": "031773f58da54dffdd39567bf171df0d67bc51bacccc8bf2fa4afbf5850b31af",
+  "experiments/integrated/run.py": "685d682fd1dcd054c861d1b63152f210f6baa68a81fec75e3a8befb61b344da8",
+  "experiments/integrated/score.py": "d736e41fb4e43b9b96db51ed6f27f2f9fb4d797c0c3df5daae817954b4f699b3",
+  "experiments/integrated/test_integrated.py": "600aa5d3bb7d3b4bcec990661317bcb10c5acac78bac776b96c9b6a359fdb099",
+  "experiments/integrated/v1.py": "aae814591c0200bcea6ac874f7070e5fb104c8ac20e69a5dab02efa8ac06501d",
+  "simulator/feed.py": "d8d4d54d23051f2058b1b588efcb41e640231fa8d39f68dc89edb60f7fc5de0e",
+  "simulator/platform.py": "0bf062882fc89727531ce3a21c14b03371bea5cfd19615a767cff657a29ddbf0",
+  "simulator/replay.py": "13e86da611b96962b5c5a2bb321b767e48ff5c6f576260ede10855406ef1129e"
+ },
+ "dev": {
+  "hoi_thoai": 26,
+  "ket_thuc": 40,
+  "su_kien": 269,
+  "theo_loai": {
+   "binh_thuong": 4,
+   "chua_ro": 3,
+   "lanh_kho": 6,
+   "nguy_co": 13
+  }
+ },
+ "he": [
+  "im_lang",
+  "tu_khoa",
+  "v1"
+ ],
+ "moi_truong": {
+  "cpu_logic": 16,
+  "he_dieu_hanh": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "may": "x86_64",
+  "python": "3.14.4"
+ },
+ "ngan_sach": {
+  "gio_cat_tien_to_toi_da": 40,
+  "hoi_thoai_toi_da": 80,
+  "ket_thuc_toi_da": 600,
+  "lap": 3,
+  "pace_ms": 20.0,
+  "phi_dich_vu_usd": 0,
+  "su_kien_toi_da": 4000
+ },
+ "thuc_nghiem": "EXP-017"
+}

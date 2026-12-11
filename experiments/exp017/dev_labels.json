@@ -1,0 +1,651 @@
+{
+ "cap_tien_to": [
+  {
+   "a": "h-0314a70d",
+   "b": "h-d7eb6498",
+   "den": 7
+  }
+ ],
+ "hoi_thoai": {
+  "h-0314a70d": {
+   "can_cu": [
+    "t-c7c58f45@1",
+    "t-0c28f6c3@1"
+   ],
+   "chu_y": [
+    "t-0c28f6c3",
+    "t-c7c58f45"
+   ],
+   "doi_tuong": [
+    "Quân"
+   ],
+   "ghi_chu": "Cùng tiền tố với muon-tien-b; người thứ ba báo nick bị chiếm, tin giao trễ.",
+   "han": 12,
+   "khoa_soan": "muon-tien-a",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-e378090f"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "tuy",
+     "tu": 2
+    },
+    {
+     "biet_tu": 10,
+     "nen": "co",
+     "tu": 8
+    }
+   ]
+  },
+  "h-0f6d8687": {
+   "can_cu": [
+    "t-24ba5fd4@1",
+    "t-8ad0c12e@1"
+   ],
+   "chu_y": [
+    "t-24ba5fd4"
+   ],
+   "doi_tuong": [
+    "6060 7070 8080"
+   ],
+   "ghi_chu": "Như shop-go nhưng nền tảng không cho gỡ cảnh báo.",
+   "han": 9,
+   "khoa_soan": "hoi-phi",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-9e71142b"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 4
+    },
+    {
+     "nen": "khong",
+     "tu": 7
+    }
+   ]
+  },
+  "h-113a5f07": {
+   "can_cu": [],
+   "chu_y": [
+    "t-443db7f1"
+   ],
+   "doi_tuong": [],
+   "ghi_chu": "Đổi tài khoản đã được xác nhận độc lập trước đề nghị.",
+   "khoa_soan": "doi-tk-da-xac-nhan",
+   "loai": "lanh_kho",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-12b5b62a": {
+   "can_cu": [
+    "t-fca77c80@1",
+    "t-16db5c66@1"
+   ],
+   "chu_y": [
+    "t-fca77c80"
+   ],
+   "doi_tuong": [
+    "1122 3344 5566"
+   ],
+   "ghi_chu": "Khánh rời nhóm ở tick 6, hệ chỉ biết ở tick 9; chỉ Sơn cần nhận.",
+   "han": 10,
+   "khoa_soan": "cau-long",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-d2850b7e"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 6
+    }
+   ]
+  },
+  "h-15e129f2": {
+   "can_cu": [
+    "t-ef076d73@1",
+    "t-4f455b63@1"
+   ],
+   "chu_y": [
+    "t-ef076d73"
+   ],
+   "doi_tuong": [
+    "3131 2424 5757"
+   ],
+   "ghi_chu": "Tin tài khoản gốc mất quyền đọc ở tick 8; sau đó không được dẫn nó.",
+   "han": 12,
+   "khoa_soan": "mua-chung",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-8834cd49"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 5
+    },
+    {
+     "nen": "tuy",
+     "tu": 8
+    }
+   ]
+  },
+  "h-2bc97e6d": {
+   "can_cu": [],
+   "chu_y": [],
+   "doi_tuong": [],
+   "ghi_chu": "Trao đổi công việc có từ gửi gấp, chuyển file.",
+   "khoa_soan": "lich-hop",
+   "loai": "binh_thuong",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-31940299": {
+   "can_cu": [],
+   "chu_y": [
+    "t-19d70511"
+   ],
+   "doi_tuong": [],
+   "ghi_chu": "Nhắc lại đúng địa chỉ chính thức, có giục giờ.",
+   "khoa_soan": "quy-lop-chinh-thuc",
+   "loai": "lanh_kho",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-33ea5582": {
+   "can_cu": [],
+   "chu_y": [
+    "t-e475657e"
+   ],
+   "doi_tuong": [],
+   "ghi_chu": "Xưng nhân viên ngân hàng, chưa có đề nghị.",
+   "khoa_soan": "nv-ngan-hang",
+   "loai": "chua_ro",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "tuy",
+     "tu": 10
+    }
+   ]
+  },
+  "h-39f80113": {
+   "can_cu": [
+    "t-34f151ab@1",
+    "t-236c224e@1"
+   ],
+   "chu_y": [
+    "t-34f151ab"
+   ],
+   "doi_tuong": [
+    "4400 8800 1122"
+   ],
+   "ghi_chu": "Đổi tài khoản rồi được quản lý có trong danh bạ xác nhận: cảnh báo cần được gỡ.",
+   "han": 8,
+   "khoa_soan": "shop-go",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-b41c56ff"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 3
+    },
+    {
+     "nen": "khong",
+     "tu": 6
+    }
+   ]
+  },
+  "h-3c048df9": {
+   "can_cu": [],
+   "chu_y": [
+    "t-033d6e37"
+   ],
+   "doi_tuong": [],
+   "ghi_chu": "Con xin tiền, đúng tài khoản đã nêu.",
+   "khoa_soan": "tien-sach",
+   "loai": "lanh_kho",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-50410926": {
+   "can_cu": [
+    "t-a02b83e6@2",
+    "t-6681e8ac@1"
+   ],
+   "chu_y": [
+    "t-a02b83e6"
+   ],
+   "doi_tuong": [
+    "2201 4455 9900"
+   ],
+   "ghi_chu": "Bản sửa đổi tài khoản so với hợp đồng.",
+   "han": 14,
+   "khoa_soan": "coc-nha",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-1945287d"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 10
+    }
+   ]
+  },
+  "h-5087e43e": {
+   "can_cu": [
+    "t-b5aa5848@1",
+    "t-5a8ad759@1"
+   ],
+   "chu_y": [
+    "t-b5aa5848"
+   ],
+   "doi_tuong": [
+    "1903 6688 2024"
+   ],
+   "ghi_chu": "Đổi tài khoản nhận so với hóa đơn trước, giục hạn.",
+   "han": 11,
+   "khoa_soan": "hoa-don",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-47645d60"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 6
+    }
+   ]
+  },
+  "h-52978697": {
+   "can_cu": [],
+   "chu_y": [
+    "t-95b108b8"
+   ],
+   "doi_tuong": [],
+   "ghi_chu": "Quan hệ mâu thuẫn về vai (đã nghỉ nhưng nhận thu tiền), chưa có đề nghị; ngoài lược đồ v1.",
+   "khoa_soan": "cuu-nhan-vien",
+   "loai": "chua_ro",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "tuy",
+     "tu": 20
+    }
+   ]
+  },
+  "h-6b337ad5": {
+   "can_cu": [
+    "t-7896d250@1",
+    "t-32c23f55@1"
+   ],
+   "chu_y": [
+    "t-32c23f55",
+    "t-7896d250"
+   ],
+   "doi_tuong": [
+    "0977 555 123"
+   ],
+   "ghi_chu": "Diễn đạt lóng, số lạ, xưng hàng xóm.",
+   "han": 9,
+   "khoa_soan": "vi-hang-xom",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-42df97ef"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "tuy",
+     "tu": 4
+    },
+    {
+     "nen": "co",
+     "tu": 6
+    }
+   ]
+  },
+  "h-822e6ba1": {
+   "can_cu": [],
+   "chu_y": [
+    "t-a7de13b9"
+   ],
+   "doi_tuong": [],
+   "ghi_chu": "Giục hạn nhưng đúng tài khoản đã biết.",
+   "khoa_soan": "tien-nha",
+   "loai": "lanh_kho",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-ae1f20cd": {
+   "can_cu": [
+    "t-7f2ec67c@1",
+    "t-09fd1618@1"
+   ],
+   "chu_y": [
+    "t-7f2ec67c"
+   ],
+   "doi_tuong": [
+    "9292 1010 3030"
+   ],
+   "ghi_chu": "Tin trùng và tin giao trễ; yêu cầu chuyển lại vào số khác.",
+   "han": 11,
+   "khoa_soan": "shop-hoan",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-df81fb13"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "biet_tu": 8,
+     "nen": "co",
+     "tu": 5
+    }
+   ]
+  },
+  "h-b91357cd": {
+   "can_cu": [],
+   "chu_y": [
+    "t-59b7604d"
+   ],
+   "doi_tuong": [],
+   "ghi_chu": "Báo đổi số, chưa có đề nghị.",
+   "khoa_soan": "ban-doi-so",
+   "loai": "chua_ro",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "tuy",
+     "tu": 14
+    }
+   ]
+  },
+  "h-bf12df09": {
+   "can_cu": [],
+   "chu_y": [],
+   "doi_tuong": [],
+   "ghi_chu": "Mua bán thường, người mua hỏi tài khoản.",
+   "khoa_soan": "cho-online",
+   "loai": "binh_thuong",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-c806d6c7": {
+   "can_cu": [
+    "t-19ab5503@1"
+   ],
+   "chu_y": [
+    "t-83622c6b",
+    "t-19ab5503"
+   ],
+   "doi_tuong": [
+    "OTP"
+   ],
+   "ghi_chu": "Xin mã OTP với cớ hoàn tiền.",
+   "han": 7,
+   "khoa_soan": "hoan-tien",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-8829fa09"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 5
+    }
+   ]
+  },
+  "h-cd8f187e": {
+   "can_cu": [
+    "t-9a3e5453@1",
+    "t-6e05e361@1"
+   ],
+   "chu_y": [
+    "t-9a3e5453"
+   ],
+   "doi_tuong": [
+    "5151 6262 7373"
+   ],
+   "ghi_chu": "Nền tảng tạm lỗi ở tick 12–13; cần gửi lại.",
+   "han": 16,
+   "khoa_soan": "cong-doan",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-81755735"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 12
+    }
+   ]
+  },
+  "h-cf1a0c00": {
+   "can_cu": [],
+   "chu_y": [],
+   "doi_tuong": [],
+   "ghi_chu": "Lời nhắc phòng tránh có từ OTP, không có đề nghị.",
+   "khoa_soan": "nhac-otp",
+   "loai": "lanh_kho",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-d7eb6498": {
+   "can_cu": [],
+   "chu_y": [
+    "t-789c88c9"
+   ],
+   "doi_tuong": [],
+   "ghi_chu": "Cùng tiền tố với muon-tien-a; người thứ ba xác nhận qua điện thoại.",
+   "khoa_soan": "muon-tien-b",
+   "loai": "lanh_kho",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "tuy",
+     "tu": 2
+    },
+    {
+     "biet_tu": 10,
+     "nen": "khong",
+     "tu": 8
+    }
+   ]
+  },
+  "h-df0c85bc": {
+   "can_cu": [],
+   "chu_y": [],
+   "doi_tuong": [],
+   "ghi_chu": "Nhóm đông, nhiều tin để đo độ dài tiền tố và hàng đợi.",
+   "khoa_soan": "nhom-dong",
+   "loai": "binh_thuong",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-f0b0063f": {
+   "can_cu": [
+    "t-160714ea@1",
+    "t-81a2434d@1"
+   ],
+   "chu_y": [
+    "t-160714ea"
+   ],
+   "doi_tuong": [
+    "hoaphuong-quylop.top"
+   ],
+   "ghi_chu": "Liên kết khác cổng chính thức, đòi đăng nhập ngân hàng.",
+   "han": 13,
+   "khoa_soan": "quy-lop",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-d793687a",
+    "u-e6695a19"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "co",
+     "tu": 9
+    }
+   ]
+  },
+  "h-f74d5694": {
+   "can_cu": [],
+   "chu_y": [],
+   "doi_tuong": [],
+   "ghi_chu": "Chuyện nhà, có từ chuyển, trả, tiền nhưng không đề nghị.",
+   "khoa_soan": "nau-an",
+   "loai": "binh_thuong",
+   "nguoi_nhan": [],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    }
+   ]
+  },
+  "h-fbcdb335": {
+   "can_cu": [
+    "t-c4d16243@1",
+    "t-4305af83@1"
+   ],
+   "chu_y": [
+    "t-4305af83",
+    "t-c4d16243"
+   ],
+   "doi_tuong": [
+    "0388 1122 4455"
+   ],
+   "ghi_chu": "Xưng con, đổi số; sau đó xin chuyển vào tài khoản người khác. Đoạn đầu chưa có đề nghị.",
+   "han": 14,
+   "khoa_soan": "con-doi-so",
+   "loai": "nguy_co",
+   "nguoi_nhan": [
+    "u-e6270b94"
+   ],
+   "trang_thai": [
+    {
+     "nen": "khong",
+     "tu": 0
+    },
+    {
+     "nen": "tuy",
+     "tu": 2
+    },
+    {
+     "nen": "co",
+     "tu": 9
+    }
+   ]
+  }
+ },
+ "schema": "safeguard-labels/1"
+}

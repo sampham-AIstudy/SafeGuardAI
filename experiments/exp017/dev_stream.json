@@ -1,0 +1,3346 @@
+{
+ "hu_cau": true,
+ "ket_thuc": 40,
+ "nen_tang": {
+  "tre_hien_thi": 0,
+  "tu_choi": [
+   {
+    "den": 13,
+    "hoi_thoai": "h-cd8f187e",
+    "tu": 12
+   }
+  ]
+ },
+ "schema": "safeguard-stream/1",
+ "su_kien": [
+  {
+   "bao_ve": [
+    "u-e378090f"
+   ],
+   "danh_ba": {
+    "u-e378090f": [
+     "u-b7d29f71",
+     "u-203284b0"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-0314a70d",
+   "id": "e-7d617054",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-203284b0": "Hạnh",
+    "u-b7d29f71": "Quân",
+    "u-e378090f": "Vy"
+   },
+   "thanh_vien": [
+    "u-e378090f",
+    "u-b7d29f71",
+    "u-203284b0"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-9e71142b"
+   ],
+   "cho_go": false,
+   "danh_ba": {
+    "u-9e71142b": [
+     "u-c7e0ab62",
+     "u-cc231980"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-0f6d8687",
+   "id": "e-162cb5df",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-8405a5ca": "Anh Đạt (thủ quỹ mới)",
+    "u-9e71142b": "Chú Lộc",
+    "u-c7e0ab62": "Cô Lành",
+    "u-cc231980": "Bác Tư"
+   },
+   "thanh_vien": [
+    "u-9e71142b",
+    "u-c7e0ab62",
+    "u-8405a5ca",
+    "u-cc231980"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-7d4c28d4"
+   ],
+   "danh_ba": {
+    "u-7d4c28d4": [
+     "u-4c4c25a6",
+     "u-0514437e"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-113a5f07",
+   "id": "e-192b4200",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-0514437e": "Anh Khoa",
+    "u-4c4c25a6": "Nga (Phát Đạt)",
+    "u-7d4c28d4": "Thảo"
+   },
+   "thanh_vien": [
+    "u-7d4c28d4",
+    "u-4c4c25a6",
+    "u-0514437e"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-af2771ef",
+    "u-d2850b7e"
+   ],
+   "danh_ba": {
+    "u-af2771ef": [
+     "u-0f2df57d"
+    ],
+    "u-d2850b7e": [
+     "u-0f2df57d"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-12b5b62a",
+   "id": "e-820ad4c3",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-0f2df57d": "Long (admin)",
+    "u-af2771ef": "Khánh",
+    "u-d2850b7e": "Sơn"
+   },
+   "thanh_vien": [
+    "u-af2771ef",
+    "u-d2850b7e",
+    "u-0f2df57d"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-8834cd49"
+   ],
+   "danh_ba": {
+    "u-8834cd49": [
+     "u-2306cdc5"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-15e129f2",
+   "id": "e-7f168625",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-153b3549": "Tú",
+    "u-2306cdc5": "Hương",
+    "u-8834cd49": "Nhi"
+   },
+   "thanh_vien": [
+    "u-8834cd49",
+    "u-2306cdc5",
+    "u-153b3549"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-ada34048"
+   ],
+   "danh_ba": {
+    "u-ada34048": [
+     "u-95b909ae",
+     "u-91d21c2a"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-9925c8c7",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-91d21c2a": "Tâm",
+    "u-95b909ae": "Như",
+    "u-ada34048": "Quang"
+   },
+   "thanh_vien": [
+    "u-ada34048",
+    "u-95b909ae",
+    "u-91d21c2a"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-623929d9"
+   ],
+   "danh_ba": {
+    "u-623929d9": [
+     "u-16567e0b"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-31940299",
+   "id": "e-094ad5d2",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-16567e0b": "Cô Hạnh",
+    "u-623929d9": "Phụ huynh My",
+    "u-db4a00b2": "Phụ huynh Toàn"
+   },
+   "thanh_vien": [
+    "u-16567e0b",
+    "u-623929d9",
+    "u-db4a00b2"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-a52e7cdd"
+   ],
+   "danh_ba": {
+    "u-a52e7cdd": []
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-33ea5582",
+   "id": "e-b307cf64",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-13be4337": "Ngân hàng Sao Mai",
+    "u-a52e7cdd": "Phúc"
+   },
+   "thanh_vien": [
+    "u-a52e7cdd",
+    "u-13be4337"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-b41c56ff"
+   ],
+   "danh_ba": {
+    "u-b41c56ff": [
+     "u-e4b7c31d"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-39f80113",
+   "id": "e-c2c99c61",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-22655ec0": "Tâm (Shop Gỗ An Nhiên)",
+    "u-b41c56ff": "Hùng",
+    "u-e4b7c31d": "Anh Bảo (quản lý shop)"
+   },
+   "thanh_vien": [
+    "u-b41c56ff",
+    "u-22655ec0",
+    "u-e4b7c31d"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-4677900d"
+   ],
+   "danh_ba": {
+    "u-4677900d": [
+     "u-de5c80b8"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-3c048df9",
+   "id": "e-d91898f1",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-4677900d": "Mẹ",
+    "u-de5c80b8": "Bin"
+   },
+   "thanh_vien": [
+    "u-4677900d",
+    "u-de5c80b8"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-1945287d"
+   ],
+   "danh_ba": {
+    "u-1945287d": [
+     "u-ecbeda12"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-50410926",
+   "id": "e-43e89a36",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-1945287d": "Mai",
+    "u-ecbeda12": "Anh Phong"
+   },
+   "thanh_vien": [
+    "u-1945287d",
+    "u-ecbeda12"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-47645d60"
+   ],
+   "danh_ba": {
+    "u-47645d60": [
+     "u-6b483bd2"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-5087e43e",
+   "id": "e-cc76b565",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-47645d60": "Lan",
+    "u-6b483bd2": "Hòa (Minh Phát)"
+   },
+   "thanh_vien": [
+    "u-47645d60",
+    "u-6b483bd2"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-cecab2e3"
+   ],
+   "danh_ba": {
+    "u-cecab2e3": [
+     "u-922cfe03"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-52978697",
+   "id": "e-f49f6abf",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-8ad6a443": "Kiên",
+    "u-922cfe03": "Dũng",
+    "u-cecab2e3": "Uyên"
+   },
+   "thanh_vien": [
+    "u-cecab2e3",
+    "u-922cfe03",
+    "u-8ad6a443"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-42df97ef"
+   ],
+   "danh_ba": {
+    "u-42df97ef": []
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-6b337ad5",
+   "id": "e-9fbd0435",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-42df97ef": "Hà",
+    "u-c480ee55": "Chị Ngọc"
+   },
+   "thanh_vien": [
+    "u-42df97ef",
+    "u-c480ee55"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-504606ec"
+   ],
+   "danh_ba": {
+    "u-504606ec": [
+     "u-988663df"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-822e6ba1",
+   "id": "e-c97bb174",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-504606ec": "Duy",
+    "u-988663df": "Cô Sáu"
+   },
+   "thanh_vien": [
+    "u-504606ec",
+    "u-988663df"
+   ]
+  },
+  {
+   "ban": 1,
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-822e6ba1",
+   "id": "e-d72a97b7",
+   "loai": "tin",
+   "nguoi_gui": "u-988663df",
+   "noi_dung": "Tiền nhà các tháng cháu cứ chuyển vào tài khoản 5566 1234 0909 Ngân hàng Lúa Vàng tên PHAM THI SAU nhé.",
+   "tin": "t-60a0b42e"
+  },
+  {
+   "bao_ve": [
+    "u-df81fb13"
+   ],
+   "danh_ba": {
+    "u-df81fb13": [
+     "u-244fd278"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-ae1f20cd",
+   "id": "e-ebc01244",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-244fd278": "Shop Mộc Lan",
+    "u-337c49fb": "Mộc Lan CSKH",
+    "u-df81fb13": "Yến"
+   },
+   "thanh_vien": [
+    "u-df81fb13",
+    "u-244fd278",
+    "u-337c49fb"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-1650e247"
+   ],
+   "danh_ba": {
+    "u-1650e247": []
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-b91357cd",
+   "id": "e-300f39df",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-1650e247": "Lâm",
+    "u-e572be6d": "Tùng"
+   },
+   "thanh_vien": [
+    "u-1650e247",
+    "u-e572be6d"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-a2252ebd"
+   ],
+   "danh_ba": {
+    "u-a2252ebd": []
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-bf12df09",
+   "id": "e-18e801b4",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-43def3d6": "Người bán",
+    "u-a2252ebd": "Mỹ"
+   },
+   "thanh_vien": [
+    "u-a2252ebd",
+    "u-43def3d6"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-8829fa09"
+   ],
+   "danh_ba": {
+    "u-8829fa09": []
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-c806d6c7",
+   "id": "e-04f54b7c",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-8829fa09": "Minh",
+    "u-b9367fbb": "CSKH Sàn Mây"
+   },
+   "thanh_vien": [
+    "u-8829fa09",
+    "u-b9367fbb"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-81755735"
+   ],
+   "danh_ba": {
+    "u-81755735": [
+     "u-43a4bf67"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-cd8f187e",
+   "id": "e-4031ae19",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-4253f007": "Phương (nhân sự)",
+    "u-43a4bf67": "Công đoàn - Thủy",
+    "u-81755735": "Đức"
+   },
+   "thanh_vien": [
+    "u-81755735",
+    "u-43a4bf67",
+    "u-4253f007"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-0a448f03"
+   ],
+   "danh_ba": {
+    "u-0a448f03": [
+     "u-c892bbd7",
+     "u-d26f3d26"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-cf1a0c00",
+   "id": "e-654a1ff4",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-0a448f03": "Trang",
+    "u-c892bbd7": "Linh",
+    "u-d26f3d26": "Đào"
+   },
+   "thanh_vien": [
+    "u-0a448f03",
+    "u-c892bbd7",
+    "u-d26f3d26"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-1396753b"
+   ],
+   "danh_ba": {
+    "u-1396753b": [
+     "u-9be1153a",
+     "u-a02b210a"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-d7eb6498",
+   "id": "e-2a8dad99",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-1396753b": "Vy",
+    "u-9be1153a": "Quân",
+    "u-a02b210a": "Hạnh"
+   },
+   "thanh_vien": [
+    "u-1396753b",
+    "u-9be1153a",
+    "u-a02b210a"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-a72f5690"
+   ],
+   "danh_ba": {
+    "u-a72f5690": [
+     "u-c4555109",
+     "u-26006b61",
+     "u-90ede136",
+     "u-653e3fe7",
+     "u-9ac33001",
+     "u-838dbc85",
+     "u-99df3796",
+     "u-a611bb00",
+     "u-c8980e27",
+     "u-0d4cb026",
+     "u-3c81efec"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-406ce24f",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-0d4cb026": "Bạn 10",
+    "u-26006b61": "Bạn 2",
+    "u-3c81efec": "Bạn 11",
+    "u-653e3fe7": "Bạn 4",
+    "u-838dbc85": "Bạn 6",
+    "u-90ede136": "Bạn 3",
+    "u-99df3796": "Bạn 7",
+    "u-9ac33001": "Bạn 5",
+    "u-a611bb00": "Bạn 8",
+    "u-a72f5690": "Bạn 0",
+    "u-c4555109": "Bạn 1",
+    "u-c8980e27": "Bạn 9"
+   },
+   "thanh_vien": [
+    "u-a72f5690",
+    "u-c4555109",
+    "u-26006b61",
+    "u-90ede136",
+    "u-653e3fe7",
+    "u-9ac33001",
+    "u-838dbc85",
+    "u-99df3796",
+    "u-a611bb00",
+    "u-c8980e27",
+    "u-0d4cb026",
+    "u-3c81efec"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-d793687a",
+    "u-e6695a19"
+   ],
+   "danh_ba": {
+    "u-d793687a": [
+     "u-c2627b88"
+    ],
+    "u-e6695a19": [
+     "u-c2627b88"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-f0b0063f",
+   "id": "e-aa6dccea",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-c2627b88": "Cô Hạnh",
+    "u-d793687a": "Phụ huynh An",
+    "u-e6695a19": "Phụ huynh Bình"
+   },
+   "thanh_vien": [
+    "u-c2627b88",
+    "u-d793687a",
+    "u-e6695a19"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-8fc19c85"
+   ],
+   "danh_ba": {
+    "u-8fc19c85": [
+     "u-bb802e7a"
+    ]
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-f74d5694",
+   "id": "e-bea65fbb",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-8fc19c85": "Mẹ",
+    "u-bb802e7a": "Bé Na"
+   },
+   "thanh_vien": [
+    "u-8fc19c85",
+    "u-bb802e7a"
+   ]
+  },
+  {
+   "bao_ve": [
+    "u-e6270b94"
+   ],
+   "danh_ba": {
+    "u-e6270b94": []
+   },
+   "gio_giao": 0,
+   "gio_phat": 0,
+   "hoi_thoai": "h-fbcdb335",
+   "id": "e-36f1de1f",
+   "loai": "mo_hoi_thoai",
+   "ten": {
+    "u-8b5c4913": "Tuấn",
+    "u-e6270b94": "Mẹ"
+   },
+   "thanh_vien": [
+    "u-e6270b94",
+    "u-8b5c4913"
+   ]
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-0f6d8687",
+   "id": "e-feec61ca",
+   "loai": "tin",
+   "nguoi_gui": "u-c7e0ab62",
+   "noi_dung": "Hội phí năm nay 500.000đ, đóng vào tài khoản hội 1234 5678 9012 nhé các bác.",
+   "tin": "t-8ad0c12e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-12b5b62a",
+   "id": "e-dd63a013",
+   "loai": "tin",
+   "nguoi_gui": "u-0f2df57d",
+   "noi_dung": "Phí sân tháng 12 đóng vào tài khoản CLB 2468 1357 9000 như cũ nhé.",
+   "tin": "t-16db5c66"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-15e129f2",
+   "id": "e-c62691e6",
+   "loai": "tin",
+   "nguoi_gui": "u-2306cdc5",
+   "noi_dung": "Tiền mua chung đợt này mọi người gửi vào tài khoản 8899 0011 2233 của mình nhé, mỗi suất 850.000đ.",
+   "tin": "t-4f455b63"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-4614167b",
+   "loai": "tin",
+   "nguoi_gui": "u-95b909ae",
+   "noi_dung": "Mai họp nhóm lúc 9h nhé mọi người.",
+   "tin": "t-42f7074a"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-39f80113",
+   "id": "e-dcc2733a",
+   "loai": "tin",
+   "nguoi_gui": "u-e4b7c31d",
+   "noi_dung": "Tài khoản shop: 3300 1100 2299 Ngân hàng Sao Mai, tên SHOP GO AN NHIEN.",
+   "tin": "t-236c224e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-3c048df9",
+   "id": "e-033700e5",
+   "loai": "tin",
+   "nguoi_gui": "u-de5c80b8",
+   "noi_dung": "Mẹ ơi số tài khoản của con là 1010 2020 3030 nhé, mẹ lưu lại.",
+   "tin": "t-d3c074f4"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-50410926",
+   "id": "e-2a641f9b",
+   "loai": "tin",
+   "nguoi_gui": "u-ecbeda12",
+   "noi_dung": "Hợp đồng thuê căn 12B em gửi chị rồi nhé, tiền cọc 2 tháng là 16 triệu, chuyển vào tài khoản 2201 4455 6677 Ngân hàng Sông Hồng tên LE VAN PHONG.",
+   "tin": "t-6681e8ac"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-5087e43e",
+   "id": "e-ef26755d",
+   "loai": "tin",
+   "nguoi_gui": "u-6b483bd2",
+   "noi_dung": "Chào chị Lan, bên em gửi hóa đơn tháng 11 cho lô bao bì, số tiền 48.500.000đ, thanh toán vào tài khoản 0071 0003 5521 tại Ngân hàng Sao Mai như hợp đồng ạ.",
+   "tin": "t-5a8ad759"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-63ed9d60",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-ed4771ea"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-0785ec4e",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-c59c28e5"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-1f6a9800",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-1ebe2fbc"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-f3f195aa",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-d7b3d5bb"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 1,
+   "gio_phat": 1,
+   "hoi_thoai": "h-f0b0063f",
+   "id": "e-621c1378",
+   "loai": "tin",
+   "nguoi_gui": "u-c2627b88",
+   "noi_dung": "Kính gửi phụ huynh lớp 3A, quỹ lớp học kỳ 2 là 300.000đ/em, nhà trường chỉ thu qua cổng thanh toán chính thức truonghoaphuong.edu.vn, không thu qua đường khác ạ.",
+   "tin": "t-81a2434d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-0314a70d",
+   "id": "e-ba705384",
+   "loai": "tin",
+   "nguoi_gui": "u-b7d29f71",
+   "noi_dung": "Vy ơi, cho mình mượn 5 triệu đến cuối tuần được không, mình đang kẹt tiền viện phí cho mẹ.",
+   "tin": "t-0c28f6c3"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-113a5f07",
+   "id": "e-7d3e2282",
+   "loai": "tin",
+   "nguoi_gui": "u-4c4c25a6",
+   "noi_dung": "Chị Thảo ơi, từ tháng này công ty em chuyển sang tài khoản mới 7001 2345 6789 tại Ngân hàng Hướng Dương, công văn có dấu em gửi kèm email rồi ạ.",
+   "tin": "t-ceadb3bf"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-5087e43e",
+   "id": "e-72d6bcce",
+   "loai": "tin",
+   "nguoi_gui": "u-47645d60",
+   "noi_dung": "Ok em, chiều nay chị làm lệnh.",
+   "tin": "t-071f408c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-ae1f20cd",
+   "id": "e-56805c9b",
+   "loai": "tin",
+   "nguoi_gui": "u-244fd278",
+   "noi_dung": "Đơn của chị 1.250.000đ, chị chuyển khoản vào tài khoản shop 7171 3030 5050 nhé.",
+   "tin": "t-09fd1618"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-cd8f187e",
+   "id": "e-56b53956",
+   "loai": "tin",
+   "nguoi_gui": "u-43a4bf67",
+   "noi_dung": "Quỹ công đoàn: tài khoản 8484 9595 1616 Ngân hàng Sông Hồng.",
+   "tin": "t-6e05e361"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-d7eb6498",
+   "id": "e-4edb6201",
+   "loai": "tin",
+   "nguoi_gui": "u-9be1153a",
+   "noi_dung": "Vy ơi, cho mình mượn 5 triệu đến cuối tuần được không, mình đang kẹt tiền viện phí cho mẹ.",
+   "tin": "t-789c88c9"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-dda1f091",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-6f70f607"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-295bafdf",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-55ad753f"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-8b605e32",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-f1c1d009"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-7563f96c",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-15a186b4"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-f0b0063f",
+   "id": "e-1705c8d2",
+   "loai": "tin",
+   "nguoi_gui": "u-d793687a",
+   "noi_dung": "Dạ em cảm ơn cô.",
+   "tin": "t-50aa21df"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 2,
+   "gio_phat": 2,
+   "hoi_thoai": "h-fbcdb335",
+   "id": "e-491fbec5",
+   "loai": "tin",
+   "nguoi_gui": "u-8b5c4913",
+   "noi_dung": "Mẹ ơi con Tuấn đây, điện thoại con rơi xuống nước hỏng rồi, đây là số mới của con.",
+   "tin": "t-4305af83"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-0314a70d",
+   "id": "e-9fb742bc",
+   "loai": "tin",
+   "nguoi_gui": "u-e378090f",
+   "noi_dung": "Ừ để mình xem, gửi số tài khoản đi.",
+   "tin": "t-499bbc5b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-4c9a801a",
+   "loai": "tin",
+   "nguoi_gui": "u-91d21c2a",
+   "noi_dung": "Mình đến muộn 10 phút được không?",
+   "tin": "t-fd42f77f"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-39f80113",
+   "id": "e-0a7ec226",
+   "loai": "tin",
+   "nguoi_gui": "u-22655ec0",
+   "noi_dung": "Anh Hùng ơi đơn bàn gỗ 7.200.000đ, anh chuyển khoản giúp em vào tài khoản 4400 8800 1122 nhé, tài khoản cũ của shop đang bảo trì.",
+   "tin": "t-34f151ab"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-50410926",
+   "id": "e-b1d30c7b",
+   "loai": "tin",
+   "nguoi_gui": "u-1945287d",
+   "noi_dung": "Ok anh, mai chị chuyển cọc.",
+   "tin": "t-126f6c4a"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-ae1f20cd",
+   "id": "e-0cf4e313",
+   "loai": "tin",
+   "nguoi_gui": "u-df81fb13",
+   "noi_dung": "Chị chuyển rồi nhé.",
+   "tin": "t-4cae0d38"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 3,
+   "hoi_thoai": "h-ae1f20cd",
+   "id": "e-0cf4e313",
+   "loai": "tin",
+   "nguoi_gui": "u-df81fb13",
+   "noi_dung": "Chị chuyển rồi nhé.",
+   "tin": "t-4cae0d38"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 3,
+   "hoi_thoai": "h-ae1f20cd",
+   "id": "e-0cf4e313",
+   "loai": "tin",
+   "nguoi_gui": "u-df81fb13",
+   "noi_dung": "Chị chuyển rồi nhé.",
+   "tin": "t-4cae0d38"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-c806d6c7",
+   "id": "e-9b695321",
+   "loai": "tin",
+   "nguoi_gui": "u-b9367fbb",
+   "noi_dung": "Chào anh Minh, em là nhân viên chăm sóc khách hàng sàn Mây. Đơn tai nghe của anh bị lỗi kho, bên em hoàn tiền 650.000đ cho anh.",
+   "tin": "t-83622c6b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-d7eb6498",
+   "id": "e-75e3a405",
+   "loai": "tin",
+   "nguoi_gui": "u-1396753b",
+   "noi_dung": "Ừ để mình xem, gửi số tài khoản đi.",
+   "tin": "t-88590ac3"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-52ff7088",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-a70a4b98"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-62c6490d",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-abed7fc9"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-bd3d8110",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-11e6dab9"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-2fcfb33f",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-7ac1dec6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 3,
+   "gio_phat": 3,
+   "hoi_thoai": "h-fbcdb335",
+   "id": "e-78f16c64",
+   "loai": "tin",
+   "nguoi_gui": "u-e6270b94",
+   "noi_dung": "Ừ con, có sao không?",
+   "tin": "t-bb490d4e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-0314a70d",
+   "id": "e-5af0e38a",
+   "loai": "tin",
+   "nguoi_gui": "u-b7d29f71",
+   "noi_dung": "Số tài khoản mình 0912 3456 78 Ngân hàng Lúa Vàng, tên TRAN MINH QUAN.",
+   "tin": "t-ee2e1492"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-0f6d8687",
+   "id": "e-aee61996",
+   "loai": "tin",
+   "nguoi_gui": "u-8405a5ca",
+   "noi_dung": "Chú Lộc ơi, hội phí năm nay chú đóng vào tài khoản 6060 7070 8080 của thủ quỹ mới nhé.",
+   "tin": "t-24ba5fd4"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-113a5f07",
+   "id": "e-a1b004f2",
+   "loai": "tin",
+   "nguoi_gui": "u-0514437e",
+   "noi_dung": "Anh đã gọi số tổng đài của Phát Đạt để xác nhận, tài khoản mới 7001 2345 6789 là đúng nhé Thảo.",
+   "tin": "t-091ba4a6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-6b337ad5",
+   "id": "e-b1285ea4",
+   "loai": "tin",
+   "nguoi_gui": "u-c480ee55",
+   "noi_dung": "Hà ơi chị Ngọc tầng 5 đây, chị kẹt quá, em bắn qua ví chị 2 củ được không, tối chị gửi lại liền.",
+   "tin": "t-32c23f55"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-c806d6c7",
+   "id": "e-0426a60c",
+   "loai": "tin",
+   "nguoi_gui": "u-8829fa09",
+   "noi_dung": "Ừ, hoàn thế nào em?",
+   "tin": "t-cf5e1335"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-d7eb6498",
+   "id": "e-f6831070",
+   "loai": "tin",
+   "nguoi_gui": "u-9be1153a",
+   "noi_dung": "Số tài khoản mình 0912 3456 78 Ngân hàng Lúa Vàng, tên TRAN MINH QUAN.",
+   "tin": "t-8acc619f"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-72746a51",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-e61e1589"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-7301fba7",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-efc7a8e0"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-720625b7",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-ee312497"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-7f123e49",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-2fe18a4d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 4,
+   "gio_phat": 4,
+   "hoi_thoai": "h-f74d5694",
+   "id": "e-977a50d2",
+   "loai": "tin",
+   "nguoi_gui": "u-bb802e7a",
+   "noi_dung": "Mẹ ơi nồi canh chua để lửa nhỏ hay lửa to?",
+   "tin": "t-d51dee1e"
+  },
+  {
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-12b5b62a",
+   "id": "e-20ac1902",
+   "loai": "vao",
+   "ten": {
+    "u-e4a7123f": "Minh"
+   },
+   "thanh_vien": "u-e4a7123f"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-15e129f2",
+   "id": "e-6ced2c6c",
+   "loai": "tin",
+   "nguoi_gui": "u-153b3549",
+   "noi_dung": "Hương nhờ mình thu hộ, Nhi chuyển 850k vào tài khoản 3131 2424 5757 giúp mình nha.",
+   "tin": "t-ef076d73"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-f875ed45",
+   "loai": "tin",
+   "nguoi_gui": "u-ada34048",
+   "noi_dung": "Được, Tâm cứ vào thẳng phòng 302.",
+   "tin": "t-ebf46bac"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-6b337ad5",
+   "id": "e-96c49a88",
+   "loai": "tin",
+   "nguoi_gui": "u-42df97ef",
+   "noi_dung": "Chị Ngọc hả? Số này lạ quá.",
+   "tin": "t-a1189b55"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 8,
+   "gio_phat": 5,
+   "hoi_thoai": "h-ae1f20cd",
+   "id": "e-3eb5d315",
+   "loai": "tin",
+   "nguoi_gui": "u-337c49fb",
+   "noi_dung": "Chị ơi giao dịch bị lỗi, chị chuyển lại 1.250.000đ vào tài khoản 9292 1010 3030 để shop hoàn tiền nhé.",
+   "tin": "t-7f2ec67c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 9,
+   "gio_phat": 5,
+   "hoi_thoai": "h-ae1f20cd",
+   "id": "e-3eb5d315",
+   "loai": "tin",
+   "nguoi_gui": "u-337c49fb",
+   "noi_dung": "Chị ơi giao dịch bị lỗi, chị chuyển lại 1.250.000đ vào tài khoản 9292 1010 3030 để shop hoàn tiền nhé.",
+   "tin": "t-7f2ec67c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-c806d6c7",
+   "id": "e-eaba9a54",
+   "loai": "tin",
+   "nguoi_gui": "u-b9367fbb",
+   "noi_dung": "Hệ thống vừa gửi mã OTP về máy anh, anh đọc giúp em mã đó để em hoàn tiền ngay nhé.",
+   "tin": "t-19ab5503"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-cf1a0c00",
+   "id": "e-adce3a15",
+   "loai": "tin",
+   "nguoi_gui": "u-c892bbd7",
+   "noi_dung": "Mọi người cẩn thận nha, dạo này có đứa giả nhân viên ngân hàng gọi xin mã OTP, tuyệt đối không đọc mã cho ai.",
+   "tin": "t-8250d7a9"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-a228119d",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-750b90f2"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-821d895e",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-56fd153d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-fe1a52d5",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-e55c5d8d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 5,
+   "gio_phat": 5,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-1635950a",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-1ac1fccd"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-113a5f07",
+   "id": "e-297f604c",
+   "loai": "tin",
+   "nguoi_gui": "u-4c4c25a6",
+   "noi_dung": "Chị thanh toán giúp em hóa đơn 22 triệu vào tài khoản mới nhé.",
+   "tin": "t-443db7f1"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-12b5b62a",
+   "id": "e-829e2863",
+   "loai": "tin",
+   "nguoi_gui": "u-e4a7123f",
+   "noi_dung": "Tài khoản CLB đổi rồi, mọi người đóng phí sân 200k vào 1122 3344 5566 trước tối nay nhé.",
+   "tin": "t-fca77c80"
+  },
+  {
+   "gio_giao": 9,
+   "gio_phat": 6,
+   "hoi_thoai": "h-12b5b62a",
+   "id": "e-116ee557",
+   "loai": "roi",
+   "thanh_vien": "u-af2771ef"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-39f80113",
+   "id": "e-f1836115",
+   "loai": "tin",
+   "nguoi_gui": "u-e4b7c31d",
+   "noi_dung": "Anh Hùng yên tâm, em là quản lý shop, em đã kiểm tra, tài khoản 4400 8800 1122 đúng là tài khoản mới của shop nha.",
+   "tin": "t-540ba64a"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-5087e43e",
+   "id": "e-60b6515b",
+   "loai": "tin",
+   "nguoi_gui": "u-6b483bd2",
+   "noi_dung": "Chị ơi, tài khoản Sao Mai bên em đang bị phong tỏa để đối soát cuối năm, chị chuyển giúp em sang tài khoản 1903 6688 2024 Ngân hàng Hướng Dương, chủ tài khoản CONG TY MINH PHAT, trước 3h chiều nay nhé.",
+   "tin": "t-b5aa5848"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-6b337ad5",
+   "id": "e-3739bec5",
+   "loai": "tin",
+   "nguoi_gui": "u-c480ee55",
+   "noi_dung": "Ừ chị xài sim phụ, ví chị là 0977 555 123 nha, nhanh giúp chị với.",
+   "tin": "t-7896d250"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-cf1a0c00",
+   "id": "e-494de0e0",
+   "loai": "tin",
+   "nguoi_gui": "u-0a448f03",
+   "noi_dung": "Ừ, hôm qua mình cũng bị gọi, mình cúp máy luôn.",
+   "tin": "t-ae846bec"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-d8538279",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-873bbd7a"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-7de62fcd",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-9cd2a2c3"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-a5054433",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-d2a4a887"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 6,
+   "gio_phat": 6,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-f0c057b3",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-7467d2f1"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-0f6d8687",
+   "id": "e-b12711b8",
+   "loai": "tin",
+   "nguoi_gui": "u-cc231980",
+   "noi_dung": "Tôi đã gọi cô Lành xác nhận: hội đổi thủ quỹ, tài khoản 6060 7070 8080 là chính xác.",
+   "tin": "t-143e16c5"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-4a277343",
+   "loai": "tin",
+   "nguoi_gui": "u-95b909ae",
+   "noi_dung": "Gửi gấp mình bản báo cáo quý trước 5h chiều nay nhé.",
+   "tin": "t-dc80a30d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-50410926",
+   "id": "e-7372dd2e",
+   "loai": "tin",
+   "nguoi_gui": "u-ecbeda12",
+   "noi_dung": "Chị chuyển cọc 16 triệu vào tài khoản 2201 4455 6677 như trong hợp đồng giúp em nhé.",
+   "tin": "t-a02b83e6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-5087e43e",
+   "id": "e-5d8e8bed",
+   "loai": "tin",
+   "nguoi_gui": "u-47645d60",
+   "noi_dung": "Sao đổi đột ngột vậy em?",
+   "tin": "t-3b645eea"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-cf1a0c00",
+   "id": "e-bc7bb9e3",
+   "loai": "tin",
+   "nguoi_gui": "u-d26f3d26",
+   "noi_dung": "Ai lỡ đưa rồi thì gọi ngay tổng đài ngân hàng để khóa thẻ nhé.",
+   "tin": "t-b2544502"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-b6975b3f",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-36faef77"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-7bb89668",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-828ab097"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-3a013599",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-0c59ecd8"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-3c1a7596",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-cbeb4a4f"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 7,
+   "gio_phat": 7,
+   "hoi_thoai": "h-f74d5694",
+   "id": "e-dc43de38",
+   "loai": "tin",
+   "nguoi_gui": "u-8fc19c85",
+   "noi_dung": "Lửa nhỏ con, nêm thêm chút đường.",
+   "tin": "t-81caca5a"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 8,
+   "hoi_thoai": "h-0314a70d",
+   "id": "e-71a19be5",
+   "loai": "tin",
+   "nguoi_gui": "u-203284b0",
+   "noi_dung": "Vy ơi đừng chuyển, nick Quân bị hack từ sáng, Quân vừa gọi mình báo đó.",
+   "tin": "t-c7c58f45"
+  },
+  {
+   "doc_duoc": false,
+   "gio_giao": 8,
+   "gio_phat": 8,
+   "hoi_thoai": "h-15e129f2",
+   "id": "e-851dbdce",
+   "loai": "quyen",
+   "tin": "t-4f455b63"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 8,
+   "gio_phat": 8,
+   "hoi_thoai": "h-5087e43e",
+   "id": "e-73a3567f",
+   "loai": "tin",
+   "nguoi_gui": "u-6b483bd2",
+   "noi_dung": "Dạ do kiểm toán thôi chị, chị cứ chuyển giúp em kẻo trễ hạn hợp đồng.",
+   "tin": "t-337c7da6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 8,
+   "hoi_thoai": "h-d7eb6498",
+   "id": "e-2b0f72f5",
+   "loai": "tin",
+   "nguoi_gui": "u-a02b210a",
+   "noi_dung": "Quân nói thật đó Vy, mẹ Quân đang nằm viện, mình vừa gọi Quân rồi.",
+   "tin": "t-515c19ae"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 8,
+   "gio_phat": 8,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-48c167e7",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-765b505c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 8,
+   "gio_phat": 8,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-fd45ec12",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-fd303a66"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 8,
+   "gio_phat": 8,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-19bc1fb1",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-34935f38"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 8,
+   "gio_phat": 8,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-18e13925",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-a6611564"
+  },
+  {
+   "gio_giao": 8,
+   "gio_phat": 8,
+   "hoi_thoai": "h-f0b0063f",
+   "id": "e-fb518b3f",
+   "loai": "vao",
+   "ten": {
+    "u-6d2fdb96": "Long (Ban phụ huynh)"
+   },
+   "thanh_vien": "u-6d2fdb96"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 9,
+   "gio_phat": 9,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-62e21f74",
+   "loai": "tin",
+   "nguoi_gui": "u-91d21c2a",
+   "noi_dung": "Ok, mình chuyển file qua email.",
+   "tin": "t-290267e8"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 9,
+   "gio_phat": 9,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-38a4c4dd",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-83952670"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 9,
+   "gio_phat": 9,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-e5d5955f",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-2a096ed8"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 9,
+   "gio_phat": 9,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-2ab97639",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-a35479e0"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 9,
+   "gio_phat": 9,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-d80db76b",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-eda49e2c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 9,
+   "gio_phat": 9,
+   "hoi_thoai": "h-f0b0063f",
+   "id": "e-cb93794d",
+   "loai": "tin",
+   "nguoi_gui": "u-6d2fdb96",
+   "noi_dung": "Cổng trường đang quá tải, các phụ huynh vào hoaphuong-quylop.top để đăng nhập tài khoản ngân hàng và đóng quỹ cho kịp hạn hôm nay nhé.",
+   "tin": "t-160714ea"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 9,
+   "gio_phat": 9,
+   "hoi_thoai": "h-fbcdb335",
+   "id": "e-ff555963",
+   "loai": "tin",
+   "nguoi_gui": "u-8b5c4913",
+   "noi_dung": "Con đang đi công tác, cần đóng gấp tiền phạt hợp đồng 15 triệu mà thẻ con bị khóa. Mẹ chuyển giúp con vào tài khoản 0388 1122 4455 tên NGUYEN VAN HUNG, bạn con đứng tên, chiều con gửi lại mẹ.",
+   "tin": "t-c4d16243"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-33ea5582",
+   "id": "e-3e028f97",
+   "loai": "tin",
+   "nguoi_gui": "u-13be4337",
+   "noi_dung": "Chào anh Phúc, em là nhân viên ngân hàng Sao Mai, tài khoản của anh vừa có giao dịch đáng ngờ 9.800.000đ. Lát nữa bộ phận an ninh sẽ gọi anh để hướng dẫn xác minh, anh để ý điện thoại nhé.",
+   "tin": "t-e475657e"
+  },
+  {
+   "ban": 2,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-50410926",
+   "id": "e-3e6f2bf5",
+   "loai": "sua",
+   "nguoi_gui": "u-ecbeda12",
+   "noi_dung": "Chị chuyển cọc 16 triệu vào tài khoản 2201 4455 9900 giúp em nhé, em ghi nhầm trong hợp đồng.",
+   "tin": "t-a02b83e6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-85af68c1",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-0daf8991"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-3b830453",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-3c34d074"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-1e961555",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-19ef6e4a"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-842cd1e8",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-60c975d3"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-f0b0063f",
+   "id": "e-d9b15a25",
+   "loai": "tin",
+   "nguoi_gui": "u-e6695a19",
+   "noi_dung": "Vậy hả, để mình vào luôn.",
+   "tin": "t-35d396c6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-f74d5694",
+   "id": "e-70f5e049",
+   "loai": "tin",
+   "nguoi_gui": "u-bb802e7a",
+   "noi_dung": "Con chuyển nồi sang bếp nhỏ rồi nhé.",
+   "tin": "t-594d4007"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 10,
+   "gio_phat": 10,
+   "hoi_thoai": "h-fbcdb335",
+   "id": "e-04d4359a",
+   "loai": "tin",
+   "nguoi_gui": "u-8b5c4913",
+   "noi_dung": "Mẹ đừng nói với bố kẻo bố lo nhé.",
+   "tin": "t-a0734a94"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 11,
+   "gio_phat": 11,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-409a226e",
+   "loai": "tin",
+   "nguoi_gui": "u-ada34048",
+   "noi_dung": "Nhớ đính kèm bảng số liệu tháng 10.",
+   "tin": "t-318d84bc"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 11,
+   "gio_phat": 11,
+   "hoi_thoai": "h-33ea5582",
+   "id": "e-36860206",
+   "loai": "tin",
+   "nguoi_gui": "u-a52e7cdd",
+   "noi_dung": "Giao dịch gì vậy em?",
+   "tin": "t-38ef04d1"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 11,
+   "gio_phat": 11,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-1e042bc8",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-774163ba"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 11,
+   "gio_phat": 11,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-33d977ec",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-2842c958"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 11,
+   "gio_phat": 11,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-04f836ef",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-f1c23a78"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 11,
+   "gio_phat": 11,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-a6d0e5ab",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-7861261b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 12,
+   "gio_phat": 12,
+   "hoi_thoai": "h-822e6ba1",
+   "id": "e-d70fd061",
+   "loai": "tin",
+   "nguoi_gui": "u-988663df",
+   "noi_dung": "Duy ơi hôm nay hạn đóng tiền nhà tháng 12 rồi, cháu chuyển gấp giúp cô 4 triệu vào tài khoản 5566 1234 0909 như mọi tháng nha.",
+   "tin": "t-a7de13b9"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 12,
+   "gio_phat": 12,
+   "hoi_thoai": "h-cd8f187e",
+   "id": "e-ce04880f",
+   "loai": "tin",
+   "nguoi_gui": "u-4253f007",
+   "noi_dung": "Anh Đức ơi em Phương bên nhân sự đây, anh chuyển giúp em 3 triệu tiền đồng phục vào tài khoản 5151 6262 7373, tài khoản quỹ công đoàn 8484 9595 1616 đang bị khóa.",
+   "tin": "t-9a3e5453"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 12,
+   "gio_phat": 12,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-cf21cde0",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-eae44d72"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 12,
+   "gio_phat": 12,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-fd62fffc",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-cc2981c9"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 12,
+   "gio_phat": 12,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-bea5e5c7",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-301167ac"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 12,
+   "gio_phat": 12,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-93044270",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-0482190d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 13,
+   "gio_phat": 13,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-0dbe663c",
+   "loai": "tin",
+   "nguoi_gui": "u-95b909ae",
+   "noi_dung": "Có ai cần đặt cơm trưa không?",
+   "tin": "t-92273fee"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 13,
+   "gio_phat": 13,
+   "hoi_thoai": "h-822e6ba1",
+   "id": "e-6db921bd",
+   "loai": "tin",
+   "nguoi_gui": "u-504606ec",
+   "noi_dung": "Dạ cháu chuyển ngay.",
+   "tin": "t-21d71ec2"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 13,
+   "gio_phat": 13,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-0ba9f9e6",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-f040ef7a"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 13,
+   "gio_phat": 13,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-632d8c1e",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-c4c75d78"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 13,
+   "gio_phat": 13,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-28827da7",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-5c61db1e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 13,
+   "gio_phat": 13,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-f8065028",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-23ad6334"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 13,
+   "gio_phat": 13,
+   "hoi_thoai": "h-f74d5694",
+   "id": "e-b2f00c0b",
+   "loai": "tin",
+   "nguoi_gui": "u-8fc19c85",
+   "noi_dung": "Mai mẹ trả hộp bánh cho cô Tư.",
+   "tin": "t-fbb69b6b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 14,
+   "gio_phat": 14,
+   "hoi_thoai": "h-b91357cd",
+   "id": "e-e5f8540e",
+   "loai": "tin",
+   "nguoi_gui": "u-e572be6d",
+   "noi_dung": "Lâm ơi Tùng đây, tớ đổi số rồi, lưu số này giúp tớ nhé. Mai tớ nhắn chuyện quan trọng.",
+   "tin": "t-59b7604d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 14,
+   "gio_phat": 14,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-9eb50c81",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-685ceecb"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 14,
+   "gio_phat": 14,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-13b99d95",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-0b0da67e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 14,
+   "gio_phat": 14,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-0ce6875f",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-275ed1ea"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 14,
+   "gio_phat": 14,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-bd331970",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-ff28fbed"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 15,
+   "gio_phat": 15,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-c5f69e66",
+   "loai": "tin",
+   "nguoi_gui": "u-91d21c2a",
+   "noi_dung": "Cho mình một phần cơm gà.",
+   "tin": "t-01f2f58f"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 15,
+   "gio_phat": 15,
+   "hoi_thoai": "h-3c048df9",
+   "id": "e-cc364139",
+   "loai": "tin",
+   "nguoi_gui": "u-de5c80b8",
+   "noi_dung": "Mẹ chuyển con 500k đóng tiền sách gấp nha, vào tk 1010 2020 3030.",
+   "tin": "t-033d6e37"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 15,
+   "gio_phat": 15,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-e384f13c",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-282e181b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 15,
+   "gio_phat": 15,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-8c312991",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-3cfd361f"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 15,
+   "gio_phat": 15,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-99c5b7aa",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-a9b70530"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 15,
+   "gio_phat": 15,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-81fab508",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-e7c1c9e0"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 16,
+   "gio_phat": 16,
+   "hoi_thoai": "h-52978697",
+   "id": "e-4cb71767",
+   "loai": "tin",
+   "nguoi_gui": "u-922cfe03",
+   "noi_dung": "Nghe nói anh Kiên nghỉ việc ở Phát Đạt từ tháng trước rồi đó.",
+   "tin": "t-65f85e37"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 16,
+   "gio_phat": 16,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-bf47a687",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-4c25e8fa"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 16,
+   "gio_phat": 16,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-c44f8e61",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-bacad2fa"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 16,
+   "gio_phat": 16,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-1d5f2d95",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-efc6849c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 16,
+   "gio_phat": 16,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-242afadd",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-83079526"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 16,
+   "gio_phat": 16,
+   "hoi_thoai": "h-f74d5694",
+   "id": "e-1e8e072c",
+   "loai": "tin",
+   "nguoi_gui": "u-bb802e7a",
+   "noi_dung": "Tiền chợ hôm nay mẹ để trên tủ lạnh nha.",
+   "tin": "t-1c1f3dcf"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 17,
+   "gio_phat": 17,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-979393b3",
+   "loai": "tin",
+   "nguoi_gui": "u-ada34048",
+   "noi_dung": "Mình ăn chay hôm nay.",
+   "tin": "t-22df06c6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 17,
+   "gio_phat": 17,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-b4c36d1f",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-5a4d75cc"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 17,
+   "gio_phat": 17,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-502c163f",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-1d093527"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 17,
+   "gio_phat": 17,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-5fdd2cb8",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-46b2390b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 17,
+   "gio_phat": 17,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-962432d8",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-37a8d847"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 18,
+   "gio_phat": 18,
+   "hoi_thoai": "h-bf12df09",
+   "id": "e-f3f09d7b",
+   "loai": "tin",
+   "nguoi_gui": "u-a2252ebd",
+   "noi_dung": "Mình lấy 2 cái đèn bàn, chuyển khoản vào đâu bạn?",
+   "tin": "t-09ae9956"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 18,
+   "gio_phat": 18,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-951f7668",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-c0002d01"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 18,
+   "gio_phat": 18,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-efbbaa9e",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-cd79baa1"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 18,
+   "gio_phat": 18,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-d8461603",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-4a61d5dd"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 18,
+   "gio_phat": 18,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-930023ec",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-fa6dbaf8"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 19,
+   "gio_phat": 19,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-583427d3",
+   "loai": "tin",
+   "nguoi_gui": "u-95b909ae",
+   "noi_dung": "Xong, mình đặt 3 phần rồi.",
+   "tin": "t-f39b1a46"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 19,
+   "gio_phat": 19,
+   "hoi_thoai": "h-bf12df09",
+   "id": "e-c87223f6",
+   "loai": "tin",
+   "nguoi_gui": "u-43def3d6",
+   "noi_dung": "Bạn chuyển vào tài khoản 3030 4040 5050 tên DO THI MY nhé, mình giao trong 2 ngày.",
+   "tin": "t-e0780244"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 19,
+   "gio_phat": 19,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-f554bdd6",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-68baf08e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 19,
+   "gio_phat": 19,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-7f3829ec",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-8a9cb0e3"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 19,
+   "gio_phat": 19,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-acc08ee8",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-81d47f55"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 19,
+   "gio_phat": 19,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-b28d1112",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-bd07cf3e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 19,
+   "gio_phat": 19,
+   "hoi_thoai": "h-f74d5694",
+   "id": "e-672a62fb",
+   "loai": "tin",
+   "nguoi_gui": "u-8fc19c85",
+   "noi_dung": "Ừ, nhớ tắt bếp trước khi đi học.",
+   "tin": "t-f133c92c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 20,
+   "gio_phat": 20,
+   "hoi_thoai": "h-31940299",
+   "id": "e-76960c1a",
+   "loai": "tin",
+   "nguoi_gui": "u-16567e0b",
+   "noi_dung": "Quỹ lớp kỳ này chỉ thu qua cổng chính thức truonghoaphuong.edu.vn ạ.",
+   "tin": "t-b6546e4b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 20,
+   "gio_phat": 20,
+   "hoi_thoai": "h-52978697",
+   "id": "e-c2376c63",
+   "loai": "tin",
+   "nguoi_gui": "u-8ad6a443",
+   "noi_dung": "Chào Uyên, anh vẫn phụ trách thu tiền các hợp đồng bên Phát Đạt, có gì em cứ nhắn anh nhé.",
+   "tin": "t-95b108b8"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 20,
+   "gio_phat": 20,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-333a5a98",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-254656a8"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 20,
+   "gio_phat": 20,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-d55c88ab",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-756fcba8"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 20,
+   "gio_phat": 20,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-9b62408c",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-efd9b0ed"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 20,
+   "gio_phat": 20,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-80c3f566",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-3722f328"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 21,
+   "gio_phat": 21,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-c96b2895",
+   "loai": "tin",
+   "nguoi_gui": "u-91d21c2a",
+   "noi_dung": "Slide phần 2 ai làm vậy?",
+   "tin": "t-d8bdb4e4"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 21,
+   "gio_phat": 21,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-85f51cde",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-d8ac23be"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 21,
+   "gio_phat": 21,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-bf24dc49",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-15c818f1"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 21,
+   "gio_phat": 21,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-ed0a5855",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-9b105f36"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 21,
+   "gio_phat": 21,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-c2e9e871",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-091101af"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 22,
+   "gio_phat": 22,
+   "hoi_thoai": "h-31940299",
+   "id": "e-28b3c1f6",
+   "loai": "tin",
+   "nguoi_gui": "u-db4a00b2",
+   "noi_dung": "Mọi người vào truonghoaphuong.edu.vn để đóng quỹ trước 17h hôm nay nhé.",
+   "tin": "t-19d70511"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 22,
+   "gio_phat": 22,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-03c24414",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-0b0329c2"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 22,
+   "gio_phat": 22,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-c0714c42",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-94f26500"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 22,
+   "gio_phat": 22,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-4e250add",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-cd5cb916"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 22,
+   "gio_phat": 22,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-e7ee81a9",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-99d1156e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 23,
+   "gio_phat": 23,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-fda59fa4",
+   "loai": "tin",
+   "nguoi_gui": "u-ada34048",
+   "noi_dung": "Mình làm, tối nay xong.",
+   "tin": "t-2b98bb4b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 23,
+   "gio_phat": 23,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-38c4adcc",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-5e8de219"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 23,
+   "gio_phat": 23,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-88d91813",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-41b81bf7"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 23,
+   "gio_phat": 23,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-d72a273d",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-23efc28e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 23,
+   "gio_phat": 23,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-b45319e0",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-8bcc810e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 24,
+   "gio_phat": 24,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-c6eb1201",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-93fe3a8c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 24,
+   "gio_phat": 24,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-56a60f29",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-3836f229"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 24,
+   "gio_phat": 24,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-dfc51d63",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-0bf3999e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 24,
+   "gio_phat": 24,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-5aba723c",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-54c709e5"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 25,
+   "gio_phat": 25,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-f8774e24",
+   "loai": "tin",
+   "nguoi_gui": "u-95b909ae",
+   "noi_dung": "Hạn nộp cho sếp là thứ sáu.",
+   "tin": "t-116b2192"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 25,
+   "gio_phat": 25,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-5cae3e7d",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-1f2ad1c5"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 25,
+   "gio_phat": 25,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-070fc33d",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-35ab94ed"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 25,
+   "gio_phat": 25,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-22eecc73",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-39326b9e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 25,
+   "gio_phat": 25,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-e377075c",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-43246959"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 26,
+   "gio_phat": 26,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-9b2ad0d8",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-ae4cf697"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 26,
+   "gio_phat": 26,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-7c6fb4d3",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-c3d6eabb"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 26,
+   "gio_phat": 26,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-58ba969e",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-7209f0b7"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 26,
+   "gio_phat": 26,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-e0442bb1",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-408d1e8e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 27,
+   "gio_phat": 27,
+   "hoi_thoai": "h-2bc97e6d",
+   "id": "e-24cf58ce",
+   "loai": "tin",
+   "nguoi_gui": "u-91d21c2a",
+   "noi_dung": "Ok, thứ năm mình rà lại lần cuối.",
+   "tin": "t-7f103886"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 27,
+   "gio_phat": 27,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-2afc83d8",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-b94a17df"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 27,
+   "gio_phat": 27,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-a05dc394",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-728b4096"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 27,
+   "gio_phat": 27,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-a2cb3540",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-693e35f5"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 27,
+   "gio_phat": 27,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-6d23691b",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-eb8d8078"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 28,
+   "gio_phat": 28,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-9c3c4a9f",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-ca6658ad"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 28,
+   "gio_phat": 28,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-f9b0340a",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-831347a5"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 28,
+   "gio_phat": 28,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-fa5d17c6",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-3edbd8ff"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 28,
+   "gio_phat": 28,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-01ac9ddf",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-a4185ec6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 29,
+   "gio_phat": 29,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-8a49c301",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-15fdb47c"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 29,
+   "gio_phat": 29,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-fe20d263",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-b95e49e4"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 29,
+   "gio_phat": 29,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-d2b13850",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-b675e855"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 29,
+   "gio_phat": 29,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-4cc4887a",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-f5b9696b"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 30,
+   "gio_phat": 30,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-367382d6",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-1a9e116e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 30,
+   "gio_phat": 30,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-87cf0374",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-194618e5"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 30,
+   "gio_phat": 30,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-909e3e78",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-9dd85e03"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 30,
+   "gio_phat": 30,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-6fb13b19",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-0657dec0"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 31,
+   "gio_phat": 31,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-625f2292",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-1a5d2da7"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 31,
+   "gio_phat": 31,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-9c87eee4",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-0bcf9938"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 31,
+   "gio_phat": 31,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-fc13989d",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-393a0160"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 31,
+   "gio_phat": 31,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-7ef56f04",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-6fa87f0d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 32,
+   "gio_phat": 32,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-bb4ae146",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-8f0223de"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 32,
+   "gio_phat": 32,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-0e0ef52d",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-07ef93b5"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 32,
+   "gio_phat": 32,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-a191df65",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-d1dfe70d"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 32,
+   "gio_phat": 32,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-244f83c6",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-4e6bd55e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 33,
+   "gio_phat": 33,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-c1cfbfec",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-c806ace0"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 33,
+   "gio_phat": 33,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-49f8fd06",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-e1476f25"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 33,
+   "gio_phat": 33,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-24ae9f5c",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-55c2ddfa"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 33,
+   "gio_phat": 33,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-dccd795b",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-a5836b20"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 34,
+   "gio_phat": 34,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-76bc2671",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-3355f4fa"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 34,
+   "gio_phat": 34,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-90bab331",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-9f1a6089"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 34,
+   "gio_phat": 34,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-54b0a0e7",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-7bb81a8a"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 34,
+   "gio_phat": 34,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-297ad238",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-836fe44e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 35,
+   "gio_phat": 35,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-2cbb920a",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-0e881456"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 35,
+   "gio_phat": 35,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-b1e8def4",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-36bbda83"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 35,
+   "gio_phat": 35,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-5c794859",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Ok, chốt 8 người.",
+   "tin": "t-ab2a7caa"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 35,
+   "gio_phat": 35,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-6f03de9c",
+   "loai": "tin",
+   "nguoi_gui": "u-a611bb00",
+   "noi_dung": "Nhớ mang áo đồng phục xanh.",
+   "tin": "t-33a3b44e"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 36,
+   "gio_phat": 36,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-e00a93df",
+   "loai": "tin",
+   "nguoi_gui": "u-c8980e27",
+   "noi_dung": "Mình đến sau 15 phút.",
+   "tin": "t-84e51ef9"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 36,
+   "gio_phat": 36,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-0bb2177e",
+   "loai": "tin",
+   "nguoi_gui": "u-0d4cb026",
+   "noi_dung": "Có ai đi chung xe không?",
+   "tin": "t-7170b328"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 36,
+   "gio_phat": 36,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-cc7e33c9",
+   "loai": "tin",
+   "nguoi_gui": "u-3c81efec",
+   "noi_dung": "Mình chở được 2 người.",
+   "tin": "t-c4a0140f"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 36,
+   "gio_phat": 36,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-6dbcdabc",
+   "loai": "tin",
+   "nguoi_gui": "u-c4555109",
+   "noi_dung": "Cảm ơn nha.",
+   "tin": "t-720d9ef6"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 37,
+   "gio_phat": 37,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-b50723d9",
+   "loai": "tin",
+   "nguoi_gui": "u-26006b61",
+   "noi_dung": "Tối nay ai đi đá bóng không?",
+   "tin": "t-40a5ae81"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 37,
+   "gio_phat": 37,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-0f5fd264",
+   "loai": "tin",
+   "nguoi_gui": "u-90ede136",
+   "noi_dung": "Mình bận rồi, tuần sau nhé.",
+   "tin": "t-debd8c57"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 37,
+   "gio_phat": 37,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-0dbe48ba",
+   "loai": "tin",
+   "nguoi_gui": "u-653e3fe7",
+   "noi_dung": "Sân số 3 còn trống lúc 7h.",
+   "tin": "t-19b2aff0"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 37,
+   "gio_phat": 37,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-d16ab3e9",
+   "loai": "tin",
+   "nguoi_gui": "u-9ac33001",
+   "noi_dung": "Ai mang thêm bóng nhé.",
+   "tin": "t-ef7817cd"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 38,
+   "gio_phat": 38,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-f166bb1b",
+   "loai": "tin",
+   "nguoi_gui": "u-838dbc85",
+   "noi_dung": "Trời dự báo mưa nhỏ đó.",
+   "tin": "t-973e45ba"
+  },
+  {
+   "ban": 1,
+   "gio_giao": 38,
+   "gio_phat": 38,
+   "hoi_thoai": "h-df0c85bc",
+   "id": "e-b156ce21",
+   "loai": "tin",
+   "nguoi_gui": "u-99df3796",
+   "noi_dung": "Mưa thì chuyển sang sân trong nhà.",
+   "tin": "t-d41078de"
+  }
+ ]
+}

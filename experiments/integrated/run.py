@@ -37,6 +37,15 @@ def make(name: str):
 
 
 def _rss_kb() -> int:
+    """Đỉnh RSS của chính tiến trình (VmHWM, KB). `ru_maxrss` trên Linux giữ đỉnh của tiến trình cha qua
+    fork/exec nên chỉ dùng khi không có /proc."""
+    try:
+        with open("/proc/self/status", encoding="ascii") as handle:
+            for line in handle:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1])
+    except OSError:
+        pass
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 
 
@@ -169,7 +178,8 @@ def summarize(rows: list, plat: Platform, stream: dict, wall_ns: int, cpu_ns: in
         "tien_to_ky_tu": percentiles([r["tien_to"]["ky_tu"] for r in rows if "tien_to" in r]),
         "toan_bo": {"dong_ho_ms": round(wall_ns / 1e6, 3), "cpu_tien_trinh_ms": round(cpu_ns / 1e6, 3),
                     "rss_dau_kb": rss_start, "rss_dinh_kb": _rss_kb(),
-                    "py_heap_dinh_kb": max((m.get("py_heap_dinh_kb", 0) for m in measures), default=None)},
+                    "py_heap_dinh_kb": max((m["py_heap_dinh_kb"] for m in measures if "py_heap_dinh_kb" in m),
+                                           default=None)},
     }
 
 

@@ -37,8 +37,15 @@ def run_rows(stream: dict, system: str) -> list:
     return strip(rows)
 
 
-def cut_ticks(stream: dict) -> list[int]:
-    return sorted({e["gio_giao"] for e in stream["su_kien"]})
+def cut_ticks(stream: dict, max_cuts: int | None = None) -> list[int]:
+    """Các giờ cắt: mọi giờ giao khác nhau, hoặc tối đa `max_cuts` giờ cách đều (luôn gồm giờ đầu và cuối)."""
+    ticks = sorted({e["gio_giao"] for e in stream["su_kien"]})
+    if max_cuts is None or len(ticks) <= max_cuts:
+        return ticks
+    if max_cuts < 2:
+        return ticks[-1:]
+    step = (len(ticks) - 1) / (max_cuts - 1)
+    return sorted({ticks[round(i * step)] for i in range(max_cuts)})
 
 
 def future_variants(stream: dict, cut: int) -> dict[str, dict]:
@@ -58,10 +65,10 @@ def future_variants(stream: dict, cut: int) -> dict[str, dict]:
     return {"bo_tuong_lai": dropped, "doi_tuong_lai": changed}
 
 
-def check_prefix(stream: dict, system: str, base: list | None = None) -> dict:
+def check_prefix(stream: dict, system: str, base: list | None = None, max_cuts: int | None = None) -> dict:
     base = base if base is not None else run_rows(stream, system)
     failures, count = [], 0
-    for cut in cut_ticks(stream):
+    for cut in cut_ticks(stream, max_cuts):
         for name, variant in future_variants(stream, cut).items():
             rows = run_rows(variant, system)
             left = [r for r in base if r["gio_giao"] <= cut]
@@ -185,9 +192,9 @@ def check_pairs(stream: dict, system: str, pairs: list, base: list | None = None
     return {"dat": all(r["dat"] for r in results), "cap": results}
 
 
-def run_all(stream: dict, system: str, pairs: list | None = None) -> dict:
+def run_all(stream: dict, system: str, pairs: list | None = None, max_cuts: int | None = None) -> dict:
     base = run_rows(stream, system)
-    result = {"he": system, "tien_to": check_prefix(stream, system, base), "doi_ten": check_rename(stream, system, base),
+    result = {"he": system, "tien_to": check_prefix(stream, system, base, max_cuts), "doi_ten": check_rename(stream, system, base),
               "ro_nhan": check_label_leak(stream, system, base), "lap_lai": check_repeat(stream, system, base)}
     if pairs:
         result["cap_tien_to"] = check_pairs(stream, system, pairs, base)
@@ -200,13 +207,14 @@ def main(argv=None):
     parser.add_argument("--stream", required=True)
     parser.add_argument("--he", required=True)
     parser.add_argument("--labels", help="chỉ để đọc khai báo cap_tien_to")
+    parser.add_argument("--max-cuts", type=int, help="giới hạn số giờ cắt (cách đều); mặc định mọi giờ giao")
     parser.add_argument("--out")
     args = parser.parse_args(argv)
     stream = feed.load(args.stream)
     pairs = None
     if args.labels:
         pairs = json.loads(Path(args.labels).read_text(encoding="utf-8")).get("cap_tien_to")
-    result = run_all(stream, args.he, pairs)
+    result = run_all(stream, args.he, pairs, args.max_cuts)
     text = json.dumps(result, ensure_ascii=False, indent=1, sort_keys=True)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
