@@ -1,7 +1,9 @@
-"""Máy chủ web cục bộ của phòng thí nghiệm nhắn tin: hai cửa sổ danh tính, Safeguard Inspector, đồng hồ nhịp.
+"""Máy chủ web cục bộ của phòng thí nghiệm nhắn tin: cửa sổ của từng danh tính (hai, hoặc ba ở đợt 3), Safeguard
+Inspector, đồng hồ nhịp.
 
 Chỉ nghe trên loopback. Mỗi cửa sổ nhắn tin gắn với một danh tính qua mã riêng trong đường dẫn; máy chủ kiểm tác giả
-khi sửa/thu hồi và chỉ trả thẻ của chính danh tính đó. Inspector đọc mọi thứ của phiên theo đường riêng.
+khi sửa/thu hồi, kiểm thành viên hội thoại (đợt 3) và chỉ trả tin, thẻ của các hội thoại danh tính đó thuộc về.
+Inspector đọc mọi thứ của phiên theo đường riêng.
 """
 
 import base64
@@ -147,12 +149,71 @@ def _receipt_view(session: Session, item: dict, me: str) -> dict:
     return view
 
 
-def chat_state(session: Session, me: str, token: str = "") -> dict:
-    other = next(p for p in session.people if p["id"] != me)
-    messages = []
+def _forward_view(session: Session, all_messages: dict, item: dict, me: str) -> dict:
+    """Nhãn của bản sao chuyển tiếp: tác giả và bản nguồn. Chỉ người là thành viên hội thoại nguồn mới nhận đường về
+    tin nguồn (mã tin, trạng thái hiện tại); người ở đích chỉ thấy nhãn, không có tham chiếu nào để mở nguồn."""
+    ref = item["chuyen_tiep"]
+    view = {"tac_gia": ref["tac_gia"], "tac_gia_ten": _person(session, ref["tac_gia"])["ten"], "ban": ref["ban"]}
+    if me in session.platform.members(ref["hoi_thoai"]):
+        source = all_messages.get(ref["tin"])
+        gone = source is None or bool(source["thu_hoi"])
+        current = None if gone else source["ban"][-1]["ban"]
+        view["nguon"] = {"hoi_thoai": ref["hoi_thoai"], "tin": ref["tin"], "ban_hien_hanh": current,
+                         "trang_thai": "thu_hoi" if gone else "da_sua" if current > ref["ban"] else "con",
+                         "dieu_huong": not gone}
+    return view
+
+
+def _forwarded_to(session: Session, all_messages: dict, item: dict, me: str) -> list[dict]:
+    """Các bản sao chính `me` đã chuyển tiếp từ tin này (người khác không thấy ai đã chuyển tiếp tin của mình)."""
+    out = []
+    for other in all_messages.values():
+        ref = other.get("chuyen_tiep")
+        if ref and ref["tin"] == item["tin"] and other["nguoi_gui"] == me and other["ban"]:
+            peer = next(m for m in session.platform.members(other["hoi_thoai"]) if m != me)
+            out.append({"hoi_thoai": other["hoi_thoai"], "tin": other["tin"], "toi": _person(session, peer)["ten"],
+                        "thu_hoi": bool(other["thu_hoi"])})
+    return out
+
+
+def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict) -> dict:
+    """Một dòng của danh sách hội thoại: người kia, tin cuối, số tin người kia gửi mà tab của mình chưa báo đã xem,
+    và hội thoại có thẻ Safeguard đang hiện cho mình không."""
+    peer = next(m for m in conv["thanh_vien"] if m != me)
+    items = sorted((m for m in all_messages.values() if m.get("hoi_thoai") == conv["hoi_thoai"] and m["ban"]),
+                   key=lambda m: int(m["tin"][1:]))
+    last = items[-1] if items else None
+    preview = None
+    if last is not None:
+        parts = last["ban"][-1].get("phan", [])
+        preview = {"tin": last["tin"], "nguoi_gui": last["nguoi_gui"], "thu_hoi": bool(last["thu_hoi"]),
+                   "wall": last["wall"], "chuyen_tiep": "chuyen_tiep" in last,
+                   "chu": None if last["thu_hoi"] else protocol.text_of(parts),
+                   "tep": [] if last["thu_hoi"] else [{"dang": f["dang"], "ten": f["ten"], "nguon": f.get("nguon")}
+                                                      for f in protocol.files_of(parts)]}
+    unread = sum(1 for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
+                 and session.platform.receipt(m["tin"], me, "doc", m["ban"][-1]["ban"]) is None)
+    screen = session.engine.screen_entry(me, conv=conv["hoi_thoai"])
+    return {"id": conv["hoi_thoai"], "ban": _person(session, peer), "tin_cuoi": preview, "chua_xem": unread,
+            "canh_bao": bool(screen and screen["the"])}
+
+
+def chat_state(session: Session, me: str, token: str = "", conv: str | None = None) -> dict:
+    """Trạng thái cửa sổ của `me`. Phiên đợt 3: chỉ tin của hội thoại `conv` (mặc định hội thoại đầu tiên của `me`),
+    kèm danh sách hội thoại của `me`; `conv` phải là hội thoại `me` thuộc về (người gọi kiểm trước)."""
     all_messages = session.messages()
+    if session.v3:
+        mine = session.conversations_of(me)
+        current = next((c for c in mine if c["hoi_thoai"] == conv), mine[0])
+        conv = current["hoi_thoai"]
+        other = _person(session, next(m for m in current["thanh_vien"] if m != me))
+    else:
+        other = next(p for p in session.people if p["id"] != me)
+    messages = []
     for item in sorted(all_messages.values(), key=lambda m: int(m["tin"][1:])):
         if not item["ban"]:
+            continue
+        if session.v3 and item.get("hoi_thoai") != conv:
             continue
         last = item["ban"][-1]
         gone = bool(item["thu_hoi"])
@@ -173,12 +234,34 @@ def chat_state(session: Session, me: str, token: str = "") -> dict:
             elif not gone:
                 entry["da_bao"] = [level for level in protocol.RECEIPTS
                                    if session.platform.receipt(item["tin"], me, level, last["ban"]) is not None]
+        if session.v3:
+            if "chuyen_tiep" in item:
+                entry["chuyen_tiep"] = _forward_view(session, all_messages, item, me)
+            sent_on = _forwarded_to(session, all_messages, item, me)
+            if sent_on:
+                entry["da_chuyen_tiep"] = sent_on
         messages.append(entry)
-    screen = session.engine.screen_entry(me)
-    return {"phien": session.id, "ten_phien": session.name, "toi": _person(session, me),
-            "ban": other, "nhip": session.open_tick, "tick_ms": session.tick_ms, "tin": messages, "the": screen,
-            "he": session.system, "dinh_dang": session.format, "gioi_han": session.limits(),
-            "tinh_nang": {k: v for k, v in session.rules.items() if isinstance(v, bool)}}
+    screen = session.engine.screen_entry(me, conv=conv if session.v3 else None)
+    out = {"phien": session.id, "ten_phien": session.name, "toi": _person(session, me),
+           "ban": other, "nhip": session.open_tick, "tick_ms": session.tick_ms, "tin": messages, "the": screen,
+           "he": session.system, "dinh_dang": session.format, "gioi_han": session.limits(),
+           "tinh_nang": {k: v for k, v in session.rules.items() if isinstance(v, bool)}}
+    if session.v3:
+        out["hoi_thoai"] = conv
+        out["cac_hoi_thoai"] = [_conversation_item(session, c, me, all_messages) for c in session.conversations_of(me)]
+    return out
+
+
+def _chat_conversation(session: Session, me: str, conv, kind: str) -> str | None:
+    """Hội thoại cửa sổ hỏi xem (đợt 3). Hội thoại không thuộc về `me` bị từ chối và ghi vào nhật ký từ chối."""
+    if not session.v3 or conv is None:
+        return None
+    if conv not in session.platform.conversations:
+        raise Refused("hoi_thoai_khong_ton_tai", 404)
+    if me not in session.platform.members(conv):
+        session.refuse(me, kind, None, "khong_trong_hoi_thoai", {"hoi_thoai": conv})
+        raise Refused("khong_trong_hoi_thoai", 403)
+    return conv
 
 
 def _command(session: Session, entry: dict) -> dict:
@@ -207,7 +290,8 @@ def _outcome(session: Session, entry: dict, stamps: dict) -> dict:
     rejected = not entry["chap_nhan"]
     recipient = entry["lenh"].get("nguoi_nhan")
     tick = entry["gio"] if rejected else session.engine.next_tick - 1
-    held = session.engine.screen_entry(recipient, tick) if recipient else None
+    # thẻ máy chủ giữ cho người nhận trong đúng hội thoại của lệnh (phiên đợt 1–2 chỉ có một hội thoại)
+    held = session.engine.screen_entry(recipient, tick, entry["lenh"].get("hoi_thoai")) if recipient else None
     moment = stamps.get("nhan") if rejected else None      # None: so với bây giờ
     return {"ma": "tu_choi" if rejected else "cho_ap_dung", "nhip": tick,
             "the_may_chu": None if held is None else held["the"],
@@ -259,6 +343,10 @@ def inspect_state(session: Session, since: int) -> dict:
             "tin": sorted(session.messages().values(), key=lambda m: int(m["tin"][1:])),
             "dong": rows, "tong_dong": len(engine.rows), "lenh": commands,
             "man_hinh": {p["id"]: engine.screen_entry(p["id"]) for p in session.people},
+            "hoi_thoai": list(session.platform.conversations.values()) if session.rich else [],
+            "man_hinh_hoi_thoai": {p["id"]: {c["hoi_thoai"]: engine.screen_entry(p["id"], conv=c["hoi_thoai"])
+                                             for c in session.conversations_of(p["id"])}
+                                   for p in session.people} if session.v3 else None,
             "tu_choi": [{"so": op["so"], "nguoi": op["nguoi"], "loai": op["loai"], **op["ket_qua"], "wall": op["wall"]}
                         for op in session.rejections],
             "thao_tac": [{"so": op["so"], "nhip": op["tick"], "nguoi": op["nguoi"], "loai": op["loai"],
@@ -436,12 +524,17 @@ class Handler(BaseHTTPRequestHandler):
                                      name=str(body.get("ten", "")), dinh_dang=str(body.get("dinh_dang", NEW_FORMAT)))
             lab.sessions[session.id] = session
             lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
-            return 201, {"id": session.id, "inspector": f"/inspect/{session.id}", "cua_so": _windows(session)}, None
+            out = {"id": session.id, "inspector": f"/inspect/{session.id}", "cua_so": _windows(session)}
+            if session.v3:
+                out["hoi_thoai"] = [{"id": c["hoi_thoai"], "thanh_vien": c["thanh_vien"]}
+                                    for c in session.platform.conversations.values()]
+            return 201, out, None
         if len(parts) >= 2 and parts[0] == "chat":
             session, me = lab.by_token(parts[1])
             action = parts[2] if len(parts) > 2 else None
             if method == "GET" and action == "trang_thai":
-                return 200, chat_state(session, me, parts[1]), None
+                conv = _chat_conversation(session, me, query.get("hoi_thoai"), "xem_hoi_thoai")
+                return 200, chat_state(session, me, parts[1], conv), None
             if method == "GET" and action == "tep":
                 part, data = session.fetch(me, me, query.get("tin", ""), query.get("phan", ""), "chat")
                 return 200, FileBody(part, data, query.get("tai") == "1"), None
@@ -450,7 +543,8 @@ class Handler(BaseHTTPRequestHandler):
                 if wanted != me:
                     session.refuse(me, "xem_the", None, "chi_xem_the_cua_minh", {"nguoi_bi_hoi": wanted})
                     raise Refused("chi_xem_the_cua_minh", 403)
-                return 200, session.engine.screen_entry(me), None
+                conv = _chat_conversation(session, me, query.get("hoi_thoai"), "xem_the")
+                return 200, session.engine.screen_entry(me, conv=conv), None
             if method != "POST":
                 raise Refused("khong_tim_thay", 404)
             request = body.get("ma_yeu_cau")
@@ -460,7 +554,14 @@ class Handler(BaseHTTPRequestHandler):
                 if permissions is not None and not isinstance(permissions, dict):
                     raise Refused("quyen_khong_hop_le")
                 return 200, session.send(me, body.get("noi_dung"), request, bool(body.get("doc_duoc", True)),
-                                         files=files, permissions=permissions, reply=body.get("tra_loi")), None
+                                         files=files, permissions=permissions, reply=body.get("tra_loi"),
+                                         conv=body.get("hoi_thoai")), None
+            if action == "chuyen_tiep":
+                seen = body.get("ban")
+                if seen is not None and type(seen) is not int:
+                    raise Refused("chuyen_tiep_khong_hop_le")
+                return 200, session.forward(me, str(body.get("tin")), body.get("den"), body.get("phan"), request,
+                                            permissions=body.get("quyen"), seen_version=seen), None
             if action == "bien_nhan":
                 return 200, session.receipts(me, body.get("muc"), body.get("tab"), body.get("hien_thi") == "visible",
                                              body.get("tieu_diem") is True), None

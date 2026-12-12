@@ -1,4 +1,5 @@
-"""Phiên nhắn tin nghiên cứu: lưu SQLite, thao tác của hai danh tính hư cấu, khôi phục và phát lại.
+"""Phiên nhắn tin nghiên cứu: lưu SQLite, thao tác của hai (đợt 1–2) hoặc ba (đợt 3) danh tính hư cấu, khôi phục và
+phát lại.
 
 Nhật ký gốc của một phiên là bảng `thao_tac` (mỗi thao tác được đóng dấu nhịp và mã yêu cầu duy nhất). Vết xử lý,
 nhật ký lệnh và mốc đồng hồ thực được lưu kèm để xem lại, nhưng trạng thái của hệ và nền tảng luôn được dựng lại
@@ -25,9 +26,13 @@ MAX_BIEN_NHAN_MOI_LO = 200    # mục biên nhận tối đa mỗi yêu cầu; c
 OLD_FORMAT = feed.SCHEMA            # phiên tạo trước D38: nhật ký gốc là luồng văn bản safeguard-stream/1
 NEW_FORMAT = protocol.SCHEMA        # lab-messaging/1: nhật ký gốc là sự kiện nền tảng, V1 nhận bản chiếu
 FORMAT2 = protocol.SCHEMA2          # lab-messaging/2 (đợt 2): thêm nhiều tệp, âm thanh/video, trả lời, biên nhận
-RICH_FORMATS = (NEW_FORMAT, FORMAT2)
+FORMAT3 = protocol.SCHEMA3          # lab-messaging/3 (đợt 3): ba danh tính, hai hội thoại hai người, chuyển tiếp
+RICH_FORMATS = (NEW_FORMAT, FORMAT2, FORMAT3)
+# Đợt 3: A là thành viên chung; mỗi hội thoại đúng hai người (chưa có nhóm).
+CONVERSATIONS_3 = (("hoi-thoai-1", ("A", "B")), ("hoi-thoai-2", ("A", "C")))
 STATUS = {"tin_khong_ton_tai": 404, "phan_khong_thuoc_ban_hien_hanh": 404, "phan_khong_phai_tep": 404,
           "khong_co_quyen": 403, "khong_trong_hoi_thoai": 403, "tin_da_thu_hoi": 410, "tep_thieu": 500,
+          "hoi_thoai_khong_ton_tai": 404,
           "tep_hong": 500, "phien_cu_chi_van_ban": 404}
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS phien(id TEXT PRIMARY KEY, tao_luc INTEGER, he TEXT, tick_ms INTEGER,
@@ -76,7 +81,8 @@ class Store:
                                "ORDER BY tao_luc DESC").fetchall()
         out = []
         for sid, created, system, tick_ms, people, next_tick, name, config in rows:
-            count = self.db.execute("SELECT COUNT(*) FROM thao_tac WHERE phien=? AND loai='gui'", (sid,)).fetchone()[0]
+            count = self.db.execute("SELECT COUNT(*) FROM thao_tac WHERE phien=? AND loai IN ('gui', 'chuyen_tiep') "
+                                   "AND tick IS NOT NULL", (sid,)).fetchone()[0]
             replays = self.db.execute("SELECT COUNT(*) FROM phat_lai WHERE phien=?", (sid,)).fetchone()[0]
             out.append({"id": sid, "tao_luc": created, "he": system, "tick_ms": tick_ms, "nguoi": json.loads(people),
                         "nhip": next_tick, "ten": name, "so_tin": count, "so_phat_lai": replays,
@@ -118,7 +124,43 @@ class Session:
 
     @property
     def v2(self) -> bool:
-        return self.format == FORMAT2
+        """Phiên có tính năng đợt 2 (nhiều tệp, âm thanh/video, trả lời, biên nhận): `/2` và `/3`."""
+        return self.format in (FORMAT2, FORMAT3)
+
+    @property
+    def v3(self) -> bool:
+        """Phiên đợt 3: nhiều hội thoại hai người và chuyển tiếp."""
+        return self.format == FORMAT3
+
+    def conversations_of(self, who: str) -> list[dict]:
+        """Hội thoại `who` là thành viên (phiên đợt 1–2: hội thoại duy nhất)."""
+        if not self.rich:
+            return [{"hoi_thoai": CONV, "thanh_vien": [p["id"] for p in self.people]}]
+        return self.platform.conversations_of(who)
+
+    def conversation_for(self, who: str, conv, kind: str, request: str | None = None) -> str:
+        """Hội thoại của một thao tác gửi. Phiên đợt 3: `who` phải là thành viên; không nêu thì chỉ được khi `who`
+        có đúng một hội thoại. Phiên cũ: luôn hội thoại duy nhất."""
+        if not self.v3:
+            return CONV
+        mine = [c["hoi_thoai"] for c in self.platform.conversations_of(who)]
+        if conv is None:
+            if len(mine) != 1:
+                raise Refused("thieu_hoi_thoai")
+            return mine[0]
+        conv = str(conv)
+        if conv not in self.platform.conversations:
+            raise Refused("hoi_thoai_khong_ton_tai", 404)
+        if conv not in mine:
+            self.refuse(who, kind, request, "khong_trong_hoi_thoai", {"hoi_thoai": conv})
+            raise Refused("khong_trong_hoi_thoai", 403)
+        return conv
+
+    def _member_of_message(self, who: str, message: dict, kind: str, request: str | None) -> None:
+        """Phiên đợt 3: thao tác trên một tin chỉ dành cho thành viên hội thoại của tin đó."""
+        if self.v3 and who not in self.platform.members(message.get("hoi_thoai")):
+            self.refuse(who, kind, request, "khong_trong_hoi_thoai", {"tin": message["tin"]})
+            raise Refused("khong_trong_hoi_thoai", 403)
 
     @property
     def rules(self) -> dict:
@@ -128,9 +170,12 @@ class Session:
     @staticmethod
     def create(store: Store, *, people: list[dict], system: str = "v1", tick_ms: int = 500,
                display_delay: int = 1, name: str = "", dinh_dang: str = NEW_FORMAT) -> "Session":
-        if len(people) != 2 or not all(str(p.get("ten", "")).strip() for p in people):
+        if dinh_dang == FORMAT3:
+            if len(people) != 3 or not all(str(p.get("ten", "")).strip() for p in people):
+                raise Refused("can_ba_danh_tinh")
+        elif len(people) != 2 or not all(str(p.get("ten", "")).strip() for p in people):
             raise Refused("can_hai_danh_tinh")
-        ids = ["A", "B"]
+        ids = ["A", "B", "C"]
         people = [{"id": ids[i], "ten": str(p["ten"]).strip()[:40], "bao_ve": bool(p.get("bao_ve")),
                    "danh_ba": bool(p.get("danh_ba"))} for i, p in enumerate(people)]
         if not any(p["bao_ve"] for p in people):
@@ -140,6 +185,17 @@ class Session:
         Engine(system, {})   # kiểm tên hệ
         if dinh_dang not in (OLD_FORMAT, *RICH_FORMATS):
             raise Refused("dinh_dang_khong_ho_tro")
+        groups = CONVERSATIONS_3 if dinh_dang == FORMAT3 else ((CONV, tuple(p["id"] for p in people)),)
+        openings = []
+        for conv, ids_in in groups:
+            members = [p for p in people if p["id"] in ids_in]
+            openings.append({"loai": "mo_hoi_thoai", "hoi_thoai": conv, "thanh_vien": [p["id"] for p in members],
+                             "bao_ve": [p["id"] for p in members if p["bao_ve"]],
+                             "ten": {p["id"]: p["ten"] for p in members},
+                             "danh_ba": {p["id"]: [q["id"] for q in members if q is not p] for p in members
+                                         if p["bao_ve"] and p["danh_ba"]}})
+        if any(not o["bao_ve"] for o in openings):
+            raise Refused("moi_hoi_thoai_can_mot_nguoi_duoc_bao_ve")
         sid = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
         windows = {secrets.token_urlsafe(12): p["id"] for p in people}
         config = {"tre_hien_thi": int(display_delay)}
@@ -147,13 +203,10 @@ class Session:
             config["dinh_dang"] = dinh_dang
         store.db.execute("INSERT INTO phien VALUES (?,?,?,?,?,?,?,?,?)",
                          (sid, time.time_ns(), system, int(tick_ms), _dumps(config), _dumps(people), _dumps(windows),
-                          0, name.strip()[:80] or f"Phiên {people[0]['ten']} – {people[1]['ten']}"))
+                          0, name.strip()[:80] or "Phiên " + " – ".join(p["ten"] for p in people)))
         session = Session(store, sid)
-        opening = {"loai": "mo_hoi_thoai", "hoi_thoai": CONV, "thanh_vien": [p["id"] for p in people],
-                   "bao_ve": [p["id"] for p in people if p["bao_ve"]], "ten": {p["id"]: p["ten"] for p in people},
-                   "danh_ba": {p["id"]: [q["id"] for q in people if q is not p] for p in people
-                               if p["bao_ve"] and p["danh_ba"]}}
-        session._record("mo_phien", None, "mo-phien", [opening], {"hoi_thoai": CONV})
+        result = {"hoi_thoai": CONV} if len(openings) == 1 else {"hoi_thoai": [o["hoi_thoai"] for o in openings]}
+        session._record("mo_phien", None, "mo-phien", openings, result)
         return session
 
     def _load_ops(self) -> list[dict]:
@@ -416,28 +469,30 @@ class Session:
         return text
 
     def send(self, who: str, text: str, request: str, readable: bool = True, files: list[dict] | None = None,
-             permissions: dict | None = None, reply: dict | None = None) -> dict:
+             permissions: dict | None = None, reply: dict | None = None, conv: str | None = None) -> dict:
         """Gửi tin. `files`: [{ten, du_lieu: bytes, nguon?}] theo đúng thứ tự (lab-messaging/1: tối đa một tệp;
         /2: tối đa 10 tệp, 25 MiB mỗi tin; `nguon: "ghi_am"` cho tin thoại). `permissions`: mã phần -> Safeguard được
-        đọc không; `readable=False` chặn mọi phần (dạng cũ). `reply`: {tin, ban} của bản đang trả lời (chỉ /2)."""
+        đọc không; `readable=False` chặn mọi phần (dạng cũ). `reply`: {tin, ban} của bản đang trả lời (/2, /3).
+        `conv`: hội thoại gửi (chỉ /3; người chỉ có một hội thoại có thể bỏ trống)."""
         if (dup := self._start(request)) is not None:
             return dup
+        conv = self.conversation_for(who, conv, "gui", request)
         text = self._text(text)
         files = list(files or [])
         if files and not self.rich:
             raise Refused("phien_cu_chi_van_ban")
         if reply is not None:
-            reply = self._reply_target(who, reply, request)
+            reply = self._reply_target(who, reply, request, conv)
         if not text and not files:
             raise Refused("noi_dung_rong")
-        tin = f"m{1 + sum(1 for op in self.ops if op['loai'] == 'gui' and op['tick'] is not None)}"
+        tin = self._next_tin()
         if not self.rich:
             if permissions:
                 raise Refused("phien_cu_chi_van_ban")
             events = []
             if not readable:
-                events.append({"loai": "quyen", "hoi_thoai": CONV, "tin": tin, "doc_duoc": False})
-            events.append({"loai": "tin", "hoi_thoai": CONV, "tin": tin, "ban": 1, "nguoi_gui": who, "noi_dung": text})
+                events.append({"loai": "quyen", "hoi_thoai": conv, "tin": tin, "doc_duoc": False})
+            events.append({"loai": "tin", "hoi_thoai": conv, "tin": tin, "ban": 1, "nguoi_gui": who, "noi_dung": text})
             return self._record("gui", who, request, events, {"tin": tin, "nhip": self.open_tick},
                                 tick=self.open_tick)["ket_qua"]
         rules = self.rules
@@ -475,10 +530,12 @@ class Session:
             if code not in wanted:
                 raise Refused("phan_khong_ton_tai", 404)
             wanted[code] = bool(value) and bool(readable)
-        events = [{"loai": "quyen", "hoi_thoai": CONV, "tin": tin, "phan": code, "doc_duoc": False}
+        events = [{"loai": "quyen", "hoi_thoai": conv, "tin": tin, "phan": code, "doc_duoc": False}
                   for code in codes if not wanted[code]]
-        message = {"loai": "tin", "hoi_thoai": CONV, "tin": tin, "ban": 1, "nguoi_gui": who, "phan": parts}
+        message = {"loai": "tin", "hoi_thoai": conv, "tin": tin, "ban": 1, "nguoi_gui": who, "phan": parts}
         result = {"tin": tin, "nhip": self.open_tick}
+        if self.v3:
+            result["hoi_thoai"] = conv
         if reply is not None:
             message["tra_loi"] = reply
             result["tra_loi"] = reply
@@ -487,9 +544,14 @@ class Session:
             result["phan"] = {code: wanted[code] for code in codes}
         return self._record("gui", who, request, events, result, tick=self.open_tick, blobs=blobs)["ket_qua"]
 
-    def _reply_target(self, who: str, reply, request: str) -> dict:
-        """Kiểm tin được trả lời: chỉ /2; tin phải có và chưa thu hồi; bản là bản người gửi đang thấy (mặc định bản
-        hiện hành). Từ chối được ghi lại như các thao tác bị từ chối khác."""
+    def _next_tin(self) -> str:
+        """Mã tin kế tiếp, duy nhất trong cả phiên (mọi hội thoại): đếm thao tác gửi và chuyển tiếp đã ghi."""
+        return f"m{1 + sum(1 for op in self.ops if op['loai'] in ('gui', 'chuyen_tiep') and op['tick'] is not None)}"
+
+    def _reply_target(self, who: str, reply, request: str, conv: str | None = None) -> dict:
+        """Kiểm tin được trả lời: chỉ /2, /3; tin phải có và chưa thu hồi; bản là bản người gửi đang thấy (mặc định
+        bản hiện hành); /3: tin gốc cùng hội thoại với tin trả lời. Từ chối được ghi lại như các thao tác bị từ chối
+        khác."""
         if not self.v2:
             raise Refused("phien_khong_ho_tro_tra_loi")
         if not isinstance(reply, dict) or not isinstance(reply.get("tin"), str):
@@ -498,6 +560,9 @@ class Session:
         if source is None or not source["ban"]:
             self.refuse(who, "gui", request, "tin_goc_khong_ton_tai", {"tra_loi": reply["tin"]})
             raise Refused("tin_goc_khong_ton_tai", 404)
+        if self.v3 and source.get("hoi_thoai") != conv:
+            self.refuse(who, "gui", request, "tra_loi_khac_hoi_thoai", {"tra_loi": reply["tin"], "hoi_thoai": conv})
+            raise Refused("tra_loi_khac_hoi_thoai", 403)
         if source["thu_hoi"]:
             self.refuse(who, "gui", request, "tin_goc_da_thu_hoi", {"tra_loi": reply["tin"]})
             raise Refused("tin_goc_da_thu_hoi", 409)
@@ -529,6 +594,8 @@ class Session:
                 reason = "tin_khong_ton_tai"
             elif message["thu_hoi"]:
                 reason = "tin_da_thu_hoi"
+            elif self.v3 and who not in self.platform.members(message.get("hoi_thoai")):
+                reason = "khong_trong_hoi_thoai"
             elif message["nguoi_gui"] == who:
                 reason = "nguoi_gui_khong_bao_nhan"
             elif type(version) is not int or not 1 <= version <= message["ban"][-1]["ban"]:
@@ -547,7 +614,8 @@ class Session:
                         report.append({"tin": tin, "ban": version, "muc": need, "ket_qua": "da_co"})
                     continue
                 seen.add(key)
-                events.append({"loai": "bien_nhan", "hoi_thoai": CONV, "tin": tin, "ban": version, "muc": need,
+                events.append({"loai": "bien_nhan", "hoi_thoai": message.get("hoi_thoai") or CONV, "tin": tin,
+                               "ban": version, "muc": need,
                                "tab": tab, "hien_thi": state, "tieu_diem": bool(focus)})
                 report.append({"tin": tin, "ban": version, "muc": need, "ket_qua": "ghi"})
         if events:
@@ -575,6 +643,7 @@ class Session:
         if message is None or not message["ban"]:
             self.refuse(who, kind, request, "tin_khong_ton_tai", {"tin": tin})
             raise Refused("tin_khong_ton_tai", 404)
+        self._member_of_message(who, message, kind, request)
         if message["nguoi_gui"] != who:
             self.refuse(who, kind, request, "khong_phai_tac_gia", {"tin": tin})
             raise Refused("khong_phai_tac_gia", 403)
@@ -588,6 +657,9 @@ class Session:
         if (dup := self._start(request)) is not None:
             return dup
         message = self._own(who, tin, "sua", request)
+        if "chuyen_tiep" in message:
+            self.refuse(who, "sua", request, "tin_chuyen_tiep_khong_sua", {"tin": tin})
+            raise Refused("tin_chuyen_tiep_khong_sua", 409)
         text = self._text(text)
         files = protocol.files_of(message["ban"][-1].get("phan", [])) if self.rich else []
         if not text and not files:
@@ -595,7 +667,7 @@ class Session:
         if text == message["ban"][-1]["noi_dung"]:
             raise Refused("noi_dung_khong_doi")
         number = message["ban"][-1]["ban"] + 1
-        event = {"loai": "sua", "hoi_thoai": CONV, "tin": tin, "ban": number, "nguoi_gui": who}
+        event = {"loai": "sua", "hoi_thoai": message.get("hoi_thoai") or CONV, "tin": tin, "ban": number, "nguoi_gui": who}
         if self.rich:
             event["phan"] = ([protocol.text_part(text)] if text else []) + files
         else:
@@ -606,10 +678,70 @@ class Session:
     def withdraw(self, who: str, tin: str, request: str) -> dict:
         if (dup := self._start(request)) is not None:
             return dup
-        self._own(who, tin, "thu_hoi", request)
-        event = {"loai": "thu_hoi_tin", "hoi_thoai": CONV, "tin": tin, "nguoi_gui": who}
+        message = self._own(who, tin, "thu_hoi", request)
+        event = {"loai": "thu_hoi_tin", "hoi_thoai": message.get("hoi_thoai") or CONV, "tin": tin, "nguoi_gui": who}
         return self._record("thu_hoi", who, request, [event], {"tin": tin, "nhip": self.open_tick},
                             tick=self.open_tick)["ket_qua"]
+
+    def forward(self, who: str, tin: str, dest, codes, request: str, permissions: dict | None = None,
+                seen_version=None) -> dict:
+        """Chuyển tiếp (chỉ /3): sao đúng các phần `codes` của bản hiện hành tin `tin` sang hội thoại `dest`.
+
+        Người chuyển phải là thành viên của cả hội thoại nguồn và hội thoại đích. Bản sao là một tin mới của người
+        chuyển trong hội thoại đích, mang `chuyen_tiep: {hoi_thoai, tin, ban, tac_gia}`; phần tệp dùng lại đúng tài sản
+        (byte) của nguồn, không tải lên lại. Quyền Safeguard của bản sao là quyền riêng ở đích: mặc định lấy quyền hiện
+        tại của từng phần nguồn, `permissions` (mã phần -> bool) đặt lại; về sau đổi nguồn không đổi bản sao và ngược
+        lại. Không sự kiện nào được ghi vào hội thoại nguồn, nên người ở đích không có quyền gì với tin nguồn.
+        `seen_version`: bản người chuyển đang thấy; nguồn đã sửa sau đó thì từ chối thay vì sao một bản khác."""
+        if (dup := self._start(request)) is not None:
+            return dup
+        if not self.v3:
+            raise Refused("phien_khong_ho_tro_chuyen_tiep")
+        source = self.messages().get(str(tin))
+        if source is None or not source["ban"]:
+            self.refuse(who, "chuyen_tiep", request, "tin_khong_ton_tai", {"tin": tin})
+            raise Refused("tin_khong_ton_tai", 404)
+        self._member_of_message(who, source, "chuyen_tiep", request)
+        if source["thu_hoi"]:
+            self.refuse(who, "chuyen_tiep", request, "tin_goc_da_thu_hoi", {"tin": tin})
+            raise Refused("tin_goc_da_thu_hoi", 409)
+        if dest is None:
+            raise Refused("thieu_hoi_thoai")
+        dest = self.conversation_for(who, dest, "chuyen_tiep", request)
+        if dest == source["hoi_thoai"]:
+            raise Refused("chuyen_tiep_cung_hoi_thoai")
+        version = source["ban"][-1]
+        if seen_version is not None and seen_version != version["ban"]:
+            self.refuse(who, "chuyen_tiep", request, "tin_goc_da_doi", {"tin": tin, "ban_da_thay": seen_version,
+                                                                        "ban_hien_hanh": version["ban"]})
+            raise Refused("tin_goc_da_doi", 409)
+        by_code = {part["ma"]: part for part in version["phan"]}
+        if not isinstance(codes, list) or not codes or not all(isinstance(c, str) for c in codes):
+            raise Refused("phan_chuyen_tiep_khong_hop_le")
+        if len(set(codes)) != len(codes) or any(c not in by_code for c in codes):
+            raise Refused("phan_khong_ton_tai", 404)
+        parts = [copy.deepcopy(part) for part in version["phan"] if part["ma"] in codes]   # giữ thứ tự của nguồn
+        for part in protocol.files_of(parts):
+            problem = self._check_bytes(part["tai_san"])
+            if problem:
+                code = "tep_thieu" if problem == "thieu" else "tep_hong"
+                raise Refused(code, STATUS[code])
+        if permissions is not None and not isinstance(permissions, dict):
+            raise Refused("quyen_khong_hop_le")
+        wanted = {part["ma"]: self.platform.allowed(source["tin"], part["ma"]) for part in parts}
+        for code, value in (permissions or {}).items():
+            if code not in wanted:
+                raise Refused("phan_khong_ton_tai", 404)
+            wanted[code] = bool(value)
+        copy_tin = self._next_tin()
+        ref = {"hoi_thoai": source["hoi_thoai"], "tin": source["tin"], "ban": version["ban"],
+               "tac_gia": source["nguoi_gui"]}
+        events = [{"loai": "quyen", "hoi_thoai": dest, "tin": copy_tin, "phan": code, "doc_duoc": False}
+                  for code in wanted if not wanted[code]]
+        events.append({"loai": "tin", "hoi_thoai": dest, "tin": copy_tin, "ban": 1, "nguoi_gui": who, "phan": parts,
+                       "chuyen_tiep": ref})
+        result = {"tin": copy_tin, "hoi_thoai": dest, "nhip": self.open_tick, "chuyen_tiep": ref, "phan": wanted}
+        return self._record("chuyen_tiep", who, request, events, result, tick=self.open_tick)["ket_qua"]
 
     def permission(self, who: str, tin: str, readable: bool, request: str, phan: str | None = None) -> dict:
         """Đổi quyền Safeguard. Phiên lab-messaging/1: `phan` là một phần của phiên bản hiện hành; None là mọi phần."""
@@ -619,6 +751,8 @@ class Session:
         if message is None or not message["ban"]:
             self.refuse(who, "quyen", request, "tin_khong_ton_tai", {"tin": tin})
             raise Refused("tin_khong_ton_tai", 404)
+        self._member_of_message(who, message, "quyen", request)
+        conv = message.get("hoi_thoai") or CONV
         readable = bool(readable)
         result = {"tin": tin, "doc_duoc": readable, "nhip": self.open_tick}
         if not self.rich:
@@ -638,15 +772,16 @@ class Session:
         changing = [code for code in codes if self.platform.allowed(tin, code) != readable]
         if not changing:
             raise Refused("quyen_khong_doi", 409)
-        events = [{"loai": "quyen", "hoi_thoai": CONV, "tin": tin, "phan": code, "doc_duoc": readable}
+        events = [{"loai": "quyen", "hoi_thoai": conv, "tin": tin, "phan": code, "doc_duoc": readable}
                   for code in changing]
         return self._record("quyen", who, request, events, result, tick=self.open_tick)["ket_qua"]
 
     def revocable(self, allowed: bool, request: str) -> dict:
         if (dup := self._start(request)) is not None:
             return dup
-        event = {"loai": "kha_nang", "hoi_thoai": CONV, "cho_go": bool(allowed)}
-        return self._record("kha_nang", None, request, [event], {"cho_go": bool(allowed), "nhip": self.open_tick},
+        convs = list(self.platform.conversations) if self.v3 else [CONV]   # đợt 3: áp cho mọi hội thoại
+        events = [{"loai": "kha_nang", "hoi_thoai": conv, "cho_go": bool(allowed)} for conv in convs]
+        return self._record("kha_nang", None, request, events, {"cho_go": bool(allowed), "nhip": self.open_tick},
                             tick=self.open_tick)["ket_qua"]
 
     # ---- tệp: byte, quyền truy cập, hạn mức ----
@@ -879,10 +1014,16 @@ class Session:
                  "su_that_nen_tang": {"khop": result["nen_tang"] == live_summary,
                                       "so_tin": len(live_summary["tin"])},
                  "byte_tep": {"khop": hashes_ok, "tong": files["tong"], "thieu": files["thieu"]}}
-        if self.v2:   # đợt 2: tách riêng quan hệ trả lời và biên nhận để thấy rõ phần nào lệch
+        if self.v2:   # đợt 2–3: tách riêng từng quan hệ để thấy rõ phần nào lệch
             def pick(summary, key):
                 return {tin: m[key] for tin, m in summary["tin"].items() if key in m}
-            for key, label in (("tra_loi", "quan_he_tra_loi"), ("bien_nhan", "bien_nhan")):
+            keys = (("tra_loi", "quan_he_tra_loi"), ("bien_nhan", "bien_nhan"))
+            if self.v3:
+                keys += (("hoi_thoai", "hoi_thoai_cua_tin"), ("chuyen_tiep", "quan_he_chuyen_tiep"))
+                parts["cac_hoi_thoai"] = {"khop": live_summary.get("cac_hoi_thoai") == result["nen_tang"].get("cac_hoi_thoai"),
+                                          "so_phien": len(live_summary.get("cac_hoi_thoai") or {}),
+                                          "so_simulator": len(result["nen_tang"].get("cac_hoi_thoai") or {})}
+            for key, label in keys:
                 live, again = pick(live_summary, key), pick(result["nen_tang"], key)
                 parts[label] = {"khop": live == again, "so_phien": sum(len(v) if key == "bien_nhan" else 1
                                                                       for v in live.values()),

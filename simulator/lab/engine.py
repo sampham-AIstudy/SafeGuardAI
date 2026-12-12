@@ -228,12 +228,15 @@ class Engine:
         return {"trang_thai": "da_hien", "hien_tu": entry["hien_tu"],
                 "tick_giao_den_hien": entry["hien_tu"] - record["goc"]["gio_giao"]}
 
-    def screen_entry(self, recipient: str, tick: int | None = None) -> dict | None:
-        """Thẻ người nhận đang thấy và lệnh đã tạo ra trạng thái đó (None nếu chưa từng có lệnh được nhận)."""
+    def screen_entry(self, recipient: str, tick: int | None = None, conv: str | None = None) -> dict | None:
+        """Thẻ người nhận đang thấy và lệnh đã tạo ra trạng thái đó (None nếu chưa từng có lệnh được nhận).
+
+        `conv`: chỉ xét lệnh của hội thoại đó (phiên nhiều hội thoại: mỗi hội thoại một thẻ riêng); None là mọi lệnh."""
         tick = self.next_tick - 1 if tick is None else tick
         current = None
         for entry in self.plat.log:
             if (entry["chap_nhan"] and entry["lenh"].get("nguoi_nhan") == recipient
+                    and (conv is None or entry["lenh"].get("hoi_thoai") == conv)
                     and entry["hien_tu"] <= tick and entry["ap_dung_ns"] is not None):
                 current = entry
         if current is None:

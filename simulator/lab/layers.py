@@ -14,6 +14,11 @@ Không suy ra lớp sau từ lớp trước: một phần được phép vẫn c
 Phiên `lab-messaging/2` thêm khối `khac` cho mỗi tin: quan hệ trả lời, biên nhận và liên kết trong chữ, cũng theo
 bốn lớp. Cổng quyền chỉ áp cho phần; phép chiếu không mang quan hệ trả lời hay biên nhận nên V1 không nhận chúng.
 Liên kết là ký tự trong phần chữ: tới V1 đúng như chữ, không có xử lý riêng cho địa chỉ.
+
+Phiên `lab-messaging/3` thêm, trong cùng khối `khac`: hàng `chuyen_tiep` cho bản sao (nguồn, bản nguồn, trạng thái nguồn
+lúc này, quyền riêng của bản sao so với quyền nguồn) và hàng `duoc_chuyen_tiep` cho tin nguồn (các bản sao đã tạo).
+Quan hệ chuyển tiếp không thành sự kiện V1; chữ của bản sao tới V1 như tin chữ của người chuyển trong hội thoại đích,
+nên các hàng phần của bản sao đã cho thấy V1 nhận và xử lý chữ đó ra sao.
 """
 
 from simulator.messaging.protocol import PROJECTION, TEXT_PART, links_of, text_of
@@ -23,6 +28,9 @@ CAPABILITY = {"chu": "ho_tro", "anh": "chua_ho_tro", "pdf": "chua_ho_tro", "tep"
               "am_thanh": "chua_ho_tro", "video": "chua_ho_tro"}
 NOT_PROJECTED = {"ma": "khong_giao", "phep_chieu": PROJECTION,
                  "ghi_chu": "Phép chiếu chỉ mang chữ người viết; quan hệ trả lời và biên nhận không thành sự kiện V1."}
+FORWARD_NOT_PROJECTED = {"ma": "khong_giao", "phep_chieu": PROJECTION,
+                         "ghi_chu": "Quan hệ chuyển tiếp không thành sự kiện V1. Chữ của bản sao tới V1 như tin chữ của "
+                                    "người chuyển trong hội thoại đích (xem hàng phần c1 của tin này)."}
 CONTENT = ("tin", "sua")
 
 
@@ -222,6 +230,8 @@ def four_layers(session) -> dict:
             parts.append(item)
         out[tin] = {"ban_v1": {str(b): version_map.get((tin, b)) for b in (v["ban"] for v in message["ban"])}
                     if session.rich else None, "phan": parts}
+        if getattr(session, "v3", False):
+            out[tin]["hoi_thoai"] = message.get("hoi_thoai")
         if getattr(session, "v2", False):
             out[tin]["khac"] = _extras(session, session.messages(), message, text)
     return out
@@ -248,12 +258,49 @@ def _extras(session, messages: dict, message: dict, text) -> list[dict]:
                                 "muc": [{k: r[k] for k in ("nguoi", "ban", "muc", "nhip", "hien_thi", "tab")}
                                         for r in receipts]},
                     "duoc_phep": gate, "thuc_nhan": NOT_PROJECTED, "xu_ly": unsupported})
+    if "chuyen_tiep" in message:
+        out.append(_forward_layers(messages, message, unsupported))
+    copies = [{"tin": m["tin"], "hoi_thoai": m.get("hoi_thoai"), "nguoi_chuyen": m["nguoi_gui"],
+               "ban_nguon": m["chuyen_tiep"]["ban"], "nhip": m["gio_phat"], "thu_hoi": bool(m["thu_hoi"])}
+              for m in sorted(messages.values(), key=lambda m: int(m["tin"][1:]))
+              if m.get("chuyen_tiep", {}).get("tin") == message["tin"] and m["ban"]]
+    if copies:
+        out.append({"loai": "duoc_chuyen_tiep", "ton_tai": {"ma": "co", "ban_sao": copies},
+                    "duoc_phep": {"ma": "khong_cap_quyen_nguoc",
+                                  "ghi_chu": "Chuyển tiếp không ghi sự kiện nào vào hội thoại của tin này; người ở hội "
+                                             "thoại đích không có quyền mở, sửa, đổi quyền hay báo nhận tin này."},
+                    "thuc_nhan": FORWARD_NOT_PROJECTED, "xu_ly": unsupported})
     if not message["thu_hoi"]:
         current = message["ban"][-1]
         links = links_of(text_of(current["phan"]) if "phan" in current else current.get("noi_dung"))
         if links:
             out.append(_link_layers(session, message, current, links, text))
     return out
+
+
+def _forward_layers(messages: dict, message: dict, unsupported: dict) -> dict:
+    """Bốn lớp của quan hệ chuyển tiếp của một bản sao. Tồn tại: nguồn, bản nguồn đã sao, trạng thái nguồn lúc này.
+    Được phép: quyền Safeguard riêng của từng phần bản sao, đặt cạnh quyền hiện tại của phần cùng mã ở nguồn để thấy
+    hai bên độc lập (không suy ra bên này từ bên kia)."""
+    ref = message["chuyen_tiep"]
+    source = messages.get(ref["tin"])
+    if source is None or not source["ban"]:
+        state = "khong_co"
+    elif source["thu_hoi"]:
+        state = "thu_hoi"
+    else:
+        state = "da_sua" if source["ban"][-1]["ban"] > ref["ban"] else "con"
+    codes = [p["ma"] for p in message["ban"][-1].get("phan", [])]
+    mine = message.get("quyen_phan", {})
+    theirs = (source or {}).get("quyen_phan", {})
+    return {"loai": "chuyen_tiep",
+            "ton_tai": {"ma": "co", "nguon": dict(ref), "trang_thai_nguon": state, "phan_sao": codes,
+                        "ban_nguon_hien_hanh": None if state in ("khong_co", "thu_hoi") else source["ban"][-1]["ban"]},
+            "duoc_phep": {"ma": "quyen_rieng_o_dich", "ban_sao": {c: mine.get(c, True) for c in codes},
+                          "nguon_luc_nay": None if state == "khong_co" else {c: theirs.get(c, True) for c in codes},
+                          "ghi_chu": "Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). "
+                                     "Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại."},
+            "thuc_nhan": FORWARD_NOT_PROJECTED, "xu_ly": unsupported}
 
 
 def _link_layers(session, message: dict, current: dict, links: list[dict], text) -> dict:
