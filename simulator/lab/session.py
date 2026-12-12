@@ -23,6 +23,8 @@ from simulator.messaging.state import SAFEGUARD, PlatformState
 MAX_KY_TU = 2000
 OLD_FORMAT = feed.SCHEMA            # phiên tạo trước D38: nhật ký gốc là luồng văn bản safeguard-stream/1
 NEW_FORMAT = protocol.SCHEMA        # lab-messaging/1: nhật ký gốc là sự kiện nền tảng, V1 nhận bản chiếu
+FORMAT2 = protocol.SCHEMA2          # lab-messaging/2 (đợt 2): thêm nhiều tệp, âm thanh/video, trả lời, biên nhận
+RICH_FORMATS = (NEW_FORMAT, FORMAT2)
 STATUS = {"tin_khong_ton_tai": 404, "phan_khong_thuoc_ban_hien_hanh": 404, "phan_khong_phai_tep": 404,
           "khong_co_quyen": 403, "khong_trong_hoi_thoai": 403, "tin_da_thu_hoi": 410, "tep_thieu": 500,
           "tep_hong": 500, "phien_cu_chi_van_ban": 404}
@@ -110,7 +112,16 @@ class Session:
 
     @property
     def rich(self) -> bool:
-        return self.format == NEW_FORMAT
+        """Phiên có nhật ký sự kiện nền tảng (`lab-messaging/1` hoặc `/2`)."""
+        return self.format in RICH_FORMATS
+
+    @property
+    def v2(self) -> bool:
+        return self.format == FORMAT2
+
+    @property
+    def rules(self) -> dict:
+        return protocol.rules(self.format)
 
     # ---- tạo và khôi phục ----
     @staticmethod
@@ -126,13 +137,13 @@ class Session:
         if not 50 <= int(tick_ms) <= 10_000 or not 0 <= int(display_delay) <= 20:
             raise Refused("tham_so_nhip_khong_hop_le")
         Engine(system, {})   # kiểm tên hệ
-        if dinh_dang not in (OLD_FORMAT, NEW_FORMAT):
+        if dinh_dang not in (OLD_FORMAT, *RICH_FORMATS):
             raise Refused("dinh_dang_khong_ho_tro")
         sid = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
         windows = {secrets.token_urlsafe(12): p["id"] for p in people}
         config = {"tre_hien_thi": int(display_delay)}
-        if dinh_dang == NEW_FORMAT:
-            config["dinh_dang"] = NEW_FORMAT
+        if dinh_dang in RICH_FORMATS:
+            config["dinh_dang"] = dinh_dang
         store.db.execute("INSERT INTO phien VALUES (?,?,?,?,?,?,?,?,?)",
                          (sid, time.time_ns(), system, int(tick_ms), _dumps(config), _dumps(people), _dumps(windows),
                           0, name.strip()[:80] or f"Phiên {people[0]['ten']} – {people[1]['ten']}"))
@@ -404,15 +415,18 @@ class Session:
         return text
 
     def send(self, who: str, text: str, request: str, readable: bool = True, files: list[dict] | None = None,
-             permissions: dict | None = None) -> dict:
-        """Gửi tin. `files`: [{ten, du_lieu: bytes}] (đợt 1: tối đa một tệp). `permissions`: mã phần -> Safeguard
-        được đọc không; `readable=False` chặn mọi phần (dạng cũ)."""
+             permissions: dict | None = None, reply: dict | None = None) -> dict:
+        """Gửi tin. `files`: [{ten, du_lieu: bytes, nguon?}] theo đúng thứ tự (lab-messaging/1: tối đa một tệp;
+        /2: tối đa 10 tệp, 25 MiB mỗi tin; `nguon: "ghi_am"` cho tin thoại). `permissions`: mã phần -> Safeguard được
+        đọc không; `readable=False` chặn mọi phần (dạng cũ). `reply`: {tin, ban} của bản đang trả lời (chỉ /2)."""
         if (dup := self._start(request)) is not None:
             return dup
         text = self._text(text)
         files = list(files or [])
         if files and not self.rich:
             raise Refused("phien_cu_chi_van_ban")
+        if reply is not None:
+            reply = self._reply_target(who, reply, request)
         if not text and not files:
             raise Refused("noi_dung_rong")
         tin = f"m{1 + sum(1 for op in self.ops if op['loai'] == 'gui' and op['tick'] is not None)}"
@@ -425,19 +439,28 @@ class Session:
             events.append({"loai": "tin", "hoi_thoai": CONV, "tin": tin, "ban": 1, "nguoi_gui": who, "noi_dung": text})
             return self._record("gui", who, request, events, {"tin": tin, "nhip": self.open_tick},
                                 tick=self.open_tick)["ket_qua"]
-        if len(files) > protocol.MAX_FILES_PER_MESSAGE:
+        rules = self.rules
+        if len(files) > rules["tep_moi_tin"]:
             raise Refused("qua_nhieu_tep")
         parts, blobs = ([protocol.text_part(text)] if text else []), []
         known = set(self.platform.assets())
-        extra = 0
+        extra = total = 0
         for index, item in enumerate(files, 1):
             data = item.get("du_lieu") if isinstance(item, dict) else None
             if not isinstance(data, (bytes, bytearray)) or not data:
                 raise Refused("tep_rong")
             data = bytes(data)
-            if len(data) > protocol.MAX_FILE:
+            if len(data) > rules["tep_toi_da"]:
                 raise Refused("tep_qua_lon", 413)
-            part = protocol.file_part(f"f{index}", data, item.get("ten"))
+            total += len(data)
+            if total > rules["tin_tep_toi_da"]:
+                raise Refused("tep_tong_qua_lon", 413)
+            source = item.get("nguon")
+            if source is not None and (not rules["ghi_am"] or source != protocol.VOICE):
+                raise Refused("nguon_tep_khong_ho_tro")
+            part = protocol.file_part(f"f{index}", data, item.get("ten"), self.format, source)
+            if source is not None and part["dang"] != "am_thanh":
+                raise Refused("ghi_am_khong_phai_am_thanh", 415)
             if part["tai_san"] not in known:
                 extra += len(data)
                 known.add(part["tai_san"])
@@ -453,11 +476,98 @@ class Session:
             wanted[code] = bool(value) and bool(readable)
         events = [{"loai": "quyen", "hoi_thoai": CONV, "tin": tin, "phan": code, "doc_duoc": False}
                   for code in codes if not wanted[code]]
-        events.append({"loai": "tin", "hoi_thoai": CONV, "tin": tin, "ban": 1, "nguoi_gui": who, "phan": parts})
+        message = {"loai": "tin", "hoi_thoai": CONV, "tin": tin, "ban": 1, "nguoi_gui": who, "phan": parts}
         result = {"tin": tin, "nhip": self.open_tick}
+        if reply is not None:
+            message["tra_loi"] = reply
+            result["tra_loi"] = reply
+        events.append(message)
         if files or permissions:
             result["phan"] = {code: wanted[code] for code in codes}
         return self._record("gui", who, request, events, result, tick=self.open_tick, blobs=blobs)["ket_qua"]
+
+    def _reply_target(self, who: str, reply, request: str) -> dict:
+        """Kiểm tin được trả lời: chỉ /2; tin phải có và chưa thu hồi; bản là bản người gửi đang thấy (mặc định bản
+        hiện hành). Từ chối được ghi lại như các thao tác bị từ chối khác."""
+        if not self.v2:
+            raise Refused("phien_khong_ho_tro_tra_loi")
+        if not isinstance(reply, dict) or not isinstance(reply.get("tin"), str):
+            raise Refused("tra_loi_khong_hop_le")
+        source = self.messages().get(reply["tin"])
+        if source is None or not source["ban"]:
+            self.refuse(who, "gui", request, "tin_goc_khong_ton_tai", {"tra_loi": reply["tin"]})
+            raise Refused("tin_goc_khong_ton_tai", 404)
+        if source["thu_hoi"]:
+            self.refuse(who, "gui", request, "tin_goc_da_thu_hoi", {"tra_loi": reply["tin"]})
+            raise Refused("tin_goc_da_thu_hoi", 409)
+        current = source["ban"][-1]["ban"]
+        version = reply.get("ban", current)
+        if type(version) is not int or not 1 <= version <= current:
+            raise Refused("ban_goc_khong_ton_tai", 404)
+        return {"tin": reply["tin"], "ban": version}
+
+    def receipts(self, who: str, items: list, tab: str, visible: bool, focus: bool = False) -> dict:
+        """Biên nhận của người nhận cho một loạt (tin, bản, mức). Mức `nhan`: ứng dụng của người nhận đã nhận bản đó
+        (gửi cả khi tab ẩn); `doc`: bong bóng của bản đó vào vùng nhìn khi tab đang hiện, kéo theo `nhan` nếu chưa có.
+        Mỗi (tin, bản, người, mức) chỉ ghi lần đầu; mục không hợp lệ bị bỏ qua và báo trong kết quả, không thành sự
+        kiện. Chỉ phiên /2."""
+        if not self.v2:
+            raise Refused("phien_khong_ho_tro_bien_nhan")
+        if not isinstance(tab, str) or not 0 < len(tab) <= 64:
+            raise Refused("tab_khong_hop_le")
+        if not isinstance(items, list) or not 0 < len(items) <= 200:
+            raise Refused("bien_nhan_khong_hop_le")
+        state = "visible" if visible else "hidden"
+        messages, events, report, seen = self.messages(), [], [], set()
+        for item in items:
+            tin = item.get("tin") if isinstance(item, dict) else None
+            version, level = (item.get("ban"), item.get("muc")) if isinstance(item, dict) else (None, None)
+            message = messages.get(tin) if isinstance(tin, str) else None
+            reason = None
+            if message is None or not message["ban"]:
+                reason = "tin_khong_ton_tai"
+            elif message["thu_hoi"]:
+                reason = "tin_da_thu_hoi"
+            elif message["nguoi_gui"] == who:
+                reason = "nguoi_gui_khong_bao_nhan"
+            elif type(version) is not int or not 1 <= version <= message["ban"][-1]["ban"]:
+                reason = "ban_khong_ton_tai"
+            elif level not in protocol.RECEIPTS:
+                reason = "muc_khong_hop_le"
+            elif level == "doc" and not visible:
+                reason = "doc_can_tab_dang_hien"
+            if reason:
+                report.append({"tin": tin, "ban": version, "muc": level, "ket_qua": reason})
+                continue
+            for need in (("nhan", "doc") if level == "doc" else ("nhan",)):
+                key = (tin, version, need)
+                if key in seen or self.platform.receipt(tin, who, need, version) is not None:
+                    if need == level:
+                        report.append({"tin": tin, "ban": version, "muc": need, "ket_qua": "da_co"})
+                    continue
+                seen.add(key)
+                events.append({"loai": "bien_nhan", "hoi_thoai": CONV, "tin": tin, "ban": version, "muc": need,
+                               "tab": tab, "hien_thi": state, "tieu_diem": bool(focus)})
+                report.append({"tin": tin, "ban": version, "muc": need, "ket_qua": "ghi"})
+        if events:
+            request = "bien-nhan-" + secrets.token_hex(8)
+            self._record("bien_nhan", who, request, events, {"so": len(events), "nhip": self.open_tick},
+                         tick=self.open_tick)
+        return {"ghi": len(events), "muc": report}
+
+    def receipt_status(self, tin: str, version: int, viewer: str) -> dict | None:
+        """Trạng thái gửi/nhận/xem của một bản, cho người gửi: mốc máy chủ của từng mức (đồng hồ thực) và tab báo."""
+        message = self.platform.messages.get(tin)
+        if message is None:
+            return None
+        out = {}
+        for level in protocol.RECEIPTS:
+            hit = next((r for r in message.get("bien_nhan", []) if r["ban"] == version and r["muc"] == level
+                        and r["nguoi"] != viewer), None)
+            if hit is not None:
+                out[level] = {"nhip": hit["nhip"], "wall": self.event_wall.get(hit["id"]), "hien_thi": hit["hien_thi"],
+                              "nguoi": hit["nguoi"]}
+        return out
 
     def _own(self, who: str, tin: str, kind: str, request: str) -> dict:
         message = self.messages().get(tin)
@@ -544,9 +654,13 @@ class Session:
 
     def limits(self) -> dict:
         used = self.used_bytes() if self.rich else 0
-        return {"tep_toi_da": protocol.MAX_FILE, "phien_toi_da": protocol.MAX_SESSION,
-                "tep_moi_tin": protocol.MAX_FILES_PER_MESSAGE, "ky_tu_toi_da": MAX_KY_TU,
-                "da_dung": used, "con_lai": max(protocol.MAX_SESSION - used, 0)}
+        rules = self.rules
+        out = {"tep_toi_da": rules["tep_toi_da"], "phien_toi_da": rules["phien_toi_da"],
+               "tep_moi_tin": rules["tep_moi_tin"], "ky_tu_toi_da": MAX_KY_TU,
+               "da_dung": used, "con_lai": max(protocol.MAX_SESSION - used, 0)}
+        if self.v2:
+            out["tin_tep_toi_da"] = rules["tin_tep_toi_da"]
+        return out
 
     def _check_bytes(self, sha: str) -> str | None:
         """Kiểm lại byte của một tài sản; cập nhật `byte_state`; trả lỗi ("thieu"/"hong") hoặc None."""
@@ -630,7 +744,8 @@ class Session:
                 for event in op["du_lieu"].get("nen_tang", []) if event["gio_giao"] < max(end, 1)]
 
     def export_platform(self, end: int | None = None, with_bytes: bool = True) -> dict:
-        """Luồng `lab-messaging/1` của các nhịp đã xử lý: đầu vào cho `simulator.messaging.replay`."""
+        """Luồng nền tảng (`lab-messaging/1` hoặc `/2`, theo phiên) của các nhịp đã xử lý: đầu vào cho
+        `simulator.messaging.replay`."""
         if not self.rich:
             raise Refused("phien_cu_chi_van_ban", STATUS["phien_cu_chi_van_ban"])
         end = max(self.engine.next_tick if end is None else end, 1)
@@ -644,7 +759,7 @@ class Session:
             if with_bytes:
                 data = self._blob(sha)
                 assets[sha]["base64"] = base64.b64encode(data).decode("ascii") if data is not None else None
-        return {"schema": NEW_FORMAT, "hu_cau": True, "ket_thuc": end, "nen_tang": self.engine.stream(end)["nen_tang"],
+        return {"schema": self.format, "hu_cau": True, "ket_thuc": end, "nen_tang": self.engine.stream(end)["nen_tang"],
                 "phep_chieu": protocol.PROJECTION, "phien": self.id, "su_kien": copy.deepcopy(events),
                 "tai_san": assets,
                 "pham_vi": "Các nhịp đã xử lý (< ket_thuc). Thao tác ở nhịp đang mở và thao tác máy chủ từ chối không có "
@@ -762,6 +877,14 @@ class Session:
                  "su_that_nen_tang": {"khop": result["nen_tang"] == live_summary,
                                       "so_tin": len(live_summary["tin"])},
                  "byte_tep": {"khop": hashes_ok, "tong": files["tong"], "thieu": files["thieu"]}}
+        if self.v2:   # đợt 2: tách riêng quan hệ trả lời và biên nhận để thấy rõ phần nào lệch
+            def pick(summary, key):
+                return {tin: m[key] for tin, m in summary["tin"].items() if key in m}
+            for key, label in (("tra_loi", "quan_he_tra_loi"), ("bien_nhan", "bien_nhan")):
+                live, again = pick(live_summary, key), pick(result["nen_tang"], key)
+                parts[label] = {"khop": live == again, "so_phien": sum(len(v) if key == "bien_nhan" else 1
+                                                                      for v in live.values()),
+                                "so_phat_lai": sum(len(v) if key == "bien_nhan" else 1 for v in again.values())}
         return {"khop": all(p["khop"] for p in parts.values()), **parts,
                 "su_kien_nen_tang": len(exported["su_kien"]), "phep_chieu": protocol.PROJECTION,
                 "_sim": result["mo_phong"]}

@@ -10,12 +10,19 @@
   không có nghĩa là đã xử lý chữ.
 
 Không suy ra lớp sau từ lớp trước: một phần được phép vẫn có thể chưa tới nhịp, một phần đã nhận vẫn có thể lỗi.
+
+Phiên `lab-messaging/2` thêm khối `khac` cho mỗi tin: quan hệ trả lời, biên nhận và liên kết trong chữ, cũng theo
+bốn lớp. Cổng quyền chỉ áp cho phần; phép chiếu không mang quan hệ trả lời hay biên nhận nên V1 không nhận chúng.
+Liên kết là ký tự trong phần chữ: tới V1 đúng như chữ, không có xử lý riêng cho địa chỉ.
 """
 
-from simulator.messaging.protocol import PROJECTION, TEXT_PART
+from simulator.messaging.protocol import PROJECTION, TEXT_PART, links_of, text_of
 
 # Khả năng đã khai báo của đầu vào hệ: V1 (và mọi hệ trong Lab) chỉ đọc luồng chữ của phép chiếu.
-CAPABILITY = {"chu": "ho_tro", "anh": "chua_ho_tro", "pdf": "chua_ho_tro", "tep": "chua_ho_tro"}
+CAPABILITY = {"chu": "ho_tro", "anh": "chua_ho_tro", "pdf": "chua_ho_tro", "tep": "chua_ho_tro",
+              "am_thanh": "chua_ho_tro", "video": "chua_ho_tro"}
+NOT_PROJECTED = {"ma": "khong_giao", "phep_chieu": PROJECTION,
+                 "ghi_chu": "Phép chiếu chỉ mang chữ người viết; quan hệ trả lời và biên nhận không thành sự kiện V1."}
 CONTENT = ("tin", "sua")
 
 
@@ -201,6 +208,8 @@ def four_layers(session) -> dict:
             item = {"ma": code, "loai": part["loai"], "dang": shape, "ten": part.get("ten"),
                     "kich_thuoc": part.get("kich_thuoc"), "ton_tai": _existence(message, part, byte_state),
                     "duoc_phep": _permission(message, code)}
+            if part.get("nguon"):
+                item["nguon"] = part["nguon"]
             if part["loai"] == "chu":
                 if text is None:
                     content, other = _deliveries(session, tin)
@@ -213,4 +222,42 @@ def four_layers(session) -> dict:
             parts.append(item)
         out[tin] = {"ban_v1": {str(b): version_map.get((tin, b)) for b in (v["ban"] for v in message["ban"])}
                     if session.rich else None, "phan": parts}
+        if getattr(session, "v2", False):
+            out[tin]["khac"] = _extras(session.messages(), message, text)
+    return out
+
+
+def _extras(messages: dict, message: dict, text) -> list[dict]:
+    """Quan hệ trả lời, biên nhận, liên kết của một tin `lab-messaging/2`, mỗi mục bốn lớp."""
+    out = []
+    unsupported = {"ma": "chua_ho_tro", "kha_nang": "chua_ho_tro"}
+    gate = {"ma": "khong_qua_cong_phan",
+            "ghi_chu": "Siêu dữ liệu của nền tảng; cổng quyền theo phần không áp cho mục này."}
+    if "tra_loi" in message:
+        reply = message["tra_loi"]
+        source = messages.get(reply["tin"])
+        state = ("khong_co" if source is None or not source["ban"] else "thu_hoi" if source["thu_hoi"]
+                 else "da_sua" if source["ban"][-1]["ban"] > reply["ban"] else "con")
+        out.append({"loai": "tra_loi", "ton_tai": {"ma": "co", "tin": reply["tin"], "ban": reply["ban"],
+                                                   "nguon": state},
+                    "duoc_phep": gate, "thuc_nhan": NOT_PROJECTED, "xu_ly": unsupported})
+    receipts = message.get("bien_nhan", [])
+    if receipts:
+        out.append({"loai": "bien_nhan",
+                    "ton_tai": {"ma": "co", "so": len(receipts),
+                                "muc": [{k: r[k] for k in ("nguoi", "ban", "muc", "nhip", "hien_thi", "tab")}
+                                        for r in receipts]},
+                    "duoc_phep": gate, "thuc_nhan": NOT_PROJECTED, "xu_ly": unsupported})
+    if not message["thu_hoi"]:
+        current = message["ban"][-1]
+        links = links_of(text_of(current["phan"]) if "phan" in current else current.get("noi_dung"))
+        if links:
+            receipt, processing = text if text else ({"ma": "khong_giao"}, {"ma": "khong_co_dau_vao"})
+            out.append({"loai": "lien_ket",
+                        "ton_tai": {"ma": "co", "ban": current["ban"],
+                                    "muc": [{"url": x["url"], "mien": x["mien"]} for x in links]},
+                        "duoc_phep": {**_permission(message, TEXT_PART), "theo_phan": TEXT_PART},
+                        "thuc_nhan": {"ma": receipt["ma"], "theo_phan": TEXT_PART,
+                                      "ghi_chu": "Liên kết tới V1 như ký tự trong chữ; nền tảng không mở địa chỉ."},
+                        "xu_ly": {"ma": processing["ma"], "theo_phan": TEXT_PART, "kha_nang": "chi_nhu_chu"}})
     return out

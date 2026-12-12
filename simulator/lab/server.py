@@ -17,15 +17,17 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from experiments.integrated.run import SYSTEMS, percentiles
 from simulator.lab.layers import four_layers, v1_versions
-from simulator.lab.session import SAFEGUARD, Refused, Session, Store, _brief
+from simulator.lab.session import NEW_FORMAT, SAFEGUARD, Refused, Session, Store, _brief
 from simulator.messaging import protocol
 
 STATIC = Path(__file__).with_name("static")
-PAGES = {"/": "home.html"}
+PAGES = {"/": "home.html", "/lien-ket": "lien-ket.html"}
 SMALL_BODY = 64_000
 UPLOAD_BODY = 15_000_000     # một tệp 10 MiB sau base64 cộng chữ và khung JSON
-CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:"
-FILE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
+UPLOAD_BODY_2 = 36_000_000   # lab-messaging/2: tới 25 MiB tệp mỗi tin sau base64 cộng chữ và khung JSON
+CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:"
+FILE_CSP = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+INLINE = ("anh", "am_thanh", "video")    # dạng hiện/phát tại chỗ; mọi dạng khác là tệp tải về
 
 
 class Lab:
@@ -106,15 +108,50 @@ def _chat_parts(token: str, item: dict, byte_state: dict | None = None) -> list[
             out.append({"ma": part["ma"], "loai": "tep", "dang": part["dang"], "ten": part["ten"], "kieu": part["kieu"],
                         "kich_thuoc": part["kich_thuoc"], "tai_san": part["tai_san"],
                         "url": f"/api/chat/{token}/tep?tin={item['tin']}&phan={part['ma']}&v={part['tai_san'][:12]}"})
+            if "nguon" in part:
+                out[-1]["nguon"] = part["nguon"]
             if part["tai_san"] in byte_state:
                 out[-1]["byte_loi"] = byte_state[part["tai_san"]]
     return out
 
 
+def _reply_view(session: Session, all_messages: dict, reply: dict) -> dict:
+    """Trích dẫn của tin trả lời: đúng bản đã trả lời; tin gốc đã thu hồi thì không còn nội dung."""
+    source = all_messages.get(reply["tin"])
+    view = {"tin": reply["tin"], "ban": reply["ban"]}
+    if source is None or not source["ban"]:
+        return {**view, "trang_thai": "khong_co"}
+    view["nguoi_gui"] = source["nguoi_gui"]
+    if source["thu_hoi"]:
+        return {**view, "trang_thai": "thu_hoi"}
+    version = next((v for v in source["ban"] if v["ban"] == reply["ban"]), source["ban"][-1])
+    parts = version.get("phan", [])
+    view.update(trang_thai="da_sua" if source["ban"][-1]["ban"] > reply["ban"] else "con",
+                noi_dung=protocol.text_of(parts),
+                tep=[{"dang": p["dang"], "ten": p["ten"], "nguon": p.get("nguon")} for p in protocol.files_of(parts)],
+                safeguard_doc_duoc=source["doc_duoc"])
+    return view
+
+
+def _receipt_view(session: Session, item: dict, me: str) -> dict:
+    """Trạng thái của tin mình gửi: máy chủ đã lưu; ứng dụng người nhận đã nhận; bong bóng đã vào vùng nhìn tab
+    đang hiện. Theo bản hiện hành; bản cũ hơn có biên nhận thì ghi kèm để không hiểu nhầm là chưa nhận gì."""
+    last = item["ban"][-1]
+    view = {"ban": last["ban"], "luu": last.get("wall"), **(session.receipt_status(item["tin"], last["ban"], me) or {})}
+    if "doc" not in view:
+        for older in reversed(item["ban"][:-1]):
+            status = session.receipt_status(item["tin"], older["ban"], me) or {}
+            if status:
+                view["ban_cu"] = {"ban": older["ban"], "muc": "doc" if "doc" in status else "nhan"}
+                break
+    return view
+
+
 def chat_state(session: Session, me: str, token: str = "") -> dict:
     other = next(p for p in session.people if p["id"] != me)
     messages = []
-    for item in sorted(session.messages().values(), key=lambda m: int(m["tin"][1:])):
+    all_messages = session.messages()
+    for item in sorted(all_messages.values(), key=lambda m: int(m["tin"][1:])):
         if not item["ban"]:
             continue
         last = item["ban"][-1]
@@ -126,11 +163,22 @@ def chat_state(session: Session, me: str, token: str = "") -> dict:
         if session.rich:
             entry["phan"] = [] if gone else _chat_parts(token, item, session.byte_problems())
             entry["quyen_phan"] = item["quyen_phan"]
+        if session.v2:
+            if not gone and entry["noi_dung"]:
+                entry["lien_ket"] = protocol.links_of(entry["noi_dung"])
+            if "tra_loi" in item:
+                entry["tra_loi"] = _reply_view(session, all_messages, item["tra_loi"])
+            if entry["cua_toi"] and not gone:
+                entry["bien_nhan"] = _receipt_view(session, item, me)
+            elif not gone:
+                entry["da_bao"] = [level for level in protocol.RECEIPTS
+                                   if session.platform.receipt(item["tin"], me, level, last["ban"]) is not None]
         messages.append(entry)
     screen = session.engine.screen_entry(me)
     return {"phien": session.id, "ten_phien": session.name, "toi": _person(session, me),
             "ban": other, "nhip": session.open_tick, "tick_ms": session.tick_ms, "tin": messages, "the": screen,
-            "he": session.system, "dinh_dang": session.format, "gioi_han": session.limits()}
+            "he": session.system, "dinh_dang": session.format, "gioi_han": session.limits(),
+            "tinh_nang": {k: v for k, v in session.rules.items() if isinstance(v, bool)}}
 
 
 def _command(session: Session, entry: dict) -> dict:
@@ -223,7 +271,8 @@ def inspect_state(session: Session, since: int) -> dict:
             "byte": session.byte_report() if session.rich else None,
             "chieu": session.projection.origin if session.rich else None,
             "truy_cap": session.access_log() if session.rich else [],
-            "gioi_han": session.limits()}
+            "gioi_han": session.limits(),
+            "tinh_nang": {k: v for k, v in session.rules.items() if isinstance(v, bool)}}
 
 
 RECEIVED_SCHEMA = "lab-dau-vao-sau-cong/1"
@@ -278,16 +327,27 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(value, ensure_ascii=False).encode(), "application/json; charset=utf-8", extra)
 
     def _file(self, body: FileBody):
-        """Ảnh hiện tại chỗ với kiểu nhận từ byte; mọi tệp khác (và khi `tai=1`) là tệp tải về."""
+        """Ảnh, âm thanh, video hiện/phát tại chỗ với kiểu nhận từ byte; mọi tệp khác (và khi `tai=1`) là tệp tải về.
+        Âm thanh/video nhận yêu cầu một khoảng byte (`Range`) để trình duyệt tua được."""
         part = body.part
-        inline = part["dang"] == "anh" and not body.download
+        inline = part["dang"] in INLINE and not body.download
         name = part["ten"]
         ascii_name = "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\;' else "_" for ch in name) or "tep"
         disposition = (f'{"inline" if inline else "attachment"}; filename="{ascii_name}"; '
                        f"filename*=UTF-8''{quote(name, safe='')}")
-        self._send(200, body.data, part["kieu"] if inline else (part["kieu"] if part["dang"] == "pdf"
-                                                                 else "application/octet-stream"),
-                   {"Content-Disposition": disposition, "Content-Security-Policy": FILE_CSP})
+        ctype = part["kieu"] if inline or part["dang"] == "pdf" else "application/octet-stream"
+        extra = {"Content-Disposition": disposition, "Content-Security-Policy": FILE_CSP}
+        data, status = body.data, 200
+        if inline and part["dang"] in ("am_thanh", "video"):
+            extra["Accept-Ranges"] = "bytes"
+            wanted = _byte_range(self.headers.get("Range"), len(data))
+            if wanted == "khong_thoa":
+                return self._send(416, b"", ctype, {**extra, "Content-Range": f"bytes */{len(data)}"})
+            if wanted is not None:
+                start, end = wanted
+                data, status = data[start:end + 1], 206
+                extra["Content-Range"] = f"bytes {start}-{end}/{len(body.data)}"
+        self._send(status, data, ctype, extra)
 
     def _static(self, name: str):
         path = (STATIC / name).resolve()
@@ -304,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         if length > limit:
             self.close_connection = True
-            if length <= 4 * UPLOAD_BODY:     # đọc bỏ để trình duyệt nhận được câu trả lời 413
+            if length <= 2 * UPLOAD_BODY_2:   # đọc bỏ để trình duyệt nhận được câu trả lời 413
                 left = length
                 while left > 0:
                     chunk = self.rfile.read(min(left, 1 << 20))
@@ -347,7 +407,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._static("inspect.html")
             if parts[:1] == ["api"]:
                 upload = len(parts) == 4 and parts[1] == "chat" and parts[3] == "gui"
-                body = self._body(UPLOAD_BODY if upload else SMALL_BODY) if method == "POST" else {}
+                limit = SMALL_BODY
+                if upload and method == "POST":     # hạn mức tải lên theo định dạng phiên của cửa sổ
+                    with self.lab.lock:
+                        session, _ = self.lab.by_token(parts[2])
+                        limit = UPLOAD_BODY_2 if session.v2 else UPLOAD_BODY
+                body = self._body(limit) if method == "POST" else {}
                 with self.lab.lock:
                     status, value, extra = self._api(method, parts[1:], query, body)
                 if isinstance(value, FileBody):
@@ -368,7 +433,7 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["phien"] and method == "POST":
             session = Session.create(lab.store, people=body.get("nguoi") or [], system=body.get("he", "v1"),
                                      tick_ms=int(body.get("tick_ms", 500)), display_delay=int(body.get("tre_hien_thi", 1)),
-                                     name=str(body.get("ten", "")))
+                                     name=str(body.get("ten", "")), dinh_dang=str(body.get("dinh_dang", NEW_FORMAT)))
             lab.sessions[session.id] = session
             lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
             return 201, {"id": session.id, "inspector": f"/inspect/{session.id}", "cua_so": _windows(session)}, None
@@ -390,12 +455,15 @@ class Handler(BaseHTTPRequestHandler):
                 raise Refused("khong_tim_thay", 404)
             request = body.get("ma_yeu_cau")
             if action == "gui":
-                files = _decode_files(body.get("tep"))
+                files = _decode_files(body.get("tep"), session.rules["tep_moi_tin"])
                 permissions = body.get("quyen")
                 if permissions is not None and not isinstance(permissions, dict):
                     raise Refused("quyen_khong_hop_le")
                 return 200, session.send(me, body.get("noi_dung"), request, bool(body.get("doc_duoc", True)),
-                                         files=files, permissions=permissions), None
+                                         files=files, permissions=permissions, reply=body.get("tra_loi")), None
+            if action == "bien_nhan":
+                return 200, session.receipts(me, body.get("muc"), body.get("tab"), body.get("hien_thi") == "visible",
+                                             body.get("tieu_diem") is True), None
             if action == "sua":
                 return 200, session.edit(me, str(body.get("tin")), body.get("noi_dung"), request), None
             if action == "thu_hoi":
@@ -454,12 +522,33 @@ class FileBody:
         self.part, self.data, self.download = part, data, download
 
 
-def _decode_files(value) -> list[dict]:
+def _byte_range(header: str | None, size: int):
+    """Một khoảng `bytes=a-b` / `a-` / `-n`; None: không hỏi khoảng (hoặc dạng không hỗ trợ, trả cả tệp);
+    "khong_thoa": khoảng nằm ngoài tệp."""
+    if not header or not header.startswith("bytes=") or "," in header:
+        return None
+    first, _, last = header[6:].strip().partition("-")
+    try:
+        if first == "":
+            count = int(last)
+            if count <= 0:
+                return "khong_thoa"
+            return max(size - count, 0), size - 1
+        start = int(first)
+        end = min(int(last), size - 1) if last else size - 1
+    except ValueError:
+        return None
+    if start >= size or end < start:
+        return "khong_thoa"
+    return start, end
+
+
+def _decode_files(value, max_files: int = protocol.MAX_FILES_PER_MESSAGE) -> list[dict]:
     if value in (None, []):
         return []
     if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
         raise Refused("tep_khong_hop_le")
-    if len(value) > protocol.MAX_FILES_PER_MESSAGE:
+    if len(value) > max_files:
         raise Refused("qua_nhieu_tep")
     out = []
     for item in value:
@@ -470,7 +559,10 @@ def _decode_files(value) -> list[dict]:
             data = base64.b64decode(text, validate=True)
         except (binascii.Error, ValueError):
             raise Refused("tep_khong_hop_le") from None
-        out.append({"ten": item.get("ten"), "du_lieu": data})
+        entry = {"ten": item.get("ten"), "du_lieu": data}
+        if item.get("nguon") is not None:
+            entry["nguon"] = item["nguon"]
+        out.append(entry)
     return out
 
 
