@@ -45,10 +45,10 @@ function renderHeader() {
   document.getElementById("title").textContent = p.ten;
   document.getElementById("system").textContent = `Safeguard ${p.he}`;
   document.getElementById("tick").textContent = `nhịp ${p.nhip}`;
-  document.getElementById("pace").textContent = `${p.tick_ms} ms/nhịp · trễ hiển thị ${p.tre_hien_thi} nhịp`;
+  document.getElementById("pace").textContent = `${p.tick_ms} ms/nhịp · trễ hiển thị ${p.tre_hien_thi} nhịp · ${data.dinh_dang}`;
   document.getElementById("export").href = `${BASE}/luong`;
   document.getElementById("exportInputs").href = `${BASE}/dau_vao`;
-  const rich = data.dinh_dang === "lab-messaging/1";
+  const rich = String(data.dinh_dang).startsWith("lab-messaging/");
   document.getElementById("exportPlatform").hidden = !rich;
   document.getElementById("exportPlatform").href = `${BASE}/nen_tang`;
   document.getElementById("sgview").hidden = !rich;
@@ -109,7 +109,8 @@ function renderFlow() {
       el("div", { class: `mini${card ? " on" : ""}` }, card ? `⚠ ${card.noi_dung}` : "Không có thẻ")));
   }
   flow.replaceChildren(
-    node("user", "Hai người dùng", `${ops.filter((o) => o.loai === "gui").length} tin`, `${ops.length} thao tác · ${data.tu_choi.length} bị máy chủ từ chối`),
+    node("user", "Hai người dùng", `${ops.filter((o) => o.loai === "gui").length} tin`, `${ops.length} thao tác · ${data.tu_choi.length} bị máy chủ từ chối`
+      + (ops.some((o) => o.loai === "bien_nhan") ? ` · ${ops.filter((o) => o.loai === "bien_nhan").length} lượt biên nhận (không tới V1)` : "")),
     arrow(),
     node("gate", "Cổng quyền nền tảng", `${inputs.length} lượt giao`, `${hidden} bản bị che · ${regrant} giao lại khi cấp quyền`),
     arrow(),
@@ -146,7 +147,9 @@ function renderTruth() {
         m.thu_hoi ? el("span", { class: "badge" }, `thu hồi ở nhịp ${m.thu_hoi.nhip}`) : null),
       m.ban.slice(0, -1).map((b) => el("div", { class: "old" }, `bản ${b.ban}: ${b.noi_dung || "(không có chữ)"}`)),
       last.noi_dung ? el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, last.noi_dung) : null,
-      files.map((f) => el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, `📎 ${f.ten} · ${f.dang} · ${fmtBytes(f.kich_thuoc)}`)),
+      files.map((f) => el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, `${f.nguon === "ghi_am" ? "🎤 tin thoại" : "📎"} ${f.ten} · ${f.dang} · ${fmtBytes(f.kich_thuoc)}`)),
+      m.tra_loi ? el("div", { class: "small muted" }, `↩ trả lời ${m.tra_loi.tin}@${m.tra_loi.ban}${replySourceNote(m.tra_loi)}`) : null,
+      (m.bien_nhan || []).length ? el("div", { class: "small muted" }, "Biên nhận: ", m.bien_nhan.map((r) => `${who(r.nguoi)} ${r.muc === "doc" ? "xem" : "nhận"} bản ${r.ban} ở nhịp ${r.nhip}${r.hien_thi === "hidden" ? " (tab nền)" : ""}`).join(", ")) : null,
       layerLines(m.tin),
       m.quyen.length ? el("div", { class: "small muted" }, "Quyền: ", m.quyen.map((q) => `${q.doc_duoc ? "cấp" : "thu"}${q.phan && m.quyen_phan ? " " + q.phan : ""} ở nhịp ${q.nhip}`).join(", ")) : null);
     box.append(item);
@@ -167,7 +170,27 @@ const layerBadge = (key, value) => {
   const [label, cls] = LAYER[value.ma] || [value.ma, ""];
   return el("span", { class: `layer ${cls}`, title: `${LAYER_TITLE[key]}: ${label}` }, label);
 };
-const partName = (x) => (x.loai === "chu" ? "chữ" : x.dang === "anh" ? "ảnh" : x.dang === "pdf" ? "PDF" : "tệp");
+const partName = (x) => (x.loai === "chu" ? "chữ" : x.nguon === "ghi_am" ? "tin thoại"
+  : ({ anh: "ảnh", pdf: "PDF", am_thanh: "âm thanh", video: "video" }[x.dang] || "tệp"));
+const EXTRA_NAME = { tra_loi: "quan hệ trả lời", bien_nhan: "biên nhận", lien_ket: "liên kết trong chữ" };
+
+function replySourceNote(reply) {
+  const source = truthOf(reply.tin);
+  if (!source || !source.ban.length) return " (tin gốc không còn)";
+  if (source.thu_hoi) return " (tin gốc đã thu hồi)";
+  return source.ban[source.ban.length - 1].ban > reply.ban ? " (tin gốc đã sửa sau đó)" : "";
+}
+
+// Bằng chứng của một ô bốn lớp cho mục ngoài phần (lab-messaging/2): quan hệ trả lời, biên nhận, liên kết.
+function extraEvidence(key, v, x) {
+  if (key === "ton_tai") {
+    if (x.loai === "tra_loi") return `trả lời ${v.tin}@${v.ban}; tin gốc ${{ con: "còn nguyên bản đó", da_sua: "đã sửa sau đó", thu_hoi: "đã thu hồi", khong_co: "không còn" }[v.nguon] || v.nguon}`;
+    if (x.loai === "bien_nhan") return v.muc.map((r) => `${who(r.nguoi)} ${r.muc === "doc" ? "xem" : "nhận"} bản ${r.ban}, nhịp ${r.nhip}, tab ${r.hien_thi === "hidden" ? "nền" : "hiện"} (${r.tab})`).join("; ");
+    return v.muc.map((l) => `${l.url} → ${l.mien || "?"}`).join("; ") + ` (bản ${v.ban})`;
+  }
+  if (v.theo_phan) return `theo phần ${v.theo_phan}${v.ghi_chu ? ": " + v.ghi_chu : ""}${v.kha_nang === "chi_nhu_chu" ? ": hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ" : ""}`;
+  return v.ghi_chu || (v.ma === "chua_ho_tro" ? "hệ không có đầu vào cho mục này" : "");
+}
 
 function fmtBytes(n) {
   if (n === null || n === undefined) return "—";
@@ -180,6 +203,8 @@ function layerLines(tin) {
   return el("div", { class: "parts" },
     info.phan.map((x) => el("div", { class: "part-line" }, el("span", { class: "pname" }, `${x.ma} ${partName(x)}`),
       ["ton_tai", "duoc_phep", "thuc_nhan", "xu_ly"].map((k) => [layerBadge(k, x[k]), k === "xu_ly" ? null : el("span", { class: "sep" }, "›")]))),
+    (info.khac || []).map((x) => el("div", { class: "part-line" }, el("span", { class: "pname" }, EXTRA_NAME[x.loai] || x.loai),
+      ["ton_tai", "duoc_phep", "thuc_nhan", "xu_ly"].map((k) => [layerBadge(k, x[k]), k === "xu_ly" ? null : el("span", { class: "sep" }, "›")]))),
     el("a", { href: "#", class: "small", onclick: (e) => { e.preventDefault(); e.stopPropagation(); openLayers(tin); } }, "Bốn lớp chi tiết"));
 }
 
@@ -190,6 +215,10 @@ function openLayers(tin) {
   for (const x of info.phan) {
     table.append(el("tr", {}, el("td", {}, el("b", {}, `${x.ma} · ${partName(x)}`), x.ten ? el("span", { class: "small muted" }, `${x.ten} · ${fmtBytes(x.kich_thuoc)}`) : null),
       Object.keys(LAYER_TITLE).map((k) => el("td", {}, layerBadge(k, x[k]), el("span", { class: "small muted" }, layerEvidence(k, x[k], who))))));
+  }
+  for (const x of info.khac || []) {
+    table.append(el("tr", {}, el("td", {}, el("b", {}, EXTRA_NAME[x.loai] || x.loai), el("span", { class: "small muted" }, "ngoài phần, lab-messaging/2")),
+      Object.keys(LAYER_TITLE).map((k) => el("td", {}, layerBadge(k, x[k]), el("span", { class: "small muted" }, extraEvidence(k, x[k], x))))));
   }
   const mapping = info.ban_v1 ? Object.entries(info.ban_v1).map(([b, v]) => `bản ${b} → ${v === null ? "không có bản V1 (chữ không đổi hoặc không có chữ)" : "bản V1 " + v}`).join("; ") : null;
   const text = info.phan.find((x) => x.loai === "chu");
@@ -474,6 +503,7 @@ const tick = (ok) => el("span", { class: ok ? "ok" : "no" }, ok ? "✓" : "✗")
 const PARTS = {
   dau_vao_sau_cong_quyen: "Đầu vào sau cổng quyền", vet_va_quyet_dinh: "Vết và quyết định (kể cả im lặng)", lenh_gui: "Lệnh gửi nền tảng",
   ket_qua_nen_tang: "Kết quả nhận/từ chối của nền tảng", trang_thai_hien_thi: "Trạng thái hiển thị từng lệnh", lich_su_man_hinh: "Lịch sử thẻ trên màn hình",
+  quan_he_tra_loi: "Quan hệ trả lời theo bản", bien_nhan: "Biên nhận theo người, tin, bản",
   luong_hop_le: "Luồng nền tảng hợp lệ", chieu_v1: "Phép chiếu ra đúng luồng V1 (trước cổng)", su_that_nen_tang: "Tin, phiên bản, quyền, thu hồi", byte_tep: "Byte tệp (sha256)",
 };
 
@@ -538,7 +568,7 @@ async function openReplay(id) {
     body.push(el("div", { class: "groups" },
       group("A. Ngữ nghĩa xử lý", report.ngu_nghia_xu_ly, "Phải khớp tuyệt đối: điều Safeguard được thấy, điều nó quyết định và lệnh nó gửi."),
       group("B. Vòng đời cảnh báo", report.vong_doi_canh_bao, "Phải khớp tuyệt đối: nền tảng nhận/từ chối, nhịp hiển thị, thẻ trên màn hình."),
-      report.nen_tang ? group("D. Nền tảng (lab-messaging/1)", Object.fromEntries(Object.entries(report.nen_tang).filter(([, v]) => v && typeof v === "object" && "khop" in v)),
+      report.nen_tang ? group(`D. Nền tảng (${data.dinh_dang})`, Object.fromEntries(Object.entries(report.nen_tang).filter(([, v]) => v && typeof v === "object" && "khop" in v)),
         `Phát lại độc lập từ luồng nền tảng xuất kèm byte (${report.nen_tang.su_kien_nen_tang} sự kiện): luồng hợp lệ, chiếu ra đúng luồng V1 của phiên, dựng lại đúng tin/phiên bản/quyền/thu hồi, băm tệp khớp.`) : null,
       el("div", { class: "box" }, el("h4", {}, "C. Riêng môi trường trình duyệt"), el("div", { class: "body" },
         el("div", { class: "small muted" }, "Được ghi để xem, không so với Simulator."),

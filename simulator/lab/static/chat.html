@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Nhắn tin</title>
 <link rel="stylesheet" href="/static/app.css">
 </head>
@@ -14,22 +15,29 @@
     <div class="small muted" id="clock"></div>
   </header>
   <div class="guard" id="guard">Đang tải…</div>
-  <div class="messages" id="messages"></div>
+  <div class="messages-wrap">
+    <div class="messages" id="messages"></div>
+    <button type="button" class="new-pill" id="newpill" hidden>↓ Tin mới</button>
+  </div>
   <form class="composer" id="composer">
+    <div class="reply-bar" id="replybar" hidden></div>
     <div class="attachment" id="attachment" hidden></div>
+    <div class="recorder" id="recorder" hidden></div>
     <div class="line">
       <button type="button" class="icon" id="attach" title="Đính kèm ảnh hoặc tệp" hidden>📎</button>
       <input type="file" id="file" hidden>
       <textarea id="text" placeholder="Nhập tin nhắn hư cấu…" maxlength="2000" rows="1"></textarea>
+      <button type="button" class="icon" id="mic" title="Thu tin thoại" hidden>🎤</button>
       <button class="primary" type="submit" id="send">Gửi</button>
     </div>
     <div class="opts">
+      <span class="research-label" title="Điều khiển của nghiên cứu, không thuộc ứng dụng nhắn tin thật">Nghiên cứu</span>
       <div class="share-wrap">
         <button type="button" class="share" id="share" title="Phần nào của tin sắp gửi được giao cho Safeguard đọc">🛡 Safeguard đọc</button>
         <div class="share-menu" id="share-menu" hidden>
           <div class="menu-title">Safeguard được đọc tin sắp gửi</div>
           <label class="menu-check"><input type="checkbox" id="share-chu" checked> chữ</label>
-          <label class="menu-check" id="share-file" hidden><input type="checkbox" id="share-tep" checked> tệp đính kèm</label>
+          <label class="menu-check" id="share-file" hidden><input type="checkbox" id="share-tep" checked> tệp đính kèm, tin thoại</label>
           <div class="small muted">Phần bỏ chọn: nền tảng không cho Safeguard đọc. Có thể đổi sau trong menu ⋯ của tin.</div>
         </div>
       </div>
@@ -38,6 +46,7 @@
   </form>
 </div>
 <script src="/static/common.js"></script>
+<script src="/static/chat-core.js"></script>
 <script src="/static/chat.js"></script>
 </body>
 </html>

@@ -8,13 +8,26 @@ let menuFor = null;          // mã tin đang mở menu ⋯
 let lastSignature = "";
 let ackedFor = null;         // lệnh đã xác nhận vẽ
 let highlight = new Set();
-let attached = null;         // {file, url} tệp chờ gửi
+let tray = [];               // [{file, url}] tệp chờ gửi, theo đúng thứ tự sẽ gửi
 let sending = false;
+let replyTo = null;          // {tin, ban, nguoi_gui, chu}: bản tin đang trả lời (bản người dùng thấy lúc bấm Trả lời)
+let rec = null;              // thu tin thoại: {stage: xin_quyen | dang_thu | nghe_lai | loi, ...}
 const share = { chu: true, tep: true };   // Safeguard được đọc phần nào của tin sắp gửi
 const images = new Map();    // url tải -> Promise<blob URL>: mỗi ảnh chỉ tải một lần trong tab
 const loaded = new Map();    // url tải -> blob URL đã có (vẽ lại không nhấp nháy)
+const mediaNodes = new Map(); // url tải -> khối phát âm thanh/video, giữ qua các lần vẽ lại để không ngắt khi đang phát
+// Biên nhận (lab-messaging/2): mỗi tab một mã; "doc" chỉ khi bong bóng ≥ 50% trong vùng nhìn và tab đang hiện.
+const TAB = "tab-" + (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(16).slice(2, 10));
+const seen = new Set();      // "tin@ban" của bong bóng người kia đang trong vùng nhìn
+const pending = new Set();   // "tin@ban:muc" tab này đã gửi hoặc đang gửi
+let observer = null;
+let flushing = false;
+let otherCount = null;       // số tin người kia ở lần vẽ trước (để hiện "↓ Tin mới" khi đang cuộn lên)
+let unseenNew = 0;
 
-const rich = () => state && state.dinh_dang === "lab-messaging/1";
+const rich = () => !!state && String(state.dinh_dang).startsWith("lab-messaging/");
+const feature = (key) => !!(state && state.tinh_nang && state.tinh_nang[key]);
+const nameOf = (id) => (state.toi.id === id ? "bạn" : state.ban.id === id ? state.ban.ten : id);
 
 function fmtSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -27,6 +40,11 @@ function fmtClock(ns) {
   return new Date(Number(ns) / 1e6).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
+function fmtClockSec(ns) {
+  if (!ns) return "?";
+  return new Date(Number(ns) / 1e6).toLocaleTimeString("vi-VN", { hour12: false });
+}
+
 async function refresh() {
   let next;
   try {
@@ -37,12 +55,13 @@ async function refresh() {
   }
   state = next;
   document.getElementById("clock").textContent = `nhịp ${state.nhip}`;
-  const signature = JSON.stringify([state.tin, state.the, editing, menuFor, state.gioi_han]);
+  const signature = JSON.stringify([state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
     lastSignature = signature;
     if (editing !== null && document.querySelector(".editor")) renderGuard(state.toi);   // giữ chữ đang sửa
     else render();
   }
+  flushReceipts();
 }
 
 function render() {
@@ -54,11 +73,16 @@ function render() {
   document.getElementById("me").textContent = me.ten;
   document.getElementById("protect").replaceChildren(me.bao_ve ? el("span", { class: "badge green" }, "được Safeguard bảo vệ") : el("span", { class: "badge" }, "không được bảo vệ"));
   document.getElementById("peer").textContent = `Đang nhắn với ${peer.ten} · ${state.ten_phien}`;
+  const many = rich() && state.gioi_han.tep_moi_tin > 1;
   document.getElementById("attach").hidden = !rich();
-  document.getElementById("attach").title = rich() ? `Đính kèm ảnh hoặc tệp: ${quotaText()}` : "Phiên cũ chỉ có tin chữ";
-  document.getElementById("hint").textContent = rich()
-    ? "Enter để gửi · Shift+Enter xuống dòng · kéo thả hoặc dán ảnh vào đây" : "Enter để gửi · Shift+Enter xuống dòng · phiên cũ chỉ có tin chữ";
+  document.getElementById("attach").title = rich() ? `Đính kèm ${many ? `tối đa ${state.gioi_han.tep_moi_tin} tệp` : "ảnh hoặc tệp"}: ${quotaText()}` : "Phiên cũ chỉ có tin chữ";
+  document.getElementById("file").multiple = many;
+  document.getElementById("mic").hidden = !feature("ghi_am");
+  document.getElementById("hint").textContent = !rich() ? "Enter để gửi · Shift+Enter xuống dòng · phiên cũ chỉ có tin chữ"
+    : many ? `Enter để gửi · Shift+Enter xuống dòng · kéo thả hoặc dán tệp vào đây (tối đa ${state.gioi_han.tep_moi_tin} tệp)`
+      : "Enter để gửi · Shift+Enter xuống dòng · kéo thả hoặc dán ảnh vào đây";
   renderAttachment();
+  renderReplyBar();
   renderGuard(me);
   renderMessages();
 }
@@ -66,7 +90,8 @@ function render() {
 // Hạn mức hiện trước khi gửi: mỗi tệp và dung lượng tệp còn lại của phiên (tệp đã có trong phiên không tính lại).
 function quotaText() {
   const g = state.gioi_han;
-  return `tối đa ${fmtSize(g.tep_toi_da)} mỗi tệp · phiên đã dùng ${fmtSize(g.da_dung)}, còn ${fmtSize(g.con_lai)} trong ${fmtSize(g.phien_toi_da)}`;
+  const perMessage = g.tin_tep_toi_da ? ` · tổng ${fmtSize(g.tin_tep_toi_da)} mỗi tin` : "";
+  return `tối đa ${fmtSize(g.tep_toi_da)} mỗi tệp${perMessage} · phiên đã dùng ${fmtSize(g.da_dung)}, còn ${fmtSize(g.con_lai)} trong ${fmtSize(g.phien_toi_da)}`;
 }
 
 function renderGuard(me) {
@@ -119,7 +144,7 @@ function imageNode(part) {
   return holder;
 }
 
-function fileCard(part) {
+function fileCard(part, note) {
   if (part.byte_loi) {
     return el("div", { class: "file-card broken", title: "Máy chủ không còn byte đúng của tệp này" },
       el("span", { class: `file-icon ${part.dang}` }, "!"),
@@ -130,7 +155,63 @@ function fileCard(part) {
   return el("a", { class: "file-card", href: `${part.url}&tai=1`, download: part.ten, title: `Tải ${part.ten}` },
     el("span", { class: `file-icon ${part.dang}` }, icon),
     el("span", { class: "file-meta" }, el("span", { class: "file-name" }, part.ten),
-      el("span", { class: "small" }, `${fmtSize(part.kich_thuoc)} · Tải về`)));
+      el("span", { class: "small" }, `${fmtSize(part.kich_thuoc)} · Tải về`),
+      note ? el("span", { class: "small muted" }, note) : null));
+}
+
+// Âm thanh/video phát ngay trong hội thoại. Trình duyệt không phát được (kiểu không hỗ trợ hoặc lỗi giải mã) thì
+// thay bằng thẻ tệp tải về. Khối được giữ theo địa chỉ: vẽ lại hội thoại không ngắt bản đang phát.
+function mediaNode(part) {
+  if (part.byte_loi) return fileCard(part);
+  if (mediaNodes.has(part.url)) return mediaNodes.get(part.url);
+  const tag = part.dang === "video" ? "video" : "audio";
+  const voice = part.nguon === "ghi_am";
+  const player = el(tag, { controls: true, preload: "metadata", src: part.url, playsinline: tag === "video", title: part.ten });
+  if (player.canPlayType(part.kieu) === "") {
+    const card = fileCard(part, "Trình duyệt này không phát được định dạng này");
+    mediaNodes.set(part.url, card);
+    return card;
+  }
+  const box = el("div", { class: `media ${tag}${voice ? " voice" : ""}` },
+    voice ? el("div", { class: "media-head" }, "🎤 Tin thoại") : null,
+    player,
+    el("div", { class: "media-meta small" }, voice ? null : el("span", { class: "file-name" }, part.ten),
+      el("span", { class: "muted" }, ` ${fmtSize(part.kich_thuoc)} · `), el("a", { href: `${part.url}&tai=1`, download: part.ten }, "Tải về")));
+  player.addEventListener("error", () => {
+    const card = fileCard(part, "Trình duyệt không phát được tệp này");
+    mediaNodes.set(part.url, card);
+    if (box.isConnected) box.replaceWith(card);
+  });
+  mediaNodes.set(part.url, box);
+  return box;
+}
+
+function partNode(p) {
+  if (p.dang === "anh" && !p.byte_loi) return imageNode(p);
+  if ((p.dang === "am_thanh" || p.dang === "video") && feature("media")) return mediaNode(p);
+  return fileCard(p);
+}
+
+// Liên kết: chỉ là chữ có kiểu riêng; bấm để xem tên miền và địa chỉ, không có href ra ngoài, không tải trước.
+function captionNode(textValue, links) {
+  if (!links || !links.length) return el("div", { class: "caption" }, textValue);
+  const hosts = [...new Set(links.map((x) => x.mien).filter(Boolean))];
+  return el("div", { class: "caption" },
+    ChatCore.splitLinks(textValue, links).map((s) => (s.url
+      ? el("a", { href: "#", class: "msg-link", title: `Liên kết tới ${s.mien || "?"} · bấm để xem trước khi mở`, onclick: (e) => { e.preventDefault(); e.stopPropagation(); openLink(s.url, s.mien); } }, s.url)
+      : s.chu)),
+    el("div", { class: "link-hosts" }, hosts.map((h) => el("span", { class: "link-host", title: "Tên miền của liên kết (Lab không mở trang này)" }, "🔗 ", h))));
+}
+
+function quoteNode(m) {
+  const q = ChatCore.quoteView(m.tra_loi, nameOf);
+  if (!q) return null;
+  return el(q.dieu_huong ? "button" : "div", {
+    type: q.dieu_huong ? "button" : null, class: `quote${q.mat ? " lost" : ""}`,
+    title: q.dieu_huong ? "Tới tin gốc" : null,
+    onclick: q.dieu_huong ? (e) => { e.stopPropagation(); jump(m.tra_loi.tin); } : null,
+  }, el("span", { class: "q-title" }, q.tieu_de, q.khoa ? el("span", { class: "lock", title: "Safeguard không được đọc tin gốc" }, " 🔒") : null),
+  el("span", { class: "q-text" }, q.chu), q.ghi_chu ? el("span", { class: "q-note" }, q.ghi_chu) : null);
 }
 
 function bubbleBody(m) {
@@ -138,16 +219,24 @@ function bubbleBody(m) {
   const parts = m.phan || [{ loai: "chu", noi_dung: m.noi_dung }];
   const files = parts.filter((p) => p.loai === "tep");
   const text = parts.filter((p) => p.loai === "chu").map((p) => p.noi_dung).join("\n");
-  const onlyImage = files.length && files.every((p) => p.dang === "anh") && !text;
-  return el("div", { class: `bubble${files.length ? " has-file" : ""}${onlyImage ? " bare" : ""}` },
-    files.map((p) => (p.dang === "anh" && !p.byte_loi ? imageNode(p) : fileCard(p))),
-    text ? el("div", { class: "caption" }, text) : null);
+  const onlyImage = files.length && files.every((p) => p.dang === "anh") && !text && !m.tra_loi;
+  return el("div", { class: `bubble${files.length ? " has-file" : ""}${onlyImage ? " bare" : ""}${files.length > 1 ? " multi" : ""}` },
+    quoteNode(m),
+    files.length ? el("div", { class: "files" }, files.map(partNode)) : null,
+    text ? captionNode(text, m.lien_ket) : null);
 }
 
 function blockedParts(m) {
   if (m.thu_hoi) return [];
   if (!m.quyen_phan) return m.doc_duoc ? [] : ["tin"];
   return (m.phan || []).filter((p) => m.quyen_phan[p.ma] === false).map(partLabel);
+}
+
+function receiptNode(m) {
+  if (!m.bien_nhan) return null;
+  const r = ChatCore.receiptText(m.bien_nhan, state.ban.ten, fmtClockSec);
+  return el("span", { class: `receipt ${r.muc}`, title: r.chi_tiet, onclick: () => toast(r.chi_tiet, "info") },
+    r.muc === "gui" ? "✓ " : "✓✓ ", r.nhan, r.ban_cu ? el("span", { class: "muted" }, ` · ${r.ban_cu}`) : null);
 }
 
 function renderMessages() {
@@ -157,7 +246,7 @@ function renderMessages() {
   if (!state.tin.length) box.append(el("div", { class: "empty small" }, "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
   for (const m of state.tin) {
     const mine = m.cua_toi;
-    const row = el("div", { class: `bubble-row${mine ? " mine" : ""}${highlight.has(m.tin) ? " basis" : ""}`, dataset: { tin: m.tin } });
+    const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}`, dataset: { tin: m.tin, key: `${m.tin}@${m.ban}` } });
     if (editing === m.tin) {
       const hasFile = (m.phan || []).some((p) => p.loai === "tep");
       const area = el("textarea", { rows: 3, placeholder: hasFile ? "Chú thích (có thể để trống)" : "" }, m.noi_dung);
@@ -174,28 +263,45 @@ function renderMessages() {
     row.append(el("div", { class: "meta" },
       el("span", { title: m.tin }, fmtClock(m.wall)),
       m.da_sua ? el("span", {}, "đã sửa") : null,
+      receiptNode(m),
       blocked.length ? el("span", { class: "lock", title: "Safeguard không được đọc: " + blocked.join(", ") }, "🔒 " + blocked.join(", ")) : null));
     box.append(row);
   }
-  if (atBottom) box.scrollTop = box.scrollHeight;
+  const others = state.tin.filter((m) => !m.cua_toi).length;
+  if (otherCount !== null && others > otherCount && !atBottom) unseenNew += others - otherCount;
+  otherCount = others;
+  if (atBottom) { box.scrollTop = box.scrollHeight; unseenNew = 0; }
+  renderPill();
+  observeRows();
+}
+
+function renderPill() {
+  const pill = document.getElementById("newpill");
+  pill.hidden = !unseenNew;
+  pill.textContent = unseenNew > 1 ? `↓ ${unseenNew} tin mới` : "↓ Tin mới";
 }
 
 function partLabel(p) {
-  return p.loai === "chu" ? "chữ" : p.dang === "anh" ? "ảnh" : p.dang === "pdf" ? "PDF" : "tệp";
+  if (p.loai === "chu") return "chữ";
+  if (p.nguon === "ghi_am") return "tin thoại";
+  return { anh: "ảnh", pdf: "PDF", am_thanh: "âm thanh", video: "video" }[p.dang] || "tệp";
 }
 
 function messageMenu(m) {
   const items = [];
+  const files = (m.phan || []).filter((p) => p.loai === "tep");
+  if (feature("tra_loi")) items.push(el("button", { type: "button", onclick: () => startReply(m) }, "Trả lời"));
   if (m.cua_toi) {
-    items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !(m.phan || []).some((p) => p.loai === "tep") ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
+    items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
     items.push(el("button", { type: "button", onclick: () => { menuFor = null; withdraw(m.tin); } }, "Thu hồi"));
   }
-  items.push(el("div", { class: "menu-title" }, "Safeguard được đọc"));
+  items.push(el("div", { class: "menu-title research" }, "Nghiên cứu · Safeguard được đọc"));
   if (m.quyen_phan) {
     for (const p of m.phan) {
       const on = m.quyen_phan[p.ma] !== false;
+      const label = files.length > 1 && p.loai === "tep" ? `${partLabel(p)} · ${p.ten.length > 24 ? p.ten.slice(0, 23) + "…" : p.ten}` : partLabel(p);
       items.push(el("label", { class: "menu-check" },
-        el("input", { type: "checkbox", checked: on, onchange: () => setPermission(m.tin, !on, p.ma, partLabel(p)) }), partLabel(p)));
+        el("input", { type: "checkbox", checked: on, onchange: () => setPermission(m.tin, !on, p.ma, label) }), label));
     }
   } else {
     items.push(el("label", { class: "menu-check" },
@@ -222,8 +328,8 @@ async function act(path, body, okText) {
   }
 }
 
-async function saveEdit(tin, text) {
-  const result = await act("sua", { tin, noi_dung: text });
+async function saveEdit(tin, value) {
+  const result = await act("sua", { tin, noi_dung: value });
   if (result) { editing = null; lastSignature = ""; render(); }
 }
 
@@ -248,56 +354,184 @@ function openLightbox(src, part) {
   document.addEventListener("keydown", close);
 }
 
+// Hộp xem liên kết: tên miền (punycode) và địa chỉ nguyên văn; "Mở trang mô phỏng" chỉ mở trang cục bộ của Lab.
+function openLink(url, host) {
+  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  const copy = async (e) => {
+    try { await navigator.clipboard.writeText(url); e.target.textContent = "Đã sao chép"; } catch (error) { toast("Không sao chép được: " + error.message); }
+  };
+  const bg = el("div", { class: "lightbox link-modal", onclick: (e) => { if (e.target === bg) close(); } },
+    el("div", { class: "link-dialog", role: "dialog", "aria-label": "Liên kết trong tin" },
+      el("b", {}, "Liên kết trong tin"),
+      el("div", { class: "small muted" }, "Tên miền"),
+      el("div", { class: "link-domain" }, host || ChatCore.linkHost(url) || "(không đọc được)"),
+      el("div", { class: "small muted" }, "Địa chỉ đầy đủ"),
+      el("div", { class: "mono link-url" }, url),
+      el("div", { class: "small" }, "Lab không mở trang ngoài và không tải gì từ địa chỉ này. Ngoài đời, hãy xem kỹ tên miền trước khi bấm, nhất là khi tin giục đăng nhập hay chuyển tiền."),
+      el("div", { class: "acts" },
+        el("button", { type: "button", onclick: copy }, "Sao chép địa chỉ"),
+        el("button", { type: "button", onclick: () => window.open(`/lien-ket?u=${encodeURIComponent(url)}`, "_blank", "noopener") }, "Mở trang mô phỏng"),
+        el("button", { type: "button", class: "primary", onclick: close }, "Đóng"))));
+  document.body.append(bg);
+  document.addEventListener("keydown", onKey);
+}
+
+// ---- trả lời ----
+function startReply(m) {
+  const files = (m.phan || []).filter((p) => p.loai === "tep");
+  replyTo = { tin: m.tin, ban: m.ban, nguoi_gui: m.nguoi_gui, chu: m.noi_dung || ChatCore.fileSummary(files) || "" };
+  menuFor = null;
+  lastSignature = "";
+  render();
+  document.getElementById("text").focus();
+}
+
+function renderReplyBar() {
+  const bar = document.getElementById("replybar");
+  if (replyTo && state) {
+    const source = state.tin.find((m) => m.tin === replyTo.tin);
+    if (!source || source.thu_hoi) {
+      toast("Tin bạn đang trả lời vừa bị thu hồi; tin của bạn sẽ gửi như tin thường.");
+      replyTo = null;
+    }
+  }
+  if (!replyTo) { bar.hidden = true; bar.replaceChildren(); return; }
+  const source = state.tin.find((m) => m.tin === replyTo.tin);
+  const edited = source && source.ban > replyTo.ban;
+  bar.hidden = false;
+  bar.replaceChildren(
+    el("div", { class: "rb-text" }, el("b", {}, `↩ Trả lời ${nameOf(replyTo.nguoi_gui)}`),
+      el("span", { class: "q-text" }, replyTo.chu.length > 100 ? replyTo.chu.slice(0, 99) + "…" : replyTo.chu),
+      edited ? el("span", { class: "q-note" }, `tin gốc vừa được sửa; bạn đang trả lời bản ${replyTo.ban} bạn đã thấy`) : null),
+    el("button", { type: "button", class: "remove", title: "Bỏ trả lời", onclick: () => { replyTo = null; lastSignature = ""; render(); } }, "✕"));
+}
+
+// ---- biên nhận ----
+function observeRows() {
+  if (!feature("bien_nhan") || typeof IntersectionObserver === "undefined") return;
+  const root = document.getElementById("messages");
+  if (!observer) {
+    observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const key = entry.target.dataset.key;
+        const half = entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= root.clientHeight * 0.5;
+        if (entry.isIntersecting && half) seen.add(key); else seen.delete(key);
+      }
+      flushReceipts();
+    }, { root, threshold: [0, 0.25, 0.5, 0.75, 1] });
+  }
+  observer.disconnect();
+  seen.clear();
+  for (const row of root.querySelectorAll(".bubble-row.peer")) observer.observe(row);
+}
+
+async function flushReceipts() {
+  if (!state || !feature("bien_nhan") || flushing) return;
+  const visible = document.visibilityState === "visible";
+  const items = ChatCore.receiptsToSend(state.tin, seen, visible, pending);
+  if (!items.length) return;
+  const keys = items.map((i) => `${i.tin}@${i.ban}:${i.muc}`);
+  keys.forEach((k) => pending.add(k));
+  flushing = true;
+  try {
+    await api(`${BASE}/bien_nhan`, { muc: items, tab: TAB, hien_thi: document.visibilityState, tieu_diem: document.hasFocus() }, { retries: 1 });
+  } catch (error) {
+    keys.forEach((k) => pending.delete(k));
+  } finally {
+    flushing = false;
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state) observeRows();   // đo lại vùng nhìn khi tab hiện
+  flushReceipts();
+});
+
 // ---- soạn tin ----
 function renderShare() {
   const button = document.getElementById("share");
-  const parts = attached ? ["chu", "tep"] : ["chu"];
+  const parts = tray.length || (rec && rec.stage === "nghe_lai") ? ["chu", "tep"] : ["chu"];
   const off = parts.filter((k) => !share[k]);
   button.textContent = off.length === 0 ? "🛡 Safeguard đọc" : off.length === parts.length ? "🔒 Safeguard không đọc" : `🛡 Safeguard đọc ${share.chu ? "chữ" : "tệp"}`;
   button.classList.toggle("off", off.length > 0);
-  document.getElementById("share-file").hidden = !attached;
+  document.getElementById("share-file").hidden = parts.length === 1;
   document.getElementById("share-chu").checked = share.chu;
   document.getElementById("share-tep").checked = share.tep;
 }
 
 function renderAttachment() {
   const box = document.getElementById("attachment");
-  if (!attached) { box.hidden = true; box.replaceChildren(); renderShare(); return; }
-  const { file, url } = attached;
+  if (!tray.length) { box.hidden = true; box.replaceChildren(); renderShare(); updateSend(); return; }
   const g = state.gioi_han;
-  const big = file.size > g.tep_toi_da;
-  const over = !big && file.size > g.con_lai;
-  const status = big ? `${fmtSize(file.size)} · quá ${fmtSize(g.tep_toi_da)}, không gửi được`
-    : over ? `${fmtSize(file.size)} · vượt dung lượng còn lại của phiên (${fmtSize(g.con_lai)}); chỉ gửi được nếu tệp này đã có trong phiên`
-      : fmtSize(file.size);
+  const check = ChatCore.trayCheck(tray.map((t) => t.file), g);
   box.hidden = false;
   box.replaceChildren(
-    url ? el("img", { class: "thumb", src: url, alt: file.name }) : el("span", { class: "file-icon" }, file.name.split(".").pop().slice(0, 4).toUpperCase() || "TỆP"),
-    el("div", { class: "file-meta" }, el("span", { class: "file-name" }, file.name),
-      el("span", { class: `small${big || over ? " too-big" : ""}` }, status),
-      el("span", { class: "small muted quota" }, quotaText())),
-    el("button", { type: "button", class: "remove", title: "Bỏ tệp", onclick: () => setAttachment(null) }, "✕"));
+    el("div", { class: "tray" }, tray.map(({ file, url }, index) => {
+      const big = file.size > g.tep_toi_da;
+      const over = !big && file.size > g.con_lai;
+      const status = big ? `${fmtSize(file.size)} · quá ${fmtSize(g.tep_toi_da)}, không gửi được`
+        : over ? `${fmtSize(file.size)} · vượt dung lượng còn lại của phiên (${fmtSize(g.con_lai)}); chỉ gửi được nếu tệp này đã có trong phiên`
+          : fmtSize(file.size);
+      return el("div", { class: "tray-item" },
+        tray.length > 1 ? el("span", { class: "order" }, String(index + 1)) : null,
+        url ? el("img", { class: "thumb", src: url, alt: file.name }) : el("span", { class: "file-icon" }, file.name.split(".").pop().slice(0, 4).toUpperCase() || "TỆP"),
+        el("div", { class: "file-meta" }, el("span", { class: "file-name" }, file.name),
+          el("span", { class: `small${big || over ? " too-big" : ""}` }, status)),
+        el("button", { type: "button", class: "remove", title: "Bỏ tệp", onclick: () => removeFile(index) }, "✕"));
+    })),
+    el("div", { class: "tray-foot small" },
+      tray.length > 1 ? el("span", {}, `${tray.length}/${g.tep_moi_tin} tệp · ${fmtSize(check.total)} · gửi đúng thứ tự trên`) : null,
+      check.errors.map((e) => el("span", { class: "too-big" }, e)),
+      el("span", { class: "muted quota" }, quotaText())));
   renderShare();
+  updateSend();
 }
 
 function setAttachment(file) {
-  if (attached && attached.url) URL.revokeObjectURL(attached.url);
-  attached = null;
-  if (file) {
-    if (!rich()) { toast("Phiên cũ chỉ có tin chữ."); return; }
-    if (file.size === 0) { toast("Tệp rỗng."); return; }
-    attached = { file, url: /^image\/(png|jpeg|gif|webp)$/.test(file.type) ? URL.createObjectURL(file) : null };
+  clearTray();
+  if (file) addFiles([file]);
+  else renderAttachment();
+}
+
+function addFiles(list) {
+  const files = [...list];
+  if (!files.length) return;
+  if (!rich()) { toast("Phiên cũ chỉ có tin chữ."); return; }
+  const single = state.gioi_han.tep_moi_tin <= 1;
+  if (single) clearTray();
+  for (const file of single ? files.slice(0, 1) : files) {
+    if (file.size === 0) { toast(`${file.name}: tệp rỗng.`); continue; }
+    tray.push({ file, url: /^image\/(png|jpeg|gif|webp)$/.test(file.type) ? URL.createObjectURL(file) : null });
   }
   renderAttachment();
   document.getElementById("text").focus();
 }
 
-function readBase64(file) {
+function removeFile(index) {
+  const [item] = tray.splice(index, 1);
+  if (item && item.url) URL.revokeObjectURL(item.url);
+  renderAttachment();
+}
+
+function clearTray() {
+  for (const item of tray) if (item.url) URL.revokeObjectURL(item.url);
+  tray = [];
+}
+
+function updateSend() {
+  const button = document.getElementById("send");
+  if (sending) return;
+  const bad = tray.length && state && !ChatCore.trayCheck(tray.map((t) => t.file), state.gioi_han).ok;
+  button.disabled = !!bad;
+}
+
+function readBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
     reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   });
 }
 
@@ -306,36 +540,42 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
   event.preventDefault();
   if (sending) return;
   const value = text.value.trim();
-  if (!value && !attached) return;
+  if (!value && !tray.length) return;
   const body = { noi_dung: value };
-  const file = attached && attached.file;
-  if (file && file.size > state.gioi_han.tep_toi_da) { toast(`Tệp quá ${fmtSize(state.gioi_han.tep_toi_da)}.`); return; }
+  const files = tray.map((t) => t.file);
+  if (files.length) {
+    const check = ChatCore.trayCheck(files, state.gioi_han);
+    if (!check.ok) { toast(check.errors[0]); return; }
+  }
   sending = true;
   const button = document.getElementById("send");
   button.disabled = true;
-  button.textContent = file ? "Đang gửi…" : "Gửi";
+  button.textContent = files.length ? "Đang gửi…" : "Gửi";
   try {
-    if (file) {
-      body.tep = [{ ten: file.name, base64: await readBase64(file) }];
-      body.quyen = { f1: share.tep };
+    if (files.length) {
+      body.tep = [];
+      for (const file of files) body.tep.push({ ten: file.name, base64: await readBase64(file) });
+      body.quyen = Object.fromEntries(files.map((_, i) => [`f${i + 1}`, share.tep]));
       if (value) body.quyen.c1 = share.chu;
     } else if (rich()) {
       body.quyen = { c1: share.chu };
     } else {
       body.doc_duoc = share.chu;
     }
+    if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
     text.value = "";
     const result = await act("gui", body);
     if (!result) text.value = value;
-    else setAttachment(null);
+    else { setAttachment(null); replyTo = null; lastSignature = ""; render(); }
     const box = document.getElementById("messages");
     box.scrollTop = box.scrollHeight;
   } catch (error) {
     toast("Không đọc được tệp: " + error.message);
   } finally {
     sending = false;
-    button.disabled = false;
     button.textContent = "Gửi";
+    button.disabled = false;
+    updateSend();
   }
 });
 text.addEventListener("keydown", (event) => {
@@ -345,12 +585,12 @@ text.addEventListener("keydown", (event) => {
   }
 });
 text.addEventListener("paste", (event) => {
-  const file = [...(event.clipboardData ? event.clipboardData.files : [])][0];
-  if (file && rich()) { event.preventDefault(); setAttachment(file); }
+  const files = [...(event.clipboardData ? event.clipboardData.files : [])];
+  if (files.length && rich()) { event.preventDefault(); addFiles(files); }
 });
 document.getElementById("attach").addEventListener("click", () => document.getElementById("file").click());
 document.getElementById("file").addEventListener("change", (event) => {
-  setAttachment(event.target.files[0] || null);
+  addFiles(event.target.files);
   event.target.value = "";
 });
 document.getElementById("share").addEventListener("click", (event) => {
@@ -373,8 +613,139 @@ chat.addEventListener("drop", (event) => {
   chat.classList.remove("dropping");
   if (!rich()) return;
   event.preventDefault();
-  setAttachment(event.dataTransfer.files[0] || null);
+  addFiles(event.dataTransfer.files);
 });
+const messagesBox = document.getElementById("messages");
+messagesBox.addEventListener("scroll", () => {
+  if (unseenNew && messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 40) { unseenNew = 0; renderPill(); }
+});
+document.getElementById("newpill").addEventListener("click", () => {
+  messagesBox.scrollTop = messagesBox.scrollHeight;
+  unseenNew = 0;
+  renderPill();
+});
+
+// ---- thu tin thoại: xin micro → thu → dừng → nghe lại → gửi / hủy ----
+function micFailed(name) {
+  rec = { stage: "loi", text: ChatCore.micError(name) };
+  renderRecorder();
+}
+
+async function startRecording() {
+  if (rec && rec.stage !== "loi") return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") { micFailed("khong_ho_tro"); return; }
+  const mine = { stage: "xin_quyen" };
+  rec = mine;
+  renderRecorder();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (error) {
+    if (rec === mine) micFailed(error.name || "loi");
+    return;
+  }
+  if (rec !== mine) { stream.getTracks().forEach((t) => t.stop()); return; }   // đã hủy khi đang xin quyền
+  const type = ChatCore.recorderType((t) => MediaRecorder.isTypeSupported(t));
+  let recorder;
+  try {
+    recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  } catch (error) {
+    stream.getTracks().forEach((t) => t.stop());
+    micFailed(error.name || "loi");
+    return;
+  }
+  const chunks = [];
+  recorder.addEventListener("dataavailable", (e) => { if (e.data && e.data.size) chunks.push(e.data); });
+  recorder.addEventListener("stop", () => {
+    stream.getTracks().forEach((t) => t.stop());
+    if (!rec || rec.recorder !== recorder || rec.cancelled) return;
+    const blob = new Blob(chunks, { type: recorder.mimeType || type || "audio/webm" });
+    if (!blob.size) { micFailed("rong"); return; }
+    rec = { stage: "nghe_lai", recorder, blob, url: URL.createObjectURL(blob), seconds: (performance.now() - rec.started) / 1000 };
+    renderRecorder();
+  });
+  recorder.start(250);
+  rec = { stage: "dang_thu", recorder, stream, started: performance.now() };
+  rec.timer = setInterval(renderRecorderClock, 250);
+  rec.limit = setTimeout(stopRecording, 120000);    // tối đa 2 phút mỗi tin thoại
+  renderRecorder();
+}
+
+function stopRecording() {
+  if (!rec || rec.stage !== "dang_thu") return;
+  clearInterval(rec.timer);
+  clearTimeout(rec.limit);
+  rec.recorder.stop();
+}
+
+function cancelRecording() {
+  if (!rec) return;
+  clearInterval(rec.timer);
+  clearTimeout(rec.limit);
+  if (rec.stage === "dang_thu") { rec.cancelled = true; rec.recorder.stop(); }
+  if (rec.stream) rec.stream.getTracks().forEach((t) => t.stop());
+  if (rec.url) URL.revokeObjectURL(rec.url);
+  rec = null;
+  renderRecorder();
+}
+
+async function sendVoice() {
+  if (!rec || rec.stage !== "nghe_lai" || sending) return;
+  const current = rec;
+  const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
+  const body = { noi_dung: "", tep: [{ ten: `tin-thoai-${stamp}.${ChatCore.extensionOf(current.blob.type)}`, base64: await readBase64(current.blob), nguon: "ghi_am" }],
+    quyen: { f1: share.tep } };
+  if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
+  sending = true;
+  renderRecorder();
+  const result = await act("gui", body);
+  sending = false;
+  if (result && rec === current) {
+    URL.revokeObjectURL(current.url);
+    rec = null;
+    replyTo = null;
+    lastSignature = "";
+    render();
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+  }
+  renderRecorder();
+}
+
+function renderRecorderClock() {
+  const clock = document.querySelector("#recorder .rec-clock");
+  if (clock && rec && rec.stage === "dang_thu") clock.textContent = ChatCore.fmtDuration((performance.now() - rec.started) / 1000);
+}
+
+function renderRecorder() {
+  const box = document.getElementById("recorder");
+  document.getElementById("mic").classList.toggle("on", !!rec && rec.stage === "dang_thu");
+  if (!rec) { box.hidden = true; box.replaceChildren(); renderShare(); return; }
+  box.hidden = false;
+  if (rec.stage === "xin_quyen") {
+    box.replaceChildren(el("span", {}, "🎤 Đang xin quyền dùng micro…"), el("button", { type: "button", class: "small", onclick: cancelRecording }, "Hủy"));
+  } else if (rec.stage === "dang_thu") {
+    box.replaceChildren(el("span", { class: "rec-dot" }), el("span", {}, "Đang thu "), el("b", { class: "rec-clock" }, "0:00"),
+      el("span", { class: "grow" }),
+      el("button", { type: "button", class: "small", onclick: cancelRecording }, "Hủy"),
+      el("button", { type: "button", class: "small primary", onclick: stopRecording }, "■ Dừng"));
+    renderRecorderClock();
+  } else if (rec.stage === "nghe_lai") {
+    box.replaceChildren(el("span", {}, `🎤 ${ChatCore.fmtDuration(rec.seconds)}`),
+      el("audio", { controls: true, src: rec.url, class: "rec-preview" }),
+      el("button", { type: "button", class: "small", onclick: cancelRecording, disabled: sending }, "Hủy"),
+      el("button", { type: "button", class: "small primary", onclick: sendVoice, disabled: sending }, sending ? "Đang gửi…" : "Gửi tin thoại"));
+  } else {
+    box.replaceChildren(el("span", { class: "too-big" }, "⚠ ", rec.text), el("span", { class: "grow" }),
+      el("button", { type: "button", class: "small", onclick: () => { rec = null; renderRecorder(); } }, "Đóng"));
+  }
+  renderShare();
+}
+
+document.getElementById("mic").addEventListener("click", () => {
+  if (rec && rec.stage === "dang_thu") stopRecording();
+  else startRecording();
+});
+window.addEventListener("pagehide", () => { if (rec && rec.stream) rec.stream.getTracks().forEach((t) => t.stop()); });
 
 refresh();
 setInterval(refresh, 400);

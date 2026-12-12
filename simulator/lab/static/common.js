@@ -35,7 +35,7 @@ const NHAN = {
   noi_dung_qua_dai: "Nội dung quá dài", thieu_ma_yeu_cau: "Thiếu mã yêu cầu",
   // tệp và quyền từng phần (lab-messaging/1)
   tep_qua_lon: "Tệp quá lớn (tối đa 10 MB)", vuot_han_muc_phien: "Phiên đã dùng hết dung lượng tệp (200 MB)",
-  qua_nhieu_tep: "Mỗi tin chỉ kèm một tệp", tep_rong: "Tệp rỗng", tep_khong_hop_le: "Tệp gửi lên không hợp lệ",
+  qua_nhieu_tep: "Quá số tệp cho phép mỗi tin của phiên này", tep_rong: "Tệp rỗng", tep_khong_hop_le: "Tệp gửi lên không hợp lệ",
   qua_lon: "Yêu cầu quá lớn", phan_khong_ton_tai: "Phần tin không tồn tại", phien_cu_chi_van_ban: "Phiên cũ chỉ có tin chữ",
   phan_khong_thuoc_ban_hien_hanh: "Phần không thuộc bản hiện hành", phan_khong_phai_tep: "Phần này không phải tệp",
   khong_trong_hoi_thoai: "Không trong hội thoại", tep_thieu: "Thiếu byte tệp trong kho", tep_hong: "Byte tệp không khớp băm",
@@ -43,6 +43,14 @@ const NHAN = {
   tep_khong_luu_duoc: "Máy chủ không lưu được đúng byte tệp; tin chưa được gửi",
   tep_tai_len_sai_bam: "Tệp tải lên không khớp băm; tin chưa được gửi",
   loi_may_chu: "Máy chủ gặp lỗi",
+  // đợt 2 (lab-messaging/2)
+  tep_tong_qua_lon: "Tổng dung lượng tệp của tin quá 25 MB", nguon_tep_khong_ho_tro: "Phiên này không nhận tin thoại",
+  ghi_am_khong_phai_am_thanh: "Máy chủ không nhận ra bản thu là âm thanh", phien_khong_ho_tro_tra_loi: "Phiên này chưa có trả lời tin",
+  tra_loi_khong_hop_le: "Tin trả lời không hợp lệ", tin_goc_khong_ton_tai: "Tin gốc không còn",
+  tin_goc_da_thu_hoi: "Tin gốc đã bị thu hồi, không trả lời được", ban_goc_khong_ton_tai: "Bản tin gốc không có",
+  phien_khong_ho_tro_bien_nhan: "Phiên này chưa có biên nhận", tab_khong_hop_le: "Mã tab không hợp lệ",
+  bien_nhan_khong_hop_le: "Biên nhận không hợp lệ", dinh_dang_khong_ho_tro: "Định dạng phiên không hỗ trợ",
+  bien_nhan: "Biên nhận",
   // loại sự kiện
   mo_hoi_thoai: "Mở hội thoại", tin: "Tin mới", sua: "Sửa tin", thu_hoi_tin: "Thu hồi tin", quyen: "Quyền đọc",
   vao: "Vào hội thoại", roi: "Rời hội thoại", kha_nang: "Khả năng gỡ thẻ", hen_gio: "Hẹn giờ thử lại",
