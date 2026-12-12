@@ -1,0 +1,61 @@
+{
+  "20261212-134106-7ea2": {
+    "m1": {
+      "su_kien_tin": "p2",
+      "co_chu": false,
+      "phan": [
+        {
+          "ma": "f1",
+          "ten": "tin-thoai-134231.webm",
+          "dang": "am_thanh",
+          "nguon": "ghi_am",
+          "kich_thuoc": 41827
+        }
+      ],
+      "quyen": [],
+      "safeguard_lay": {
+        "f1": 200
+      }
+    },
+    "m2": {
+      "su_kien_tin": "p4",
+      "co_chu": false,
+      "phan": [
+        {
+          "ma": "f1",
+          "ten": "tin-thoai-134251.webm",
+          "dang": "am_thanh",
+          "nguon": "ghi_am",
+          "kich_thuoc": 44741
+        }
+      ],
+      "quyen": [
+        {
+          "su_kien": "p3",
+          "phan": "f1",
+          "doc_duoc": false
+        }
+      ],
+      "safeguard_lay": {
+        "f1": 403
+      }
+    },
+    "m3": {
+      "su_kien_tin": "p5",
+      "co_chu": true,
+      "phan": [
+        {
+          "ma": "f1",
+          "ten": "hoa-don-hu-cau.pdf",
+          "dang": "pdf",
+          "nguon": null,
+          "kich_thuoc": 717
+        }
+      ],
+      "quyen": [],
+      "safeguard_lay": {
+        "f1": 200
+      }
+    }
+  }
+}

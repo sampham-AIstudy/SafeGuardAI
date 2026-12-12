@@ -1,0 +1,21 @@
+{
+  "20261212-134106-158e": {
+    "m1": {
+      "su_kien_tin": "p2",
+      "co_chu": false,
+      "phan": [
+        {
+          "ma": "f1",
+          "ten": "tin-thoai-134135.webm",
+          "dang": "am_thanh",
+          "nguon": "ghi_am",
+          "kich_thuoc": 29221
+        }
+      ],
+      "quyen": [],
+      "safeguard_lay": {
+        "f1": 200
+      }
+    }
+  }
+}

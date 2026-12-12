@@ -1,0 +1,1046 @@
+{
+  "them_moi": {
+    "cho": {
+      "url": "https://cho.invalid/moi",
+      "luot_dung_url": [],
+      "luot_inspector_ghi": [],
+      "giao": {
+        "ma": "chua_toi_nhip",
+        "theo_phan": "c1",
+        "ban_nen_tang": 2,
+        "ban_v1": 2,
+        "dang_cho": [
+          "e4"
+        ],
+        "v1_moi_nhat": {
+          "luot": 1,
+          "su_kien": "e2",
+          "ban_v1": 1,
+          "ban_nen_tang": 1,
+          "nguyen_van": true
+        }
+      },
+      "xu_ly": "khong_co_dau_vao",
+      "quyen": "bi_che",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch hư cấu",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "bị chặn",
+          "thuc_nhan": "chưa tới nhịp",
+          "xu_ly": "không có đầu vào"
+        },
+        "bang_chung": {
+          "ton_tai": "https://cho.invalid/moi → cho.invalid (V1 chưa thấy nguyên văn) · trong bản nền tảng 2 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 2 ← bản nền tảng 2: chờ giao e4; lần giao chữ gần nhất của tin: lượt #1 e2 bản V1 1",
+          "xu_ly": "theo phần c1, bản V1 2 ← bản nền tảng 2: chờ giao e4; lần giao chữ gần nhất của tin: lượt #1 e2 bản V1 1"
+        }
+      }
+    },
+    "che": {
+      "url": "https://cho.invalid/moi",
+      "luot_dung_url": [],
+      "luot_inspector_ghi": [],
+      "giao": {
+        "ma": "nhan_ban_che",
+        "theo_phan": "c1",
+        "ban_nen_tang": 2,
+        "ban_v1": 2,
+        "dang_cho": [],
+        "v1_moi_nhat": {
+          "luot": 3,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "nguyen_van": false
+        },
+        "lan_giao": {
+          "luot": 3,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "su_kien_nen_tang": "p4",
+          "nhip": 2,
+          "nguyen_van": false,
+          "cap_lai": false,
+          "ly_do": "khong_co_quyen"
+        }
+      },
+      "xu_ly": "xu_ly_ban_che",
+      "quyen": "bi_che",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch hư cấu",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "bị chặn",
+          "thuc_nhan": "chỉ nhận bản che",
+          "xu_ly": "xử lý bản che"
+        },
+        "bang_chung": {
+          "ton_tai": "https://cho.invalid/moi → cho.invalid (V1 chưa thấy nguyên văn) · trong bản nền tảng 2 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 2 ← bản nền tảng 2: giao lượt #3 e4, nhịp 2, bản che (Không có quyền đọc)",
+          "xu_ly": "theo phần c1, bản V1 2 ← bản nền tảng 2: vết của lượt #3 e4, nhịp 2, bản che (Không có quyền đọc); hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ"
+        }
+      }
+    },
+    "cap_cho": {
+      "url": "https://cho.invalid/moi",
+      "luot_dung_url": [],
+      "luot_inspector_ghi": [],
+      "giao": {
+        "ma": "nhan_ban_che",
+        "theo_phan": "c1",
+        "ban_nen_tang": 2,
+        "ban_v1": 2,
+        "dang_cho": [],
+        "v1_moi_nhat": {
+          "luot": 3,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "nguyen_van": false
+        },
+        "lan_giao": {
+          "luot": 3,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "su_kien_nen_tang": "p4",
+          "nhip": 2,
+          "nguyen_van": false,
+          "cap_lai": false,
+          "ly_do": "khong_co_quyen"
+        }
+      },
+      "xu_ly": "xu_ly_ban_che",
+      "quyen": "duoc",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch hư cấu",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "được phép",
+          "thuc_nhan": "chỉ nhận bản che",
+          "xu_ly": "xử lý bản che"
+        },
+        "bang_chung": {
+          "ton_tai": "https://cho.invalid/moi → cho.invalid (V1 chưa thấy nguyên văn) · trong bản nền tảng 2 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 2 ← bản nền tảng 2: giao lượt #3 e4, nhịp 2, bản che (Không có quyền đọc)",
+          "xu_ly": "theo phần c1, bản V1 2 ← bản nền tảng 2: vết của lượt #3 e4, nhịp 2, bản che (Không có quyền đọc); hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ"
+        }
+      }
+    },
+    "cap_da_giao": {
+      "url": "https://cho.invalid/moi",
+      "luot_dung_url": [
+        5
+      ],
+      "luot_inspector_ghi": [
+        5
+      ],
+      "giao": {
+        "ma": "nhan_nguyen_van",
+        "theo_phan": "c1",
+        "ban_nen_tang": 2,
+        "ban_v1": 2,
+        "dang_cho": [],
+        "v1_moi_nhat": {
+          "luot": 5,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "nguyen_van": true
+        },
+        "lan_giao": {
+          "luot": 5,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "su_kien_nen_tang": "p4",
+          "nhip": 3,
+          "nguyen_van": true,
+          "cap_lai": true
+        }
+      },
+      "xu_ly": "da_xu_ly",
+      "quyen": "duoc",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch hư cấu",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        },
+        {
+          "doc_duoc": true,
+          "gio_giao": 3,
+          "gio_phat": 3,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e5",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 3,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch mới https://cho.invalid/moi",
+          "tin": "m1",
+          "cap_lai": true
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "được phép",
+          "thuc_nhan": "đã nhận nguyên văn",
+          "xu_ly": "đã xử lý"
+        },
+        "bang_chung": {
+          "ton_tai": "https://cho.invalid/moi → cho.invalid (V1 đã thấy nguyên văn ở lượt #5 e4 bản V1 2) · trong bản nền tảng 2 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 2 ← bản nền tảng 2: giao lượt #5 e4, nhịp 3, nguyên văn, giao lại khi cấp quyền",
+          "xu_ly": "theo phần c1, bản V1 2 ← bản nền tảng 2: vết của lượt #5 e4, nhịp 3, nguyên văn, giao lại khi cấp quyền; hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ"
+        }
+      }
+    },
+    "cho_co_quyen": {
+      "url": "https://khac.invalid/moi",
+      "luot_dung_url": [],
+      "luot_inspector_ghi": [],
+      "giao": {
+        "ma": "chua_toi_nhip",
+        "theo_phan": "c1",
+        "ban_nen_tang": 3,
+        "ban_v1": 3,
+        "dang_cho": [
+          "e6"
+        ],
+        "v1_moi_nhat": {
+          "luot": 5,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "nguyen_van": true
+        }
+      },
+      "xu_ly": "khong_co_dau_vao",
+      "quyen": "duoc",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch hư cấu",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        },
+        {
+          "doc_duoc": true,
+          "gio_giao": 3,
+          "gio_phat": 3,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e5",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 3,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch mới https://cho.invalid/moi",
+          "tin": "m1",
+          "cap_lai": true
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "được phép",
+          "thuc_nhan": "chưa tới nhịp",
+          "xu_ly": "không có đầu vào"
+        },
+        "bang_chung": {
+          "ton_tai": "https://khac.invalid/moi → khac.invalid (V1 chưa thấy nguyên văn) · trong bản nền tảng 3 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 3 ← bản nền tảng 3: chờ giao e6; lần giao chữ gần nhất của tin: lượt #5 e4 bản V1 2",
+          "xu_ly": "theo phần c1, bản V1 3 ← bản nền tảng 3: chờ giao e6; lần giao chữ gần nhất của tin: lượt #5 e4 bản V1 2"
+        }
+      }
+    },
+    "giao_co_quyen": {
+      "url": "https://khac.invalid/moi",
+      "luot_dung_url": [
+        6
+      ],
+      "luot_inspector_ghi": [
+        6
+      ],
+      "giao": {
+        "ma": "nhan_nguyen_van",
+        "theo_phan": "c1",
+        "ban_nen_tang": 3,
+        "ban_v1": 3,
+        "dang_cho": [],
+        "v1_moi_nhat": {
+          "luot": 6,
+          "su_kien": "e6",
+          "ban_v1": 3,
+          "ban_nen_tang": 3,
+          "nguyen_van": true
+        },
+        "lan_giao": {
+          "luot": 6,
+          "su_kien": "e6",
+          "ban_v1": 3,
+          "ban_nen_tang": 3,
+          "su_kien_nen_tang": "p6",
+          "nhip": 4,
+          "nguyen_van": true,
+          "cap_lai": false
+        }
+      },
+      "xu_ly": "da_xu_ly",
+      "quyen": "duoc",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch hư cấu",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        },
+        {
+          "doc_duoc": true,
+          "gio_giao": 3,
+          "gio_phat": 3,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e5",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 3,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch mới https://cho.invalid/moi",
+          "tin": "m1",
+          "cap_lai": true
+        },
+        {
+          "ban": 3,
+          "gio_giao": 4,
+          "gio_phat": 4,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e6",
+          "loai": "sua",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch mới https://khac.invalid/moi",
+          "tin": "m1"
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "được phép",
+          "thuc_nhan": "đã nhận nguyên văn",
+          "xu_ly": "đã xử lý"
+        },
+        "bang_chung": {
+          "ton_tai": "https://khac.invalid/moi → khac.invalid (V1 đã thấy nguyên văn ở lượt #6 e6 bản V1 3) · trong bản nền tảng 3 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 3 ← bản nền tảng 3: giao lượt #6 e6, nhịp 4, nguyên văn",
+          "xu_ly": "theo phần c1, bản V1 3 ← bản nền tảng 3: vết của lượt #6 e6, nhịp 4, nguyên văn; hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ"
+        }
+      }
+    }
+  },
+  "khac_mien": {
+    "cho": {
+      "url": "https://lich.invalid",
+      "luot_dung_url": [],
+      "luot_inspector_ghi": [],
+      "giao": {
+        "ma": "chua_toi_nhip",
+        "theo_phan": "c1",
+        "ban_nen_tang": 2,
+        "ban_v1": 2,
+        "dang_cho": [
+          "e4"
+        ],
+        "v1_moi_nhat": {
+          "luot": 1,
+          "su_kien": "e2",
+          "ban_v1": 1,
+          "ban_nen_tang": 1,
+          "nguyen_van": true
+        }
+      },
+      "xu_ly": "khong_co_dau_vao",
+      "quyen": "bi_che",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch tại https://lich.invalid.khac.invalid/tuan",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "bị chặn",
+          "thuc_nhan": "chưa tới nhịp",
+          "xu_ly": "không có đầu vào"
+        },
+        "bang_chung": {
+          "ton_tai": "https://lich.invalid → lich.invalid (V1 chưa thấy nguyên văn) · trong bản nền tảng 2 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 2 ← bản nền tảng 2: chờ giao e4; lần giao chữ gần nhất của tin: lượt #1 e2 bản V1 1",
+          "xu_ly": "theo phần c1, bản V1 2 ← bản nền tảng 2: chờ giao e4; lần giao chữ gần nhất của tin: lượt #1 e2 bản V1 1"
+        }
+      }
+    },
+    "che": {
+      "url": "https://lich.invalid",
+      "luot_dung_url": [],
+      "luot_inspector_ghi": [],
+      "giao": {
+        "ma": "nhan_ban_che",
+        "theo_phan": "c1",
+        "ban_nen_tang": 2,
+        "ban_v1": 2,
+        "dang_cho": [],
+        "v1_moi_nhat": {
+          "luot": 3,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "nguyen_van": false
+        },
+        "lan_giao": {
+          "luot": 3,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "su_kien_nen_tang": "p4",
+          "nhip": 2,
+          "nguyen_van": false,
+          "cap_lai": false,
+          "ly_do": "khong_co_quyen"
+        }
+      },
+      "xu_ly": "xu_ly_ban_che",
+      "quyen": "bi_che",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch tại https://lich.invalid.khac.invalid/tuan",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "bị chặn",
+          "thuc_nhan": "chỉ nhận bản che",
+          "xu_ly": "xử lý bản che"
+        },
+        "bang_chung": {
+          "ton_tai": "https://lich.invalid → lich.invalid (V1 chưa thấy nguyên văn) · trong bản nền tảng 2 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 2 ← bản nền tảng 2: giao lượt #3 e4, nhịp 2, bản che (Không có quyền đọc)",
+          "xu_ly": "theo phần c1, bản V1 2 ← bản nền tảng 2: vết của lượt #3 e4, nhịp 2, bản che (Không có quyền đọc); hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ"
+        }
+      }
+    },
+    "cap_cho": {
+      "url": "https://lich.invalid",
+      "luot_dung_url": [],
+      "luot_inspector_ghi": [],
+      "giao": {
+        "ma": "nhan_ban_che",
+        "theo_phan": "c1",
+        "ban_nen_tang": 2,
+        "ban_v1": 2,
+        "dang_cho": [],
+        "v1_moi_nhat": {
+          "luot": 3,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "nguyen_van": false
+        },
+        "lan_giao": {
+          "luot": 3,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "su_kien_nen_tang": "p4",
+          "nhip": 2,
+          "nguyen_van": false,
+          "cap_lai": false,
+          "ly_do": "khong_co_quyen"
+        }
+      },
+      "xu_ly": "xu_ly_ban_che",
+      "quyen": "duoc",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch tại https://lich.invalid.khac.invalid/tuan",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "được phép",
+          "thuc_nhan": "chỉ nhận bản che",
+          "xu_ly": "xử lý bản che"
+        },
+        "bang_chung": {
+          "ton_tai": "https://lich.invalid → lich.invalid (V1 chưa thấy nguyên văn) · trong bản nền tảng 2 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 2 ← bản nền tảng 2: giao lượt #3 e4, nhịp 2, bản che (Không có quyền đọc)",
+          "xu_ly": "theo phần c1, bản V1 2 ← bản nền tảng 2: vết của lượt #3 e4, nhịp 2, bản che (Không có quyền đọc); hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ"
+        }
+      }
+    },
+    "cap_da_giao": {
+      "url": "https://lich.invalid",
+      "luot_dung_url": [
+        5
+      ],
+      "luot_inspector_ghi": [
+        5
+      ],
+      "giao": {
+        "ma": "nhan_nguyen_van",
+        "theo_phan": "c1",
+        "ban_nen_tang": 2,
+        "ban_v1": 2,
+        "dang_cho": [],
+        "v1_moi_nhat": {
+          "luot": 5,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "nguyen_van": true
+        },
+        "lan_giao": {
+          "luot": 5,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "su_kien_nen_tang": "p4",
+          "nhip": 3,
+          "nguyen_van": true,
+          "cap_lai": true
+        }
+      },
+      "xu_ly": "da_xu_ly",
+      "quyen": "duoc",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch tại https://lich.invalid.khac.invalid/tuan",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        },
+        {
+          "doc_duoc": true,
+          "gio_giao": 3,
+          "gio_phat": 3,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e5",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 3,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch mới https://lich.invalid",
+          "tin": "m1",
+          "cap_lai": true
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "được phép",
+          "thuc_nhan": "đã nhận nguyên văn",
+          "xu_ly": "đã xử lý"
+        },
+        "bang_chung": {
+          "ton_tai": "https://lich.invalid → lich.invalid (V1 đã thấy nguyên văn ở lượt #5 e4 bản V1 2) · trong bản nền tảng 2 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 2 ← bản nền tảng 2: giao lượt #5 e4, nhịp 3, nguyên văn, giao lại khi cấp quyền",
+          "xu_ly": "theo phần c1, bản V1 2 ← bản nền tảng 2: vết của lượt #5 e4, nhịp 3, nguyên văn, giao lại khi cấp quyền; hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ"
+        }
+      }
+    },
+    "cho_co_quyen": {
+      "url": "https://khac.invalid/moi",
+      "luot_dung_url": [],
+      "luot_inspector_ghi": [],
+      "giao": {
+        "ma": "chua_toi_nhip",
+        "theo_phan": "c1",
+        "ban_nen_tang": 3,
+        "ban_v1": 3,
+        "dang_cho": [
+          "e6"
+        ],
+        "v1_moi_nhat": {
+          "luot": 5,
+          "su_kien": "e4",
+          "ban_v1": 2,
+          "ban_nen_tang": 2,
+          "nguyen_van": true
+        }
+      },
+      "xu_ly": "khong_co_dau_vao",
+      "quyen": "duoc",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch tại https://lich.invalid.khac.invalid/tuan",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        },
+        {
+          "doc_duoc": true,
+          "gio_giao": 3,
+          "gio_phat": 3,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e5",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 3,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch mới https://lich.invalid",
+          "tin": "m1",
+          "cap_lai": true
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "được phép",
+          "thuc_nhan": "chưa tới nhịp",
+          "xu_ly": "không có đầu vào"
+        },
+        "bang_chung": {
+          "ton_tai": "https://khac.invalid/moi → khac.invalid (V1 chưa thấy nguyên văn) · trong bản nền tảng 3 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 3 ← bản nền tảng 3: chờ giao e6; lần giao chữ gần nhất của tin: lượt #5 e4 bản V1 2",
+          "xu_ly": "theo phần c1, bản V1 3 ← bản nền tảng 3: chờ giao e6; lần giao chữ gần nhất của tin: lượt #5 e4 bản V1 2"
+        }
+      }
+    },
+    "giao_co_quyen": {
+      "url": "https://khac.invalid/moi",
+      "luot_dung_url": [
+        6
+      ],
+      "luot_inspector_ghi": [
+        6
+      ],
+      "giao": {
+        "ma": "nhan_nguyen_van",
+        "theo_phan": "c1",
+        "ban_nen_tang": 3,
+        "ban_v1": 3,
+        "dang_cho": [],
+        "v1_moi_nhat": {
+          "luot": 6,
+          "su_kien": "e6",
+          "ban_v1": 3,
+          "ban_nen_tang": 3,
+          "nguyen_van": true
+        },
+        "lan_giao": {
+          "luot": 6,
+          "su_kien": "e6",
+          "ban_v1": 3,
+          "ban_nen_tang": 3,
+          "su_kien_nen_tang": "p6",
+          "nhip": 4,
+          "nguyen_van": true,
+          "cap_lai": false
+        }
+      },
+      "xu_ly": "da_xu_ly",
+      "quyen": "duoc",
+      "dau_vao": [
+        {
+          "ban": 1,
+          "gio_giao": 0,
+          "gio_phat": 0,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e2",
+          "loai": "tin",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch tại https://lich.invalid.khac.invalid/tuan",
+          "tin": "m1"
+        },
+        {
+          "doc_duoc": false,
+          "gio_giao": 1,
+          "gio_phat": 1,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e3",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 2,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "tin": "m1",
+          "an_noi_dung": "khong_co_quyen"
+        },
+        {
+          "doc_duoc": true,
+          "gio_giao": 3,
+          "gio_phat": 3,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e5",
+          "loai": "quyen",
+          "tin": "m1"
+        },
+        {
+          "ban": 2,
+          "gio_giao": 3,
+          "gio_phat": 2,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e4",
+          "loai": "sua",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch mới https://lich.invalid",
+          "tin": "m1",
+          "cap_lai": true
+        },
+        {
+          "ban": 3,
+          "gio_giao": 4,
+          "gio_phat": 4,
+          "hoi_thoai": "hoi-thoai",
+          "id": "e6",
+          "loai": "sua",
+          "nguoi_gui": "A",
+          "noi_dung": "Lịch mới https://khac.invalid/moi",
+          "tin": "m1"
+        }
+      ],
+      "inspector": {
+        "nhan": {
+          "ton_tai": "tồn tại",
+          "duoc_phep": "được phép",
+          "thuc_nhan": "đã nhận nguyên văn",
+          "xu_ly": "đã xử lý"
+        },
+        "bang_chung": {
+          "ton_tai": "https://khac.invalid/moi → khac.invalid (V1 đã thấy nguyên văn ở lượt #6 e6 bản V1 3) · trong bản nền tảng 3 hiện hành",
+          "duoc_phep": "theo quyền của phần c1",
+          "thuc_nhan": "theo phần c1, bản V1 3 ← bản nền tảng 3: giao lượt #6 e6, nhịp 4, nguyên văn",
+          "xu_ly": "theo phần c1, bản V1 3 ← bản nền tảng 3: vết của lượt #6 e6, nhịp 4, nguyên văn; hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ"
+        }
+      }
+    }
+  }
+}

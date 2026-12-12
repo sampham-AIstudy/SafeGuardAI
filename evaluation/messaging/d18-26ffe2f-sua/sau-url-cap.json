@@ -1,0 +1,54 @@
+{
+  "buoc": "cap",
+  "nhip": null,
+  "doi_chieu": {
+    "https://lich.invalid": {
+      "luot_dung_url": [
+        5
+      ],
+      "luot_inspector_ghi": [
+        5
+      ]
+    }
+  },
+  "thuc_nhan": "nhan_nguyen_van",
+  "xu_ly": "da_xu_ly",
+  "quyen": "duoc",
+  "dau_vao": [
+    {
+      "luot": 1,
+      "su_kien": "e2",
+      "ban": 1,
+      "an_noi_dung": null,
+      "noi_dung": "Lịch tại https://lich.invalid.khac.invalid/tuan"
+    },
+    {
+      "luot": 2,
+      "su_kien": "e3",
+      "ban": null,
+      "an_noi_dung": null,
+      "noi_dung": null
+    },
+    {
+      "luot": 3,
+      "su_kien": "e4",
+      "ban": 2,
+      "an_noi_dung": "khong_co_quyen",
+      "noi_dung": null
+    },
+    {
+      "luot": 4,
+      "su_kien": "e5",
+      "ban": null,
+      "an_noi_dung": null,
+      "noi_dung": null
+    },
+    {
+      "luot": 5,
+      "su_kien": "e4",
+      "ban": 2,
+      "an_noi_dung": null,
+      "noi_dung": "Lịch mới https://lich.invalid"
+    }
+  ]
+}
