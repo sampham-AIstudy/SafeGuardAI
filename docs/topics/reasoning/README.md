@@ -4,6 +4,8 @@ Tóm tắt: **Suy luận, tin cậy cao về nguyên tắc.** Chỉ đọc đi�
 Bí danh: ACH, competing hypotheses, reasoning, abductive reasoning, suy luận mở, suy luận, calibration, hiệu chỉnh, độ tin cậy, self-consistency, conformal prediction, bằng chứng và phản chứng, argumentation, suy luận dựa trên luận cứ, phát hiện ngoài phân phối, họ lừa đảo giữ lại, kiểu lừa đảo chưa thấy, OOD, held-out scam families, suy luan, suy luan mo, hieu chinh, do tin cay, bang chung, phan chung, suy luan dua tren luan cu, phat hien ngoai phan phoi, ho lua dao giu lai, kieu lua dao chua thay
 Rà soát lần cuối: 2026-12-04
 
+Nhận ra “chiếc này” đang chỉ ảnh nào và suy ra mục đích của cả chuỗi mượn tiền cần những căn cứ ở những thời điểm khác nhau. [Phân tích ngày 12/12](../../project/hieu-hoi-thoai-2026-12-12.md).
+
 ## Vì sao quan trọng với Safeguard
 
 - Đây là năng lực đánh giá nguy cơ.

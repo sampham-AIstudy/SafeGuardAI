@@ -4,6 +4,8 @@ Tóm tắt: Q-003 và Q-004 đã trả lời một phần. **Suy luận, tin c�
 Bí danh: information network, evolving information space, knowledge graph, temporal graph, temporal property graph, RDF-star, hypergraph, factor graph, bitemporal, provenance, truth maintenance, incremental view maintenance, blocking, entity resolution, ANN, link prediction, không gian thông tin biến đổi, quan hệ nhiều ngôi, quan hệ muộn, xem lại căn cứ, mang thong tin, khong gian thong tin bien doi, do thi, do thi thoi gian, do thi tri thuc, quan he nhieu ngoi, quan he muon, hai truc thoi gian, truyen nguyen can cu, sinh ung vien, du doan lien ket, xem lai can cu
 Rà soát lần cuối: 2026-12-09
 
+Mạng từng tin có thể đưa một ảnh cũ trở lại qua câu tham chiếu trung gian. Điểm cạnh chỉ gợi ý đọc lại; sự kiện đến sau còn có thể đổi cách hiểu giữa hai tin cũ. [Phân tích ngày 12/12](../../project/hieu-hoi-thoai-2026-12-12.md).
+
 ## Vì sao quan trọng với Safeguard
 
 - Mạng thông tin hỗ trợ [suy luận](../reasoning/README.md) trên hội thoại và các thông tin liên quan. Cách biểu diễn phải giữ được ý nghĩa của quan hệ khi có bản sửa, thay thế, xóa hoặc đến muộn. [Tầm nhìn, mục 5.3](../../vision.md#5-ý-tưởng-cần-nghiên-cứu).
