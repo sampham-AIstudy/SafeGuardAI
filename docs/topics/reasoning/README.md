@@ -6,6 +6,23 @@ Rà soát lần cuối: 2026-12-04
 
 Nhận ra “chiếc này” đang chỉ ảnh nào và suy ra mục đích của cả chuỗi mượn tiền cần những căn cứ ở những thời điểm khác nhau. [Phân tích ngày 12/12](../../project/hieu-hoi-thoai-2026-12-12.md).
 
+## Từ đối tượng được nhắc đến đến hành động được đề nghị
+
+V1 từng chọn đúng tin dặn từ chối đưa mã rồi hiện một thẻ diễn giải nó thành lời xin mã. Trong hội thoại bình thường cũng có cùng khoảng cách: nhận ra đúng buổi đàn chưa đủ để biết một người đề nghị dời lịch, người khác đồng ý hay việc dời lịch thực sự xảy ra. [Vết EXP-017](../../experiments/EXP-017-integrated-v1/results.md) · [Phân tích theo lượt](../information-network/quy-chieu-theo-ngu-canh.md)
+
+**Đối chiếu khoa học.** Saurí và Pustejovsky phân tích mức một nguồn cam kết rằng sự kiện đã xảy ra. Khi một người kể lại quan điểm người khác, xét từng sự kiện theo từng nguồn cho phép tách điều người kể xác nhận khỏi điều được quy cho nhân vật. Cách phân tích này gợi ý giữ liên kết giữa phát ngôn, người nói và sự kiện đang bàn. Nó để mở một câu hỏi khác của Safeguard: người nói muốn người nghe làm gì? Một lời yêu cầu và một lời can ngăn đều có thể nói về cùng một hành động chưa xảy ra. [Bài gốc, nhất là mục 3–4](https://aclanthology.org/J12-2002/)
+
+**Phép phân biệt trên giấy.** Cho hai người đang nói về việc gửi bản nhạc cho Bình. Trong từng biến thể dưới đây, “gửi” và “bản nhạc” đều dẫn tới cùng đối tượng. Câu hỏi là thay đổi tối thiểu nào ở quan hệ buộc cách hiểu đổi theo.
+
+| An viết | Điều có thể quy cho An ở lượt này | Điều còn mở |
+|---|---|---|
+| “Gửi bản nhạc cho Bình nhé.” | An đề nghị người nghe gửi. | Bình đã nhận hay chưa. |
+| “Đừng gửi bản nhạc cho Bình nhé.” | An can người nghe gửi. | Người nghe có nghe theo hay không. |
+| “Bình bảo ‘gửi bản nhạc’, còn mình muốn chờ.” | An thuật lời Bình và bày tỏ ý muốn chờ. | Độ chính xác của lời thuật và người nghe sẽ làm gì. |
+| “Mình không bảo bạn ngừng gửi bản nhạc.” | An phủ nhận việc mình từng đưa ra lời ngăn. | An hiện có yêu cầu gửi hay không. |
+
+**Hệ quả thiết kế ứng viên.** System 1 có thể đề cử việc gửi ở cả bốn câu. Để suy luận tiếp, Memory cần giữ cách truy về lời gốc, ai được quy là người đề nghị và phần phát ngôn làm đổi hướng hành động. Khi có nhiều cách đọc dẫn tới hệ quả khác nhau, Attention đưa cả phần trích lẫn mệnh đề bao quanh nó cho System 2 đối chiếu. Ở dòng cuối, phủ định áp vào việc “bảo”, nên không thể đảo cơ học lời can thành lời yêu cầu. Một ứng viên chỉ có động từ, vật và người nhận sẽ làm bốn trường hợp trông giống nhau. Có thể khắc phục bằng biểu diễn giàu quan hệ hoặc bằng cách đọc lại trực tiếp đoạn nguồn đúng lúc; hai cách đều phải chỉ ra được tại sao kết luận thay đổi. Đây là yêu cầu về thông tin cần có cho suy luận, chưa phải quyết định về cấu trúc lưu hoặc kiến trúc V2.
+
 ## Vì sao quan trọng với Safeguard
 
 - Đây là năng lực đánh giá nguy cơ.
