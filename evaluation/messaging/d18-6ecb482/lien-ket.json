@@ -1,0 +1,70 @@
+{
+  "truoc_nhip": {
+    "lien_ket": {
+      "ma": "co",
+      "ban": 2,
+      "muc": [
+        {
+          "url": "https://moi.invalid/",
+          "mien": "moi.invalid"
+        }
+      ]
+    },
+    "thuc_nhan": {
+      "ma": "nhan_nguyen_van",
+      "theo_phan": "c1",
+      "ghi_chu": "Liên kết tới V1 như ký tự trong chữ; nền tảng không mở địa chỉ."
+    },
+    "xu_ly": {
+      "ma": "da_xu_ly",
+      "theo_phan": "c1",
+      "kha_nang": "chi_nhu_chu"
+    },
+    "dau_vao_cuoi": {
+      "ban": 1,
+      "gio_giao": 0,
+      "gio_phat": 0,
+      "hoi_thoai": "hoi-thoai",
+      "id": "e2",
+      "loai": "tin",
+      "nguoi_gui": "A",
+      "noi_dung": "Chưa có đường dẫn",
+      "tin": "m1"
+    },
+    "so_luot_chua_URL_moi": 0
+  },
+  "sau_nhip": {
+    "lien_ket": {
+      "ma": "co",
+      "ban": 2,
+      "muc": [
+        {
+          "url": "https://moi.invalid/",
+          "mien": "moi.invalid"
+        }
+      ]
+    },
+    "thuc_nhan": {
+      "ma": "nhan_nguyen_van",
+      "theo_phan": "c1",
+      "ghi_chu": "Liên kết tới V1 như ký tự trong chữ; nền tảng không mở địa chỉ."
+    },
+    "xu_ly": {
+      "ma": "da_xu_ly",
+      "theo_phan": "c1",
+      "kha_nang": "chi_nhu_chu"
+    },
+    "dau_vao_cuoi": {
+      "ban": 2,
+      "gio_giao": 1,
+      "gio_phat": 1,
+      "hoi_thoai": "hoi-thoai",
+      "id": "e3",
+      "loai": "sua",
+      "nguoi_gui": "A",
+      "noi_dung": "Lịch mới https://moi.invalid/",
+      "tin": "m1"
+    },
+    "so_luot_chua_URL_moi": 1
+  }
+}
