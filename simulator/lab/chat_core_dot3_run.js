@@ -126,9 +126,9 @@ const goneText = I.forwardEvidence("duoc_phep", gonePerm, fwd, who);
 assert.equal(goneText, "bản sao đã thu hồi ở nhịp 9: không phần nào được giao · nguồn không còn phần nào được giao · lịch sử quyền bản sao: c1 thu ở nhịp 3 (p5) · lịch sử: cờ quyền lưu trước thu hồi c1 chặn, f1 được. Độc lập.");
 assert.ok(!/bản sao: [^·]*f1 được/.test(goneText));
 const recv = { ma: "khong_giao", ghi_chu: "Không thành sự kiện V1.", theo_luot: [{ luot: 4, nhip: 3, phan: "c1", su_kien: "e5", nhan: "ban_che", xu_ly: "xu_ly_ban_che" }],
-  doc_tep_vai_safeguard: [{ so: 2, phan: "f1", nguon: "inspector", ket_qua: "cho_phep" }, { so: 7, phan: "f1", nguon: "inspector", ket_qua: "bi_chan" }] };
+  doc_tep_vai_safeguard: [{ so: 2, phan: "f1", nguon: "inspector", ket_qua: "cho_phep" }, { so: 7, phan: "f1", nguon: "inspector", ket_qua: "bi_chan" }, { so: 9, phan: "f1", nguon: "inspector", ket_qua: "tin_da_thu_hoi" }] };
 assert.equal(I.forwardEvidence("thuc_nhan", recv, fwd, who),
-  "Không thành sự kiện V1. Theo lượt từ bản sao: #4 c1 bản che (e5, nhịp 3). Vai Safeguard đọc tệp bản sao: f1 đọc #2 qua inspector: cho phép; f1 đọc #7 qua inspector: bị chặn.");
+  "Không thành sự kiện V1. Theo lượt từ bản sao: #4 c1 bản che (e5, nhịp 3). Vai Safeguard đọc tệp bản sao: f1 đọc #2 qua inspector: cho phép; f1 đọc #7 qua inspector: bị chặn; f1 đọc #9 qua inspector: tin đã thu hồi.");
 assert.equal(I.forwardEvidence("xu_ly", { ma: "chua_ho_tro", theo_luot: [{ luot: 4, phan: "c1", xu_ly: "xu_ly_ban_che" }] }, fwd, who),
   "hệ không có đầu vào riêng cho quan hệ này. Theo lượt từ bản sao: #4 c1 xử lý bản che.");
 const copies = { ma: "co", ban_sao: [{ tin: "m3", hoi_thoai: "hoi-thoai-2", nguoi_chuyen: "A", ban_nguon: 1, nhip: 4, thu_hoi: true }] };

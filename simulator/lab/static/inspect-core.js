@@ -185,7 +185,7 @@ function forwardEvidence(key, v, x, who) {
       const turns = (v.theo_luot || []).map((t) => key === "thuc_nhan"
         ? `#${t.luot} ${t.phan} ${t.nhan === "nguyen_van" ? "nguyên văn" : "bản che"} (${t.su_kien}, nhịp ${t.nhip})`
         : `#${t.luot} ${t.phan} ${(LAYER[t.xu_ly] || [t.xu_ly])[0]}`);
-      const reads = key === "thuc_nhan" ? (v.doc_tep_vai_safeguard || []).map((a) => `${a.phan} đọc #${a.so} qua ${a.nguon}: ${a.ket_qua === "cho_phep" ? "cho phép" : "bị chặn"}`) : [];
+      const reads = key === "thuc_nhan" ? (v.doc_tep_vai_safeguard || []).map((a) => `${a.phan} đọc #${a.so} qua ${a.nguon}: ${a.ket_qua === "cho_phep" ? "cho phép" : a.ket_qua === "tin_da_thu_hoi" ? "tin đã thu hồi" : "bị chặn"}`) : [];
       const base = v.ghi_chu || (v.ma === "chua_ho_tro" ? "hệ không có đầu vào riêng cho quan hệ này." : "");
       return `${base}${turns.length ? ` Theo lượt từ bản sao: ${turns.join("; ")}.` : ""}${reads.length ? ` Vai Safeguard đọc tệp bản sao: ${reads.join("; ")}.` : ""}`;
     }
