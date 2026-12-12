@@ -135,3 +135,36 @@ Việc cửa sổ chat vẽ ảnh không được ghi là Safeguard đã mở �
 - Liên kết nằm trong chữ nên theo phần `c1`: được phép theo quyền của `c1`; thực nhận và thực xử lý lấy từ lần giao sau cổng của đúng bản V1 mà bản nền tảng hiện hành chiếu ra (`ban_v1`, `ban_nen_tang`, `lan_giao` với lượt, sự kiện, nhịp, nguyên văn hay bản che, `cap_lai`). Chưa có lượt cho bản đó thì ghi `chua_toi_nhip` với `dang_cho` là các sự kiện V1 còn chờ, kèm `v1_moi_nhat` là lần giao chữ gần nhất chỉ để làm bối cảnh; chỉ có bản che thì ghi `nhan_ban_che` cho tới lượt giao lại khi cấp quyền. `ton_tai.v1_da_thay` ghi, cho mỗi địa chỉ, các lượt V1 đã nhận nguyên văn mà đầu vào sau cổng có đúng địa chỉ đầy đủ đó: địa chỉ được tách bằng cùng quy tắc `links_of` như phần hiển thị rồi so nguyên chuỗi, không so chuỗi con (`https://lich.invalid` không khớp `https://lich.invalid.khac.invalid/tuan`, `/x` không khớp `/xy`); lượt bản che không được tính. Khả năng là `chi_nhu_chu`: V1 chỉ đọc liên kết như một phần của chữ.
 
 **Quyền khi gửi.** Thân `gui` có thể mang `quyen` là bản đồ mã phần → bool (`c1`, `f1`…`fn` theo đúng thứ tự `tep`). Phần mang `false` sinh sự kiện `quyen` đứng trước sự kiện `tin` trong cùng thao tác và cùng giao dịch SQLite, nên không có khoảng phần đó được phép. Cửa sổ chat lập bản đồ này từ quyền riêng của từng mục khay. Tin thoại là một thao tác `gui` riêng chỉ có `f1`; giá trị lấy từ quyền riêng của bản thu đang hiện ở thanh nghe lại, không lấy từ các mục khay hay cờ mặc định.
+
+## Đợt 3: `lab-messaging/3`
+
+`lab-messaging/3` là `lab-messaging/2` cộng nhiều hội thoại hai người trong một phiên và chuyển tiếp tin giữa các hội thoại. Mã ở `simulator/messaging/protocol.py` (`SCHEMA3`, `_forward_problems`), `state.py`, `simulator/lab/session.py` (`forward`) và `server.py`. Phiên tạo từ trang chủ sau đợt 3 mặc định ghi `"dinh_dang": "lab-messaging/3"`; trang chủ vẫn tạo được phiên `/2`. API `POST /api/phien` không ghi `dinh_dang` vẫn tạo phiên `/1`. Phiên `/1`, `/2` và `safeguard-stream/1` mở, gửi, phát lại như trước, không chuyển đổi; luồng `/1` và `/2` gặp `chuyen_tiep` thì không hợp lệ. Chưa có nhóm, chưa có V2.
+
+**Hội thoại.**
+- Phiên `/3` có đúng ba danh tính hư cấu `A`, `B`, `C` (thiếu thì 400 `can_ba_danh_tinh`) và hai hội thoại cố định: `hoi-thoai-1` = [A, B], `hoi-thoai-2` = [A, C]. Mỗi hội thoại có sự kiện `mo_hoi_thoai` riêng với đúng hai thành viên và cần ít nhất một người được Safeguard bảo vệ (400 `moi_hoi_thoai_can_mot_nguoi_duoc_bao_ve`).
+- Mã tin duy nhất trong cả phiên. Mọi sự kiện của một tin (`sua`, `thu_hoi_tin`, `quyen`, `bien_nhan`, trả lời) phải cùng hội thoại với tin; người gửi phải là thành viên.
+- Mọi thao tác ghi của cửa sổ chat mang hoặc suy ra hội thoại; người không thuộc hội thoại của tin hay của `hoi_thoai` bị từ chối 403 `khong_trong_hoi_thoai`, hội thoại không có trả 404 `hoi_thoai_khong_ton_tai`. Đọc cũng vậy: `GET …/trang_thai?hoi_thoai=`, `GET …/the?hoi_thoai=` và `GET …/tep?tin=&phan=` chỉ trả cho thành viên. Mọi lần từ chối có người gửi được ghi vào mục “Máy chủ từ chối”, không thành sự kiện.
+- `trang_thai` của phiên `/3` có `hoi_thoai` (đang mở) và `cac_hoi_thoai`: mỗi mục `{id, ban, tin_cuoi, chua_xem, can_bao_nhan, canh_bao}`. `can_bao_nhan` là các bản người kia gửi mà người này chưa báo “đã nhận”, để cửa sổ báo “đã nhận” cả cho hội thoại không mở; “đã xem” chỉ báo cho bong bóng thật sự hiện trong hội thoại đang mở.
+
+**Chuyển tiếp.** Là sự kiện `tin` có thêm khóa `chuyen_tiep: {hoi_thoai, tin, ban, tac_gia}` trỏ về bản nguồn, không phải loại sự kiện mới.
+
+| Quy tắc | Kiểm ở |
+|---|---|
+| Người chuyển là thành viên hội thoại nguồn và hội thoại đích; đích khác nguồn | giao thức, máy chủ |
+| Sao đúng các phần được chọn của **bản hiện hành** nguồn, giữ mã phần, nội dung và `tai_san` (cùng byte, không chép thêm), theo thứ tự của nguồn | giao thức (so từng phần với phần cùng mã), máy chủ |
+| `tac_gia` là người gửi tin nguồn; `ban` là bản nguồn đã sao | giao thức |
+| Nguồn đã sửa sau khi người chuyển thấy (`ban` trong yêu cầu khác bản hiện hành): 409 `tin_goc_da_doi`; nguồn đã thu hồi: 409 `tin_goc_da_thu_hoi` | máy chủ (ghi từ chối) |
+| Bản sao không mang `tra_loi`, không sửa được (409 `tin_chuyen_tiep_khong_sua`), thu hồi được riêng | giao thức, máy chủ |
+| Không ghi gì vào hội thoại nguồn: người gửi gốc không thấy bản sao, nguồn không có sự kiện mới | máy chủ, kiểm thử |
+
+- Yêu cầu: `POST /api/chat/<token>/chuyen_tiep {ma_yeu_cau, tin, den, phan, quyen?, ban?}`. `phan` là danh sách mã phần không rỗng, không trùng (400 `phan_chuyen_tiep_khong_hop_le`, 404 `phan_khong_ton_tai`); tệp nguồn mất byte thì không sao được (`tep_thieu`, `tep_hong`). Cùng `ma_yeu_cau` gửi lại trả đúng kết quả cũ kèm `trung_yeu_cau: true`, không thêm bản sao.
+- **Quyền Safeguard ở đích độc lập.** Mặc định mỗi phần của bản sao lấy quyền hiện tại của phần nguồn; `quyen` (mã phần → bool, chỉ cho phần đã chọn) ghi đè. Phần mang `false` sinh sự kiện `quyen` của bản sao đứng trước sự kiện `tin` trong cùng thao tác. Sau đó quyền của bản sao và của nguồn đổi riêng: đổi một bên không đụng bên kia.
+- **Không cấp quyền ngược về nguồn.** Người ở đích chỉ là thành viên hội thoại đích: họ đọc được byte qua bản sao (`tep?tin=<bản sao>`), nhưng mọi đường tới tin nguồn (tệp, trạng thái, thẻ, sửa, thu hồi, quyền, biên nhận, trả lời, chuyển tiếp tiếp) vẫn bị từ chối như trước. Vai Safeguard đọc byte theo quyền của **tin được hỏi**: cùng một `tai_san` có thể chặn qua nguồn và cho qua bản sao, hay ngược lại, và mỗi lần đọc ghi vào `truy_cap` theo đúng tin.
+- **Nhãn trong cửa sổ.** Bản sao hiện “↪ Chuyển tiếp · tin của <tác giả>” và “bản N”. Chỉ thành viên hội thoại nguồn nhận thêm `nguon {hoi_thoai, tin, ban_hien_hanh, trang_thai: con | da_sua | thu_hoi, dieu_huong}` (“Xem tin gốc”, “tin gốc đã sửa (nay là bản M)”, “tin gốc đã thu hồi”). Người ở đích không nhận gì về hội thoại nguồn ngoài tên tác giả. Ở hội thoại nguồn, người chuyển thấy dưới tin “↪ đã chuyển tiếp tới <người>”, kèm “bản sao đã thu hồi” nếu có.
+- Sửa hay thu hồi nguồn không đổi bản sao; thu hồi bản sao không đổi nguồn.
+
+**Phép chiếu.** Quy tắc `chieu-v1/1` không đổi. Mỗi hội thoại có sự kiện mở V1 riêng và mọi sự kiện V1 mang `hoi_thoai` của tin, nên V1 giữ trạng thái, ứng viên và thẻ riêng từng hội thoại (thẻ máy chủ giữ theo người **và** hội thoại). Bản sao được chiếu như tin chữ của người chuyển trong hội thoại đích; quan hệ `chuyen_tiep`, tên tệp và băm không vào luồng V1.
+
+**Tệp xuất và phát lại.** Tệp xuất ghi `"schema": "lab-messaging/3"`; `python3 -m simulator.messaging.replay` phát lại cả ba định dạng (`--out` phải là thư mục chưa có). Nhóm D thêm ba mục: “Các hội thoại”, “Hội thoại của từng tin”, “Quan hệ chuyển tiếp”.
+
+**Bốn lớp.** Phần của bản sao có bốn lớp như mọi tin, lấy quyền từ lịch sử `quyen` của chính bản sao. Hàng “ngoài phần” `chuyen_tiep` ở bản sao ghi: tồn tại (phần đã sao từ tin, bản, tác giả, hội thoại nào; nguồn còn, đã sửa sang bản nào, hay đã thu hồi), được phép (`quyen_rieng_o_dich`: quyền bản sao so với quyền nguồn lúc này; nguồn thu hồi thì không còn quyền nguồn để so), thực nhận và thực xử lý (“không được giao”, “chưa hỗ trợ”: V1 chỉ nhận chữ). Hàng `duoc_chuyen_tiep` ở nguồn liệt kê các bản sao (hội thoại, bản nguồn, người chuyển, nhịp, đã thu hồi riêng chưa) với `khong_cap_quyen_nguoc`.
