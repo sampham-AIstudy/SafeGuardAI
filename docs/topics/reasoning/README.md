@@ -23,6 +23,8 @@ V1 từng chọn đúng tin dặn từ chối đưa mã rồi hiện một thẻ
 
 **Hệ quả thiết kế ứng viên.** System 1 có thể đề cử việc gửi ở cả bốn câu. Để suy luận tiếp, Memory cần giữ cách truy về lời gốc, ai được quy là người đề nghị và phần phát ngôn làm đổi hướng hành động. Khi có nhiều cách đọc dẫn tới hệ quả khác nhau, Attention đưa cả phần trích lẫn mệnh đề bao quanh nó cho System 2 đối chiếu. Ở dòng cuối, phủ định áp vào việc “bảo”, nên không thể đảo cơ học lời can thành lời yêu cầu. Một ứng viên chỉ có động từ, vật và người nhận sẽ làm bốn trường hợp trông giống nhau. Có thể khắc phục bằng biểu diễn giàu quan hệ hoặc bằng cách đọc lại trực tiếp đoạn nguồn đúng lúc; hai cách đều phải chỉ ra được tại sao kết luận thay đổi. Đây là yêu cầu về thông tin cần có cho suy luận, chưa phải quyết định về cấu trúc lưu hoặc kiến trúc V2.
 
+**Đường đi của lỗi trên dev V1.** Trong luồng hư cấu công khai, Linh kể về một người giả nhân viên gọi xin mã rồi dặn mọi người giữ mã. Bản chạy lại vẫn hiện thẻ quy cả lời xin mã và lời xưng danh cho Linh. Mã tìm động từ gần từ chỉ mã, gắn lời xưng danh theo người gửi rồi dùng mẫu thẻ có sẵn động từ “đề nghị”. Chỉ đổi ngưỡng cảnh báo sẽ không sửa được quan hệ sai đã ghi. Với ca niêm phong, vết chỉ cho thấy ứng viên xin mã sai ở nhịp 2; không xác định được bước đọc cụ thể nào sai từ vết này. Kết luận trên dev dựa vào [tin gốc](../../../experiments/exp017/dev_stream_tre2.json), [bộ đọc và bộ soạn thẻ](../../../experiments/integrated/v1.py). [EXP-016](../../experiments/EXP-016-role-oracle/results.md) cho một lý do độc lập để tránh chỉ thêm nhãn loại tin: trong nhiệm vụ khác của bộ đó, cấp loại đúng chưa khôi phục câu trả lời bị mất.
+
 ## Vì sao quan trọng với Safeguard
 
 - Đây là năng lực đánh giá nguy cơ.
