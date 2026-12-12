@@ -1,7 +1,7 @@
 # Trạng thái
-Cập nhật: 2026-12-11
+Cập nhật: 2026-12-12
 Giai đoạn: Phát triển hệ thống nghiên cứu tích hợp đầu–cuối theo vòng xây dựng, chạy, đánh giá, chẩn đoán và cải thiện (D35). Thiết kế khái niệm tiếp tục phục vụ vòng này.
-Trọng tâm: mở rộng Lab theo [D38](project/messaging-platform-proposal.md#phân-tích-cho-d38), lần lượt bàn giao hội thoại đa nội dung, thao tác thường ngày và chuyển tiếp giữa các hội thoại hai người. Nghiệm thu D18 độc lập sau từng đợt. Giữ V1 và EXP-017, chưa làm nhóm hay V2.
+Trọng tâm: đợt 3 theo [D38](project/messaging-platform-proposal.md#phân-tích-cho-d38), chuyển tiếp giữa các hội thoại hai người và bàn giao Lab. Đợt 2 đã [đạt D18 tại 3777ad9](../evaluation/messaging/d18-3777ad9/README.md). Nghiệm thu độc lập đợt 3 trước bàn giao. Giữ V1 và EXP-017, chưa làm nhóm hay V2.
 Phạm vi đang làm:
 - Được phép: hình thành, phân tích, so sánh, sửa hay loại thiết kế khái niệm; nghiên cứu, kể cả so sánh công nghệ; tự commit `docs/` (D6, D14, D20).
 - D37 cho phép duy trì công cụ web Python và SQLite trong kho, với danh tính và dữ liệu hư cấu, chi phí dịch vụ bằng 0, theo D18.
