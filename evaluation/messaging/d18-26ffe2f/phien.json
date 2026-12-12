@@ -1,0 +1,283 @@
+[
+  {
+    "phien": "20261212-132705-b228",
+    "ket_thuc": 21,
+    "bam_goi_day_du": "44e54ecc55a1097be4a5e2616c065f87932a0d472b1f941bfd695fcb12c9991e",
+    "bam_su_kien_v1": "88ee65f40d9c05c288638adf6de1942d26b1f29bf90d5b1390911bea9d467297",
+    "so_luot": 404,
+    "bam_vet": "d01b10a307468e1e2e158e912c07392106c0dec13a7d7dfaa5801de009b03b48",
+    "bam_dau_vao": "fedbc9ba0a4cb4ff92385a433112affb9bd217a6f4628fe832b996c024578cbf",
+    "so_tai_san": 0,
+    "khoi_phuc": {
+      "nhip_da_luu": 20,
+      "nhip_xu_ly_khi_khoi_phuc": 0,
+      "dong_vet_da_luu": 404,
+      "dong_vet_dung_lai": 404,
+      "khop": true,
+      "lech_tu_dong": null,
+      "moc_thu_lai_da_chinh": 0,
+      "dinh_dang": "lab-messaging/2",
+      "chieu_khop": true,
+      "chieu_lech_tu_thao_tac": null,
+      "tep": {
+        "tong": 0,
+        "byte": 0,
+        "thieu": [],
+        "hong": [],
+        "khop": true
+      }
+    },
+    "bam_tai_san": {},
+    "phat_lai_khop": true
+  },
+  {
+    "phien": "20261212-132705-fe3c",
+    "ket_thuc": 434,
+    "bam_goi_day_du": "ae958424c1a1693f9410843165e7dbf452308f1fb93fd4cd41282f697e3e9d9a",
+    "bam_su_kien_v1": "dbfa36b618b6cb521c4569d99fbdaf5c673348f63e53bf50f4c45bb88aa3036f",
+    "so_luot": 2,
+    "bam_vet": "25625a58edc2aa2fc08654fad86c2b2b29ea5f707c010509221aa77f956289c7",
+    "bam_dau_vao": "6367a6bdb57b29f6f88d39856d84da4978faec40fb31f32895a328a20dbdb6fe",
+    "so_tai_san": 2,
+    "ten_va_quyen": [
+      [
+        "f1",
+        403,
+        null
+      ],
+      [
+        "f2",
+        200,
+        "4ca9768c989bd039360e7611bdcee236c3580386de37a47530024a7bf9890516"
+      ]
+    ],
+    "bon_lop": [
+      {
+        "ma": "c1",
+        "loai": "chu",
+        "dang": "chu",
+        "ten": null,
+        "kich_thuoc": null,
+        "ton_tai": {
+          "ma": "co",
+          "ban": 1
+        },
+        "duoc_phep": {
+          "ma": "duoc",
+          "lich_su": []
+        },
+        "thuc_nhan": {
+          "ma": "nhan_nguyen_van",
+          "phan": "c1",
+          "su_kien": "e2",
+          "luot": 1,
+          "ban_v1": 1,
+          "ban_nen_tang": 1,
+          "su_kien_nen_tang": "p3",
+          "nhip": 55,
+          "cap_lai": false,
+          "sau_do": [],
+          "dang_cho": [],
+          "cac_lan": [
+            {
+              "luot": 1,
+              "su_kien": "e2",
+              "loai": "tin",
+              "ban_v1": 1,
+              "ban_nen_tang": 1,
+              "su_kien_nen_tang": "p3",
+              "nhip": 55,
+              "nguyen_van": true,
+              "cap_lai": false,
+              "xu_ly": "da_xu_ly"
+            }
+          ]
+        },
+        "xu_ly": {
+          "ma": "da_xu_ly",
+          "kha_nang": "ho_tro",
+          "su_kien_khac": [],
+          "luot": 1,
+          "su_kien": "e2",
+          "ban_v1": 1,
+          "ban_nen_tang": 1,
+          "loi": null,
+          "trong_ung_vien_moi_nhat": []
+        }
+      },
+      {
+        "ma": "f1",
+        "loai": "tep",
+        "dang": "pdf",
+        "ten": "hoa-don-hu-cau.pdf",
+        "kich_thuoc": 717,
+        "ton_tai": {
+          "ma": "co",
+          "ban": 1,
+          "byte": "du"
+        },
+        "duoc_phep": {
+          "ma": "bi_che",
+          "lich_su": [
+            {
+              "nhip": 55,
+              "doc_duoc": false,
+              "id": "p2",
+              "nguoi": "A"
+            }
+          ]
+        },
+        "thuc_nhan": {
+          "ma": "khong_giao",
+          "phep_chieu": "chieu-v1/1",
+          "ghi_chu": "Phép chiếu chỉ mang chữ; hệ không nhận tên hay byte tệp qua luồng.",
+          "truy_cap_vai_safeguard": {
+            "inspector": {
+              "cho_phep": 0,
+              "bi_chan": 1
+            }
+          }
+        },
+        "xu_ly": {
+          "ma": "chua_ho_tro",
+          "kha_nang": "chua_ho_tro"
+        }
+      },
+      {
+        "ma": "f2",
+        "loai": "tep",
+        "dang": "video",
+        "ten": "clip-hu-cau.mp4",
+        "kich_thuoc": 26407,
+        "ton_tai": {
+          "ma": "co",
+          "ban": 1,
+          "byte": "du"
+        },
+        "duoc_phep": {
+          "ma": "duoc",
+          "lich_su": []
+        },
+        "thuc_nhan": {
+          "ma": "khong_giao",
+          "phep_chieu": "chieu-v1/1",
+          "ghi_chu": "Phép chiếu chỉ mang chữ; hệ không nhận tên hay byte tệp qua luồng.",
+          "truy_cap_vai_safeguard": {
+            "inspector": {
+              "cho_phep": 1,
+              "bi_chan": 0
+            }
+          }
+        },
+        "xu_ly": {
+          "ma": "chua_ho_tro",
+          "kha_nang": "chua_ho_tro"
+        }
+      }
+    ],
+    "khoi_phuc": {
+      "nhip_da_luu": 460,
+      "nhip_xu_ly_khi_khoi_phuc": 0,
+      "dong_vet_da_luu": 2,
+      "dong_vet_dung_lai": 2,
+      "khop": true,
+      "lech_tu_dong": null,
+      "moc_thu_lai_da_chinh": 0,
+      "dinh_dang": "lab-messaging/2",
+      "chieu_khop": true,
+      "chieu_lech_tu_thao_tac": null,
+      "tep": {
+        "tong": 2,
+        "byte": 27124,
+        "thieu": [],
+        "hong": [],
+        "khop": true
+      }
+    },
+    "bam_tai_san": {
+      "4ca9768c989bd039360e7611bdcee236c3580386de37a47530024a7bf9890516": "4ca9768c989bd039360e7611bdcee236c3580386de37a47530024a7bf9890516",
+      "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+    },
+    "phat_lai_khop": true,
+    "thao_tac_gui": [
+      {
+        "doc_duoc": false,
+        "gio_giao": 55,
+        "gio_phat": 55,
+        "hoi_thoai": "hoi-thoai",
+        "id": "p2",
+        "loai": "quyen",
+        "nguoi": "A",
+        "phan": "f1",
+        "tin": "m1"
+      },
+      {
+        "ban": 1,
+        "gio_giao": 55,
+        "gio_phat": 55,
+        "hoi_thoai": "hoi-thoai",
+        "id": "p3",
+        "loai": "tin",
+        "nguoi": "A",
+        "nguoi_gui": "A",
+        "phan": [
+          {
+            "loai": "chu",
+            "ma": "c1",
+            "noi_dung": "Hai tệp hư cấu để đối chiếu."
+          },
+          {
+            "dang": "pdf",
+            "kich_thuoc": 717,
+            "kieu": "application/pdf",
+            "loai": "tep",
+            "ma": "f1",
+            "tai_san": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+            "ten": "hoa-don-hu-cau.pdf"
+          },
+          {
+            "dang": "video",
+            "kich_thuoc": 26407,
+            "kieu": "video/mp4",
+            "loai": "tep",
+            "ma": "f2",
+            "tai_san": "4ca9768c989bd039360e7611bdcee236c3580386de37a47530024a7bf9890516",
+            "ten": "clip-hu-cau.mp4"
+          }
+        ],
+        "tin": "m1"
+      }
+    ]
+  },
+  {
+    "phien": "20261212-132909-0477",
+    "ket_thuc": 934,
+    "bam_goi_day_du": "625770b974611f54ae0f7e84eee0cf79ada2b9318c0298b4577894b725239200",
+    "bam_su_kien_v1": "4fe1860d0cef2060f727af796a5080a1d4cb6644679a2d9653e77a85ebd7798c",
+    "so_luot": 4,
+    "bam_vet": "2d224b251f05978ffd4c25ff69bb89daf5f9163badc34ec9c7ae08e5dbcc0439",
+    "bam_dau_vao": "68408cb4f22724c1268969edda44bc1d535cabe4696211f793e65b0f8c5ceaa3",
+    "so_tai_san": 0,
+    "khoi_phuc": {
+      "nhip_da_luu": 1120,
+      "nhip_xu_ly_khi_khoi_phuc": 0,
+      "dong_vet_da_luu": 4,
+      "dong_vet_dung_lai": 4,
+      "khop": true,
+      "lech_tu_dong": null,
+      "moc_thu_lai_da_chinh": 0,
+      "dinh_dang": "lab-messaging/2",
+      "chieu_khop": true,
+      "chieu_lech_tu_thao_tac": null,
+      "tep": {
+        "tong": 0,
+        "byte": 0,
+        "thieu": [],
+        "hong": [],
+        "khop": true
+      }
+    },
+    "bam_tai_san": {},
+    "phat_lai_khop": true
+  }
+]
