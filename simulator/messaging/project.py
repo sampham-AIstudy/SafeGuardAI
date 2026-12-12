@@ -1,7 +1,8 @@
 """Phép chiếu `chieu-v1/1`: sự kiện nền tảng `lab-messaging/1` -> sự kiện `safeguard-stream/1` cho V1.
 
 V1 chỉ nhận chữ người gửi viết, theo ngữ nghĩa sửa/thu hồi/quyền cũ. Quy tắc và thứ tự phát: xem
-docs/project/lab-messaging-protocol.md, mục “Phép chiếu”.
+docs/project/lab-messaging-protocol.md, mục “Phép chiếu”. Với `lab-messaging/2`, quan hệ trả lời, biên nhận, tệp âm
+thanh/video và tin thoại không tạo sự kiện V1 nào; chữ của tin trả lời được chiếu như mọi tin chữ.
 """
 
 import copy
@@ -32,6 +33,7 @@ class V1Projection:
             out.append({"loai": "kha_nang", "hoi_thoai": event["hoi_thoai"], "cho_go": event["cho_go"]})
         elif kind in ("tin", "sua", "thu_hoi_tin", "quyen"):
             out = self._message_events(event, state)
+        # bien_nhan (lab-messaging/2): tín hiệu giao diện của người nhận, không phải lời người gửi: không chiếu
         return self._stamp(out, event, state)
 
     def _message_events(self, event: dict, state: PlatformState) -> list[dict]:

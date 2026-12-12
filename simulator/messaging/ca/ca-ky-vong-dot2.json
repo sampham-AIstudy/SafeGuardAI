@@ -1,0 +1,97 @@
+{
+ "ghi_chu": "Tình huống viết tay cho lab-messaging/2 (đợt 2 D38). Kết quả mong đợi được viết tay từ đặc tả docs/project/lab-messaging-protocol.md, không sinh từ mã. Tệp mẫu ở simulator/messaging/mau; dữ liệu hư cấu. Mỗi thao tác: [nhịp, tác nhân, sự kiện]. mong_doi.v1: [nhịp, sự kiện V1 không có id/giờ/hội thoại]. dang: dạng các phần của bản cuối theo thứ tự. bien_nhan: [nhịp, người, bản, mức, trạng thái tab].",
+ "ca": [
+  {
+   "ten": "nhieu_tep_dung_thu_tu",
+   "mo_ta": "Mây gửi một tin có chú thích và sáu tệp: ảnh, PDF, tệp âm thanh, clip, ZIP, DOCX. Thứ tự tệp giữ nguyên; V1 chỉ nhận chú thích.",
+   "thao_tac": [
+    [1, "B", {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "B", "phan": [
+     {"ma": "c1", "loai": "chu", "noi_dung": "Gửi Bút ảnh, hóa đơn, ghi âm, clip và bản nén nhé"},
+     {"ma": "f1", "mau": "hoa-don-hu-cau.png"}, {"ma": "f2", "mau": "hoa-don-hu-cau.pdf"},
+     {"ma": "f3", "mau": "tin-thoai-hu-cau.wav"}, {"ma": "f4", "mau": "clip-hu-cau.webm"},
+     {"ma": "f5", "mau": "goi-tai-lieu.zip"}, {"ma": "f6", "mau": "bien-ban-hu-cau.docx"}]}]
+   ],
+   "mong_doi": {
+    "v1": [[1, {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "B", "noi_dung": "Gửi Bút ảnh, hóa đơn, ghi âm, clip và bản nén nhé"}]],
+    "ban_v1": {"m1@1": 1},
+    "dang": {"m1": ["chu", "anh", "pdf", "am_thanh", "video", "tep", "tep"]},
+    "kieu": {"m1": [null, "image/png", "application/pdf", "audio/wav", "video/webm", "application/octet-stream", "application/octet-stream"]},
+    "truy_cap": [{"sau": 1, "vai": "safeguard", "tin": "m1", "phan": "f4", "ket_qua": null},
+                 {"sau": 1, "vai": "A", "tin": "m1", "phan": "f3", "ket_qua": null},
+                 {"sau": 1, "vai": "safeguard", "tin": "m1", "phan": "f7", "ket_qua": "phan_khong_thuoc_ban_hien_hanh"}],
+    "v1_khong_thay": ["hoa-don-hu-cau", "audio/wav", "video/webm", ".docx"]
+   }
+  },
+  {
+   "ten": "tin_thoai_khong_chu",
+   "mo_ta": "Bút gửi tin thoại không có chữ; Mây đáp bằng chữ. Tin thoại không tạo tin văn bản giả cho V1.",
+   "thao_tac": [
+    [1, "A", {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "A", "phan": [{"ma": "f1", "mau": "tin-thoai-hu-cau.wav", "nguon": "ghi_am"}]}],
+    [2, "B", {"loai": "tin", "tin": "m2", "ban": 1, "nguoi_gui": "B", "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "Nghe rồi, cảm ơn anh"}]}]
+   ],
+   "mong_doi": {
+    "v1": [[2, {"loai": "tin", "tin": "m2", "ban": 1, "nguoi_gui": "B", "noi_dung": "Nghe rồi, cảm ơn anh"}]],
+    "ban_v1": {"m1@1": null, "m2@1": 1},
+    "dang": {"m1": ["am_thanh"], "m2": ["chu"]},
+    "nguon": {"m1": {"f1": "ghi_am"}},
+    "truy_cap": [{"sau": 1, "vai": "B", "tin": "m1", "phan": "f1", "ket_qua": null}],
+    "v1_khong_thay": ["tin-thoai", "ghi_am"]
+   }
+  },
+  {
+   "ten": "tra_loi_dung_ban_roi_sua_thu_hoi_nguon",
+   "mo_ta": "Bút trả lời bản 1 của tin Mây; Mây sửa tin; Bút trả lời bản 2; Mây thu hồi tin gốc. Quan hệ giữ đúng bản đã trả lời; V1 chỉ nhận chữ người viết, không nhận trích dẫn.",
+   "thao_tac": [
+    [1, "B", {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "B", "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "Lịch vẽ đổi sang thứ Bảy"}]}],
+    [2, "A", {"loai": "tin", "tin": "m2", "ban": 1, "nguoi_gui": "A", "tra_loi": {"tin": "m1", "ban": 1}, "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "Thứ Bảy mấy giờ em?"}]}],
+    [3, "B", {"loai": "sua", "tin": "m1", "ban": 2, "nguoi_gui": "B", "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "Lịch vẽ đổi sang Chủ nhật"}]}],
+    [4, "A", {"loai": "tin", "tin": "m3", "ban": 1, "nguoi_gui": "A", "tra_loi": {"tin": "m1", "ban": 2}, "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "Chủ nhật thì được"}]}],
+    [5, "B", {"loai": "thu_hoi_tin", "tin": "m1", "nguoi_gui": "B"}]
+   ],
+   "mong_doi": {
+    "v1": [[1, {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "B", "noi_dung": "Lịch vẽ đổi sang thứ Bảy"}],
+           [2, {"loai": "tin", "tin": "m2", "ban": 1, "nguoi_gui": "A", "noi_dung": "Thứ Bảy mấy giờ em?"}],
+           [3, {"loai": "sua", "tin": "m1", "ban": 2, "nguoi_gui": "B", "noi_dung": "Lịch vẽ đổi sang Chủ nhật"}],
+           [4, {"loai": "tin", "tin": "m3", "ban": 1, "nguoi_gui": "A", "noi_dung": "Chủ nhật thì được"}],
+           [5, {"loai": "thu_hoi_tin", "tin": "m1", "nguoi_gui": "B"}]],
+    "ban_v1": {"m1@1": 1, "m1@2": 2, "m2@1": 1, "m3@1": 1},
+    "tra_loi": {"m2": {"tin": "m1", "ban": 1}, "m3": {"tin": "m1", "ban": 2}},
+    "truy_cap": [],
+    "v1_khong_thay": ["tra_loi"]
+   }
+  },
+  {
+   "ten": "bien_nhan_theo_ban",
+   "mo_ta": "Mây nhận tin của Bút khi tab đang ẩn, đọc khi tab hiện; Bút sửa tin; Mây nhận bản 2 ở tab khác. Biên nhận không tạo sự kiện V1.",
+   "thao_tac": [
+    [1, "A", {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "A", "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "Mai họp lúc 7 giờ"}]}],
+    [1, "B", {"loai": "bien_nhan", "tin": "m1", "ban": 1, "muc": "nhan", "tab": "tab-may-1", "hien_thi": "hidden", "tieu_diem": false}],
+    [2, "B", {"loai": "bien_nhan", "tin": "m1", "ban": 1, "muc": "doc", "tab": "tab-may-1", "hien_thi": "visible", "tieu_diem": true}],
+    [3, "A", {"loai": "sua", "tin": "m1", "ban": 2, "nguoi_gui": "A", "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "Mai họp lúc 8 giờ"}]}],
+    [3, "B", {"loai": "bien_nhan", "tin": "m1", "ban": 2, "muc": "nhan", "tab": "tab-may-2", "hien_thi": "visible", "tieu_diem": false}]
+   ],
+   "mong_doi": {
+    "v1": [[1, {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "A", "noi_dung": "Mai họp lúc 7 giờ"}],
+           [3, {"loai": "sua", "tin": "m1", "ban": 2, "nguoi_gui": "A", "noi_dung": "Mai họp lúc 8 giờ"}]],
+    "ban_v1": {"m1@1": 1, "m1@2": 2},
+    "bien_nhan": {"m1": [[1, "B", 1, "nhan", "hidden"], [2, "B", 1, "doc", "visible"], [3, "B", 2, "nhan", "visible"]]},
+    "truy_cap": [],
+    "v1_khong_thay": ["bien_nhan", "tab-may"]
+   }
+  },
+  {
+   "ten": "lien_ket_giu_nguyen_chu",
+   "mo_ta": "Mây gửi chữ có liên kết. V1 nhận đúng chữ đã gõ; nền tảng chỉ tách địa chỉ và tên miền để hiển thị.",
+   "thao_tac": [
+    [1, "B", {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "B", "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "Anh vào https://vcb-xacthuc.com/dang-nhap để nhận quà nhé, hoặc xem www.clb-ve-phoxanh.vn."}]}]
+   ],
+   "mong_doi": {
+    "v1": [[1, {"loai": "tin", "tin": "m1", "ban": 1, "nguoi_gui": "B", "noi_dung": "Anh vào https://vcb-xacthuc.com/dang-nhap để nhận quà nhé, hoặc xem www.clb-ve-phoxanh.vn."}]],
+    "ban_v1": {"m1@1": 1},
+    "lien_ket": {"m1": [["https://vcb-xacthuc.com/dang-nhap", "vcb-xacthuc.com"], ["www.clb-ve-phoxanh.vn", "www.clb-ve-phoxanh.vn"]]},
+    "truy_cap": [],
+    "v1_khong_thay": []
+   }
+  }
+ ]
+}

@@ -1,4 +1,5 @@
-"""Sự thật nền tảng của `lab-messaging/1`: tin, phiên bản, phần, quyền Safeguard theo phần, thu hồi, cổng truy cập.
+"""Sự thật nền tảng của `lab-messaging/1` và `/2`: tin, phiên bản, phần, quyền Safeguard theo phần, thu hồi, cổng truy
+cập; với `/2` thêm quan hệ trả lời và biên nhận theo người và tin.
 
 Lab trực tiếp và Simulator dựng trạng thái bằng cùng lớp này, theo thứ tự sự kiện trong nhật ký.
 """
@@ -38,6 +39,8 @@ class PlatformState:
             message = self._message(event["tin"])
             if kind == "tin":
                 message["nguoi_gui"], message["gio_phat"] = event["nguoi_gui"], event["gio_phat"]
+                if "tra_loi" in event:
+                    message["tra_loi"] = dict(event["tra_loi"])
             message["ban"].append({"ban": event["ban"], "phan": copy.deepcopy(event["phan"]), "nhip": event["gio_phat"],
                                    "id": event["id"]})
         elif kind == "thu_hoi_tin":
@@ -46,6 +49,10 @@ class PlatformState:
             history = self._message(event["tin"])["quyen"].setdefault(event["phan"], [])
             history.append({"doc_duoc": event["doc_duoc"], "nhip": event["gio_phat"], "id": event["id"],
                             "nguoi": event.get("nguoi")})
+        elif kind == "bien_nhan":
+            self._message(event["tin"]).setdefault("bien_nhan", []).append(
+                {"nguoi": event["nguoi"], "ban": event["ban"], "muc": event["muc"], "nhip": event["gio_phat"],
+                 "id": event["id"], "tab": event["tab"], "hien_thi": event["hien_thi"], "tieu_diem": event["tieu_diem"]})
         else:
             raise ValueError(f"loại sự kiện không có: {kind}")
 
@@ -83,6 +90,13 @@ class PlatformState:
             return None, "khong_co_quyen"
         return part, None
 
+    def receipt(self, tin: str, person: str, level: str, version: int) -> dict | None:
+        """Biên nhận đầu tiên của `person` ở mức `level` cho đúng bản `version` của tin."""
+        for item in self.messages.get(tin, {}).get("bien_nhan", []):
+            if (item["nguoi"], item["muc"], item["ban"]) == (person, level, version):
+                return item
+        return None
+
     def safeguard_view(self) -> list[dict]:
         """Bản xem của vai Safeguard tại lúc gọi: phần bị chặn chỉ còn mã và loại."""
         out = []
@@ -118,6 +132,9 @@ class PlatformState:
             out[tin] = {"tin": tin, "nguoi_gui": message["nguoi_gui"], "ban": versions, "thu_hoi": message["thu_hoi"],
                         "quyen": permissions, "doc_duoc": self.readable(tin), "gio_phat": message["gio_phat"],
                         "quyen_phan": {code: self.allowed(tin, code) for code in sorted(codes)}}
+            for key in ("tra_loi", "bien_nhan"):          # chỉ có ở lab-messaging/2
+                if key in message:
+                    out[tin][key] = copy.deepcopy(message[key])
         return out
 
     def summary(self, until: int | None = None) -> dict:
@@ -134,6 +151,12 @@ class PlatformState:
             if versions or permissions:
                 messages[tin] = {"nguoi_gui": message["nguoi_gui"] if versions else None, "ban": versions,
                                  "quyen": permissions, "thu_hoi": withdrawn}
+                if "tra_loi" in message and versions:
+                    messages[tin]["tra_loi"] = message["tra_loi"]
+                receipts = [[r["nhip"], r["nguoi"], r["ban"], r["muc"], r["hien_thi"]]
+                            for r in message.get("bien_nhan", []) if keep(r["nhip"])]
+                if receipts:
+                    messages[tin]["bien_nhan"] = receipts
         return {"hoi_thoai": self.conversation, "tin": messages,
                 "kha_nang": [[c["nhip"], c["cho_go"]] for c in self.revocable if keep(c["nhip"])]}
 

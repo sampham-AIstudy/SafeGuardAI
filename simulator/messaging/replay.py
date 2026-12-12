@@ -1,9 +1,10 @@
-"""Phát lại một luồng `lab-messaging/1` độc lập với Lab: dựng nền tảng, kiểm byte tệp, chiếu sang V1, chạy Simulator.
+"""Phát lại một luồng `lab-messaging/1` hoặc `lab-messaging/2` độc lập với Lab: dựng nền tảng, kiểm byte tệp, chiếu sang V1, chạy Simulator.
 
     PYTHONPATH=. python3 -m simulator.messaging.replay LUONG.json [--he v1] [--out THU_MUC]
 
 In tóm tắt JSON: sự thật nền tảng (tin, phiên bản, quyền, băm tệp), luồng V1 đã chiếu và kết quả Simulator
-(`experiments.integrated.run.execute`, mã đã đăng ký, không sửa). Với `--out`, ghi thêm `luong_v1.json`,
+(`experiments.integrated.run.execute`, mã đã đăng ký, không sửa). Với `lab-messaging/2`, tóm tắt nền tảng có
+thêm quan hệ trả lời và biên nhận đã ghi. Với `--out`, ghi thêm `luong_v1.json`,
 `vet.jsonl` và `tom_tat.json`.
 """
 
