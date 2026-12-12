@@ -2,7 +2,17 @@
 
 Tóm tắt: **Suy luận, độ tin cậy cao về nguyên tắc.** Để chấm cả vòng đời cảnh báo, cần phát lại những gì hệ thống có thể biết tại từng thời điểm và gắn nhãn khi nào cảnh báo có căn cứ, cần đổi hoặc cần thu hồi. Nên đo riêng khả năng cảnh báo đúng lúc, gánh nặng cảnh báo sai, chất lượng cập nhật và thu hồi, cùng độ trễ xử lý và tài nguyên. Các ngưỡng vận hành còn mở. Xem [giao thức đo sơ bộ](temporal-evaluation.md).
 Bí danh: evaluation, benchmark, harness, metric, đo lường, nhãn theo thời gian, phát hiện sớm, false positive, alert fatigue, thu hồi, hiệu chỉnh, calibration, độ trễ, do luong, vòng kín, vong kin, closed loop, tac dong canh bao
-Rà soát lần cuối: 2026-12-05
+Rà soát lần cuối: 2026-12-12
+
+## Khi nào tìm được đúng tin là bằng chứng hệ hiểu hội thoại?
+
+**Phản biện của Reviewer, ngày 12/12/2026.** Trong [trao đổi gốc](../../sources/safeguard-knowledge-2026-12-12/08-discussion-record.md), người dùng yêu cầu giải thích được cách giải mới gọi là hiểu bài toán. Khi đánh giá Safeguard, cùng một câu trả lời đúng có thể có ba nguyên nhân khác nhau: hệ nhận ra tham chiếu, được cấp sẵn đúng nguồn, hoặc đoán trúng dù đọc nhầm nguồn. EXP-017 đã cho một trường hợp phân biệt được bằng chứng: V1 dẫn đúng tin dặn từ chối đưa mã rồi diễn giải ngược thành đề nghị gửi mã. Khả năng chọn nguồn và khả năng hiểu lời trong nguồn cần có căn cứ riêng. [Kết quả EXP-017](../../experiments/EXP-017-integrated-v1/results.md)
+
+**Ví dụ để thống nhất cách đọc, chưa thực nghiệm.** Mây gửi ảnh xe, nói “Chiếc này đắt lắm”, rồi Sỏi trả lời “Để tháng sau vậy”. Ảnh giúp nhận ra đối tượng. Câu nói về giá cho một căn cứ để hiểu vì sao Sỏi có thể muốn hoãn. Nếu hai người đồng thời bàn lịch đi chơi, đối tượng của việc hoãn vẫn có thể chưa rõ. Giả sử lượt sau Sỏi nói “Ý mình là chuyến đi”: ở lượt đó, câu mới phân biệt được hai cách hiểu. Nếu chấm lượt trước bằng đáp án “chuyến đi” lấy từ lượt sau, phép chấm sẽ thưởng cho đoán trước và phạt một câu trả lời biết giữ điều chưa rõ. Đây là ví dụ bổ sung của Reviewer từ [chuỗi ảnh xe trong hồ sơ](../../sources/safeguard-knowledge-2026-12-12/02-conceptual-mechanism.md).
+
+Ở một diễn tiến khác, giả sử vừa có ảnh vừa có lời xác nhận rõ chiếc xe nào. Hai đường đọc có thể đưa đến cùng một kết luận có căn cứ. Nếu phiếu chỉ chấp nhận đúng đường đi người soạn đã nghĩ tới, nó sẽ đánh trượt đường đọc hợp lệ còn lại. Ngược lại, bộ chấm vẫn có thể nêu đúng xe dù đọc nhầm ảnh thứ hai. Câu hỏi nên thống nhất trước là *nội dung nào được phép kết luận ở lượt này, nguồn nào hoặc tổ hợp nguồn nào đủ cho nó, có phản chứng nào phải xét?* Nhờ vậy có thể giữ nhiều đường dẫn đúng và nhận diện trường hợp kết luận vượt căn cứ, không phải gán một phần trăm “đúng” cho mọi cặp. [Liên hệ, ghi nhớ và liên tưởng](../information-network/message-relations-and-attention.md)
+
+**Hệ quả cho hướng nghiên cứu.** Đọc lại cùng tiền tố là đối chứng đơn giản. Cấp sẵn đúng nguồn giúp xem người suy luận có hiểu được nó hay không. Cấp sẵn cạnh đúng giúp xem phép duyệt có đưa được nguồn tới người đọc hay không. Chỉ khi quan hệ phải được phát hiện từ các tin thực nhận mới có bằng chứng về năng lực nhận biết. Nếu hai phía đều tìm đúng tin nhưng vẫn đọc ngược lời phủ định, vấn đề ưu tiên ở lượt ấy là suy luận. Nếu chỉ bản gốc giữ được chi tiết phân biệt hai cách hiểu, phương pháp chấm đa phương thức trở thành câu hỏi thích hợp. Đây là căn cứ chọn hướng thảo luận, chưa phải đăng ký phép thử. [Đối chiếu Vision của Research Lead](../../project/hieu-hoi-thoai-2026-12-12.md)
 
 ## Vì sao quan trọng với Safeguard
 

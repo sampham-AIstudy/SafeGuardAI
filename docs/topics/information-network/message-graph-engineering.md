@@ -9,6 +9,10 @@
 
 Cả bốn điều kiện đều kiểm được trước khi chọn model. Chưa chạy model nào, chưa gọi dịch vụ nào.
 
+**Ghi chú phản biện ngày 12/12/2026.** Hai kết luận dưới đây cần điều kiện khi dùng để quyết định. Thứ nhất, một hàm chạy tất định vẫn có thể trả về phân phối xác suất. Ghi lại điểm cho phép phát lại riêng phần sau bộ chấm. Muốn kiểm khả năng tính lại điểm thì phải chạy lại bộ chấm trong điều kiện xác định. Kết quả chênh khi đổi nhân tính chỉ là bằng chứng về việc đổi cấu hình. Nó chưa cho biết hai lần chạy cùng cấu hình có khác nhau. Vì thế chưa có cơ sở biến lưu điểm thành yêu cầu duy nhất của Vision. [Đầu ra theo câu hỏi của Cloudflare](https://developers.cloudflare.com/workers-ai/models/clef-omni/)
+
+Thứ hai, ở §2 cần tách số cặp khỏi lượng đầu vào đọc lặp. Giả sử mỗi tin có cùng độ dài, mỗi yêu cầu mang toàn bộ tiền tố, tối đa 64 câu hỏi và chưa chạm giới hạn ngữ cảnh. Ở lượt `t`, tiền tố dài tỷ lệ với `t` được gửi `ceil((t−1)/64)` lần. Nếu số lô tăng theo độ dài hội thoại thì tổng phần tiền tố đọc lặp có thể tăng theo bậc ba. Nếu mỗi lô chỉ mang tin mới và các tin cũ của lô, tổng này có thể tăng bậc hai nhưng các lô thấy bối cảnh khác. Con số 255 yêu cầu ở 150 tin vẫn đúng theo cách gom tối đa 64 câu hỏi mỗi lượt. Chưa có số đo chi phí hay độ trễ của Safeguard cho hai cách này. [Giới hạn đầu vào công bố](https://developers.cloudflare.com/workers-ai/models/clef-omni/)
+
 Bí danh: message graph engineering, all-pairs scoring, Clef-omni self-host, quantization, GGUF, int4, replay determinism, version anchoring, given edges, scored edges, đồ thị từng tin, chấm mọi cặp, tự vận hành, lượng tử hóa, tái lập phát lại, neo phiên bản, cạnh nền tảng, cạnh được chấm, do thi tung tin, cham moi cap, tu van hanh, luong tu hoa, tai lap phat lai, neo phien ban
 
 Rà soát lần cuối: 2026-12-12. Đối chiếu với kho tại `a62b6c1`. Bài khái niệm đi kèm: [cơ chế hình thành, tìm lại và rà liên hệ giữa các tin](message-relations-and-attention.md), [bằng chứng về Clef-omni](../../sources/clef-omni-method-evidence.md), [bài đối chiếu của Research Lead](../../project/hieu-hoi-thoai-2026-12-12.md), [hồ sơ gốc](../../sources/safeguard-knowledge-2026-12-12/README.md).
