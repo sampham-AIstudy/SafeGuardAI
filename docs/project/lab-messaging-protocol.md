@@ -1,6 +1,6 @@
 # Giao thức nền tảng `lab-messaging/1` và phép chiếu `chieu-v1/1` (D38, đợt 1)
 
-Đặc tả này chốt định dạng sự kiện của nền tảng nhắn tin, quy tắc quyền, cách lưu tệp và cách chiếu sang luồng `safeguard-stream/1` cho V1. Mã thực hiện nằm ở `simulator/messaging/`; Lab trực tiếp và Simulator dùng cùng mã đó. Phạm vi là đợt 1 của [phương án D38](messaging-platform-proposal.md): một hội thoại hai người, văn bản, ảnh, PDF và tệp thông thường, sửa, thu hồi, quyền theo phần. Trả lời, chuyển tiếp, biên nhận, âm thanh, video và nhiều tệp trong một tin thuộc các đợt sau.
+Đặc tả này chốt định dạng sự kiện của nền tảng nhắn tin, quy tắc quyền, cách lưu tệp và cách chiếu sang luồng `safeguard-stream/1` cho V1. Mã thực hiện nằm ở `simulator/messaging/`; Lab trực tiếp và Simulator dùng cùng mã đó. Phạm vi là đợt 1 của [phương án D38](messaging-platform-proposal.md): một hội thoại hai người, văn bản, ảnh, PDF và tệp thông thường, sửa, thu hồi, quyền theo phần. Đợt 2 thêm nhiều tệp trong một tin, âm thanh, video, tin thoại, liên kết, trả lời và biên nhận; xem mục [`lab-messaging/2`](#đợt-2-lab-messaging2) cuối tài liệu. Chuyển tiếp và nhiều hội thoại thuộc đợt 3.
 
 ## Tin và phần
 
@@ -82,3 +82,53 @@ Hạn mức đợt 1: 10 MiB mỗi tệp, 200 MiB byte riêng biệt mỗi phiê
 | Hệ hỗ trợ và đã xử lý gì | Khả năng khai báo của hệ theo dạng phần, và dòng vết của đúng lượt nhận. Không có vết thì ghi “chưa xác định”. Quyết định im lặng vẫn là kết quả xử lý. |
 
 Việc cửa sổ chat vẽ ảnh không được ghi là Safeguard đã mở ảnh.
+
+## Đợt 2: `lab-messaging/2`
+
+`lab-messaging/2` là `lab-messaging/1` cộng các mục dưới đây. Mã ở `simulator/messaging/protocol.py` (`SCHEMA2`) và `state.py`. Phiên tạo từ trang chủ sau đợt 2 ghi `"dinh_dang": "lab-messaging/2"`. API `POST /api/phien` không ghi `dinh_dang` vẫn tạo phiên `lab-messaging/1`. Phiên `lab-messaging/1` và phiên cũ `safeguard-stream/1` mở, gửi và phát lại như trước, không chuyển đổi. Luồng `/1` được kiểm đúng như đợt 1: gặp `tra_loi`, `bien_nhan` hay `nguon` thì luồng không hợp lệ, và âm thanh, video vẫn là `tep`.
+
+**Tệp.**
+- Mỗi tin có tối đa 10 tệp (`f1` … `f10`), giữ đúng thứ tự người gửi chọn. Mỗi tệp tối đa 10 MiB, tổng một tin tối đa 25 MiB, vẫn 200 MiB byte riêng biệt mỗi phiên.
+- Dạng mới, nhận ra từ byte:
+  - `am_thanh`: WAV (phải có khối `fmt `), FLAC, MP3, Ogg Opus/Vorbis, WebM chỉ có tiếng, MP4 chỉ có tiếng.
+  - `video`: WebM VP8/VP9/AV1, Ogg Theora, MP4 có rãnh hình.
+  - Vỏ khác (AVI, MKV, MOV…) là `tep`.
+- Nhận ra được dạng không có nghĩa là trình duyệt phát được. Cửa sổ chat thử phát; không phát được thì hiện thẻ tệp tải về. Ví dụ: WAV ADPCM trên Chromium.
+- Tin thoại là phần `am_thanh` mang `nguon: "ghi_am"`. Chỉ phần âm thanh được mang trường này, và đó là trường duy nhất phần tệp `/2` có thêm.
+
+**Liên kết.**
+- `links_of(chữ)` tách liên kết để hiển thị: `[{url, mien, vi_tri}]`. `url` là đúng chữ đã gõ, `mien` là tên miền dạng punycode viết thường.
+- Liên kết không là phần, không là sự kiện. Chữ lưu và chữ gửi V1 giữ nguyên.
+
+**Trả lời.**
+- Sự kiện `tin` có thể mang `tra_loi: {tin, ban}`, trỏ tới một bản đã có của tin chưa thu hồi.
+- Trích dẫn luôn hiện đúng bản được trả lời:
+  - nguồn sửa sau đó thì ghi “đã sửa sau đó”;
+  - nguồn bị thu hồi thì không còn nội dung, cũng không điều hướng tới được;
+  - phần nguồn Safeguard không được đọc thì có dấu 🔒.
+- Máy chủ từ chối trả lời tin đã thu hồi (409), tin không có (404) hoặc bản không có (404). Không lần từ chối nào thành sự kiện. Hai trường hợp đầu được ghi vào mục “Máy chủ từ chối” của Inspector.
+
+**Biên nhận.** Sự kiện `bien_nhan` có đúng các trường `id, loai, hoi_thoai, gio_phat, gio_giao, nguoi, tin, ban, muc, tab, hien_thi, tieu_diem`.
+
+| `muc` | Nghĩa (chỉ điều tín hiệu chứng minh) | Ai gửi, khi nào |
+|---|---|---|
+| (không có sự kiện) “Đã gửi” | Máy chủ đã lưu bản đó (đồng hồ thực lúc lưu) | máy chủ |
+| `nhan` “Đã nhận” | Ứng dụng của người nhận đã tải được bản đó qua lượt hỏi tin | tab của người nhận, cả khi tab đang ở nền (`hien_thi: "hidden"`, giao diện ghi “tab nền”) |
+| `doc` “Đã xem” | Bong bóng bản đó đã vào vùng nhìn (ít nhất 50% bong bóng, hoặc phần giao chiếm ít nhất 50% khung tin) của tab đang hiện | chỉ khi `document.visibilityState` là `visible`; kéo theo `nhan` nếu chưa có |
+
+- Mỗi (tin, bản, người, mức) chỉ ghi lần đầu. Tab khác của cùng người hoặc tab mở lại sau đó không thêm sự kiện. Kết quả trả `da_co`.
+- Người gửi không tự báo. Không báo được cho tin đã thu hồi hay bản không có. Báo `doc` khi tab ẩn bị từ chối (`doc_can_tab_dang_hien`).
+- Mỗi tab có mã riêng (`tab-` + 8 ký tự ngẫu nhiên), ghi trong sự kiện để Inspector cho thấy tab nào đã báo.
+- Sửa tin tạo bản mới. Biên nhận của bản cũ được hiện riêng (“bản 1 đã xem”), không chuyển sang bản mới.
+- “Đã xem” không chứng minh người nhận đã đọc. Một bong bóng cao hơn nửa khung tin được tính là đã vào vùng nhìn khi nó phủ nửa khung.
+
+**Phép chiếu.** Phép chiếu `chieu-v1/1` không đổi. `tra_loi`, `bien_nhan`, liên kết, âm thanh, video và tin thoại không tạo sự kiện V1. Tin thoại không có chữ không tạo tin văn bản giả.
+
+**Tệp xuất và phát lại.**
+- Tệp xuất ghi `"schema": "lab-messaging/2"`.
+- `python3 -m simulator.messaging.replay` phát lại cả hai định dạng.
+- Nhóm D của phép kiểm tương đương thêm hai mục riêng cho phiên `/2`: “Quan hệ trả lời theo bản” và “Biên nhận theo người, tin, bản”.
+
+**Bốn lớp.**
+- Quan hệ trả lời, biên nhận và liên kết hiện thành hàng riêng “ngoài phần”. Lớp được phép ghi “không qua cổng phần”: đây là siêu dữ liệu nền tảng, cổng quyền theo phần không áp. Thực nhận ghi “không được giao”, thực xử lý ghi “chưa hỗ trợ”.
+- Liên kết có khả năng `chi_nhu_chu`: V1 chỉ đọc nó như một phần của chữ.
