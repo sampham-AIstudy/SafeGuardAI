@@ -184,6 +184,7 @@ function replySourceNote(reply) {
 
 // Bằng chứng của một ô bốn lớp cho mục ngoài phần (lab-messaging/2): quan hệ trả lời, biên nhận, liên kết.
 function extraEvidence(key, v, x) {
+  if (x.loai === "lien_ket") return linkEvidence(key, v);
   if (key === "ton_tai") {
     if (x.loai === "tra_loi") return `trả lời ${v.tin}@${v.ban}; tin gốc ${{ con: "còn nguyên bản đó", da_sua: "đã sửa sau đó", thu_hoi: "đã thu hồi", khong_co: "không còn" }[v.nguon] || v.nguon}`;
     if (x.loai === "bien_nhan") return v.muc.map((r) => `${who(r.nguoi)} ${r.muc === "doc" ? "xem" : "nhận"} bản ${r.ban}, nhịp ${r.nhip}, tab ${r.hien_thi === "hidden" ? "nền" : "hiện"} (${r.tab})`).join("; ");

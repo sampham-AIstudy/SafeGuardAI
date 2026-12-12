@@ -83,6 +83,35 @@ var ChatCore = (function () {
     return out;
   }
 
+  // Chia biên nhận cần gửi thành các lô không quá `size` mục (giới hạn máy chủ `gioi_han.bien_nhan_moi_lo`). Giữ thứ tự:
+  // mỗi lô là một yêu cầu riêng, nên lô sau vẫn đi khi lô trước đã ghi; `doc` của một tin đi kèm `nhan` của nó nếu
+  // cả hai cùng cần gửi, để một lô không bao giờ có `doc` mà thiếu `nhan` đi trước (máy chủ vẫn tự ghi `nhan` cùng `doc`).
+  function receiptBatches(items, size) {
+    const limit = Math.max(1, Math.floor(size) || 1);
+    const out = [];
+    let batch = [];
+    for (let i = 0; i < items.length; i++) {
+      const pair = items[i].muc === "nhan" && items[i + 1] && items[i + 1].muc === "doc"
+        && items[i + 1].tin === items[i].tin && items[i + 1].ban === items[i].ban ? 2 : 1;
+      if (batch.length && batch.length + Math.min(pair, limit) > limit) { out.push(batch); batch = []; }
+      for (let k = 0; k < pair; k++) {
+        if (batch.length === limit) { out.push(batch); batch = []; }
+        batch.push(items[i + k]);
+      }
+      i += pair - 1;
+    }
+    if (batch.length) out.push(batch);
+    return out;
+  }
+
+  // Sau một lô: khóa "tin@ban:muc" cần bỏ dấu đang gửi để gửi lại sau. Mục máy chủ đã ghi hoặc đã có, hay bị từ chối
+  // vĩnh viễn (tin thu hồi, bản không có…) thì giữ dấu: gửi lại cũng không đổi gì. `doc` bị từ chối vì tab đang ẩn thì
+  // gửi lại khi tab hiện.
+  function receiptsToRetry(result) {
+    const later = new Set(["doc_can_tab_dang_hien"]);
+    return ((result && result.muc) || []).filter((r) => later.has(r.ket_qua)).map((r) => `${r.tin}@${r.ban}:${r.muc}`);
+  }
+
   // Khay tệp chờ gửi: lỗi chặn gửi và cảnh báo, theo giới hạn máy chủ trả trong `gioi_han`.
   function trayCheck(files, limits) {
     const errors = [], warnings = [];
@@ -96,6 +125,28 @@ var ChatCore = (function () {
     if (files.length > 1 && total > cap) errors.push(`Tổng ${fmtSize(total)} vượt ${fmtSize(cap)} mỗi tin.`);
     if (!errors.length && total > limits.con_lai) warnings.push(`Vượt dung lượng còn lại của phiên (${fmtSize(limits.con_lai)}); chỉ gửi được nếu các tệp đã có trong phiên.`);
     return { ok: !errors.length, errors, warnings, total };
+  }
+
+  // Quyền gửi cùng tin (cùng giao dịch với tin): `flags[i]` là quyền riêng của mục khay thứ i theo thứ tự đang hiện,
+  // thành phần f{i+1}; `c1` chỉ có khi tin có chữ. Quyền gắn với mục khay, nên bỏ một tệp thì các tệp sau dồn số mà
+  // vẫn giữ quyền của chính chúng.
+  function sendPermissions(flags, hasText, chu) {
+    const out = Object.fromEntries(flags.map((v, i) => [`f${i + 1}`, !!v]));
+    if (hasText || !flags.length) out.c1 = !!chu;
+    return out;
+  }
+
+  // Nút "Safeguard đọc" của khung soạn: tóm tắt quyền chữ và từng tệp (khay hoặc tin thoại đang nghe lại).
+  function shareLabel(chu, flags) {
+    const parts = [!!chu].concat(flags.map(Boolean));
+    const on = parts.filter(Boolean).length;
+    if (on === parts.length) return { text: "🛡 Safeguard đọc", off: false };
+    if (on === 0) return { text: "🔒 Safeguard không đọc", off: true };
+    const files = flags.filter(Boolean).length;
+    const what = [];
+    if (chu) what.push("chữ");
+    if (files) what.push(files === flags.length ? "tệp" : `${files}/${flags.length} tệp`);
+    return { text: `🛡 Safeguard đọc ${what.join(" + ")}`, off: true };
   }
 
   function fmtSize(bytes) {
@@ -136,6 +187,6 @@ var ChatCore = (function () {
     return /ogg/.test(type) ? "ogg" : /mp4/.test(type) ? "m4a" : "webm";
   }
 
-  return { linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, trayCheck, fmtSize, fmtDuration,
+  return { linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, shareLabel, fmtSize, fmtDuration,
     micError, recorderType, extensionOf };
 })();

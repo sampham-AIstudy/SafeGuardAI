@@ -218,3 +218,27 @@ function restoreNotes(restore, bytes) {
   }
   return out;
 }
+
+// Bằng chứng bốn lớp của liên kết trong chữ (lab-messaging/2, simulator/lab/layers.py `_link_layers`): thực nhận và
+// thực xử lý gắn với lần giao sau cổng của đúng bản V1 chứa liên kết, không phải lần giao của bản cũ.
+function linkEvidence(key, v) {
+  if (key === "ton_tai") {
+    const seen = (url) => (v.v1_da_thay && v.v1_da_thay[url]) || [];
+    return `${v.muc.map((l) => `${l.url} → ${l.mien || "?"}${seen(l.url).length
+      ? ` (V1 đã thấy nguyên văn ở ${seen(l.url).map((s) => `lượt #${s.luot} ${s.su_kien} bản V1 ${s.ban_v1}`).join(", ")})`
+      : " (V1 chưa thấy nguyên văn)"}`).join("; ")} · trong bản nền tảng ${v.ban} hiện hành`;
+  }
+  if (key === "duoc_phep") return `theo quyền của phần ${v.theo_phan}`;
+  const target = v.ban_v1 === null || v.ban_v1 === undefined ? `bản nền tảng ${v.ban_nen_tang} (không có bản V1)`
+    : `bản V1 ${v.ban_v1} ← bản nền tảng ${v.ban_nen_tang}`;
+  const latest = v.v1_moi_nhat ? `; lần giao chữ gần nhất của tin: lượt #${v.v1_moi_nhat.luot} ${v.v1_moi_nhat.su_kien} bản V1 ${v.v1_moi_nhat.ban_v1}${v.v1_moi_nhat.nguyen_van ? "" : " (bản che)"}` : "";
+  if (v.lan_giao) {
+    const g = v.lan_giao;
+    const how = g.nguyen_van ? "nguyên văn" : `bản che${g.ly_do ? ` (${nhan(g.ly_do)})` : ""}`;
+    const lead = key === "xu_ly" ? "vết của" : "giao";
+    const tail = key === "xu_ly" ? "; hệ chỉ thấy ký tự, không có xử lý riêng cho địa chỉ" : "";
+    return `theo phần ${v.theo_phan}, ${target}: ${lead} lượt #${g.luot} ${g.su_kien}, nhịp ${g.nhip}, ${how}${g.cap_lai ? ", giao lại khi cấp quyền" : ""}${tail}`;
+  }
+  if (v.dang_cho && v.dang_cho.length) return `theo phần ${v.theo_phan}, ${target}: chờ giao ${v.dang_cho.join(", ")}${latest}`;
+  return `theo phần ${v.theo_phan}, ${target}: chưa có lần giao nào${latest}`;
+}

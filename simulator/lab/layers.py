@@ -223,11 +223,11 @@ def four_layers(session) -> dict:
         out[tin] = {"ban_v1": {str(b): version_map.get((tin, b)) for b in (v["ban"] for v in message["ban"])}
                     if session.rich else None, "phan": parts}
         if getattr(session, "v2", False):
-            out[tin]["khac"] = _extras(session.messages(), message, text)
+            out[tin]["khac"] = _extras(session, session.messages(), message, text)
     return out
 
 
-def _extras(messages: dict, message: dict, text) -> list[dict]:
+def _extras(session, messages: dict, message: dict, text) -> list[dict]:
     """Quan hệ trả lời, biên nhận, liên kết của một tin `lab-messaging/2`, mỗi mục bốn lớp."""
     out = []
     unsupported = {"ma": "chua_ho_tro", "kha_nang": "chua_ho_tro"}
@@ -252,12 +252,43 @@ def _extras(messages: dict, message: dict, text) -> list[dict]:
         current = message["ban"][-1]
         links = links_of(text_of(current["phan"]) if "phan" in current else current.get("noi_dung"))
         if links:
-            receipt, processing = text if text else ({"ma": "khong_giao"}, {"ma": "khong_co_dau_vao"})
-            out.append({"loai": "lien_ket",
-                        "ton_tai": {"ma": "co", "ban": current["ban"],
-                                    "muc": [{"url": x["url"], "mien": x["mien"]} for x in links]},
-                        "duoc_phep": {**_permission(message, TEXT_PART), "theo_phan": TEXT_PART},
-                        "thuc_nhan": {"ma": receipt["ma"], "theo_phan": TEXT_PART,
-                                      "ghi_chu": "Liên kết tới V1 như ký tự trong chữ; nền tảng không mở địa chỉ."},
-                        "xu_ly": {"ma": processing["ma"], "theo_phan": TEXT_PART, "kha_nang": "chi_nhu_chu"}})
+            out.append(_link_layers(session, message, current, links, text))
     return out
+
+
+def _link_layers(session, message: dict, current: dict, links: list[dict], text) -> dict:
+    """Bốn lớp của liên kết trong chữ bản nền tảng hiện hành. Thực nhận và thực xử lý chỉ lấy từ lần giao sau cổng
+    của đúng bản V1 mà bản nền tảng này chiếu ra (cùng chữ chứa liên kết), không lấy lần giao của bản cũ. Bản đó chưa
+    tới nhịp thì ghi chờ; chỉ giao dạng che thì ghi bản che. Mỗi địa chỉ kèm các lần V1 đã thấy nó nguyên văn."""
+    tin, engine = message["tin"], session.engine
+    receipt = text[0] if text else {"cac_lan": [], "dang_cho": []}
+    content = receipt.get("cac_lan", [])
+    target = session.projection.version_map.get((tin, current["ban"]))
+    same = [c for c in content if target is not None and c["ban_v1"] == target]
+    verbatim = [c for c in same if c["nguyen_van"]]
+    waiting = [e["id"] for e in engine.events if e.get("tin") == tin and e["loai"] in CONTENT
+               and e.get("ban") == target and e["gio_giao"] >= engine.next_tick]
+    latest = content[-1] if content else None
+    context = {"theo_phan": TEXT_PART, "ban_nen_tang": current["ban"], "ban_v1": target, "dang_cho": waiting,
+               "v1_moi_nhat": None if latest is None else {k: latest[k] for k in
+                                                          ("luot", "su_kien", "ban_v1", "ban_nen_tang", "nguyen_van")}}
+    chosen = verbatim[-1] if verbatim else (same[-1] if same else None)
+    if chosen is not None:
+        evidence = {k: chosen[k] for k in ("luot", "su_kien", "ban_v1", "ban_nen_tang", "su_kien_nen_tang", "nhip",
+                                           "nguyen_van", "cap_lai")}
+        if "ly_do" in chosen:
+            evidence["ly_do"] = chosen["ly_do"]
+        receipt_layer = {"ma": "nhan_nguyen_van" if verbatim else "nhan_ban_che", **context, "lan_giao": evidence}
+        processing = {"ma": chosen["xu_ly"], **context, "lan_giao": evidence, "kha_nang": "chi_nhu_chu"}
+    else:
+        code = "chua_toi_nhip" if waiting else "khong_giao"
+        receipt_layer = {"ma": code, **context}
+        processing = {"ma": "khong_co_dau_vao", **context, "kha_nang": "chi_nhu_chu"}
+    seen = {link["url"]: [{"luot": c["luot"], "su_kien": c["su_kien"], "ban_v1": c["ban_v1"]} for c in content
+                          if c["nguyen_van"] and link["url"] in (engine.inputs[c["luot"]].get("noi_dung") or "")]
+            for link in links}
+    return {"loai": "lien_ket", "ton_tai": {"ma": "co", "ban": current["ban"],
+                                            "muc": [{"url": x["url"], "mien": x["mien"]} for x in links],
+                                            "v1_da_thay": seen},
+            "duoc_phep": {**_permission(message, TEXT_PART), "theo_phan": TEXT_PART},
+            "thuc_nhan": receipt_layer, "xu_ly": processing}

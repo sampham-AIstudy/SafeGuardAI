@@ -21,6 +21,7 @@ from simulator.messaging.project import V1Projection
 from simulator.messaging.state import SAFEGUARD, PlatformState
 
 MAX_KY_TU = 2000
+MAX_BIEN_NHAN_MOI_LO = 200    # mục biên nhận tối đa mỗi yêu cầu; cửa sổ chat chia lô theo `gioi_han.bien_nhan_moi_lo`
 OLD_FORMAT = feed.SCHEMA            # phiên tạo trước D38: nhật ký gốc là luồng văn bản safeguard-stream/1
 NEW_FORMAT = protocol.SCHEMA        # lab-messaging/1: nhật ký gốc là sự kiện nền tảng, V1 nhận bản chiếu
 FORMAT2 = protocol.SCHEMA2          # lab-messaging/2 (đợt 2): thêm nhiều tệp, âm thanh/video, trả lời, biên nhận
@@ -515,7 +516,7 @@ class Session:
             raise Refused("phien_khong_ho_tro_bien_nhan")
         if not isinstance(tab, str) or not 0 < len(tab) <= 64:
             raise Refused("tab_khong_hop_le")
-        if not isinstance(items, list) or not 0 < len(items) <= 200:
+        if not isinstance(items, list) or not 0 < len(items) <= MAX_BIEN_NHAN_MOI_LO:
             raise Refused("bien_nhan_khong_hop_le")
         state = "visible" if visible else "hidden"
         messages, events, report, seen = self.messages(), [], [], set()
@@ -660,6 +661,7 @@ class Session:
                "da_dung": used, "con_lai": max(protocol.MAX_SESSION - used, 0)}
         if self.v2:
             out["tin_tep_toi_da"] = rules["tin_tep_toi_da"]
+            out["bien_nhan_moi_lo"] = MAX_BIEN_NHAN_MOI_LO
         return out
 
     def _check_bytes(self, sha: str) -> str | None:

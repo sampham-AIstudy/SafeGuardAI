@@ -86,4 +86,38 @@ assert.equal(C.recorderType(() => false), "");
 assert.equal(C.extensionOf("audio/webm;codecs=opus"), "webm");
 assert.equal(C.fmtDuration(65.7), "1:05");
 
+const CP = new Proxy(C, { get: (t, k) => (...a) => plain(t[k](...a.map(plain))) });   // kết quả về realm chính để so sâu
+// chia lô biên nhận theo giới hạn máy chủ (D18 đợt 2: 201 tin tồn đọng)
+const many = Array.from({ length: 201 }, (_, i) => ({ tin: `m${i + 1}`, ban: 1, muc: "nhan" }));
+assert.deepEqual(CP.receiptBatches(many, 200).map((b) => b.length), [200, 1]);
+assert.deepEqual(CP.receiptBatches(many, 200).flat(), many);
+assert.deepEqual(CP.receiptBatches([], 200), []);
+// nhan + doc của cùng tin@bản không bị tách qua hai lô
+const pairs = Array.from({ length: 101 }, (_, i) => [{ tin: `m${i + 1}`, ban: 1, muc: "nhan" }, { tin: `m${i + 1}`, ban: 1, muc: "doc" }]).flat();
+const split = CP.receiptBatches(pairs, 3);
+assert.ok(split.every((b) => b.length <= 3));
+assert.deepEqual(split.flat(), pairs);
+for (const b of split) assert.ok(b[0].muc === "nhan", "lô không bắt đầu bằng doc mồ côi");
+assert.deepEqual(CP.receiptBatches(pairs, 200).map((b) => b.length), [200, 2]);
+assert.deepEqual(CP.receiptBatches(pairs.slice(0, 2), 1).map((b) => b.length), [1, 1]);
+assert.deepEqual(CP.receiptsToRetry({ muc: [
+  { tin: "m1", ban: 1, muc: "nhan", ket_qua: "ghi" }, { tin: "m1", ban: 1, muc: "doc", ket_qua: "doc_can_tab_dang_hien" },
+  { tin: "m2", ban: 1, muc: "nhan", ket_qua: "tin_da_thu_hoi" }, { tin: "m3", ban: 2, muc: "nhan", ket_qua: "da_co" }] }), ["m1@1:doc"]);
+assert.deepEqual(CP.receiptsToRetry(null), []);
+
+// quyền từng tệp trong khay, gửi cùng tin
+assert.deepEqual(CP.sendPermissions([false, true], true, true), { f1: false, f2: true, c1: true });
+assert.deepEqual(CP.sendPermissions([false, true], false, false), { f1: false, f2: true });
+assert.deepEqual(CP.sendPermissions([], true, false), { c1: false });
+// bỏ mục giữa: quyền đi theo mục, các mục sau dồn số mà giữ quyền của chính chúng
+const trayItems = [{ n: "a.pdf", doc: false }, { n: "b.mp4", doc: true }, { n: "c.png", doc: false }];
+trayItems.splice(0, 1);
+assert.deepEqual(CP.sendPermissions(trayItems.map((t) => t.doc), false, true), { f1: true, f2: false });
+assert.deepEqual(CP.shareLabel(true, []), { text: "🛡 Safeguard đọc", off: false });
+assert.deepEqual(CP.shareLabel(false, []), { text: "🔒 Safeguard không đọc", off: true });
+assert.deepEqual(CP.shareLabel(true, [false]), { text: "🛡 Safeguard đọc chữ", off: true });
+assert.deepEqual(CP.shareLabel(false, [true, true]), { text: "🛡 Safeguard đọc tệp", off: true });
+assert.deepEqual(CP.shareLabel(true, [false, true]), { text: "🛡 Safeguard đọc chữ + 1/2 tệp", off: true });
+assert.deepEqual(CP.shareLabel(false, [false, false]), { text: "🔒 Safeguard không đọc", off: true });
+
 process.stdout.write("chat-core: OK\n");

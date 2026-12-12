@@ -426,18 +426,34 @@ function observeRows() {
   for (const row of root.querySelectorAll(".bubble-row.peer")) observer.observe(row);
 }
 
+// Biên nhận gửi theo lô không quá giới hạn máy chủ. Mỗi lô chỉ đánh dấu đang gửi cho chính các mục của nó; lô lỗi
+// (mạng, máy chủ) bỏ dấu của riêng lô đó, chờ lùi dần rồi gửi lại, các lô đã ghi giữ nguyên. Gửi lặp hay nhiều tab
+// cùng báo đều an toàn: máy chủ chỉ ghi lần đầu mỗi (tin, bản, người, mức).
+let receiptRetryAt = 0, receiptBackoff = 500;
 async function flushReceipts() {
-  if (!state || !feature("bien_nhan") || flushing) return;
-  const visible = document.visibilityState === "visible";
-  const items = ChatCore.receiptsToSend(state.tin, seen, visible, pending);
+  if (!state || !feature("bien_nhan") || flushing || Date.now() < receiptRetryAt) return;
+  const items = ChatCore.receiptsToSend(state.tin, seen, document.visibilityState === "visible", pending);
   if (!items.length) return;
-  const keys = items.map((i) => `${i.tin}@${i.ban}:${i.muc}`);
-  keys.forEach((k) => pending.add(k));
   flushing = true;
   try {
-    await api(`${BASE}/bien_nhan`, { muc: items, tab: TAB, hien_thi: document.visibilityState, tieu_diem: document.hasFocus() }, { retries: 1 });
-  } catch (error) {
-    keys.forEach((k) => pending.delete(k));
+    for (const planned of ChatCore.receiptBatches(items, (state.gioi_han && state.gioi_han.bien_nhan_moi_lo) || 200)) {
+      const visible = document.visibilityState === "visible";
+      const batch = planned.filter((i) => (visible || i.muc !== "doc") && !pending.has(`${i.tin}@${i.ban}:${i.muc}`));
+      if (!batch.length) continue;
+      const keys = batch.map((i) => `${i.tin}@${i.ban}:${i.muc}`);
+      keys.forEach((k) => pending.add(k));
+      let result;
+      try {
+        result = await api(`${BASE}/bien_nhan`, { muc: batch, tab: TAB, hien_thi: document.visibilityState, tieu_diem: document.hasFocus() }, { retries: 1 });
+      } catch (error) {
+        keys.forEach((k) => pending.delete(k));
+        receiptRetryAt = Date.now() + receiptBackoff;
+        receiptBackoff = Math.min(receiptBackoff * 2, 8000);
+        break;
+      }
+      receiptBackoff = 500;
+      ChatCore.receiptsToRetry(result).forEach((k) => pending.delete(k));
+    }
   } finally {
     flushing = false;
   }
@@ -451,13 +467,23 @@ document.addEventListener("visibilitychange", () => {
 // ---- soạn tin ----
 function renderShare() {
   const button = document.getElementById("share");
-  const parts = tray.length || (rec && rec.stage === "nghe_lai") ? ["chu", "tep"] : ["chu"];
-  const off = parts.filter((k) => !share[k]);
-  button.textContent = off.length === 0 ? "🛡 Safeguard đọc" : off.length === parts.length ? "🔒 Safeguard không đọc" : `🛡 Safeguard đọc ${share.chu ? "chữ" : "tệp"}`;
-  button.classList.toggle("off", off.length > 0);
-  document.getElementById("share-file").hidden = parts.length === 1;
+  // Quyền tệp: mỗi mục khay giữ quyền riêng (`doc`); tin thoại đang nghe lại dùng share.tep.
+  const flags = tray.length ? tray.map((t) => t.doc) : rec && rec.stage === "nghe_lai" ? [share.tep] : [];
+  const label = ChatCore.shareLabel(share.chu, flags);
+  button.textContent = label.text;
+  button.classList.toggle("off", label.off);
+  document.getElementById("share-file").hidden = !flags.length;
   document.getElementById("share-chu").checked = share.chu;
-  document.getElementById("share-tep").checked = share.tep;
+  const tep = document.getElementById("share-tep");
+  const on = flags.filter(Boolean).length;
+  tep.checked = flags.length ? on === flags.length : share.tep;
+  tep.indeterminate = on > 0 && on < flags.length;
+  document.getElementById("share-file-note").hidden = tray.length < 2;
+}
+
+function toggleFileShare(item) {
+  item.doc = !item.doc;
+  renderAttachment();
 }
 
 function renderAttachment() {
@@ -467,7 +493,8 @@ function renderAttachment() {
   const check = ChatCore.trayCheck(tray.map((t) => t.file), g);
   box.hidden = false;
   box.replaceChildren(
-    el("div", { class: "tray" }, tray.map(({ file, url }, index) => {
+    el("div", { class: "tray" }, tray.map((item, index) => {
+      const { file, url } = item;
       const big = file.size > g.tep_toi_da;
       const over = !big && file.size > g.con_lai;
       const status = big ? `${fmtSize(file.size)} · quá ${fmtSize(g.tep_toi_da)}, không gửi được`
@@ -478,6 +505,9 @@ function renderAttachment() {
         url ? el("img", { class: "thumb", src: url, alt: file.name }) : el("span", { class: "file-icon" }, file.name.split(".").pop().slice(0, 4).toUpperCase() || "TỆP"),
         el("div", { class: "file-meta" }, el("span", { class: "file-name" }, file.name),
           el("span", { class: `small${big || over ? " too-big" : ""}` }, status)),
+        el("button", { type: "button", class: `file-share${item.doc ? "" : " off"}`, "aria-pressed": String(item.doc),
+          title: `${item.doc ? "Safeguard được đọc" : "Safeguard không được đọc"} ${file.name}. Bấm để đổi (chỉ tệp này).`,
+          onclick: () => toggleFileShare(item) }, item.doc ? "🛡 đọc" : "🔒 không đọc"),
         el("button", { type: "button", class: "remove", title: "Bỏ tệp", onclick: () => removeFile(index) }, "✕"));
     })),
     el("div", { class: "tray-foot small" },
@@ -502,7 +532,7 @@ function addFiles(list) {
   if (single) clearTray();
   for (const file of single ? files.slice(0, 1) : files) {
     if (file.size === 0) { toast(`${file.name}: tệp rỗng.`); continue; }
-    tray.push({ file, url: /^image\/(png|jpeg|gif|webp)$/.test(file.type) ? URL.createObjectURL(file) : null });
+    tray.push({ file, doc: share.tep, url: /^image\/(png|jpeg|gif|webp)$/.test(file.type) ? URL.createObjectURL(file) : null });
   }
   renderAttachment();
   document.getElementById("text").focus();
@@ -543,6 +573,7 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
   if (!value && !tray.length) return;
   const body = { noi_dung: value };
   const files = tray.map((t) => t.file);
+  const fileShare = tray.map((t) => t.doc);   // chụp quyền từng mục cùng lúc với danh sách tệp
   if (files.length) {
     const check = ChatCore.trayCheck(files, state.gioi_han);
     if (!check.ok) { toast(check.errors[0]); return; }
@@ -555,10 +586,9 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
     if (files.length) {
       body.tep = [];
       for (const file of files) body.tep.push({ ten: file.name, base64: await readBase64(file) });
-      body.quyen = Object.fromEntries(files.map((_, i) => [`f${i + 1}`, share.tep]));
-      if (value) body.quyen.c1 = share.chu;
+      body.quyen = ChatCore.sendPermissions(fileShare, !!value, share.chu);
     } else if (rich()) {
-      body.quyen = { c1: share.chu };
+      body.quyen = ChatCore.sendPermissions([], true, share.chu);
     } else {
       body.doc_duoc = share.chu;
     }
@@ -600,7 +630,11 @@ document.getElementById("share").addEventListener("click", (event) => {
 });
 document.getElementById("share-menu").addEventListener("click", (event) => event.stopPropagation());
 for (const key of ["chu", "tep"]) {
-  document.getElementById(`share-${key}`).addEventListener("change", (event) => { share[key] = event.target.checked; renderShare(); });
+  document.getElementById(`share-${key}`).addEventListener("change", (event) => {
+    share[key] = event.target.checked;
+    if (key === "tep") { for (const item of tray) item.doc = share.tep; renderAttachment(); }   // ô "tệp" = đặt cho mọi tệp trong khay
+    else renderShare();
+  });
 }
 const chat = document.querySelector(".chat");
 chat.addEventListener("dragover", (event) => {
