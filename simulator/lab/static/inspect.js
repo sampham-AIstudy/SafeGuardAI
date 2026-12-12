@@ -51,6 +51,7 @@ function renderHeader() {
   const rich = String(data.dinh_dang).startsWith("lab-messaging/");
   document.getElementById("exportPlatform").hidden = !rich;
   document.getElementById("exportPlatform").href = `${BASE}/nen_tang`;
+  if (rich) document.getElementById("exportPlatform").title = `Luồng ${data.dinh_dang} kèm byte tệp, phát lại bằng simulator.messaging.replay`;
   document.getElementById("sgview").hidden = !rich;
   const windows = document.getElementById("windows");
   if (!windows.childElementCount) {

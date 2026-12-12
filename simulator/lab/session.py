@@ -884,7 +884,7 @@ class Session:
                 live, again = pick(live_summary, key), pick(result["nen_tang"], key)
                 parts[label] = {"khop": live == again, "so_phien": sum(len(v) if key == "bien_nhan" else 1
                                                                       for v in live.values()),
-                                "so_phat_lai": sum(len(v) if key == "bien_nhan" else 1 for v in again.values())}
+                                "so_simulator": sum(len(v) if key == "bien_nhan" else 1 for v in again.values())}
         return {"khop": all(p["khop"] for p in parts.values()), **parts,
                 "su_kien_nen_tang": len(exported["su_kien"]), "phep_chieu": protocol.PROJECTION,
                 "_sim": result["mo_phong"]}

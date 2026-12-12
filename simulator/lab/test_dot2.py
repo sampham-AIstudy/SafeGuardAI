@@ -220,6 +220,10 @@ class ExportReplay(Base):
         self.assertTrue(replay["tuong_duong"]["khop"])
         self.assertEqual(replay["nen_tang"], {"luong_hop_le": True, "chieu_v1": True, "su_that_nen_tang": True,
                                               "byte_tep": True, "quan_he_tra_loi": True, "bien_nhan": True})
+        detail = json.loads(session.store.db.execute("SELECT * FROM phat_lai WHERE id=?", (replay["id"],)).fetchone()[-1])
+        self.assertEqual({k: detail["nen_tang"][k] for k in ("quan_he_tra_loi", "bien_nhan")},
+                         {"quan_he_tra_loi": {"khop": True, "so_phien": 1, "so_simulator": 1},
+                          "bien_nhan": {"khop": True, "so_phien": 2, "so_simulator": 2}})
         exported = session.export_platform()
         result = run(exported, "v1")
         self.assertEqual(result["loi"], [])

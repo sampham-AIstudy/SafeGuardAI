@@ -616,9 +616,18 @@ chat.addEventListener("drop", (event) => {
   addFiles(event.dataTransfer.files);
 });
 const messagesBox = document.getElementById("messages");
+let stuckToBottom = true;   // đang ở cuối hội thoại: khung soạn cao lên (khay tệp, thanh thu âm, trả lời) thì giữ tin cuối trong tầm nhìn
 messagesBox.addEventListener("scroll", () => {
-  if (unseenNew && messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 40) { unseenNew = 0; renderPill(); }
+  stuckToBottom = messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 40;
+  if (unseenNew && stuckToBottom) { unseenNew = 0; renderPill(); }
 });
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(() => { if (stuckToBottom) messagesBox.scrollTop = messagesBox.scrollHeight; }).observe(messagesBox);
+}
+// ảnh, video tải xong sau khi vẽ làm bong bóng cao lên: vẫn giữ ở cuối nếu người dùng đang ở cuối
+for (const type of ["load", "loadedmetadata"]) {
+  messagesBox.addEventListener(type, () => { if (stuckToBottom) messagesBox.scrollTop = messagesBox.scrollHeight; }, true);
+}
 document.getElementById("newpill").addEventListener("click", () => {
   messagesBox.scrollTop = messagesBox.scrollHeight;
   unseenNew = 0;
