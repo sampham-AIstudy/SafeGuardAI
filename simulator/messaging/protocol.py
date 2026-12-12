@@ -1,5 +1,5 @@
-"""Giao thức nền tảng `lab-messaging/1` (đợt 1) và `lab-messaging/2` (đợt 2): phần của tin, nhận dạng tệp, liên kết,
-kiểm định dạng luồng xuất.
+"""Giao thức nền tảng `lab-messaging/1` (đợt 1), `lab-messaging/2` (đợt 2) và `lab-messaging/3` (đợt 3): phần của tin,
+nhận dạng tệp, liên kết, hội thoại, chuyển tiếp, kiểm định dạng luồng xuất.
 
 Đặc tả: docs/project/lab-messaging-protocol.md. Mô-đun này không nhập mã đã đăng ký của EXP-017.
 """
@@ -12,7 +12,9 @@ from urllib.parse import urlsplit
 
 SCHEMA = "lab-messaging/1"
 SCHEMA2 = "lab-messaging/2"
-SCHEMAS = (SCHEMA, SCHEMA2)
+SCHEMA3 = "lab-messaging/3"          # đợt 3: nhiều hội thoại hai người trong một phiên, chuyển tiếp giữa hội thoại
+SCHEMAS = (SCHEMA, SCHEMA2, SCHEMA3)
+SCHEMAS_2 = (SCHEMA2, SCHEMA3)       # các định dạng có tính năng đợt 2 (nhiều tệp, âm thanh/video, trả lời, biên nhận)
 PROJECTION = "chieu-v1/1"
 TEXT_PART = "c1"
 MAX_TEXT = 2000
@@ -24,6 +26,8 @@ MAX_MESSAGE_BYTES_2 = 25 * 1024 * 1024   # tổng byte tệp của một tin (đ
 MAX_NAME = 120
 KINDS = ("mo_hoi_thoai", "tin", "sua", "thu_hoi_tin", "quyen", "kha_nang")
 KINDS_2 = KINDS + ("bien_nhan",)
+KINDS_3 = KINDS_2                    # chuyển tiếp là sự kiện `tin` có khóa `chuyen_tiep`, không phải loại mới
+FORWARD_KEYS = {"hoi_thoai", "tin", "ban", "tac_gia"}
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 SHAPES = ("anh", "pdf", "tep")
 SHAPES_2 = SHAPES + ("am_thanh", "video")
@@ -34,9 +38,12 @@ VOICE = "ghi_am"                     # nguồn của phần âm thanh thu từ m
 
 def rules(schema: str) -> dict:
     """Giới hạn và tính năng theo định dạng phiên."""
-    if schema == SCHEMA2:
-        return {"tep_moi_tin": MAX_FILES_PER_MESSAGE_2, "tep_toi_da": MAX_FILE, "tin_tep_toi_da": MAX_MESSAGE_BYTES_2,
-                "phien_toi_da": MAX_SESSION, "tra_loi": True, "bien_nhan": True, "media": True, "ghi_am": True}
+    if schema in SCHEMAS_2:
+        out = {"tep_moi_tin": MAX_FILES_PER_MESSAGE_2, "tep_toi_da": MAX_FILE, "tin_tep_toi_da": MAX_MESSAGE_BYTES_2,
+               "phien_toi_da": MAX_SESSION, "tra_loi": True, "bien_nhan": True, "media": True, "ghi_am": True}
+        if schema == SCHEMA3:
+            out.update(chuyen_tiep=True, nhieu_hoi_thoai=True)
+        return out
     return {"tep_moi_tin": MAX_FILES_PER_MESSAGE, "tep_toi_da": MAX_FILE, "tin_tep_toi_da": MAX_FILE,
             "phien_toi_da": MAX_SESSION, "tra_loi": False, "bien_nhan": False, "media": False, "ghi_am": False}
 
@@ -80,7 +87,7 @@ def sniff(data: bytes, schema: str = SCHEMA) -> tuple[str, str]:
     """(kiểu, dạng) nhận ra từ byte đầu tệp; mọi định dạng khác là tệp thông thường.
 
     `lab-messaging/1` không có dạng âm thanh/video: các tệp đó là tệp thông thường, như lúc phiên đợt 1 được ghi."""
-    if schema == SCHEMA2:
+    if schema in SCHEMAS_2:
         media = _media(data)
         if media:
             return media
@@ -179,7 +186,7 @@ def files_of(parts: list[dict]) -> list[dict]:
 
 def _part_problems(parts, where: str, assets: dict | None, schema: str = SCHEMA) -> list[str]:
     problems = []
-    v2 = schema == SCHEMA2
+    v2 = schema in SCHEMAS_2
     if not isinstance(parts, list) or not parts:
         return [f"{where}: phan phải là danh sách khác rỗng"]
     codes = set()
@@ -238,7 +245,8 @@ def decode_assets(stream: dict) -> tuple[dict, list[str]]:
     return out, problems
 
 
-def _reply_problems(reply, where: str, messages: dict, v2: bool) -> list[str]:
+def _reply_problems(reply, where: str, messages: dict, v2: bool, conv: str | None = None) -> list[str]:
+    """Quan hệ trả lời; với `conv` (đợt 3) tin gốc phải cùng hội thoại với tin trả lời."""
     if not v2:
         return [f"{where}: tra_loi chỉ có ở {SCHEMA2}"]
     if not isinstance(reply, dict) or set(reply) != {"tin", "ban"} or type(reply.get("ban")) is not int:
@@ -246,11 +254,44 @@ def _reply_problems(reply, where: str, messages: dict, v2: bool) -> list[str]:
     source = messages.get(reply["tin"])
     if source is None or not source.get("ban"):
         return [f"{where}: trả lời tin {reply['tin']} chưa có"]
+    if conv is not None and source.get("hoi_thoai") != conv:
+        return [f"{where}: trả lời tin của hội thoại khác"]
     if source["thu_hoi"]:
         return [f"{where}: trả lời tin {reply['tin']} đã thu hồi"]
     if not 1 <= reply["ban"] <= source["ban"]:
         return [f"{where}: trả lời bản {reply['ban']} không có của tin {reply['tin']}"]
     return []
+
+
+def _forward_problems(event: dict, where: str, messages: dict, conversations: dict, conv: str) -> list[str]:
+    """Chuyển tiếp (đợt 3): bản sao đúng các phần đã chọn của bản hiện hành một tin mà người chuyển thấy được (là thành
+    viên hội thoại nguồn), sang một hội thoại khác người chuyển cũng là thành viên. Phần sao giữ nguyên mã và nội dung."""
+    ref = event["chuyen_tiep"]
+    if not isinstance(ref, dict) or set(ref) != FORWARD_KEYS or type(ref.get("ban")) is not int:
+        return [f"{where}: chuyen_tiep phải là {{hoi_thoai, tin, ban, tac_gia}}"]
+    if "tra_loi" in event:
+        return [f"{where}: tin chuyển tiếp không mang quan hệ trả lời"]
+    if ref["hoi_thoai"] == conv:
+        return [f"{where}: chuyển tiếp phải sang hội thoại khác hội thoại nguồn"]
+    source_conv = conversations.get(ref["hoi_thoai"])
+    if source_conv is None or event.get("nguoi_gui") not in source_conv["thanh_vien"]:
+        return [f"{where}: người chuyển tiếp không thuộc hội thoại nguồn"]
+    source = messages.get(ref["tin"])
+    if source is None or not source.get("ban") or source.get("hoi_thoai") != ref["hoi_thoai"]:
+        return [f"{where}: tin nguồn {ref['tin']} không có trong hội thoại nguồn"]
+    if source["thu_hoi"]:
+        return [f"{where}: tin nguồn {ref['tin']} đã thu hồi"]
+    problems = []
+    if ref["ban"] != source["ban"]:
+        problems.append(f"{where}: chuyển tiếp phải lấy bản hiện hành của tin nguồn")
+    if ref["tac_gia"] != source["nguoi_gui"]:
+        problems.append(f"{where}: tac_gia phải là người gửi tin nguồn")
+    by_code = {p.get("ma"): p for p in source["phan"] if isinstance(p, dict)}
+    for part in event.get("phan") or []:
+        code = part.get("ma") if isinstance(part, dict) else None
+        if by_code.get(code) != part:
+            problems.append(f"{where}: phần {code!r} không phải bản sao đúng của phần cùng mã trong bản nguồn")
+    return problems
 
 
 def _receipt_problems(event: dict, where: str, message: dict | None, members: list) -> list[str]:
@@ -281,18 +322,20 @@ def _receipt_problems(event: dict, where: str, message: dict | None, members: li
 
 
 def validate(stream: dict) -> list[str]:
-    """Lỗi định dạng của một luồng `lab-messaging/1` hoặc `lab-messaging/2`; rỗng nghĩa là hợp lệ.
+    """Lỗi định dạng của một luồng `lab-messaging/1`, `/2` hoặc `/3`; rỗng nghĩa là hợp lệ.
 
     `lab-messaging/2` thêm: nhiều tệp mỗi tin, dạng âm thanh/video, nguồn ghi âm, quan hệ trả lời `tra_loi` trong sự
-    kiện `tin`, và sự kiện biên nhận `bien_nhan`. Luồng `lab-messaging/1` được kiểm đúng như đợt 1."""
+    kiện `tin`, và sự kiện biên nhận `bien_nhan`. `lab-messaging/3` thêm: nhiều hội thoại, mỗi hội thoại đúng hai thành
+    viên (chưa có nhóm); mã tin duy nhất trong cả luồng; mọi sự kiện của một tin cùng hội thoại với tin; người gửi là
+    thành viên; tin chuyển tiếp mang `chuyen_tiep` và không sửa được. Luồng `/1` và `/2` được kiểm đúng như trước."""
     problems = []
     schema = stream.get("schema")
-    v2 = schema == SCHEMA2
     if schema not in SCHEMAS:
-        problems.append(f"schema phải là {SCHEMA} hoặc {SCHEMA2}")
+        problems.append(f"schema phải là {SCHEMA}, {SCHEMA2} hoặc {SCHEMA3}")
         schema = SCHEMA
-    kinds = KINDS_2 if v2 else KINDS
-    members: list = []
+    v2 = schema in SCHEMAS_2
+    multi = schema == SCHEMA3
+    kinds = KINDS_3 if multi else KINDS_2 if v2 else KINDS
     if stream.get("hu_cau") is not True:
         problems.append("hu_cau phải là true (chỉ dữ liệu hư cấu)")
     end = stream.get("ket_thuc")
@@ -304,7 +347,7 @@ def validate(stream: dict) -> list[str]:
     events = stream.get("su_kien")
     if not isinstance(events, list) or not events:
         return problems + ["su_kien phải là danh sách khác rỗng"]
-    opened = None
+    conversations: dict[str, dict] = {}
     messages: dict[str, dict] = {}
     seen_ids = set()
     last_tick = 0
@@ -326,43 +369,65 @@ def validate(stream: dict) -> list[str]:
             problems.append(f"{where}: gio_phat phải không giảm theo thứ tự tệp")
         last_tick = sent
         kind = event["loai"]
+        conv = event.get("hoi_thoai")
         if kind == "mo_hoi_thoai":
-            if opened is not None:
-                problems.append(f"{where}: đợt 1 chỉ có một hội thoại")
-            opened = event.get("hoi_thoai")
             members = event.get("thanh_vien") or []
+            if not multi and conversations:
+                problems.append(f"{where}: đợt 1 chỉ có một hội thoại")
+            if multi and (not isinstance(conv, str) or conv in conversations):
+                problems.append(f"{where}: mã hội thoại thiếu hoặc mở lại")
+            if multi and (not isinstance(members, list) or len(members) != 2 or len(set(members)) != 2):
+                problems.append(f"{where}: hội thoại phải có đúng hai thành viên khác nhau (chưa có nhóm)")
             if not set(event.get("bao_ve") or []) <= set(members) or not event.get("bao_ve"):
                 problems.append(f"{where}: bao_ve phải là tập con khác rỗng của thanh_vien")
+            if multi and set(event.get("ten") or {}) != set(members):
+                problems.append(f"{where}: ten phải có đủ tên hiển thị của thanh_vien")
+            if not multi:          # như đợt 1–2: hội thoại mở sau cùng thay hội thoại trước
+                conversations.clear()
+            conversations.setdefault(conv, {"thanh_vien": list(members) if isinstance(members, list) else []})
             continue
-        if opened is None or event.get("hoi_thoai") != opened:
+        if conv not in conversations:
             problems.append(f"{where}: sự kiện trước khi mở hội thoại hoặc khác hội thoại")
             continue
+        members = conversations[conv]["thanh_vien"]
         tin = event.get("tin")
         message = messages.get(tin)
+        if multi and kind not in ("kha_nang",) and message is not None and message.get("hoi_thoai", conv) != conv:
+            problems.append(f"{where}: tin {tin} thuộc hội thoại {message.get('hoi_thoai')}, không phải {conv}")
+            continue
         if kind == "tin":
             if message is not None and message.get("ban"):
                 problems.append(f"{where}: tin {tin} đã có")
                 continue
             if event.get("ban") != 1:
                 problems.append(f"{where}: tin phải có ban 1")
+            if multi and event.get("nguoi_gui") not in members:
+                problems.append(f"{where}: người gửi không thuộc hội thoại")
             problems += _part_problems(event.get("phan"), where, assets if stream.get("tai_san") is not None else None,
                                        schema)
             if "tra_loi" in event:
-                problems += _reply_problems(event["tra_loi"], where, messages, v2)
+                problems += _reply_problems(event["tra_loi"], where, messages, v2, conv if multi else None)
+            if "chuyen_tiep" in event:
+                if multi:
+                    problems += _forward_problems(event, where, messages, conversations, conv)
+                else:
+                    problems.append(f"{where}: chuyen_tiep chỉ có ở {SCHEMA3}")
             messages[tin] = {**(message or {}), "nguoi_gui": event.get("nguoi_gui"), "ban": 1,
                              "phan": event.get("phan") or [], "thu_hoi": False,
                              "ma": {p.get("ma") for p in event.get("phan") or [] if isinstance(p, dict)},
-                             "bien_nhan": set()}
+                             "bien_nhan": set(), "hoi_thoai": conv, "chuyen_tiep": "chuyen_tiep" in event}
         elif kind == "sua":
             if message is None or not message.get("ban"):
                 problems.append(f"{where}: sửa tin {tin} chưa có")
                 continue
             if message["thu_hoi"] or event.get("nguoi_gui") != message["nguoi_gui"] or event.get("ban") != message["ban"] + 1:
                 problems.append(f"{where}: sửa tin đã thu hồi, khác người gửi hoặc bản không liên tiếp")
+            if message.get("chuyen_tiep"):
+                problems.append(f"{where}: tin chuyển tiếp là bản sao của nguồn, không sửa được")
             problems += _part_problems(event.get("phan"), where, assets if stream.get("tai_san") is not None else None,
                                        schema)
-            if "tra_loi" in event:
-                problems.append(f"{where}: quan hệ trả lời chỉ đặt ở sự kiện tin")
+            if "tra_loi" in event or "chuyen_tiep" in event:
+                problems.append(f"{where}: quan hệ trả lời/chuyển tiếp chỉ đặt ở sự kiện tin")
             old_files = {p["ma"]: p for p in files_of(message["phan"])}
             new_files = {p.get("ma"): p for p in event.get("phan") or [] if isinstance(p, dict) and p.get("loai") == "tep"}
             if old_files != new_files:
@@ -379,7 +444,10 @@ def validate(stream: dict) -> list[str]:
         elif kind == "quyen":
             if type(event.get("doc_duoc")) is not bool or not isinstance(event.get("phan"), str):
                 problems.append(f"{where}: quyen cần phan và doc_duoc")
-            messages.setdefault(tin, {"ban": 0, "pending": []}).setdefault("pending", []).append((where, event.get("phan")))
+            entry = messages.setdefault(tin, {"ban": 0, "pending": []})
+            entry.setdefault("pending", []).append((where, event.get("phan")))
+            if multi:
+                entry.setdefault("hoi_thoai", conv)
         elif kind == "kha_nang" and type(event.get("cho_go")) is not bool:
             problems.append(f"{where}: kha_nang cần cho_go")
         elif kind == "bien_nhan":

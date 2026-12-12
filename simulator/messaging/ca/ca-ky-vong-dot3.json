@@ -1,0 +1,742 @@
+{
+ "ghi_chu": "Tình huống viết tay cho lab-messaging/3 (đợt 3 D38): ba danh tính hư cấu A Mây, B Sỏi, C Bút; hoi-thoai-1 gồm A và B, hoi-thoai-2 gồm A và C. Kết quả mong đợi viết tay từ đặc tả docs/project/lab-messaging-protocol.md, mục đợt 3, không sinh từ mã. Mỗi thao tác: [nhịp, tác nhân, sự kiện]; phần có `mau` là tệp mẫu trong simulator/messaging/mau, phần có `sao` là bản sao đúng phần cùng mã của bản nguồn đã nêu. mong_doi.v1: [nhịp, sự kiện V1 không có id/giờ, giữ hoi_thoai để thấy cách ly theo hội thoại]. truy_cap: cổng truy cập sau sự kiện thứ `sau` (đếm từ 1, không tính hai sự kiện mở hội thoại).",
+ "ca": [
+  {
+   "ten": "chuyen_tiep_chu_va_mot_tep_roi_nguon_sua_thu_hoi",
+   "mo_ta": "Sỏi gửi Mây chữ kèm PDF và ảnh. Mây chuyển tiếp sang Bút chỉ chữ và PDF. Sỏi sửa rồi thu hồi tin nguồn: bản sao không đổi, Bút không mở được tin nguồn, Sỏi không mở được bản sao.",
+   "thao_tac": [
+    [
+     1,
+     "B",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 1,
+      "nguoi_gui": "B",
+      "phan": [
+       {
+        "ma": "c1",
+        "loai": "chu",
+        "noi_dung": "Hóa đơn tiền điện tháng này, chị chuyển khoản giúp em vào số 0123 456 789 nhé"
+       },
+       {
+        "ma": "f1",
+        "mau": "hoa-don-hu-cau.pdf"
+       },
+       {
+        "ma": "f2",
+        "mau": "hoa-don-hu-cau.png"
+       }
+      ]
+     }
+    ],
+    [
+     2,
+     "A",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m2",
+      "ban": 1,
+      "nguoi_gui": "A",
+      "chuyen_tiep": {
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "ban": 1,
+       "tac_gia": "B"
+      },
+      "phan": [
+       {
+        "ma": "c1",
+        "sao": [
+         "m1",
+         1
+        ]
+       },
+       {
+        "ma": "f1",
+        "sao": [
+         "m1",
+         1
+        ]
+       }
+      ]
+     }
+    ],
+    [
+     3,
+     "B",
+     {
+      "loai": "sua",
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 2,
+      "nguoi_gui": "B",
+      "phan": [
+       {
+        "ma": "c1",
+        "loai": "chu",
+        "noi_dung": "Em nhầm, chị chuyển vào số 0987 654 321 mới đúng"
+       },
+       {
+        "ma": "f1",
+        "sao": [
+         "m1",
+         1
+        ]
+       },
+       {
+        "ma": "f2",
+        "sao": [
+         "m1",
+         1
+        ]
+       }
+      ]
+     }
+    ],
+    [
+     4,
+     "B",
+     {
+      "loai": "thu_hoi_tin",
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "nguoi_gui": "B"
+     }
+    ]
+   ],
+   "mong_doi": {
+    "v1": [
+     [
+      1,
+      {
+       "loai": "tin",
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "ban": 1,
+       "nguoi_gui": "B",
+       "noi_dung": "Hóa đơn tiền điện tháng này, chị chuyển khoản giúp em vào số 0123 456 789 nhé"
+      }
+     ],
+     [
+      2,
+      {
+       "loai": "tin",
+       "hoi_thoai": "hoi-thoai-2",
+       "tin": "m2",
+       "ban": 1,
+       "nguoi_gui": "A",
+       "noi_dung": "Hóa đơn tiền điện tháng này, chị chuyển khoản giúp em vào số 0123 456 789 nhé"
+      }
+     ],
+     [
+      3,
+      {
+       "loai": "sua",
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "ban": 2,
+       "nguoi_gui": "B",
+       "noi_dung": "Em nhầm, chị chuyển vào số 0987 654 321 mới đúng"
+      }
+     ],
+     [
+      4,
+      {
+       "loai": "thu_hoi_tin",
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "nguoi_gui": "B"
+      }
+     ]
+    ],
+    "ban_v1": {
+     "m1@1": 1,
+     "m2@1": 1,
+     "m1@2": 2
+    },
+    "dang": {
+     "m2": [
+      "chu",
+      "pdf"
+     ]
+    },
+    "chu": {
+     "m2": "Hóa đơn tiền điện tháng này, chị chuyển khoản giúp em vào số 0123 456 789 nhé"
+    },
+    "chuyen_tiep": {
+     "m2": {
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 1,
+      "tac_gia": "B"
+     }
+    },
+    "thu_hoi": {
+     "m1": true,
+     "m2": false
+    },
+    "hoi_thoai": {
+     "m1": "hoi-thoai-1",
+     "m2": "hoi-thoai-2"
+    },
+    "truy_cap": [
+     {
+      "sau": 2,
+      "vai": "C",
+      "tin": "m2",
+      "phan": "f1",
+      "ket_qua": null
+     },
+     {
+      "sau": 2,
+      "vai": "C",
+      "tin": "m1",
+      "phan": "f1",
+      "ket_qua": "khong_trong_hoi_thoai"
+     },
+     {
+      "sau": 2,
+      "vai": "C",
+      "tin": "m1",
+      "phan": "f2",
+      "ket_qua": "khong_trong_hoi_thoai"
+     },
+     {
+      "sau": 2,
+      "vai": "B",
+      "tin": "m2",
+      "phan": "f1",
+      "ket_qua": "khong_trong_hoi_thoai"
+     },
+     {
+      "sau": 2,
+      "vai": "A",
+      "tin": "m2",
+      "phan": "f2",
+      "ket_qua": "phan_khong_thuoc_ban_hien_hanh"
+     },
+     {
+      "sau": 2,
+      "vai": "safeguard",
+      "tin": "m2",
+      "phan": "f1",
+      "ket_qua": null
+     },
+     {
+      "sau": 4,
+      "vai": "A",
+      "tin": "m1",
+      "phan": "f1",
+      "ket_qua": "tin_da_thu_hoi"
+     },
+     {
+      "sau": 4,
+      "vai": "B",
+      "tin": "m1",
+      "phan": "f1",
+      "ket_qua": "tin_da_thu_hoi"
+     },
+     {
+      "sau": 4,
+      "vai": "C",
+      "tin": "m2",
+      "phan": "f1",
+      "ket_qua": null
+     },
+     {
+      "sau": 4,
+      "vai": "A",
+      "tin": "m2",
+      "phan": "c1",
+      "ket_qua": null
+     }
+    ]
+   }
+  },
+  {
+   "ten": "quyen_doc_lap_o_dich",
+   "mo_ta": "Sỏi gửi mã OTP và chặn Safeguard đọc. Mây chuyển tiếp sang Bút và để Safeguard đọc bản sao. Đổi quyền ở nguồn không đổi bản sao, đổi quyền bản sao không đổi nguồn.",
+   "thao_tac": [
+    [
+     1,
+     "B",
+     {
+      "loai": "quyen",
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "phan": "c1",
+      "doc_duoc": false
+     }
+    ],
+    [
+     1,
+     "B",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 1,
+      "nguoi_gui": "B",
+      "phan": [
+       {
+        "ma": "c1",
+        "loai": "chu",
+        "noi_dung": "Mã OTP của chị là 482913, đừng cho ai biết nhé"
+       }
+      ]
+     }
+    ],
+    [
+     2,
+     "A",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m2",
+      "ban": 1,
+      "nguoi_gui": "A",
+      "chuyen_tiep": {
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "ban": 1,
+       "tac_gia": "B"
+      },
+      "phan": [
+       {
+        "ma": "c1",
+        "sao": [
+         "m1",
+         1
+        ]
+       }
+      ]
+     }
+    ],
+    [
+     3,
+     "B",
+     {
+      "loai": "quyen",
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "phan": "c1",
+      "doc_duoc": true
+     }
+    ],
+    [
+     4,
+     "A",
+     {
+      "loai": "quyen",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m2",
+      "phan": "c1",
+      "doc_duoc": false
+     }
+    ]
+   ],
+   "mong_doi": {
+    "v1": [
+     [
+      1,
+      {
+       "loai": "quyen",
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "doc_duoc": false
+      }
+     ],
+     [
+      1,
+      {
+       "loai": "tin",
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "ban": 1,
+       "nguoi_gui": "B",
+       "noi_dung": "Mã OTP của chị là 482913, đừng cho ai biết nhé"
+      }
+     ],
+     [
+      2,
+      {
+       "loai": "tin",
+       "hoi_thoai": "hoi-thoai-2",
+       "tin": "m2",
+       "ban": 1,
+       "nguoi_gui": "A",
+       "noi_dung": "Mã OTP của chị là 482913, đừng cho ai biết nhé"
+      }
+     ],
+     [
+      3,
+      {
+       "loai": "quyen",
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "doc_duoc": true
+      }
+     ],
+     [
+      4,
+      {
+       "loai": "quyen",
+       "hoi_thoai": "hoi-thoai-2",
+       "tin": "m2",
+       "doc_duoc": false
+      }
+     ]
+    ],
+    "ban_v1": {
+     "m1@1": 1,
+     "m2@1": 1
+    },
+    "hoi_thoai": {
+     "m1": "hoi-thoai-1",
+     "m2": "hoi-thoai-2"
+    },
+    "truy_cap": [
+     {
+      "sau": 3,
+      "vai": "safeguard",
+      "tin": "m1",
+      "phan": "c1",
+      "ket_qua": "khong_co_quyen"
+     },
+     {
+      "sau": 3,
+      "vai": "safeguard",
+      "tin": "m2",
+      "phan": "c1",
+      "ket_qua": null
+     },
+     {
+      "sau": 5,
+      "vai": "safeguard",
+      "tin": "m1",
+      "phan": "c1",
+      "ket_qua": null
+     },
+     {
+      "sau": 5,
+      "vai": "safeguard",
+      "tin": "m2",
+      "phan": "c1",
+      "ket_qua": "khong_co_quyen"
+     }
+    ]
+   }
+  },
+  {
+   "ten": "thu_hoi_rieng_ban_sao",
+   "mo_ta": "Mây chuyển tiếp lời mời của Sỏi sang Bút rồi thu hồi riêng bản sao. Tin nguồn còn nguyên; Bút nhắn tiếp trong hội thoại của mình.",
+   "thao_tac": [
+    [
+     1,
+     "B",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 1,
+      "nguoi_gui": "B",
+      "phan": [
+       {
+        "ma": "c1",
+        "loai": "chu",
+        "noi_dung": "Tối thứ Bảy họp lớp ở quán cũ nhé"
+       }
+      ]
+     }
+    ],
+    [
+     2,
+     "A",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m2",
+      "ban": 1,
+      "nguoi_gui": "A",
+      "chuyen_tiep": {
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "ban": 1,
+       "tac_gia": "B"
+      },
+      "phan": [
+       {
+        "ma": "c1",
+        "sao": [
+         "m1",
+         1
+        ]
+       }
+      ]
+     }
+    ],
+    [
+     3,
+     "A",
+     {
+      "loai": "thu_hoi_tin",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m2",
+      "nguoi_gui": "A"
+     }
+    ],
+    [
+     4,
+     "C",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m3",
+      "ban": 1,
+      "nguoi_gui": "C",
+      "phan": [
+       {
+        "ma": "c1",
+        "loai": "chu",
+        "noi_dung": "Ừ, em biết rồi"
+       }
+      ]
+     }
+    ]
+   ],
+   "mong_doi": {
+    "v1": [
+     [
+      1,
+      {
+       "loai": "tin",
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "ban": 1,
+       "nguoi_gui": "B",
+       "noi_dung": "Tối thứ Bảy họp lớp ở quán cũ nhé"
+      }
+     ],
+     [
+      2,
+      {
+       "loai": "tin",
+       "hoi_thoai": "hoi-thoai-2",
+       "tin": "m2",
+       "ban": 1,
+       "nguoi_gui": "A",
+       "noi_dung": "Tối thứ Bảy họp lớp ở quán cũ nhé"
+      }
+     ],
+     [
+      3,
+      {
+       "loai": "thu_hoi_tin",
+       "hoi_thoai": "hoi-thoai-2",
+       "tin": "m2",
+       "nguoi_gui": "A"
+      }
+     ],
+     [
+      4,
+      {
+       "loai": "tin",
+       "hoi_thoai": "hoi-thoai-2",
+       "tin": "m3",
+       "ban": 1,
+       "nguoi_gui": "C",
+       "noi_dung": "Ừ, em biết rồi"
+      }
+     ]
+    ],
+    "ban_v1": {
+     "m1@1": 1,
+     "m2@1": 1,
+     "m3@1": 1
+    },
+    "thu_hoi": {
+     "m1": false,
+     "m2": true
+    },
+    "truy_cap": [
+     {
+      "sau": 3,
+      "vai": "C",
+      "tin": "m2",
+      "phan": "c1",
+      "ket_qua": "tin_da_thu_hoi"
+     },
+     {
+      "sau": 3,
+      "vai": "A",
+      "tin": "m1",
+      "phan": "c1",
+      "ket_qua": null
+     },
+     {
+      "sau": 3,
+      "vai": "B",
+      "tin": "m1",
+      "phan": "c1",
+      "ket_qua": null
+     }
+    ]
+   }
+  },
+  {
+   "ten": "chuyen_tiep_tin_thoai_roi_tra_loi",
+   "mo_ta": "Mây chuyển tiếp tin thoại không chữ của Sỏi sang Bút; Bút trả lời bản sao bằng chữ. Tin thoại và bản sao không tạo sự kiện V1; chữ trả lời có.",
+   "thao_tac": [
+    [
+     1,
+     "B",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 1,
+      "nguoi_gui": "B",
+      "phan": [
+       {
+        "ma": "f1",
+        "mau": "tin-thoai-hu-cau.wav",
+        "nguon": "ghi_am"
+       }
+      ]
+     }
+    ],
+    [
+     2,
+     "A",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m2",
+      "ban": 1,
+      "nguoi_gui": "A",
+      "chuyen_tiep": {
+       "hoi_thoai": "hoi-thoai-1",
+       "tin": "m1",
+       "ban": 1,
+       "tac_gia": "B"
+      },
+      "phan": [
+       {
+        "ma": "f1",
+        "sao": [
+         "m1",
+         1
+        ]
+       }
+      ]
+     }
+    ],
+    [
+     3,
+     "C",
+     {
+      "loai": "tin",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m3",
+      "ban": 1,
+      "nguoi_gui": "C",
+      "tra_loi": {
+       "tin": "m2",
+       "ban": 1
+      },
+      "phan": [
+       {
+        "ma": "c1",
+        "loai": "chu",
+        "noi_dung": "Giọng này lạ quá, chị đừng làm theo"
+       }
+      ]
+     }
+    ],
+    [
+     4,
+     "C",
+     {
+      "loai": "bien_nhan",
+      "hoi_thoai": "hoi-thoai-2",
+      "tin": "m2",
+      "ban": 1,
+      "muc": "doc",
+      "tab": "tab-but-1",
+      "hien_thi": "visible",
+      "tieu_diem": true
+     }
+    ]
+   ],
+   "mong_doi": {
+    "v1": [
+     [
+      3,
+      {
+       "loai": "tin",
+       "hoi_thoai": "hoi-thoai-2",
+       "tin": "m3",
+       "ban": 1,
+       "nguoi_gui": "C",
+       "noi_dung": "Giọng này lạ quá, chị đừng làm theo"
+      }
+     ]
+    ],
+    "ban_v1": {
+     "m1@1": null,
+     "m2@1": null,
+     "m3@1": 1
+    },
+    "dang": {
+     "m2": [
+      "am_thanh"
+     ]
+    },
+    "nguon": {
+     "m2": {
+      "f1": "ghi_am"
+     }
+    },
+    "chuyen_tiep": {
+     "m2": {
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 1,
+      "tac_gia": "B"
+     }
+    },
+    "tra_loi": {
+     "m3": {
+      "tin": "m2",
+      "ban": 1
+     }
+    },
+    "truy_cap": [
+     {
+      "sau": 2,
+      "vai": "C",
+      "tin": "m2",
+      "phan": "f1",
+      "ket_qua": null
+     },
+     {
+      "sau": 2,
+      "vai": "C",
+      "tin": "m1",
+      "phan": "f1",
+      "ket_qua": "khong_trong_hoi_thoai"
+     }
+    ],
+    "v1_khong_thay": [
+     "tin-thoai-hu-cau",
+     "audio/wav",
+     "chuyen_tiep",
+     "tac_gia"
+    ]
+   }
+  }
+ ]
+}

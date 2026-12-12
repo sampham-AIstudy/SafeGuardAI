@@ -2,7 +2,10 @@
 
 V1 chỉ nhận chữ người gửi viết, theo ngữ nghĩa sửa/thu hồi/quyền cũ. Quy tắc và thứ tự phát: xem
 docs/project/lab-messaging-protocol.md, mục “Phép chiếu”. Với `lab-messaging/2`, quan hệ trả lời, biên nhận, tệp âm
-thanh/video và tin thoại không tạo sự kiện V1 nào; chữ của tin trả lời được chiếu như mọi tin chữ.
+thanh/video và tin thoại không tạo sự kiện V1 nào; chữ của tin trả lời được chiếu như mọi tin chữ. Với
+`lab-messaging/3`, mỗi hội thoại có sự kiện mở riêng và mọi sự kiện V1 mang đúng `hoi_thoai` của tin, nên V1 giữ trạng
+thái riêng từng hội thoại; bản sao chuyển tiếp được chiếu như tin chữ của người chuyển trong hội thoại đích, quan hệ
+`chuyen_tiep` không thành sự kiện V1.
 """
 
 import copy
