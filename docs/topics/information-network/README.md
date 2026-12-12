@@ -8,6 +8,8 @@ Rà soát lần cuối: 2026-12-09
 
 Mạng từng tin có thể đưa một ảnh cũ trở lại qua câu tham chiếu trung gian. Điểm cạnh chỉ gợi ý đọc lại; sự kiện đến sau còn có thể đổi cách hiểu giữa hai tin cũ. [Cơ chế hình thành, tìm lại và rà liên hệ giữa các tin](message-relations-and-attention.md) · [Phân tích ngày 12/12](../../project/hieu-hoi-thoai-2026-12-12.md).
 
+[Hai vật trong cùng ảnh: ngữ cảnh làm đổi cách hiểu và cách sửa quan hệ ở lượt sau](quy-chieu-theo-ngu-canh.md).
+
 ## Vì sao quan trọng với Safeguard
 
 - Mạng thông tin hỗ trợ [suy luận](../reasoning/README.md) trên hội thoại và các thông tin liên quan. Cách biểu diễn phải giữ được ý nghĩa của quan hệ khi có bản sửa, thay thế, xóa hoặc đến muộn. [Tầm nhìn, mục 5.3](../../vision.md#5-ý-tưởng-cần-nghiên-cứu).
