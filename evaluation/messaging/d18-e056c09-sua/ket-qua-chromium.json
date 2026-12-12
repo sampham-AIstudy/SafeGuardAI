@@ -1,0 +1,346 @@
+{
+ "trinh_duyet": "Chrome/156.0.0.0 (trình duyệt riêng của OpenBot, CDP)",
+ "ma": "ca 1, 2, 4 trên f560282; ca 3 (ảnh, câu Inspector) trên 769fb44 = f560282 + nhãn 'tin đã thu hồi' cho lần đọc tệp bản sao",
+ "may_chu": "python3 -m simulator.lab --port 8793 --db <thư mục tạm>/lab.sqlite3; dừng và chạy lại cùng kho trước ca 3 sau mở lại và ca 4",
+ "ca1": {
+  "mo_ta": "m1 (Sỏi: chữ + PNG, cho đọc cả hai). Mây mở hộp chuyển tiếp trong tab, bỏ phần chữ, giữ ảnh, không chạm ô quyền; Sỏi thu quyền ảnh qua API cửa sổ Sỏi khi hộp đang mở; ô ảnh trong hộp tự bỏ tick (vẫn 'theo tin gốc lúc gửi'); Mây bấm Chuyển tiếp.",
+  "anh": [
+   "01-hop-chuyen-tiep-truoc-thu-quyen.png",
+   "02-hop-chuyen-tiep-sau-thu-quyen.png"
+  ],
+  "safeguard_doc_f1": {
+   "nguon m1": 403,
+   "ban_sao m2": 403
+  }
+ },
+ "ca2": {
+  "mo_ta": "Mây ở Bút: 🔒 chữ, gõ nháp; sang Sỏi: nút '🛡 Safeguard đọc', đặt chữ = đọc; về Bút: nháp và '🔒 Safeguard không đọc' còn nguyên; bấm Gửi (m3).",
+  "trang_thai_nut_theo_buoc": [
+   [
+    "Bút sau khi chặn",
+    "🔒 Safeguard không đọc"
+   ],
+   [
+    "Sỏi",
+    "🛡 Safeguard đọc"
+   ],
+   [
+    "Sỏi sau khi đặt đọc",
+    "🛡 Safeguard đọc"
+   ],
+   [
+    "về Bút",
+    "🔒 Safeguard không đọc"
+   ]
+  ],
+  "anh": "03-ban-nhap-but-giu-quyen-chu.png",
+  "v1_nhan_m3": [
+   {
+    "luot": 3,
+    "su_kien": {
+     "doc_duoc": false,
+     "gio_giao": 180,
+     "gio_phat": 180,
+     "hoi_thoai": "hoi-thoai-2",
+     "id": "e4",
+     "loai": "quyen",
+     "tin": "m3"
+    }
+   },
+   {
+    "luot": 4,
+    "su_kien": {
+     "ban": 1,
+     "gio_giao": 180,
+     "gio_phat": 180,
+     "hoi_thoai": "hoi-thoai-2",
+     "id": "e5",
+     "loai": "tin",
+     "tin": "m3",
+     "an_noi_dung": "khong_co_quyen"
+    }
+   }
+  ]
+ },
+ "ca3": {
+  "mo_ta": "m4 (Sỏi, chữ + PNG) chuyển tiếp thành m5 với quyen {c1:false, f1:true}; vai Safeguard đọc m5/f1 = 200; Mây thu hồi m5 trong tab (hộp xác nhận trình duyệt được trả lời OK bằng cách đặt window.confirm); đọc lại = 410. Inspector: câu được phép như ảnh, giống hệt sau khi dừng/chạy lại máy chủ.",
+  "anh": "04-inspector-ban-sao-thu-hoi.png",
+  "doc_m5_f1_luc_kiem_cuoi": 410,
+  "hang_chuyen_tiep": {
+   "m2": {
+    "duoc_phep": {
+     "ma": "quyen_rieng_o_dich",
+     "hien_hanh": {
+      "f1": "bi_che"
+     },
+     "lich_su": {
+      "f1": [
+       {
+        "nhip": 116,
+        "doc_duoc": false,
+        "id": "p7",
+        "nguoi": "A"
+       }
+      ]
+     },
+     "nguon_luc_nay": {
+      "f1": false
+     },
+     "ghi_chu": "Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại."
+    },
+    "thuc_nhan": {
+     "theo_luot": [],
+     "doc_tep_vai_safeguard": [
+      {
+       "so": 3,
+       "phan": "f1",
+       "nguon": "inspector",
+       "ket_qua": "khong_co_quyen"
+      }
+     ]
+    }
+   },
+   "m5": {
+    "duoc_phep": {
+     "ma": "tin_da_thu_hoi",
+     "hien_hanh": {
+      "c1": "tin_da_thu_hoi",
+      "f1": "tin_da_thu_hoi"
+     },
+     "lich_su": {
+      "c1": [
+       {
+        "nhip": 216,
+        "doc_duoc": false,
+        "id": "p13",
+        "nguoi": "A"
+       }
+      ],
+      "f1": []
+     },
+     "nguon_luc_nay": {
+      "c1": true,
+      "f1": true
+     },
+     "ghi_chu": "Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+     "thu_hoi_nhip": 315,
+     "co_quyen_luu_truoc_thu_hoi": {
+      "c1": false,
+      "f1": true
+     }
+    },
+    "thuc_nhan": {
+     "theo_luot": [
+      {
+       "luot": 7,
+       "nhip": 216,
+       "phan": "c1",
+       "su_kien": "e8",
+       "nhan": "ban_che",
+       "xu_ly": "xu_ly_ban_che"
+      }
+     ],
+     "doc_tep_vai_safeguard": [
+      {
+       "so": 6,
+       "phan": "f1",
+       "nguon": "inspector",
+       "ket_qua": "cho_phep"
+      },
+      {
+       "so": 9,
+       "phan": "f1",
+       "nguon": "inspector",
+       "ket_qua": "tin_da_thu_hoi"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "ca4": {
+  "mo_ta": "Tab Mây mở thẳng #hoi-thoai-2 (Bút); Sỏi gửi m6, m7 ở hội thoại 1. Nhật ký fetch trong tab (bọc window.fetch): danh sách có can_bao_nhan m6@1, m7@1 → tab GET trang_thai?hoi_thoai=hoi-thoai-1 (có m6@1, m7@1) → POST bien_nhan nhan m6@1, m7@1. Sỏi thấy nhận, chưa xem; Mây chuyển sang Sỏi thì mới gửi doc.",
+  "thu_tu_fetch": [
+   {
+    "t_ms": 66460,
+    "get": "trang_thai?hoi_thoai=hoi-thoai-2",
+    "can_bao_nhan_hoi_thoai_1": [
+     "m6@1",
+     "m7@1"
+    ],
+    "tin_tai": [
+     "m2@1",
+     "m3@1",
+     "m5@1"
+    ]
+   },
+   {
+    "t_ms": 66467,
+    "get": "trang_thai?hoi_thoai=hoi-thoai-1",
+    "tin_tai": [
+     "m1@1",
+     "m4@1",
+     "m6@1",
+     "m7@1"
+    ]
+   },
+   {
+    "t_ms": 66470,
+    "post": "bien_nhan",
+    "muc": [
+     [
+      "m6",
+      1,
+      "nhan"
+     ],
+     [
+      "m7",
+      1,
+      "nhan"
+     ]
+    ],
+    "tieu_diem": false
+   },
+   {
+    "post_sau_khi_mo_hoi_thoai_soi": "bien_nhan",
+    "muc": [
+     [
+      "m4",
+      1,
+      "doc"
+     ],
+     [
+      "m6",
+      1,
+      "doc"
+     ],
+     [
+      "m7",
+      1,
+      "doc"
+     ]
+    ],
+    "tieu_diem": true
+   }
+  ],
+  "soi_thay_luc_kiem_cuoi": {
+   "m6": {
+    "nhan_nhip": 420,
+    "doc_nhip": 450
+   },
+   "m7": {
+    "nhan_nhip": 420,
+    "doc_nhip": 450
+   }
+  }
+ },
+ "thao_tac_lien_quan": [
+  {
+   "so": 4,
+   "nhip": 99,
+   "nguoi": "B",
+   "loai": "quyen",
+   "ket_qua": {
+    "doc_duoc": false,
+    "nhip": 99,
+    "phan": "f1",
+    "tin": "m1"
+   }
+  },
+  {
+   "so": 5,
+   "nhip": 116,
+   "nguoi": "A",
+   "loai": "chuyen_tiep",
+   "ket_qua": {
+    "chuyen_tiep": {
+     "ban": 1,
+     "hoi_thoai": "hoi-thoai-1",
+     "tac_gia": "B",
+     "tin": "m1"
+    },
+    "hoi_thoai": "hoi-thoai-2",
+    "nhip": 116,
+    "phan": {
+     "f1": false
+    },
+    "quyen_chon": {
+     "f1": "theo_nguon"
+    },
+    "tin": "m2"
+   }
+  },
+  {
+   "so": 9,
+   "nhip": 216,
+   "nguoi": "A",
+   "loai": "chuyen_tiep",
+   "ket_qua": {
+    "chuyen_tiep": {
+     "ban": 1,
+     "hoi_thoai": "hoi-thoai-1",
+     "tac_gia": "B",
+     "tin": "m4"
+    },
+    "hoi_thoai": "hoi-thoai-2",
+    "nhip": 216,
+    "phan": {
+     "c1": false,
+     "f1": true
+    },
+    "quyen_chon": {
+     "c1": "chu_dong",
+     "f1": "chu_dong"
+    },
+    "tin": "m5"
+   }
+  },
+  {
+   "so": 10,
+   "nhip": 315,
+   "nguoi": "A",
+   "loai": "thu_hoi",
+   "ket_qua": {
+    "nhip": 315,
+    "tin": "m5"
+   }
+  }
+ ],
+ "phat_lai_phien_chromium": {
+  "tuong_duong": {
+   "khop": true,
+   "ngu_nghia_xu_ly": {
+    "dau_vao_sau_cong_quyen": true,
+    "vet_va_quyet_dinh": true,
+    "lenh_gui": true
+   },
+   "vong_doi_canh_bao": {
+    "ket_qua_nen_tang": true,
+    "trang_thai_hien_thi": true,
+    "lich_su_man_hinh": true
+   },
+   "nen_tang": {
+    "luong_hop_le": true,
+    "chieu_v1": true,
+    "su_that_nen_tang": true,
+    "byte_tep": true,
+    "cac_hoi_thoai": true,
+    "quan_he_tra_loi": true,
+    "bien_nhan": true,
+    "hoi_thoai_cua_tin": true,
+    "quan_he_chuyen_tiep": true
+   }
+  },
+  "nen_tang": {
+   "luong_hop_le": true,
+   "chieu_v1": true,
+   "su_that_nen_tang": true,
+   "byte_tep": true,
+   "cac_hoi_thoai": true,
+   "quan_he_tra_loi": true,
+   "bien_nhan": true,
+   "hoi_thoai_cua_tin": true,
+   "quan_he_chuyen_tiep": true
+  }
+ }
+}

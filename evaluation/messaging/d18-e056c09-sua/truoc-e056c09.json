@@ -1,0 +1,117 @@
+{
+ "ma": "ma-e056c09",
+ "ca1_chuyen_tiep_mac_dinh": {
+  "o_quyen_luc_mo_hop": [
+   {
+    "ma": "c1",
+    "chon": false,
+    "doc": true
+   },
+   {
+    "ma": "f1",
+    "chon": false,
+    "doc": false
+   },
+   {
+    "ma": "f2",
+    "chon": true,
+    "doc": true
+   }
+  ],
+  "than_yeu_cau": {
+   "tin": "m1",
+   "den": "hoi-thoai-2",
+   "phan": [
+    "f2"
+   ],
+   "quyen": {
+    "f2": true
+   },
+   "ban": 1
+  },
+  "safeguard_doc_anh_nguon_truoc_thu": 200,
+  "safeguard_doc_anh_nguon_sau_thu": 403,
+  "phan_ban_sao": {
+   "f2": true
+  },
+  "quyen_chon": null,
+  "safeguard_doc_anh_ban_sao": 200
+ },
+ "ca2_quyen_ban_nhap": {
+  "co_ham": {
+   "switchDraft": false,
+   "draftOf": false
+  },
+  "chat_js_luu_share_cung_ban_nhap": false
+ },
+ "ca3_inspector_sau_thu_hoi": {
+  "safeguard_doc_f1_truoc_sau_thu_hoi": [
+   200,
+   410
+  ],
+  "dang_chay": {
+   "cau_duoc_phep": "bản sao: c1 chặn, f1 được · nguồn lúc này: c1 được, f1 chặn. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "co_f1_duoc_o_ban_sao": true,
+   "hang_phan": {
+    "c1": "tin_da_thu_hoi",
+    "f1": "tin_da_thu_hoi"
+   }
+  },
+  "sau_mo_lai": {
+   "cau_duoc_phep": "bản sao: c1 chặn, f1 được · nguồn lúc này: c1 được, f1 chặn. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "co_f1_duoc_o_ban_sao": true,
+   "hang_phan": {
+    "c1": "tin_da_thu_hoi",
+    "f1": "tin_da_thu_hoi"
+   }
+  }
+ },
+ "ca4_bien_nhan_tu_danh_sach": {
+  "bieu_thuc": "receiptsToSend(state.tin, ...).concat(otherReceipts(state.cac_hoi_thoai, ...))",
+  "muc": [
+   {
+    "tin": "m1",
+    "ban": 1,
+    "muc": "nhan"
+   },
+   {
+    "tin": "m2",
+    "ban": 1,
+    "muc": "nhan"
+   }
+  ],
+  "can_bao_nhan_trong_danh_sach": [
+   {
+    "tin": "m1",
+    "ban": 1
+   },
+   {
+    "tin": "m2",
+    "ban": 1
+   }
+  ],
+  "phan_hoi_co_noi_dung_m6_m7": false,
+  "soi_thay": {
+   "m1": {
+    "ban": 1,
+    "luu": 1797078305972922259,
+    "nhan": {
+     "nhip": 4,
+     "wall": 1797078306004953132,
+     "hien_thi": "visible",
+     "nguoi": "A"
+    }
+   },
+   "m2": {
+    "ban": 1,
+    "luu": 1797078305975297853,
+    "nhan": {
+     "nhip": 4,
+     "wall": 1797078306004953132,
+     "hien_thi": "visible",
+     "nguoi": "A"
+    }
+   }
+  }
+ }
+}
