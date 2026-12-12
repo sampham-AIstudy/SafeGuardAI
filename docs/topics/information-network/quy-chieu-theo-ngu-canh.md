@@ -53,3 +53,19 @@ Phản ví dụ từ phản biện độc lập làm hẹp đề xuất ở trê
 **Phép đối chiếu trên giấy.** Giữ chữ và thứ tự, lần lượt cho lượt ba trả lời tin về đàn, trả lời tin về sân, hoặc không gắn tin đích. Ở hai nhánh đầu thứ tự ưu tiên có lý do để đảo nếu tin đích chỉ bàn một lịch. Nhánh cuối vẫn có cơ sở nghiêng về sân. Chấm trước lời làm rõ, ghi riêng các lịch lọt vào danh sách, lịch được ưu tiên và việc hệ có ghi chắc lịch đã đổi hay không. Một kết quả “sân” giống nhau có thể do đọc đúng ngữ cảnh hoặc chỉ do luôn chọn tin gần nhất. Phép đổi tin đích giúp phân biệt hai cơ chế; chưa đo chất lượng hay chi phí.
 
 **Biên quan sát đã kiểm.** Giao thức của Lab giữ mã tin và phiên bản được trả lời. Kiểm thử hiện có xác nhận tham chiếu vẫn chỉ tới bản 2 sau khi nguồn bị thu hồi. Phép chiếu V1 bỏ quan hệ trả lời. Do đó chỉ đổi tin đích sẽ không cung cấp cho V1 thông tin để đảo cách hiểu; khi đánh giá phải ghi rõ mỗi cách đọc được thấy gì. Đây là kết quả kiểm giao thức, chưa phải phép thử suy luận của Safeguard. [Giao thức Lab](../../project/lab-messaging-protocol.md) · [Kiểm thử nguồn thu hồi](../../../simulator/messaging/test_dot2.py) · [Giới hạn phép chiếu V1](message-graph-engineering.md)
+
+## Khi nào tin sau thực sự làm rõ một vai?
+
+EXP-018 cấp sẵn đúng tin nguồn S. Câu hỏi hẹp hơn truy hồi: lời kể cho phép nhận ra người nhờ và người được nhờ đến đâu, và tin Q sau đó có giúp xác định người còn chưa rõ không? Trong 20 hội thoại tiếng Việt hư cấu, ba cách đọc lại, giữ đoạn chữ và bỏ đoạn đều đạt 26/40 ô vai tại Q. Con số này gộp cả những vai đã rõ ở S lẫn những vai đúng ra phải tiếp tục để ngỏ. [Hậu kiểm và đối chiếu từng cặp](../../experiments/EXP-018-contextual-memory/hau-kiem-6760c72.md)
+
+**Mười một danh tính chỉ trở nên xác định khi Q đến.** Đối chiếu phiếu trước và sau theo cùng ca và ô với trường lỗi đầu tiên trong bảng chấm cho thấy hai cơ hội cải thiện khác nhau.
+
+| Bản đọc S trước khi có Q | Q làm rõ bằng cách nào | Kết quả cập nhật trên danh tính mới |
+|---|---|---|
+| Tìm được hai đoạn biểu thị vai | Nhắc nguyên cụm | Bỏ sót cả 6/6. Dấu trả lời đúng và cụm cũ còn nguyên vẫn chưa đủ cho bộ cập nhật hiểu lời giải thích. |
+| Tìm được hai đoạn biểu thị vai | Nói thẳng người được nhờ | Điền đúng 1/1, kể cả khi bỏ đoạn. |
+| Bỏ cả mệnh đề | Nhắc nguyên cụm ở 3 ca, diễn đạt lại ở 1 ca | Bỏ sót 4/4. Bước cập nhật dừng ngay vì thiếu mệnh đề. |
+
+Cách kiểm lại bảng: ghép phiếu và điểm bằng mã ca, giữ ô có ID trống ở S và có ID ở Q, rồi đếm theo trạng thái mệnh đề, loại lời Q và lỗi đầu tiên. [Phiếu theo hai mốc](/home/g3m/OpenBot/Shared/EXP-018-D18/lo-6760c72/gold.json) · [Điểm từng ô vai](/home/g3m/OpenBot/Shared/EXP-018-D18/lo-6760c72/scores.json)
+
+**Hệ quả cho thiết kế đang nghiên cứu.** Việc một cách gọi được lặp nguyên chữ, việc người kể xác nhận nó chỉ ai, và việc nó giữ vai gì ở S là ba quan hệ khác nhau. Một cơ chế đáng so sánh có thể đề cử hai đoạn giống nhau rồi kiểm riêng câu khẳng định, đích trả lời và vai. Hai nửa cặp 5 giữ nguyên lời giải thích nhưng đổi tin đích là đối chứng sẵn có: một cơ chế luôn im lặng cũng đạt nửa nhắm nhầm tin. Một kiểm tra có giá trị phải làm đúng cả hai nửa. Với ca S chưa có mệnh đề, cần kiểm khả năng giữ phần vai đã nhận ra dù vai còn lại chứa mô tả ngoài từ điển. Chưa có số đo cho hai đề xuất này. Có thể dùng lại lô đã mở để chẩn đoán công khai; điểm sau khi đã nhìn lô chỉ mang ý nghĩa phát triển. Phép thử hiện tại chưa phân xử chi phí hay giá trị duy trì mạng liên hệ.
