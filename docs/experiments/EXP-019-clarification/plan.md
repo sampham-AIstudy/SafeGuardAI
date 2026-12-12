@@ -17,3 +17,5 @@ Cổng giá trị: nếu chỉ còn so khớp một công thức đã thấy ho�
 ## Đầu ra và trần tài nguyên đề nghị
 
 Trên từng cặp, ghi giữ ngỏ dù đủ, gán quá căn cứ, nhầm vai/người và có đủ nguồn. Tách câu khẳng định mới khỏi câu nhắc lại, câu hỏi, lời thuật, hai khả năng và lời về tin khác. Với bộ đọc cục bộ, ghi lỗi giao diện, số lượt, độ trễ và mức bộ nhớ đo được. Trần đề nghị gồm một lượt dev CPU tối đa hai phút sau nạp, tối đa hai phút nạp, nhiều nhất mười hai lượt chính và mười lăm phút tổng kể cả nạp. Nếu kỹ thuật hoặc dữ liệu không đạt cổng, giữ kết quả phần đã kiểm và ưu tiên hướng có giá trị hơn. Chưa chạy. Thông số sinh, thứ tự phương án, khuôn lời hỏi cố định, các chỉ số theo cặp, cách kiểm quota và tiêu chí dừng cần khóa trong đăng ký trước khi thực nghiệm.
+
+[Phán quyết độc lập, giao diện và cổng dev đã đăng ký](dang-ky.md)
