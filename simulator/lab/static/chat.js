@@ -903,48 +903,96 @@ async function startRecording() {
     return;
   }
   if (rec !== mine) { stream.getTracks().forEach((t) => t.stop()); return; }   // đã hủy khi đang xin quyền
-  const type = ChatCore.recorderType((t) => MediaRecorder.isTypeSupported(t));
-  let recorder;
+  mine.stream = stream;
+  const chunks = [];
   try {
-    recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const type = ChatCore.recorderType((t) => MediaRecorder.isTypeSupported(t));
+    const recorder = mine.recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    recorder.addEventListener("dataavailable", (event) => {
+      if (event.data && event.data.size) chunks.push(event.data);
+    });
+    recorder.addEventListener("error", () => {
+      releaseCapture(mine);
+      if (rec === mine) micFailed("ma_hoa");
+    });
+    recorder.addEventListener("stop", () => finishRecording(mine, chunks), { once: true });
+    recorder.start(250);
   } catch (error) {
-    stream.getTracks().forEach((t) => t.stop());
-    micFailed(error.name || "loi");
+    releaseCapture(mine);
+    micFailed(error.name || "ma_hoa");
     return;
   }
-  const chunks = [];
-  recorder.addEventListener("dataavailable", (e) => { if (e.data && e.data.size) chunks.push(e.data); });
-  recorder.addEventListener("stop", () => {
-    stream.getTracks().forEach((t) => t.stop());
-    if (!rec || rec.recorder !== recorder || rec.cancelled) return;
-    const blob = new Blob(chunks, { type: recorder.mimeType || type || "audio/webm" });
-    if (!blob.size) { micFailed("rong"); return; }
-    // bản thu mới nhận quyền mặc định như một tệp mới thêm vào khay; từ đây giữ giá trị riêng, đổi ở thanh nghe lại
-    rec = { stage: "nghe_lai", recorder, blob, url: URL.createObjectURL(blob), seconds: (performance.now() - rec.started) / 1000, doc: share.tep };
-    renderRecorder();
+  mine.started = performance.now();
+  mine.stage = "dang_thu";
+  try {
+    mine.context = new AudioContext();
+    mine.analyser = mine.context.createAnalyser();
+    mine.samples = new Float32Array(mine.analyser.fftSize);
+    mine.source = mine.context.createMediaStreamSource(stream);
+    mine.source.connect(mine.analyser);   // chỉ đo, không phát ngược ra loa
+    mine.context.resume().catch(() => {});
+  } catch { /* vẫn có thể thu và kiểm tra bản đã mã hóa */ }
+  mine.timer = setInterval(renderRecorderClock, 100);
+  mine.limit = setTimeout(stopRecording, 120000);
+  renderRecorder();
+}
+
+function releaseCapture(item) {
+  clearInterval(item.timer);
+  clearTimeout(item.limit);
+  if (item.source) item.source.disconnect();
+  if (item.context && item.context.state !== "closed") item.context.close().catch(() => {});
+  if (item.stream) item.stream.getTracks().forEach((track) => track.stop());
+}
+
+async function finishRecording(item, chunks) {
+  releaseCapture(item);
+  if (rec !== item) return;
+  const seconds = ((item.stopped || performance.now()) - item.started) / 1000;
+  const blob = new Blob(chunks, { type: item.recorder.mimeType || chunks[0]?.type });
+  if (!blob.size) { micFailed("rong"); return; }
+  item.stage = "kiem_tra";
+  renderRecorder();
+  let diagnostic;
+  try {
+    const decoder = new OfflineAudioContext(1, 1, 48000);
+    const pcm = await decoder.decodeAudioData(await blob.arrayBuffer());
+    let peak = 0;
+    for (let channel = 0; channel < pcm.numberOfChannels; channel++) {
+      const samples = pcm.getChannelData(channel);
+      for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    }
+    if (rec !== item) return;
+    if (peak < 0.000001) { micFailed(item.heard ? "mat_tin_hieu" : "im_lang"); return; }
+    diagnostic = peak < 0.01 ? "Tệp có tín hiệu rất nhỏ. Hãy nghe thử trước khi gửi." : "Tệp đã ghi có tín hiệu âm thanh.";
+  } catch {
+    diagnostic = "Chưa kiểm tra được tín hiệu trong tệp. Hãy nghe thử trước khi gửi.";
+  }
+  if (rec !== item) return;
+  const url = URL.createObjectURL(blob);
+  const audio = el("audio", { controls: true, src: url, class: "rec-preview" });
+  audio.addEventListener("error", () => {
+    if (rec?.audio !== audio) return;
+    URL.revokeObjectURL(url);
+    micFailed("phat_lai");
   });
-  recorder.start(250);
-  rec = { stage: "dang_thu", recorder, stream, started: performance.now() };
-  rec.timer = setInterval(renderRecorderClock, 250);
-  rec.limit = setTimeout(stopRecording, 120000);    // tối đa 2 phút mỗi tin thoại
+  rec = { stage: "nghe_lai", blob, url, audio, seconds, diagnostic, doc: share.tep };
   renderRecorder();
 }
 
 function stopRecording() {
-  if (!rec || rec.stage !== "dang_thu") return;
-  clearInterval(rec.timer);
-  clearTimeout(rec.limit);
+  if (rec?.stage !== "dang_thu" || rec.recorder.state === "inactive") return;
+  rec.stopped = performance.now();
   rec.recorder.stop();
 }
 
 function cancelRecording() {
   if (!rec) return;
-  clearInterval(rec.timer);
-  clearTimeout(rec.limit);
-  if (rec.stage === "dang_thu") { rec.cancelled = true; rec.recorder.stop(); }
-  if (rec.stream) rec.stream.getTracks().forEach((t) => t.stop());
-  if (rec.url) URL.revokeObjectURL(rec.url);
+  const item = rec;
   rec = null;
+  if (item.recorder && item.recorder.state !== "inactive") item.recorder.stop();
+  releaseCapture(item);
+  if (item.url) URL.revokeObjectURL(item.url);
   renderRecorder();
 }
 
@@ -980,7 +1028,25 @@ function toggleVoiceShare() {
 
 function renderRecorderClock() {
   const clock = document.querySelector("#recorder .rec-clock");
-  if (clock && rec && rec.stage === "dang_thu") clock.textContent = ChatCore.fmtDuration((performance.now() - rec.started) / 1000);
+  if (!clock || rec?.stage !== "dang_thu") return;
+  clock.textContent = ChatCore.fmtDuration((performance.now() - rec.started) / 1000);
+  const meter = document.querySelector("#recorder meter");
+  const track = rec.stream.getAudioTracks()[0];
+  let label = "Chưa đo được mức micro";
+  let level = 0;
+  if (track?.muted || !track?.enabled || track.readyState !== "live") {
+    label = "Luồng micro đang bị ngắt";
+  } else if (rec.samples && rec.context.state === "running") {
+    rec.analyser.getFloatTimeDomainData(rec.samples);
+    let sum = 0;
+    for (const sample of rec.samples) sum += sample * sample;
+    const rms = Math.sqrt(sum / rec.samples.length);
+    level = Math.max(0, Math.min(60, 60 + 20 * Math.log10(rms)));
+    label = level > 0 ? "Micro đang nhận tiếng" : "Mức micro rất nhỏ hoặc im lặng";
+    if (level > 0) rec.heard = true;
+  }
+  meter.value = level;
+  document.querySelector("#recorder .rec-level").textContent = label;
 }
 
 function renderRecorder() {
@@ -992,13 +1058,16 @@ function renderRecorder() {
     box.replaceChildren(el("span", {}, "🎤 Đang xin quyền dùng micro…"), el("button", { type: "button", class: "small", onclick: cancelRecording }, "Hủy"));
   } else if (rec.stage === "dang_thu") {
     box.replaceChildren(el("span", { class: "rec-dot" }), el("span", {}, "Đang thu "), el("b", { class: "rec-clock" }, "0:00"),
-      el("span", { class: "grow" }),
+      el("meter", { min: 0, max: 60, value: 0, "aria-label": "Mức tín hiệu micro" }),
+      el("span", { class: "rec-level grow" }),
       el("button", { type: "button", class: "small", onclick: cancelRecording }, "Hủy"),
       el("button", { type: "button", class: "small primary", onclick: stopRecording }, "■ Dừng"));
     renderRecorderClock();
+  } else if (rec.stage === "kiem_tra") {
+    box.replaceChildren(el("span", {}, "Đang kiểm tra âm thanh trong tệp…"), el("button", { type: "button", onclick: cancelRecording }, "Hủy"));
   } else if (rec.stage === "nghe_lai") {
     box.replaceChildren(el("span", {}, `🎤 ${ChatCore.fmtDuration(rec.seconds)}`),
-      el("audio", { controls: true, src: rec.url, class: "rec-preview" }),
+      rec.audio, el("span", {}, rec.diagnostic),
       el("button", { type: "button", class: `file-share${rec.doc ? "" : " off"}`, "aria-pressed": String(rec.doc), disabled: sending,
         title: `${rec.doc ? "Safeguard được đọc" : "Safeguard không được đọc"} bản thu này khi gửi. Bấm để đổi (chỉ bản thu này).`,
         onclick: toggleVoiceShare }, rec.doc ? "🛡 Safeguard đọc bản thu" : "🔒 Safeguard không đọc bản thu"),
@@ -1015,7 +1084,7 @@ document.getElementById("mic").addEventListener("click", () => {
   if (rec && rec.stage === "dang_thu") stopRecording();
   else startRecording();
 });
-window.addEventListener("pagehide", () => { if (rec && rec.stream) rec.stream.getTracks().forEach((t) => t.stop()); });
+window.addEventListener("pagehide", cancelRecording);
 
 refresh();
 setInterval(refresh, 400);

@@ -184,6 +184,10 @@ var ChatCore = (function () {
       NotReadableError: "Micro đang được ứng dụng khác dùng hoặc không đọc được.",
       AbortError: "Việc mở micro bị ngắt giữa chừng. Thử lại.",
       khong_ho_tro: "Trình duyệt này không hỗ trợ thu âm trong trang.",
+      ma_hoa: "Trình ghi không tạo được bản âm thanh. Hãy thu lại.",
+      mat_tin_hieu: "Đã đo được tiếng ở đầu vào nhưng tệp giải mã chỉ có im lặng. Hãy thu lại.",
+      im_lang: "Tệp ghi chỉ có im lặng. Hãy thu lại và quan sát mức tín hiệu micro khi nói.",
+      phat_lai: "Trình duyệt không phát được tệp nghe thử. Hãy thu lại.",
       rong: "Bản thu rỗng, không có âm thanh nào được ghi.",
     };
     return text[name] || `Không thu âm được (${name}).`;
