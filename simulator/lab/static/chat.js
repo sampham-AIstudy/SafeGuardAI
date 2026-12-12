@@ -6,7 +6,7 @@ let state = null;
 let editing = null;          // mã tin đang sửa
 let menuFor = null;          // mã tin đang mở menu ⋯
 let lastSignature = "";
-let ackedFor = null;         // lệnh đã xác nhận vẽ
+const acked = new Set();     // lệnh đã xác nhận vẽ (mỗi hội thoại có thẻ riêng, nên nhớ theo từng lệnh)
 let highlight = new Set();
 let tray = [];               // [{file, url}] tệp chờ gửi, theo đúng thứ tự sẽ gửi
 let sending = false;
@@ -24,6 +24,12 @@ let observer = null;
 let flushing = false;
 let otherCount = null;       // số tin người kia ở lần vẽ trước (để hiện "↓ Tin mới" khi đang cuộn lên)
 let unseenNew = 0;
+// Đợt 3 (lab-messaging/3): hội thoại đang mở nằm trong địa chỉ (#hoi-thoai-2) để tải lại trang vẫn đúng chỗ. Mỗi hội
+// thoại giữ bản nháp riêng (chữ, tin đang trả lời, khay tệp) khi đổi qua lại.
+let conv = decodeURIComponent(location.hash.slice(1)) || null;
+const drafts = new Map();
+let pendingJump = null;      // tin cần cuộn tới sau khi hội thoại vừa chọn tải xong
+let resetScroll = false;     // vừa đổi hội thoại: vẽ xong thì về cuối
 
 const rich = () => !!state && String(state.dinh_dang).startsWith("lab-messaging/");
 const feature = (key) => !!(state && state.tinh_nang && state.tinh_nang[key]);
@@ -46,16 +52,28 @@ function fmtClockSec(ns) {
 }
 
 async function refresh() {
+  const asked = conv;
   let next;
   try {
-    next = await api(`${BASE}/trang_thai`, undefined, { retries: 0 });
+    next = await api(`${BASE}/trang_thai${asked ? `?hoi_thoai=${encodeURIComponent(asked)}` : ""}`, undefined, { retries: 0 });
   } catch (error) {
+    if (asked && error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+      conv = null;   // địa chỉ trỏ tới hội thoại không có hoặc không thuộc về mình: mở hội thoại mặc định
+      history.replaceState(null, "", location.pathname);
+      toast("Không mở được hội thoại này: " + error.message);
+      return;
+    }
     document.getElementById("clock").textContent = "mất kết nối máy chủ…";
     return;
   }
+  if (asked !== conv) return;   // đã đổi hội thoại trong lúc chờ: bỏ kết quả của hội thoại cũ
   state = next;
+  if (state.hoi_thoai && conv !== state.hoi_thoai) {
+    conv = state.hoi_thoai;
+    history.replaceState(null, "", `#${conv}`);
+  }
   document.getElementById("clock").textContent = `nhịp ${state.nhip}`;
-  const signature = JSON.stringify([state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
+  const signature = JSON.stringify([state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
     lastSignature = signature;
     if (editing !== null && document.querySelector(".editor")) renderGuard(state.toi);   // giữ chữ đang sửa
@@ -72,7 +90,7 @@ function render() {
   avatar.className = `avatar ${me.id}`;
   document.getElementById("me").textContent = me.ten;
   document.getElementById("protect").replaceChildren(me.bao_ve ? el("span", { class: "badge green" }, "được Safeguard bảo vệ") : el("span", { class: "badge" }, "không được bảo vệ"));
-  document.getElementById("peer").textContent = `Đang nhắn với ${peer.ten} · ${state.ten_phien}`;
+  document.getElementById("peer").textContent = state.cac_hoi_thoai ? `Đang nhắn với ${peer.ten}` : `Đang nhắn với ${peer.ten} · ${state.ten_phien}`;
   const many = rich() && state.gioi_han.tep_moi_tin > 1;
   document.getElementById("attach").hidden = !rich();
   document.getElementById("attach").title = rich() ? `Đính kèm ${many ? `tối đa ${state.gioi_han.tep_moi_tin} tệp` : "ảnh hoặc tệp"}: ${quotaText()}` : "Phiên cũ chỉ có tin chữ";
@@ -84,8 +102,64 @@ function render() {
   renderAttachment();
   renderReplyBar();
   renderGuard(me);
+  renderConversations();
   renderMessages();
 }
+
+// ---- đợt 3: danh sách hội thoại ----
+function renderConversations() {
+  const aside = document.getElementById("convs");
+  const list = state.cac_hoi_thoai || [];
+  aside.hidden = list.length < 2;   // người chỉ có một hội thoại thấy cửa sổ như trước
+  if (aside.hidden) return;
+  document.getElementById("convlist").replaceChildren(...list.map((c) => {
+    const active = c.id === state.hoi_thoai;
+    const unread = !active && c.chua_xem > 0;
+    return el("button", { type: "button", class: `conv${active ? " active" : ""}${unread ? " unread" : ""}`, dataset: { hoiThoai: c.id },
+      "aria-current": active ? "true" : null, title: `Nhắn với ${c.ban.ten}`, onclick: () => switchConversation(c.id) },
+    el("span", { class: `avatar ${c.ban.id}` }, c.ban.ten.slice(0, 1).toUpperCase()),
+    el("span", { class: "conv-text" },
+      el("span", { class: "conv-name" }, el("b", {}, c.ban.ten)),
+      el("span", { class: "conv-preview" }, ChatCore.conversationPreview(c, state.toi.id))),
+    el("span", { class: "conv-side" },
+      el("span", { class: "time" }, c.tin_cuoi ? fmtClock(c.tin_cuoi.wall) : ""),
+      c.canh_bao ? el("span", { class: "warn", title: "Safeguard đang có cảnh báo cho bạn trong hội thoại này" }, "⚠") : null,
+      unread ? el("span", { class: "dot-count", title: `${c.chua_xem} tin chưa xem` }, String(c.chua_xem)) : null));
+  }));
+}
+
+// Đổi hội thoại: cất bản nháp của hội thoại đang mở, lấy bản nháp của hội thoại mới, bỏ menu và chế độ sửa, rồi tải
+// trạng thái hội thoại mới. `jumpTo`: tin cần cuộn tới sau khi tải (đường về tin gốc, bản sao đã chuyển tiếp).
+function switchConversation(id, jumpTo) {
+  if (!state || !state.cac_hoi_thoai) return;
+  if (id === state.hoi_thoai && id === conv) { if (jumpTo) jump(jumpTo); return; }
+  if (rec) { toast("Đang có tin thoại chưa gửi: gửi hoặc hủy trước khi đổi hội thoại."); return; }
+  if (sending) return;
+  drafts.set(conv || state.hoi_thoai, { text: text.value, replyTo, tray });
+  const next = drafts.get(id) || { text: "", replyTo: null, tray: [] };
+  text.value = next.text;
+  replyTo = next.replyTo;
+  tray = next.tray;
+  editing = null;
+  menuFor = null;
+  pendingJump = jumpTo || null;
+  resetScroll = true;
+  otherCount = null;
+  unseenNew = 0;
+  seen.clear();
+  if (observer) observer.disconnect();
+  document.getElementById("share-menu").hidden = true;
+  conv = id;
+  history.replaceState(null, "", `#${id}`);
+  lastSignature = "";
+  renderAttachment();
+  refresh();
+}
+
+window.addEventListener("hashchange", () => {
+  const wanted = decodeURIComponent(location.hash.slice(1));
+  if (wanted && wanted !== conv) switchConversation(wanted);
+});
 
 // Hạn mức hiện trước khi gửi: mỗi tệp và dung lượng tệp còn lại của phiên (tệp đã có trong phiên không tính lại).
 function quotaText() {
@@ -110,10 +184,10 @@ function renderGuard(me) {
       card.muc_kiem.length ? el("ul", {}, card.muc_kiem.map((item) => el("li", {}, item))) : null,
       el("div", { class: "small muted" }, "Căn cứ: ", card.can_cu.map((ref) => el("span", { class: "chip ref", onclick: () => jump(ref.split("@")[0]) }, ref))));
   }
-  if (screen && screen.so !== ackedFor) {
+  if (screen && !acked.has(screen.so)) {
     const so = screen.so;
     requestAnimationFrame(() => requestAnimationFrame(() => {   // sau khi trình duyệt đã vẽ
-      api(`${BASE}/da_ve`, { lenh: so, tab: document.visibilityState }, { retries: 2 }).then(() => { ackedFor = so; }).catch(() => {});
+      api(`${BASE}/da_ve`, { lenh: so, tab: document.visibilityState }, { retries: 2 }).then(() => { acked.add(so); }).catch(() => {});
     }));
   }
 }
@@ -214,13 +288,26 @@ function quoteNode(m) {
   el("span", { class: "q-text" }, q.chu), q.ghi_chu ? el("span", { class: "q-note" }, q.ghi_chu) : null);
 }
 
+// Nhãn bản sao chuyển tiếp. Người ở đích chỉ thấy tác giả và số bản; thành viên hội thoại nguồn có thêm đường về.
+function forwardNode(m) {
+  const f = ChatCore.forwardLabel(m.chuyen_tiep, state.toi.id);
+  if (!f) return null;
+  const source = m.chuyen_tiep.nguon;
+  return el("div", { class: "fwd-label" }, el("span", {}, f.tieu_de), el("span", {}, `· ${f.ban}`),
+    !f.nguon ? null : f.dieu_huong
+      ? el("button", { type: "button", class: "fwd-src", title: "Mở tin gốc trong hội thoại của nó",
+        onclick: (e) => { e.stopPropagation(); switchConversation(source.hoi_thoai, source.tin); } }, f.nguon)
+      : el("span", { class: "fwd-src off" }, f.nguon));
+}
+
 function bubbleBody(m) {
   if (m.thu_hoi) return el("div", { class: "bubble gone" }, "Tin đã được thu hồi");
   const parts = m.phan || [{ loai: "chu", noi_dung: m.noi_dung }];
   const files = parts.filter((p) => p.loai === "tep");
   const text = parts.filter((p) => p.loai === "chu").map((p) => p.noi_dung).join("\n");
-  const onlyImage = files.length && files.every((p) => p.dang === "anh") && !text && !m.tra_loi;
+  const onlyImage = files.length && files.every((p) => p.dang === "anh") && !text && !m.tra_loi && !m.chuyen_tiep;
   return el("div", { class: `bubble${files.length ? " has-file" : ""}${onlyImage ? " bare" : ""}${files.length > 1 ? " multi" : ""}` },
+    forwardNode(m),
     quoteNode(m),
     files.length ? el("div", { class: "files" }, files.map(partNode)) : null,
     text ? captionNode(text, m.lien_ket) : null);
@@ -241,7 +328,8 @@ function receiptNode(m) {
 
 function renderMessages() {
   const box = document.getElementById("messages");
-  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const atBottom = resetScroll || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  resetScroll = false;
   box.replaceChildren();
   if (!state.tin.length) box.append(el("div", { class: "empty small" }, "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
   for (const m of state.tin) {
@@ -264,6 +352,10 @@ function renderMessages() {
       el("span", { title: m.tin }, fmtClock(m.wall)),
       m.da_sua ? el("span", {}, "đã sửa") : null,
       receiptNode(m),
+      (m.da_chuyen_tiep || []).map((f) => el("button", { type: "button", class: "fwd-sent", disabled: f.thu_hoi,
+        title: f.thu_hoi ? "Bản sao bạn chuyển tiếp đã được thu hồi riêng" : `Mở bản sao trong hội thoại với ${f.toi}`,
+        onclick: (e) => { e.stopPropagation(); switchConversation(f.hoi_thoai, f.tin); } },
+      `↪ đã chuyển tiếp tới ${f.toi}${f.thu_hoi ? " · bản sao đã thu hồi" : ""}`)),
       blocked.length ? el("span", { class: "lock", title: "Safeguard không được đọc: " + blocked.join(", ") }, "🔒 " + blocked.join(", ")) : null));
     box.append(row);
   }
@@ -273,6 +365,11 @@ function renderMessages() {
   if (atBottom) { box.scrollTop = box.scrollHeight; unseenNew = 0; }
   renderPill();
   observeRows();
+  if (pendingJump) {
+    const target = pendingJump;
+    pendingJump = null;
+    requestAnimationFrame(() => jump(target));
+  }
 }
 
 function renderPill() {
@@ -291,8 +388,10 @@ function messageMenu(m) {
   const items = [];
   const files = (m.phan || []).filter((p) => p.loai === "tep");
   if (feature("tra_loi")) items.push(el("button", { type: "button", onclick: () => startReply(m) }, "Trả lời"));
+  if (canForward(m)) items.push(el("button", { type: "button", onclick: () => openForward(m) }, "Chuyển tiếp"));
   if (m.cua_toi) {
-    items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
+    // bản sao chuyển tiếp không sửa được (giữ đúng nội dung đã sao), chỉ thu hồi riêng
+    if (!m.chuyen_tiep) items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
     items.push(el("button", { type: "button", onclick: () => { menuFor = null; withdraw(m.tin); } }, "Thu hồi"));
   }
   items.push(el("div", { class: "menu-title research" }, "Nghiên cứu · Safeguard được đọc"));
@@ -326,6 +425,88 @@ async function act(path, body, okText) {
     await refresh();
     return null;
   }
+}
+
+// ---- đợt 3: chuyển tiếp ----
+function canForward(m) {
+  return feature("chuyen_tiep") && !m.thu_hoi && (m.phan || []).length > 0
+    && (state.cac_hoi_thoai || []).some((c) => c.id !== state.hoi_thoai);
+}
+
+function partPreview(p) {
+  if (p.loai === "chu") return p.noi_dung.length > 90 ? p.noi_dung.slice(0, 89) + "…" : p.noi_dung;
+  return `${p.ten} · ${fmtSize(p.kich_thuoc)}`;
+}
+
+// Hộp chuyển tiếp: chọn hội thoại đích và đúng các phần sẽ sao; nhóm "Nghiên cứu" đặt Safeguard ở đích được đọc phần
+// nào của bản sao (mặc định theo quyền hiện tại của tin gốc). Gửi kèm bản đang thấy: tin gốc vừa sửa thì máy chủ từ chối.
+function openForward(m) {
+  menuFor = null;
+  lastSignature = "";
+  render();
+  const source = { tin: m.tin, ban: m.ban, phan: m.phan, quyen_phan: m.quyen_phan };   // bản đang thấy lúc mở hộp
+  const others = state.cac_hoi_thoai.filter((c) => c.id !== state.hoi_thoai);
+  let dest = others.length === 1 ? others[0].id : null;
+  const choices = ChatCore.forwardDefaults(source);
+  for (const c of choices) if (source.phan.find((p) => p.ma === c.ma).byte_loi) c.chon = false;
+  const author = m.cua_toi ? "bạn" : nameOf(m.nguoi_gui);
+  let busy = false;
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); };
+  const bg = el("div", { class: "lightbox link-modal", onclick: (e) => { if (e.target === bg) close(); } });
+  const submit = async () => {
+    const body = ChatCore.forwardBody(source, choices, dest);
+    if (!body || busy) return;
+    const target = others.find((c) => c.id === dest);
+    busy = true;
+    draw();
+    try {
+      await api(`${BASE}/chuyen_tiep`, { ma_yeu_cau: requestId(), ...body });
+      toast(`Đã chuyển tiếp tới ${target.ban.ten}`, "ok");
+      close();
+    } catch (error) {
+      toast("Không chuyển tiếp được: " + error.message);
+      if (error.code === "tin_goc_da_doi" || error.code === "tin_goc_da_thu_hoi") close();
+      else { busy = false; draw(); }
+    }
+    lastSignature = "";
+    await refresh();
+  };
+  const draw = () => {
+    const picked = choices.filter((c) => c.chon);
+    const target = others.find((c) => c.id === dest);
+    const label = (c) => {
+      const p = source.phan.find((x) => x.ma === c.ma);
+      return picked.filter((x) => source.phan.find((y) => y.ma === x.ma).loai === "tep").length > 1 && p.loai === "tep" ? `${partLabel(p)} · ${p.ten}` : partLabel(p);
+    };
+    bg.replaceChildren(el("div", { class: "fwd-dialog", role: "dialog", "aria-label": "Chuyển tiếp tin" },
+      el("b", {}, "Chuyển tiếp tin"),
+      el("div", { class: "small muted" }, "Gửi tới"),
+      el("div", { class: "fwd-dest" }, others.map((c) => el("label", { class: dest === c.id ? "on" : null },
+        el("input", { type: "radio", name: "fwd-dest", value: c.id, checked: dest === c.id, onchange: () => { dest = c.id; draw(); } }),
+        el("span", { class: `avatar ${c.ban.id}`, style: "width:24px;height:24px;font-size:12px" }, c.ban.ten.slice(0, 1).toUpperCase()), c.ban.ten))),
+      el("div", { class: "small muted" }, "Phần sẽ sao chép (người nhận chỉ thấy đúng các phần này)"),
+      choices.map((c) => {
+        const p = source.phan.find((x) => x.ma === c.ma);
+        return el("label", { class: "fwd-part" },
+          el("input", { type: "checkbox", value: c.ma, checked: c.chon, disabled: !!p.byte_loi, onchange: () => { c.chon = !c.chon; draw(); } }),
+          el("span", { class: "grow" }, el("b", {}, partLabel(p)), " ", el("span", { class: "muted" }, partPreview(p)),
+            p.byte_loi ? el("span", { class: "too-big small" }, " · máy chủ không còn byte đúng, không sao được") : null));
+      }),
+      el("div", { class: "research-box small" },
+        el("span", {}, el("span", { class: "research-label" }, "Nghiên cứu"), ` Safeguard ở hội thoại ${target ? `với ${target.ban.ten}` : "đích"} được đọc bản sao:`),
+        picked.length ? picked.map((c) => el("label", { class: "menu-check" },
+          el("input", { type: "checkbox", dataset: { quyen: c.ma }, checked: c.doc, onchange: () => { c.doc = !c.doc; draw(); } }), label(c)))
+          : el("span", { class: "muted" }, "Chưa chọn phần nào."),
+        el("span", { class: "muted" }, "Mặc định theo quyền hiện tại của tin gốc. Đây là quyền riêng của bản sao: đổi về sau ở bản sao không đổi tin gốc và ngược lại.")),
+      el("div", { class: "small muted" }, `Người nhận thấy nhãn “↪ Chuyển tiếp · tin của ${author === "bạn" ? state.toi.ten : author}” nhưng không mở được tin gốc hay hội thoại gốc. Tin gốc sửa hay thu hồi về sau không đổi bản sao.`),
+      el("div", { class: "acts" },
+        el("button", { type: "button", onclick: close }, "Hủy"),
+        el("button", { type: "button", class: "primary", id: "fwd-send", disabled: busy || !ChatCore.forwardBody(source, choices, dest), onclick: submit }, busy ? "Đang chuyển…" : "Chuyển tiếp"))));
+  };
+  draw();
+  document.body.append(bg);
+  document.addEventListener("keydown", onKey);
 }
 
 async function saveEdit(tin, value) {
@@ -432,7 +613,8 @@ function observeRows() {
 let receiptRetryAt = 0, receiptBackoff = 500;
 async function flushReceipts() {
   if (!state || !feature("bien_nhan") || flushing || Date.now() < receiptRetryAt) return;
-  const items = ChatCore.receiptsToSend(state.tin, seen, document.visibilityState === "visible", pending);
+  const items = ChatCore.receiptsToSend(state.tin, seen, document.visibilityState === "visible", pending)
+    .concat(ChatCore.otherReceipts(state.cac_hoi_thoai, state.hoi_thoai, pending));   // đợt 3: "đã nhận" ở hội thoại không mở
   if (!items.length) return;
   flushing = true;
   try {
@@ -593,6 +775,7 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
       body.doc_duoc = share.chu;
     }
     if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
+    if (state.cac_hoi_thoai) body.hoi_thoai = conv || state.hoi_thoai;   // đợt 3: gửi vào hội thoại đang mở
     text.value = "";
     const result = await act("gui", body);
     if (!result) text.value = value;
@@ -746,6 +929,7 @@ async function sendVoice() {
   const body = { noi_dung: "", tep: [{ ten: `tin-thoai-${stamp}.${ChatCore.extensionOf(current.blob.type)}`, base64: await readBase64(current.blob), nguon: "ghi_am" }],
     quyen };
   if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
+  if (state.cac_hoi_thoai) body.hoi_thoai = conv || state.hoi_thoai;
   sending = true;
   renderRecorder();
   const result = await act("gui", body);

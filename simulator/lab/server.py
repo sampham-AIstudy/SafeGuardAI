@@ -193,9 +193,13 @@ def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict
                                                       for f in protocol.files_of(parts)]}
     unread = sum(1 for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                  and session.platform.receipt(m["tin"], me, "doc", m["ban"][-1]["ban"]) is None)
+    # tin của người kia mà ứng dụng của mình đã tải qua lượt hỏi này nhưng chưa báo "đã nhận" (kể cả khi đang mở hội
+    # thoại khác): cửa sổ gửi biên nhận `nhan` cho chúng; `doc` chỉ khi bong bóng thật sự vào vùng nhìn
+    pending = [{"tin": m["tin"], "ban": m["ban"][-1]["ban"]} for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
+               and session.platform.receipt(m["tin"], me, "nhan", m["ban"][-1]["ban"]) is None]
     screen = session.engine.screen_entry(me, conv=conv["hoi_thoai"])
     return {"id": conv["hoi_thoai"], "ban": _person(session, peer), "tin_cuoi": preview, "chua_xem": unread,
-            "canh_bao": bool(screen and screen["the"])}
+            "can_bao_nhan": pending, "canh_bao": bool(screen and screen["the"])}
 
 
 def chat_state(session: Session, me: str, token: str = "", conv: str | None = None) -> dict:

@@ -7,6 +7,7 @@ let data = null;          // trạng thái mới nhất (tin, lệnh, màn hình
 let selected = null;      // lượt người dùng chọn tay (hoặc lượt tự chọn gần nhất)
 let shown = { i: null, ly_do: "chua_chon" }; // lượt đang trình bày ở cột chi tiết (detailTarget)
 let messageFilter = null; // mã tin đang lọc
+let convFilter = null;    // hội thoại đang lọc (lab-messaging/3)
 let lastRender = "";
 
 const who = (id) => {
@@ -15,6 +16,13 @@ const who = (id) => {
   return p ? p.ten : id;
 };
 const truthOf = (tin) => data.tin.find((m) => m.tin === tin);
+const multi = () => !!data && (data.hoi_thoai || []).length > 1;
+// Tên hội thoại theo thành viên: "Mây – Bút"
+const convName = (id) => {
+  const c = data && (data.hoi_thoai || []).find((x) => x.hoi_thoai === id);
+  return c ? c.thanh_vien.map(who).join(" – ") : id;
+};
+const convOfRow = (r) => (r.dau_vao ? r.dau_vao.hoi_thoai : ((r.dong.gui || [])[0] || { lenh: {} }).lenh.hoi_thoai) || null;
 
 async function poll() {
   try {
@@ -31,8 +39,9 @@ async function poll() {
   if (follow) selected = shown.i;
   const signature = JSON.stringify([rows.length, data.lenh, data.tin, data.man_hinh, data.tu_choi.length, data.phat_lai.length,
     data.phien.tam_loi, data.phien.cho_go, selected, shown, messageFilter, document.getElementById("onlyAction").checked,
-    data.bon_lop, data.truy_cap.length, data.ban_v1_nhan, data.byte]);
+    data.bon_lop, data.truy_cap.length, data.ban_v1_nhan, data.byte, convFilter, data.man_hinh_hoi_thoai]);
   renderHeader();
+  renderConvFilter();
   if (signature !== lastRender) {
     lastRender = signature;
     renderFlow(); renderTruth(); renderTimeline(); renderDetail();
@@ -86,6 +95,16 @@ document.getElementById("revocable").addEventListener("click", async () => {
 document.getElementById("onlyAction").addEventListener("change", () => { lastRender = ""; poll(); });
 document.getElementById("follow").addEventListener("change", () => { lastRender = ""; poll(); });
 document.getElementById("clearsel").addEventListener("click", () => { messageFilter = null; lastRender = ""; poll(); });
+document.getElementById("convFilter").addEventListener("change", (e) => { convFilter = e.target.value || null; messageFilter = null; lastRender = ""; poll(); });
+
+// Bộ lọc hội thoại (lab-messaging/3): chỉ hiện khi phiên có hơn một hội thoại.
+function renderConvFilter() {
+  const select = document.getElementById("convFilter");
+  select.hidden = !multi();
+  if (!multi() || select.options.length) return;
+  select.append(el("option", { value: "" }, "Mọi hội thoại"),
+    ...data.hoi_thoai.map((c) => el("option", { value: c.hoi_thoai }, `${c.hoi_thoai}: ${convName(c.hoi_thoai)}`)));
+}
 
 // ---- sơ đồ đường đi ----
 function renderFlow() {
@@ -103,6 +122,17 @@ function renderFlow() {
   const arrow = () => el("div", { class: "arrow" }, "→");
   const screens = el("div", { class: "screens" });
   for (const person of data.phien.nguoi) {
+    if (multi()) {
+      // đợt 3: mỗi người có thẻ riêng ở từng hội thoại mình thuộc về
+      for (const c of data.hoi_thoai.filter((x) => x.thanh_vien.includes(person.id) && (!convFilter || x.hoi_thoai === convFilter))) {
+        const screen = (data.man_hinh_hoi_thoai[person.id] || {})[c.hoi_thoai];
+        const card = screen && screen.the;
+        screens.append(el("div", { class: `node screen${hot["screen_" + person.id] ? " hot" : ""}` },
+          el("h4", {}, `Thẻ cho ${person.ten} · ${convName(c.hoi_thoai)}`, person.bao_ve ? "" : " · không bảo vệ"),
+          el("div", { class: `mini${card ? " on" : ""}` }, card ? `⚠ ${card.noi_dung}` : "Không có thẻ")));
+      }
+      continue;
+    }
     const screen = data.man_hinh[person.id];
     const card = screen && screen.the;
     screens.append(el("div", { class: `node screen${hot["screen_" + person.id] ? " hot" : ""}` },
@@ -110,7 +140,9 @@ function renderFlow() {
       el("div", { class: `mini${card ? " on" : ""}` }, card ? `⚠ ${card.noi_dung}` : "Không có thẻ")));
   }
   flow.replaceChildren(
-    node("user", "Hai người dùng", `${ops.filter((o) => o.loai === "gui").length} tin`, `${ops.length} thao tác · ${data.tu_choi.length} bị máy chủ từ chối`
+    node("user", data.phien.nguoi.length === 3 ? `Ba người dùng · ${data.hoi_thoai.length} hội thoại` : "Hai người dùng",
+      `${ops.filter((o) => o.loai === "gui" || o.loai === "chuyen_tiep").length} tin`,
+      `${ops.length} thao tác${ops.some((o) => o.loai === "chuyen_tiep") ? ` (${ops.filter((o) => o.loai === "chuyen_tiep").length} chuyển tiếp)` : ""} · ${data.tu_choi.length} bị máy chủ từ chối`
       + (ops.some((o) => o.loai === "bien_nhan") ? ` · ${ops.filter((o) => o.loai === "bien_nhan").length} lượt biên nhận (không tới V1)` : "")),
     arrow(),
     node("gate", "Cổng quyền nền tảng", `${inputs.length} lượt giao`, `${hidden} bản bị che · ${regrant} giao lại khi cấp quyền`),
@@ -140,12 +172,15 @@ function renderTruth() {
   document.getElementById("clearsel").hidden = !messageFilter;
   for (const m of data.tin) {
     if (!m.ban.length) continue;
+    if (convFilter && m.hoi_thoai !== convFilter) continue;
     const last = m.ban[m.ban.length - 1];
     const files = (last.phan || []).filter((x) => x.loai === "tep");
     const item = el("div", { class: `truth-msg${messageFilter === m.tin ? " sel" : ""}`, onclick: () => { messageFilter = messageFilter === m.tin ? null : m.tin; lastRender = ""; poll(); } },
       el("div", { class: "head" }, el("b", {}, who(m.nguoi_gui)), el("span", { class: "mono" }, `${m.tin}@${last.ban}`), `nhịp ${m.gio_phat}`,
         m.doc_duoc ? el("span", { class: "badge green" }, "👁 được đọc") : el("span", { class: "badge red" }, m.quyen_phan ? "🔒 có phần bị chặn" : "🔒 bị che"),
-        m.thu_hoi ? el("span", { class: "badge" }, `thu hồi ở nhịp ${m.thu_hoi.nhip}`) : null),
+        m.thu_hoi ? el("span", { class: "badge" }, `thu hồi ở nhịp ${m.thu_hoi.nhip}`) : null,
+        multi() && m.hoi_thoai ? el("span", { class: "badge violet", title: m.hoi_thoai }, convName(m.hoi_thoai)) : null),
+      m.chuyen_tiep ? el("div", { class: "small muted" }, `↪ bản sao của ${m.chuyen_tiep.tin}@${m.chuyen_tiep.ban} (tin của ${who(m.chuyen_tiep.tac_gia)}, ${convName(m.chuyen_tiep.hoi_thoai)})${forwardSourceNote(m.chuyen_tiep)}`) : null,
       m.ban.slice(0, -1).map((b) => el("div", { class: "old" }, `bản ${b.ban}: ${b.noi_dung || "(không có chữ)"}`)),
       last.noi_dung ? el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, last.noi_dung) : null,
       files.map((f) => el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, `${f.nguon === "ghi_am" ? "🎤 tin thoại" : "📎"} ${f.ten} · ${f.dang} · ${fmtBytes(f.kich_thuoc)}`)),
@@ -173,7 +208,17 @@ const layerBadge = (key, value) => {
 };
 const partName = (x) => (x.loai === "chu" ? "chữ" : x.nguon === "ghi_am" ? "tin thoại"
   : ({ anh: "ảnh", pdf: "PDF", am_thanh: "âm thanh", video: "video" }[x.dang] || "tệp"));
-const EXTRA_NAME = { tra_loi: "quan hệ trả lời", bien_nhan: "biên nhận", lien_ket: "liên kết trong chữ" };
+const EXTRA_NAME = { tra_loi: "quan hệ trả lời", bien_nhan: "biên nhận", lien_ket: "liên kết trong chữ",
+  chuyen_tiep: "chuyển tiếp (bản sao)", duoc_chuyen_tiep: "được chuyển tiếp" };
+const EXTRA_FORMAT = { chuyen_tiep: "lab-messaging/3", duoc_chuyen_tiep: "lab-messaging/3" };
+
+function forwardSourceNote(ref) {
+  const source = truthOf(ref.tin);
+  if (!source || !source.ban.length) return " · tin nguồn không còn";
+  if (source.thu_hoi) return " · tin nguồn đã thu hồi";
+  const now = source.ban[source.ban.length - 1].ban;
+  return now > ref.ban ? ` · tin nguồn đã sửa (nay bản ${now})` : "";
+}
 
 function replySourceNote(reply) {
   const source = truthOf(reply.tin);
@@ -185,6 +230,7 @@ function replySourceNote(reply) {
 // Bằng chứng của một ô bốn lớp cho mục ngoài phần (lab-messaging/2): quan hệ trả lời, biên nhận, liên kết.
 function extraEvidence(key, v, x) {
   if (x.loai === "lien_ket") return linkEvidence(key, v);
+  if (x.loai === "chuyen_tiep" || x.loai === "duoc_chuyen_tiep") return forwardEvidence(key, v, x, who);
   if (key === "ton_tai") {
     if (x.loai === "tra_loi") return `trả lời ${v.tin}@${v.ban}; tin gốc ${{ con: "còn nguyên bản đó", da_sua: "đã sửa sau đó", thu_hoi: "đã thu hồi", khong_co: "không còn" }[v.nguon] || v.nguon}`;
     if (x.loai === "bien_nhan") return v.muc.map((r) => `${who(r.nguoi)} ${r.muc === "doc" ? "xem" : "nhận"} bản ${r.ban}, nhịp ${r.nhip}, tab ${r.hien_thi === "hidden" ? "nền" : "hiện"} (${r.tab})`).join("; ");
@@ -219,12 +265,12 @@ function openLayers(tin) {
       Object.keys(LAYER_TITLE).map((k) => el("td", {}, layerBadge(k, x[k]), el("span", { class: "small muted" }, layerEvidence(k, x[k], who))))));
   }
   for (const x of info.khac || []) {
-    table.append(el("tr", {}, el("td", {}, el("b", {}, EXTRA_NAME[x.loai] || x.loai), el("span", { class: "small muted" }, "ngoài phần, lab-messaging/2")),
+    table.append(el("tr", {}, el("td", {}, el("b", {}, EXTRA_NAME[x.loai] || x.loai), el("span", { class: "small muted" }, `ngoài phần, ${EXTRA_FORMAT[x.loai] || "lab-messaging/2"}`)),
       Object.keys(LAYER_TITLE).map((k) => el("td", {}, layerBadge(k, x[k]), el("span", { class: "small muted" }, extraEvidence(k, x[k], x))))));
   }
   const mapping = info.ban_v1 ? Object.entries(info.ban_v1).map(([b, v]) => `bản ${b} → ${v === null ? "không có bản V1 (chữ không đổi hoặc không có chữ)" : "bản V1 " + v}`).join("; ") : null;
   const text = info.phan.find((x) => x.loai === "chu");
-  modal(`Bốn lớp của ${tin} (${who(m.nguoi_gui)})`,
+  modal(`Bốn lớp của ${tin} (${who(m.nguoi_gui)}${multi() && m.hoi_thoai ? `, ${convName(m.hoi_thoai)}` : ""})`,
     el("div", { class: "small" }, "Mỗi cột lấy từ một nguồn riêng: sự thật nền tảng (mọi phiên bản, byte đã kiểm), lịch sử quyền của phần, sự kiện nội dung bộ máy thực giao cho hệ sau cổng (và nhật ký truy cập vai Safeguard với tệp), vết của đúng lượt giao nội dung đó. Cột sau không suy ra từ cột trước."),
     table, mapping ? el("div", { class: "small muted" }, `Ánh xạ phiên bản nền tảng → V1: ${mapping}`) : null,
     text && text.xu_ly.su_kien_khac && text.xu_ly.su_kien_khac.length ? el("div", { class: "small muted" }, "Thực xử lý của phần chữ chỉ tính lượt giao nội dung chữ. Lượt hệ xử lý sự kiện quyền hoặc thu hồi được ghi riêng, không có nghĩa là hệ đã đọc chữ.") : null);
@@ -273,7 +319,7 @@ function accessLines() {
 }
 
 // ---- dòng xử lý (interesting, touches, visibleRows, followTarget ở inspect-core.js) ----
-const currentFilter = () => ({ only: document.getElementById("onlyAction").checked, tin: messageFilter });
+const currentFilter = () => ({ only: document.getElementById("onlyAction").checked, tin: messageFilter, hoi_thoai: convFilter });
 
 function inputStage(r) {
   const e = r.dau_vao, row = r.dong;
@@ -321,10 +367,11 @@ function renderTimeline() {
   const box = document.getElementById("timeline");
   let list = visibleRows(rows, currentFilter());
   document.getElementById("rowcount").textContent = `${list.length}/${rows.length} lượt`;
-  document.getElementById("filterNote").textContent = messageFilter ? `đang lọc theo ${messageFilter}` : "";
+  document.getElementById("filterNote").textContent = [messageFilter ? `đang lọc theo ${messageFilter}` : "", convFilter ? `hội thoại ${convName(convFilter)}` : ""].filter(Boolean).join(" · ");
   list = list.slice(-400).reverse();
   box.replaceChildren(...list.map((r) => el("div", { class: `trow${r.i === shown.i ? " sel" : ""}`, onclick: () => { selected = r.i; document.getElementById("follow").checked = false; lastRender = ""; poll(); } },
-    el("div", { class: "tick" }, `nhịp ${r.dong.gio_giao}`, el("div", { class: "muted" }, `#${r.i}`)),
+    el("div", { class: "tick" }, `nhịp ${r.dong.gio_giao}`, el("div", { class: "muted" }, `#${r.i}`),
+      multi() && convOfRow(r) ? el("div", { class: "muted", title: convOfRow(r) }, convName(convOfRow(r))) : null),
     el("div", { class: "stages" }, rowStages(r)))));
   if (!list.length) box.append(el("div", { class: "empty", style: "padding:12px" }, rows.length ? "Không có lượt khớp bộ lọc." : "Chưa có lượt xử lý."));
 }
@@ -455,10 +502,14 @@ function recipientBox(r) {
       el("div", {}, el("span", { class: "badge" }, nhan(s.he_ghi.trang_thai)), s.he_ghi.lan ? ` lần ${s.he_ghi.lan}` : ""),
       cmd ? stampLine(cmd) : null));
   }
-  const history = screenHistory(row, data.lenh, data.phien.nguoi, data.phien.nhip);
-  body.push(el("b", { class: "small" }, "Thẻ máy chủ giữ cho từng người theo thời điểm"),
+  // đợt 3: thẻ thuộc từng hội thoại, nên bảng chỉ có thành viên và lệnh của hội thoại của lượt này
+  const conv = multi() ? convOfRow(r) : null;
+  const convInfo = conv ? data.hoi_thoai.find((c) => c.hoi_thoai === conv) : null;
+  const people = convInfo ? data.phien.nguoi.filter((p) => convInfo.thanh_vien.includes(p.id)) : data.phien.nguoi;
+  const history = convInfo ? screenHistory(row, data.lenh, people, data.phien.nhip, conv) : twoPersonHistory(row);
+  body.push(el("b", { class: "small" }, convInfo ? `Thẻ máy chủ giữ cho từng người trong hội thoại ${convName(conv)} theo thời điểm` : "Thẻ máy chủ giữ cho từng người theo thời điểm"),
     el("div", { class: "small muted" }, "Chỉ các nhịp máy chủ đã xử lý. Trạng thái phía máy chủ, không phải điều người dùng đã thấy. Xác nhận vẽ là tín hiệu tab gửi về cho đúng lệnh đã tạo ra trạng thái đó."));
-  const grid = el("table", { class: "side" }, el("tr", {}, el("th", {}, ""), data.phien.nguoi.map((p) => el("th", {}, p.ten + (p.bao_ve ? "" : " (không bảo vệ)")))));
+  const grid = el("table", { class: "side" }, el("tr", {}, el("th", {}, ""), people.map((p) => el("th", {}, p.ten + (p.bao_ve ? "" : " (không bảo vệ)")))));
   for (const line of history.hang) {
     grid.append(el("tr", {}, el("td", { class: "muted" }, line.nhan), line.o.map((o) => {
       const ack = o.so === null ? null : o.trinh_duyet
@@ -472,6 +523,12 @@ function recipientBox(r) {
     body.push(el("div", { class: "small muted" }, `Lịch dự kiến: lệnh #${c.so} hẹn hiện cho ${who(c.nguoi)} ở nhịp ${c.nhip}. Máy chủ chưa xử lý nhịp này nên bảng chưa có hàng cho nó.`));
   }
   return box("3", "Lệnh tới người nhận và thẻ máy chủ giữ", body);
+}
+
+// Phiên một hội thoại (đợt 1–2): mọi lệnh thuộc cùng hội thoại, bảng có mọi người trong phiên.
+function twoPersonHistory(row) {
+  const history = screenHistory(row, data.lenh, data.phien.nguoi, data.phien.nhip);
+  return history;
 }
 
 const EMPTY_DETAIL = {

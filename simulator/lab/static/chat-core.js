@@ -1,5 +1,6 @@
-// Phần thuần của cửa sổ nhắn tin đợt 2 (lab-messaging/2): liên kết, trích dẫn trả lời, biên nhận, khay tệp, lỗi micro.
-// Không đụng DOM và không đọc biến toàn cục của trang, để kiểm được bằng Node (simulator/lab/chat_core_run.js).
+// Phần thuần của cửa sổ nhắn tin đợt 2–3 (lab-messaging/2, /3): liên kết, trích dẫn trả lời, biên nhận, khay tệp, lỗi micro,
+// danh sách hội thoại và chuyển tiếp.
+// Không đụng DOM và không đọc biến toàn cục của trang, để kiểm được bằng Node (simulator/lab/chat_core_run.js, chat_core_dot3_run.js).
 "use strict";
 
 var ChatCore = (function () {
@@ -200,6 +201,61 @@ var ChatCore = (function () {
     return /ogg/.test(type) ? "ogg" : /mp4/.test(type) ? "m4a" : "webm";
   }
 
+  // ---- đợt 3 (lab-messaging/3): hai hội thoại, chuyển tiếp ----
+
+  // Dòng xem trước của một hội thoại trong danh sách (`item` = một phần tử `cac_hoi_thoai`).
+  function conversationPreview(item, myId) {
+    const last = item && item.tin_cuoi;
+    if (!last) return "Chưa có tin nào";
+    const who = last.nguoi_gui === myId ? "Bạn: " : "";
+    if (last.thu_hoi) return `${who}Tin đã được thu hồi`;
+    const body = last.chu || fileSummary(last.tep) || "";
+    return `${who}${last.chuyen_tiep ? "↪ " : ""}${body}`;
+  }
+
+  // Biên nhận "đã nhận" cho tin của hội thoại đang không mở: ứng dụng đã tải tin về qua danh sách hội thoại thì báo
+  // nhận như ứng dụng nhắn tin thật; "đã xem" chỉ gửi khi bong bóng thật sự hiện trong hội thoại đang mở.
+  function otherReceipts(conversations, current, pending) {
+    const out = [];
+    for (const c of conversations || []) {
+      if (c.id === current) continue;
+      for (const item of c.can_bao_nhan || []) {
+        if (!pending.has(`${item.tin}@${item.ban}:nhan`)) out.push({ tin: item.tin, ban: item.ban, muc: "nhan" });
+      }
+    }
+    return out;
+  }
+
+  // Nhãn của bản sao chuyển tiếp. `view` = `chuyen_tiep` máy chủ trả; `myId` để gọi tác giả là "bạn".
+  // Chỉ thành viên hội thoại nguồn mới có `nguon`, nên chỉ họ thấy trạng thái và đường về tin gốc.
+  function forwardLabel(view, myId) {
+    if (!view) return null;
+    const author = view.tac_gia === myId ? "bạn" : view.tac_gia_ten;
+    const out = { tieu_de: `↪ Chuyển tiếp · tin của ${author}`, ban: `bản ${view.ban}`, nguon: null, dieu_huong: false };
+    if (view.nguon) {
+      const s = view.nguon.trang_thai;
+      out.nguon = s === "thu_hoi" ? "tin gốc đã thu hồi" : s === "da_sua" ? `tin gốc đã sửa (nay là bản ${view.nguon.ban_hien_hanh})` : "Xem tin gốc";
+      out.dieu_huong = !!view.nguon.dieu_huong;
+    }
+    return out;
+  }
+
+  // Mặc định của hộp chuyển tiếp: mọi phần được chọn; Safeguard ở đích đọc phần nào thì lấy theo quyền hiện tại của
+  // phần đó ở nguồn (đúng như máy chủ làm khi không gửi `quyen`).
+  function forwardDefaults(message) {
+    const parts = (message && message.phan) || [];
+    return parts.map((p) => ({ ma: p.ma, chon: true, doc: !(message.quyen_phan && message.quyen_phan[p.ma] === false) }));
+  }
+
+  // Thân yêu cầu chuyển tiếp từ lựa chọn trong hộp; null khi chưa chọn phần nào hoặc chưa có đích.
+  function forwardBody(message, choices, dest) {
+    const picked = choices.filter((c) => c.chon);
+    if (!dest || !picked.length) return null;
+    const quyen = {};
+    for (const c of picked) quyen[c.ma] = !!c.doc;
+    return { tin: message.tin, den: dest, phan: picked.map((c) => c.ma), quyen, ban: message.ban };
+  }
+
   return { linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
-    micError, recorderType, extensionOf };
+    micError, recorderType, extensionOf, conversationPreview, otherReceipts, forwardLabel, forwardDefaults, forwardBody };
 })();

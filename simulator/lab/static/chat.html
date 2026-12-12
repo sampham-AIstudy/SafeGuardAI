@@ -8,6 +8,11 @@
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
+<div class="chat-shell">
+<aside class="convs" id="convs" hidden>
+  <div class="convs-head"><b>Đoạn chat</b></div>
+  <div class="convs-list" id="convlist"></div>
+</aside>
 <div class="chat">
   <header>
     <div class="avatar" id="avatar">?</div>
@@ -45,6 +50,7 @@
       <span class="small muted" id="hint">Enter để gửi · Shift+Enter xuống dòng · kéo thả hoặc dán ảnh vào đây</span>
     </div>
   </form>
+</div>
 </div>
 <script src="/static/common.js"></script>
 <script src="/static/chat-core.js"></script>

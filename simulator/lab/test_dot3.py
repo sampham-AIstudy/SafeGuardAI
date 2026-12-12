@@ -153,6 +153,8 @@ class Forward(Base):
         view = chat_state(session, "A", "t", H2)["tin"][0]["chuyen_tiep"]
         self.assertEqual(view["nguon"]["trang_thai"], "thu_hoi")
         self.assertFalse(view["nguon"]["dieu_huong"])
+        row = next(x for x in four_layers(session)[copy_tin]["khac"] if x["loai"] == "chuyen_tiep")
+        self.assertEqual((row["ton_tai"]["trang_thai_nguon"], row["duoc_phep"]["nguon_luc_nay"]), ("thu_hoi", None))
 
     def test_copy_withdrawn_alone_and_not_editable(self):
         session = self.new()
@@ -347,6 +349,42 @@ class ChatView(Base):
         self.assertEqual((items[H1]["chua_xem"], items[H1]["ban"]["ten"], items[H2]["tin_cuoi"]["chuyen_tiep"]),
                          (1, "Sỏi", True))
         self.assertTrue(a_view["tinh_nang"]["chuyen_tiep"])
+
+    def test_delivery_receipts_for_conversation_not_open(self):
+        """Ứng dụng của Mây đang mở hội thoại với Bút vẫn thấy tin mới của Sỏi trong danh sách: `can_bao_nhan` liệt kê
+        tin cần báo "đã nhận"; báo xong thì hết, và "đã xem" không bao giờ tự sinh từ danh sách."""
+        session = self.new()
+        tin = session.send("B", "Chị ơi", "1")["tin"]
+        items = {c["id"]: c for c in chat_state(session, "A", "tok", H2)["cac_hoi_thoai"]}
+        self.assertEqual(items[H1]["can_bao_nhan"], [{"tin": tin, "ban": 1}])
+        self.assertEqual(items[H2]["can_bao_nhan"], [])
+        session.receipts("A", [{"tin": tin, "ban": 1, "muc": "nhan"}], "tab-1", True, True)
+        items = {c["id"]: c for c in chat_state(session, "A", "tok", H2)["cac_hoi_thoai"]}
+        self.assertEqual((items[H1]["can_bao_nhan"], items[H1]["chua_xem"]), ([], 1))
+        self.assertEqual(chat_state(session, "B", "tok")["tin"][0]["bien_nhan"].get("doc"), None)
+        # Bút không thuộc hội thoại 1: không báo nhận được tin của hội thoại đó
+        result = session.receipts("C", [{"tin": tin, "ban": 1, "muc": "nhan"}], "tab-2", True, True)
+        self.assertEqual((result["ghi"], result["muc"][0]["ket_qua"]), (0, "khong_trong_hoi_thoai"))
+
+
+@unittest.skipIf(NODE is None, "không có node để chạy static/chat-core.js")
+class Scripts(unittest.TestCase):
+    def test_pure_functions_dot3(self):
+        done = subprocess.run([NODE, str(HERE / "chat_core_dot3_run.js")], capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("dot3-core: OK", done.stdout)
+
+    def test_static_scripts_parse_and_wire_forwarding(self):
+        for name in ("chat.js", "chat-core.js", "inspect.js", "inspect-core.js", "home.js", "common.js"):
+            with self.subTest(tep=name):
+                done = subprocess.run([NODE, "--check", str(HERE / "static" / name)], capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stderr)
+        chat = (HERE / "static" / "chat.js").read_text(encoding="utf-8")
+        for needle in ("`${BASE}/chuyen_tiep`", "?hoi_thoai=", "body.hoi_thoai = conv || state.hoi_thoai",
+                       "ChatCore.otherReceipts(state.cac_hoi_thoai, state.hoi_thoai, pending)", "if (!m.chuyen_tiep) items.push"):
+            self.assertIn(needle, chat)
+        self.assertIn('id="convs"', (HERE / "static" / "chat.html").read_text(encoding="utf-8"))
+        self.assertIn('id="convFilter"', (HERE / "static" / "inspect.html").read_text(encoding="utf-8"))
 
 
 class OldSessions(Base):

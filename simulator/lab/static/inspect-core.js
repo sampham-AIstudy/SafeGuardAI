@@ -14,9 +14,15 @@ function touches(r, tin) {
   return refs.some((ref) => ref && ref.split("@")[0] === tin);
 }
 
+// Lượt thuộc hội thoại `conv` (lab-messaging/3): theo hội thoại của sự kiện giao, hoặc của lệnh với lượt hẹn giờ.
+function inConversation(r, conv) {
+  if (r.dau_vao) return r.dau_vao.hoi_thoai === conv;
+  return (r.dong.gui || []).some((s) => s.lenh.hoi_thoai === conv);
+}
+
 // Các lượt đang hiển thị ở cột giữa, theo thứ tự cũ → mới.
-function visibleRows(rows, { only = false, tin = null } = {}) {
-  return rows.filter((r) => (!only || interesting(r)) && (!tin || touches(r, tin)));
+function visibleRows(rows, { only = false, tin = null, hoi_thoai = null } = {}) {
+  return rows.filter((r) => (!only || interesting(r)) && (!tin || touches(r, tin)) && (!hoi_thoai || inConversation(r, hoi_thoai)));
 }
 
 // "Tự chọn lượt mới nhất": lượt mới nhất trong danh sách đang hiển thị (null nếu danh sách rỗng).
@@ -83,7 +89,8 @@ function ackText(ack, name, card) {
 // mới xử lý xong các nhịp < next. Chỉ dựng hàng cho nhịp đã xử lý, nên một hàng đã hiện không đổi giá trị khi đồng hồ
 // chạy tiếp. Nhịp hiện lệnh còn ở tương lai chỉ vào `cho` (lịch dự kiến, không kèm thẻ).
 // Trả { hang: [{ nhip, nhan, o: [{ nguoi, the, so, trinh_duyet }] }], cho: [{ so, nhip, nguoi }] }.
-function screenHistory(row, commands, people, next) {
+// `conv` (lab-messaging/3): chỉ tính lệnh của đúng hội thoại đó; mỗi người có thẻ riêng ở từng hội thoại.
+function screenHistory(row, commands, people, next, conv = null) {
   const now = next - 1;
   const labels = new Map();
   const add = (tick, label) => labels.set(tick, [...(labels.get(tick) || []), label]);
@@ -99,7 +106,8 @@ function screenHistory(row, commands, people, next) {
   const held = (person, tick) => {
     let last = null;
     for (const c of commands) {
-      if (c.chap_nhan && c.da_ap_dung && c.lenh.nguoi_nhan === person && c.hien_tu <= tick && tick <= now) last = c;
+      if (c.chap_nhan && c.da_ap_dung && c.lenh.nguoi_nhan === person && c.hien_tu <= tick && tick <= now
+        && (!conv || c.lenh.hoi_thoai === conv)) last = c;
     }
     return last;
   };
@@ -151,7 +159,26 @@ const LAYER = {
   da_xu_ly: ["đã xử lý", "ok"], xu_ly_ban_che: ["xử lý bản che", "bad"], bo_qua_trung: ["bỏ qua bản trùng", "na"], loi: ["xử lý lỗi", "bad"],
   chua_ho_tro: ["chưa hỗ trợ", "na"], khong_co_dau_vao: ["không có đầu vào", "na"], chua_xac_dinh: ["chưa xác định", "na"],
   khong_qua_cong_phan: ["không qua cổng phần", "na"],
+  quyen_rieng_o_dich: ["quyền riêng ở đích", "ok"], khong_cap_quyen_nguoc: ["không cấp quyền ngược", "ok"],
 };
+
+// Bằng chứng bốn lớp của quan hệ chuyển tiếp (lab-messaging/3, simulator/lab/layers.py): hàng `chuyen_tiep` ở bản
+// sao, hàng `duoc_chuyen_tiep` ở tin nguồn. `who` đổi mã người sang tên.
+function forwardEvidence(key, v, x, who) {
+  const perm = (m) => Object.entries(m).map(([c, ok]) => `${c} ${ok ? "được" : "chặn"}`).join(", ");
+  if (x.loai === "chuyen_tiep") {
+    if (key === "ton_tai") {
+      const state = { con: "còn nguyên bản đó", da_sua: `đã sửa, nay là bản ${v.ban_nguon_hien_hanh}`, thu_hoi: "đã thu hồi", khong_co: "không còn" }[v.trang_thai_nguon] || v.trang_thai_nguon;
+      return `sao ${v.phan_sao.join(", ")} từ ${v.nguon.tin}@${v.nguon.ban} của ${who(v.nguon.tac_gia)} (${v.nguon.hoi_thoai}); tin nguồn ${state}`;
+    }
+    if (key === "duoc_phep") return `bản sao: ${perm(v.ban_sao)}${v.nguon_luc_nay ? ` · nguồn lúc này: ${perm(v.nguon_luc_nay)}` : " · nguồn không còn phần nào được giao"}. ${v.ghi_chu}`;
+    return v.ghi_chu || (v.ma === "chua_ho_tro" ? "hệ không có đầu vào cho mục này" : "");
+  }
+  if (key === "ton_tai") {
+    return v.ban_sao.length ? v.ban_sao.map((c) => `${c.tin} ở ${c.hoi_thoai}, sao từ bản ${c.ban_nguon}, ${who(c.nguoi_chuyen)} chuyển ở nhịp ${c.nhip}${c.thu_hoi ? " (bản sao đã thu hồi riêng)" : ""}`).join("; ") : "chưa có bản sao";
+  }
+  return v.ghi_chu || (v.ma === "chua_ho_tro" ? "hệ không có đầu vào cho mục này" : "");
+}
 
 function deliveryText(c) {
   const source = c.ban_nen_tang === null || c.ban_nen_tang === undefined ? "" : ` ← bản nền tảng ${c.ban_nen_tang}${c.su_kien_nen_tang ? ` (${c.su_kien_nen_tang})` : ""}`;

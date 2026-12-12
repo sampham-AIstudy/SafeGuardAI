@@ -51,6 +51,17 @@ const NHAN = {
   phien_khong_ho_tro_bien_nhan: "Phiên này chưa có biên nhận", tab_khong_hop_le: "Mã tab không hợp lệ",
   bien_nhan_khong_hop_le: "Biên nhận không hợp lệ", dinh_dang_khong_ho_tro: "Định dạng phiên không hỗ trợ",
   bien_nhan: "Biên nhận",
+  // đợt 3 (lab-messaging/3)
+  can_ba_danh_tinh: "Phiên đợt 3 cần đúng ba danh tính có tên", can_hai_danh_tinh: "Cần đúng hai danh tính có tên",
+  can_it_nhat_mot_nguoi_duoc_bao_ve: "Cần ít nhất một người được Safeguard bảo vệ",
+  moi_hoi_thoai_can_mot_nguoi_duoc_bao_ve: "Mỗi hội thoại cần ít nhất một người được Safeguard bảo vệ",
+  thieu_hoi_thoai: "Chưa chọn hội thoại", hoi_thoai_khong_ton_tai: "Hội thoại không tồn tại",
+  tra_loi_khac_hoi_thoai: "Chỉ trả lời được tin trong cùng hội thoại",
+  tin_chuyen_tiep_khong_sua: "Tin chuyển tiếp là bản sao của tin gốc, không sửa được",
+  phien_khong_ho_tro_chuyen_tiep: "Phiên này chưa có chuyển tiếp", chuyen_tiep_cung_hoi_thoai: "Hãy chọn một hội thoại khác",
+  tin_goc_da_doi: "Tin gốc vừa được sửa; hãy xem lại rồi chuyển tiếp", phan_chuyen_tiep_khong_hop_le: "Chưa chọn phần nào để chuyển tiếp",
+  chuyen_tiep_khong_hop_le: "Yêu cầu chuyển tiếp không hợp lệ", chuyen_tiep: "Chuyển tiếp", xem_hoi_thoai: "Xem hội thoại",
+  quyen_rieng_o_dich: "Quyền riêng ở hội thoại đích", khong_cap_quyen_nguoc: "Không cấp quyền ngược về nguồn",
   // loại sự kiện
   mo_hoi_thoai: "Mở hội thoại", tin: "Tin mới", sua: "Sửa tin", thu_hoi_tin: "Thu hồi tin", quyen: "Quyền đọc",
   vao: "Vào hội thoại", roi: "Rời hội thoại", kha_nang: "Khả năng gỡ thẻ", hen_gio: "Hẹn giờ thử lại",

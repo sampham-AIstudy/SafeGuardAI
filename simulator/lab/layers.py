@@ -297,7 +297,8 @@ def _forward_layers(messages: dict, message: dict, unsupported: dict) -> dict:
             "ton_tai": {"ma": "co", "nguon": dict(ref), "trang_thai_nguon": state, "phan_sao": codes,
                         "ban_nguon_hien_hanh": None if state in ("khong_co", "thu_hoi") else source["ban"][-1]["ban"]},
             "duoc_phep": {"ma": "quyen_rieng_o_dich", "ban_sao": {c: mine.get(c, True) for c in codes},
-                          "nguon_luc_nay": None if state == "khong_co" else {c: theirs.get(c, True) for c in codes},
+                          # nguồn đã thu hồi: quyền lưu của nó không còn nghĩa (không phần nào được giao nữa)
+                          "nguon_luc_nay": None if state in ("khong_co", "thu_hoi") else {c: theirs.get(c, True) for c in codes},
                           "ghi_chu": "Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). "
                                      "Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại."},
             "thuc_nhan": FORWARD_NOT_PROJECTED, "xu_ly": unsupported}
