@@ -1,5 +1,7 @@
 # Kiểm tra tin thoại trước khi gửi
 
+[Hậu kiểm độc lập D18 và kết luận bàn giao tại `d72cc01`](d18-d72cc01.md).
+
 Người dùng báo nói liên tục khoảng 17 giây nhưng nghe thử bị im lặng. Bản bàn giao trước sửa là `9613cd8`. Lần kiểm này dùng Chromium trên loopback với phiên hư cấu, thay đầu vào của `getUserMedia` bằng một luồng Web Audio. MediaRecorder, bộ giải mã, phần tử nghe thử và máy chủ đều chạy mã thật.
 
 | Khâu | Quan sát |
