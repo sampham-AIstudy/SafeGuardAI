@@ -1,5 +1,7 @@
 # Cấu trúc nào chứa được quan hệ tường minh, tiềm ẩn và quan hệ phát hiện muộn?
 
+[Đối chiếu đồ thị từng tin với phiên bản, phần đính kèm và khả năng phát lại của Lab](message-graph-engineering.md).
+
 Tóm tắt: Q-003 và Q-004 đã trả lời một phần. **Suy luận, tin cậy cao về khả năng biểu đạt.** Nhiều họ mô hình chứa được một quan hệ có định danh, nhiều vai trò, hai trục thời gian và căn cứ, với mức công sức khác nhau. **Đề xuất, tin cậy trung bình.** Khi thông tin đổi, vừa rà các quan hệ phụ thuộc, vừa tìm lại chi tiết cũ theo khóa và ngữ cảnh bị tác động. Điểm xếp hạng ứng viên, bằng chứng của liên kết và kết luận rủi ro cần có ngữ nghĩa riêng. Chưa đo chi phí hoặc chọn công nghệ.
 Bí danh: information network, evolving information space, knowledge graph, temporal graph, temporal property graph, RDF-star, hypergraph, factor graph, bitemporal, provenance, truth maintenance, incremental view maintenance, blocking, entity resolution, ANN, link prediction, không gian thông tin biến đổi, quan hệ nhiều ngôi, quan hệ muộn, xem lại căn cứ, mang thong tin, khong gian thong tin bien doi, do thi, do thi thoi gian, do thi tri thuc, quan he nhieu ngoi, quan he muon, hai truc thoi gian, truyen nguyen can cu, sinh ung vien, du doan lien ket, xem lai can cu
 Rà soát lần cuối: 2026-12-09
