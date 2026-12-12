@@ -1,6 +1,8 @@
 # EXP-018 · Sau một đoạn xen ngang, giữ gì để quay lại đúng việc?
 
-Bản đề nghị tiền kiểm D18, chưa chạy. Câu hỏi hẹp là khi giới hạn số lượt được đọc lại, việc giữ các câu hỏi hoặc đề nghị còn mở kèm vai và nguồn có giúp tìm đúng căn cứ cho một lời hồi đáp ngắn không, và khi nào ưu tiên đó gây sai? So với EXP-016, đầu ra chính là danh sách căn cứ tìm được trước khi giao cho người diễn giải, và thông tin mới có thể đưa việc đã chốt trở lại. [Phản ví dụ lịch đàn và lịch sân](../../topics/information-network/quy-chieu-theo-ngu-canh.md)
+**Bản đầu tại `0f8cd73` đã bị bác ở tiền kiểm D18, chưa chạy.** Hai nhánh đồng thời đổi ưu tiên chọn nguồn và cách dùng dấu trả lời. Kể cả khi tìm đúng tin, phép so không cho biết cần giữ gì khi đọc lần đầu. [Đề nghị thay thế để tiền kiểm](vai-qua-luot.md).
+
+Câu hỏi hẹp là khi giới hạn số lượt được đọc lại, việc giữ các câu hỏi hoặc đề nghị còn mở kèm vai và nguồn có giúp tìm đúng căn cứ cho một lời hồi đáp ngắn không, và khi nào ưu tiên đó gây sai? So với EXP-016, đầu ra chính là danh sách căn cứ tìm được trước khi giao cho người diễn giải, và thông tin mới có thể đưa việc đã chốt trở lại. [Phản ví dụ lịch đàn và lịch sân](../../topics/information-network/quy-chieu-theo-ngu-canh.md)
 
 ## Thiết kế đề nghị
 
