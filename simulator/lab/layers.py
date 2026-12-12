@@ -278,6 +278,12 @@ def _extras(session, messages: dict, message: dict, text, rows: list | None = No
     return out
 
 
+def _same_part(a: dict, b: dict) -> bool:
+    """Hai phần cùng nội dung: cùng loại và cùng chữ hoặc cùng tài sản byte (không so nhãn hiển thị)."""
+    keys = ("loai", "noi_dung", "tai_san", "sha256")
+    return all(a.get(k) == b.get(k) for k in keys)
+
+
 def _forward_layers(messages: dict, message: dict, unsupported: dict, rows: list, log: list) -> dict:
     """Bốn lớp của quan hệ chuyển tiếp của một bản sao. Tồn tại: nguồn, bản nguồn đã sao, trạng thái nguồn lúc này.
     Được phép: quyền **hiện hành** của từng phần bản sao, lấy từ chính hàng phần (cổng truy cập: bản sao đã thu hồi thì
@@ -293,16 +299,25 @@ def _forward_layers(messages: dict, message: dict, unsupported: dict, rows: list
         state = "thu_hoi"
     else:
         state = "da_sua" if source["ban"][-1]["ban"] > ref["ban"] else "con"
-    codes = [p["ma"] for p in message["ban"][-1].get("phan", [])]
+    copied = {p["ma"]: p for p in message["ban"][-1].get("phan", [])}
+    codes = list(copied)
     by_code = {r["ma"]: r for r in rows}
-    theirs = (source or {}).get("quyen_phan", {})
     withdrawn = bool(message["thu_hoi"])
+    live = state not in ("khong_co", "thu_hoi")
+    now = {p["ma"]: p for p in source["ban"][-1].get("phan", [])} if live else {}
     allowed = {"ma": "tin_da_thu_hoi" if withdrawn else "quyen_rieng_o_dich",
                "hien_hanh": {c: by_code[c]["duoc_phep"]["ma"] if c in by_code else _permission(message, c)["ma"]
                              for c in codes},
                "lich_su": {c: _history(message, c) for c in codes},
-               # nguồn đã thu hồi: quyền lưu của nó không còn nghĩa (không phần nào được giao nữa)
-               "nguon_luc_nay": None if state in ("khong_co", "thu_hoi") else {c: theirs.get(c, True) for c in codes},
+               # quyền hiệu lực của phần cùng mã trong bản nguồn hiện hành, đúng như hàng phần của nguồn (`_permission`):
+               # phần đã bỏ khỏi bản hiện hành là `khong_con_trong_ban`, không lấy cờ quyền còn lưu. Nguồn đã thu hồi:
+               # không phần nào được giao nữa, nên không có quyền nguồn để so.
+               "nguon_luc_nay": {c: _permission(source, c)["ma"] for c in codes} if live else None,
+               "nguon_ban_hien_hanh": source["ban"][-1]["ban"] if live else None,
+               # phần cùng mã ở bản nguồn hiện hành có cùng nội dung (chữ, tài sản byte) với phần bản sao giữ không
+               "nguon_noi_dung": {c: ("khong_con_trong_ban" if c not in now else
+                                      "giong_ban_sao" if _same_part(now[c], copied[c]) else "khac_ban_sao")
+                                  for c in codes} if live else None,
                "ghi_chu": "Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). "
                           "Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại."}
     if withdrawn:

@@ -216,7 +216,7 @@ class Forward(Base):
         self.assertEqual(log, [("m1", "khong_co_quyen"), (chosen["tin"], "cho_phep"), (chosen["tin"], "khong_co_quyen")])
         layers = four_layers(session)[chosen["tin"]]
         row = next(r for r in layers["khac"] if r["loai"] == "chuyen_tiep")
-        self.assertEqual((row["duoc_phep"]["hien_hanh"], row["duoc_phep"]["nguon_luc_nay"]), ({"f1": "bi_che"}, {"f1": True}))
+        self.assertEqual((row["duoc_phep"]["hien_hanh"], row["duoc_phep"]["nguon_luc_nay"]), ({"f1": "bi_che"}, {"f1": "duoc"}))
         self.assertEqual(layers["phan"][0]["thuc_nhan"]["truy_cap_vai_safeguard"]["inspector"],
                          {"cho_phep": 1, "bi_chan": 1})
 

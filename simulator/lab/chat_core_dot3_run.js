@@ -125,6 +125,15 @@ const gonePerm = { ma: "tin_da_thu_hoi", hien_hanh: { c1: "tin_da_thu_hoi", f1: 
 const goneText = I.forwardEvidence("duoc_phep", gonePerm, fwd, who);
 assert.equal(goneText, "bản sao đã thu hồi ở nhịp 9: không phần nào được giao · nguồn không còn phần nào được giao · lịch sử quyền bản sao: c1 thu ở nhịp 3 (p5) · lịch sử: cờ quyền lưu trước thu hồi c1 chặn, f1 được. Độc lập.");
 assert.ok(!/bản sao: [^·]*f1 được/.test(goneText));
+// Sửa D18 79c3da5: nguồn lúc này theo quyền hiệu lực của phần trong bản nguồn hiện hành
+const live = { ma: "quyen_rieng_o_dich", hien_hanh: { c1: "duoc", f1: "duoc" }, lich_su: {}, ghi_chu: "Độc lập.", nguon_ban_hien_hanh: 2,
+  nguon_luc_nay: { c1: "khong_con_trong_ban", f1: "duoc" }, nguon_noi_dung: { c1: "khong_con_trong_ban", f1: "giong_ban_sao" } };
+const dropped = I.forwardEvidence("duoc_phep", live, fwd, who);
+assert.equal(dropped, "bản sao lúc này: c1 được, f1 được · nguồn lúc này (bản 2): c1 không còn trong bản, f1 được. Độc lập.");
+assert.ok(!/nguồn lúc này[^·]*c1 được/.test(dropped));
+assert.equal(I.forwardEvidence("duoc_phep", { ...live, nguon_ban_hien_hanh: 3, nguon_luc_nay: { c1: "bi_che", f1: "duoc" },
+  nguon_noi_dung: { c1: "khac_ban_sao", f1: "giong_ban_sao" } }, fwd, who),
+  "bản sao lúc này: c1 được, f1 được · nguồn lúc này (bản 3): c1 chặn (nội dung khác bản sao), f1 được. Độc lập.");
 const recv = { ma: "khong_giao", ghi_chu: "Không thành sự kiện V1.", theo_luot: [{ luot: 4, nhip: 3, phan: "c1", su_kien: "e5", nhan: "ban_che", xu_ly: "xu_ly_ban_che" }],
   doc_tep_vai_safeguard: [{ so: 2, phan: "f1", nguon: "inspector", ket_qua: "cho_phep" }, { so: 7, phan: "f1", nguon: "inspector", ket_qua: "bi_chan" }, { so: 9, phan: "f1", nguon: "inspector", ket_qua: "tin_da_thu_hoi" }] };
 assert.equal(I.forwardEvidence("thuc_nhan", recv, fwd, who),

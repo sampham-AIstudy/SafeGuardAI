@@ -178,7 +178,13 @@ function forwardEvidence(key, v, x, who) {
         : `bản sao lúc này: ${Object.entries(v.hien_hanh || {}).map(([c, m]) => `${c} ${now[m] || m}`).join(", ")}`;
       const changes = Object.entries(v.lich_su || {}).flatMap(([c, h]) => h.map((q) => `${c} ${q.doc_duoc ? "cấp" : "thu"} ở nhịp ${q.nhip} (${q.id})`));
       const stored = v.co_quyen_luu_truoc_thu_hoi ? ` · lịch sử: cờ quyền lưu trước thu hồi ${perm(v.co_quyen_luu_truoc_thu_hoi)}` : "";
-      return `${current}${v.nguon_luc_nay ? ` · nguồn lúc này: ${perm(v.nguon_luc_nay)}` : " · nguồn không còn phần nào được giao"}`
+      // nguon_luc_nay: mã quyền hiệu lực của phần cùng mã trong bản nguồn hiện hành (bản cũ ghi bool)
+      const content = { khac_ban_sao: " (nội dung khác bản sao)" };
+      const source = v.nguon_luc_nay
+        ? ` · nguồn lúc này${v.nguon_ban_hien_hanh ? ` (bản ${v.nguon_ban_hien_hanh})` : ""}: ${Object.entries(v.nguon_luc_nay).map(([c, m]) =>
+          `${c} ${typeof m === "boolean" ? (m ? "được" : "chặn") : now[m] || m}${content[(v.nguon_noi_dung || {})[c]] || ""}`).join(", ")}`
+        : " · nguồn không còn phần nào được giao";
+      return `${current}${source}`
         + `${changes.length ? ` · lịch sử quyền bản sao: ${changes.join("; ")}` : ""}${stored}. ${v.ghi_chu}`;
     }
     if (key === "thuc_nhan" || key === "xu_ly") {
