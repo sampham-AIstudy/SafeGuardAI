@@ -1,0 +1,348 @@
+{
+  "commit_ma": "2aef998ec2ce152454cef46f6161408f5f1e919f",
+  "sha256_pdf": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+  "sau_gui_lai_truoc_khoi_dong_lai": {
+    "Phiên quan sát": {
+      "bon_lop_va_quyen": {
+        "m1": {
+          "bon_lop": [
+            "du",
+            "bi_che",
+            "khong_giao",
+            "chua_ho_tro"
+          ],
+          "http_safeguard": 403
+        }
+      },
+      "mo_tu_chat": [
+        [
+          "A",
+          "m1",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        [
+          "B",
+          "m1",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ]
+      ],
+      "byte_luc_mo_phien": {
+        "tong": 1,
+        "byte": 717,
+        "thieu": [],
+        "hong": [
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        "khop": false
+      },
+      "kiem_byte_hien_tai": {
+        "tong": 1,
+        "thieu": [],
+        "hong": [],
+        "kiem_luc_mo": true
+      },
+      "phat_lai": {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        },
+        "nen_tang": {
+          "luong_hop_le": true,
+          "chieu_v1": true,
+          "su_that_nen_tang": true,
+          "byte_tep": true
+        }
+      }
+    },
+    "Phiên gửi lại": {
+      "bon_lop_va_quyen": {
+        "m1": {
+          "bon_lop": [
+            "du",
+            "bi_che",
+            "khong_giao",
+            "chua_ho_tro"
+          ],
+          "http_safeguard": 403
+        },
+        "m2": {
+          "bon_lop": [
+            "du",
+            "duoc",
+            "khong_giao",
+            "chua_ho_tro"
+          ],
+          "http_safeguard": 200
+        }
+      },
+      "mo_tu_chat": [
+        [
+          "A",
+          "m1",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        [
+          "A",
+          "m2",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        [
+          "B",
+          "m1",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        [
+          "B",
+          "m2",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ]
+      ],
+      "byte_luc_mo_phien": {
+        "tong": 1,
+        "byte": 717,
+        "thieu": [],
+        "hong": [
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        "khop": false
+      },
+      "kiem_byte_hien_tai": {
+        "tong": 1,
+        "thieu": [],
+        "hong": [],
+        "kiem_luc_mo": true
+      },
+      "phat_lai": {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        },
+        "nen_tang": {
+          "luong_hop_le": true,
+          "chieu_v1": true,
+          "su_that_nen_tang": true,
+          "byte_tep": true
+        }
+      }
+    }
+  },
+  "sau_khoi_dong_lai": {
+    "Phiên quan sát": {
+      "bon_lop_va_quyen": {
+        "m1": {
+          "bon_lop": [
+            "du",
+            "bi_che",
+            "khong_giao",
+            "chua_ho_tro"
+          ],
+          "http_safeguard": 403
+        }
+      },
+      "mo_tu_chat": [
+        [
+          "A",
+          "m1",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        [
+          "B",
+          "m1",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ]
+      ],
+      "byte_luc_mo_phien": {
+        "tong": 1,
+        "byte": 717,
+        "thieu": [],
+        "hong": [],
+        "khop": true
+      },
+      "kiem_byte_hien_tai": {
+        "tong": 1,
+        "thieu": [],
+        "hong": [],
+        "kiem_luc_mo": true
+      },
+      "phat_lai": {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        },
+        "nen_tang": {
+          "luong_hop_le": true,
+          "chieu_v1": true,
+          "su_that_nen_tang": true,
+          "byte_tep": true
+        }
+      }
+    },
+    "Phiên gửi lại": {
+      "bon_lop_va_quyen": {
+        "m1": {
+          "bon_lop": [
+            "du",
+            "bi_che",
+            "khong_giao",
+            "chua_ho_tro"
+          ],
+          "http_safeguard": 403
+        },
+        "m2": {
+          "bon_lop": [
+            "du",
+            "duoc",
+            "khong_giao",
+            "chua_ho_tro"
+          ],
+          "http_safeguard": 200
+        }
+      },
+      "mo_tu_chat": [
+        [
+          "A",
+          "m1",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        [
+          "A",
+          "m2",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        [
+          "B",
+          "m1",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ],
+        [
+          "B",
+          "m2",
+          200,
+          717,
+          "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+        ]
+      ],
+      "byte_luc_mo_phien": {
+        "tong": 1,
+        "byte": 717,
+        "thieu": [],
+        "hong": [],
+        "khop": true
+      },
+      "kiem_byte_hien_tai": {
+        "tong": 1,
+        "thieu": [],
+        "hong": [],
+        "kiem_luc_mo": true
+      },
+      "phat_lai": {
+        "khop": true,
+        "ngu_nghia_xu_ly": {
+          "dau_vao_sau_cong_quyen": true,
+          "vet_va_quyet_dinh": true,
+          "lenh_gui": true
+        },
+        "vong_doi_canh_bao": {
+          "ket_qua_nen_tang": true,
+          "trang_thai_hien_thi": true,
+          "lich_su_man_hinh": true
+        },
+        "nen_tang": {
+          "luong_hop_le": true,
+          "chieu_v1": true,
+          "su_that_nen_tang": true,
+          "byte_tep": true
+        }
+      }
+    }
+  },
+  "sha256_ket_qua_chay_lai": {
+    "kiem_gui_lai_ff6630b": "09c363543c288427e928db9bf6abcd71d0b58e94f6392cea006902af58a44476",
+    "kiem_gui_lai_2aef998": "b2ef8c7994edfa6f88a7d19f36875d232feb425dd82788756e03a94e4010a9a6",
+    "ma_tran_2aef998": "1bd78a56d50c40a9510b6b027aacfdb66396f0c51e381be0e138da87ba1f986e"
+  },
+  "sau_ca_cu": {
+    "ca_1_xu_ly_chu_bi_che": false,
+    "ca_2_chu_giai_can_cu": false,
+    "ca_3_pham_vi_ban_xuat": false,
+    "ca_4_chu_thich_da_xoa": false,
+    "ca_6_han_muc_phien": false,
+    "ca_5_byte_thieu_hong": false
+  },
+  "sau_khoi_phuc_ba_ca": {
+    "ca_1": {
+      "khoi_phuc_khop": true,
+      "bon_lop_nhu_truoc": true,
+      "ban_v1_nhan_nhu_truoc": true
+    },
+    "ca_2": {
+      "khoi_phuc_khop": true,
+      "bon_lop_nhu_truoc": true,
+      "ban_v1_nhan_nhu_truoc": true
+    },
+    "ca_4": {
+      "khoi_phuc_khop": true,
+      "bon_lop_nhu_truoc": true,
+      "ban_v1_nhan_nhu_truoc": true
+    }
+  },
+  "muc_cli_da_so_voi_bang_chung_cu": {
+    "loi": [],
+    "tep": {
+      "tong": 4,
+      "thieu": [],
+      "bam": {
+        "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+        "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131",
+        "7b02261ccc6d245b0f01cce66180acbb76ad87da059d3dabd9e980781755ba39": "7b02261ccc6d245b0f01cce66180acbb76ad87da059d3dabd9e980781755ba39",
+        "cb204c540ebc40c3819ee97a12156c7cdd8db68fd26acae5428125b87ac37d09": "cb204c540ebc40c3819ee97a12156c7cdd8db68fd26acae5428125b87ac37d09"
+      }
+    },
+    "so_tin": 5,
+    "su_kien_v1": 14,
+    "luot_xu_ly": 16
+  }
+}
