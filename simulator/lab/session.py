@@ -689,9 +689,11 @@ class Session:
 
         Người chuyển phải là thành viên của cả hội thoại nguồn và hội thoại đích. Bản sao là một tin mới của người
         chuyển trong hội thoại đích, mang `chuyen_tiep: {hoi_thoai, tin, ban, tac_gia}`; phần tệp dùng lại đúng tài sản
-        (byte) của nguồn, không tải lên lại. Quyền Safeguard của bản sao là quyền riêng ở đích: mặc định lấy quyền hiện
-        tại của từng phần nguồn, `permissions` (mã phần -> bool) đặt lại; về sau đổi nguồn không đổi bản sao và ngược
-        lại. Không sự kiện nào được ghi vào hội thoại nguồn, nên người ở đích không có quyền gì với tin nguồn.
+        (byte) của nguồn, không tải lên lại. Quyền Safeguard của bản sao là quyền riêng ở đích. Phần không có trong
+        `permissions` lấy quyền của phần nguồn **tại chính giao dịch ghi bản sao** (trong khóa phiên, cùng lúc ghi), nên
+        nguồn đổi quyền khi hộp chuyển tiếp đang mở vẫn được tính; phần có trong `permissions` (mã phần -> bool) là lựa
+        chọn chủ động của người chuyển và được giữ đúng như thế. Kết quả ghi `quyen_chon` (`theo_nguon` / `chu_dong`) cho
+        từng phần. Về sau đổi nguồn không đổi bản sao và ngược lại. Không sự kiện nào được ghi vào hội thoại nguồn, nên người ở đích không có quyền gì với tin nguồn.
         `seen_version`: bản người chuyển đang thấy; nguồn đã sửa sau đó thì từ chối thay vì sao một bản khác."""
         if (dup := self._start(request)) is not None:
             return dup
@@ -728,11 +730,16 @@ class Session:
                 raise Refused(code, STATUS[code])
         if permissions is not None and not isinstance(permissions, dict):
             raise Refused("quyen_khong_hop_le")
+        if any(type(v) is not bool for v in (permissions or {}).values()):
+            raise Refused("quyen_khong_hop_le")
+        # mặc định đọc ngay trong giao dịch này (đang giữ khóa phiên): không dùng quyền client thấy lúc mở hộp
         wanted = {part["ma"]: self.platform.allowed(source["tin"], part["ma"]) for part in parts}
+        chosen = {code: "theo_nguon" for code in wanted}
         for code, value in (permissions or {}).items():
             if code not in wanted:
                 raise Refused("phan_khong_ton_tai", 404)
-            wanted[code] = bool(value)
+            wanted[code] = value
+            chosen[code] = "chu_dong"
         copy_tin = self._next_tin()
         ref = {"hoi_thoai": source["hoi_thoai"], "tin": source["tin"], "ban": version["ban"],
                "tac_gia": source["nguoi_gui"]}
@@ -740,7 +747,8 @@ class Session:
                   for code in wanted if not wanted[code]]
         events.append({"loai": "tin", "hoi_thoai": dest, "tin": copy_tin, "ban": 1, "nguoi_gui": who, "phan": parts,
                        "chuyen_tiep": ref})
-        result = {"tin": copy_tin, "hoi_thoai": dest, "nhip": self.open_tick, "chuyen_tiep": ref, "phan": wanted}
+        result = {"tin": copy_tin, "hoi_thoai": dest, "nhip": self.open_tick, "chuyen_tiep": ref, "phan": wanted,
+                  "quyen_chon": chosen}
         return self._record("chuyen_tiep", who, request, events, result, tick=self.open_tick)["ket_qua"]
 
     def permission(self, who: str, tin: str, readable: bool, request: str, phan: str | None = None) -> dict:

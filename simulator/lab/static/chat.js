@@ -25,9 +25,13 @@ let flushing = false;
 let otherCount = null;       // số tin người kia ở lần vẽ trước (để hiện "↓ Tin mới" khi đang cuộn lên)
 let unseenNew = 0;
 // Đợt 3 (lab-messaging/3): hội thoại đang mở nằm trong địa chỉ (#hoi-thoai-2) để tải lại trang vẫn đúng chỗ. Mỗi hội
-// thoại giữ bản nháp riêng (chữ, tin đang trả lời, khay tệp) khi đổi qua lại.
+// thoại giữ bản nháp riêng (chữ, tin đang trả lời, khay tệp, quyền Safeguard của tin sắp gửi) khi đổi qua lại.
 let conv = decodeURIComponent(location.hash.slice(1)) || null;
 const drafts = new Map();
+// Hội thoại không mở có bản chưa báo nhận: tải chính hội thoại đó rồi mới báo "đã nhận" cho đúng bản đã tải.
+const otherViews = new Map();   // hội thoại -> danh sách tin trong phản hồi đã tải
+const loadingOthers = new Set();
+let forwardRedraw = null;       // hộp chuyển tiếp đang mở: cập nhật ô quyền chưa chỉnh khi nguồn đổi
 let pendingJump = null;      // tin cần cuộn tới sau khi hội thoại vừa chọn tải xong
 let resetScroll = false;     // vừa đổi hội thoại: vẽ xong thì về cuối
 
@@ -79,7 +83,23 @@ async function refresh() {
     if (editing !== null && document.querySelector(".editor")) renderGuard(state.toi);   // giữ chữ đang sửa
     else render();
   }
+  if (forwardRedraw) forwardRedraw();
+  loadOthers();
   flushReceipts();
+}
+
+// Tải các hội thoại không mở còn bản chưa báo nhận (không ghi gì phía máy chủ), giữ đúng phản hồi đã tải để báo
+// "đã nhận" cho chính các bản trong đó. Mỗi hội thoại một yêu cầu đang chạy.
+function loadOthers() {
+  if (!state || !feature("bien_nhan")) return;
+  for (const id of ChatCore.conversationsToLoad(state.cac_hoi_thoai, state.hoi_thoai, pending)) {
+    if (loadingOthers.has(id)) continue;
+    loadingOthers.add(id);
+    api(`${BASE}/trang_thai?hoi_thoai=${encodeURIComponent(id)}`, undefined, { retries: 0 })
+      .then((view) => { if (view.hoi_thoai === id) { otherViews.set(id, view.tin); flushReceipts(); } })
+      .catch(() => {})
+      .finally(() => loadingOthers.delete(id));
+  }
 }
 
 function render() {
@@ -135,11 +155,11 @@ function switchConversation(id, jumpTo) {
   if (id === state.hoi_thoai && id === conv) { if (jumpTo) jump(jumpTo); return; }
   if (rec) { toast("Đang có tin thoại chưa gửi: gửi hoặc hủy trước khi đổi hội thoại."); return; }
   if (sending) return;
-  drafts.set(conv || state.hoi_thoai, { text: text.value, replyTo, tray });
-  const next = drafts.get(id) || { text: "", replyTo: null, tray: [] };
+  const next = ChatCore.switchDraft(drafts, conv || state.hoi_thoai, id, { text: text.value, replyTo, tray, share });
   text.value = next.text;
   replyTo = next.replyTo;
   tray = next.tray;
+  Object.assign(share, next.share);   // quyền Safeguard của bản nháp hội thoại mới, không mang theo từ hội thoại cũ
   editing = null;
   menuFor = null;
   pendingJump = jumpTo || null;
@@ -439,7 +459,9 @@ function partPreview(p) {
 }
 
 // Hộp chuyển tiếp: chọn hội thoại đích và đúng các phần sẽ sao; nhóm "Nghiên cứu" đặt Safeguard ở đích được đọc phần
-// nào của bản sao (mặc định theo quyền hiện tại của tin gốc). Gửi kèm bản đang thấy: tin gốc vừa sửa thì máy chủ từ chối.
+// nào của bản sao. Ô quyền chưa chỉnh theo quyền của tin gốc lúc gửi (máy chủ đọc trong giao dịch ghi bản sao; hộp cập
+// nhật theo nguồn khi đang mở); ô đã chỉnh là lựa chọn chủ động, gửi đúng như thế. Gửi kèm bản đang thấy: tin gốc vừa
+// sửa thì máy chủ từ chối.
 function openForward(m) {
   menuFor = null;
   lastSignature = "";
@@ -452,7 +474,7 @@ function openForward(m) {
   const author = m.cua_toi ? "bạn" : nameOf(m.nguoi_gui);
   let busy = false;
   const onKey = (e) => { if (e.key === "Escape") close(); };
-  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); };
+  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); forwardRedraw = null; };
   const bg = el("div", { class: "lightbox link-modal", onclick: (e) => { if (e.target === bg) close(); } });
   const submit = async () => {
     const body = ChatCore.forwardBody(source, choices, dest);
@@ -496,9 +518,10 @@ function openForward(m) {
       el("div", { class: "research-box small" },
         el("span", {}, el("span", { class: "research-label" }, "Nghiên cứu"), ` Safeguard ở hội thoại ${target ? `với ${target.ban.ten}` : "đích"} được đọc bản sao:`),
         picked.length ? picked.map((c) => el("label", { class: "menu-check" },
-          el("input", { type: "checkbox", dataset: { quyen: c.ma }, checked: c.doc, onchange: () => { c.doc = !c.doc; draw(); } }), label(c)))
+          el("input", { type: "checkbox", dataset: { quyen: c.ma, chuDong: String(c.chu_dong) }, checked: c.doc, onchange: () => { c.doc = !c.doc; c.chu_dong = true; draw(); } }), label(c),
+          el("span", { class: "muted" }, c.chu_dong ? " · bạn đã chọn" : " · theo tin gốc lúc gửi")))
           : el("span", { class: "muted" }, "Chưa chọn phần nào."),
-        el("span", { class: "muted" }, "Mặc định theo quyền hiện tại của tin gốc. Đây là quyền riêng của bản sao: đổi về sau ở bản sao không đổi tin gốc và ngược lại.")),
+        el("span", { class: "muted" }, "Ô chưa chỉnh lấy quyền của tin gốc đúng lúc bấm Chuyển tiếp (tin gốc đổi quyền trong lúc hộp đang mở thì ô đổi theo); ô đã chỉnh giữ lựa chọn của bạn. Đây là quyền riêng của bản sao: đổi về sau ở bản sao không đổi tin gốc và ngược lại.")),
       el("div", { class: "small muted" }, `Người nhận thấy nhãn “↪ Chuyển tiếp · tin của ${author === "bạn" ? state.toi.ten : author}” nhưng không mở được tin gốc hay hội thoại gốc. Tin gốc sửa hay thu hồi về sau không đổi bản sao.`),
       el("div", { class: "acts" },
         el("button", { type: "button", onclick: close }, "Hủy"),
@@ -507,6 +530,10 @@ function openForward(m) {
   draw();
   document.body.append(bg);
   document.addEventListener("keydown", onKey);
+  forwardRedraw = () => {   // sau mỗi lần hỏi trạng thái: nguồn còn trong hội thoại đang mở thì theo quyền mới nhất
+    const now = state && state.tin.find((x) => x.tin === source.tin);
+    if (!busy && now && ChatCore.forwardLive(choices, now.quyen_phan)) draw();
+  };
 }
 
 async function saveEdit(tin, value) {
@@ -613,8 +640,8 @@ function observeRows() {
 let receiptRetryAt = 0, receiptBackoff = 500;
 async function flushReceipts() {
   if (!state || !feature("bien_nhan") || flushing || Date.now() < receiptRetryAt) return;
-  const items = ChatCore.receiptsToSend(state.tin, seen, document.visibilityState === "visible", pending)
-    .concat(ChatCore.otherReceipts(state.cac_hoi_thoai, state.hoi_thoai, pending));   // đợt 3: "đã nhận" ở hội thoại không mở
+  // đợt 3: hội thoại không mở chỉ "đã nhận", chỉ cho bản có trong phản hồi đã tải của hội thoại đó (loadOthers)
+  const items = ChatCore.windowReceipts(state, seen, document.visibilityState === "visible", pending, otherViews);
   if (!items.length) return;
   flushing = true;
   try {

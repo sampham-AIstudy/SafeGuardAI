@@ -27,11 +27,35 @@ assert.equal(C.conversationPreview(conv("hoi-thoai-1", { nguoi_gui: "B", thu_hoi
 assert.equal(C.conversationPreview(conv("hoi-thoai-2", { nguoi_gui: "A", thu_hoi: false, chuyen_tiep: true, chu: null, tep: [{ dang: "pdf", ten: "hoa-don.pdf" }] }), "A"),
   "Bạn: ↪ 📄 hoa-don.pdf");
 
-// "đã nhận" chỉ cho hội thoại đang không mở, bỏ mục tab này đã gửi hoặc đang gửi
+// Sửa D18 tại e056c09 (ca 4): danh sách chỉ có mã và bản, nên nó không sinh biên nhận; nó chỉ cho biết hội thoại nào
+// cần tải. Biên nhận "đã nhận" chỉ sinh từ tin có trong phản hồi đã tải, đúng bản trong phản hồi đó, không có "đã xem".
 const convs = [conv("hoi-thoai-1", null, { can_bao_nhan: [{ tin: "m1", ban: 1 }] }),
-  conv("hoi-thoai-2", null, { can_bao_nhan: [{ tin: "m2", ban: 2 }, { tin: "m3", ban: 1 }] })];
-assert.deepEqual(plain(C.otherReceipts(convs, "hoi-thoai-1", new Set(["m3@1:nhan"]))), [{ tin: "m2", ban: 2, muc: "nhan" }]);
-assert.deepEqual(plain(C.otherReceipts(undefined, "hoi-thoai-1", new Set())), []);
+  conv("hoi-thoai-2", null, { can_bao_nhan: [{ tin: "m6", ban: 1 }, { tin: "m7", ban: 1 }] })];
+assert.deepEqual(plain(C.conversationsToLoad(convs, "hoi-thoai-1", new Set())), ["hoi-thoai-2"]);
+assert.deepEqual(plain(C.conversationsToLoad(convs, "hoi-thoai-1", new Set(["m6@1:nhan", "m7@1:nhan"]))), []);
+assert.deepEqual(plain(C.conversationsToLoad(convs, "hoi-thoai-1", new Set(["m6@1:nhan"]))), ["hoi-thoai-2"]);
+assert.deepEqual(plain(C.conversationsToLoad(undefined, "hoi-thoai-1", new Set())), []);
+assert.equal(typeof C.otherReceipts, "undefined");
+// phản hồi đã tải mới có nội dung: m6 (không còn là tin cuối) và m7 đều có trong `tin`; m6 vừa sửa thành bản 2 thì
+// báo đúng bản 2 đã tải, không báo bản 1 trong danh sách cũ; bong bóng chưa hiện thì không có "đã xem"
+const loadedTin = [{ tin: "m6", ban: 2, cua_toi: false, thu_hoi: false, da_bao: [] },
+  { tin: "m7", ban: 1, cua_toi: false, thu_hoi: false, da_bao: [] }, { tin: "m8", ban: 1, cua_toi: true, thu_hoi: false }];
+assert.deepEqual(plain(C.receiptsToSend(loadedTin, new Set(["m6@2"]), false, new Set())),
+  [{ tin: "m6", ban: 2, muc: "nhan" }, { tin: "m7", ban: 1, muc: "nhan" }]);
+
+// ---- Sửa D18 ca 2: quyền Safeguard của tin sắp gửi đi theo bản nháp từng hội thoại ----
+const drafts = new Map();
+assert.deepEqual(plain(C.draftOf(drafts, "hoi-thoai-2")), { text: "", replyTo: null, tray: [], share: { chu: true, tep: true } });
+const share = { chu: false, tep: false };                       // Mây chặn chữ ở bản nháp gửi Bút
+drafts.set("hoi-thoai-2", { text: "Bản nháp riêng Mây và Bút", replyTo: null, tray: [], share: { ...share } });
+Object.assign(share, C.draftOf(drafts, "hoi-thoai-1").share);  // sang Sỏi: bản nháp mới, mặc định
+share.chu = true;                                               // cho đọc chữ ở hội thoại với Sỏi
+drafts.set("hoi-thoai-1", { text: "", replyTo: null, tray: [], share: { ...share } });
+const back = C.draftOf(drafts, "hoi-thoai-2");
+assert.deepEqual(plain(back.share), { chu: false, tep: false });
+back.share.chu = true;                                          // bản trả về là bản sao, không đổi bản đã lưu
+assert.equal(drafts.get("hoi-thoai-2").share.chu, false);
+assert.deepEqual(plain(C.sendPermissions([], true, C.draftOf(drafts, "hoi-thoai-2").share.chu)), { c1: false });
 
 // ---- nhãn bản sao: người ở đích không có `nguon`, nên không có đường về ----
 assert.deepEqual(plain(C.forwardLabel({ tac_gia: "B", tac_gia_ten: "Sỏi", ban: 1 }, "C")),
@@ -49,14 +73,24 @@ assert.equal(C.forwardLabel(undefined, "A"), null);
 // ---- hộp chuyển tiếp: mặc định theo quyền hiện tại của nguồn; thân yêu cầu giữ thứ tự và bản đang thấy ----
 const message = { tin: "m4", ban: 2, phan: [{ ma: "c1", loai: "chu" }, { ma: "f1", loai: "tep" }, { ma: "f2", loai: "tep" }], quyen_phan: { c1: true, f1: false, f2: true } };
 const choices = C.forwardDefaults(message);
-assert.deepEqual(plain(choices), [{ ma: "c1", chon: true, doc: true }, { ma: "f1", chon: true, doc: false }, { ma: "f2", chon: true, doc: true }]);
+assert.deepEqual(plain(choices), [{ ma: "c1", chon: true, doc: true, chu_dong: false }, { ma: "f1", chon: true, doc: false, chu_dong: false },
+  { ma: "f2", chon: true, doc: true, chu_dong: false }]);
 assert.equal(C.forwardBody(message, choices, null), null);
+// giữ nguyên mặc định: không gửi `quyen`, máy chủ lấy quyền nguồn lúc ghi bản sao (sửa D18 ca 1)
+assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2")), { tin: "m4", den: "hoi-thoai-2", phan: ["c1", "f1", "f2"], ban: 2 });
+// nguồn thu quyền f2 khi hộp đang mở: ô chưa chỉnh đổi theo; ô đã chỉnh giữ lựa chọn chủ động
 choices[0].chon = false;
-choices[2].doc = false;
+choices[1].doc = true; choices[1].chu_dong = true;
+assert.equal(C.forwardLive(choices, { c1: true, f1: false, f2: false }), true);
+assert.deepEqual(plain(choices.map((c) => [c.ma, c.doc, c.chu_dong])), [["c1", true, false], ["f1", true, true], ["f2", false, false]]);
+assert.equal(C.forwardLive(choices, { c1: true, f1: false, f2: false }), false);
 assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2")),
-  { tin: "m4", den: "hoi-thoai-2", phan: ["f1", "f2"], quyen: { f1: false, f2: false }, ban: 2 });
+  { tin: "m4", den: "hoi-thoai-2", phan: ["f1", "f2"], quyen: { f1: true }, ban: 2 });
+// chủ động chọn đúng bằng giá trị mặc định vẫn là lựa chọn chủ động
+choices[2].doc = false; choices[2].chu_dong = true;
+assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2").quyen), { f1: true, f2: false });
 assert.equal(C.forwardBody(message, choices.map((c) => ({ ...c, chon: false })), "hoi-thoai-2"), null);
-assert.deepEqual(plain(C.forwardDefaults({ tin: "m1", ban: 1, phan: [{ ma: "c1", loai: "chu" }] })), [{ ma: "c1", chon: true, doc: true }]);
+assert.deepEqual(plain(C.forwardDefaults({ tin: "m1", ban: 1, phan: [{ ma: "c1", loai: "chu" }] })), [{ ma: "c1", chon: true, doc: true, chu_dong: false }]);
 
 // ---- Inspector: lọc lượt theo hội thoại, thẻ theo hội thoại, bằng chứng chuyển tiếp ----
 const rows = [
@@ -80,9 +114,23 @@ assert.equal(I.screenHistory({ gio_giao: 3 }, commands, people, 5).hang[0].o[0].
 const fwd = { loai: "chuyen_tiep" };
 const exist = { ma: "co", nguon: { hoi_thoai: "hoi-thoai-1", tin: "m1", ban: 1, tac_gia: "B" }, trang_thai_nguon: "da_sua", phan_sao: ["c1", "f1"], ban_nguon_hien_hanh: 2 };
 assert.equal(I.forwardEvidence("ton_tai", exist, fwd, who), "sao c1, f1 từ m1@1 của Sỏi (hoi-thoai-1); tin nguồn đã sửa, nay là bản 2");
-const allowed = { ma: "quyen_rieng_o_dich", ban_sao: { c1: true, f1: false }, nguon_luc_nay: { c1: false, f1: true }, ghi_chu: "Độc lập." };
-assert.equal(I.forwardEvidence("duoc_phep", allowed, fwd, who), "bản sao: c1 được, f1 chặn · nguồn lúc này: c1 chặn, f1 được. Độc lập.");
-assert.equal(I.forwardEvidence("duoc_phep", { ...allowed, nguon_luc_nay: null }, fwd, who), "bản sao: c1 được, f1 chặn · nguồn không còn phần nào được giao. Độc lập.");
+const allowed = { ma: "quyen_rieng_o_dich", hien_hanh: { c1: "duoc", f1: "bi_che" }, lich_su: { c1: [], f1: [{ nhip: 4, doc_duoc: false, id: "p13" }] },
+  nguon_luc_nay: { c1: false, f1: true }, ghi_chu: "Độc lập." };
+assert.equal(I.forwardEvidence("duoc_phep", allowed, fwd, who),
+  "bản sao lúc này: c1 được, f1 chặn · nguồn lúc này: c1 chặn, f1 được · lịch sử quyền bản sao: f1 thu ở nhịp 4 (p13). Độc lập.");
+assert.equal(I.forwardEvidence("duoc_phep", { ...allowed, lich_su: {}, nguon_luc_nay: null }, fwd, who), "bản sao lúc này: c1 được, f1 chặn · nguồn không còn phần nào được giao. Độc lập.");
+// Sửa D18 ca 3: bản sao đã thu hồi không còn "f1 được"; cờ cũ chỉ hiện như lịch sử
+const gonePerm = { ma: "tin_da_thu_hoi", hien_hanh: { c1: "tin_da_thu_hoi", f1: "tin_da_thu_hoi" }, lich_su: { c1: [{ nhip: 3, doc_duoc: false, id: "p5" }], f1: [] },
+  thu_hoi_nhip: 9, co_quyen_luu_truoc_thu_hoi: { c1: false, f1: true }, nguon_luc_nay: null, ghi_chu: "Độc lập." };
+const goneText = I.forwardEvidence("duoc_phep", gonePerm, fwd, who);
+assert.equal(goneText, "bản sao đã thu hồi ở nhịp 9: không phần nào được giao · nguồn không còn phần nào được giao · lịch sử quyền bản sao: c1 thu ở nhịp 3 (p5) · lịch sử: cờ quyền lưu trước thu hồi c1 chặn, f1 được. Độc lập.");
+assert.ok(!/bản sao: [^·]*f1 được/.test(goneText));
+const recv = { ma: "khong_giao", ghi_chu: "Không thành sự kiện V1.", theo_luot: [{ luot: 4, nhip: 3, phan: "c1", su_kien: "e5", nhan: "ban_che", xu_ly: "xu_ly_ban_che" }],
+  doc_tep_vai_safeguard: [{ so: 2, phan: "f1", nguon: "inspector", ket_qua: "cho_phep" }, { so: 7, phan: "f1", nguon: "inspector", ket_qua: "bi_chan" }] };
+assert.equal(I.forwardEvidence("thuc_nhan", recv, fwd, who),
+  "Không thành sự kiện V1. Theo lượt từ bản sao: #4 c1 bản che (e5, nhịp 3). Vai Safeguard đọc tệp bản sao: f1 đọc #2 qua inspector: cho phép; f1 đọc #7 qua inspector: bị chặn.");
+assert.equal(I.forwardEvidence("xu_ly", { ma: "chua_ho_tro", theo_luot: [{ luot: 4, phan: "c1", xu_ly: "xu_ly_ban_che" }] }, fwd, who),
+  "hệ không có đầu vào riêng cho quan hệ này. Theo lượt từ bản sao: #4 c1 xử lý bản che.");
 const copies = { ma: "co", ban_sao: [{ tin: "m3", hoi_thoai: "hoi-thoai-2", nguoi_chuyen: "A", ban_nguon: 1, nhip: 4, thu_hoi: true }] };
 assert.equal(I.forwardEvidence("ton_tai", copies, { loai: "duoc_chuyen_tiep" }, who), "m3 ở hoi-thoai-2, sao từ bản 1, Mây chuyển ở nhịp 4 (bản sao đã thu hồi riêng)");
 assert.deepEqual(plain(I.LAYER.quyen_rieng_o_dich), ["quyền riêng ở đích", "ok"]);

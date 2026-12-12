@@ -213,17 +213,37 @@ var ChatCore = (function () {
     return `${who}${last.chuyen_tiep ? "↪ " : ""}${body}`;
   }
 
-  // Biên nhận "đã nhận" cho tin của hội thoại đang không mở: ứng dụng đã tải tin về qua danh sách hội thoại thì báo
-  // nhận như ứng dụng nhắn tin thật; "đã xem" chỉ gửi khi bong bóng thật sự hiện trong hội thoại đang mở.
-  function otherReceipts(conversations, current, pending) {
-    const out = [];
-    for (const c of conversations || []) {
-      if (c.id === current) continue;
-      for (const item of c.can_bao_nhan || []) {
-        if (!pending.has(`${item.tin}@${item.ban}:nhan`)) out.push({ tin: item.tin, ban: item.ban, muc: "nhan" });
-      }
+  // Hội thoại đang không mở cần tải về trước khi báo "đã nhận". `can_bao_nhan` của danh sách chỉ có mã tin và số bản,
+  // không có nội dung, nên nó chỉ là tín hiệu "có bản mới chưa báo nhận": cửa sổ phải tải chính hội thoại đó rồi mới báo
+  // `nhan` cho đúng các bản có trong phản hồi (receiptsToSend trên tin đã tải). "Đã xem" chỉ gửi khi bong bóng thật sự
+  // hiện trong hội thoại đang mở. Bỏ hội thoại mà mọi bản chờ đều đã gửi hoặc đang gửi từ tab này.
+  function conversationsToLoad(conversations, current, pending) {
+    return (conversations || []).filter((c) => c.id !== current
+      && (c.can_bao_nhan || []).some((item) => !pending.has(`${item.tin}@${item.ban}:nhan`))).map((c) => c.id);
+  }
+
+  // Bản nháp của một hội thoại (đợt 3): chữ, tin đang trả lời, khay tệp và quyền Safeguard của tin sắp gửi (`share`:
+  // chữ và mặc định cho tệp mới). Mỗi hội thoại giữ quyền riêng, nên đổi quyền ở hội thoại này không đổi bản nháp kia.
+  function draftOf(drafts, id) {
+    const d = drafts.get(id);
+    return d ? { text: d.text, replyTo: d.replyTo, tray: d.tray, share: { ...d.share } }
+      : { text: "", replyTo: null, tray: [], share: { chu: true, tep: true } };
+  }
+
+  // Đổi hội thoại: cất bản nháp đang soạn (kể cả quyền Safeguard) của `from`, trả bản nháp của `to`.
+  function switchDraft(drafts, from, to, current) {
+    drafts.set(from, { text: current.text, replyTo: current.replyTo, tray: current.tray, share: { ...current.share } });
+    return draftOf(drafts, to);
+  }
+
+  // Mọi biên nhận cửa sổ cần gửi: hội thoại đang mở theo tin đã tải và vùng nhìn; hội thoại khác chỉ "đã nhận", chỉ cho
+  // bản có trong phản hồi đã tải của chính hội thoại đó (`loaded`: Map hội thoại -> danh sách tin đã tải).
+  function windowReceipts(state, seen, tabVisible, pending, loaded) {
+    let items = receiptsToSend(state.tin, seen, tabVisible, pending);
+    for (const [id, tin] of loaded || []) {
+      if (id !== state.hoi_thoai) items = items.concat(receiptsToSend(tin, new Set(), false, pending));
     }
-    return out;
+    return items;
   }
 
   // Nhãn của bản sao chuyển tiếp. `view` = `chuyen_tiep` máy chủ trả; `myId` để gọi tác giả là "bạn".
@@ -240,22 +260,37 @@ var ChatCore = (function () {
     return out;
   }
 
-  // Mặc định của hộp chuyển tiếp: mọi phần được chọn; Safeguard ở đích đọc phần nào thì lấy theo quyền hiện tại của
-  // phần đó ở nguồn (đúng như máy chủ làm khi không gửi `quyen`).
+  // Mặc định của hộp chuyển tiếp: mọi phần được chọn; ô quyền chưa chỉnh (`chu_dong: false`) chỉ hiển thị quyền hiện
+  // tại của phần nguồn, còn máy chủ lấy quyền nguồn tại lúc ghi bản sao.
   function forwardDefaults(message) {
     const parts = (message && message.phan) || [];
-    return parts.map((p) => ({ ma: p.ma, chon: true, doc: !(message.quyen_phan && message.quyen_phan[p.ma] === false) }));
+    return parts.map((p) => ({ ma: p.ma, chon: true, doc: !(message.quyen_phan && message.quyen_phan[p.ma] === false), chu_dong: false }));
   }
 
-  // Thân yêu cầu chuyển tiếp từ lựa chọn trong hộp; null khi chưa chọn phần nào hoặc chưa có đích.
+  // Nguồn đổi quyền khi hộp đang mở: ô chưa chỉnh theo quyền mới nhất của nguồn; ô người dùng đã chỉnh giữ nguyên.
+  // Trả true nếu có ô đổi (để vẽ lại hộp).
+  function forwardLive(choices, quyenPhan) {
+    let changed = false;
+    for (const c of choices) {
+      if (c.chu_dong || !quyenPhan) continue;
+      const doc = quyenPhan[c.ma] !== false;
+      if (doc !== c.doc) { c.doc = doc; changed = true; }
+    }
+    return changed;
+  }
+
+  // Thân yêu cầu chuyển tiếp từ lựa chọn trong hộp; null khi chưa chọn phần nào hoặc chưa có đích. Chỉ ô quyền người
+  // dùng đã chỉnh mới vào `quyen` (ghi đè); ô còn lại để máy chủ lấy quyền nguồn tại giao dịch gửi.
   function forwardBody(message, choices, dest) {
     const picked = choices.filter((c) => c.chon);
     if (!dest || !picked.length) return null;
     const quyen = {};
-    for (const c of picked) quyen[c.ma] = !!c.doc;
-    return { tin: message.tin, den: dest, phan: picked.map((c) => c.ma), quyen, ban: message.ban };
+    for (const c of picked) if (c.chu_dong) quyen[c.ma] = !!c.doc;
+    const body = { tin: message.tin, den: dest, phan: picked.map((c) => c.ma), ban: message.ban };
+    if (Object.keys(quyen).length) body.quyen = quyen;
+    return body;
   }
 
   return { linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
-    micError, recorderType, extensionOf, conversationPreview, otherReceipts, forwardLabel, forwardDefaults, forwardBody };
+    micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardLive, forwardBody };
 })();

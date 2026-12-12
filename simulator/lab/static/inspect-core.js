@@ -171,7 +171,24 @@ function forwardEvidence(key, v, x, who) {
       const state = { con: "còn nguyên bản đó", da_sua: `đã sửa, nay là bản ${v.ban_nguon_hien_hanh}`, thu_hoi: "đã thu hồi", khong_co: "không còn" }[v.trang_thai_nguon] || v.trang_thai_nguon;
       return `sao ${v.phan_sao.join(", ")} từ ${v.nguon.tin}@${v.nguon.ban} của ${who(v.nguon.tac_gia)} (${v.nguon.hoi_thoai}); tin nguồn ${state}`;
     }
-    if (key === "duoc_phep") return `bản sao: ${perm(v.ban_sao)}${v.nguon_luc_nay ? ` · nguồn lúc này: ${perm(v.nguon_luc_nay)}` : " · nguồn không còn phần nào được giao"}. ${v.ghi_chu}`;
+    if (key === "duoc_phep") {
+      const now = { duoc: "được", bi_che: "chặn", tin_da_thu_hoi: "đã thu hồi", khong_con_trong_ban: "không còn trong bản" };
+      const current = v.ma === "tin_da_thu_hoi"
+        ? `bản sao đã thu hồi${v.thu_hoi_nhip !== undefined ? ` ở nhịp ${v.thu_hoi_nhip}` : ""}: không phần nào được giao`
+        : `bản sao lúc này: ${Object.entries(v.hien_hanh || {}).map(([c, m]) => `${c} ${now[m] || m}`).join(", ")}`;
+      const changes = Object.entries(v.lich_su || {}).flatMap(([c, h]) => h.map((q) => `${c} ${q.doc_duoc ? "cấp" : "thu"} ở nhịp ${q.nhip} (${q.id})`));
+      const stored = v.co_quyen_luu_truoc_thu_hoi ? ` · lịch sử: cờ quyền lưu trước thu hồi ${perm(v.co_quyen_luu_truoc_thu_hoi)}` : "";
+      return `${current}${v.nguon_luc_nay ? ` · nguồn lúc này: ${perm(v.nguon_luc_nay)}` : " · nguồn không còn phần nào được giao"}`
+        + `${changes.length ? ` · lịch sử quyền bản sao: ${changes.join("; ")}` : ""}${stored}. ${v.ghi_chu}`;
+    }
+    if (key === "thuc_nhan" || key === "xu_ly") {
+      const turns = (v.theo_luot || []).map((t) => key === "thuc_nhan"
+        ? `#${t.luot} ${t.phan} ${t.nhan === "nguyen_van" ? "nguyên văn" : "bản che"} (${t.su_kien}, nhịp ${t.nhip})`
+        : `#${t.luot} ${t.phan} ${(LAYER[t.xu_ly] || [t.xu_ly])[0]}`);
+      const reads = key === "thuc_nhan" ? (v.doc_tep_vai_safeguard || []).map((a) => `${a.phan} đọc #${a.so} qua ${a.nguon}: ${a.ket_qua === "cho_phep" ? "cho phép" : "bị chặn"}`) : [];
+      const base = v.ghi_chu || (v.ma === "chua_ho_tro" ? "hệ không có đầu vào riêng cho quan hệ này." : "");
+      return `${base}${turns.length ? ` Theo lượt từ bản sao: ${turns.join("; ")}.` : ""}${reads.length ? ` Vai Safeguard đọc tệp bản sao: ${reads.join("; ")}.` : ""}`;
+    }
     return v.ghi_chu || (v.ma === "chua_ho_tro" ? "hệ không có đầu vào cho mục này" : "");
   }
   if (key === "ton_tai") {

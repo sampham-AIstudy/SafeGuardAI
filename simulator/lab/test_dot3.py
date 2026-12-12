@@ -216,7 +216,7 @@ class Forward(Base):
         self.assertEqual(log, [("m1", "khong_co_quyen"), (chosen["tin"], "cho_phep"), (chosen["tin"], "khong_co_quyen")])
         layers = four_layers(session)[chosen["tin"]]
         row = next(r for r in layers["khac"] if r["loai"] == "chuyen_tiep")
-        self.assertEqual((row["duoc_phep"]["ban_sao"], row["duoc_phep"]["nguon_luc_nay"]), ({"f1": False}, {"f1": True}))
+        self.assertEqual((row["duoc_phep"]["hien_hanh"], row["duoc_phep"]["nguon_luc_nay"]), ({"f1": "bi_che"}, {"f1": True}))
         self.assertEqual(layers["phan"][0]["thuc_nhan"]["truy_cap_vai_safeguard"]["inspector"],
                          {"cho_phep": 1, "bi_chan": 1})
 
@@ -352,7 +352,8 @@ class ChatView(Base):
 
     def test_delivery_receipts_for_conversation_not_open(self):
         """Ứng dụng của Mây đang mở hội thoại với Bút vẫn thấy tin mới của Sỏi trong danh sách: `can_bao_nhan` liệt kê
-        tin cần báo "đã nhận"; báo xong thì hết, và "đã xem" không bao giờ tự sinh từ danh sách."""
+        bản chưa báo "đã nhận" (chỉ mã và bản: cửa sổ phải tải hội thoại đó rồi mới báo); báo xong thì hết, và "đã xem"
+        không bao giờ tự sinh từ danh sách."""
         session = self.new()
         tin = session.send("B", "Chị ơi", "1")["tin"]
         items = {c["id"]: c for c in chat_state(session, "A", "tok", H2)["cac_hoi_thoai"]}
@@ -381,7 +382,7 @@ class Scripts(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stderr)
         chat = (HERE / "static" / "chat.js").read_text(encoding="utf-8")
         for needle in ("`${BASE}/chuyen_tiep`", "?hoi_thoai=", "body.hoi_thoai = conv || state.hoi_thoai",
-                       "ChatCore.otherReceipts(state.cac_hoi_thoai, state.hoi_thoai, pending)", "if (!m.chuyen_tiep) items.push"):
+                       "ChatCore.conversationsToLoad(state.cac_hoi_thoai, state.hoi_thoai, pending)", "if (!m.chuyen_tiep) items.push"):
             self.assertIn(needle, chat)
         self.assertIn('id="convs"', (HERE / "static" / "chat.html").read_text(encoding="utf-8"))
         self.assertIn('id="convFilter"', (HERE / "static" / "inspect.html").read_text(encoding="utf-8"))

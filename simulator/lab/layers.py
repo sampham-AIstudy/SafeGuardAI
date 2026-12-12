@@ -233,11 +233,11 @@ def four_layers(session) -> dict:
         if getattr(session, "v3", False):
             out[tin]["hoi_thoai"] = message.get("hoi_thoai")
         if getattr(session, "v2", False):
-            out[tin]["khac"] = _extras(session, session.messages(), message, text)
+            out[tin]["khac"] = _extras(session, session.messages(), message, text, parts, log)
     return out
 
 
-def _extras(session, messages: dict, message: dict, text) -> list[dict]:
+def _extras(session, messages: dict, message: dict, text, rows: list | None = None, log: list | None = None) -> list[dict]:
     """Quan hệ trả lời, biên nhận, liên kết của một tin `lab-messaging/2`, mỗi mục bốn lớp."""
     out = []
     unsupported = {"ma": "chua_ho_tro", "kha_nang": "chua_ho_tro"}
@@ -259,7 +259,7 @@ def _extras(session, messages: dict, message: dict, text) -> list[dict]:
                                         for r in receipts]},
                     "duoc_phep": gate, "thuc_nhan": NOT_PROJECTED, "xu_ly": unsupported})
     if "chuyen_tiep" in message:
-        out.append(_forward_layers(messages, message, unsupported))
+        out.append(_forward_layers(messages, message, unsupported, rows or [], log or []))
     copies = [{"tin": m["tin"], "hoi_thoai": m.get("hoi_thoai"), "nguoi_chuyen": m["nguoi_gui"],
                "ban_nguon": m["chuyen_tiep"]["ban"], "nhip": m["gio_phat"], "thu_hoi": bool(m["thu_hoi"])}
               for m in sorted(messages.values(), key=lambda m: int(m["tin"][1:]))
@@ -278,10 +278,13 @@ def _extras(session, messages: dict, message: dict, text) -> list[dict]:
     return out
 
 
-def _forward_layers(messages: dict, message: dict, unsupported: dict) -> dict:
+def _forward_layers(messages: dict, message: dict, unsupported: dict, rows: list, log: list) -> dict:
     """Bốn lớp của quan hệ chuyển tiếp của một bản sao. Tồn tại: nguồn, bản nguồn đã sao, trạng thái nguồn lúc này.
-    Được phép: quyền Safeguard riêng của từng phần bản sao, đặt cạnh quyền hiện tại của phần cùng mã ở nguồn để thấy
-    hai bên độc lập (không suy ra bên này từ bên kia)."""
+    Được phép: quyền **hiện hành** của từng phần bản sao, lấy từ chính hàng phần (cổng truy cập: bản sao đã thu hồi thì
+    không phần nào được giao), đặt cạnh quyền hiện tại của phần cùng mã ở nguồn để thấy hai bên độc lập; lịch sử sự kiện
+    quyền của bản sao ghi riêng, cờ quyền còn lưu sau thu hồi chỉ là lịch sử. Thực nhận/xử lý: quan hệ không thành sự
+    kiện V1, kèm lịch sử theo lượt của những gì hệ thực nhận từ bản sao (lần giao chữ, kết quả xử lý của lượt đó) và các
+    lần vai Safeguard đọc tệp của bản sao qua cổng."""
     ref = message["chuyen_tiep"]
     source = messages.get(ref["tin"])
     if source is None or not source["ban"]:
@@ -291,17 +294,37 @@ def _forward_layers(messages: dict, message: dict, unsupported: dict) -> dict:
     else:
         state = "da_sua" if source["ban"][-1]["ban"] > ref["ban"] else "con"
     codes = [p["ma"] for p in message["ban"][-1].get("phan", [])]
-    mine = message.get("quyen_phan", {})
+    by_code = {r["ma"]: r for r in rows}
     theirs = (source or {}).get("quyen_phan", {})
+    withdrawn = bool(message["thu_hoi"])
+    allowed = {"ma": "tin_da_thu_hoi" if withdrawn else "quyen_rieng_o_dich",
+               "hien_hanh": {c: by_code[c]["duoc_phep"]["ma"] if c in by_code else _permission(message, c)["ma"]
+                             for c in codes},
+               "lich_su": {c: _history(message, c) for c in codes},
+               # nguồn đã thu hồi: quyền lưu của nó không còn nghĩa (không phần nào được giao nữa)
+               "nguon_luc_nay": None if state in ("khong_co", "thu_hoi") else {c: theirs.get(c, True) for c in codes},
+               "ghi_chu": "Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). "
+                          "Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại."}
+    if withdrawn:
+        allowed["thu_hoi_nhip"] = message["thu_hoi"]["nhip"]
+        allowed["co_quyen_luu_truoc_thu_hoi"] = {c: _allowed(message, c) for c in codes}
+    turns = []
+    for c in codes:
+        row = by_code.get(c)
+        if row is None or row["loai"] != "chu":
+            continue
+        for d in row["thuc_nhan"].get("cac_lan", []):
+            turns.append({"luot": d["luot"], "nhip": d["nhip"], "phan": c, "su_kien": d["su_kien"],
+                          "nhan": "nguyen_van" if d["nguyen_van"] else "ban_che", "xu_ly": d["xu_ly"]})
+    reads = [{"so": a["so"], "phan": a["phan"], "nguon": a["nguon"], "ket_qua": a["ket_qua"]}
+             for a in log if a["vai"] == "safeguard" and a["tin"] == message["tin"] and a["phan"] in codes]
+    received = {**FORWARD_NOT_PROJECTED, "theo_luot": turns, "doc_tep_vai_safeguard": reads}
+    processed = {**unsupported, "theo_luot": [{k: t[k] for k in ("luot", "phan", "xu_ly")} for t in turns]}
     return {"loai": "chuyen_tiep",
             "ton_tai": {"ma": "co", "nguon": dict(ref), "trang_thai_nguon": state, "phan_sao": codes,
-                        "ban_nguon_hien_hanh": None if state in ("khong_co", "thu_hoi") else source["ban"][-1]["ban"]},
-            "duoc_phep": {"ma": "quyen_rieng_o_dich", "ban_sao": {c: mine.get(c, True) for c in codes},
-                          # nguồn đã thu hồi: quyền lưu của nó không còn nghĩa (không phần nào được giao nữa)
-                          "nguon_luc_nay": None if state in ("khong_co", "thu_hoi") else {c: theirs.get(c, True) for c in codes},
-                          "ghi_chu": "Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). "
-                                     "Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại."},
-            "thuc_nhan": FORWARD_NOT_PROJECTED, "xu_ly": unsupported}
+                        "ban_nguon_hien_hanh": None if state in ("khong_co", "thu_hoi") else source["ban"][-1]["ban"],
+                        **({"ban_sao_thu_hoi": True} if withdrawn else {})},
+            "duoc_phep": allowed, "thuc_nhan": received, "xu_ly": processed}
 
 
 def _link_layers(session, message: dict, current: dict, links: list[dict], text) -> dict:

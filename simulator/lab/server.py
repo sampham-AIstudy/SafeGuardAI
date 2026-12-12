@@ -193,8 +193,9 @@ def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict
                                                       for f in protocol.files_of(parts)]}
     unread = sum(1 for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                  and session.platform.receipt(m["tin"], me, "doc", m["ban"][-1]["ban"]) is None)
-    # tin của người kia mà ứng dụng của mình đã tải qua lượt hỏi này nhưng chưa báo "đã nhận" (kể cả khi đang mở hội
-    # thoại khác): cửa sổ gửi biên nhận `nhan` cho chúng; `doc` chỉ khi bong bóng thật sự vào vùng nhìn
+    # bản người kia gửi mà mình chưa báo "đã nhận". Chỉ có mã tin và số bản, không có nội dung: đây là tín hiệu để
+    # cửa sổ tải hội thoại đó (`trang_thai?hoi_thoai=`), rồi báo `nhan` cho đúng các bản có trong phản hồi đã tải;
+    # không được báo nhận từ danh sách này. `doc` chỉ khi bong bóng thật sự vào vùng nhìn của hội thoại đang mở.
     pending = [{"tin": m["tin"], "ban": m["ban"][-1]["ban"]} for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                and session.platform.receipt(m["tin"], me, "nhan", m["ban"][-1]["ban"]) is None]
     screen = session.engine.screen_entry(me, conv=conv["hoi_thoai"])
