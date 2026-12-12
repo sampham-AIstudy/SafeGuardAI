@@ -29,3 +29,17 @@ Chuỗi liên hệ có ích theo hai chiều. Từ lời đính chính, hệ l�
 Với hội thoại ngắn, đọc lại phần lịch sử được phép xem rồi dựng quan hệ khi cần là phương án đối chiếu có sức nặng. Nó tránh giữ lâu một diễn giải sai, nhưng phải làm lại việc tìm đối tượng. Lưu các ứng viên và căn cứ có thể giúp khi quay lại chuyện cũ hoặc sửa tin, với chi phí cập nhật và nguy cơ bỏ quên đối tượng nằm ngoài danh sách. Dynamic Graph và Clef-omni đều có thể tham gia nếu cung cấp được dữ kiện cần ở bước tương ứng. Chưa có căn cứ để chọn cách lưu hoặc bộ chấm chính thức.
 
 Nếu cần phân biệt các phương án, trước hết xét ba lỗi riêng: vật đúng có được đề cử không, lời nói có được gắn đúng hoặc để mở khi đủ ứng viên không, và lời đính chính có sửa đúng nhận định không. So cả trường hợp cần giữ trọng tâm cũ lẫn trường hợp cần rời nó. Ở V1, chọn được nguồn và hiểu đúng hành động đã cho kết quả khác nhau; EXP-017 là mốc đối chiếu hiện có, không đo quy chiếu chữ–ảnh. Hiệu quả tiếng Việt, âm thanh, hội thoại dài và chi phí duy trì quan hệ vẫn chưa được đo. [Bằng chứng V1](../../experiments/EXP-017-integrated-v1/results.md)
+
+## Khi việc đang bàn bị ngắt quãng
+
+Ở lượt “Lúc nãy mình nói chiếc đỏ”, ví dụ đã cho sẵn dấu hiệu quay lại. Khó hơn là hiểu một câu trả lời ngắn sau khi hai người vừa xen sang việc khác. Giả sử An hỏi “Có giữ xe đỏ đến mai không?”, rồi hỏi thêm “Mang mũ bảo hiểm được chứ?”. Bình trả lời “Mũ thì được”. Câu kế của Bình quyết định phần nào của lịch sử đáng đọc lại.
+
+| Lời tiếp theo của Bình, mỗi hàng là một diễn tiến riêng | Căn cứ có tại lượt đó | Cách đọc ứng viên |
+|---|---|---|
+| “Còn chiếc đỏ thì mình giữ đến trưa.” | “Chiếc đỏ”, “giữ” và hạn giờ khớp câu hỏi còn bỏ ngỏ. | Quay về đúng việc giữ xe, cập nhật thời hạn. |
+| “Mũ thì mình giữ đến trưa.” | Cùng động từ “giữ”, nhưng “mũ” chỉ đích danh đối tượng mới. | Gắn hạn giờ với mũ. Chuyện giữ xe vẫn mở. |
+| “Giữ đến trưa nhé.” | “Giữ” khớp việc giữ xe, còn mũ là vật vừa được nhắc và cũng có thể giữ. | Ưu tiên có điều kiện theo ngữ cảnh. Giữ hai cách đọc nếu hệ quả phụ thuộc vật nào được giữ. |
+
+Đây là phân tích trên giấy. Cấu trúc đoạn hội thoại có thể gợi lại việc bị xen ngang khi đoạn phụ kết thúc. Một cơ chế khác dành chỗ cho ít thông tin đang hoạt động, rồi gọi lại nội dung cũ theo tín hiệu trong câu mới. Walker đưa ra những dự đoán khác nhau về ảnh hưởng của độ dài đoạn xen ngang; Grosz và Gordon phản biện rằng các ví dụ ngôn ngữ còn có cách giải thích theo cấu trúc. Tài liệu chưa phân xử kiến trúc cho Safeguard. [Grosz và Sidner](https://aclanthology.org/J86-3001/) · [Walker](https://aclanthology.org/J96-2005/) · [Phản biện của Grosz và Gordon](https://aclanthology.org/J99-4006/)
+
+**Hệ quả cho ứng viên.** Ngoài vật vừa nhắc, Memory có thể giữ câu hỏi còn mở cùng người hỏi, hành động và căn cứ. Attention dùng cả câu hỏi ấy lẫn vật đang nổi bật để đề cử cách đọc; một danh từ rõ trong tin mới có thể đảo thứ tự. System 2 kiểm điều kiện mà từng cách đọc kéo theo, chẳng hạn chỉ được coi là đã hẹn giữ xe khi đủ căn cứ gắn lời hẹn với xe. Khi phát lại lịch sử, cùng các ứng viên có thể được dựng lại trực tiếp từ tin gốc. Chỉ thấy đúng đáp án ở hàng đầu chưa đủ để quyết định nên duy trì thêm trạng thái. Hai hàng sau cho thấy cái giá của việc luôn ưu tiên chuyện dở dang hoặc luôn chọn vật gần nhất.
