@@ -119,6 +119,7 @@ Việc cửa sổ chat vẽ ảnh không được ghi là Safeguard đã mở �
 - Mỗi (tin, bản, người, mức) chỉ ghi lần đầu. Tab khác của cùng người hoặc tab mở lại sau đó không thêm sự kiện. Kết quả trả `da_co`.
 - Người gửi không tự báo. Không báo được cho tin đã thu hồi hay bản không có. Báo `doc` khi tab ẩn bị từ chối (`doc_can_tab_dang_hien`).
 - Mỗi tab có mã riêng (`tab-` + 8 ký tự ngẫu nhiên), ghi trong sự kiện để Inspector cho thấy tab nào đã báo.
+- Một yêu cầu `POST …/bien_nhan` có từ 1 tới 200 mục; ngoài khoảng đó trả 400 `bien_nhan_khong_hop_le` và không ghi mục nào. Phiên `/2` công bố ngưỡng ở `gioi_han.bien_nhan_moi_lo`. Cửa sổ chat chia danh sách cần báo thành các lô theo ngưỡng này, gửi tuần tự, giữ `nhan` và `doc` của cùng bản trong một lô; lô lỗi mạng hay lỗi máy chủ được thử lại sau (giãn từ 0,5 s tới 8 s), `doc` bị từ chối vì tab ẩn được gửi lại khi tab hiện.
 - Sửa tin tạo bản mới. Biên nhận của bản cũ được hiện riêng (“bản 1 đã xem”), không chuyển sang bản mới.
 - “Đã xem” không chứng minh người nhận đã đọc. Một bong bóng cao hơn nửa khung tin được tính là đã vào vùng nhìn khi nó phủ nửa khung.
 
@@ -130,5 +131,7 @@ Việc cửa sổ chat vẽ ảnh không được ghi là Safeguard đã mở �
 - Nhóm D của phép kiểm tương đương thêm hai mục riêng cho phiên `/2`: “Quan hệ trả lời theo bản” và “Biên nhận theo người, tin, bản”.
 
 **Bốn lớp.**
-- Quan hệ trả lời, biên nhận và liên kết hiện thành hàng riêng “ngoài phần”. Lớp được phép ghi “không qua cổng phần”: đây là siêu dữ liệu nền tảng, cổng quyền theo phần không áp. Thực nhận ghi “không được giao”, thực xử lý ghi “chưa hỗ trợ”.
-- Liên kết có khả năng `chi_nhu_chu`: V1 chỉ đọc nó như một phần của chữ.
+- Quan hệ trả lời, biên nhận và liên kết hiện thành hàng riêng “ngoài phần”. Với trả lời và biên nhận, lớp được phép ghi “không qua cổng phần”: đây là siêu dữ liệu nền tảng, cổng quyền theo phần không áp. Thực nhận ghi “không được giao”, thực xử lý ghi “chưa hỗ trợ”.
+- Liên kết nằm trong chữ nên theo phần `c1`: được phép theo quyền của `c1`; thực nhận và thực xử lý lấy từ lần giao sau cổng của đúng bản V1 mà bản nền tảng hiện hành chiếu ra (`ban_v1`, `ban_nen_tang`, `lan_giao` với lượt, sự kiện, nhịp, nguyên văn hay bản che, `cap_lai`). Chưa có lượt cho bản đó thì ghi `chua_toi_nhip` với `dang_cho` là các sự kiện V1 còn chờ, kèm `v1_moi_nhat` là lần giao chữ gần nhất chỉ để làm bối cảnh; chỉ có bản che thì ghi `nhan_ban_che` cho tới lượt giao lại khi cấp quyền. `ton_tai.v1_da_thay` ghi, cho mỗi địa chỉ, các lượt V1 đã nhận nguyên văn chữ chứa địa chỉ đó. Khả năng là `chi_nhu_chu`: V1 chỉ đọc liên kết như một phần của chữ.
+
+**Quyền khi gửi.** Thân `gui` có thể mang `quyen` là bản đồ mã phần → bool (`c1`, `f1`…`fn` theo đúng thứ tự `tep`). Phần mang `false` sinh sự kiện `quyen` đứng trước sự kiện `tin` trong cùng thao tác và cùng giao dịch SQLite, nên không có khoảng phần đó được phép. Cửa sổ chat lập bản đồ này từ quyền riêng của từng mục khay.
