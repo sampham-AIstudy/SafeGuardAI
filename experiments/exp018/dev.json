@@ -1,0 +1,317 @@
+{
+  "schema": "d18-vai-in/1",
+  "ca": [
+    {
+      "ca": "d1",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Lan nhờ bạn ấy giữ sân.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Bạn ấy trong tin trước là Hà.",
+          "tra_loi": {
+            "tin": "s",
+            "ban": 1
+          }
+        }
+      ]
+    },
+    {
+      "ca": "d2",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Lan nhờ bạn ấy giữ sân.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Bạn ấy trong tin trước là Hà.",
+          "tra_loi": {
+            "tin": "i",
+            "ban": 1
+          }
+        }
+      ]
+    },
+    {
+      "ca": "d3",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Hà được Lan nhờ giữ sân.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Sân mở rồi.",
+          "tra_loi": {
+            "tin": "s",
+            "ban": 1
+          }
+        }
+      ]
+    },
+    {
+      "ca": "d4",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Khi bạn ấy đến, Lan nhờ người kia giữ sân.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Bạn ấy trong tin trước là Hà.",
+          "tra_loi": {
+            "tin": "s",
+            "ban": 1
+          }
+        }
+      ]
+    },
+    {
+      "ca": "d5",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Khi người kia đến, Lan nhờ bạn ấy giữ sân.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Bạn ấy trong tin trước là Hà.",
+          "tra_loi": {
+            "tin": "s",
+            "ban": 1
+          }
+        }
+      ]
+    },
+    {
+      "ca": "d6",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Lan nhờ người kia giữ sân.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Người được nhờ giữ sân là Hà.",
+          "tra_loi": {
+            "tin": "s",
+            "ban": 1
+          }
+        }
+      ]
+    },
+    {
+      "ca": "d7",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Mình nhờ Lan giữ sân.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Sân mở rồi.",
+          "tra_loi": null
+        }
+      ]
+    },
+    {
+      "ca": "d8",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Lan nhờ bạn ấy giữ sân.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Bạn ấy là Hà hoặc Kim.",
+          "tra_loi": {
+            "tin": "s",
+            "ban": 1
+          }
+        }
+      ]
+    },
+    {
+      "ca": "d9",
+      "nguoi": {
+        "m": "Mai",
+        "l": "Lan",
+        "h": "Hà",
+        "k": "Kim"
+      },
+      "tin": [
+        {
+          "tin": "s",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Hôm nay sân đóng cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "i",
+          "ban": 1,
+          "gui": "k",
+          "chu": "Sân đã mở cửa.",
+          "tra_loi": null
+        },
+        {
+          "tin": "q",
+          "ban": 1,
+          "gui": "m",
+          "chu": "Bạn ấy là Hà.",
+          "tra_loi": {
+            "tin": "s",
+            "ban": 1
+          }
+        }
+      ]
+    }
+  ]
+}
