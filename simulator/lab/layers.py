@@ -259,7 +259,8 @@ def _extras(session, messages: dict, message: dict, text) -> list[dict]:
 def _link_layers(session, message: dict, current: dict, links: list[dict], text) -> dict:
     """Bốn lớp của liên kết trong chữ bản nền tảng hiện hành. Thực nhận và thực xử lý chỉ lấy từ lần giao sau cổng
     của đúng bản V1 mà bản nền tảng này chiếu ra (cùng chữ chứa liên kết), không lấy lần giao của bản cũ. Bản đó chưa
-    tới nhịp thì ghi chờ; chỉ giao dạng che thì ghi bản che. Mỗi địa chỉ kèm các lần V1 đã thấy nó nguyên văn."""
+    tới nhịp thì ghi chờ; chỉ giao dạng che thì ghi bản che. Mỗi địa chỉ kèm các lần V1 đã thấy đúng địa chỉ đầy đủ
+    đó trong nguyên văn."""
     tin, engine = message["tin"], session.engine
     receipt = text[0] if text else {"cac_lan": [], "dang_cho": []}
     content = receipt.get("cac_lan", [])
@@ -284,8 +285,16 @@ def _link_layers(session, message: dict, current: dict, links: list[dict], text)
         code = "chua_toi_nhip" if waiting else "khong_giao"
         receipt_layer = {"ma": code, **context}
         processing = {"ma": "khong_co_dau_vao", **context, "kha_nang": "chi_nhu_chu"}
-    seen = {link["url"]: [{"luot": c["luot"], "su_kien": c["su_kien"], "ban_v1": c["ban_v1"]} for c in content
-                          if c["nguyen_van"] and link["url"] in (engine.inputs[c["luot"]].get("noi_dung") or "")]
+    # Lịch sử từng địa chỉ: tách các địa chỉ đầy đủ khỏi đúng đầu vào sau cổng của mỗi lượt đã giao nguyên văn, cùng
+    # quy tắc `links_of` với phần hiển thị, rồi so bằng nguyên địa chỉ. Không so chuỗi con: `https://lich.invalid` không
+    # được coi là đã thấy chỉ vì đầu vào có `https://lich.invalid.khac.invalid/tuan` (khác tên miền) hay `.../xy`.
+    delivered = []
+    for c in content:
+        given = engine.inputs[c["luot"]]
+        if c["nguyen_van"] and not given.get("an_noi_dung"):
+            delivered.append((c, {x["url"] for x in links_of(given.get("noi_dung"))}))
+    seen = {link["url"]: [{"luot": c["luot"], "su_kien": c["su_kien"], "ban_v1": c["ban_v1"]}
+                          for c, urls in delivered if link["url"] in urls]
             for link in links}
     return {"loai": "lien_ket", "ton_tai": {"ma": "co", "ban": current["ban"],
                                             "muc": [{"url": x["url"], "mien": x["mien"]} for x in links],

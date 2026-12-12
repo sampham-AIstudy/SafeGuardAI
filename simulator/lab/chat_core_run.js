@@ -120,4 +120,19 @@ assert.deepEqual(CP.shareLabel(false, [true, true]), { text: "🛡 Safeguard đ�
 assert.deepEqual(CP.shareLabel(true, [false, true]), { text: "🛡 Safeguard đọc chữ + 1/2 tệp", off: true });
 assert.deepEqual(CP.shareLabel(false, [false, false]), { text: "🔒 Safeguard không đọc", off: true });
 
+// bản thu chờ gửi giữ quyền riêng: giá trị hiện ở nhãn/ô "tệp" cũng là giá trị gửi, khay giữ nguyên quyền của mình
+const pdfOff = [{ n: "x.pdf", doc: false }];
+for (const [trayDoc, recDoc] of [[false, true], [true, false]]) {
+  const t = [{ n: "x.pdf", doc: trayDoc }], r = { stage: "nghe_lai", doc: recDoc };
+  assert.deepEqual(CP.pendingFileFlags(t, r), [trayDoc, recDoc]);
+  assert.deepEqual(CP.voicePermissions(r), { f1: recDoc });
+  assert.equal(CP.shareLabel(true, CP.pendingFileFlags(t, r)).text, "🛡 Safeguard đọc chữ + 1/2 tệp");
+  assert.deepEqual(CP.sendPermissions(t.map((x) => x.doc), true, true), { f1: trayDoc, c1: true });
+}
+assert.deepEqual(CP.pendingFileFlags(pdfOff, null), [false]);
+assert.deepEqual(CP.pendingFileFlags(pdfOff, { stage: "dang_thu", doc: true }), [false], "chưa nghe lại thì chưa có bản thu chờ gửi");
+assert.deepEqual(CP.pendingFileFlags([], { stage: "nghe_lai", doc: false }), [false]);
+assert.deepEqual(CP.voicePermissions({ stage: "nghe_lai", doc: false }), { f1: false });
+assert.equal(CP.shareLabel(true, CP.pendingFileFlags([], { stage: "nghe_lai", doc: false })).text, "🛡 Safeguard đọc chữ");
+
 process.stdout.write("chat-core: OK\n");

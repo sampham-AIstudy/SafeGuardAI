@@ -136,7 +136,20 @@ var ChatCore = (function () {
     return out;
   }
 
-  // Nút "Safeguard đọc" của khung soạn: tóm tắt quyền chữ và từng tệp (khay hoặc tin thoại đang nghe lại).
+  // Quyền của các tệp đang chờ gửi, đúng giá trị riêng từng mục: các mục khay theo thứ tự, rồi bản thu đang nghe lại
+  // (nếu có). Nhãn nút, ô "tệp" và nút 🛡/🔒 của từng mục đều vẽ từ đây; tin thoại gửi đúng `rec.doc` qua voicePermissions.
+  function pendingFileFlags(tray, rec) {
+    const flags = tray.map((t) => !!t.doc);
+    if (rec && rec.stage === "nghe_lai") flags.push(!!rec.doc);
+    return flags;
+  }
+
+  // Quyền gửi kèm tin thoại: tin chỉ có một phần âm thanh f1, lấy đúng quyền riêng của bản thu đang hiện ở thanh nghe lại.
+  function voicePermissions(rec) {
+    return sendPermissions([!!rec.doc], false, false);
+  }
+
+  // Nút "Safeguard đọc" của khung soạn: tóm tắt quyền chữ và từng tệp đang chờ (khay và bản thu đang nghe lại).
   function shareLabel(chu, flags) {
     const parts = [!!chu].concat(flags.map(Boolean));
     const on = parts.filter(Boolean).length;
@@ -187,6 +200,6 @@ var ChatCore = (function () {
     return /ogg/.test(type) ? "ogg" : /mp4/.test(type) ? "m4a" : "webm";
   }
 
-  return { linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, shareLabel, fmtSize, fmtDuration,
+  return { linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
     micError, recorderType, extensionOf };
 })();

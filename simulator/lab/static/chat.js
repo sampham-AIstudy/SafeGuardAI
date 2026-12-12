@@ -467,8 +467,8 @@ document.addEventListener("visibilitychange", () => {
 // ---- soạn tin ----
 function renderShare() {
   const button = document.getElementById("share");
-  // Quyền tệp: mỗi mục khay giữ quyền riêng (`doc`); tin thoại đang nghe lại dùng share.tep.
-  const flags = tray.length ? tray.map((t) => t.doc) : rec && rec.stage === "nghe_lai" ? [share.tep] : [];
+  // Quyền tệp: mỗi mục khay và bản thu đang nghe lại giữ quyền riêng (`doc`); share.tep chỉ là giá trị mặc định cho mục mới.
+  const flags = ChatCore.pendingFileFlags(tray, rec);
   const label = ChatCore.shareLabel(share.chu, flags);
   button.textContent = label.text;
   button.classList.toggle("off", label.off);
@@ -478,7 +478,7 @@ function renderShare() {
   const on = flags.filter(Boolean).length;
   tep.checked = flags.length ? on === flags.length : share.tep;
   tep.indeterminate = on > 0 && on < flags.length;
-  document.getElementById("share-file-note").hidden = tray.length < 2;
+  document.getElementById("share-file-note").hidden = flags.length < 2;
 }
 
 function toggleFileShare(item) {
@@ -632,7 +632,12 @@ document.getElementById("share-menu").addEventListener("click", (event) => event
 for (const key of ["chu", "tep"]) {
   document.getElementById(`share-${key}`).addEventListener("change", (event) => {
     share[key] = event.target.checked;
-    if (key === "tep") { for (const item of tray) item.doc = share.tep; renderAttachment(); }   // ô "tệp" = đặt cho mọi tệp trong khay
+    if (key === "tep") {   // ô "tệp" = đặt cho mọi tệp trong khay và bản thu đang nghe lại
+      for (const item of tray) item.doc = share.tep;
+      if (rec && rec.stage === "nghe_lai") rec.doc = share.tep;
+      renderAttachment();
+      renderRecorder();
+    }
     else renderShare();
   });
 }
@@ -704,7 +709,8 @@ async function startRecording() {
     if (!rec || rec.recorder !== recorder || rec.cancelled) return;
     const blob = new Blob(chunks, { type: recorder.mimeType || type || "audio/webm" });
     if (!blob.size) { micFailed("rong"); return; }
-    rec = { stage: "nghe_lai", recorder, blob, url: URL.createObjectURL(blob), seconds: (performance.now() - rec.started) / 1000 };
+    // bản thu mới nhận quyền mặc định như một tệp mới thêm vào khay; từ đây giữ giá trị riêng, đổi ở thanh nghe lại
+    rec = { stage: "nghe_lai", recorder, blob, url: URL.createObjectURL(blob), seconds: (performance.now() - rec.started) / 1000, doc: share.tep };
     renderRecorder();
   });
   recorder.start(250);
@@ -735,9 +741,10 @@ function cancelRecording() {
 async function sendVoice() {
   if (!rec || rec.stage !== "nghe_lai" || sending) return;
   const current = rec;
+  const quyen = ChatCore.voicePermissions(current);   // chụp đúng giá trị đang hiện ở thanh nghe lại, trước mọi chờ đọc tệp
   const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
   const body = { noi_dung: "", tep: [{ ten: `tin-thoai-${stamp}.${ChatCore.extensionOf(current.blob.type)}`, base64: await readBase64(current.blob), nguon: "ghi_am" }],
-    quyen: { f1: share.tep } };
+    quyen };
   if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
   sending = true;
   renderRecorder();
@@ -751,6 +758,12 @@ async function sendVoice() {
     render();
     messagesBox.scrollTop = messagesBox.scrollHeight;
   }
+  renderRecorder();
+}
+
+function toggleVoiceShare() {
+  if (!rec || rec.stage !== "nghe_lai" || sending) return;
+  rec.doc = !rec.doc;
   renderRecorder();
 }
 
@@ -775,6 +788,9 @@ function renderRecorder() {
   } else if (rec.stage === "nghe_lai") {
     box.replaceChildren(el("span", {}, `🎤 ${ChatCore.fmtDuration(rec.seconds)}`),
       el("audio", { controls: true, src: rec.url, class: "rec-preview" }),
+      el("button", { type: "button", class: `file-share${rec.doc ? "" : " off"}`, "aria-pressed": String(rec.doc), disabled: sending,
+        title: `${rec.doc ? "Safeguard được đọc" : "Safeguard không được đọc"} bản thu này khi gửi. Bấm để đổi (chỉ bản thu này).`,
+        onclick: toggleVoiceShare }, rec.doc ? "🛡 Safeguard đọc bản thu" : "🔒 Safeguard không đọc bản thu"),
       el("button", { type: "button", class: "small", onclick: cancelRecording, disabled: sending }, "Hủy"),
       el("button", { type: "button", class: "small primary", onclick: sendVoice, disabled: sending }, sending ? "Đang gửi…" : "Gửi tin thoại"));
   } else {
