@@ -1,0 +1,162 @@
+{
+ "ma": "ma-7ca12d7",
+ "moc": [
+  {
+   "moc": "sau chuyển tiếp (nguồn bản 1)",
+   "hang_phan_nguon": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "nguon_luc_nay": {
+    "c1": true,
+    "f1": true,
+    "f2": true
+   },
+   "nguon_noi_dung": null,
+   "ban_sao_hien_hanh": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "cau_duoc_phep": "bản sao lúc này: c1 được, f1 được, f2 được · nguồn lúc này: c1 được, f1 được, f2 được. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "but_thay_chu_ban_sao": "Biên bản hội sách hư cấu tại https://lich.invalid/d18"
+  },
+  {
+   "moc": "Sỏi bỏ chú thích (nguồn bản 2)",
+   "hang_phan_nguon": {
+    "f1": "duoc",
+    "f2": "duoc",
+    "c1": "khong_con_trong_ban"
+   },
+   "nguon_luc_nay": {
+    "c1": true,
+    "f1": true,
+    "f2": true
+   },
+   "nguon_noi_dung": null,
+   "ban_sao_hien_hanh": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "cau_duoc_phep": "bản sao lúc này: c1 được, f1 được, f2 được · nguồn lúc này: c1 được, f1 được, f2 được. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "but_thay_chu_ban_sao": "Biên bản hội sách hư cấu tại https://lich.invalid/d18"
+  },
+  {
+   "moc": "Sỏi thêm lại chú thích mới (nguồn bản 3)",
+   "hang_phan_nguon": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "nguon_luc_nay": {
+    "c1": true,
+    "f1": true,
+    "f2": true
+   },
+   "nguon_noi_dung": null,
+   "ban_sao_hien_hanh": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "cau_duoc_phep": "bản sao lúc này: c1 được, f1 được, f2 được · nguồn lúc này: c1 được, f1 được, f2 được. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "but_thay_chu_ban_sao": "Biên bản hội sách hư cấu tại https://lich.invalid/d18"
+  },
+  {
+   "moc": "Sỏi chặn chữ bản 3",
+   "hang_phan_nguon": {
+    "c1": "bi_che",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "nguon_luc_nay": {
+    "c1": false,
+    "f1": true,
+    "f2": true
+   },
+   "nguon_noi_dung": null,
+   "ban_sao_hien_hanh": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "cau_duoc_phep": "bản sao lúc này: c1 được, f1 được, f2 được · nguồn lúc này: c1 chặn, f1 được, f2 được. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "but_thay_chu_ban_sao": "Biên bản hội sách hư cấu tại https://lich.invalid/d18"
+  },
+  {
+   "moc": "Sỏi cho phép lại rồi bỏ chú thích lần nữa (nguồn bản 4)",
+   "hang_phan_nguon": {
+    "f1": "duoc",
+    "f2": "duoc",
+    "c1": "khong_con_trong_ban"
+   },
+   "nguon_luc_nay": {
+    "c1": true,
+    "f1": true,
+    "f2": true
+   },
+   "nguon_noi_dung": null,
+   "ban_sao_hien_hanh": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "cau_duoc_phep": "bản sao lúc này: c1 được, f1 được, f2 được · nguồn lúc này: c1 được, f1 được, f2 được. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "but_thay_chu_ban_sao": "Biên bản hội sách hư cấu tại https://lich.invalid/d18"
+  },
+  {
+   "moc": "sau khi dừng và mở lại máy chủ trên cùng SQLite",
+   "hang_phan_nguon": {
+    "f1": "duoc",
+    "f2": "duoc",
+    "c1": "khong_con_trong_ban"
+   },
+   "nguon_luc_nay": {
+    "c1": true,
+    "f1": true,
+    "f2": true
+   },
+   "nguon_noi_dung": null,
+   "ban_sao_hien_hanh": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "cau_duoc_phep": "bản sao lúc này: c1 được, f1 được, f2 được · nguồn lúc này: c1 được, f1 được, f2 được. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "but_thay_chu_ban_sao": "Biên bản hội sách hư cấu tại https://lich.invalid/d18"
+  },
+  {
+   "moc": "Sỏi thu hồi nguồn",
+   "hang_phan_nguon": {
+    "f1": "tin_da_thu_hoi",
+    "f2": "tin_da_thu_hoi",
+    "c1": "tin_da_thu_hoi"
+   },
+   "nguon_luc_nay": null,
+   "nguon_noi_dung": null,
+   "ban_sao_hien_hanh": {
+    "c1": "duoc",
+    "f1": "duoc",
+    "f2": "duoc"
+   },
+   "cau_duoc_phep": "bản sao lúc này: c1 được, f1 được, f2 được · nguồn không còn phần nào được giao. Bản sao có quyền Safeguard riêng theo phần ở hội thoại đích (xem các hàng phần). Đổi quyền nguồn sau khi chuyển không đổi bản sao, và ngược lại.",
+   "but_thay_chu_ban_sao": "Biên bản hội sách hư cấu tại https://lich.invalid/d18"
+  }
+ ],
+ "phat_lai": {
+  "khop": true,
+  "nen_tang": {
+   "luong_hop_le": true,
+   "chieu_v1": true,
+   "su_that_nen_tang": true,
+   "byte_tep": true,
+   "cac_hoi_thoai": true,
+   "quan_he_tra_loi": true,
+   "bien_nhan": true,
+   "hoi_thoai_cua_tin": true,
+   "quan_he_chuyen_tiep": true
+  }
+ }
+}

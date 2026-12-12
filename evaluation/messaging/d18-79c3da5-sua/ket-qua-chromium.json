@@ -1,0 +1,34 @@
+{
+ "trinh_duyet": "Chrome/156.0.0.0 (trình duyệt riêng của OpenBot, CDP)",
+ "ma": "f9f93ad",
+ "may_chu": "python3 -m simulator.lab --port 8797 --db <thư mục tạm>/lab.sqlite3; phiên mẫu: evaluation/messaging/dot3-tu-kiem/du_lieu_mau.py",
+ "phien_mau": "m2 (Sỏi: chú thích + PDF chặn + PNG) được Mây chuyển tiếp chữ + PDF thành m4 cho Bút",
+ "moc": [
+  {
+   "thao_tac": "Sỏi ⋯ → Sửa chú thích, xóa hết chữ, Lưu (nguồn bản 2)",
+   "inspector_m4": "bản sao lúc này: c1 được, f1 chặn · nguồn lúc này (bản 2): c1 không còn trong bản, f1 chặn · lịch sử quyền bản sao: f1 thu ở nhịp 9 (p7)",
+   "anh": "01-ban-sao-nguon-bo-chu-thich.png"
+  },
+  {
+   "thao_tac": "Sỏi ⋯ → Thêm chú thích 'Chú thích mới hư cấu: hóa đơn tháng sau', Lưu (nguồn bản 3)",
+   "inspector_m4": "nguồn lúc này (bản 3): c1 được (nội dung khác bản sao), f1 chặn"
+  },
+  {
+   "thao_tac": "Sỏi bỏ ô 'chữ' trong menu Safeguard được đọc của m2",
+   "inspector_m4": "bản sao lúc này: c1 được, f1 chặn · nguồn lúc này (bản 3): c1 chặn (nội dung khác bản sao), f1 chặn",
+   "anh": "02-ban-sao-nguon-them-lai-va-chan.png"
+  },
+  {
+   "thao_tac": "dừng và chạy lại máy chủ trên cùng SQLite; Phát lại & kiểm tương đương",
+   "inspector_m4": "giống hệt mốc trước",
+   "phat_lai": {
+    "khop": true,
+    "moi_muc_nen_tang_khop": true
+   }
+  },
+  {
+   "thao_tac": "Sỏi ⋯ → Thu hồi m2 (hộp confirm trình duyệt được trả lời OK bằng cách thay window.confirm)",
+   "inspector_m4": "tin nguồn đã thu hồi · bản sao lúc này: c1 được, f1 chặn · nguồn không còn phần nào được giao"
+  }
+ ]
+}
