@@ -1,7 +1,7 @@
 # Trạng thái
 Cập nhật: 2026-12-12
 Giai đoạn: Phát triển hệ thống nghiên cứu tích hợp đầu–cuối theo vòng xây dựng, chạy, đánh giá, chẩn đoán và cải thiện (D35). Thiết kế khái niệm tiếp tục phục vụ vòng này.
-Nền tảng nhắn tin theo [D38](project/messaging-platform-proposal.md#phân-tích-cho-d38) đã đạt nghiệm thu độc lập D18 qua [đợt 1 tại 2aef998](../evaluation/messaging/d18-2aef998/README.md), [đợt 2 tại 3777ad9](../evaluation/messaging/d18-3777ad9/README.md) và [đợt 3 tại f008da6](../evaluation/messaging/d18-f008da6/README.md). [Hướng dẫn chạy Lab, mở phiên mẫu và phát lại](project/lab-guide.md). Phạm vi bàn giao gồm hai hội thoại hai người với ba danh tính hư cấu, Safeguard V1 và EXP-017.
+Nền tảng nhắn tin theo [D38](project/messaging-platform-proposal.md#phân-tích-cho-d38) đã đạt nghiệm thu độc lập D18 qua [đợt 1 tại 2aef998](../evaluation/messaging/d18-2aef998/README.md), [đợt 2 tại 3777ad9](../evaluation/messaging/d18-3777ad9/README.md) và [đợt 3 tại f008da6](../evaluation/messaging/d18-f008da6/README.md). [Hướng dẫn chạy Lab, mở phiên mẫu và phát lại](project/lab-guide.md). Bản bàn giao cục bộ giữ [cải tiến ghi âm tại d72cc01 và xác nhận trên micro vật lý](../evaluation/messaging/ghi-am/README.md), gồm hai hội thoại hai người với ba danh tính hư cấu, Safeguard V1 và EXP-017. Hướng nghiên cứu tiếp theo chờ khối tri thức và định hướng của người dùng.
 Phạm vi đang làm:
 - Được phép: hình thành, phân tích, so sánh, sửa hay loại thiết kế khái niệm; nghiên cứu, kể cả so sánh công nghệ; tự commit `docs/` (D6, D14, D20).
 - D37 cho phép duy trì công cụ web Python và SQLite trong kho, với danh tính và dữ liệu hư cấu, chi phí dịch vụ bằng 0, theo D18.

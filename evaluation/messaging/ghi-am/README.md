@@ -17,6 +17,14 @@ Bản sửa đo mức đầu vào mỗi 100 ms. Khi dừng, trình duyệt quét
 2. Trong Console của cửa sổ đó chạy nội dung [thu-trong-tab.js](thu-trong-tab.js). Hai ca thu 17 giây mỗi ca, kiểm thanh mức, trạng thái sau dừng, giải phóng luồng, thời lượng và đỉnh của tệp có tiếng. Mã thử khôi phục nguồn thu khi kết thúc.
 3. Để kiểm đường vật lý, tải lại cửa sổ chat, nói một câu hư cấu trong 17 giây, quan sát thanh mức, dừng rồi nghe bằng nút phát. Ghi lại ba kết quả: thanh có nhúc nhích khi nói, thông báo sau dừng, nghe được câu thử hay không. Có thể hủy ngay sau khi nghe, không cần gửi hoặc cung cấp bản thu.
 
-Trình duyệt thử liệt kê 0 đầu vào âm thanh. Chưa có kết quả tại micro và loa của lần gặp lỗi. Bằng chứng xác nhận lỗi chấp nhận tệp im lặng và loại trừ việc ghi kho đối với thao tác nghe trước khi gửi. Chưa thể quy sự cố ban đầu cho đầu vào, bộ mã hóa hay đường phát. Bàn giao phần ghi âm còn chờ xác nhận trên thiết bị vật lý.
+Trình duyệt dùng trong phép thử tổng hợp liệt kê 0 đầu vào âm thanh. Thử nghiệm này xác nhận bản cũ chấp nhận tệp im lặng và việc nghe trước khi gửi diễn ra trước bước lưu kho.
+
+### Xác nhận trên thiết bị vật lý ngày 12-12-2026
+
+Người dùng trực tiếp xác định trình duyệt đã chọn micro ảo Steam làm đầu vào mặc định. Sau khi chọn đúng micro vật lý, chức năng ghi âm hoạt động bình thường. Như vậy nguyên nhân của lần mất tiếng được báo nằm ở khâu chọn đầu vào. Người dùng xác nhận kết quả sử dụng trên thiết bị của mình; số đo trong bảng phía trên thuộc phép thử tổng hợp trên Chromium.
+
+Theo yêu cầu bàn giao, bản dùng cục bộ giữ các cải tiến tại `d72cc01`: thanh mức micro trong khi thu, chặn tệp đã giải mã chỉ có im lặng và cảnh báo tệp có tín hiệu rất nhỏ.
 
 Chạy lại kịch bản trong tab: ca im lặng cho mức 0 và bị chặn; ca có tiếng cho mức 43,0, thời lượng 17,10 giây và đỉnh 0,203. Đã chạy 213 kiểm thử theo hướng dẫn Lab và đối chiếu 22 băm EXP-017. Chỉ thay giao diện ghi âm, hướng dẫn và hồ sơ kiểm thử.
+
+Hậu kiểm bàn giao ngày 12-12-2026 trên mã `d72cc01`: chạy lại lệnh 17 mô-đun trong hướng dẫn Lab đạt 213/213; `python3 evaluation/messaging/dot3-tu-kiem/tai_lap_http.py` đạt 46/46 ca qua HTTP, gồm lưu, mở lại và phát lại; `sha256sum -c docs/experiments/EXP-017-integrated-v1/registration.sha256` khớp 22/22. So với bản đạt [D18 đợt 3](../d18-f008da6/README.md), mã chạy chỉ đổi ở giao diện chat (`chat.js` và `chat-core.js`).
