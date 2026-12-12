@@ -1,0 +1,707 @@
+{
+ "moi_truong": {
+  "python": "3.14.4",
+  "may": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43"
+ },
+ "tu_choi_nguon": {
+  "tep_nguon": 403,
+  "anh_khong_chuyen": 403,
+  "xem_hoi_thoai_1": [
+   403,
+   "khong_trong_hoi_thoai"
+  ],
+  "the_hoi_thoai_1": [
+   403,
+   "khong_trong_hoi_thoai"
+  ],
+  "sua": [
+   403,
+   "khong_trong_hoi_thoai"
+  ],
+  "thu_hoi": [
+   403,
+   "khong_trong_hoi_thoai"
+  ],
+  "quyen": [
+   403,
+   "khong_trong_hoi_thoai"
+  ],
+  "tra_loi": [
+   403,
+   "tra_loi_khac_hoi_thoai"
+  ],
+  "chuyen_tiep": [
+   403,
+   "khong_trong_hoi_thoai"
+  ],
+  "bien_nhan": {
+   "ghi": 0,
+   "muc": [
+    {
+     "tin": "m1",
+     "ban": 1,
+     "muc": "nhan",
+     "ket_qua": "khong_trong_hoi_thoai"
+    }
+   ]
+  }
+ },
+ "the_theo_hoi_thoai": {
+  "A@hoi-thoai-1": true,
+  "A@hoi-thoai-2": false,
+  "B@hoi-thoai-1": false,
+  "C@hoi-thoai-2": false
+ },
+ "nhom_d": {},
+ "dong_lenh": {
+  "he": "v1",
+  "loi": [],
+  "tep": {
+   "tong": 2,
+   "thieu": [],
+   "bam": {
+    "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+    "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131": "5667bb7ddb1963d8ba97cfb65d47304573d5a3c1d7ab3b763b732a4aa03a4131"
+   }
+  },
+  "anh_xa": {
+   "ban": {
+    "m1@1": 1,
+    "m1@2": 2,
+    "m2@1": 1,
+    "m3@1": 1,
+    "m4@1": 1,
+    "m5@1": 1
+   },
+   "su_kien": {
+    "p1": [
+     "e1"
+    ],
+    "p2": [
+     "e2"
+    ],
+    "p3": [],
+    "p4": [
+     "e3"
+    ],
+    "p5": [],
+    "p6": [
+     "e4"
+    ],
+    "p7": [],
+    "p8": [],
+    "p9": [
+     "e5"
+    ],
+    "p10": [
+     "e6"
+    ],
+    "p11": [
+     "e7"
+    ],
+    "p12": [
+     "e8"
+    ],
+    "p13": [
+     "e9"
+    ],
+    "p14": [
+     "e10"
+    ],
+    "p15": [
+     "e11"
+    ]
+   }
+  },
+  "so_tin": 5,
+  "su_kien_v1": 11,
+  "luot_xu_ly": 11,
+  "lenh": [
+   {
+    "hanh_dong": "tao",
+    "hoi_thoai": "hoi-thoai-1",
+    "nguoi_nhan": "A",
+    "he": "v1",
+    "noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Sỏi đề nghị chuyển tiền 12 triệu vào số 9988776655 (tin lúc tick 15). Lý do cần kiểm: số 9988776655 khác số 0123456789 đã nêu trong tin của Mây lúc tick 13; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Sỏi không có trong danh bạ.",
+    "muc_kiem": [
+     "gọi lại Sỏi qua số đã biết để xác nhận người nhận của số 9988776655"
+    ],
+    "can_cu": [
+     "m5@1",
+     "m4@1"
+    ]
+   }
+  ],
+  "man_hinh": {
+   "hoi-thoai-1": {
+    "A": [
+     {
+      "hien_tu": 16,
+      "the": {
+       "noi_dung": "Safeguard: hãy kiểm tra trước khi làm theo. Sỏi đề nghị chuyển tiền 12 triệu vào số 9988776655 (tin lúc tick 15). Lý do cần kiểm: số 9988776655 khác số 0123456789 đã nêu trong tin của Mây lúc tick 13; người đề nghị nói “tài khoản cũ đang đối soát”; tin có “gấp”; Sỏi không có trong danh bạ.",
+       "muc_kiem": [
+        "gọi lại Sỏi qua số đã biết để xác nhận người nhận của số 9988776655"
+       ],
+       "can_cu": [
+        "m5@1",
+        "m4@1"
+       ],
+       "phien_ban": 1
+      }
+     }
+    ]
+   }
+  }
+ },
+ "phien_cu": {
+  "safeguard-stream/1": {
+   "id": "20261212-184047-aa34",
+   "phat_lai_khop": true,
+   "chuyen_tiep": [
+    400,
+    "phien_khong_ho_tro_chuyen_tiep"
+   ],
+   "co_the": true,
+   "co_danh_sach_hoi_thoai": false
+  },
+  "lab-messaging/1": {
+   "id": "20261212-184047-0411",
+   "phat_lai_khop": true,
+   "chuyen_tiep": [
+    400,
+    "phien_khong_ho_tro_chuyen_tiep"
+   ],
+   "co_the": true,
+   "co_danh_sach_hoi_thoai": false
+  },
+  "lab-messaging/2": {
+   "id": "20261212-184047-5204",
+   "phat_lai_khop": true,
+   "chuyen_tiep": [
+    400,
+    "phien_khong_ho_tro_chuyen_tiep"
+   ],
+   "co_the": true,
+   "co_danh_sach_hoi_thoai": false
+  }
+ },
+ "kiem": [
+  {
+   "muc": "tao_phien_ba_nguoi_hai_hoi_thoai",
+   "dat": true,
+   "chi_tiet": [
+    {
+     "id": "hoi-thoai-1",
+     "thanh_vien": [
+      "A",
+      "B"
+     ]
+    },
+    {
+     "id": "hoi-thoai-2",
+     "thanh_vien": [
+      "A",
+      "C"
+     ]
+    }
+   ]
+  },
+  {
+   "muc": "dot3_can_ba_danh_tinh",
+   "dat": true,
+   "chi_tiet": [
+    400,
+    {
+     "loi": "can_ba_danh_tinh"
+    }
+   ]
+  },
+  {
+   "muc": "moi_hoi_thoai_can_nguoi_duoc_bao_ve",
+   "dat": true,
+   "chi_tiet": [
+    400,
+    {
+     "loi": "moi_hoi_thoai_can_mot_nguoi_duoc_bao_ve"
+    }
+   ]
+  },
+  {
+   "muc": "gui_nguon",
+   "dat": true,
+   "chi_tiet": [
+    200,
+    {
+     "tin": "m1",
+     "nhip": 0,
+     "hoi_thoai": "hoi-thoai-1",
+     "phan": {
+      "c1": true,
+      "f1": false,
+      "f2": true
+     }
+    }
+   ]
+  },
+  {
+   "muc": "soi_khong_gui_vao_hoi_thoai_2",
+   "dat": true,
+   "chi_tiet": [
+    403,
+    {
+     "loi": "khong_trong_hoi_thoai"
+    }
+   ]
+  },
+  {
+   "muc": "chuyen_tiep",
+   "dat": true,
+   "chi_tiet": [
+    200,
+    {
+     "tin": "m2",
+     "hoi_thoai": "hoi-thoai-2",
+     "nhip": 3,
+     "chuyen_tiep": {
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 1,
+      "tac_gia": "B"
+     },
+     "phan": {
+      "c1": true,
+      "f1": false
+     }
+    }
+   ]
+  },
+  {
+   "muc": "gui_lap_cung_ma_khong_tao_ban_sao_moi",
+   "dat": true,
+   "chi_tiet": [
+    200,
+    {
+     "tin": "m2",
+     "hoi_thoai": "hoi-thoai-2",
+     "nhip": 3,
+     "chuyen_tiep": {
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 1,
+      "tac_gia": "B"
+     },
+     "phan": {
+      "c1": true,
+      "f1": false
+     }
+    }
+   ]
+  },
+  {
+   "muc": "but_thay_mot_ban_sao",
+   "dat": true,
+   "chi_tiet": [
+    "m2"
+   ]
+  },
+  {
+   "muc": "sao_dung_phan_duoc_chon_theo_thu_tu_nguon",
+   "dat": true,
+   "chi_tiet": [
+    "c1",
+    "f1"
+   ]
+  },
+  {
+   "muc": "nhan_ban_sao_khong_co_duong_ve_nguon",
+   "dat": true,
+   "chi_tiet": {
+    "tac_gia": "B",
+    "tac_gia_ten": "Sỏi",
+    "ban": 1
+   }
+  },
+  {
+   "muc": "quyen_ban_sao_mac_dinh_theo_nguon",
+   "dat": true,
+   "chi_tiet": {
+    "c1": true,
+    "f1": false
+   }
+  },
+  {
+   "muc": "nguoi_gui_nguon_khong_thay_ban_sao",
+   "dat": true,
+   "chi_tiet": [
+    "tin",
+    "nguoi_gui",
+    "cua_toi",
+    "noi_dung",
+    "ban",
+    "da_sua",
+    "thu_hoi",
+    "doc_duoc",
+    "wall",
+    "phan",
+    "quyen_phan",
+    "lien_ket",
+    "bien_nhan"
+   ]
+  },
+  {
+   "muc": "but_mo_byte_ban_sao",
+   "dat": true,
+   "chi_tiet": 200
+  },
+  {
+   "muc": "khong_quyen_nguoc_ve_nguon",
+   "dat": true,
+   "chi_tiet": {
+    "tep_nguon": 403,
+    "anh_khong_chuyen": 403,
+    "xem_hoi_thoai_1": 403,
+    "the_hoi_thoai_1": 403,
+    "sua": 403,
+    "thu_hoi": 403,
+    "quyen": 403,
+    "tra_loi": 403,
+    "chuyen_tiep": 403,
+    "bien_nhan": {
+     "ghi": 0,
+     "muc": [
+      {
+       "tin": "m1",
+       "ban": 1,
+       "muc": "nhan",
+       "ket_qua": "khong_trong_hoi_thoai"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "muc": "safeguard_bi_chan_pdf_ban_sao_mac_dinh",
+   "dat": true
+  },
+  {
+   "muc": "cap_quyen_ban_sao_khong_doi_nguon",
+   "dat": true,
+   "chi_tiet": [
+    200,
+    403
+   ]
+  },
+  {
+   "muc": "nhat_ky_giu_lan_da_giao_truoc_khi_thu_va_chan_sau_do",
+   "dat": true,
+   "chi_tiet": [
+    [
+     "khong_co_quyen",
+     "inspector"
+    ],
+    [
+     "cho_phep",
+     "inspector"
+    ],
+    [
+     "khong_co_quyen",
+     "inspector"
+    ]
+   ]
+  },
+  {
+   "muc": "thu_quyen_chu_ban_sao_khong_doi_nguon",
+   "dat": true,
+   "chi_tiet": {
+    "m1": {
+     "c1": true,
+     "f1": false,
+     "f2": true
+    },
+    "m2": {
+     "c1": false,
+     "f1": false
+    }
+   }
+  },
+  {
+   "muc": "nguon_sua_ban_sao_khong_doi",
+   "dat": true,
+   "chi_tiet": "Hóa đơn tiền điện tháng này đây chị, chị chuyển khoản giúp em vào số 0123 456 789 nhé"
+  },
+  {
+   "muc": "nguoi_chuyen_thay_nguon_da_sua",
+   "dat": true,
+   "chi_tiet": {
+    "tac_gia": "B",
+    "tac_gia_ten": "Sỏi",
+    "ban": 1,
+    "nguon": {
+     "hoi_thoai": "hoi-thoai-1",
+     "tin": "m1",
+     "ban_hien_hanh": 2,
+     "trang_thai": "da_sua",
+     "dieu_huong": true
+    }
+   }
+  },
+  {
+   "muc": "ban_da_thay_cu_409",
+   "dat": true,
+   "chi_tiet": [
+    409,
+    {
+     "loi": "tin_goc_da_doi"
+    }
+   ]
+  },
+  {
+   "muc": "chuyen_tiep_lan_hai_ban_2",
+   "dat": true,
+   "chi_tiet": [
+    200,
+    {
+     "tin": "m3",
+     "hoi_thoai": "hoi-thoai-2",
+     "nhip": 9,
+     "chuyen_tiep": {
+      "hoi_thoai": "hoi-thoai-1",
+      "tin": "m1",
+      "ban": 2,
+      "tac_gia": "B"
+     },
+     "phan": {
+      "c1": true
+     }
+    }
+   ]
+  },
+  {
+   "muc": "nguon_thu_hoi_ban_sao_con",
+   "dat": true,
+   "chi_tiet": [
+    2,
+    200
+   ]
+  },
+  {
+   "muc": "nguoi_chuyen_mat_duong_ve_nguon",
+   "dat": true
+  },
+  {
+   "muc": "chuyen_tiep_nguon_da_thu_hoi_409",
+   "dat": true,
+   "chi_tiet": [
+    409,
+    {
+     "loi": "tin_goc_da_thu_hoi"
+    }
+   ]
+  },
+  {
+   "muc": "ban_sao_khong_sua",
+   "dat": true,
+   "chi_tiet": [
+    409,
+    {
+     "loi": "tin_chuyen_tiep_khong_sua"
+    }
+   ]
+  },
+  {
+   "muc": "thu_hoi_rieng_ban_sao",
+   "dat": true,
+   "chi_tiet": [
+    [
+     "m2",
+     true
+    ],
+    [
+     "m3",
+     false
+    ]
+   ]
+  },
+  {
+   "muc": "byte_ban_sao_da_thu_hoi_bi_chan",
+   "dat": true,
+   "chi_tiet": 410
+  },
+  {
+   "muc": "the_v1_chi_o_hoi_thoai_1_cua_may",
+   "dat": true,
+   "chi_tiet": {
+    "A@hoi-thoai-1": true,
+    "A@hoi-thoai-2": false,
+    "B@hoi-thoai-1": false,
+    "C@hoi-thoai-2": false
+   }
+  },
+  {
+   "muc": "danh_sach_hoi_thoai_bao_canh_bao_dung_cho",
+   "dat": true,
+   "chi_tiet": {
+    "hoi-thoai-1": true,
+    "hoi-thoai-2": false
+   }
+  },
+  {
+   "muc": "luong_v1_moi_hoi_thoai_mot_su_kien_mo",
+   "dat": true,
+   "chi_tiet": [
+    [
+     "hoi-thoai-1",
+     [
+      "A",
+      "B"
+     ]
+    ],
+    [
+     "hoi-thoai-2",
+     [
+      "A",
+      "C"
+     ]
+    ]
+   ]
+  },
+  {
+   "muc": "luong_v1_khong_co_chuyen_tiep_ten_tep",
+   "dat": true
+  },
+  {
+   "muc": "chu_ban_sao_toi_v1_nhu_tin_nguoi_chuyen_o_dich",
+   "dat": true,
+   "chi_tiet": [
+    {
+     "id": "e7",
+     "loai": "tin",
+     "hoi_thoai": "hoi-thoai-2",
+     "tin": "m3",
+     "ban": 1,
+     "nguoi_gui": "A",
+     "noi_dung": "Em nhầm, chị chuyển vào số 0987 654 321 mới đúng",
+     "gio_phat": 9,
+     "gio_giao": 9
+    }
+   ]
+  },
+  {
+   "muc": "phat_lai_tuong_duong",
+   "dat": true,
+   "chi_tiet": {}
+  },
+  {
+   "muc": "xuat_dinh_dang_3",
+   "dat": true,
+   "chi_tiet": "lab-messaging/3"
+  },
+  {
+   "muc": "phat_lai_dong_lenh_thu_muc_moi",
+   "dat": true,
+   "chi_tiet": {
+    "ma_thoat": 0,
+    "tep": [
+     "luong_v1.json",
+     "tom_tat.json",
+     "vet.jsonl"
+    ],
+    "loi": ""
+   }
+  },
+  {
+   "muc": "luong_v1_dong_lenh_khop_luong_phien",
+   "dat": true,
+   "chi_tiet": 11
+  },
+  {
+   "muc": "dong_lenh_dung_lai_hoi_thoai_va_quan_he_chuyen_tiep",
+   "dat": true,
+   "chi_tiet": {
+    "cac_hoi_thoai": [
+     "hoi-thoai-1",
+     "hoi-thoai-2"
+    ]
+   }
+  },
+  {
+   "muc": "phien_safeguard-stream/1_van_chay",
+   "dat": true,
+   "chi_tiet": {
+    "id": "20261212-184047-aa34",
+    "phat_lai_khop": true,
+    "chuyen_tiep": [
+     400,
+     "phien_khong_ho_tro_chuyen_tiep"
+    ],
+    "co_the": true,
+    "co_danh_sach_hoi_thoai": false
+   }
+  },
+  {
+   "muc": "phien_lab-messaging/1_van_chay",
+   "dat": true,
+   "chi_tiet": {
+    "id": "20261212-184047-0411",
+    "phat_lai_khop": true,
+    "chuyen_tiep": [
+     400,
+     "phien_khong_ho_tro_chuyen_tiep"
+    ],
+    "co_the": true,
+    "co_danh_sach_hoi_thoai": false
+   }
+  },
+  {
+   "muc": "phien_lab-messaging/2_van_chay",
+   "dat": true,
+   "chi_tiet": {
+    "id": "20261212-184047-5204",
+    "phat_lai_khop": true,
+    "chuyen_tiep": [
+     400,
+     "phien_khong_ho_tro_chuyen_tiep"
+    ],
+    "co_the": true,
+    "co_danh_sach_hoi_thoai": false
+   }
+  },
+  {
+   "muc": "mo_lai_20261212-184047-9ad8",
+   "dat": true,
+   "chi_tiet": {
+    "khop": true,
+    "chieu_khop": true
+   }
+  },
+  {
+   "muc": "mo_lai_20261212-184047-aa34",
+   "dat": true,
+   "chi_tiet": {
+    "khop": true,
+    "chieu_khop": null
+   }
+  },
+  {
+   "muc": "mo_lai_20261212-184047-0411",
+   "dat": true,
+   "chi_tiet": {
+    "khop": true,
+    "chieu_khop": true
+   }
+  },
+  {
+   "muc": "mo_lai_20261212-184047-5204",
+   "dat": true,
+   "chi_tiet": {
+    "khop": true,
+    "chieu_khop": true
+   }
+  },
+  {
+   "muc": "mo_lai_giu_quan_he_chuyen_tiep",
+   "dat": true
+  }
+ ],
+ "dat": "46/46"
+}
