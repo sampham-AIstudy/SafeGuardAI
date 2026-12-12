@@ -367,3 +367,10 @@ Quyết định: Triển khai tuần tự cả ba đợt tại `7ec5503` theo D1
 Phương án đã xét: mã hóa mọi thứ thành chữ; mở rộng Lab và giữ đường chạy V1; thay bằng máy chủ nhắn tin khác. Về tiến độ, duyệt từng đợt hoặc duyệt cả ba với nghiệm thu độc lập sau từng đợt.
 Lý do: người dùng cần trải nghiệm nhắn tin tự nhiên, gồm cả tài liệu và tệp thông thường, độc lập với khả năng phân tích của Safeguard; chỉ trình lại khi ảnh hưởng đáng kể tới phạm vi, mục tiêu, chi phí hay quyết định đã chấp nhận. Nguồn phê duyệt: người dùng, kênh mini-safeguard, tin 544a3027-6bd3-4027-9cb4-3f46fa9b2668.
 Phân tích: [Phân tích cho D38](project/messaging-platform-proposal.md#phân-tích-cho-d38), phương án gốc tại `7ec5503`.
+
+## D39: Bắt đầu nghiên cứu cơ chế hiểu hội thoại trên nền V1 và Messaging Platform
+Ngày: 2026-12-13 | Trạng thái: accepted
+Quyết định: Nghiên cứu cách hệ nhận biết, ghi nhớ, liên tưởng và suy luận cả trước khi có nghi vấn. Đội tự chọn và điều chỉnh câu hỏi, phương pháp và thiết kế ứng viên theo bằng chứng, kể cả khi cần phản biện các đề xuất ban đầu. Giữ Vision làm căn cứ, trình người dùng mọi thay đổi có ý nghĩa đối với Vision; chưa triển khai V2.
+Phương án đã xét: lấy việc đưa đúng căn cứ và phản chứng trở lại đúng lượt làm câu hỏi chung; nghiên cứu rộng hơn cơ chế hình thành cách hiểu.
+Lý do: truy hồi kịp thời là một kết quả cần đạt nhưng chưa giải thích được sự hình thành quan hệ ban đầu. Chỉ dẫn và phê duyệt của người dùng trong kênh mini-safeguard, tin 24e3117e-6206-420e-92f6-dc90796fb5ef và 26332817-4852-4802-b7b7-1e6aafde3856.
+Phân tích: [Phân tích cho D39](project/hieu-hoi-thoai-2026-12-12.md#phân-tích-cho-d39)

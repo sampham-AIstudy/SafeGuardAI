@@ -61,3 +61,7 @@ Khi đã thống nhất cách diễn giải, câu hỏi kế tiếp mới là kh
 ## Truy nguyên
 
 [Chín tài liệu nguyên bản](../sources/safeguard-knowledge-2026-12-12/README.md) được đối chiếu từng byte với ZIP có SHA-256 `7d07f9663b2ed4a4b1607cef166fceebd002ba5533032bfaf79c6dfd4cf55273`. Trong [hồ sơ trao đổi](../sources/safeguard-knowledge-2026-12-12/08-discussion-record.md), mục 00 là hồi dựng; lượt 01–11 giữ các phát biểu người dùng còn truy xuất được, đánh dấu cả câu của ChatGPT được người dùng trích lại. Lời đáp của ChatGPT được ghi theo nội dung. Vì vậy không thể phục hồi từng chữ của phần đối thoại sớm chỉ từ gói này. [Phân loại xác lập, đề xuất và câu hỏi mở](../sources/safeguard-knowledge-2026-12-12/05-decisions-and-open-questions.md) · [Đối chiếu Vision ở thời điểm lập hồ sơ](../sources/safeguard-knowledge-2026-12-12/06-vision-and-handoff.md)
+
+### Phân tích cho D39
+
+Đưa đúng nguồn trở lại ở một lượt cho thấy hệ đã tìm được căn cứ. Dù giao sẵn căn cứ đó, ta vẫn có thể chưa biết “chiếc này” chỉ vật nào trong ảnh, ai đang nói đến nó, hoặc tại sao một tin mới làm đổi cách đọc hai tin cũ. Người dùng duyệt việc nghiên cứu các cơ chế này trên nền V1 và Messaging Platform. Giá trị của mạng từng tin, Clef-omni và cách phân vai giữa nhận biết, chú ý, trí nhớ, suy luận đều là câu hỏi mở. Ưu tiên một thiết kế ứng viên có thể giải thích diễn tiến và giới hạn; phương pháp có thể đổi khi xuất hiện bằng chứng mới.
