@@ -4,7 +4,7 @@ Tóm tắt: Q-003 và Q-004 đã trả lời một phần. **Suy luận, tin c�
 Bí danh: information network, evolving information space, knowledge graph, temporal graph, temporal property graph, RDF-star, hypergraph, factor graph, bitemporal, provenance, truth maintenance, incremental view maintenance, blocking, entity resolution, ANN, link prediction, không gian thông tin biến đổi, quan hệ nhiều ngôi, quan hệ muộn, xem lại căn cứ, mang thong tin, khong gian thong tin bien doi, do thi, do thi thoi gian, do thi tri thuc, quan he nhieu ngoi, quan he muon, hai truc thoi gian, truyen nguyen can cu, sinh ung vien, du doan lien ket, xem lai can cu
 Rà soát lần cuối: 2026-12-09
 
-Mạng từng tin có thể đưa một ảnh cũ trở lại qua câu tham chiếu trung gian. Điểm cạnh chỉ gợi ý đọc lại; sự kiện đến sau còn có thể đổi cách hiểu giữa hai tin cũ. [Phân tích ngày 12/12](../../project/hieu-hoi-thoai-2026-12-12.md).
+Mạng từng tin có thể đưa một ảnh cũ trở lại qua câu tham chiếu trung gian. Điểm cạnh chỉ gợi ý đọc lại; sự kiện đến sau còn có thể đổi cách hiểu giữa hai tin cũ. [Cơ chế hình thành, tìm lại và rà liên hệ giữa các tin](message-relations-and-attention.md) · [Phân tích ngày 12/12](../../project/hieu-hoi-thoai-2026-12-12.md).
 
 ## Vì sao quan trọng với Safeguard
 
@@ -81,3 +81,4 @@ Trạng thái: phác thảo. **Giả thuyết.** Trong luồng mô phỏng có k
 - 2026-12-05: trả lời một phần Q-003 và Q-004 từ nguồn gốc. Tách cấu trúc lưu, cập nhật căn cứ và tìm ứng viên. Thêm Q-018, HYP-006 và bài con về rà lại quan hệ theo thời gian.
 - 2026-12-06: thêm [ghi chú liên kết thông tin đến muộn](late-linking.md): các hướng đã có, phần không cần đo, phiên bản nhỏ nhất nếu cần, và nới lỏng lỗ hổng gốc quan sát của EXP-004 (giả thuyết).
 - 2026-12-09: phân biệt duyệt mạng hiện có với khám phá liên kết và cập nhật tình trạng EXP-006.
+- 2026-12-12: bổ sung phương án chấm liên hệ theo từng tin, lý do cần đọc qua nhiều cạnh và phép đối chiếu với các cách tìm căn cứ hiện có. [Cơ chế và câu hỏi nghiên cứu](message-relations-and-attention.md).

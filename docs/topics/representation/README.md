@@ -4,7 +4,7 @@ Tóm tắt: **Đề xuất, tin cậy trung bình.** Mô tả thông tin hội t
 Bí danh: vai trò thông tin, vai tro thong tin, unified representation, multimodal embedding, biểu diễn thống nhất, bieu dien thong nhat, bieu dien thong tin, phân loại thông tin, phan loai thong tin, information taxonomy, modality, dạng tín hiệu, dang tin hieu, đơn vị giao tiếp, don vi giao tiep, hành vi giao tiếp, hanh vi giao tiep, speech act, ngữ cảnh, ngu canh, dữ kiện có kiểu, du kien co kieu, định danh, dinh danh, vector
 Rà soát lần cuối: 2026-12-09
 
-Một bản chép lời có thể ứng với nhiều giọng nói. Phép chấm chung trên tín hiệu gốc mở thêm cách đánh giá quan hệ xuyên phương thức; chất lượng trên hội thoại còn mở. [Phân tích ngày 12/12](../../project/hieu-hoi-thoai-2026-12-12.md).
+Một bản chép lời có thể ứng với nhiều giọng nói. Phép chấm chung trên tín hiệu gốc mở thêm cách đánh giá quan hệ xuyên phương thức; chất lượng trên hội thoại còn mở. [Phân tích ngày 12/12](../../project/hieu-hoi-thoai-2026-12-12.md) · [Đối chiếu tài liệu và mã Clef-omni](../../sources/clef-omni-method-evidence.md).
 
 ## Vì sao quan trọng với Safeguard
 
