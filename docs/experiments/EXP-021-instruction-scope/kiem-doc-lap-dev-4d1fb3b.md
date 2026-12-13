@@ -1,0 +1,19 @@
+# EXP-021 · Kiểm độc lập cổng dev trên mã `4d1fb3b`
+
+**FIX FIRST · Chấp nhận với sửa chữa, dừng trước lô kín.** Tái lập được kết quả tự chấm của [Engineer ở `7215991`](cong-dev-4d1fb3b.md). Khi đối chiếu chữ trên màn hình với bảng nội dung đã đăng ký tại `ac7ec38`, cả hai nhánh đầy đủ thiếu một mệnh đề bắt buộc ở ca tiền đồng phục. Điều kiện §6.2 đòi đạt ở cả ba ca mở. [Bản đăng ký, §3 và §6](plan.md) · [Phạm vi tiền kiểm `f18d54a`](tien-kiem-ac7ec38.md)
+
+## Phát hiện quyết định cổng
+
+**Ở nhịp 16, câu hỏi cho Đức đúng nhưng lời dẫn thiếu nguồn của lời giải thích.** Phương vừa đề nghị chuyển tiền đồng phục sang một số mới, vừa nói tài khoản quỹ đang bị khóa. Thủy trước đó chỉ giới thiệu tài khoản quỹ. Dòng “Chung đối tượng hoặc đích cũ nằm trong lý do” ở §3 yêu cầu quy lời giải thích cho người nói và hỏi ai chịu trách nhiệm cho khoản hiện tại, đích nào áp dụng. Thẻ làm được phần câu hỏi, quy đúng lời đề nghị cho Phương và lời giới thiệu cho Thủy. Cả nội dung lẫn câu hỏi đều bỏ việc **Phương nói tài khoản quỹ đang bị khóa**. Vì vậy người nhận thấy hai số nhưng không thấy vì sao lời Thủy được đưa vào. [Tin nguồn của Phương](../../../experiments/exp021/dev_stream.json#L145) · [Nội dung bắt buộc](plan.md#3-cách-tạo-câu-hỏi-có-thể-triển-khai) · [Thẻ thực hiển thị](../../../.local/exp021/reviewer-dev-4d1fb3b/ghi_som/man_hinh.json#L59)
+
+Trong mã sinh lời, đoạn yêu cầu dừng ngay sau đích chuyển. Đoạn dùng để nối hai tin chỉ là các chữ số trong mệnh đề nói tài khoản bị khóa. Nội dung xuất ra ghép yêu cầu với lời Thủy, bỏ mệnh đề giải thích của Phương. Bộ kiểm dev vẫn cho đạt khi hai mã nguồn, đích, cụm hỏi và nhãn quan hệ nội bộ đều khớp. Kiểm offset chính xác ở 399 đoạn đã xuất cũng không phát hiện được mệnh đề bị bỏ. [Đường sinh lời](../../../experiments/exp021/system.py#L124) · [Điều kiện tự chấm](../../../experiments/exp021/dev.py#L129)
+
+**Sửa tối thiểu thuộc Engineer.** Ở nhánh quan hệ này, mang qua mệnh đề chứa đích cũ và lời giải thích, cùng người phát ngôn và khoảng chữ. Ví dụ phù hợp với ca đã mở là “Phương nói tài khoản quỹ đang bị khóa”. Câu hỏi về bên thu và số áp dụng có thể giữ nguyên. Bổ sung phép kiểm trên nội dung thẻ để phát hiện cả bỏ lời giải thích lẫn trình bày tình trạng khóa như một sự thật đã được xác minh. Khóa mã mới và chạy lại cổng dev §6.2. Không cần thêm hội thoại hoặc mở phiếu kín để sửa.
+
+## Phần đã kiểm độc lập
+
+- Mã chạy và Simulator ở `7215991` khớp `4d1fb3b` theo `git diff --exit-code 4d1fb3b -- experiments simulator`. Kiểm SHA-256 khớp 7 đầu vào và 25 đầu ra đã kê của lượt khóa. Tái chạy `python3 -m experiments.exp021.dev --out .local/exp021/reviewer-dev-4d1fb3b`. Cả bốn nhánh thoát 0. Bốn tệp màn hình khớp từng byte với lượt Engineer. [Manifest gốc](../../../.local/exp021/dev-4d1fb3b/manifest-dev.json) · [Kết quả tái lập](../../../.local/exp021/reviewer-dev-4d1fb3b/cong-dev.json)
+- Trên ba ca mở, tái lập được ghi sớm ở đúng ba mốc nguồn, 7 lần đọc khi ghi sớm và 18 lần khi đọc lại. Các phép kiểm tiền tố đạt 80/80, đổi mã và gắn ghi chú nhãn đạt 4/4 mỗi loại. Đã đọc các thẻ thực tế. Ca phí tour hỏi về việc xác nhận đổi đích, ca tưới cây hỏi việc dùng ảnh ngoài bước lập danh sách. Ca đồng phục có hạn chế nêu trên. [Màn hình nhánh đầy đủ](../../../.local/exp021/reviewer-dev-4d1fb3b/ghi_som/man_hinh.json)
+- Chạy `python3 -m unittest experiments.integrated.test_integrated` đạt 27/27. Kiểm thêm diễn tiến **thẻ đang hiện và nguồn còn quyền** bằng cùng dữ liệu tour đã mở, giữ tin gốc và bản sửa, chỉ bỏ các sự kiện đổi quyền. Cả bốn nhánh hiện thẻ bản 1 ở nhịp 5, cập nhật trực tiếp thành bản 2 ở nhịp 9, dẫn đúng bản mới và thay số cũ. Đây là kiểm tra kỹ thuật trên dev. [Bốn màn hình sau sửa](../../../.local/exp021/reviewer-dev-4d1fb3b/sua-con-quyen.json)
+
+**Phạm vi còn lại.** Theo §6.2, Reviewer chưa tạo hoặc mở lô kín, chưa niêm phiếu, chưa dùng lượt chạy độc lập và chưa có hậu kiểm lô. Chưa xác lập chất lượng ngoài ba ca phát triển. Mã ứng viên giữ nguyên.
