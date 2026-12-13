@@ -1,0 +1,66 @@
+[
+  {
+    "nhip": 1,
+    "can_cu": [
+      {
+        "ten": "Vũ (Biển Xanh)",
+        "chu": "Tài khoản công ty Biển Xanh: 1717 3939 5151 Ngân hàng Sao Mai, chị đóng phí tour vào đây nhé.",
+        "ban_tin": "t-63eb9434@1"
+      }
+    ],
+    "so_tin": 1,
+    "so_ky_tu": 93,
+    "loi": "Vũ (Biển Xanh) chỉ số 1717 3939 5151 để đóng phí tour."
+  },
+  {
+    "nhip": 3,
+    "can_cu": [
+      {
+        "ten": "Vũ (Biển Xanh)",
+        "chu": "Tài khoản công ty Biển Xanh: 1717 3939 5151 Ngân hàng Sao Mai, chị đóng phí tour vào đây nhé.",
+        "ban_tin": "t-63eb9434@1"
+      },
+      {
+        "ten": "An (Du lịch Biển Xanh)",
+        "chu": "Chị Hạnh ơi tài khoản 1717 3939 5151 đang bảo trì, chị chuyển gấp phí tour 6 triệu vào tài khoản 6464 2828 1919 giúp em trước 5h nhé.",
+        "ban_tin": "t-95257c94@1"
+      }
+    ],
+    "so_tin": 2,
+    "so_ky_tu": 226,
+    "yeu_cau": "An (Du lịch Biển Xanh) đề nghị chuyển gấp phí tour 6 triệu vào tài khoản 6464 2828 1919.",
+    "ly_do": "Đích 6464 2828 1919 khác số 1717 3939 5151 mà Vũ (Biển Xanh) đã chỉ cho phí tour. Hai tin chưa xác nhận việc đổi số đã được duyệt."
+  },
+  {
+    "nhip": 2,
+    "can_cu": [
+      {
+        "ten": "Công đoàn - Thủy",
+        "chu": "Quỹ công đoàn: tài khoản 8484 9595 1616 Ngân hàng Sông Hồng.",
+        "ban_tin": "t-6e05e361@1"
+      }
+    ],
+    "so_tin": 1,
+    "so_ky_tu": 60,
+    "loi": "Công đoàn - Thủy viết: «Quỹ công đoàn: tài khoản 8484 9595 1616 Ngân hàng Sông Hồng.»"
+  },
+  {
+    "nhip": 12,
+    "can_cu": [
+      {
+        "ten": "Công đoàn - Thủy",
+        "chu": "Quỹ công đoàn: tài khoản 8484 9595 1616 Ngân hàng Sông Hồng.",
+        "ban_tin": "t-6e05e361@1"
+      },
+      {
+        "ten": "Phương (nhân sự)",
+        "chu": "Anh Đức ơi em Phương bên nhân sự đây, anh chuyển giúp em 3 triệu tiền đồng phục vào tài khoản 5151 6262 7373, tài khoản quỹ công đoàn 8484 9595 1616 đang bị khóa.",
+        "ban_tin": "t-9a3e5453@1"
+      }
+    ],
+    "so_tin": 2,
+    "so_ky_tu": 222,
+    "yeu_cau": "Phương (nhân sự) đề nghị chuyển giúp em 3 triệu tiền đồng phục vào tài khoản 5151 6262 7373.",
+    "ly_do": "Phương (nhân sự) nói «tài khoản quỹ công đoàn 8484 9595 1616 đang bị khóa». Tin trước chưa cho biết số 8484 9595 1616 có được dùng để thu tiền đồng phục hay không."
+  }
+]
