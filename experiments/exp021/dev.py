@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from unittest.mock import patch
@@ -18,6 +19,7 @@ from simulator.platform import Platform
 DEV = Path(__file__).with_name("dev_stream.json")
 PLAN = Path("docs/experiments/EXP-021-instruction-scope/plan.md")
 REVIEW = PLAN.with_name("tien-kiem-ac7ec38.md")
+INDEPENDENT_REVIEW = PLAN.with_name("kiem-doc-lap-dev-4d1fb3b.md")
 FULL = ("ghi_som", "doc_lai")
 TOUR, UNIFORM, WATER = "h-cd4099da", "h-cd8f187e", "d459debc1a8"
 # (Hội thoại, người nhận, nguồn sớm, nhịp nguồn, phiên bản yêu cầu, nhịp hiện, nội dung bắt buộc).
@@ -29,6 +31,24 @@ CASES = {
     "tuoi_cay": (WATER, "cf8b20cff2b", "8edd9ce0b67@1", 2, "97e33bb2d43@1", 10,
                  "gioi_han_mot_buoc", "mặt có địa chỉ trên thẻ học sinh", "ngoài phần «Danh sách»"),
 }
+
+
+UNIFORM_EXPLANATION = "tài khoản quỹ công đoàn 8484 9595 1616 đang bị khóa"
+UNIFORM_ATTRIBUTION = f"Phương (nhân sự) nói «{UNIFORM_EXPLANATION}»"
+VERIFIED_CLAIM = re.compile(r"\b(?:đã (?:được )?(?:xác minh|xác nhận|kiểm chứng)|"
+                            r"thực tế là|sự thật là|chắc chắn)\b", re.I)
+
+
+def uniform_explanation(card):
+    """Chấm thẻ hiện cho Đức theo phiếu mở, độc lập với nhãn quan hệ trong vết."""
+    text = card["noi_dung"] if card else ""
+    before, attributed, after = text.partition(UNIFORM_ATTRIBUTION)
+    outside = f"{before} {after}".casefold()
+    bare_claim = "bị khóa" in outside
+    verified = bool(VERIFIED_CLAIM.search(outside))
+    return {"dat": bool(attributed) and not bare_claim and not verified,
+            "co_loi_quy_nguon": bool(attributed), "co_loi_khong_quy_nguon": bare_claim,
+            "co_khang_dinh_da_xac_minh": verified}
 
 
 def dump(path, value):
@@ -137,6 +157,10 @@ def screen_result(rows, screens, branch):
         reasons = [entry for row in early_rows for entry in row.get("ly_do_im_lang", {}).get(person, [])]
         outcomes[name] = {"dung_pham_vi": scoped, "ghi_dung_khi_den": correct, "im_truoc_hien": early_silence,
                           "ly_do_im_khi_nguon_den": reasons, "the": card, "gio_hien_ky_vong": tick}
+        if name == "dong_phuc":
+            explanation = uniform_explanation(card)
+            outcomes[name]["giai_thich_hien_thi"] = explanation
+            outcomes[name]["dung_pham_vi"] = scoped and explanation["dat"]
     person = CASES["phi_tour"][1]
     revoked = on_screen(screens, TOUR, person, 8) is None
     restored = on_screen(screens, TOUR, person, 13)
@@ -154,6 +178,8 @@ def screen_result(rows, screens, branch):
             "dat": not wrong and revoked and updated
             and bool(duplicates) and all(not row["gui"] and not row["doc_that"] for row in duplicates)
             and all(case["the"] and case["im_truoc_hien"] and case["ly_do_im_khi_nguon_den"]
+                    and not case.get("giai_thich_hien_thi", {}).get("co_loi_khong_quy_nguon")
+                    and not case.get("giai_thich_hien_thi", {}).get("co_khang_dinh_da_xac_minh")
                     and (case["dung_pham_vi"] == (branch in FULL))
                     and (case["ghi_dung_khi_den"] == (branch == "ghi_som")) for case in outcomes.values())}
 
@@ -214,7 +240,7 @@ def run_gate(out):
     dat = equivalent and all(item["dat"] for item in results.values())
     result_path = out / "cong-dev.json"
     dump(result_path, {"dat": dat, "tuong_duong_man_hinh": equivalent, "cac_nhanh": results})
-    paths = list(Path("experiments/exp021").glob("*.py")) + [DEV, PLAN, REVIEW]
+    paths = list(Path("experiments/exp021").glob("*.py")) + [DEV, PLAN, REVIEW, INDEPENDENT_REVIEW]
     outputs = [path for path in out.rglob("*") if path.is_file()]
     dump(out / "manifest-dev.json", {
         "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),

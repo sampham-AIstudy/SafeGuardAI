@@ -31,6 +31,8 @@ DIRECTED = pattern(r"\b(?:ơi|hãy|vui lòng|nhờ|giúp|nhé|nha|cần|phải|e
 GROUP = pattern(r"\b(?:mọi người|cả nhóm|các bạn|các anh chị)\b")
 CHANGE = pattern(r"\b(?:đổi (?:số|đích|tài khoản)|(?:tài khoản|số) mới|số khác|"
                  r"bảo trì|bị khóa|tạm khóa|tạm ngưng|gửi nhầm|đính chính)\b")
+ACCOUNT_REASON = pattern(r"\b(?:bảo trì|(?:bị|đang|tạm)\s+(?:tạm\s+)?(?:khóa|phong tỏa|lỗi|ngưng|dừng)|"
+                         r"không (?:còn |thể )?(?:dùng|sử dụng|nhận)|hết hiệu lực|đã đóng)\b")
 CORRECTION = pattern(r"\b(?:đính chính|sửa lại|gửi nhầm)\b")
 PROCEDURE = pattern(r"\b(?:đổi|chuyển|đăng ký|cấp lại|gia hạn|nhận|nộp|đối soát|bàn giao)\s+"
                     r"(?:ca(?: trực)?|lịch|buổi|suất|thẻ|hồ sơ|phiếu|giấy|đơn|biên lai|hàng|thiết bị)\b")
@@ -46,6 +48,13 @@ class Span:
     tu: int
     den: int
     chu: str
+
+
+@dataclass(frozen=True)
+class AccountMention:
+    so: Span
+    nguoi: str
+    giai_thich: Span | None
 
 
 @dataclass(frozen=True)
@@ -66,7 +75,7 @@ class Record:
     ca_nhom: bool = False
     can_kiem_rieng: bool = False
     dinh_chinh: bool = False
-    so_nhac: list[Span] = field(default_factory=list)
+    so_nhac: list[AccountMention] = field(default_factory=list)
 
 
 def span(message, start, end):
@@ -105,13 +114,22 @@ def stance(message, clause, start, action, quotes):
     return "chi_dan"
 
 
-def account_mentions(text, numbers, destination):
-    for part in CLAUSE.finditer(text):
+def account_mentions(message, numbers, destination):
+    for part in CLAUSE.finditer(message.noi_dung):
         markers = list(ACCOUNT_WORD.finditer(part[0]))
-        for item in numbers:
-            if part.start() <= item.tu < part.end() and digits(item.chu) != digits(destination.chu):
-                if any(mark.end() <= item.tu - part.start() for mark in markers):
-                    yield item
+        if not markers:
+            continue
+        local = [item for item in numbers if part.start() <= item.tu < part.end()]
+        for item in local:
+            if digits(item.chu) == digits(destination.chu):
+                continue
+            if not any(mark.end() <= item.tu - part.start() for mark in markers):
+                continue
+            # Không gán tình trạng của một mệnh đề có nhiều số cho riêng một tài khoản.
+            tail = message.noi_dung[item.den:part.end()]
+            explanation = (match_span(message, part)
+                           if len(local) == 1 and ACCOUNT_REASON.search(tail) else None)
+            yield AccountMention(item, message.nguoi_gui, explanation)
 
 
 def money_record(message, clause, start, end, action, numbers, quotes):
@@ -142,7 +160,7 @@ def money_record(message, clause, start, end, action, numbers, quotes):
                   mo_dau=clause[:action.start()], ca_nhom=bool(GROUP.search(clause[:action.start()])),
                   can_kiem_rieng=bool(CHANGE.search(message.noi_dung) or URGENT.search(clause)),
                   dinh_chinh=bool(CORRECTION.search(message.noi_dung)),
-                  so_nhac=list(account_mentions(message.noi_dung, numbers, local[0])))
+                  so_nhac=list(account_mentions(message, numbers, local[0])))
 
 
 def data_record(message, clause, start, end, options, quotes):

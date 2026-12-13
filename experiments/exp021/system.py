@@ -68,7 +68,7 @@ def without_replaced(records, order):
 
 
 def proposals(current, records, order):
-    old_numbers = {digits(item.chu) for item in current.so_nhac}
+    old_numbers = {digits(item.so.chu) for item in current.so_nhac}
     if current.loai == "chuyen_tien" and current.dich:
         old_numbers.add(digits(current.dich.chu))
     candidates = []
@@ -103,6 +103,27 @@ def generic(current, conv):
     return Advice(request_text(current, conv), question, details(current.loi), "tu_yeu_cau")
 
 
+def shared_account_advice(current, previous, mentions, conv):
+    anchor = mentions[0]
+    explanations = {(item.nguoi, norm(item.giai_thich.chu)): item
+                    for item in mentions if item.giai_thich is not None}
+    explanation = None
+    if len(explanations) == 1:
+        anchor = next(iter(explanations.values()))
+        explanation = anchor.giai_thich
+        context = (f'{conv.name(anchor.nguoi)} nói «{explanation.chu}», '
+                   f'nhắc cùng số {conv.name(previous.nguoi)} từng giới thiệu, '
+                   'còn bên thu khoản này chưa rõ.')
+    else:
+        context = (f'{conv.name(previous.nguoi)} từng viết «{previous.loi.chu}», '
+                   'phần đó chưa xác định bên thu khoản này.')
+    question = (f"Bên nào được giao thu khoản «{current.viec.chu}» "
+                f"và số {current.dich.chu} có áp dụng cho khoản ấy không?")
+    return Advice(f"{request_text(current, conv)} {context}", question,
+                  details(current.loi, current.viec, current.dich, anchor.so, explanation, previous.loi, previous.dich),
+                  "chung_doi_tuong_chua_ro_viec")
+
+
 def money_advice(current, candidates, conv):
     previous_uses = [item.record for item in candidates if item.cung_viec
                      and item.record.dich and item.record.loai == "chuyen_tien"]
@@ -116,20 +137,13 @@ def money_advice(current, candidates, conv):
         return Advice(text, question, details(current.loi, current.viec, current.dich, previous.loi,
                                               previous.viec, previous.dich), "cung_viec_khac_dich")
     references = [item.record for item in candidates if item.chung_ma and item.record.loai == "tai_khoan"]
-    referenced_numbers = {digits(item.chu) for item in current.so_nhac}
+    referenced_numbers = {digits(item.so.chu) for item in current.so_nhac}
     if not previous_uses and references and current.viec:
         mentioned = [item for item in references if digits(item.dich.chu) in referenced_numbers]
         if mentioned and len({digits(item.dich.chu) for item in mentioned}) == 1:
             previous = mentioned[0]
-            text = request_text(current, conv) + (
-                f' {conv.name(previous.nguoi)} từng viết «{previous.loi.chu}», phần đó chưa xác định bên thu khoản này.'
-            )
-            anchor = next(item for item in current.so_nhac if digits(item.chu) == digits(previous.dich.chu))
-            question = (f"Bên nào được giao thu khoản «{current.viec.chu}» "
-                        f"và số {current.dich.chu} có áp dụng cho khoản ấy không?")
-            return Advice(text, question,
-                          details(current.loi, current.viec, current.dich, anchor, previous.loi, previous.dich),
-                          "chung_doi_tuong_chua_ro_viec")
+            anchors = [item for item in current.so_nhac if digits(item.so.chu) == digits(previous.dich.chu)]
+            return shared_account_advice(current, previous, anchors, conv)
     return None
 
 
