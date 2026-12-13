@@ -22,6 +22,8 @@ Hai nội dung còn lại là hai phiên bản của thẻ về yêu cầu chuy�
 
 **Phép phân biệt có giá trị tiếp theo.** Trước lời yêu cầu, hệ có thể ghi “Bình nói dự toán của xưởng ghi số này” với đúng nguồn và phạm vi. Chỉ đến khi có lời yêu cầu mới cần xét hai tin có thể so với nhau đến đâu. Nên tìm cặp đã có mà cả hai vế đều khác số, nhưng một vế cùng khoản việc, vế kia khác khoản hoặc chưa thể xác định. Giữ cùng nội dung lời khuyên ở hai vế vẫn có thể che lỗi; đích chấm là *lý do cụ thể nào được phép đưa lên thẻ tại mốc đó*. Cần đối chứng đọc lại nguồn nguyên văn, cho phép giữ ngỏ, và ghi cả chi phí nếu sau này so với cách giữ quan hệ từ trước. EXP-006 đã có phép đổi phạm vi–giá trị; chỉ đáng mở phép thử khác nếu nó phân biệt được điều còn thiếu trong **lời tự do** trước và sau yêu cầu. [Hiện vật có thể dùng lại](existing-evidence-by-data-need.md) · [Kết quả EXP-006](../../experiments/EXP-006-relation-extraction/results.md)
 
+Tiền kiểm tìm được hai yêu cầu dev đều nhắc lại số cũ. Vũ đã nêu số để đóng phí tour. Thủy chỉ nêu số của quỹ công đoàn, còn lời Phương chưa xác lập quỹ có thu tiền đồng phục. Hai thẻ V1 đều dùng sự khác số làm lý do. Ở ca tour, câu đề nghị còn chỉ sang số đang bảo trì. Đã khóa cách chấm riêng đích chuyển và lý do được viết cho người nhận. [Hai tiền tố và đăng ký dùng lại](pham-vi-ly-do-doi-so.md)
+
 Kết quả độc lập về biên cụm ở EXP-018 giải quyết một vấn đề hẹp hơn. Thu hẹp đúng thêm ba đoạn so với cả hai đối chứng; cả ba vẫn để trống danh tính. Có thể dùng kết quả ấy khi cần định vị một lời nhờ. Nó chưa phân xử lời của hai người có nói về cùng việc hay chưa. [Hậu kiểm về biên cụm](../../experiments/EXP-018-contextual-memory/hau-kiem-bien-S-8c1af98.md)
 
 ## Vì sao quan trọng với Safeguard
