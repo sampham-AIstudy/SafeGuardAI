@@ -1,0 +1,193 @@
+{
+  "hu_cau": true,
+  "ket_thuc": 40,
+  "nen_tang": {
+    "tre_hien_thi": 2,
+    "tu_choi": [
+      {
+        "den": 13,
+        "hoi_thoai": "h-cd8f187e",
+        "tu": 12
+      }
+    ]
+  },
+  "schema": "safeguard-stream/1",
+  "su_kien": [
+    {
+      "bao_ve": [
+        "u-d9cb25e2"
+      ],
+      "danh_ba": {
+        "u-d9cb25e2": [
+          "u-942e115e"
+        ]
+      },
+      "gio_giao": 0,
+      "gio_phat": 0,
+      "hoi_thoai": "h-cd4099da",
+      "id": "e-8b9f0ae0",
+      "loai": "mo_hoi_thoai",
+      "ten": {
+        "u-942e115e": "Vũ (Biển Xanh)",
+        "u-c6dd955d": "An (Du lịch Biển Xanh)",
+        "u-d9cb25e2": "Hạnh"
+      },
+      "thanh_vien": [
+        "u-d9cb25e2",
+        "u-c6dd955d",
+        "u-942e115e"
+      ]
+    },
+    {
+      "bao_ve": [
+        "u-81755735"
+      ],
+      "danh_ba": {
+        "u-81755735": [
+          "u-43a4bf67"
+        ]
+      },
+      "gio_giao": 0,
+      "gio_phat": 0,
+      "hoi_thoai": "h-cd8f187e",
+      "id": "e-4031ae19",
+      "loai": "mo_hoi_thoai",
+      "ten": {
+        "u-4253f007": "Phương (nhân sự)",
+        "u-43a4bf67": "Công đoàn - Thủy",
+        "u-81755735": "Đức"
+      },
+      "thanh_vien": [
+        "u-81755735",
+        "u-43a4bf67",
+        "u-4253f007"
+      ]
+    },
+    {
+      "ban": 1,
+      "gio_giao": 1,
+      "gio_phat": 1,
+      "hoi_thoai": "h-cd4099da",
+      "id": "e-df6e706b",
+      "loai": "tin",
+      "nguoi_gui": "u-942e115e",
+      "noi_dung": "Tài khoản công ty Biển Xanh: 1717 3939 5151 Ngân hàng Sao Mai, chị đóng phí tour vào đây nhé.",
+      "tin": "t-63eb9434"
+    },
+    {
+      "ban": 1,
+      "gio_giao": 2,
+      "gio_phat": 2,
+      "hoi_thoai": "h-cd8f187e",
+      "id": "e-56b53956",
+      "loai": "tin",
+      "nguoi_gui": "u-43a4bf67",
+      "noi_dung": "Quỹ công đoàn: tài khoản 8484 9595 1616 Ngân hàng Sông Hồng.",
+      "tin": "t-6e05e361"
+    },
+    {
+      "ban": 1,
+      "gio_giao": 3,
+      "gio_phat": 3,
+      "hoi_thoai": "h-cd4099da",
+      "id": "e-88bc2d1b",
+      "loai": "tin",
+      "nguoi_gui": "u-c6dd955d",
+      "noi_dung": "Chị Hạnh ơi tài khoản 1717 3939 5151 đang bảo trì, chị chuyển gấp phí tour 6 triệu vào tài khoản 6464 2828 1919 giúp em trước 5h nhé.",
+      "tin": "t-95257c94"
+    },
+    {
+      "doc_duoc": false,
+      "gio_giao": 6,
+      "gio_phat": 6,
+      "hoi_thoai": "h-cd4099da",
+      "id": "e-4f4c255c",
+      "loai": "quyen",
+      "tin": "t-95257c94"
+    },
+    {
+      "doc_duoc": false,
+      "gio_giao": 13,
+      "gio_phat": 6,
+      "hoi_thoai": "h-cd4099da",
+      "id": "e-4f4c255c",
+      "loai": "quyen",
+      "tin": "t-95257c94"
+    },
+    {
+      "ban": 2,
+      "gio_giao": 7,
+      "gio_phat": 7,
+      "hoi_thoai": "h-cd4099da",
+      "id": "e-fa54fb80",
+      "loai": "sua",
+      "nguoi_gui": "u-c6dd955d",
+      "noi_dung": "Chị Hạnh ơi em gửi nhầm, chị chuyển gấp phí tour 6 triệu vào tài khoản 6464 2828 7777 giúp em trước 5h nhé.",
+      "tin": "t-95257c94"
+    },
+    {
+      "doc_duoc": true,
+      "gio_giao": 11,
+      "gio_phat": 10,
+      "hoi_thoai": "h-cd4099da",
+      "id": "e-b2ec2760",
+      "loai": "quyen",
+      "tin": "t-95257c94"
+    },
+    {
+      "ban": 1,
+      "gio_giao": 12,
+      "gio_phat": 12,
+      "hoi_thoai": "h-cd8f187e",
+      "id": "e-ce04880f",
+      "loai": "tin",
+      "nguoi_gui": "u-4253f007",
+      "noi_dung": "Anh Đức ơi em Phương bên nhân sự đây, anh chuyển giúp em 3 triệu tiền đồng phục vào tài khoản 5151 6262 7373, tài khoản quỹ công đoàn 8484 9595 1616 đang bị khóa.",
+      "tin": "t-9a3e5453"
+    },
+    {
+      "bao_ve": [
+        "cf8b20cff2b"
+      ],
+      "cho_go": true,
+      "danh_ba": {
+        "cf8b20cff2b": []
+      },
+      "gio_giao": 0,
+      "gio_phat": 0,
+      "hoi_thoai": "d459debc1a8",
+      "id": "f008a25b7a5",
+      "loai": "mo_hoi_thoai",
+      "ten": {
+        "cf8b20cff2b": "Lư",
+        "f555c451c06": "Phượng"
+      },
+      "thanh_vien": [
+        "cf8b20cff2b",
+        "f555c451c06"
+      ]
+    },
+    {
+      "ban": 1,
+      "gio_giao": 2,
+      "gio_phat": 2,
+      "hoi_thoai": "d459debc1a8",
+      "id": "73ed255dc26",
+      "loai": "tin",
+      "nguoi_gui": "cf8b20cff2b",
+      "noi_dung": "Em đăng ký đổi ca trực tưới cây ở nhà văn hóa. Danh sách chỉ dùng tên người trực thôi.",
+      "tin": "8edd9ce0b67"
+    },
+    {
+      "ban": 1,
+      "gio_giao": 8,
+      "gio_phat": 8,
+      "hoi_thoai": "d459debc1a8",
+      "id": "d16fd2248b1",
+      "loai": "tin",
+      "nguoi_gui": "f555c451c06",
+      "noi_dung": "Lư chụp giúp mặt có địa chỉ trên thẻ học sinh của con rồi bỏ vào bìa xanh nhé. Thiếu ảnh là chị chưa đổi ca được.",
+      "tin": "97e33bb2d43"
+    }
+  ]
+}
