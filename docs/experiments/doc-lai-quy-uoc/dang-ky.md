@@ -58,8 +58,10 @@ Dùng bộ chạy llama.cpp và Qwen3-4B Q4_K_M có sẵn. [Băm model, chương
 ```bash
 /usr/bin/time -o /home/g3m/OpenBot/Shared/doc-lai-quy-uoc-d18/tai-nguyen.txt \
   -f 'thuc=%e cpu_user=%U cpu_system=%S rss_kib=%M exit=%x' \
-  /usr/bin/timeout -s KILL 598s env -i PATH=/usr/bin:/bin HOME="$HOME" LC_ALL=C.UTF-8 \
+  /usr/bin/gnutimeout -s KILL 598s env -i PATH=/usr/bin:/bin HOME="$HOME" LC_ALL=C.UTF-8 \
   bash experiments/doc_lai_quy_uoc/luot.sh
 ```
 
 Tại mỗi lượt ghi thời điểm gửi và lưu nguyên phản hồi trước khi kiểm cấu trúc, ghi băm ngay. Khi có lỗi HTTP, hết giờ, vượt trần, prompt bị cắt hoặc sai hợp đồng runtime thì dừng, báo các tệp đã có và phần chưa chạy. Giữ lần gọi lỗi trong ngân sách. Khi hoàn tất, kiểm băm đầu ra trước mở nội dung để chấm. Đo giờ thực toàn lô và CPU user+system; tách CPU server tại sẵn sàng và khi kết thúc đọc bằng /proc; từng lượt có token/thời gian từ server. Lô EXP-005 dùng cùng máy với 12 luồng CPU đã ghi 207,10 giây cho 12 quyết định, trần 160 token, nạp 1,95 giây. Lô này có prompt và trần khác; 10 phút là điều kiện dừng, không phải cam kết tốc độ. [Số đo tham chiếu](<../../../.local/exp005-dev/m-seq12-1/runtime.json>)
+
+Tiền kiểm độc lập ở `7d0d374` đã tái lập đúng byte tám gói, hai đối chứng và phát hiện `/usr/bin/timeout` trên máy để tiến trình nền sống khi hết giờ. Bản sửa trước chạy chỉ thay đường dẫn trong lệnh ngoài bằng `/usr/bin/gnutimeout` (GNU coreutils 9.7, SHA-256 `1ba715580334044dbd32873bddd7f8a19687cda1cf5e9f44be7266af6c048766`). Với cùng cấu trúc time → gnutimeout → env → bash → tiến trình nền, phép thử hạn một giây kết thúc sau 1,002 giây, mã 137. Cả bash và tiến trình nền đã biến mất khỏi /proc. Tám gói, lệnh bên trong, phiếu và mọi trần giữ nguyên.
