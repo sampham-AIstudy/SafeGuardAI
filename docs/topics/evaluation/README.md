@@ -50,6 +50,8 @@ Trong ca hư cấu đổi ca tưới cây, ở nhịp 2 người đăng ký nói
 
 **Thiết kế ứng viên cho D39.** Khi một người nói thiếu X thì không làm được Y, giữ lời ấy cùng người nói, X và Y. Tìm lại tin cũ mô tả việc dùng X hoặc yêu cầu của Y, đồng thời giữ danh từ giới hạn lời cũ (ở đây là “danh sách”). Trong ca này, chỉ đọc yêu cầu cuối cũng đủ để nhắc kiểm việc cung cấp ảnh. Giá trị riêng của tin cũ là một câu hỏi cụ thể hơn về quan hệ giữa danh sách tên và ảnh địa chỉ. Để thử xem thiết kế có giúp được gì, cần đối chứng có cùng đối tượng nhạy cảm nhưng khác việc được yêu cầu hoặc khác phạm vi của lời cũ. Nếu chấm chỉ cần nêu “thẻ học sinh”, bộ dò từ khóa có thể được điểm tối đa dù hiểu sai cả hai lời. Đây là câu hỏi về cách hình thành và xét lại liên hệ trong hội thoại. Phép thử OCR trên Mây–Sỏi không phân xử được nó.
 
+[Phản biện trên nguyên văn hai tin](doi-ca-tuoi-cay.md) bác việc chạy riêng ca này. Câu “thiếu ảnh” là điều Phượng nói. Để đo tác dụng của phạm vi, cần giữ nguyên lời Phượng và có một thay đổi ở lời trước khiến người nhận phải hỏi một câu khác. Chưa có kết quả của bộ đọc về khả năng đó.
+
 ## Vì sao quan trọng với Safeguard
 
 - Mọi giả thuyết về [biểu diễn](../representation/README.md), [mạng thông tin](../information-network/README.md), [suy luận](../reasoning/README.md) và [vòng đời cảnh báo](../warning-lifecycle/README.md) đều cần được đo để kiểm chứng.
