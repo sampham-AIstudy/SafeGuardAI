@@ -8,6 +8,8 @@ Nhận ra “chiếc này” đang chỉ ảnh nào và suy ra mục đích củ
 
 ## Từ đối tượng được nhắc đến đến hành động được đề nghị
 
+[Xem cách sinh câu hỏi từ phạm vi của lời chỉ dẫn](tu-loi-chi-dan-den-cau-hoi.md), với ba diễn tiến từ thông tin bình thường đến quyết định của người nhận.
+
 V1 từng chọn đúng tin dặn từ chối đưa mã rồi hiện một thẻ diễn giải nó thành lời xin mã. Trong hội thoại bình thường cũng có cùng khoảng cách: nhận ra đúng buổi đàn chưa đủ để biết một người đề nghị dời lịch, người khác đồng ý hay việc dời lịch thực sự xảy ra. [Vết EXP-017](../../experiments/EXP-017-integrated-v1/results.md) · [Phân tích theo lượt](../information-network/quy-chieu-theo-ngu-canh.md)
 
 **Đối chiếu khoa học.** Saurí và Pustejovsky phân tích mức một nguồn cam kết rằng sự kiện đã xảy ra. Khi một người kể lại quan điểm người khác, xét từng sự kiện theo từng nguồn cho phép tách điều người kể xác nhận khỏi điều được quy cho nhân vật. Cách phân tích này gợi ý giữ liên kết giữa phát ngôn, người nói và sự kiện đang bàn. Nó để mở một câu hỏi khác của Safeguard: người nói muốn người nghe làm gì? Một lời yêu cầu và một lời can ngăn đều có thể nói về cùng một hành động chưa xảy ra. [Bài gốc, nhất là mục 3–4](https://aclanthology.org/J12-2002/)
