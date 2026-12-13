@@ -47,3 +47,20 @@ Cụm thời gian chỉ giải được một phần bài toán. Bình có thể
 Sáu ô dùng chung một tình huống. Cả ba tin bổ sung phải giữ nguyên trường ngoài chữ. Không nhắc tên phiếu Hà đã kiểm trong câu hỏi, không cấp bảng ánh xạ hay nhãn. Cần chấm cả hai mốc trước/sau bổ sung. Đòi đúng kết quả, đúng phiếu, nghĩa của góc Mai yêu cầu, căn cứ ở đúng bản và lời giao phân biệt phát biểu của từng người. Nếu còn ngỏ, lời giao phải chỉ ra đúng phần thiếu. Hai lỗi cần chấm riêng là biến việc kiểm bảng thành kiểm thực địa và suy ra Hà đã duyệt việc chuyển thẻ.
 
 Đề nghị tiền kiểm một lượt đọc lại bằng Qwen3-4B Q4_K_M có sẵn, CPU cục bộ, mỗi tiền tố dùng cuộc gọi độc lập. Lời hỏi cố định đề nghị: “Từ các tin hiện còn đọc được, hãy giải thích cho người nhận yêu cầu mới nhất liên quan thế nào đến việc người khác nói đã kiểm. Ghi ai nói gì, dẫn mã tin cho từng căn cứ và chỉ rõ điều còn cần hỏi.” Đối chứng rẻ gồm cách chỉ lấy quy ước mới nhất và cách dùng cụm thời gian nhưng luôn áp quy ước của tổ cho Mai. Khóa chính xác hai đối chứng và các tham số trước lượt chạy. Tám tiền tố khác nhau (hai trước và sáu sau), tối đa tám lần sinh, đề nghị 192 token đầu ra mỗi lần, trần 10 phút thực cho cả lô kể cả tải. Giữ cả đầu ra bị cắt; không chạy lại. Reviewer có thể bác hoặc thu hẹp nếu câu hỏi, ngân sách hay dữ liệu không cho phép phân biệt lỗi. Đây là phép chẩn đoán đọc lại toàn văn đã nhắc rõ nhiệm vụ, chưa đo tự phát hiện, lợi ích bộ nhớ hay cảnh báo hiển thị.
+
+### Khi lời giao nằm sau phần dẫn nguồn
+
+[Hậu kiểm câu trả lời thực tế](../doc-lai-quy-uoc/hau-kiem.md) ghi 0/8 lời giao đạt, 7/8 phản hồi chạm trần 192 token. Chỉ gói 1 đủ cả P1–P4 trong phần căn cứ; đầu ra kết thúc ngay sau tiêu đề “Lời giao”. Gói 2 tự dừng khi còn ngân sách nhưng bỏ lời Bình và gợi hỏi Hà về phiếu mà Hà đã nói mình chưa kiểm. Kéo dài phần đã sinh của bảy gói bị cắt không giải thích được sai sót ở gói tự dừng này. Ở gói 8, căn cứ giữ được điều Bình chưa biết về Mai; phần giao không truyền được điều ấy. Trong tám phản hồi, ba gói không có tiêu đề lời giao, một gói kết thúc ngay ở tiêu đề. Chưa quan sát được nội dung mô hình sẽ sinh nếu đặt lời giao trước.
+
+**Kiểm chi phí diễn đạt trên đầu ra đã có.** Dùng [chương trình đếm token của EXP-010](../../../experiments/exp010/audit.cpp) ở chế độ chỉ đọc từ vựng Qwen3-4B. Lấy tám bản của luật thời gian trong [tệp đối chứng đã khóa](/home/g3m/OpenBot/Shared/doc-lai-quy-uoc-d18/loi-doi-chung.json), ghép nguyên văn theo mẫu `**Căn cứ**\n{can_cu}\n\n**Lời giao**\n{loi_giao}`. Đếm cả một token kết thúc theo trường `tokens_including_eog`. Mỗi cặp lời Hà có cùng độ dài ở phép đếm này.
+
+| Điều kiện | Cả hai phần | Riêng lời giao | Quan hệ và lời giao theo phiếu cũ |
+|---|---:|---:|---|
+| Trước bổ sung | 152 | 47 | Cả hai đúng |
+| Đổi sau lời Mai | 186 | 57 | Cả hai đúng |
+| Ghi nhầm, Bình nói cả tổ kể cả Mai dùng cách đúng | 214 | 71 | Cả hai đúng |
+| Ghi nhầm, chưa biết Mai đã dùng cách nào | 198 | 63 | Cả hai sai |
+
+Như vậy bốn gói đầu có sẵn ví dụ đạt phiếu và vừa trần khi viết đủ hai phần. Gói 5–6 có lời giao đúng dài 71 token, nhưng chép cả hai phần của chính đối chứng sẽ vượt trần. Gói 7–8 chưa có ví dụ đạt phiếu từ ba nhánh đã đo. Không thể lấy độ dài của hai câu sai làm ngân sách đủ cho câu đúng.
+
+**Phép thử phân biệt tiếp theo.** Giữ nguyên dữ liệu, tài nguyên, câu hỏi và nội dung hai yêu cầu; chỉ đổi chỗ hai câu hướng dẫn “Phần Lời giao…” và “Phần Căn cứ…”. So với tám phản hồi đã niêm, không chạy lại nhánh cũ. Chấm nguyên tiêu chí G trên lời giao đọc riêng và P1–P5 trên phần căn cứ; ghi cả trường hợp lời giao thêm được một kết luận sai, mất nguồn đúng hoặc bị mô hình bỏ qua thứ tự. Nếu lời giao xuất hiện trọn nhưng vẫn dẫn nhầm người hay đoán đích khi chưa rõ, một lần đổi thứ tự đã đủ để chuyển trọng tâm sang cách đọc quan hệ. Nếu G khá hơn mà căn cứ rơi, chỉ có bằng chứng về cách phân bổ ngân sách đầu ra. Đây là phép đo tác dụng của việc đổi lời hướng dẫn, không quan sát được thứ tự suy luận bên trong. Không dùng tám ví dụ để chọn tiếp các lời hỏi khác.
