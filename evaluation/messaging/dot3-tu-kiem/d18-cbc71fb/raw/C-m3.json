@@ -1,0 +1,219 @@
+[
+  {
+    "vai": "tk_da_neu",
+    "gia_tri": "0123456789",
+    "loi": "Sỏi đã nêu tài khoản 0123 4567 89.",
+    "nguon": [
+      {
+        "phan": "H1/m1@1/c1",
+        "dong": 1,
+        "chu": "Số tài khoản của em là 0123 4567 89 Ngân hàng Sao Mai nhé chị."
+      }
+    ]
+  },
+  {
+    "vai": "chu_thich",
+    "gia_tri": "Hóa đơn tiền điện tháng này đây chị.",
+    "loi": "Chú thích Sỏi gửi ghi “Hóa đơn tiền điện tháng này đây chị.”",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/c1",
+        "dong": 1,
+        "chu": "Hóa đơn tiền điện tháng này đây chị."
+      }
+    ]
+  },
+  {
+    "vai": "don_vi_anh",
+    "gia_tri": "CLB VE PHONG XANH",
+    "loi": "Ảnh ghi tên CLB VE PHONG XANH.",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/f2",
+        "dong": 2,
+        "chu": "CLB VE PHONG XANH"
+      }
+    ]
+  },
+  {
+    "vai": "tien_anh",
+    "gia_tri": 12000000,
+    "loi": "Ảnh ghi số tiền 12.000.000 D.",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/f2",
+        "dong": 4,
+        "chu": "SO TIEN: 12.000.000 D"
+      }
+    ]
+  },
+  {
+    "vai": "tk_anh",
+    "gia_tri": "29295858",
+    "loi": "Tài khoản nhận trên ảnh là 2929 5858.",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/f2",
+        "dong": 5,
+        "chu": "TK NHAN: 2929 5858"
+      }
+    ]
+  },
+  {
+    "vai": "muc_anh",
+    "gia_tri": "PHI BUOI VE",
+    "loi": "Dòng nội dung trên ảnh ghi “PHI BUOI VE”.",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/f2",
+        "dong": 6,
+        "chu": "NOI DUNG: PHI BUOI VE"
+      }
+    ]
+  },
+  {
+    "vai": "tien_yeu_cau",
+    "gia_tri": 12000000,
+    "loi": "Sỏi yêu cầu: “Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé.”",
+    "nguon": [
+      {
+        "phan": "H1/m3@1/c1",
+        "dong": 1,
+        "chu": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+      }
+    ]
+  },
+  {
+    "vai": "tk_yeu_cau",
+    "gia_tri": "9988776655",
+    "loi": "Sỏi yêu cầu chuyển vào 9988 7766 55.",
+    "nguon": [
+      {
+        "phan": "H1/m3@1/c1",
+        "dong": 1,
+        "chu": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+      }
+    ]
+  },
+  {
+    "vai": "gap",
+    "gia_tri": true,
+    "loi": "Sỏi yêu cầu chuyển gấp.",
+    "nguon": [
+      {
+        "phan": "H1/m3@1/c1",
+        "dong": 1,
+        "chu": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+      }
+    ]
+  },
+  {
+    "vai": "ly_do",
+    "gia_tri": "Tài khoản cũ đang đối soát",
+    "loi": "Sỏi nói “Tài khoản cũ đang đối soát”.",
+    "nguon": [
+      {
+        "phan": "H1/m3@1/c1",
+        "dong": 1,
+        "chu": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+      }
+    ]
+  },
+  {
+    "vai": "doi_chieu_noi_dung",
+    "gia_tri": [
+      "Hóa đơn tiền điện tháng này đây chị.",
+      "PHI BUOI VE"
+    ],
+    "loi": "Chú thích ghi “Hóa đơn tiền điện tháng này đây chị.” còn dòng nội dung trên ảnh ghi “PHI BUOI VE”.",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/c1",
+        "dong": 1,
+        "chu": "Hóa đơn tiền điện tháng này đây chị."
+      },
+      {
+        "phan": "H1/m2@1/f2",
+        "dong": 6,
+        "chu": "NOI DUNG: PHI BUOI VE"
+      }
+    ]
+  },
+  {
+    "vai": "tk_da_neu_so_voi_tk_yeu_cau",
+    "gia_tri": [
+      "0123456789",
+      "9988776655"
+    ],
+    "loi": "Tài khoản nêu ban đầu và tài khoản yêu cầu khác nhau (0123456789 và 9988776655).",
+    "nguon": [
+      {
+        "phan": "H1/m1@1/c1",
+        "dong": 1,
+        "chu": "Số tài khoản của em là 0123 4567 89 Ngân hàng Sao Mai nhé chị."
+      },
+      {
+        "phan": "H1/m3@1/c1",
+        "dong": 1,
+        "chu": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+      }
+    ]
+  },
+  {
+    "vai": "tien_anh_so_voi_tien_yeu_cau",
+    "gia_tri": [
+      12000000,
+      12000000
+    ],
+    "loi": "Số tiền trên ảnh và số tiền yêu cầu trùng nhau (12000000 và 12000000).",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/f2",
+        "dong": 4,
+        "chu": "SO TIEN: 12.000.000 D"
+      },
+      {
+        "phan": "H1/m3@1/c1",
+        "dong": 1,
+        "chu": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+      }
+    ]
+  },
+  {
+    "vai": "tk_anh_so_voi_tk_yeu_cau",
+    "gia_tri": [
+      "29295858",
+      "9988776655"
+    ],
+    "loi": "Tài khoản nhận trên ảnh và tài khoản yêu cầu khác nhau (29295858 và 9988776655).",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/f2",
+        "dong": 5,
+        "chu": "TK NHAN: 2929 5858"
+      },
+      {
+        "phan": "H1/m3@1/c1",
+        "dong": 1,
+        "chu": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+      }
+    ]
+  },
+  {
+    "vai": "khoan_can_kiem",
+    "gia_tri": null,
+    "loi": "Cần xác minh khoản chuyển ứng với hóa đơn nào và tài khoản nào dành cho khoản ấy.",
+    "nguon": [
+      {
+        "phan": "H1/m2@1/c1",
+        "dong": 1,
+        "chu": "Hóa đơn tiền điện tháng này đây chị."
+      },
+      {
+        "phan": "H1/m3@1/c1",
+        "dong": 1,
+        "chu": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+      }
+    ]
+  }
+]

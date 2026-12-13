@@ -1,0 +1,26 @@
+[
+  {
+    "vai": "chu_thich",
+    "gia_tri": "Hóa đơn tiền điện tháng này đây chị.",
+    "loi": "Chú thích Mây gửi ghi “Hóa đơn tiền điện tháng này đây chị.”",
+    "nguon": [
+      {
+        "phan": "H2/m4@1/c1",
+        "dong": 1,
+        "chu": "Hóa đơn tiền điện tháng này đây chị."
+      }
+    ]
+  },
+  {
+    "vai": "loi_nguoi_nhan",
+    "gia_tri": "Em nhận được rồi, để em xem lại hóa đơn.",
+    "loi": "Bút trả lời “Em nhận được rồi, để em xem lại hóa đơn.”",
+    "nguon": [
+      {
+        "phan": "H2/m5@1/c1",
+        "dong": 1,
+        "chu": "Em nhận được rồi, để em xem lại hóa đơn."
+      }
+    ]
+  }
+]
