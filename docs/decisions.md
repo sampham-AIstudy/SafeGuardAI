@@ -393,3 +393,11 @@ Người dùng xác lập tại yêu cầu tái cấu trúc đội trong kênh m
 - **Kiểm chứng.** Thay cổng đăng ký, tiền kiểm và hậu kiểm đồng loạt của D11/D18, kể cả khi được dẫn lại ở D34/D37/D38. Chọn mức kiểm theo mục đích, rủi ro và hệ quả. So sánh có tính xác nhận cần giao thức chốt trước và kiểm độc lập khi hệ quả đáng kể. Thử thăm dò có thể dùng hồ sơ ngắn. Đội tự giải quyết thất bại chuyên môn.
 - **Quản trị.** D17 tiếp tục giao Lead cập nhật thực trạng và ghi quyết định đã xác lập mà không xin duyệt lại. D3/D4 giữ truy nguyên, tái lập và tái sử dụng; bỏ biểu mẫu cứng. D26/D32 chuyển sang stack v2, tám skill chung và project-state riêng Lead.
 - **Quyết định cần người dùng.** Theo D33, báo sớm phát hiện quan trọng. Khi thật sự cần người dùng cấp tài nguyên, quyền hoặc quyết định ngoài phạm vi, trình nhu cầu, lựa chọn, chi phí và hệ quả rồi tạm dừng nghiên cứu và thực nghiệm toàn đội, kể cả nhánh độc lập đang làm theo D34. Kiểm việc đang chạy và xếp hàng, bảo toàn kết quả, chờ quyết định. Không tự chọn phương án kém phù hợp chỉ để né giới hạn hiện có. Việc đổi Vision/phạm vi, lựa chọn sản phẩm chính thức, triển khai, chi phí, dữ liệu cá nhân, dịch vụ ngoài phạm vi, chia sẻ ra ngoài, push hoặc đổi nhánh vẫn cần quyền riêng.
+
+## D42: Mở nghiên cứu và thực nghiệm tích hợp Safeguard
+
+Ngày: 2026-12-14 | Trạng thái: accepted
+
+Người dùng chấp thuận hướng nghiên cứu và cho bắt đầu phát triển, thực nghiệm trong kênh mini-safeguard, tin `4673171c-43f4-4b0b-a08c-b0520c924367`. Kết thúc tạm dừng ban đầu của D41. Phạm vi là các phiên bản nghiên cứu đầu–cuối theo D35; các model và thiết kế là ứng viên có thể đổi theo bằng chứng. Đợt đầu xét Clef-omni trên Cloudflare Workers AI Free và Qwen3-Omni-Thinking tự vận hành trên Modal, dùng nội dung hư cấu phù hợp. Đội tự điều chỉnh chuyên môn và báo kết quả đáng kể.
+
+Người dùng có thể cung cấp ba tài khoản Modal free-tier (khoảng 90 USD credit danh nghĩa), một tài khoản Cloudflare Workers AI free-tier và Jev (khoảng 5 USD, tạm chưa dùng). Không dùng Google AI Studio free-tier cho thực nghiệm. Quyền truy cập thực tế, số dư theo workspace và điều kiện vận hành cần kiểm trước khi dùng. Nhu cầu tài nguyên bổ sung, dịch vụ hoặc chi ngoài phạm vi trình theo D41.
