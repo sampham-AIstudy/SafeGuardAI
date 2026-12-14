@@ -16,6 +16,8 @@ Mạng từng tin có thể đưa một ảnh cũ trở lại qua câu tham chi�
 
 [Giữ nhiều cách hiểu, sửa liên hệ khi có tin mới và chọn điều cần kiểm](incremental-reference.md).
 
+[Đề cử và chấm cạnh ngay khi tin đến, với điểm, căn cứ và bất định có thể cập nhật](arrival-edge-scoring.md).
+
 ## Vì sao quan trọng với Safeguard
 
 - Mạng thông tin hỗ trợ [suy luận](../reasoning/README.md) trên hội thoại và các thông tin liên quan. Cách biểu diễn phải giữ được ý nghĩa của quan hệ khi có bản sửa, thay thế, xóa hoặc đến muộn. [Tầm nhìn, mục 5.3](../../vision.md#5-ý-tưởng-cần-nghiên-cứu).
