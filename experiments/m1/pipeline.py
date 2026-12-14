@@ -156,6 +156,7 @@ class M1:
             with self.session.store.lock:
                 if not self._fresh(number, revision, [*refs, *check_refs]):
                     return self._discard(number, stage, usage)
+                self.trace.append({"stage": stage, "run": number, "check": check, "usage": usage})
                 allowed = {source_id(ref) for ref in check_refs}
                 for key in ("support", "counter"):
                     cites = check[key]
@@ -164,10 +165,10 @@ class M1:
                 action = check["action"]
                 message, reason = check["text"], check["reason"]
                 if (action not in ("silent", "ask", "warn") or not isinstance(message, str)
-                        or len(message) > 500 or not isinstance(reason, str) or len(reason) > 500
-                        or (action != "silent" and (not message.strip() or not check["support"]))):
-                    raise ValueError("Quyết định S2 sai khuôn hoặc thiếu căn cứ.")
-                self.trace.append({"stage": stage, "run": number, "check": check, "usage": usage})
+                        or len(message) > 500 or not isinstance(reason, str) or len(reason) > 500):
+                    raise ValueError("Quyết định S2 sai khuôn.")
+                if action != "silent" and (not message.strip() or not check["support"]):
+                    raise ValueError("Thẻ S2 thiếu nội dung hoặc căn cứ ủng hộ.")
                 if self._active_action is not None and action not in ("silent", self._active_action):
                     if not self._command("go", cause="card_kind_changed", run=number):
                         return "error"
