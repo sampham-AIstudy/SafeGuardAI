@@ -12,6 +12,8 @@ Mạng từng tin có thể đưa một ảnh cũ trở lại qua câu tham chi�
 
 [Hai vật trong cùng ảnh: ngữ cảnh làm đổi cách hiểu và cách sửa quan hệ ở lượt sau](quy-chieu-theo-ngu-canh.md).
 
+[Căn cứ nhận ra cùng khoản hoặc công việc dù đổi cách gọi, và khi nào cần hỏi lại](obligation-reference.md).
+
 ## Vì sao quan trọng với Safeguard
 
 - Mạng thông tin hỗ trợ [suy luận](../reasoning/README.md) trên hội thoại và các thông tin liên quan. Cách biểu diễn phải giữ được ý nghĩa của quan hệ khi có bản sửa, thay thế, xóa hoặc đến muộn. [Tầm nhìn, mục 5.3](../../vision.md#5-ý-tưởng-cần-nghiên-cứu).
