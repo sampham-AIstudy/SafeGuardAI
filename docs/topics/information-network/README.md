@@ -1,5 +1,7 @@
 # Cấu trúc nào chứa được quan hệ tường minh, tiềm ẩn và quan hệ phát hiện muộn?
 
+[Hai phương án từ liên tưởng đến lời nhắc có căn cứ, minh họa trên cùng một cuộc trao đổi](tu-lien-tuong-den-loi-nhac.md).
+
 [Đối chiếu đồ thị từng tin với phiên bản, phần đính kèm và khả năng phát lại của Lab](message-graph-engineering.md).
 
 Tóm tắt: Q-003 và Q-004 đã trả lời một phần. **Suy luận, tin cậy cao về khả năng biểu đạt.** Nhiều họ mô hình chứa được một quan hệ có định danh, nhiều vai trò, hai trục thời gian và căn cứ, với mức công sức khác nhau. **Đề xuất, tin cậy trung bình.** Khi thông tin đổi, vừa rà các quan hệ phụ thuộc, vừa tìm lại chi tiết cũ theo khóa và ngữ cảnh bị tác động. Điểm xếp hạng ứng viên, bằng chứng của liên kết và kết luận rủi ro cần có ngữ nghĩa riêng. Chưa đo chi phí hoặc chọn công nghệ.

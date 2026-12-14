@@ -374,3 +374,10 @@ Quyết định: Nghiên cứu cách hệ nhận biết, ghi nhớ, liên tưở
 Phương án đã xét: lấy việc đưa đúng căn cứ và phản chứng trở lại đúng lượt làm câu hỏi chung; nghiên cứu rộng hơn cơ chế hình thành cách hiểu.
 Lý do: truy hồi kịp thời là một kết quả cần đạt nhưng chưa giải thích được sự hình thành quan hệ ban đầu. Chỉ dẫn và phê duyệt của người dùng trong kênh mini-safeguard, tin 24e3117e-6206-420e-92f6-dc90796fb5ef và 26332817-4852-4802-b7b7-1e6aafde3856.
 Phân tích: [Phân tích cho D39](project/hieu-hoi-thoai-2026-12-12.md#phân-tích-cho-d39)
+
+## D40: Kết thúc hồi cứu, tập trung vào phương pháp và thiết kế khái niệm
+Ngày: 2026-12-14 | Trạng thái: accepted
+Quyết định: Tiếp tục D39 bằng nghiên cứu tài liệu và phát triển phương án đủ cụ thể để cùng thảo luận. Tạm thời chưa mở thực nghiệm mới hoặc phát triển nguyên mẫu.
+Phương án đã xét: đội được phát triển và phản biện các phương pháp, kể cả phương pháp khác Dynamic Graph và Clef-omni.
+Lý do: người dùng muốn hiểu cơ chế giải quyết bài toán. Trọng số liên quan chủ yếu phục vụ chú ý và liên tưởng; EXP-021 chưa trực tiếp đánh giá tích lũy mạng liên hệ. Nguồn: người dùng, kênh mini-safeguard, tin df457c0d-d9b8-4dfa-8c4d-07d60deca98d.
+Phân tích: không có
