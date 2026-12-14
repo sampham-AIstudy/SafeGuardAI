@@ -4,6 +4,8 @@ Tóm tắt: **Suy luận, tin cậy cao về nguyên tắc.** Điều Safeguard 
 Bí danh: fact vs interpretation, provenance, data lineage, bitemporal, event sourcing, confirmation bias, trích xuất, dữ kiện, diễn giải, nguồn gốc dữ liệu, phạm vi quan sát, hiệu lực, hai trục thời gian, vòng tự củng cố, trich xuat, du kien, dien giai, nguon goc du lieu, pham vi quan sat, hieu luc, hai truc thoi gian, vong tu cung co, thien kien xac nhan
 Rà soát lần cuối: 2026-12-04
 
+[Khi nhiều tin cùng nói một điều, điều gì đã được xác nhận?](loi-ke-va-xac-nhan.md) đối chiếu bằng chứng về quy lời, sao chép, xác nhận độc lập và lời phản đối có chung một phần nguồn (D40, 14/12/2026).
+
 ## Vì sao quan trọng với Safeguard
 
 - [Tầm nhìn, mục 4 và 5.3](../../vision.md#4-nguyên-tắc-về-biểu-diễn-và-đánh-giá) cho phép dùng suy luận khi xây dựng biểu diễn. Ranh giới cần kiểm tra là ảnh hưởng của giả thuyết và kết luận đánh giá tới biểu diễn dùng lại và tới lần đánh giá độc lập sau.

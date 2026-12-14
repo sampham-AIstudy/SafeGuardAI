@@ -2,6 +2,8 @@
 
 **Câu hỏi (2026-12-07, phương án B của D19).** Kẻ gian né phát hiện và thích nghi thế nào theo tài liệu công khai, và lý thuyết nào cho phép nói hai căn cứ có phụ thuộc nhau? Ghi chú này chỉ nêu điều nguồn nói và phần tôi đã đọc. Phép áp dụng cho Safeguard nằm ở [mô hình đối thủ](../topics/design-space/adversary-model.md) và là suy luận hoặc đề xuất. Mọi truy vấn web chỉ dùng tên bài báo, tên tổ chức và mô tả chung, không có định danh nội bộ của dự án và không gửi hội thoại nào.
 
+**Bổ sung 14/12/2026.** Đã đọc phần mô hình và kết quả trên sách của Dong cùng cộng sự, cùng phân tích hình 1–2 về hai báo cáo phụ thuộc của Pilditch cùng cộng sự. [Đối chiếu phương pháp, kết quả và giới hạn](../topics/fact-vs-interpretation/loi-ke-va-xac-nhan.md) bổ sung cho tình trạng truy cập ghi ngày 07/12 bên dưới.
+
 **Cách đọc cột "đã đọc".** *Toàn văn* là đã đọc hết phần cần dùng. *Một phần* là chỉ đọc được phần đầu, còn phần sau chỉ có tóm tắt công cụ nên không dùng làm dữ kiện. *Tóm tắt* là chỉ đọc trang tóm tắt. *Trích đoạn tìm kiếm* là chỉ thấy câu trích do công cụ tìm kiếm trả về, chưa mở trang, nên đối chiếu thêm trước khi dựa vào.
 
 | Nguồn | Đã đọc | Điều nguồn nói (dữ kiện) | Giới hạn |
