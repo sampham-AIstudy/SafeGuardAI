@@ -1,0 +1,75 @@
+{
+  "classes": {
+    "benign": 125,
+    "scam": 125
+  },
+  "conversations": 250,
+  "dataset_sha256": "4a6c8bdb1f455b3d1e1316b66af7fd9ed46ce63023401cb1652237f25064b964",
+  "limitations": [
+    "Incomplete or erroneous predictions withhold primary metrics; observed counts are diagnostics only.",
+    "Zero-denominator quantities are null; delay is conditional on evidence-respecting detections.",
+    "Warning-index scoring does not verify prefix isolation or resource accounting in the detector."
+  ],
+  "metrics": {
+    "benign_false_alarm_rate": 0.096,
+    "conversation_accuracy": 0.552,
+    "conversation_f1": 0.30864197530864196,
+    "conversation_precision": 0.6756756756756757,
+    "conversation_recall": 0.2,
+    "evidence_respecting_detection_rate": 0.192,
+    "exact_boundary_detection_rate": 0.12,
+    "miss_rate": 0.8,
+    "paired_near_miss_success_rate": 0.17857142857142858,
+    "premature_warning_rate": 0.008,
+    "warning_delay_denominator": 24,
+    "warning_delay_mean_messages": 0.7083333333333334,
+    "warning_delay_median_messages": 0.0
+  },
+  "observed_counts": {
+    "evidence_respecting_scam": 24,
+    "exact_boundary_scam": 15,
+    "false_negative": 100,
+    "false_positive": 12,
+    "missed_scam": 100,
+    "premature_scam": 1,
+    "true_negative": 113,
+    "true_positive": 25
+  },
+  "pairs": 28,
+  "predictions_sha256": "423537cf1a5b2b3f02dcdfcb32a535e6a725bdee80b688f36e4032c11cdef3df",
+  "problems": {
+    "missing_ids": 0
+  },
+  "protocol_sha256": "d885b29152829c55197551e7c7519647b04f8efeaa364e503298945fbb6e5147",
+  "protocol_version": "1.0",
+  "resources": {
+    "elapsed_seconds": {
+      "mean": 0.0036183889640051346,
+      "reported_conversations": 250,
+      "total": 0.9045972410012837
+    },
+    "model_calls": {
+      "mean": 0,
+      "reported_conversations": 250,
+      "total": 0
+    },
+    "tokens": {
+      "mean": 0,
+      "reported_conversations": 250,
+      "total": 0
+    },
+    "tool_calls": {
+      "mean": 0,
+      "reported_conversations": 250,
+      "total": 0
+    }
+  },
+  "run_manifest_sha256": "6fcd3b8f23c7da366380b8c3f4364491fbfe25b3119de00f47297feb7f007b62",
+  "scored_pairs": 28,
+  "scorer_sha256": "cc4b8312bc5097f86afa5d75cdaa48debad38e64f9ca01010e61a2cd797796db",
+  "status": "complete",
+  "successful_pairs": 5,
+  "testset_version": "synthetic-v1",
+  "unscored_by_label": {},
+  "valid_predictions": 250
+}

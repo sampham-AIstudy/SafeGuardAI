@@ -9,4 +9,6 @@ Quyền nghiên cứu tích hợp, dữ liệu công khai, kiểm chứng theo r
 
 Thăm dò chữ–ảnh đầu tiên trên dữ liệu phát triển: khi hoán đổi hai bên nhận trên phiếu, Clef-omni đổi đúng cả bốn lựa chọn nêu rõ khoản, nhưng vẫn chọn một bên ở cả hai lượt thiếu dấu phân biệt. [Thiết kế và vết](../experiments/clef_quy_chieu/ket-qua.md). Chưa có kết quả của vòng Clef–Qwen đến màn hình người nhận.
 
+Theo [D43](decisions.md#d43-dùng-dữ-liệu-nghiên-cứu-đã-có), dùng SGC-250 và bộ ngoài có sẵn. Chỉ tạo ca tối thiểu để kiểm thử kỹ thuật.
+
 Đọc tiếp tại [bản đồ tri thức](README.md).

@@ -401,3 +401,7 @@ Ngày: 2026-12-14 | Trạng thái: accepted
 Người dùng chấp thuận hướng nghiên cứu và cho bắt đầu phát triển, thực nghiệm trong kênh mini-safeguard, tin `4673171c-43f4-4b0b-a08c-b0520c924367`. Kết thúc tạm dừng ban đầu của D41. Phạm vi là các phiên bản nghiên cứu đầu–cuối theo D35; các model và thiết kế là ứng viên có thể đổi theo bằng chứng. Đợt đầu xét Clef-omni trên Cloudflare Workers AI Free và Qwen3-Omni-Thinking tự vận hành trên Modal, dùng nội dung hư cấu phù hợp. Đội tự điều chỉnh chuyên môn và báo kết quả đáng kể.
 
 Người dùng có thể cung cấp ba tài khoản Modal free-tier (khoảng 90 USD credit danh nghĩa), một tài khoản Cloudflare Workers AI free-tier và Jev (khoảng 5 USD, tạm chưa dùng). Không dùng Google AI Studio free-tier cho thực nghiệm. Quyền truy cập thực tế, số dư theo workspace và điều kiện vận hành cần kiểm trước khi dùng. Nhu cầu tài nguyên bổ sung, dịch vụ hoặc chi ngoài phạm vi trình theo D41.
+
+## D43: Dùng dữ liệu nghiên cứu đã có
+
+Người dùng yêu cầu tiếp tục D42 trên SGC-250 và các dataset hiện có, tin `f07b422b-356f-4b93-9cce-3194224cff3e` trong kênh mini-safeguard. Khi SGC-250 thiếu phạm vi, đội chủ động khai thác nguồn ngoài phù hợp, kể cả benchmark năng lực trí tuệ chung. Dừng tự tạo dữ liệu nghiên cứu. Ngoại lệ dành cho ca tối thiểu để kiểm thử kỹ thuật. Mục đích là đánh giá khả năng khái quát và tránh phát triển lẫn chấm phương pháp theo giả định riêng của đội.
