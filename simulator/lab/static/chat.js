@@ -144,6 +144,7 @@ function renderConversations() {
     el("span", { class: "conv-side" },
       el("span", { class: "time" }, c.tin_cuoi ? fmtClock(c.tin_cuoi.wall) : ""),
       c.canh_bao ? el("span", { class: "warn", title: "Safeguard đang có cảnh báo cho bạn trong hội thoại này" }, "⚠") : null,
+      c.cau_hoi ? el("span", { title: "Safeguard cần làm rõ thông tin trong hội thoại này" }, "?") : null,
       unread ? el("span", { class: "dot-count", title: `${c.chua_xem} tin chưa xem` }, String(c.chua_xem)) : null));
   }));
 }
@@ -197,11 +198,13 @@ function renderGuard(me) {
     guard.className = "guard";
     guard.replaceChildren(me.bao_ve ? "Safeguard: hiện không có cảnh báo cho bạn." : "Safeguard không bảo vệ danh tính này trong phiên.");
   } else {
-    guard.className = "guard on";
+    const question = card.loai_the === "hoi";
+    guard.className = question ? "guard" : "guard on";
     guard.replaceChildren(
-      el("div", { class: "title" }, "⚠ Cảnh báo từ Safeguard", el("span", { class: "badge amber" }, `phiên bản thẻ ${card.phien_ban}`)),
+      el("div", { class: "title" }, question ? "Safeguard cần làm rõ" : "⚠ Cảnh báo từ Safeguard",
+        el("span", { class: "badge amber" }, `phiên bản thẻ ${card.phien_ban}`)),
       el("div", {}, card.noi_dung),
-      card.muc_kiem.length ? el("ul", {}, card.muc_kiem.map((item) => el("li", {}, item))) : null,
+      ...(card.muc_kiem.length ? [el("ul", {}, card.muc_kiem.map((item) => el("li", {}, item)))] : []),
       el("div", { class: "small muted" }, "Căn cứ: ", card.can_cu.map((ref) => el("span", { class: "chip ref", onclick: () => jump(ref.split("@")[0]) }, ref))));
   }
   if (screen && !acked.has(screen.so)) {

@@ -199,8 +199,13 @@ def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict
     pending = [{"tin": m["tin"], "ban": m["ban"][-1]["ban"]} for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                and session.platform.receipt(m["tin"], me, "nhan", m["ban"][-1]["ban"]) is None]
     screen = session.engine.screen_entry(me, conv=conv["hoi_thoai"])
-    return {"id": conv["hoi_thoai"], "ban": _person(session, peer), "tin_cuoi": preview, "chua_xem": unread,
-            "can_bao_nhan": pending, "canh_bao": bool(screen and screen["the"])}
+    card = screen and screen["the"]
+    question = bool(card and card.get("loai_the") == "hoi")
+    view = {"id": conv["hoi_thoai"], "ban": _person(session, peer), "tin_cuoi": preview, "chua_xem": unread,
+            "can_bao_nhan": pending, "canh_bao": bool(card) and not question}
+    if question:
+        view["cau_hoi"] = True
+    return view
 
 
 def chat_state(session: Session, me: str, token: str = "", conv: str | None = None) -> dict:
@@ -672,10 +677,10 @@ def _decode_files(value, max_files: int = protocol.MAX_FILES_PER_MESSAGE) -> lis
     return out
 
 
-def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765):
+def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765, *, run_clock: bool = True):
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise SystemExit("Chỉ nghe trên loopback (127.0.0.1).")
-    lab = Lab(db_path)
+    lab = Lab(db_path, run_clock=run_clock)
     handler = type("BoundHandler", (Handler,), {"lab": lab})
     try:
         httpd = ThreadingHTTPServer((host, port), handler)

@@ -16,33 +16,17 @@ from simulator.messaging import protocol
 from simulator.messaging.state import SAFEGUARD, PlatformState
 
 
-class ObservationReplay:
-    """Phát lại Lab theo thứ tự sự kiện, giữ hiệu lực đến hết lượt hiện tại."""
+class ObservationGate:
+    """Duy trì tham chiếu theo các sự kiện nền tảng đã đến hạn giao."""
 
-    def __init__(self, stream: dict):
-        problems = protocol.validate(stream)
-        if problems:
-            raise ValueError("Luồng Lab không hợp lệ: " + "; ".join(problems[:5]))
-        if any(event["gio_phat"] != event["gio_giao"] for event in stream["su_kien"]):
-            raise ValueError("Phát lại theo phần hiện chỉ hỗ trợ bản xuất Lab giao ngay trong nhịp phát.")
-        events = stream["su_kien"]
-        self._session = stream.get("phien") or protocol.sha256(
-            json.dumps(events, sort_keys=True, ensure_ascii=False).encode("utf-8"))
-        self._events = iter(copy.deepcopy(events))
-        self._assets, _ = protocol.decode_assets(stream)
+    def __init__(self, session: str):
+        self._session = session
         self._state = PlatformState()
         self._active = {}
 
-    def __iter__(self):
-        return self
-
-    def __next__(self) -> dict:
-        for event in self._events:
-            self._state.apply(event)
-            frame = self._observe(event)
-            if frame is not None:
-                return frame
-        raise StopIteration
+    def deliver(self, event: dict) -> dict | None:
+        self._state.apply(event)
+        return self._observe(event)
 
     def _observe(self, event: dict) -> dict | None:
         kind = event["loai"]
@@ -91,6 +75,32 @@ class ObservationReplay:
     def is_current(self, ref: dict) -> bool:
         """Kiểm lại quyền, bản và lượt cấp trước khi dùng kết quả đã tính."""
         return self._delivery(ref) is not None
+
+
+class ObservationReplay(ObservationGate):
+    """Phát lại Lab theo thứ tự sự kiện, giữ hiệu lực đến hết lượt hiện tại."""
+
+    def __init__(self, stream: dict):
+        problems = protocol.validate(stream)
+        if problems:
+            raise ValueError("Luồng Lab không hợp lệ: " + "; ".join(problems[:5]))
+        if any(event["gio_phat"] != event["gio_giao"] for event in stream["su_kien"]):
+            raise ValueError("Phát lại theo phần hiện chỉ hỗ trợ bản xuất Lab giao ngay trong nhịp phát.")
+        events = stream["su_kien"]
+        super().__init__(stream.get("phien") or protocol.sha256(
+            json.dumps(events, sort_keys=True, ensure_ascii=False).encode("utf-8")))
+        self._events = iter(copy.deepcopy(events))
+        self._assets, _ = protocol.decode_assets(stream)
+
+    def __iter__(self):
+        return self
+
+    def __next__(self) -> dict:
+        for event in self._events:
+            frame = self.deliver(event)
+            if frame is not None:
+                return frame
+        raise StopIteration
 
     def read(self, ref: dict) -> str | bytes:
         """Chỉ mở được đúng lần giao còn hiệu lực. Byte hỏng hoặc thiếu báo lỗi."""

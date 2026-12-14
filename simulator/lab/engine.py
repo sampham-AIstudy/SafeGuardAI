@@ -242,9 +242,12 @@ class Engine:
         if current is None:
             return None
         card = self.plat.screen(current["lenh"]["hoi_thoai"], recipient, tick)
-        return {"so": current["so"], "hien_tu": current["hien_tu"], "the": None if card is None else {
+        view = None if card is None else {
             "noi_dung": card.noi_dung, "muc_kiem": list(card.muc_kiem), "can_cu": list(card.can_cu),
-            "phien_ban": card.phien_ban}}
+            "phien_ban": card.phien_ban}
+        if view is not None and current["lenh"].get("loai_the") == "hoi":
+            view["loai_the"] = "hoi"
+        return {"so": current["so"], "hien_tu": current["hien_tu"], "the": view}
 
 
 # ---- phép so tất định với Simulator ----
