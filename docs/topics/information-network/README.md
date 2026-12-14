@@ -1,5 +1,7 @@
 # Cấu trúc nào chứa được quan hệ tường minh, tiềm ẩn và quan hệ phát hiện muộn?
 
+[Bản tổng hợp sau phản biện: hai cơ chế hiểu diễn tiến khi chưa có câu hỏi](hieu-dien-tien-khi-chua-co-cau-hoi.md).
+
 [Hai phương án từ liên tưởng đến lời nhắc có căn cứ, minh họa trên cùng một cuộc trao đổi](tu-lien-tuong-den-loi-nhac.md).
 
 [Đối chiếu đồ thị từng tin với phiên bản, phần đính kèm và khả năng phát lại của Lab](message-graph-engineering.md).
