@@ -405,3 +405,7 @@ Người dùng có thể cung cấp ba tài khoản Modal free-tier (khoảng 90
 ## D43: Dùng dữ liệu nghiên cứu đã có
 
 Người dùng yêu cầu tiếp tục D42 trên SGC-250 và các dataset hiện có, tin `f07b422b-356f-4b93-9cce-3194224cff3e` trong kênh mini-safeguard. Khi SGC-250 thiếu phạm vi, đội chủ động khai thác nguồn ngoài phù hợp, kể cả benchmark năng lực trí tuệ chung. Dừng tự tạo dữ liệu nghiên cứu. Ngoại lệ dành cho ca tối thiểu để kiểm thử kỹ thuật. Mục đích là đánh giá khả năng khái quát và tránh phát triển lẫn chấm phương pháp theo giả định riêng của đội.
+
+## D44: Tạm dừng toàn đội
+
+Ngày 2026-12-14, người dùng yêu cầu dừng toàn bộ nghiên cứu, phát triển và thực nghiệm, bảo toàn công việc và kiểm tra tác vụ, dịch vụ. Chỉ tiếp tục sau quyết định mới của người dùng. Nguồn là tin `3aecbd39-7837-43b4-9367-d1186317f0a1` trong kênh mini-safeguard. D42 là căn cứ của chặng vừa dừng. Quy định dữ liệu D43 vẫn áp dụng.
