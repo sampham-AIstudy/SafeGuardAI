@@ -27,7 +27,7 @@ Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, k�
 
 ## Hiệu lực hiện hành
 
-Đọc [trạng thái](state.md) và [D41](decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu) trước khi dùng một quyết định cũ để xác định quyền. D5 giữ Vision, D7/D8 giữ ranh giới nền tảng và quyền quan sát, D13–15/D31/D33/D35/D39 định hướng nghiên cứu theo năng lực. D17/D21 xác lập trách nhiệm Lead và phân vai linh hoạt. Các lần cấp quyền thí nghiệm, giới hạn ngân sách, thủ tục nghiệm thu và nhiệm vụ theo giai đoạn được lưu trong [nhật ký lịch sử](decisions.md). D41 chỉ rõ những phần được thay thế.
+Xem [trạng thái](state.md) và [D41](decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu) để biết quyền và điều kiện dừng hiện hành. [Nhật ký quyết định](decisions.md) lưu phạm vi, giới hạn và cách nghiệm thu của từng đợt.
 
 ## Cách tìm khi chưa biết tên tệp hay mã
 
@@ -56,4 +56,4 @@ Viết tiếng Việt có dấu. Đặt hiểu biết có thể tái sử dụng
 
 ## Tài liệu cũ
 
-Thư mục [legacy/](legacy/) cùng các tệp `evaluation/datasets.md`, `README.md` ở gốc repo và mã nguồn hiện có là **chưa kiểm chứng, chỉ để tham khảo**. Thông tin trong đó, khi đã kiểm chứng, được ghi lại vào nơi phù hợp trong `docs/`. Nhận định đã kiểm về mã nguồn hiện có nằm ở [sources/g3m-codebase-2026-12-03.md](sources/g3m-codebase-2026-12-03.md).
+Thư mục [legacy/](legacy/) và [danh mục dữ liệu cũ](../evaluation/datasets.md) lưu tư liệu tham khảo cần đối chiếu trước khi dùng. [Ghi chú khảo sát mã ngày 03/12/2026](sources/g3m-codebase-2026-12-03.md) và [hồ sơ lưu mã cũ](project/legacy-archive.md) ghi rõ phạm vi đã kiểm.

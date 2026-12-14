@@ -1,5 +1,7 @@
 # T2 · Khi nào kết quả kiểm nguồn đủ để đổi lời khuyên trước thao tác cài?
 
+Kế hoạch lịch sử cho EXP-008 theo D23–D25. Lô đã dừng ở lượt trích đầu tiên. [Kết quả và giới hạn](../../experiments/EXP-008-t2/results.md)
+
 ### Phân tích cho D23
 
 D23 cho phép lập kế hoạch trong Conceptual System Design. T2 có một hành động, thời điểm can thiệp và hai cách giải cạnh tranh đã được phân tích. EXP-007 cho thấy trích dẫn đúng vẫn có thể bỏ qua quy định áp cho đối tượng nào. Lựa chọn T2 nhằm tìm vai trò của việc đọc ngữ cảnh và áp quy tắc khi chuyển căn cứ thành lời khuyên. Khám phá quan hệ mới, đa phương thức và suy luận khi chưa biết cần kiểm gì vẫn thuộc Vision. [Vision](../../vision.md) · [T2 c1/c2 và ngoại lệ](../design-space/designs/S1-t2-and-reasoning-gaps.md) · [EXP-007](../../experiments/EXP-007-s1-text-diagnostic/results.md)

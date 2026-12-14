@@ -1,6 +1,6 @@
 # Từ Vision đến lời khuyên người dùng thực sự nhận được
 
-Định hướng hiện hành ngày 11/12/2026 nằm ở [phương pháp tích hợp và phương án phiên bản đầu](#phân-tích-cho-d35).
+[Phương pháp tích hợp và phương án phiên bản đầu](#phân-tích-cho-d35) ghi định hướng tại mốc 11/12/2026. Quyền vận hành và điều kiện dừng hiện hành theo [trạng thái](../state.md) và [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu).
 
 Ngày 11/12/2026, phiên bản đầu đã nối được đường từ sự kiện đến màn hình mô phỏng. Trên lô độc lập, hệ tự chú ý đúng tin trước hạn ở 6/9 ca nguy cơ, hiện kịp và đúng ở 2/9, báo nhầm 1/8 ca lành. [Đường chạy, giới hạn và số đo](../experiments/EXP-017-integrated-v1/results.md)
 
@@ -56,7 +56,7 @@ Phạm vi đề nghị là một nguyên mẫu và phép kiểm nghiên cứu tr
 
 ### Phân tích cho D34
 
-Sau D29–D30, phân tích trên giấy đã giúp phân biệt lỗi tìm căn cứ, áp sai khoản và giao bản sửa. Đủ hay thiếu thẩm quyền chạy là câu hỏi khác với việc phép chạy có đáng làm. Theo D34, đội chọn tiếp tục phân tích, thử cục bộ hoặc dựng nguyên mẫu tùy câu hỏi; khi chọn thực nghiệm, áp dụng kiểm độc lập theo D18. Một vấn đề cần người dùng quyết định chỉ chặn công việc phụ thuộc vào quyết định ấy. [Quyết định D34](../decisions.md)
+Sau D29–D30, phân tích trên giấy đã giúp phân biệt lỗi tìm căn cứ, áp sai khoản và giao bản sửa. Đủ hay thiếu thẩm quyền chạy là câu hỏi khác với việc phép chạy có đáng làm. Ở chặng D34, đội được chọn phân tích, thử cục bộ hoặc dựng nguyên mẫu tùy câu hỏi. Thực nghiệm khi đó áp dụng D18, và vấn đề cần người dùng quyết định chỉ chặn công việc có phụ thuộc. D41 đã thay quy trình kiểm đồng loạt và điều kiện dừng từng nhánh. [D34](../decisions.md#d34-khôi-phục-quyền-tự-tổ-chức-thực-nghiệm-và-nguyên-mẫu-nghiên-cứu) · [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu)
 
 ### Phân tích cho D35
 

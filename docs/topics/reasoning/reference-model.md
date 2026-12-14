@@ -1,6 +1,6 @@
 # Khi nào cần một model tham chiếu?
 
-Đề xuất chưa được duyệt chạy. Theo [Vision](../../vision.md), kết quả cần giải thích là lời khuyên cho người dùng khi xuất hiện căn cứ mới. Model tham chiếu là một cấu hình dùng để kiểm tra liệu một cơ chế có thể hoạt động trong điều kiện xác định. Chuẩn chấm là nguồn và phán định độc lập.
+Phân tích lịch sử cho D27–D28 và EXP-009. Model tham chiếu là một cấu hình dùng để kiểm tra liệu một cơ chế có thể hoạt động trong điều kiện xác định. Kết quả cần giải thích là lời khuyên cho người dùng khi xuất hiện căn cứ mới. Chuẩn chấm là nguồn và phán định độc lập. [Vision](../../vision.md) · [Kết quả EXP-009](../../experiments/EXP-009-reference-model/results.md)
 
 [EXP-005](../../experiments/EXP-005-minimal-reasoner/results.md) dừng ở tập phát triển. [EXP-006](../../experiments/EXP-006-relation-extraction/results.md) cho thấy ngay cả với quan hệ chuẩn, cảnh báo đúng hạn có thể thiếu căn cứ. [EXP-007](../../experiments/EXP-007-s1-text-diagnostic/results.md) cho thấy lời giải dẫn đúng quy định vẫn có thể áp sai đối tượng. [EXP-008](../../experiments/EXP-008-t2/results.md) kiểm được quy tắc trên bản chuẩn, nhưng bước đọc dừng trước khi hai cơ chế nhận được đầu vào chung.
 
@@ -20,7 +20,7 @@ Phép trên chưa đo giá trị giữ neo qua lượt. [Đối chứng T5](../d
 
 Người dùng đồng ý mục tiêu và phương pháp so sánh trên bản ghi do bộ đọc tạo và bản chuẩn. Việc chọn phương tiện vẫn mở. Ưu tiên kiểm soát môi trường, tái sử dụng lâu dài và hạn chế phụ thuộc hạn mức hoặc chính sách dịch vụ. Chưa duyệt OpenAI API, chạy thực nghiệm mới hoặc phát sinh chi phí.
 
-## Phương tiện đề nghị sau D27 (chờ duyệt)
+## Phương tiện đề nghị giữa D27 và D28
 
 Giữ ứng viên tự vận hành có thể chuyển giữa các máy. Cấu hình cụ thể đã phân tích cho WSL là gpt-oss-20b MXFP4 với llama.cpp CUDA c7b7db0, một yêu cầu mỗi lượt, ngữ cảnh 8.192 token, chia tải CPU/GPU. Tệp GGUF 12,1 GB (khoảng 11,27 GiB); nhóm tiến trình hiện bị giới hạn 14,94 GiB RAM, GPU có khoảng 6 GiB VRAM. Dung lượng tệp chưa tính bộ đệm và đỉnh nạp. Tệp Qwen3-30B-A3B Q4_K_M 18,6 GB để lại ít dư địa hơn. Qwen3-14B đã từng chạy chia tải trên máy này, song thăm dò cũ chưa cho bằng chứng cải thiện căn cứ nhất quán. [Tệp tham chiếu và mã băm](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/blob/main/gpt-oss-20b-MXFP4.gguf) · [Tệp Qwen](https://huggingface.co/Qwen/Qwen3-30B-A3B-GGUF/blob/main/Qwen3-30B-A3B-Q4_K_M.gguf) · [Log 14B](../../experiments/EXP-005-minimal-reasoner/log.md)
 

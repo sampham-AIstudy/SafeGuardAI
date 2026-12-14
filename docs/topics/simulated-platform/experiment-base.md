@@ -1,6 +1,6 @@
 # Nền thực nghiệm chung: mô tả nghiên cứu
 
-Tóm tắt: các chủ đề đo lường, suy luận, mạng thông tin, ranh giới dữ kiện và vòng đời cảnh báo đều cần cùng một nền thực nghiệm: **luồng sự kiện có kiểm soát, phát lại được, có chú giải theo từng tiền tố (prefix) của hội thoại** (**Suy luận, tin cậy cao**). Tài liệu này gom các yêu cầu đã rút ra thành một mô tả *nghiên cứu*: nền thực nghiệm gồm những phần nào, mỗi phần chịu trách nhiệm gì, và phép thử nào dùng tới phần nào. Đây **không** phải đặc tả triển khai. Mục cuối là đề xuất phạm vi cho lát code thực nghiệm đầu tiên, **đang chờ người dùng duyệt**.
+Tóm tắt: các chủ đề đo lường, suy luận, mạng thông tin, ranh giới dữ kiện và vòng đời cảnh báo đều cần cùng một nền thực nghiệm: **luồng sự kiện có kiểm soát, phát lại được, có chú giải theo từng tiền tố (prefix) của hội thoại** (**Suy luận, tin cậy cao**). Tài liệu mô tả các phần, trách nhiệm và phép thử của nền thực nghiệm ở mức nghiên cứu. Mục 5 lưu đề xuất ban đầu cho EXP-001. [Kết quả EXP-001](../../experiments/EXP-001-lifecycle-scoring/results.md)
 Bí danh: experiment base, testbed, harness, nền thực nghiệm, bộ thử, replay, phát lại, vòng kín, closed loop, nen thuc nghiem, bo thu, phat lai
 Rà soát lần cuối: 2026-12-05
 
@@ -40,7 +40,11 @@ Mỗi sự kiện mà nền tảng mô phỏng phát ra cần mang đủ thông 
 | Độ trung thực và thay nguồn | Q-016, Q-017 | Cùng ca, cùng quyền, chỉ đổi nguồn hoặc một điều kiện |
 | Riêng tư và quyền | Q-011 | Dữ liệu hư cấu; thử mất quyền, xóa, hạn lưu, gửi ra ngoài |
 
-## 5. Đề xuất lát code thực nghiệm đầu tiên (đang chờ người dùng duyệt)
+<a id="5-đề-xuất-lát-code-thực-nghiệm-đầu-tiên-đang-chờ-người-dùng-duyệt"></a>
+
+## 5. Đề xuất ban đầu cho EXP-001
+
+Phạm vi dưới đây thuộc đề xuất đã dẫn đến [D9](../../decisions.md#d9-cho-phép-thực-nghiệm-đầu-tiên-exp-001). Xem [D41](../../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu) để xác định quyền cho công việc mới.
 
 **Mục đích:** kiểm chính giao thức đo và nền thực nghiệm *trước khi* có Safeguard. Nếu bộ chấm và luồng phát lại sai, mọi kết quả về sau đều sai.
 

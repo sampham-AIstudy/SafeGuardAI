@@ -1,6 +1,6 @@
 # Sổ đăng ký dữ liệu đánh giá
 
-Cập nhật 2026-12-03. Benchmark có nhiệm vụ đo năng lực của hệ thống, không dùng để so với một baseline. Bộ benchmark chính thức chưa được chọn. Bảng dưới đây chỉ liệt kê các nguồn đã biết và tình trạng truy cập đã kiểm.
+Kiểm kê ngày 2026-12-03 để tìm bộ đo năng lực của hệ thống. Tại mốc này chưa chọn benchmark chính thức. Việc so với baseline nằm ngoài phạm vi kiểm kê. Bảng ghi các nguồn đã biết và tình trạng truy cập tại thời điểm kiểm.
 
 Dữ liệu tải về đặt trong `data/benchmarks/<tên>/`. Thư mục này nằm ngoài git. Phiên bản và hash của các bản đã audit được khoá trong `evaluation/audits/*/release-lock.json`.
 
@@ -13,4 +13,4 @@ Dữ liệu tải về đặt trong `data/benchmarks/<tên>/`. Thư mục này n
 | PhishVN (nội dung) | [Zenodo 23634300](https://zenodo.org/records/23634300) | Bị hạn chế truy cập | CC BY 4.0 | Tiếng Việt mô phỏng; nguồn bị trùng giữa train và test |
 | BothBosu | [BothBosu/multi-agent-scam-conversation](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation) @ `709db2b6` | Mở | Apache-2.0 | Tiếng Anh, hội thoại tổng hợp |
 
-Chưa có bộ công khai nào đo được: tiếng Việt kết hợp đa phương thức trong hội thoại; vòng đời cảnh báo (cập nhật, đính chính, rút lại, xoá); và hiệu năng hệ thống dưới tải. Các phần này cần dữ liệu tự tạo.
+Trong các nguồn công khai đã khảo sát lúc đó, chưa có bộ phù hợp để đo hội thoại tiếng Việt đa phương thức, vòng đời cảnh báo (cập nhật, đính chính, rút lại, xoá) hoặc hiệu năng dưới tải. Kiểm kê khi đó đề xuất tự tạo dữ liệu cho các phần còn thiếu. Khi nghiên cứu mở lại, điều kiện chọn và dùng dữ liệu theo [D41](../docs/decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu).

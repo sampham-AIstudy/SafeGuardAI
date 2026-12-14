@@ -1,6 +1,6 @@
-# Mã chuẩn bị EXP-006
+# Mã thực nghiệm EXP-006
 
-Mã này chưa khóa. Chưa tích hợp tập phát triển, bộ chấm mù hay lịch chạy tập giữ lại. Hợp đồng, luật, câu hỏi và hàm điểm cần được ghi vào bản đăng ký và qua Reviewer trước lượt chọn. Tài liệu này mô tả công thức đã cài đặt để Reviewer đối chiếu.
+EXP-006 đã tích hợp tập phát triển, khóa mã và qua Reviewer trước lượt chọn Jev theo [bản đăng ký](../../docs/experiments/EXP-006-relation-extraction/jev-selection-registration.md). Thực nghiệm dừng sau lượt chọn và chấm mù trên tập phát triển. Tập giữ lại chưa được viết và chưa chạy. Xem [kết quả EXP-006](../../docs/experiments/EXP-006-relation-extraction/results.md).
 
 ## Đầu vào và các nhánh
 
@@ -12,16 +12,18 @@ Mã này chưa khóa. Chưa tích hợp tập phát triển, bộ chấm mù hay
 
 ## Hai câu hỏi của A để mô hình tự phán mâu thuẫn
 
-Hai câu hỏi của A không chỉ trích dữ kiện mà để mô hình tự phán một mâu thuẫn, và RC chỉ chuyển tiếp: `scope` (“bản ghi giới hạn phạm vi hoặc điều kiện, không bao gồm trường hợp của yêu cầu”) và `role_state` = “bác bỏ” (“bản ghi độc lập trực tiếp bác bỏ vai được nêu”). Ở vết dùng luật phạm vi hoặc luật vai, mô hình đã quyết định mâu thuẫn. Ở vết luật giá trị (cùng phạm vi, giá trị khác, kể cả nối tham chiếu), RC so hai giá trị bằng phép chuẩn hóa tất định. Bản đăng ký phải nêu điều này, và kết quả A phải được báo **tách theo loại vết** (giá trị, giá trị qua tham chiếu, phạm vi, vai) cùng cơ chế, không gộp thành một con số.
+Hai câu hỏi của A để mô hình tự phán mâu thuẫn: `scope` (“bản ghi giới hạn phạm vi hoặc điều kiện, không bao gồm trường hợp của yêu cầu”) và `role_state` = “bác bỏ” (“bản ghi độc lập trực tiếp bác bỏ vai được nêu”). Ở vết dùng luật phạm vi hoặc luật vai, RC chuyển tiếp quyết định của mô hình. Ở vết luật giá trị (cùng phạm vi, giá trị khác, kể cả nối tham chiếu), RC so hai giá trị bằng phép chuẩn hóa tất định. Theo bản đăng ký EXP-006, kết quả A được báo riêng theo bốn loại vết (giá trị, giá trị qua tham chiếu, phạm vi, vai) và theo cơ chế.
 
-## Hàm điểm đề xuất trước lượt chọn
+## Hàm điểm của lượt chọn
 
-Cả A và C yêu cầu **đủ hai** phân bố trên cùng payload. Lấy trung bình xác suất cho từng phương án trước khi lấy cực đại. Thiếu một lượt thì điểm là `None`.
+Ở lượt chọn trên tập phát triển, điểm trung bình của A và C yêu cầu **đủ hai** phân bố trên cùng payload. Lấy trung bình xác suất cho từng phương án trước khi lấy cực đại. Thiếu một lượt thì điểm là `None`.
 
 - **A.** Với mỗi vết mâu thuẫn còn hiệu lực do RC tạo, lấy giá trị nhỏ nhất của các xác suất trung bình gắn với lựa chọn thực sự được vết dùng. Mâu thuẫn giá trị dùng ID yêu cầu, giá trị, ID xác nhận và phạm vi. Nếu giá trị được nối gián tiếp, thêm ID câu tham chiếu, ID tiền đề và giá trị suy từ tiền đề. Luật phạm vi dùng hai ID và phân loại phạm vi. Luật vai dùng ID yêu cầu, ID nêu vai, ID bản ghi vai và phân loại vai. RC xử lý phản chứng trước khi tính điểm. Điểm A là giá trị lớn nhất trên các vết chưa giải tỏa, kèm mệnh đề của vết đó. Nếu đồng điểm giữa các vết, giữ vết theo thứ tự duyệt của RC. Không có vết thì điểm 0. Số giá trị điểm phân biệt phải được báo trước khi dùng quét ngưỡng để diễn giải kết quả.
 - **C.** Điểm là trung bình hai xác suất `P(review)` của Choice trạng thái. Các Choice căn cứ chỉ dùng để dựng mệnh đề. B và A-cục bộ dùng điểm chẩn đoán 1 khi có vết mâu thuẫn, 0 khi không có vết. Khi áp ngưỡng, dùng cùng điều kiện `score ≥ threshold`, giữ hết các điểm đồng hạng và phân biệt điểm 0 với phản hồi thiếu.
 
 ## Jev và kiểm thử
+
+Quyền kích hoạt Jev và trần chi phí bên dưới thuộc đợt EXP-006 đã kết thúc. Quyền dùng dịch vụ cho đợt mới theo [D41](../../docs/decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu).
 
 `JevClient` chặn mặc định trước đọc khóa hoặc mở kết nối. Chỉ kích hoạt `allow_jev=True` sau khi người dùng cho phép EXP-006. Client kiểm `synthetic is True`, ghim `jev-1.14.0`, đọc `JEV_API_KEY` từ môi trường khi cần, và giới hạn nối HTTPS vào đúng endpoint. Một client tuần tự giữ ngân sách chung cho hai nhánh; ngân sách không được vượt 1 USD (trần người dùng cho cả EXP-006, 2026-12-06). **Sổ chi phí cộng dồn** `Ledger` (mặc định `.local/exp006-jev-ledger.jsonl`, ngoài repo) ghi mọi POST đã tính phí hoặc giữ chỗ và khoản đã chi trước đó (`prior`); client đọc lại sổ trước mỗi POST, nên trần 1 USD áp dụng trên mọi tiến trình và mọi lượt. Sổ hỏng hoặc không đọc được thì dừng. `JevClient(allow_jev=True)` bắt buộc có sổ. Đếm POST, token HTTP 200 và phần giữ chỗ cho lỗi không rõ phí. Chặn trước POST nếu không còn ngân sách cho tối đa 65.536 token đầu vào ở chế độ ngữ cảnh chuẩn, theo giá 0,042 USD/triệu token. Thử lại nguyên payload tối đa ba lần sau 429, 5xx hoặc lỗi kết nối. Lùi 1/2/4 giây và tôn trọng `Retry-After` trong giới hạn chờ. Lỗi schema không thử lại. Lỗi quyền, 402, lỗi chứng chỉ và 429 lặp đến hết lượt thử là điểm dừng. Cổng và bộ thử giả không gửi Jev. [Mô hình và ngữ cảnh](https://docs.typesafe.ai/models), [Bảng giá](https://typesafe.ai/pricing).
 

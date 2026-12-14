@@ -1,6 +1,6 @@
 # Ứng viên EXP-006 — Tách trích quan hệ khỏi kết luận
 
-**Đề xuất đang chờ duyệt · 2026-12-06.** Thử giao phần kết luận cho quy tắc so quan hệ (RC), giữ cùng mô hình và tiền tố hội thoại.
+**Đề xuất ban đầu ngày 06/12/2026.** Thử giao phần kết luận cho quy tắc so quan hệ (RC), giữ cùng mô hình và tiền tố hội thoại. EXP-006 sau đó dừng ở tập phát triển. [Kết quả và giới hạn](../../experiments/EXP-006-relation-extraction/results.md)
 
 **Dữ kiện và câu hỏi mở.** EXP-005 dừng ở cổng v2. R một lượt với Qwen3 ≤ 8B gần như không cảnh báo có căn cứ. RC có cảnh báo đủ căn cứ theo chấm mù ở 5/6 khối, với luật viết sau khi đọc v2. Trong mẫu thăm dò nhỏ, tăng cỡ chủ yếu đổi tần suất cảnh báo. Phản hồi `insufficient` có khi bỏ sót liên kết hoặc đòi xác nhận đã có. **Chưa biết** lỗi đến từ năng lực mô hình hay từ việc giao cả nối quan sát lẫn kết luận trong một lượt. [Kết quả EXP-005](../../experiments/EXP-005-minimal-reasoner/results.md) (`5fc9feb`).
 

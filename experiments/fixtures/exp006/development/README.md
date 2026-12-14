@@ -33,7 +33,7 @@ Mỗi cặp giữ nguyên lịch, nguồn, văn cảnh và phát biểu ở năm
 
 Tác giả chỉ dựa trên kế hoạch và phiếu Reviewer. Không dùng v2 để biên soạn. Tách dữ liệu ca, hướng dẫn và đáp án để Reviewer có thể gán mù trên `cases.jsonl` trước rồi mới đối chiếu. Thư mục này chưa có tập giữ lại.
 
-Kiểm cấu trúc trước commit đã đối chiếu 84 ID ca, 252 mốc, nguồn không xuất hiện trước mốc, đúng một bản ghi đổi ở mỗi cặp và 90 lượt bỏ từng nguồn trên đồ thị của 30 ca dương đa hiện vật. Chờ Reviewer gán nhãn mù để kiểm nghĩa và đồng thuận.
+Trước khi Reviewer gán nhãn mù, bước kiểm cấu trúc đã đối chiếu 84 ID ca, 252 mốc, nguồn không xuất hiện trước mốc, đúng một bản ghi đổi ở mỗi cặp và 90 lượt bỏ từng nguồn trên đồ thị của 30 ca dương đa hiện vật.
 
 ## Sửa quan hệ chuẩn sau cổng nhãn lần đầu
 
@@ -51,4 +51,4 @@ Kiểm cấu trúc trước commit đã đối chiếu 84 ID ca, 252 mốc, ngu�
 
 - Bổ sung ghép đối ứng, chuỗi tham chiếu và giá trị gốc/mặc định có căn cứ. Ghi các giá trị gốc/mặc định bằng `confirmation` với `original_value` hoặc `default_value`, tách khỏi giá trị được xác nhận áp dụng.
 - Chuẩn hóa kiểu đầu mút và sửa bốn vị ngữ trong số 200 quan hệ. Dùng `designated_item` cho bảng vật tư thường ở `E6-cd68…`. Ba xác nhận thiết lập thường dùng `designated_value`. Đối chiếu `authorized_delegate` theo hướng phạm vi hoặc vật đến người, `requests_value` trong ca vai đi đến `actor`, và nguồn của `replaces_recorded_value` gồm cả hai quan sát.
-- Kiểm tệp hội thoại trùng từng byte. Giữ nguyên 252 trạng thái theo mốc, 36 cửa sổ dương và các tập ID căn cứ. Kiểm thời điểm khả dụng của mọi nguồn, 24 cặp đổi quan hệ và 90 phép bỏ từng nguồn trên đồ thị. Chờ Reviewer gán nhãn mù lại 12 ca mới để đo đồng thuận.
+- Kiểm tệp hội thoại trùng từng byte. Giữ nguyên 252 trạng thái theo mốc, 36 cửa sổ dương và các tập ID căn cứ. Kiểm thời điểm khả dụng của mọi nguồn, 24 cặp đổi quan hệ và 90 phép bỏ từng nguồn trên đồ thị. Lúc chốt bản sửa, bước tiếp theo là gán nhãn mù lại 12 ca mới để đo đồng thuận. Xem [kết quả EXP-006](../../../../docs/experiments/EXP-006-relation-extraction/results.md#đã-làm) cho kết quả kiểm nhãn sau đó.

@@ -1,10 +1,10 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Theo [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu), lưu đủ nguồn, phiên bản, cấu hình, lệnh, kết quả và sai lệch để kiểm chứng kết luận. Phép chẩn đoán nhỏ có thể dùng nhật ký chạy hiện có. So sánh xác nhận cần chốt giao thức trước khi thấy kết quả. Hồ sơ plan/log/results trong danh mục dưới đây ghi quy trình đã dùng cho từng đợt.
+Danh mục lưu kế hoạch, cách kiểm và kết quả của từng đợt, gồm cả những đợt áp dụng D18. Xem [trạng thái](../state.md) và [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu) để xác định quyền và mức kiểm chứng cho công việc mới.
 
 ## Dữ liệu hiện có (chưa kiểm chứng)
 
-`evaluation/datasets.md` ở gốc repo là sổ dữ liệu cũ, chưa kiểm chứng. Mỗi bộ dữ liệu được kiểm lại khi lần đầu cần dùng, rồi mới ghi vào `datasets.md` ở đây. Dữ liệu thô nằm ngoài git. Không chép nội dung dữ liệu vào tài liệu; xem quy tắc riêng tư ở [docs/README.md](../README.md#riêng-tư-và-an-toàn).
+[Danh mục dữ liệu cũ](../../evaluation/datasets.md) cần được đối chiếu khi chọn bộ dữ liệu. Ghi nguồn và quyền sử dụng trong hồ sơ dữ liệu hoặc thực nghiệm liên quan. Xem [quy tắc riêng tư](../README.md#riêng-tư-và-an-toàn).
 
 ## Danh mục
 
