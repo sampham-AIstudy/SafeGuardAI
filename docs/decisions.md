@@ -381,3 +381,15 @@ Quyết định: Tiếp tục D39 bằng nghiên cứu tài liệu và phát tri
 Phương án đã xét: đội được phát triển và phản biện các phương pháp, kể cả phương pháp khác Dynamic Graph và Clef-omni.
 Lý do: người dùng muốn hiểu cơ chế giải quyết bài toán. Trọng số liên quan chủ yếu phục vụ chú ý và liên tưởng; EXP-021 chưa trực tiếp đánh giá tích lũy mạng liên hệ. Nguồn: người dùng, kênh mini-safeguard, tin df457c0d-d9b8-4dfa-8c4d-07d60deca98d.
 Phân tích: không có
+
+## D41: Quyền vận hành và thực nghiệm nghiên cứu
+
+Ngày: 2026-12-14 | Trạng thái: accepted
+
+Người dùng xác lập tại yêu cầu tái cấu trúc đội trong kênh mini-safeguard ngày 14/12, tin `1753d681-008f-44d3-930a-7d4bc4511b2c`, tệp `pasted-text.txt`, mục 1–7. Mục đích là tự chủ chuyên môn, kiểm chứng tương xứng và tích lũy một hệ thống nghiên cứu tích hợp.
+
+- **Hiệu lực ngay.** Đội tạm dừng nghiên cứu và thực nghiệm cho đến nhiệm vụ tiếp theo. D40 là chặng khảo sát thiết kế đã kết thúc. Những giới hạn của một đợt, gồm D9, D12, D16, D22–25, D27–30, D36–38, chỉ mô tả phần việc đã cấp hoặc nghiệm thu. Bảo toàn kết quả, giới hạn kết luận và hợp đồng đã thiết lập của Lab.
+- **Khi được mở lại.** Đội tự quyết câu hỏi, phương pháp, model và thiết kế ứng viên, dữ liệu, phép đo, thực nghiệm, phân tích và kỹ thuật hệ thống nghiên cứu tích hợp. Thay giới hạn nguyên mẫu hẹp, vị trí code và dữ liệu tự tạo của D9/D11/D34. Mở rộng D19 cho phép tìm, tải và dùng dataset nghiên cứu công khai có quyền sử dụng phù hợp, miễn phí và không chứa dữ liệu cá nhân cần phê duyệt riêng. Giữ các điều kiện riêng của Lab với dữ liệu cá nhân. Không chuyển một ngoại lệ dịch vụ hoặc ngân sách đời trước sang đợt mới.
+- **Kiểm chứng.** Thay cổng đăng ký, tiền kiểm và hậu kiểm đồng loạt của D11/D18, kể cả khi được dẫn lại ở D34/D37/D38. Chọn mức kiểm theo mục đích, rủi ro và hệ quả. So sánh có tính xác nhận cần giao thức chốt trước và kiểm độc lập khi hệ quả đáng kể. Thử thăm dò có thể dùng hồ sơ ngắn. Đội tự giải quyết thất bại chuyên môn.
+- **Quản trị.** D17 tiếp tục giao Lead cập nhật thực trạng và ghi quyết định đã xác lập mà không xin duyệt lại. D3/D4 giữ truy nguyên, tái lập và tái sử dụng; bỏ biểu mẫu cứng. D26/D32 chuyển sang stack v2, tám skill chung và project-state riêng Lead.
+- **Quyết định cần người dùng.** Theo D33, báo sớm phát hiện quan trọng. Khi thật sự cần người dùng cấp tài nguyên, quyền hoặc quyết định ngoài phạm vi, trình nhu cầu, lựa chọn và hệ quả rồi tạm dừng nghiên cứu và thực nghiệm toàn đội, kể cả nhánh độc lập đang làm theo D34. Kiểm việc đang chạy và xếp hàng, bảo toàn kết quả, chờ quyết định. Việc đổi Vision/phạm vi, lựa chọn sản phẩm chính thức, triển khai, chi phí, dữ liệu cá nhân, dịch vụ ngoài phạm vi, chia sẻ ra ngoài, push hoặc đổi nhánh vẫn cần quyền riêng.

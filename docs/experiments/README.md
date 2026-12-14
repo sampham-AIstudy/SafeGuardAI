@@ -1,12 +1,6 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Tóm tắt: EXP-001, EXP-002 và EXP-004 đã xong; EXP-003 trượt lượt nghiệm thu 1 (một vết sai mã phiên bản) và đạt lượt 2. EXP-005 đã đóng ở trạng thái dừng tại cổng tập phát triển, chưa trả lời câu hỏi chính (D16). EXP-006 dừng ở tập phát triển theo quyết định của người dùng (D13). EXP-007 đã hoàn tất phép chẩn đoán trong phạm vi D22. Không thực nghiệm nào đang chạy. Khi có, mỗi thực nghiệm là một thư mục `EXP-nnn-<tên>/` gồm ba tệp:
-- `plan.md`: câu hỏi hoặc giả thuyết, phương pháp, dữ liệu, tiêu chí. Viết và chốt trước khi chạy.
-- `log.md`: nhật ký theo ngày, chỉ ghi thêm, gồm cả những chỗ làm khác kế hoạch.
-- `results.md`: mã lượt chạy, commit, cấu hình, môi trường, mã băm hiện vật, kết quả, giới hạn. Kết quả dẫn tới Q, HYP hoặc D liên quan.
-
-Phương pháp đo dùng chung (MTH-nnn) và bộ dữ liệu (DS-nnn) sẽ ghi trong `methods.md` và `datasets.md` của thư mục này khi có mục đầu tiên. Thực nghiệm dẫn tới chúng bằng mã, không chép lại nội dung.
-Bí danh: experiments, thực nghiệm, phương pháp, dataset, bộ dữ liệu, thuc nghiem
+Theo [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu), lưu đủ nguồn, phiên bản, cấu hình, lệnh, kết quả và sai lệch để kiểm chứng kết luận. Phép chẩn đoán nhỏ có thể dùng nhật ký chạy hiện có. So sánh xác nhận cần chốt giao thức trước khi thấy kết quả. Hồ sơ plan/log/results trong danh mục dưới đây ghi quy trình đã dùng cho từng đợt.
 
 ## Dữ liệu hiện có (chưa kiểm chứng)
 
