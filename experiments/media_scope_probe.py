@@ -10,7 +10,7 @@ from simulator.messaging.mau.tao_mau import GLYPHS, png
 from simulator.messaging.protocol import sha256
 
 
-def sign_png(fee_destination: str, deposit_destination: str) -> bytes:
+def sign_png(fee_destination: str, deposit_destination: str, *, compression: int = 9) -> bytes:
     """Cùng từ và bố cục. Hai mã ví hư cấu chỉ đổi vị trí giữa các dòng."""
     lines = [
         "BANG THU HU CAU",
@@ -32,7 +32,7 @@ def sign_png(fee_destination: str, deposit_destination: str) -> bytes:
                         for pixel_row in range(top, top + scale):
                             index = (pixel_row * width + left) * 3
                             pixels[index:index + len(stroke)] = stroke
-    return png(width, height, pixels)
+    return png(width, height, pixels, compression=compression)
 
 
 def inspect(session: Session, tin: str) -> tuple[dict, dict]:
