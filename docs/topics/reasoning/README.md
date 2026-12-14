@@ -1,5 +1,7 @@
 # Suy luận mở, có hiệu chỉnh, độc lập giữa các lần đánh giá, mà vẫn đủ nhanh, bằng cách nào?
 
+[Khi nào có thể dừng tìm, đã đủ hiểu điều gì và khi nào nên lên tiếng?](khi-nao-dung-tim.md) Phản biện D40 về giả thuyết bỏ sót và các nguồn không thể phân biệt.
+
 Tóm tắt: **Suy luận, tin cậy cao về nguyên tắc.** Chỉ đọc điểm tự tin như xác suất khi đã xác định biến cố, mốc quan sát và tập dữ liệu tham chiếu. Khả năng phát hiện một họ lừa đảo được giữ lại phải đo riêng với khả năng nhận ra dữ liệu khác miền. **Đề xuất.** Dùng môi trường mô phỏng theo D7 để so các cách suy luận trên cùng luồng, có cả ca bình thường khó, và đo độ đúng của căn cứ cùng khả năng cảnh báo đúng hạn. Xem [hiệu chỉnh độ tin cậy](confidence-calibration.md) và [suy luận trên họ lừa đảo giữ lại](held-out-scam-families.md).
 Bí danh: ACH, competing hypotheses, reasoning, abductive reasoning, suy luận mở, suy luận, calibration, hiệu chỉnh, độ tin cậy, self-consistency, conformal prediction, bằng chứng và phản chứng, argumentation, suy luận dựa trên luận cứ, phát hiện ngoài phân phối, họ lừa đảo giữ lại, kiểu lừa đảo chưa thấy, OOD, held-out scam families, suy luan, suy luan mo, hieu chinh, do tin cay, bang chung, phan chung, suy luan dua tren luan cu, phat hien ngoai phan phoi, ho lua dao giu lai, kieu lua dao chua thay
 Rà soát lần cuối: 2026-12-04
