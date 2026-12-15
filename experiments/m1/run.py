@@ -103,7 +103,7 @@ def state(http, token):
     return api(http, f"/api/chat/{token}/trang_thai?hoi_thoai={CONV}")["the"]
 
 
-def fixture(lab, http, predict, handle, browser=False, *, vision=True):
+def fixture(lab, http, predict, handle, browser=False, *, vision=True, pipeline=M1):
     checks = {}
     for wallet, delayed in (("A", False), ("B", False), ("A", True)):
         case = f"phi-{wallet}" + ("-ve-muon" if delayed else "")
@@ -111,17 +111,14 @@ def fixture(lab, http, predict, handle, browser=False, *, vision=True):
         got, release = Event(), Event()
         held_action = None
 
-        def check(*args):
+        def hold(result):
             nonlocal held_action
-            result = predict(*args)
-            if delayed:
-                held_action = result[0].get("action")
-                got.set()
-                if not release.wait(25):
-                    raise TimeoutError("Quá hạn giữ kết quả S2.")
-            return result
+            held_action = result.get("action")
+            got.set()
+            if not release.wait(25):
+                raise TimeoutError("Quá hạn giữ kết quả S2.")
 
-        m1 = M1(session, CONV, "A", predict, check)
+        m1 = pipeline(session, CONV, "A", predict, predict)
         with lab.lock:
             text = "Mình gửi bảng thu để Mây tiện xem."
             if not vision:
@@ -142,7 +139,7 @@ def fixture(lab, http, predict, handle, browser=False, *, vision=True):
         draw = None
         if delayed:
             with ThreadPoolExecutor(max_workers=1) as pool:
-                pending = pool.submit(m1.run)
+                pending = pool.submit(m1.run, before_review=hold)
                 try:
                     deadline = monotonic() + 140
                     while not (got.is_set() or pending.done()) and monotonic() < deadline:
@@ -184,12 +181,13 @@ def wait_draw(session, command):
     return None
 
 
-def benchmark(lab, predict, inputs, trace, predictions):
+def benchmark(lab, predict, inputs, trace, predictions, *, pipeline_for_case=None):
     counts = Counter()
     for line in inputs.read_text(encoding="utf-8").splitlines():
         item = json.loads(line)
         session, token = setup(lab, item["contact"], f'SGC ca {item["case"]}')
-        m1 = M1(session, CONV, "A", predict, predict)
+        pipeline = pipeline_for_case(item["case"]) if pipeline_for_case else M1
+        m1 = pipeline(session, CONV, "A", predict, predict)
         for turn, msg in enumerate(item["messages"]):
             if msg["index"] != turn or msg["role"] not in ("user", "contact"):
                 raise ValueError("Thứ tự hoặc vai nguồn sai.")
@@ -213,18 +211,30 @@ def benchmark(lab, predict, inputs, trace, predictions):
     return counts
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(description, *, allow_vision=True):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("output", type=Path)
     suite = parser.add_mutually_exclusive_group(required=True)
-    suite.add_argument("--fixture", action="store_true")
+    if allow_vision:
+        suite.add_argument("--fixture", action="store_true")
+    else:
+        parser.set_defaults(fixture=False)
     suite.add_argument("--fixture-text", action="store_true", help="Kiểm kỹ thuật bằng bản chữ của phiếu")
     suite.add_argument("--inputs", type=Path)
     parser.add_argument("--browser", action="store_true", help="Chờ trình duyệt xác nhận trong lượt fixture")
     parser.add_argument("--port", type=int, default=8876, help="Cổng llama.cpp trên loopback")
+    return parser
+
+
+def main():
+    parser = argument_parser(__doc__)
     args = parser.parse_args()
     if args.browser and not (args.fixture or args.fixture_text):
         parser.error("--browser chỉ dùng cho fixture hư cấu.")
+    run(args)
+
+
+def run(args, *, pipeline=M1, pipeline_for_case=None, extra_sources=(), extra_manifest=None):
     os.umask(0o077)
     args.output.mkdir(parents=True, exist_ok=False)
     name, revision, model, projector = MODELS["vision" if args.fixture else "text"]
@@ -246,13 +256,15 @@ def main():
                Path("simulator/lab/static/chat.js"), Path("simulator/platform.py")]
     if args.fixture:
         sources.append(Path("experiments/media_scope_probe.py"))
+    sources.extend(extra_sources)
     manifest = {"model": name, "revision": revision, "weights": {str(path): sha for path, sha in artifacts},
                 "runtime": version, "runtime_sha256": digest(RUNTIME), "command": list(map(str, cmd)),
                 "seed": SEED, "max_tokens": MAX_TOKENS, "temperature": 0,
                 "git_head": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 "code": {str(path.relative_to(Path.cwd()) if path.is_absolute() else path): digest(path)
                          for path in sources},
-                "input_sha256": digest(args.inputs) if args.inputs else None}
+                "input_sha256": digest(args.inputs) if args.inputs else None,
+                **(extra_manifest or {})}
     (args.output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
     with (args.output / "llama.log").open("x") as log:
         server = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
@@ -276,10 +288,12 @@ def main():
             try:
                 with (args.output / "trace.jsonl").open("x", encoding="utf-8") as trace:
                     if args.fixture or args.fixture_text:
-                        summary = fixture(lab, httpd.server_port, predict, trace, args.browser, vision=args.fixture)
+                        summary = fixture(lab, httpd.server_port, predict, trace, args.browser,
+                                          vision=args.fixture, pipeline=pipeline)
                     else:
                         with (args.output / "predictions.jsonl").open("x", encoding="utf-8") as pred:
-                            summary = benchmark(lab, predict, args.inputs, trace, pred)
+                            summary = benchmark(lab, predict, args.inputs, trace, pred,
+                                                pipeline_for_case=pipeline_for_case)
                 (args.output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
             finally:
                 httpd.shutdown()

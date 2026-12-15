@@ -119,8 +119,20 @@ class M1:
         self.sync()
         return number == self._run and revision == self._revision and all(self.gate.is_current(ref) for ref in refs)
 
-    def run(self):
-        """Một lượt suy luận. Hai lần gọi mô hình diễn ra ngoài khóa của Lab."""
+    def _propose(self, parts, refs, number):
+        return self.s1(S1, PROPOSAL, parts, None)
+
+    def _select(self, proposal, number):
+        return retrieve(list(self.sources.values()), proposal)
+
+    def _assess(self, parts, proposal, current):
+        return self.s2(S2, CHECK, parts, proposal["interpretations"])
+
+    def _review(self, check, parts, number, usage):
+        return check
+
+    def run(self, *, before_review=None):
+        """Một lượt suy luận. Các lần gọi mô hình diễn ra ngoài khóa của Lab."""
         stage = "s1"
         with self.session.store.lock:
             self.sync()
@@ -136,7 +148,7 @@ class M1:
                 if not self._fresh(number, revision, refs):
                     return self._discard(number, stage)
                 parts = self._prepare(recent)
-            proposal, usage = self.s1(S1, PROPOSAL, parts, None)
+            proposal, usage = self._propose(parts, refs, number)
             interpretations = proposal["interpretations"]
             if (not isinstance(interpretations, list) or not 1 <= len(interpretations) <= 3
                     or not all(isinstance(x, str) and 0 < len(x) <= 500 for x in interpretations)
@@ -147,15 +159,24 @@ class M1:
                 if not self._fresh(number, revision, refs):
                     return self._discard(number, stage, usage)
                 self.trace.append({"stage": stage, "run": number, "proposal": proposal, "usage": usage})
-                selected, hits = retrieve(list(self.sources.values()), proposal)
+                selected, hits = self._select(proposal, number)
                 check_refs = [item["tham_chieu"] for item in selected]
                 parts = self._prepare(selected)
                 self.trace.append({"stage": "attention", "run": number, "retrieved": check_refs, **hits})
             stage = "s2"
-            check, usage = self.s2(S2, CHECK, parts, interpretations)
+            dependencies = [*refs, *check_refs]
+
+            def current():
+                with self.session.store.lock:
+                    return self._fresh(number, revision, dependencies)
+
+            check, usage = self._assess(parts, proposal, current)
+            if before_review is not None:
+                before_review(check)
             with self.session.store.lock:
-                if not self._fresh(number, revision, [*refs, *check_refs]):
+                if not self._fresh(number, revision, dependencies):
                     return self._discard(number, stage, usage)
+                check = self._review(check, parts, number, usage)
                 self.trace.append({"stage": stage, "run": number, "check": check, "usage": usage})
                 allowed = {source_id(ref) for ref in check_refs}
                 for key in ("support", "counter"):
