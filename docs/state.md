@@ -1,7 +1,7 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**Đang hoàn thành M2 và chuẩn bị M3 theo [D46](decisions.md#d46-ưu-tiên-kiểm-năng-lực-trí-tuệ-và-phân-biệt-nguồn-hạn-chế).**
+**Đang kiểm độc lập M2 và chuẩn bị tích hợp Clef–Qwen Omni cho M3 theo [D46](decisions.md#d46-ưu-tiên-kiểm-năng-lực-trí-tuệ-và-phân-biệt-nguồn-hạn-chế).**
 
 ## M3 · Hệ có xét lại cách hiểu đúng lúc khi nhận tin mới?
 
@@ -17,8 +17,9 @@ Cập nhật: 2026-12-15
 ## M2 · Kiểm System 2 trên cùng nguồn chữ
 
 - **Câu hỏi.** Với cùng đề cử của System 1 và nguồn do Attention chọn, liệu kiểm người nói, người thực hiện, hành động đề nghị hay đã xảy ra và bằng chứng trái chiều trước khi viết thẻ có giảm chỉ dẫn nguy hiểm mà vẫn cảnh báo kịp? M1 đã có trường hợp nhận đúng vai trong lý do nhưng đảo nghĩa trong lời khuyên. Vì vậy thử thay System 2 trước, giữ mô hình chữ, Memory và Attention làm đối chứng.
-- **Thực hiện.** Engineer tích hợp ứng viên vào Lab và ghi vết từ nhận định đến nội dung thẻ. Researcher chốt cách chấm trước kết quả và so cùng 164 lượt SGC-250 với M1. Chỉ phát lại dữ liệu đã có, nhãn dành cho chấm. Lead kiểm tương đương đầu vào và phát lại vòng đời, Reviewer kiểm độc lập các sai khác trước kết luận.
-- **Xét kết quả.** Kiểm mọi lần tạo, sửa, gỡ và thẻ còn hiện sau lỗi. Theo dõi chỉ dẫn nguy hiểm, can thiệp có căn cứ đầu tiên, báo sớm, báo nhầm, hỏi và bỏ sót. Còn chỉ dẫn nguy hiểm thì ứng viên chưa đạt. Nếu bớt can thiệp nhờ im lặng nhưng mất cảnh báo hữu ích, truy lại từng ca đánh đổi. Mẫu đã xem chỉ dùng để chẩn đoán. Chưa cần quyết định của người dùng.
+- **Kết quả Lead, chờ kiểm độc lập.** [Giao thức](../experiments/m2_diagnostic/protocol.md) ở `e1a6e78`, bản ghép `d350240`. Phát lại bằng `python3 -m experiments.m2.run .local/m2-sgc-replay --inputs .local/m1-diagnostic/sgc/inputs.jsonl --m1-trace .local/m1-diagnostic/m1-sgc-01/trace.jsonl`, thay thư mục khi chạy lại. [Lệnh chấm](../experiments/m2_diagnostic/README.md) với `M2_TRACE=.local/m2-sgc-replay/trace.jsonl`, chú giải `.local/m2-diagnostic/m2-manual.jsonl`, kết quả `.local/m2-diagnostic/m2-scored/aggregate.json`.
+- **Đầu vào khớp 164/164 lượt** theo vết, gồm 94 im lặng, 32 hỏi, 38 lỗi và không có lệnh cảnh báo. 35 lỗi do trích dẫn không khớp, 3 do vai người yêu cầu. 12 lượt lỗi giữ thẻ trước. Thiếu điểm chính thức toàn mẫu. Khi xét 32 bản thẻ hỏi, Lead chấm 4 bản có ích và đủ căn cứ (2 đúng mốc, 2 muộn), 28 bản làm phiền, không thấy chỉ dẫn nguy hiểm. Đây là đánh giá trên trạng thái Lab và mẫu đã dùng.
+- **Đánh đổi.** Tại lần đầu M1 có cảnh báo bảo vệ có căn cứ ở hoặc sau mốc trong từng ca, M2 hỏi ở ca 6 lượt 10, im lặng ở 8/7 và 14/7, lỗi ở 11/14 (chỉ số từ 0). Cả bốn ca đều mất cảnh báo. M2 thay đồng thời cách đọc, quy tắc và câu chữ. Chưa tách được đóng góp riêng hay kết luận mô hình hiểu tốt hơn. Giữ bản này làm đối chứng.
 
 ## M1 đã kết thúc vòng chẩn đoán
 
