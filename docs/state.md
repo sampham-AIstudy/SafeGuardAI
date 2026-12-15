@@ -1,7 +1,7 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**M4 đang thăm dò theo [D50](decisions.md#d50-kiểm-tra-việc-dùng-lịch-sử).** Qwen3-4B chỉ kiểm quy trình trên 12 đồ thị, tối đa 327 lượt gọi. Chưa có kết quả cuối. Điểm gộp DeReLab chỉ để chẩn đoán. Phép so chính sẽ tách tác dụng của lịch sử khỏi tác dụng của dự đoán trước. Chưa chạy Omni ở M4 hay đổi Lab.
+**Tạm dừng phiên Qwen3-4B M4 theo yêu cầu người dùng** ngày 15/12/2026, tin kênh mini-safeguard `fc4a6824-b1e3-4999-8753-aa2a69c3c7a7`. Đã dừng bộ chạy và máy chủ mô hình. Giữ 205/327 lượt đã ghi trong `.local/m4/dere-probe-01/trace.jsonl`. Chỉ chạy tiếp khi người dùng yêu cầu, bỏ qua khóa đã ghi và trừ thời gian đã dùng khỏi ngân sách [D50](decisions.md#d50-kiểm-tra-việc-dùng-lịch-sử). Chưa có điểm cuối, chưa chạy Omni ở M4 hay đổi Lab.
 
 ### Kết luận sau [kiểm độc lập](../experiments/m3_diagnostic/review-paired-01.md)
 
