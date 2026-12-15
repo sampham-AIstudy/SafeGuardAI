@@ -7,11 +7,12 @@ Cập nhật: 2026-12-15
 
 Ưu tiên khả năng tự nối thông tin và điều chỉnh nhận định trước khi phát lời khuyên. Nếu chỉ xét lời trên thẻ, mẫu câu an toàn có thể che một nhận định sai. Nếu chỉ xét độ phủ nguồn, hệ có thể lấy đúng tin nhưng gắn nhầm vai. Chấm trên diễn tiến có sẵn gồm cả ca lành, giữ kết quả từng lượt trước khi nhìn tin kế. Chọn mẫu theo quy tắc độc lập với lỗi M1/M2 và ghi mức từng dùng.
 
-- **Mô hình.** So Qwen3-4B, Qwen3-14B và gpt-oss-20b cùng câu hỏi, cùng lịch sử còn quyền và cùng cách chấm nhận định. Đo riêng lỗi định dạng, giới hạn sinh và chi phí. Chênh lệch thuộc cấu hình đã chạy. [EXP-005](experiments/EXP-005-minimal-reasoner/log.md) và [EXP-009](experiments/EXP-009-reference-model/results.md) chưa giải đáp việc đổi cách hiểu qua từng lượt.
+- **Cặp ưu tiên.** Thử Clef-omni trên Cloudflare để chấm liên hệ giữa các nguồn chữ và ảnh, giữ cả cách hiểu cạnh tranh. Memory giữ nguồn, phiên bản, quyền và liên kết. Attention mở lại căn cứ và phản chứng. Qwen3-Omni-30B-A3B-Thinking trên Modal đọc nguồn gốc để xét lại nhận định qua từng lượt. Chọn vì cần kiểm đồng thời liên hệ xuyên phương thức và suy luận trên chính nguồn đó. Vết phải nối tới hành động Lab, kể cả không can thiệp. [Thăm dò Clef](../experiments/clef_quy_chieu/ket-qua.md) cho thấy cần kiểm riêng khi thiếu dấu phân biệt.
+- **Mô hình.** So Qwen Omni với Qwen3-4B trên phần chữ chung và Qwen3-VL-4B trên phần chữ–ảnh chung, cùng nguồn và nhiệm vụ. Ghi cấu hình, giới hạn sinh và chi phí. Các bản 14B và gpt-oss chỉ có giá trị khi cần tách thêm ảnh hưởng của họ mô hình hoặc quy mô.
 - **Phương pháp.** Trong từng mô hình, so đọc trực tiếp với xét cách hiểu cạnh tranh và bằng chứng phân biệt. Dùng cùng đầu ra ngắn. Chấm ai yêu cầu ai, điều gì được xác nhận, điều gì còn mở, căn cứ nào làm thay đổi nhận định và khi nào cần can thiệp. Chấm trước mẫu câu và chính sách thẻ.
 - **Kiến trúc.** Với cùng mô hình và phương pháp, so lịch sử được phép đọc với phần Memory và Attention chuyển đến. Kiểm khác biệt do thiếu nguồn và do nhiễu. Chỉ quy kết cho khâu được thay. Nếu đủ nguồn vẫn sai, ưu tiên nhận biết và suy luận. Nếu đọc đủ tốt nhưng mất năng lực ở bản ghép, ưu tiên cách tạo liên hệ và truy hồi. Đo lại trên Lab trước kết luận về toàn hệ.
 
-Đây là lựa chọn nghiên cứu của Lead. Các mô hình cục bộ giúp kiểm sớm hai họ mô hình. Clef-omni, Qwen3-Omni-Thinking và đồ thị động vẫn là ứng viên cho câu hỏi đa phương thức và tích lũy liên hệ. Chưa có kết quả M3.
+Đối chiếu riêng việc thêm Clef so với chọn nguồn hiện có ở cùng giới hạn đọc và cùng Qwen Omni. Đồ thị động là ứng viên khi cần tích lũy quan hệ. Dùng dữ liệu hư cấu đã có được phép xử lý theo D42–43. Bốn ca chéo chữ–ảnh chỉ dùng kiểm tích hợp. Chưa có kết quả M3.
 
 ## M2 · Kiểm System 2 trên cùng nguồn chữ
 
