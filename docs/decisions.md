@@ -419,3 +419,7 @@ Ngày 2026-12-14. Người dùng chấp thuận phương án vận hành ở tin
 Ngày 2026-12-15. Người dùng đồng ý hoàn tất phép thử M2 đang chạy, yêu cầu sớm kiểm chứng với mô hình phù hợp hơn, phân biệt giới hạn mô hình, phương pháp và kiến trúc, xét lại ưu tiên theo giá trị đối với Safeguard. Lỗi của bản hiện tại chỉ là một căn cứ chọn câu hỏi kế tiếp. Nguồn là tin 7030 (`b8f75468-4d1f-4223-a7cd-26d376b81cc2`) trong kênh mini-safeguard. Lead chọn phép thử theo D45. Điều kiện D41–D43 tiếp tục áp dụng.
 
 Bổ sung cùng ngày, tin 7045 (`5ea84110-976e-4fec-961f-58345c5520b5`). Người dùng yêu cầu chọn phương pháp theo mục tiêu khoa học, sử dụng tài nguyên Modal và Cloudflare đã cung cấp theo phạm vi D42 và trình trở ngại thực tế. Tính sẵn có trên máy không xác lập ưu tiên. Lựa chọn mô hình cụ thể và thứ tự kiểm là trách nhiệm của đội.
+
+## D47: Tiếp tục M3 trong hạn mức miễn phí
+
+Ngày 2026-12-15. Người dùng xác nhận cả Modal và Cloudflare đủ các điều kiện đã trình, còn dư hạn mức và yêu cầu tiếp tục M3, tin 7188 (`5df5da09-2a0a-4051-8d89-5a11a41332f1`, kênh mini-safeguard). Kết thúc tạm dừng chờ tài nguyên M3. Đội chủ động sử dụng phần miễn phí phù hợp. Không phát sinh chi phí trả phí khi chưa được người dùng chấp thuận. Giữ D41–43 và D45–46.

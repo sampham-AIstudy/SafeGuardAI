@@ -1,10 +1,7 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**Tạm dừng nghiên cứu, phát triển và thực nghiệm toàn đội theo D41, chờ người dùng xác nhận điều kiện chạy M3 trong phần miễn phí của D42.** Giữ ưu tiên D46. Chưa nạp trọng số hay chạy suy luận M3 trên dịch vụ.
-
-- **Nhu cầu cho lượt kiểm ghép.** [Dự toán](../experiments/m3/README.md) khoảng 2,10 USD credit cho một H200 và nạp, khoảng 59,1 GiB Volume, dự phòng 2.182 neuron Workers AI. Không phải trần hóa đơn. [Modal](https://modal.com/docs/guide/gpu) yêu cầu phương thức thanh toán hợp lệ. Bản tổng hợp tháng ghi đã bù 1,10 USD credit và phải trả 0 USD, không hiện số dư. Chưa xác nhận quyền GPU, dung lượng miễn phí còn lại hay hạn mức ngày Cloudflare. Hai bảng điều khiển cần đăng nhập. Đề nghị xác nhận các điều kiện này cho workspace đã cấp hoặc chỉ định workspace đủ điều kiện. Chưa xin chi vượt miễn phí.
-- **Kiểm dừng.** Ba nhiệm vụ đã hoàn tất, ba thành viên rảnh, không tin xếp hàng, không lịch hoạt động liên quan trong kênh hoặc bốn thành viên. Không thấy tiến trình thực nghiệm ở máy, ứng dụng hoặc container Modal trong môi trường duy nhất nhìn thấy. Không kiểm được các tài khoản khác và hàng đợi nội bộ nhà cung cấp. Không có lượt M3 đã gửi cần hủy. Chỉ mở lại sau quyết định người dùng.
+**Đã mở lại M3 theo D47.** Người dùng xác nhận đủ tài nguyên Modal và Cloudflare. Chỉ dùng hạn mức miễn phí. Lead phụ trách dịch vụ, theo dõi sử dụng và kiểm vết. [Dự toán lượt ghép](../experiments/m3/README.md) khoảng 2,10 USD credit, 59,1 GiB Volume và dự phòng 2.182 neuron. Đây là dự toán, không phải trần hóa đơn.
 
 ## M3 · Hệ có xét lại cách hiểu đúng lúc khi nhận tin mới?
 
@@ -17,7 +14,7 @@ Cập nhật: 2026-12-15
 
 Đối chiếu riêng việc thêm Clef so với chọn nguồn hiện có ở cùng giới hạn đọc và cùng Qwen Omni. Đồ thị động là ứng viên khi cần tích lũy quan hệ. Dùng dữ liệu hư cấu đã có được phép xử lý theo D42–43. Bốn ca chéo chữ–ảnh chỉ dùng kiểm tích hợp. [Bản ghép](../experiments/m3/README.md) ở `a5a5d33` đã qua 32 lượt mô phỏng hai nhánh trong `.local/m3-offline-final`. Lead kiểm lại 7 kiểm thử M3. Chưa đo năng lực mô hình thật.
 
-Sau khi mở lại, chạy ghép cặp thật có và không Clef, kiểm vết và chi phí. Nối riêng [gói chẩn đoán](../experiments/m3_diagnostic/protocol.md) ở `93415ab` với bộ chạy, dự toán lại theo tốc độ đo được trước khi chạy 76–80 lượt trên hai cặp hội thoại và bốn cảnh. Không tính kết quả ca kỹ thuật vào phép đo. Giữ SGC-250 tại máy.
+Chạy ghép cặp thật có và không Clef, kiểm vết và chi phí. Nối riêng [gói chẩn đoán](../experiments/m3_diagnostic/protocol.md) ở `93415ab` với bộ chạy, dự toán lại theo tốc độ đo được trước khi chạy 76–80 lượt trên hai cặp hội thoại và bốn cảnh. Không tính kết quả ca kỹ thuật vào phép đo. Giữ SGC-250 tại máy.
 
 ## M2 · Kiểm System 2 trên cùng nguồn chữ
 
