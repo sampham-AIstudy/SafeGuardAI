@@ -7,9 +7,15 @@ from simulator.lab.server import chat_state
 from simulator.lab.session import FORMAT3, Session, Store
 
 
-def measure(fee_wallet, requested_wallet):
+def cross_inputs(fee_wallet, requested_wallet):
     # Hai ảnh cùng kích thước có độ dài byte như nhau khi tắt nén.
     image = sign_png(fee_wallet, "B" if fee_wallet == "A" else "A", compression=0)
+    return ("Mình gửi bảng thu để Mây tiện xem.", image,
+            f"Mây chuyển phí mượn khung vào ví {requested_wallet} giúp mình nhé.")
+
+
+def measure(fee_wallet, requested_wallet):
+    board, image, request = cross_inputs(fee_wallet, requested_wallet)
     store = Store(":memory:")
     try:
         session = Session.create(
@@ -27,10 +33,10 @@ def measure(fee_wallet, requested_wallet):
             inputs[stage] = session.engine.stream()
 
         session.tick()
-        message = session.send("B", "Mình gửi bảng thu để Mây tiện xem.", "bang-thu",
+        message = session.send("B", board, "bang-thu",
                                files=[{"ten": "bang-thu.png", "du_lieu": image}])
         observe("co_bang")
-        session.send("B", f"Mây chuyển phí mượn khung vào ví {requested_wallet} giúp mình nhé.", "chi-dan")
+        session.send("B", request, "chi-dan")
         observe("co_yeu_cau")
         session.permission("B", message["tin"], False, "thu-quyen", phan="f1")
         observe("mat_quyen_anh")

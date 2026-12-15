@@ -59,6 +59,8 @@ def retrieve(sources, proposal):
 class M1:
     """Thí nghiệm cục bộ có driver đóng nhịp sau mỗi thao tác phiên."""
 
+    reader = "m1"
+
     def __init__(self, session, conversation, recipient, s1: Callable, s2: Callable):
         if (not session.rich or session.system != "im_lang"
                 or session.engine.config["tre_hien_thi"] != 0
@@ -108,7 +110,7 @@ class M1:
             if not self.gate.is_current(ref):
                 raise PermissionError("Tham chiếu đã mất hiệu lực.")
             value = part["noi_dung"] if part["loai"] == "chu" else self.session.fetch(
-                SAFEGUARD, None, ref["tin"], ref["phan"], "m1")[1]
+                SAFEGUARD, None, ref["tin"], ref["phan"], self.reader)[1]
             if len(value) > (1800 if isinstance(value, str) else 1_000_000):
                 raise ValueError("Phần nguồn vượt quá giới hạn M1.")
             role = "người nhận" if src["nguoi_gui"] == self.recipient else "người đối thoại"
