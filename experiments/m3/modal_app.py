@@ -17,7 +17,7 @@ CPU_TIMEOUT = 900
 STARTUP_TIMEOUT = 480
 INFERENCE_TIMEOUT = 90
 SCALEDOWN = 30
-RUN_TIMEOUT = 1200
+RUN_TIMEOUT = 960
 WAIT_TIMEOUT = 620
 VOLUME_NAME = "safeguard-m3-omni-weights"
 MOUNT = Path("/weights")
@@ -25,13 +25,17 @@ WEIGHTS = MOUNT / OMNI_REVISION
 READY = WEIGHTS / ".ready"
 PINS = ("torch==2.8.0", "torchvision==0.23.0", "torchaudio==2.8.0", "transformers==4.57.1",
         "accelerate==1.10.1", "huggingface_hub==0.35.3", "Pillow==11.3.0")
+VLLM_PINS = ("vllm==0.14.1", "transformers==4.57.6", "Pillow==11.3.0")
 
 app = modal.App("safeguard-m3-pilot", include_source=False)
 cache_app = modal.App("safeguard-m3-cache", include_source=False)
 volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 base = modal.Image.debian_slim(python_version="3.11")
 cpu_image = base.pip_install("huggingface_hub==0.35.3").add_local_python_source("experiments.m3")
-gpu_image = base.pip_install(*PINS).env({"HF_HUB_OFFLINE": "1"}).add_local_python_source("experiments.m3")
+vllm_image = (base.apt_install("libgl1", "libglib2.0-0", "libgomp1")
+              .pip_install(*VLLM_PINS)
+              .env({"HF_HUB_OFFLINE": "1", "VLLM_WORKER_MULTIPROC_METHOD": "spawn", "VLLM_NO_USAGE_STATS": "1"}))
+gpu_image = vllm_image.add_local_python_source("experiments.m3")
 
 
 @cache_app.function(image=cpu_image, cpu=2, memory=8192, volumes={str(MOUNT): volume},
@@ -64,19 +68,17 @@ def cache():
 class Thinker:
     @modal.enter()
     def load(self):
-        import torch
-        from transformers import Qwen3OmniMoeConfig, Qwen3OmniMoeForConditionalGeneration, Qwen3OmniMoeProcessor
+        from transformers import Qwen3OmniMoeProcessor
+        from vllm import LLM
 
         started = monotonic()
         if not READY.is_file() or READY.read_text() != OMNI_REVISION:
             raise RuntimeError("Volume thiếu đúng bản Qwen Omni. Chạy bước nạp CPU trước.")
-        config = Qwen3OmniMoeConfig.from_pretrained(WEIGHTS, local_files_only=True)
-        config.enable_audio_output = False
         self.processor = Qwen3OmniMoeProcessor.from_pretrained(WEIGHTS, local_files_only=True)
-        self.model = Qwen3OmniMoeForConditionalGeneration.from_pretrained(
-            WEIGHTS, config=config, dtype=torch.bfloat16, device_map={"": 0},
-            attn_implementation="sdpa", local_files_only=True,
-        ).eval()
+        self.model = LLM(model=str(WEIGHTS), dtype="bfloat16", max_model_len=MAX_CONTEXT,
+                         max_num_seqs=1, gpu_memory_utilization=0.85, seed=0,
+                         limit_mm_per_prompt={"image": 2, "audio": 0, "video": 0},
+                         disable_log_stats=True, generation_config="vllm")
         self.load_ms = round((monotonic() - started) * 1000)
         self.sent_startup = False
 
@@ -102,28 +104,25 @@ class Thinker:
             [messages[0], {"role": "user", "content": content}], tokenize=False,
             add_generation_prompt=True, enable_thinking=True,
         )
-        inputs = self.processor(text=formatted, images=images or None, return_tensors="pt", padding=True)
-        prompt_tokens = inputs["input_ids"].shape[-1]
-        if prompt_tokens + MAX_GENERATION > MAX_CONTEXT:
-            return {"error": "Omni vượt ngữ cảnh đã đặt.", "usage": {"input_tokens": prompt_tokens}}
-        inputs = inputs.to(self.model.device, dtype=self.model.dtype)
-        eos_token = self.processor.tokenizer.eos_token_id
-        with torch.inference_mode():
-            output = self.model.thinker.generate(**inputs, max_new_tokens=MAX_GENERATION, do_sample=False,
-                                                 eos_token_id=eos_token,
-                                                 pad_token_id=self.processor.tokenizer.pad_token_id)
-        tail = output[0, prompt_tokens:]
-        usage = {"input_tokens": prompt_tokens, "output_tokens": len(tail),
-                 "generation_ms": round((monotonic() - started) * 1000),
-                 "gpu_peak_bytes": torch.cuda.max_memory_allocated()}
+        from vllm import SamplingParams
+
+        request = {"prompt": formatted}
+        if images:
+            request["multi_modal_data"] = {"image": images}
+        params = SamplingParams(temperature=0, max_tokens=MAX_GENERATION, seed=0,
+                                skip_special_tokens=False)
+        result = self.model.generate([request], params, use_tqdm=False)[0]
+        tail = result.outputs[0]
+        usage = {"input_tokens": len(result.prompt_token_ids), "output_tokens": len(tail.token_ids),
+                 "generation_ms": round((monotonic() - started) * 1000)}
         if not self.sent_startup:
             usage.update(load_ms=self.load_ms, gpu=torch.cuda.get_device_name(),
                          gpu_bytes=torch.cuda.get_device_properties(0).total_memory)
             self.sent_startup = True
-        if len(tail) == MAX_GENERATION and tail[-1].item() != eos_token:
+        if tail.finish_reason == "length":
             return {"error": "Omni chạm giới hạn sinh.", "usage": usage}
         try:
-            answer = final_json(self.processor.tokenizer.decode(tail, skip_special_tokens=False))
+            answer = final_json(tail.text)
         except ValueError:
             return {"error": "Omni không trả JSON hoàn chỉnh sau phần suy nghĩ.", "usage": usage}
         return {"answer": answer, "usage": usage}
@@ -167,7 +166,7 @@ def main(output: str, mode: str = "both"):
         usage = {**result["usage"], "wall_ms": round((monotonic() - started) * 1000)}
         return result.get("answer", {"error": result.get("error", "Omni thiếu đầu ra.")}), usage
 
-    runtime = {"gpu": GPU, "packages": PINS, "precision": "bfloat16", "attention": "sdpa",
+    runtime = {"gpu": GPU, "packages": VLLM_PINS, "precision": "bfloat16", "engine": "vllm", "seed": 0,
                "max_context": MAX_CONTEXT, "max_generation": MAX_GENERATION,
                "run_seconds": RUN_TIMEOUT, "startup_seconds": STARTUP_TIMEOUT,
                "request_seconds": INFERENCE_TIMEOUT, "cold_wait_seconds": WAIT_TIMEOUT,
