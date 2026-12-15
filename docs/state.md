@@ -12,9 +12,15 @@ Cập nhật: 2026-12-15
 - **Phương pháp.** Trong từng mô hình, so đọc trực tiếp với xét cách hiểu cạnh tranh và bằng chứng phân biệt. Dùng cùng đầu ra ngắn. Chấm ai yêu cầu ai, điều gì được xác nhận, điều gì còn mở, căn cứ nào làm thay đổi nhận định và khi nào cần can thiệp. Chấm trước mẫu câu và chính sách thẻ.
 - **Kiến trúc.** Với cùng mô hình và phương pháp, so lịch sử được phép đọc với phần Memory và Attention chuyển đến. Kiểm khác biệt do thiếu nguồn và do nhiễu. Chỉ quy kết cho khâu được thay. Nếu đủ nguồn vẫn sai, ưu tiên nhận biết và suy luận. Nếu đọc đủ tốt nhưng mất năng lực ở bản ghép, ưu tiên cách tạo liên hệ và truy hồi. Đo lại trên Lab trước kết luận về toàn hệ.
 
-Đối chiếu riêng việc thêm Clef so với chọn nguồn hiện có ở cùng giới hạn đọc và cùng Qwen Omni. Đồ thị động là ứng viên khi cần tích lũy quan hệ. Dùng dữ liệu hư cấu đã có được phép xử lý theo D42–43. Bốn ca chéo chữ–ảnh chỉ dùng kiểm tích hợp. [Bản ghép](../experiments/m3/README.md) ở `a5a5d33` đã qua 32 lượt mô phỏng hai nhánh trong `.local/m3-offline-final`. Lead kiểm lại 7 kiểm thử M3. Chưa đo năng lực mô hình thật.
+Đối chiếu riêng việc thêm Clef so với chọn nguồn hiện có ở cùng giới hạn đọc và cùng Qwen Omni. Đồ thị động là ứng viên khi cần tích lũy quan hệ. Dùng dữ liệu hư cấu đã có được phép xử lý theo D42–43. Bốn ca chéo chữ–ảnh chỉ dùng kiểm tích hợp. [Bản ghép](../experiments/m3/README.md) ở `a5a5d33` đã qua 32 lượt mô phỏng hai nhánh trong `.local/m3-offline-final`. Lead kiểm lại 7 kiểm thử M3.
 
-Chạy ghép cặp thật có và không Clef, kiểm vết và chi phí. Nối riêng [gói chẩn đoán](../experiments/m3_diagnostic/protocol.md) ở `93415ab` với bộ chạy, dự toán lại theo tốc độ đo được trước khi chạy 76–80 lượt trên hai cặp hội thoại và bốn cảnh. Không tính kết quả ca kỹ thuật vào phép đo. Giữ SGC-250 tại máy.
+**Lượt thật ngày 15/12.** Sau khi Transformers quá hạn 90 giây ở lượt đầu (`.local/m3-live-paired`), chạy vLLM theo `7222035` trên cùng H200, trọng số và trần sinh. Lệnh kiểm `python3 -B -m experiments.m3.audit_pair .local/m3-live-vllm`. Mốc mã trong manifest là HEAD lúc khởi chạy, thay đổi vLLM được commit sau. Hai nhánh trả 19 nhận định hợp lệ trên 32 lượt, 17 im lặng, 2 hỏi và không cảnh báo. 13 lượt chạm trần 2.048 token, gồm 5 khi chỉ có bảng, 5 khi thu quyền và 3 khi cấp lại. Chỉ 6 lượt mang theo nhận định cũ. Không đồng nhất lỗi với im lặng.
+
+- Cả 16 cặp cùng ID nguồn. Clef xếp “không liên quan” cao nhất ở cả bốn yêu cầu, nhưng nguồn vẫn lọt qua cách tìm chung. Có 5 cặp khác hành động hoặc trạng thái lỗi. Ở A-A khi vừa có yêu cầu, cả hai không có nhận định trước, cùng 491 token đầu vào, một nhánh hỏi và một nhánh im lặng. Không suy ra hiệu ứng Clef từ khác biệt ấy.
+- Khi cấp lại ảnh A-A, nhánh Clef coi bảng ghi ví nhận là xác nhận Mây đã chuyển tiền dù không có biên nhận. Vết dòng 4. Đúng ví và đã trả là hai nhận định khác nhau. Đây là ví dụ kỹ thuật, không dùng để chọn mẫu hoặc tính điểm nghiên cứu.
+- Đã chạy 12 lượt Clef với 4.688 token và 32 lượt Omni với 53.452 token sinh, khoảng 218 token/giây khi sinh. Lần quá hạn trước đó dùng thêm 388 token Clef. Modal ghi credit tháng từ 1,10 lên 2,40 USD sau kiểm ghép, phải trả 0 USD. Số liệu chung workspace có độ trễ.
+
+Đang chạy [gói chẩn đoán](../experiments/m3_diagnostic/protocol.md) ở `93415ab` bằng bộ chạy `e12f583` trên hai cặp hội thoại và bốn cảnh. Giữ SGC-250 tại máy. Đối chứng cục bộ lượng tử hóa và Omni BF16 khác cả mô hình lẫn môi trường chạy, chỉ so được cấu hình.
 
 ## M2 · Kiểm System 2 trên cùng nguồn chữ
 
@@ -37,7 +43,7 @@ Mục tiêu theo [Vision](vision.md), D5 và D35/D39. Nền tham chiếu là V1,
 
 Quyền nghiên cứu tích hợp, dữ liệu công khai, kiểm chứng theo rủi ro, giới hạn dịch vụ và điều kiện dừng toàn đội theo [D41](decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu). Lead cập nhật thực trạng và ghi quyết định đã xác lập. Các quyết định về sản phẩm và quyền quan sát thực tế còn mở. Bản sao mã cũ vẫn cùng máy.
 
-Thăm dò chữ–ảnh đầu tiên trên dữ liệu phát triển: khi hoán đổi hai bên nhận trên phiếu, Clef-omni đổi đúng cả bốn lựa chọn nêu rõ khoản, nhưng vẫn chọn một bên ở cả hai lượt thiếu dấu phân biệt. [Thiết kế và vết](../experiments/clef_quy_chieu/ket-qua.md). Chưa có kết quả của vòng Clef–Qwen đến màn hình người nhận.
+Thăm dò chữ–ảnh đầu tiên trên dữ liệu phát triển: khi hoán đổi hai bên nhận trên phiếu, Clef-omni đổi đúng cả bốn lựa chọn nêu rõ khoản, nhưng vẫn chọn một bên ở cả hai lượt thiếu dấu phân biệt. [Thiết kế và vết](../experiments/clef_quy_chieu/ket-qua.md). Vòng thật đã kiểm trạng thái thẻ qua HTTP nội bộ Lab, chưa xác nhận trình duyệt.
 
 Theo [D43](decisions.md#d43-dùng-dữ-liệu-nghiên-cứu-đã-có), dùng SGC-250 và bộ ngoài có sẵn. Chỉ tạo ca tối thiểu để kiểm thử kỹ thuật.
 
