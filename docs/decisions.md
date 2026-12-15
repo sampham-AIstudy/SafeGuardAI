@@ -423,3 +423,20 @@ Bổ sung cùng ngày, tin 7045 (`5ea84110-976e-4fec-961f-58345c5520b5`). Ngư�
 ## D47: Tiếp tục M3 trong hạn mức miễn phí
 
 Ngày 2026-12-15. Người dùng xác nhận cả Modal và Cloudflare đủ các điều kiện đã trình, còn dư hạn mức và yêu cầu tiếp tục M3, tin 7188 (`5df5da09-2a0a-4051-8d89-5a11a41332f1`, kênh mini-safeguard). Kết thúc tạm dừng chờ tài nguyên M3. Đội chủ động sử dụng phần miễn phí phù hợp. Không phát sinh chi phí trả phí khi chưa được người dùng chấp thuận. Giữ D41–43 và D45–46.
+
+## D48: Xét lại nhận định khi có phản chứng
+
+Ngày 2026-12-15. Người dùng yêu cầu thảo luận, xác lập hướng và kế hoạch, chưa triển khai vòng mới (kênh mini-safeguard, tin 7319, `10c478a1-523a-4329-b1cd-3d36ddc71206`). Lead quyết định thứ tự nghiên cứu theo D41 và D46 sau trao đổi ở tin 7330, 7332, 7338 và 7341. Quyết định này không mở lượt chạy, thay đổi Lab hay cấp quyền mới về dữ liệu và chi phí.
+
+**Căn cứ.** Theo [Vision](vision.md), cảnh báo phải bám căn cứ còn hiệu lực. Chọn hai cặp chữ EXP-006 của [M3](../experiments/m3_diagnostic/protocol.md) vì trong từng cặp chỉ nội dung O06 khác nhau, buộc hai kết luận khác nhau. [Kiểm độc lập](../experiments/m3_diagnostic/review-paired-01.md) và [tổng hợp](state.md) cho thấy cả lỗi thiếu đầu ra lẫn lỗi nghĩa. Chỉ 1/8 lượt sau Omni có đủ hai đầu ra. Trong 16 lượt sau của mọi cấu hình, 8 hợp lệ, 4 đúng trạng thái và không lời giải nào đủ căn cứ theo mọi tiêu chí.
+
+**Điểm đã giải quyết.** Researcher đề xuất so đọc nguồn với mang nhận định tự sinh và đã tách trường hợp mốc đầu được cứu bằng trần cao. Engineer đề xuất ba tầng và nhận định kiểm soát, ưu tiên ảnh. Reviewer chỉ ra việc lọc từng vế dễ làm mất vế khó, còn đoán sớm trùng nhãn sau chưa chứng minh cập nhật. Lead chọn chữ trước, giữ nguyên cặp và tách độ nhạy khỏi hành vi tự sinh. Hoãn Clef vì quy tắc biết góc chọn trùng cả bốn cảnh. Clef chấm từng ảnh riêng nên chỉ đảo thứ tự chưa phân biệt được hai cách. Mở lại khi có nguồn hợp lệ cho phép hai cách chọn khác nhau với cùng thông tin và ngân sách ảnh.
+
+**Kế hoạch khi được triển khai**
+
+1. Researcher khóa hai cặp, mốc đầu O01–O04 và hai vế đến O06, tiêu chí theo từng thành phần và biến thể nhận định chỉ dựa trên mốc đầu. Lead kiểm quyền, hạn mức miễn phí, số lượt và điều kiện dừng trước khi chạy. Giữ Omni của M3 để so cùng cấu hình, chọn một cách đọc cố định cho phép so chính.
+2. Engineer đối chiếu yêu cầu chữ bị cắt ở 2.048 token với trần cao hơn chốt trước, kèm lượt hoàn tất để kiểm tái lập. Giữ nguyên đầu vào, cách sinh và kiểm phần đầu trùng nhau trước khi quy khác biệt cho trần. Tách cắt, sai khuôn và lỗi dịch vụ. Không suy đáp án từ đoạn dở. Cùng vòng đó, đọc đủ nguồn với trường nhận định rỗng theo đúng khuôn M3 trên cả hai cặp.
+3. Nếu đọc nguồn phân biệt đúng ít nhất một cặp, giữ cả hai cặp để so ở cùng trần với các nhánh chỉ mã căn cứ, để ngỏ đúng, chốt sớm theo hai hướng và nhận định tự sinh. Dùng chung từng bản cho hai vế. Nếu mốc đầu thiếu, giữ lỗi trong mẫu số, ghi hiệu ứng tự sinh chưa đo được. Báo riêng bản được cứu ở trần cao và cố định bản đó nếu đối chiếu hai trần sau. Không nhân đôi mọi nhánh theo trần.
+4. Reviewer chấm độc lập, ẩn nhánh khi có thể. Đếm mốc đầu chung một lần. Báo riêng độ hợp lệ, đích, vai, việc còn chờ, giá trị yêu cầu và xác nhận, phạm vi, nguồn dẫn và kết quả từng cặp. Chỉ tính tự cập nhật trọn cặp khi mô hình tự để ngỏ đúng ở đầu, rồi giải thích đúng cả hai vế, đổi phần bị bác và giữ phần còn đúng. Ghi thời gian và lượng token riêng.
+
+**Quy tắc diễn giải.** Thiếu đầu ra thì chưa quy lỗi cập nhật cho ca đó. Nếu đủ mà đọc nguồn sai cả hai cặp, ưu tiên kiểm cách hiểu vai và phạm vi, rồi đối chiếu mô hình khác trên cùng nguồn. Nếu chỉ một cặp đạt, giới hạn diễn giải theo cặp. Chỉ ghi dấu hiệu bám nhận định khi đảo hướng chốt kéo lỗi theo hướng đó ở vế bị bác trong khi nhánh rỗng và chỉ mã đều đúng. Nếu chỉ bản soạn sẵn gây lệch, giữ Lab. Chỉ cân nhắc đổi cách truyền nhận định sau khi lỗi tự sinh lặp lại trong đối chiếu ghép cặp ở Lab, làm chậm sửa hoặc giữ cảnh báo sai mà nhánh chỉ mã tránh được trên cùng nguồn còn quyền. Hai cặp phát triển chỉ dùng để chọn bước tiếp theo.

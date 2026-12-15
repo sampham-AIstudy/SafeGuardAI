@@ -1,7 +1,7 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**M3 đã hoàn tất phép chẩn đoán và kiểm độc lập theo D47.** Có tín hiệu về chọn nguồn ảnh. Chưa xác lập khả năng xét lại ổn định hoặc chọn cấu hình cho Safeguard. Giữ đường ghép để thực nghiệm. Không có tác vụ GPU đang chạy. Chỉ dùng phần miễn phí.
+**Đã chốt hướng sau M3, chưa triển khai vòng mới.** Theo [D48](decisions.md#d48-xét-lại-nhận-định-khi-có-phản-chứng), ưu tiên hai cặp hội thoại có tin sửa hoặc ngoại lệ. Giữ nguyên Lab. M3 đã hoàn tất theo D47, chưa xác lập khả năng xét lại ổn định hay chọn cấu hình cho Safeguard.
 
 ### Kết luận sau [kiểm độc lập](../experiments/m3_diagnostic/review-paired-01.md)
 
@@ -9,7 +9,7 @@ Cập nhật: 2026-12-15
 - **Ảnh.** Omni đạt 1/4 diễn tiến ở mỗi cách đọc, cùng là V02. Mô hình giữ đúng X và Z, để ngỏ Y rồi cập nhật theo góc mới. VL đạt 0/4 mỗi cách. Chưa thấy lợi thế nhất quán của chỉ dẫn kiểm giả thuyết.
 - **Chọn một ảnh.** Clef chọn đủ góc 4/4 so với 2/4 khi chọn ảnh mới nhất. Omni trả đúng kèm căn cứ 3/4 so với 1/4. Chỉ V02 và V03 đổi ảnh, cả hai cải thiện. Quy tắc biết thứ tự góc cũng chọn trùng Clef cả bốn. Chưa suy rộng sang trí nhớ tích lũy hoặc hiệu quả cảnh báo.
 - **Đo lường.** Lead đối chiếu băm ba tệp với hồ sơ `90a2f8c` và sửa bộ chấm ở `a2e8d81`. Mỗi mốc chữ chung chỉ tính một lần trong so sánh, giữ đủ hai vế khi xét cặp. Cả 5 lần bị ghi đảo từ đúng sang sai đều thiếu đầu ra sau. Trong 48 chuyển tiếp theo trục, 18 thiếu đầu ra, 19 giữ đúng, 2 sửa đúng, 9 sai cả hai theo giá trị từng mốc. Điểm căn cứ do người đọc chấm riêng. 24 kiểm thử đạt. Tái chấm bằng `python3 -B -m experiments.m3_diagnostic.score .local/m3-diagnostic/paired-01 --rescore .local/m3-diagnostic/paired-01/scores-v3.local.json` với tên đích mới. Kết quả đã lưu là `scores-v2.local.json`.
-- **Ưu tiên tiếp theo.** Trên cùng nguồn, tách khả năng hoàn thành câu trả lời khỏi việc tự sửa nhận định. Đo riêng tác động của trần sinh, sau đó so đọc lại nguồn với có thêm nhận định trước khi cả hai mốc đều đo được. Với chọn nguồn, cần đối chứng theo góc và hoán đổi thứ tự trước khi kết luận về Clef. Giữ cả lỗi trong mẫu số.
+- **Kế hoạch theo D48.** Kiểm việc sinh đủ câu trả lời và hiểu nguồn trong cùng vòng chẩn đoán. Sau đó đo riêng độ nhạy với nhận định cho sẵn và khả năng tự cập nhật. Hoãn chọn ảnh đến khi có phép so phân biệt được Clef với quy tắc theo góc.
 - **Tài nguyên.** Sau khi các lượt dừng, tổng credit tháng của workspace Modal tăng từ 1,10 lên 2,98 USD, chênh 1,88 USD, số phải trả 0 USD. Đây là biến động toàn workspace. Cloudflare ước theo token, chưa đối chiếu bảng kê tài khoản.
 
 ## M3 · Hệ có xét lại cách hiểu đúng lúc khi nhận tin mới?
