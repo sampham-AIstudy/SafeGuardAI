@@ -1,7 +1,16 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**Đã mở lại M3 theo D47.** Người dùng xác nhận đủ tài nguyên Modal và Cloudflare. Chỉ dùng hạn mức miễn phí. Lead phụ trách dịch vụ, theo dõi sử dụng và kiểm vết. [Dự toán lượt ghép](../experiments/m3/README.md) khoảng 2,10 USD credit, 59,1 GiB Volume và dự phòng 2.182 neuron. Đây là dự toán, không phải trần hóa đơn.
+**M3 đã hoàn tất phép chẩn đoán và kiểm độc lập theo D47.** Có tín hiệu về chọn nguồn ảnh. Chưa xác lập khả năng xét lại ổn định hoặc chọn cấu hình cho Safeguard. Giữ đường ghép để thực nghiệm. Không có tác vụ GPU đang chạy. Chỉ dùng phần miễn phí.
+
+### Kết luận sau [kiểm độc lập](../experiments/m3_diagnostic/review-paired-01.md)
+
+- **Chữ.** Mỗi mô hình ở mỗi cách đọc đạt 0/2 cặp. Trong 16 lượt sau, 8 hợp lệ, 4 đúng trạng thái, không lời giải nào giải thích đủ vai, đích, việc còn chờ và phạm vi. Lead kiểm thêm điều kiện quan sát được việc xét lại bằng hai trường `prior_status` và `status` cùng bằng `ok`. Chỉ 1/8 lượt sau của Omni và 3/8 của 4B có đủ hai đầu ra. Xét cả mốc đầu chung và hai vế sau, chỉ một trong tám tổ hợp cặp và cấu hình có đủ đầu ra (4B trực tiếp T03–04). Vì vậy điểm thấp phản ánh cả đường sinh câu trả lời và lỗi hiểu. Chưa thể quy riêng cho cơ chế xét lại.
+- **Ảnh.** Omni đạt 1/4 diễn tiến ở mỗi cách đọc, cùng là V02. Mô hình giữ đúng X và Z, để ngỏ Y rồi cập nhật theo góc mới. VL đạt 0/4 mỗi cách. Chưa thấy lợi thế nhất quán của chỉ dẫn kiểm giả thuyết.
+- **Chọn một ảnh.** Clef chọn đủ góc 4/4 so với 2/4 khi chọn ảnh mới nhất. Omni trả đúng kèm căn cứ 3/4 so với 1/4. Chỉ V02 và V03 đổi ảnh, cả hai cải thiện. Quy tắc biết thứ tự góc cũng chọn trùng Clef cả bốn. Chưa suy rộng sang trí nhớ tích lũy hoặc hiệu quả cảnh báo.
+- **Đo lường.** Lead đối chiếu băm ba tệp với hồ sơ `90a2f8c` và sửa bộ chấm ở `a2e8d81`. Mỗi mốc chữ chung chỉ tính một lần trong so sánh, giữ đủ hai vế khi xét cặp. Cả 5 lần bị ghi đảo từ đúng sang sai đều thiếu đầu ra sau. Trong 48 chuyển tiếp theo trục, 18 thiếu đầu ra, 19 giữ đúng, 2 sửa đúng, 9 sai cả hai theo giá trị từng mốc. Điểm căn cứ do người đọc chấm riêng. 24 kiểm thử đạt. Tái chấm bằng `python3 -B -m experiments.m3_diagnostic.score .local/m3-diagnostic/paired-01 --rescore .local/m3-diagnostic/paired-01/scores-v3.local.json` với tên đích mới. Kết quả đã lưu là `scores-v2.local.json`.
+- **Ưu tiên tiếp theo.** Trên cùng nguồn, tách khả năng hoàn thành câu trả lời khỏi việc tự sửa nhận định. Đo riêng tác động của trần sinh, sau đó so đọc lại nguồn với có thêm nhận định trước khi cả hai mốc đều đo được. Với chọn nguồn, cần đối chứng theo góc và hoán đổi thứ tự trước khi kết luận về Clef. Giữ cả lỗi trong mẫu số.
+- **Tài nguyên.** Sau khi các lượt dừng, tổng credit tháng của workspace Modal tăng từ 1,10 lên 2,98 USD, chênh 1,88 USD, số phải trả 0 USD. Đây là biến động toàn workspace. Cloudflare ước theo token, chưa đối chiếu bảng kê tài khoản.
 
 ## M3 · Hệ có xét lại cách hiểu đúng lúc khi nhận tin mới?
 
@@ -22,7 +31,7 @@ Cập nhật: 2026-12-15
 
 Đã chạy [gói chẩn đoán](../experiments/m3_diagnostic/protocol.md) ở `93415ab` bằng bộ chạy `e12f583` trên hai cặp hội thoại và bốn cảnh. Giữ SGC-250 tại máy. Đối chứng cục bộ lượng tử hóa và Omni BF16 khác cả mô hình lẫn môi trường chạy, chỉ so được cấu hình.
 
-**Đang kiểm độc lập.** Hai vết `.local/m3-diagnostic/live-01` và `controls-local-01` đủ 80 vị trí, gồm 78 lượt thật và hai yêu cầu chọn trùng ảnh dùng lại phản hồi. Lệnh `python3 -B -m experiments.m3_diagnostic.pair_runs .local/m3-diagnostic/{live-01,controls-local-01,paired-01}` ở `89c9453` tạo 68 mục ẩn nhánh, không đưa phần sinh dở vào chú giải. Dùng thư mục mới khi tái lập. Chờ chốt chú giải trước khi ghép điểm. Cả bốn ứng dụng Modal đã dừng, không còn container sau khi ghi đủ vết. Nhật ký có cảnh báo khi đóng tiến trình GPU sau khi hàm chính hoàn tất. Tổng 13.572 token Clef trong đợt này tính cả kiểm ghép và lần quá hạn, khoảng 185 neuron theo dự toán.
+**Hồ sơ kiểm đã chốt.** Hai vết `.local/m3-diagnostic/live-01` và `controls-local-01` đủ 80 vị trí, gồm 78 lượt thật và hai yêu cầu chọn trùng ảnh dùng lại phản hồi. Lệnh `python3 -B -m experiments.m3_diagnostic.pair_runs .local/m3-diagnostic/{live-01,controls-local-01,paired-01}` ở `89c9453` tạo 68 mục ẩn nhánh, không đưa phần sinh dở vào chú giải. Dùng thư mục mới khi tái lập. Chú giải ẩn tên nhánh, người đọc đã thấy tổng lỗi đối chứng. Có 19 mục không có lời giải hợp lệ, giữ nguyên điểm trượt. Cả bốn ứng dụng Modal đã dừng, không còn container sau khi ghi đủ vết. Nhật ký có cảnh báo khi đóng tiến trình GPU sau khi hàm chính hoàn tất. Tổng 13.572 token Clef trong đợt này tính cả kiểm ghép và lần quá hạn, khoảng 185 neuron theo dự toán.
 
 ## M2 · Kiểm System 2 trên cùng nguồn chữ
 
