@@ -1,7 +1,7 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**Đã thay thiết kế sau M3 theo [D49](decisions.md#d49-dữ-liệu-đã-công-bố-cho-phép-đo-xét-lại).** Chọn DeReLab để đo xét lại kết luận và SGD để kiểm việc sửa và giữ trong cùng lượt. EXP-006 chỉ để chẩn đoán. Đã kiểm cấu trúc và đếm nhãn, chưa chạy mô hình ở vòng này. Giữ nguyên Lab.
+**M4 đang thăm dò theo [D50](decisions.md#d50-kiểm-tra-việc-dùng-lịch-sử).** Qwen3-4B chỉ kiểm quy trình trên 12 đồ thị, tối đa 327 lượt gọi. Chưa có kết quả cuối. Điểm gộp DeReLab chỉ để chẩn đoán. Phép so chính sẽ tách tác dụng của lịch sử khỏi tác dụng của dự đoán trước. Chưa chạy Omni ở M4 hay đổi Lab.
 
 ### Kết luận sau [kiểm độc lập](../experiments/m3_diagnostic/review-paired-01.md)
 
@@ -9,7 +9,7 @@ Cập nhật: 2026-12-15
 - **Ảnh.** Omni đạt 1/4 diễn tiến ở mỗi cách đọc, cùng là V02. Mô hình giữ đúng X và Z, để ngỏ Y rồi cập nhật theo góc mới. VL đạt 0/4 mỗi cách. Chưa thấy lợi thế nhất quán của chỉ dẫn kiểm giả thuyết.
 - **Chọn một ảnh.** Clef chọn đủ góc 4/4 so với 2/4 khi chọn ảnh mới nhất. Omni trả đúng kèm căn cứ 3/4 so với 1/4. Chỉ V02 và V03 đổi ảnh, cả hai cải thiện. Quy tắc biết thứ tự góc cũng chọn trùng Clef cả bốn. Chưa suy rộng sang trí nhớ tích lũy hoặc hiệu quả cảnh báo.
 - **Đo lường.** Lead đối chiếu băm ba tệp với hồ sơ `90a2f8c` và sửa bộ chấm ở `a2e8d81`. Mỗi mốc chữ chung chỉ tính một lần trong so sánh, giữ đủ hai vế khi xét cặp. Cả 5 lần bị ghi đảo từ đúng sang sai đều thiếu đầu ra sau. Trong 48 chuyển tiếp theo trục, 18 thiếu đầu ra, 19 giữ đúng, 2 sửa đúng, 9 sai cả hai theo giá trị từng mốc. Điểm căn cứ do người đọc chấm riêng. 24 kiểm thử đạt. Tái chấm bằng `python3 -B -m experiments.m3_diagnostic.score .local/m3-diagnostic/paired-01 --rescore .local/m3-diagnostic/paired-01/scores-v3.local.json` với tên đích mới. Kết quả đã lưu là `scores-v2.local.json`.
-- **Kế hoạch theo D49.** Khóa phiên bản, kiểm trùng và bộ chấm trên phần phát triển trước khi so đọc lại nguồn với mang nhận định tự sinh. Không soạn dữ liệu hay nhận định mẫu. Chưa có phép đo trực tiếp đủ căn cứ cho rút cảnh báo. Tiếp tục hoãn chọn ảnh theo D48.
+- **M4.** [Đối chứng từ khóa](../experiments/m4/keyword_audit.py) trên mẫu 4B đạt 26/30 lượt đổi và 49/124 lượt giữ khi chấm cả hai mốc. [SGD dev](../experiments/m4/sgd/README.md) đã khóa 32 hội thoại, mới kiểm bộ chấm và đối chứng sao chép. EXP-006 chỉ chẩn đoán. Không tạo thêm dữ liệu. Giữ điều kiện D48 về Lab và chọn ảnh.
 - **Tài nguyên.** Sau khi các lượt dừng, tổng credit tháng của workspace Modal tăng từ 1,10 lên 2,98 USD, chênh 1,88 USD, số phải trả 0 USD. Đây là biến động toàn workspace. Cloudflare ước theo token, chưa đối chiếu bảng kê tài khoản.
 
 ## M3 · Hệ có xét lại cách hiểu đúng lúc khi nhận tin mới?
