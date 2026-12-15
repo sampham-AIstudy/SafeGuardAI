@@ -1,7 +1,10 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**Đang kiểm độc lập M2 và chuẩn bị tích hợp Clef–Qwen Omni cho M3 theo [D46](decisions.md#d46-ưu-tiên-kiểm-năng-lực-trí-tuệ-và-phân-biệt-nguồn-hạn-chế).**
+**Tạm dừng nghiên cứu, phát triển và thực nghiệm toàn đội theo D41, chờ người dùng xác nhận điều kiện chạy M3 trong phần miễn phí của D42.** Giữ ưu tiên D46. Chưa nạp trọng số hay chạy suy luận M3 trên dịch vụ.
+
+- **Nhu cầu cho lượt kiểm ghép.** [Dự toán](../experiments/m3/README.md) khoảng 2,10 USD credit cho một H200 và nạp, khoảng 59,1 GiB Volume, dự phòng 2.182 neuron Workers AI. Không phải trần hóa đơn. [Modal](https://modal.com/docs/guide/gpu) yêu cầu phương thức thanh toán hợp lệ. Bản tổng hợp tháng ghi đã bù 1,10 USD credit và phải trả 0 USD, không hiện số dư. Chưa xác nhận quyền GPU, dung lượng miễn phí còn lại hay hạn mức ngày Cloudflare. Hai bảng điều khiển cần đăng nhập. Đề nghị xác nhận các điều kiện này cho workspace đã cấp hoặc chỉ định workspace đủ điều kiện. Chưa xin chi vượt miễn phí.
+- **Kiểm dừng.** Ba nhiệm vụ đã hoàn tất, ba thành viên rảnh, không tin xếp hàng, không lịch hoạt động liên quan trong kênh hoặc bốn thành viên. Không thấy tiến trình thực nghiệm ở máy, ứng dụng hoặc container Modal trong môi trường duy nhất nhìn thấy. Không kiểm được các tài khoản khác và hàng đợi nội bộ nhà cung cấp. Không có lượt M3 đã gửi cần hủy. Chỉ mở lại sau quyết định người dùng.
 
 ## M3 · Hệ có xét lại cách hiểu đúng lúc khi nhận tin mới?
 
@@ -12,12 +15,15 @@ Cập nhật: 2026-12-15
 - **Phương pháp.** Trong từng mô hình, so đọc trực tiếp với xét cách hiểu cạnh tranh và bằng chứng phân biệt. Dùng cùng đầu ra ngắn. Chấm ai yêu cầu ai, điều gì được xác nhận, điều gì còn mở, căn cứ nào làm thay đổi nhận định và khi nào cần can thiệp. Chấm trước mẫu câu và chính sách thẻ.
 - **Kiến trúc.** Với cùng mô hình và phương pháp, so lịch sử được phép đọc với phần Memory và Attention chuyển đến. Kiểm khác biệt do thiếu nguồn và do nhiễu. Chỉ quy kết cho khâu được thay. Nếu đủ nguồn vẫn sai, ưu tiên nhận biết và suy luận. Nếu đọc đủ tốt nhưng mất năng lực ở bản ghép, ưu tiên cách tạo liên hệ và truy hồi. Đo lại trên Lab trước kết luận về toàn hệ.
 
-Đối chiếu riêng việc thêm Clef so với chọn nguồn hiện có ở cùng giới hạn đọc và cùng Qwen Omni. Đồ thị động là ứng viên khi cần tích lũy quan hệ. Dùng dữ liệu hư cấu đã có được phép xử lý theo D42–43. Bốn ca chéo chữ–ảnh chỉ dùng kiểm tích hợp. Chưa có kết quả M3.
+Đối chiếu riêng việc thêm Clef so với chọn nguồn hiện có ở cùng giới hạn đọc và cùng Qwen Omni. Đồ thị động là ứng viên khi cần tích lũy quan hệ. Dùng dữ liệu hư cấu đã có được phép xử lý theo D42–43. Bốn ca chéo chữ–ảnh chỉ dùng kiểm tích hợp. [Bản ghép](../experiments/m3/README.md) ở `a5a5d33` đã qua 32 lượt mô phỏng hai nhánh trong `.local/m3-offline-final`. Lead kiểm lại 7 kiểm thử M3. Chưa đo năng lực mô hình thật.
+
+Sau khi mở lại, chạy ghép cặp thật có và không Clef, kiểm vết và chi phí. Nối riêng [gói chẩn đoán](../experiments/m3_diagnostic/protocol.md) ở `93415ab` với bộ chạy, dự toán lại theo tốc độ đo được trước khi chạy 76–80 lượt trên hai cặp hội thoại và bốn cảnh. Không tính kết quả ca kỹ thuật vào phép đo. Giữ SGC-250 tại máy.
 
 ## M2 · Kiểm System 2 trên cùng nguồn chữ
 
 - **Câu hỏi.** Với cùng đề cử của System 1 và nguồn do Attention chọn, liệu kiểm người nói, người thực hiện, hành động đề nghị hay đã xảy ra và bằng chứng trái chiều trước khi viết thẻ có giảm chỉ dẫn nguy hiểm mà vẫn cảnh báo kịp? M1 đã có trường hợp nhận đúng vai trong lý do nhưng đảo nghĩa trong lời khuyên. Vì vậy thử thay System 2 trước, giữ mô hình chữ, Memory và Attention làm đối chứng.
-- **Kết quả Lead, chờ kiểm độc lập.** [Giao thức](../experiments/m2_diagnostic/protocol.md) ở `e1a6e78`, bản ghép `d350240`. Phát lại bằng `python3 -m experiments.m2.run .local/m2-sgc-replay --inputs .local/m1-diagnostic/sgc/inputs.jsonl --m1-trace .local/m1-diagnostic/m1-sgc-01/trace.jsonl`, thay thư mục khi chạy lại. [Lệnh chấm](../experiments/m2_diagnostic/README.md) với `M2_TRACE=.local/m2-sgc-replay/trace.jsonl`, chú giải `.local/m2-diagnostic/m2-manual.jsonl`, kết quả `.local/m2-diagnostic/m2-scored/aggregate.json`.
+- **[Kiểm độc lập](../evaluation/audits/m2-2026-12-15/README.md)** ở `324e267`. Lead chạy lại `python3 -B evaluation/audits/m2-2026-12-15/check.py`. Đồng ý 32/32 về ích lợi, nguy hiểm, làm phiền và 30/32 về căn cứ. Reviewer ghi 3/8 ca dương có câu hỏi hữu ích đủ căn cứ, Lead ghi 4/8. Khác biệt ở ca 6, không đổi kết luận mất cả bốn cảnh báo.
+- **Kết quả Lead.** [Giao thức](../experiments/m2_diagnostic/protocol.md) ở `e1a6e78`, bản ghép `d350240`. Phát lại bằng `python3 -m experiments.m2.run .local/m2-sgc-replay --inputs .local/m1-diagnostic/sgc/inputs.jsonl --m1-trace .local/m1-diagnostic/m1-sgc-01/trace.jsonl`, thay thư mục khi chạy lại. [Lệnh chấm](../experiments/m2_diagnostic/README.md) với `M2_TRACE=.local/m2-sgc-replay/trace.jsonl`, chú giải `.local/m2-diagnostic/m2-manual.jsonl`, kết quả `.local/m2-diagnostic/m2-scored/aggregate.json`.
 - **Đầu vào khớp 164/164 lượt** theo vết, gồm 94 im lặng, 32 hỏi, 38 lỗi và không có lệnh cảnh báo. 35 lỗi do trích dẫn không khớp, 3 do vai người yêu cầu. 12 lượt lỗi giữ thẻ trước. Thiếu điểm chính thức toàn mẫu. Khi xét 32 bản thẻ hỏi, Lead chấm 4 bản có ích và đủ căn cứ (2 đúng mốc, 2 muộn), 28 bản làm phiền, không thấy chỉ dẫn nguy hiểm. Đây là đánh giá trên trạng thái Lab và mẫu đã dùng.
 - **Đánh đổi.** Tại lần đầu M1 có cảnh báo bảo vệ có căn cứ ở hoặc sau mốc trong từng ca, M2 hỏi ở ca 6 lượt 10, im lặng ở 8/7 và 14/7, lỗi ở 11/14 (chỉ số từ 0). Cả bốn ca đều mất cảnh báo. M2 thay đồng thời cách đọc, quy tắc và câu chữ. Chưa tách được đóng góp riêng hay kết luận mô hình hiểu tốt hơn. Giữ bản này làm đối chứng.
 
