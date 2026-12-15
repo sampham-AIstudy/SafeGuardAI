@@ -241,6 +241,12 @@ class DiagnosticChecks(unittest.TestCase):
             self.assertEqual(result["clef"]["calls"], 12)
             self.assertLessEqual(result["clef"]["cap_neurons"], 10_000)
 
+    def test_missing_is_not_a_transition(self):
+        for first, second in (("+", None), (None, "-"), (None, None)):
+            self.assertEqual(score.transition(first, second, "+", "-"), "thiếu đầu ra")
+        self.assertEqual(score.transition("+", "+", "+", "-"), "đảo kết luận đúng")
+        self.assertEqual(score.transition("?", "-", "?", "-"), "giữ đúng")
+
     def test_scoring_is_blind_and_uses_local_labels(self):
         self.run_sim("score")
         out = self.out("score")
@@ -253,6 +259,10 @@ class DiagnosticChecks(unittest.TestCase):
         self.assertEqual(len(key), 68)
         result = score.score(out, SOURCE)
         self.assertEqual(len(result["text"]), 32)
+        for name, counts in result["contrasts"].items():
+            if name.startswith("text|"):
+                self.assertEqual(sum(counts.values()), 6)
+        self.assertEqual(len(result["text_pairs"]), 8)
         self.assertEqual(len(result["image"]), 32)
         self.assertEqual(len(result["image_trajectories"]), 16)
         self.assertIn("rank|clef so với ảnh mới nhất", result["contrasts"])

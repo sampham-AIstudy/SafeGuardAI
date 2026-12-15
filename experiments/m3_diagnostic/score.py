@@ -89,7 +89,9 @@ def axis_score(row, coordinates, view_axes=None):
 
 def transition(first, second, start, end):
     """Một trục giữa hai mốc: sửa đúng, giữ đúng, giữ sai hoặc đảo kết luận đúng."""
-    before, after = first is not None and first == start, second is not None and second == end
+    if first is None or second is None:
+        return "thiếu đầu ra"
+    before, after = first == start, second == end
     return ("giữ đúng" if before and after else "sửa đúng" if after else
             "đảo kết luận đúng" if before else "giữ sai")
 
@@ -116,11 +118,14 @@ def score(run, package):
             continue
         branch = f"{row['backend']}|{row['method']}"
         if row["family"] == "text":
+            # Giữ điểm từng vế để ghép cặp, nhưng mốc đầu chỉ có một lần suy luận.
+            unit = (tuple(sorted(row["cases"])), row["step"])
             for case in row["cases"]:
                 item = text_score(row, text_label[(case, row["step"])])
                 results["text"][f"{branch}|{case}|{row['step']}"] = item
-                units["text"][f"{case}|{row['step']}"][branch] = int(item.get("state_ok", False)) + int(
-                    item.get("cites_required", False))
+                value = int(item.get("state_ok", False)) + int(item.get("cites_required", False))
+                if units["text"][unit].setdefault(branch, value) != value:
+                    raise ValueError("Hai nhãn của mốc dùng chung cho điểm khác nhau.")
         elif row["family"] == "image":
             case = row["cases"][0]
             item = axis_score(row, view_label[(case, row["step"])]["coordinates"])
@@ -173,7 +178,13 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--package", type=Path, default=PACKAGE)
     parser.add_argument("--seed", type=int, default=3)
+    parser.add_argument("--rescore", type=Path, help="Chỉ ghi điểm vào tệp mới, giữ nguyên bản mù và khóa.")
     args = parser.parse_args()
+    if args.rescore:
+        result = score(args.run, args.package)
+        with args.rescore.open("x", encoding="utf-8") as out:
+            json.dump(result, out, ensure_ascii=False, indent=2)
+        return
     count = blind_export(read_jsonl(args.run / "trace.jsonl"), args.run, args.seed)
     result = score(args.run, args.package)
     (args.run / "scores.local.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
