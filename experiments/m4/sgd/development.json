@@ -1,0 +1,279 @@
+{
+  "pairs": [
+    {
+      "hold": {
+        "after_turn": 16,
+        "before_turn": 14,
+        "dialogue_id": "15_00034",
+        "service": "RentalCars_1",
+        "shard": "dev/dialogues_015.json"
+      },
+      "mixed": {
+        "after_turn": 20,
+        "before_turn": 18,
+        "dialogue_id": "15_00103",
+        "service": "RentalCars_1",
+        "shard": "dev/dialogues_015.json"
+      },
+      "stratum": "intent_changed"
+    },
+    {
+      "hold": {
+        "after_turn": 34,
+        "before_turn": 32,
+        "dialogue_id": "17_00098",
+        "service": "Events_1",
+        "shard": "dev/dialogues_017.json"
+      },
+      "mixed": {
+        "after_turn": 8,
+        "before_turn": 6,
+        "dialogue_id": "7_00043",
+        "service": "Events_1",
+        "shard": "dev/dialogues_007.json"
+      },
+      "stratum": "intent_changed"
+    },
+    {
+      "hold": {
+        "after_turn": 6,
+        "before_turn": 4,
+        "dialogue_id": "1_00122",
+        "service": "Flights_3",
+        "shard": "dev/dialogues_001.json"
+      },
+      "mixed": {
+        "after_turn": 12,
+        "before_turn": 10,
+        "dialogue_id": "1_00115",
+        "service": "Flights_3",
+        "shard": "dev/dialogues_001.json"
+      },
+      "stratum": "intent_changed"
+    },
+    {
+      "hold": {
+        "after_turn": 10,
+        "before_turn": 8,
+        "dialogue_id": "6_00093",
+        "service": "Music_1",
+        "shard": "dev/dialogues_006.json"
+      },
+      "mixed": {
+        "after_turn": 12,
+        "before_turn": 10,
+        "dialogue_id": "17_00003",
+        "service": "Music_1",
+        "shard": "dev/dialogues_017.json"
+      },
+      "stratum": "dontcare"
+    },
+    {
+      "hold": {
+        "after_turn": 10,
+        "before_turn": 8,
+        "dialogue_id": "14_00077",
+        "service": "Restaurants_2",
+        "shard": "dev/dialogues_014.json"
+      },
+      "mixed": {
+        "after_turn": 4,
+        "before_turn": 2,
+        "dialogue_id": "1_00019",
+        "service": "Restaurants_2",
+        "shard": "dev/dialogues_001.json"
+      },
+      "stratum": "dontcare"
+    },
+    {
+      "hold": {
+        "after_turn": 12,
+        "before_turn": 10,
+        "dialogue_id": "6_00015",
+        "service": "Media_2",
+        "shard": "dev/dialogues_006.json"
+      },
+      "mixed": {
+        "after_turn": 20,
+        "before_turn": 18,
+        "dialogue_id": "18_00066",
+        "service": "Media_2",
+        "shard": "dev/dialogues_018.json"
+      },
+      "stratum": "dontcare"
+    },
+    {
+      "hold": {
+        "after_turn": 8,
+        "before_turn": 6,
+        "dialogue_id": "8_00016",
+        "service": "Buses_1",
+        "shard": "dev/dialogues_008.json"
+      },
+      "mixed": {
+        "after_turn": 2,
+        "before_turn": 0,
+        "dialogue_id": "8_00062",
+        "service": "Buses_1",
+        "shard": "dev/dialogues_008.json"
+      },
+      "stratum": "categorical"
+    },
+    {
+      "hold": {
+        "after_turn": 8,
+        "before_turn": 6,
+        "dialogue_id": "18_00013",
+        "service": "Services_4",
+        "shard": "dev/dialogues_018.json"
+      },
+      "mixed": {
+        "after_turn": 6,
+        "before_turn": 4,
+        "dialogue_id": "11_00091",
+        "service": "Services_4",
+        "shard": "dev/dialogues_011.json"
+      },
+      "stratum": "categorical"
+    },
+    {
+      "hold": {
+        "after_turn": 16,
+        "before_turn": 14,
+        "dialogue_id": "11_00120",
+        "service": "Homes_1",
+        "shard": "dev/dialogues_011.json"
+      },
+      "mixed": {
+        "after_turn": 18,
+        "before_turn": 16,
+        "dialogue_id": "11_00110",
+        "service": "Homes_1",
+        "shard": "dev/dialogues_011.json"
+      },
+      "stratum": "categorical"
+    },
+    {
+      "hold": {
+        "after_turn": 14,
+        "before_turn": 12,
+        "dialogue_id": "13_00025",
+        "service": "Hotels_1",
+        "shard": "dev/dialogues_013.json"
+      },
+      "mixed": {
+        "after_turn": 10,
+        "before_turn": 8,
+        "dialogue_id": "13_00022",
+        "service": "Hotels_1",
+        "shard": "dev/dialogues_013.json"
+      },
+      "stratum": "categorical"
+    },
+    {
+      "hold": {
+        "after_turn": 12,
+        "before_turn": 10,
+        "dialogue_id": "9_00010",
+        "service": "Banks_2",
+        "shard": "dev/dialogues_009.json"
+      },
+      "mixed": {
+        "after_turn": 8,
+        "before_turn": 6,
+        "dialogue_id": "5_00013",
+        "service": "Banks_2",
+        "shard": "dev/dialogues_005.json"
+      },
+      "stratum": "categorical"
+    },
+    {
+      "hold": {
+        "after_turn": 10,
+        "before_turn": 8,
+        "dialogue_id": "17_00054",
+        "service": "RideSharing_1",
+        "shard": "dev/dialogues_017.json"
+      },
+      "mixed": {
+        "after_turn": 6,
+        "before_turn": 4,
+        "dialogue_id": "1_00124",
+        "service": "RideSharing_1",
+        "shard": "dev/dialogues_001.json"
+      },
+      "stratum": "noncategorical"
+    },
+    {
+      "hold": {
+        "after_turn": 22,
+        "before_turn": 20,
+        "dialogue_id": "12_00039",
+        "service": "Hotels_4",
+        "shard": "dev/dialogues_012.json"
+      },
+      "mixed": {
+        "after_turn": 10,
+        "before_turn": 8,
+        "dialogue_id": "6_00057",
+        "service": "Hotels_4",
+        "shard": "dev/dialogues_006.json"
+      },
+      "stratum": "noncategorical"
+    },
+    {
+      "hold": {
+        "after_turn": 12,
+        "before_turn": 10,
+        "dialogue_id": "11_00107",
+        "service": "Weather_1",
+        "shard": "dev/dialogues_011.json"
+      },
+      "mixed": {
+        "after_turn": 4,
+        "before_turn": 2,
+        "dialogue_id": "3_00107",
+        "service": "Weather_1",
+        "shard": "dev/dialogues_003.json"
+      },
+      "stratum": "noncategorical"
+    },
+    {
+      "hold": {
+        "after_turn": 10,
+        "before_turn": 8,
+        "dialogue_id": "17_00036",
+        "service": "Travel_1",
+        "shard": "dev/dialogues_017.json"
+      },
+      "mixed": {
+        "after_turn": 6,
+        "before_turn": 4,
+        "dialogue_id": "5_00060",
+        "service": "Travel_1",
+        "shard": "dev/dialogues_005.json"
+      },
+      "stratum": "noncategorical"
+    },
+    {
+      "hold": {
+        "after_turn": 12,
+        "before_turn": 10,
+        "dialogue_id": "3_00016",
+        "service": "Alarm_1",
+        "shard": "dev/dialogues_003.json"
+      },
+      "mixed": {
+        "after_turn": 10,
+        "before_turn": 8,
+        "dialogue_id": "3_00011",
+        "service": "Alarm_1",
+        "shard": "dev/dialogues_003.json"
+      },
+      "stratum": "noncategorical"
+    }
+  ],
+  "seed": "D49-SGD-dev-v1",
+  "source_commit": "e852981ae34990f4358979625854259302feaa78",
+  "split": "dev"
+}
