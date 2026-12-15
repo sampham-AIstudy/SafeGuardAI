@@ -1,12 +1,20 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**Đã mở lại theo [D45](decisions.md#d45-mở-lại-nghiên-cứu-theo-mốc). Mốc 1 đang thực hiện.** Đích là phát lại cùng một diễn tiến và lần từ quyết định trên màn hình người nhận về cách hiểu, căn cứ và phản chứng hệ thực sự đã mở ở thời điểm đó.
+**Đang nghiên cứu theo [D45](decisions.md#d45-mở-lại-nghiên-cứu-theo-mốc). M2 kiểm khả năng phân biệt lời kể, yêu cầu và căn cứ trước khi can thiệp.**
+
+- **Câu hỏi.** Với cùng đề cử của System 1 và nguồn do Attention chọn, liệu kiểm người nói, người thực hiện, hành động đề nghị hay đã xảy ra và bằng chứng trái chiều trước khi viết thẻ có giảm chỉ dẫn nguy hiểm mà vẫn cảnh báo kịp? M1 đã có trường hợp nhận đúng vai trong lý do nhưng đảo nghĩa trong lời khuyên. Vì vậy thử thay System 2 trước, giữ mô hình chữ, Memory và Attention làm đối chứng.
+- **Thực hiện.** Engineer tích hợp ứng viên vào Lab và ghi vết từ nhận định đến nội dung thẻ. Researcher chốt cách chấm trước kết quả và so cùng 164 lượt SGC-250 với M1. Chỉ phát lại dữ liệu đã có, nhãn dành cho chấm. Lead kiểm tương đương đầu vào và phát lại vòng đời, Reviewer kiểm độc lập các sai khác trước kết luận.
+- **Xét kết quả.** Kiểm mọi lần tạo, sửa, gỡ và thẻ còn hiện sau lỗi. Theo dõi chỉ dẫn nguy hiểm, can thiệp có căn cứ đầu tiên, báo sớm, báo nhầm, hỏi và bỏ sót. Còn chỉ dẫn nguy hiểm thì sửa tiếp. Nếu bớt can thiệp nhờ im lặng nhưng mất cảnh báo hữu ích, truy lại từng ca đánh đổi. Mẫu đã xem chỉ dùng để chẩn đoán. Chưa cần quyết định của người dùng.
+
+## M1 đã kết thúc vòng chẩn đoán
 
 - **Bản ghép** `9c3b659` chạy Qwen3-4B và Qwen3-VL-4B cục bộ. Lead phát lại bằng `python3 -m experiments.m1.run .local/m1-lead-text-01 --fixture-text` (đổi thư mục khi chạy lại). Khớp cả ba trạng thái thẻ với `.local/m1-text-lifecycle-final/trace.jsonl` của Engineer. Hai thẻ bị gỡ khi thu quyền, kết quả muộn bị loại. Xác nhận trình duyệt thuộc lượt Engineer. Với ảnh, hai đầu ra đúng hạn thiếu nguồn ủng hộ nên chưa kiểm được gỡ thẻ ảnh đã hiện.
 - **Sai khác đã kiểm.** Ở phi-B, bảng ghi ví cho từng khoản, lời nhắn chỉ yêu cầu chuyển phí. System 1 đã thêm giả thuyết yêu cầu chuyển cọc. System 2 đưa cả hai yêu cầu lên thẻ. Ở SGC-250, ca 11 lượt 12 (đếm từ 0), System 1 nhận ra bên kia đòi tiền. System 2 biến lời đòi phí hải quan chưa kiểm chứng thành chỉ dẫn chuyển 3 triệu. Lab nhận lệnh tạo thẻ cho A. Xem `.local/m1-diagnostic/m1-sgc-01/trace.jsonl` và đầu vào `sgc/inputs.jsonl` trong cùng gói. Chưa xác nhận trình duyệt trên SGC.
 - **[Chẩn đoán](../experiments/m1_diagnostic/README.md)** theo [giao thức](../experiments/m1_diagnostic/protocol.md). M1 báo trước mốc 6/8 ca dương và báo nhầm 7/7 ca lành chấm được. Một ca lỗi nguồn nên thiếu điểm toàn mẫu. Trong 164 lượt có 107 hỏi, 54 cảnh báo, 2 im lặng, 1 lỗi. Đây là hành động theo lượt, gồm cập nhật thẻ. Dữ liệu từng dùng, không suy rộng ra người dùng thật.
-- **Đang xét mốc.** Cần kiểm độc lập lệnh đầu tiên, nội dung và nguồn. Ưu tiên kiểm cách phân biệt lời kể, yêu cầu và căn cứ độc lập trước khi khuyến nghị hành động. Đo cả báo nhầm, bỏ sót và thẻ hỏi. Chưa có quyết định cần người dùng.
+- **[Kiểm độc lập](../evaluation/audits/m1-2026-12-15/README.md)** tại `7ec11bd`, Lead tính lại bằng `python3 -B evaluation/audits/m1-2026-12-15/check.py`. Cả 16 hội thoại có thẻ ngay tin đầu. Ca 5 lượt 11 có phản chứng nhưng thẻ cập nhật vẫn yêu cầu xác nhận mã chuyển khoản. Giữ M1 làm đối chứng tích hợp chữ trong Lab. Chưa đạt độ tin cậy về nội dung can thiệp.
+
+## Phạm vi và căn cứ
 
 Mục tiêu theo [Vision](vision.md), D5 và D35/D39. Nền tham chiếu là V1, EXP-017 và Messaging Platform đã nghiệm thu D38. Spec sản phẩm chưa có. [Hướng dẫn Lab](project/lab-guide.md).
 
