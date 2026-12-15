@@ -1,11 +1,23 @@
 # Trạng thái
 Cập nhật: 2026-12-15
 
-**Đang nghiên cứu theo [D45](decisions.md#d45-mở-lại-nghiên-cứu-theo-mốc). M2 kiểm khả năng phân biệt lời kể, yêu cầu và căn cứ trước khi can thiệp.**
+**Đang hoàn thành M2 và chuẩn bị M3 theo [D46](decisions.md#d46-ưu-tiên-kiểm-năng-lực-trí-tuệ-và-phân-biệt-nguồn-hạn-chế).**
+
+## M3 · Hệ có xét lại cách hiểu đúng lúc khi nhận tin mới?
+
+Ưu tiên khả năng tự nối thông tin và điều chỉnh nhận định trước khi phát lời khuyên. Nếu chỉ xét lời trên thẻ, mẫu câu an toàn có thể che một nhận định sai. Nếu chỉ xét độ phủ nguồn, hệ có thể lấy đúng tin nhưng gắn nhầm vai. Chấm trên diễn tiến có sẵn gồm cả ca lành, giữ kết quả từng lượt trước khi nhìn tin kế. Chọn mẫu theo quy tắc độc lập với lỗi M1/M2 và ghi mức từng dùng.
+
+- **Mô hình.** So Qwen3-4B, Qwen3-14B và gpt-oss-20b cùng câu hỏi, cùng lịch sử còn quyền và cùng cách chấm nhận định. Đo riêng lỗi định dạng, giới hạn sinh và chi phí. Chênh lệch thuộc cấu hình đã chạy. [EXP-005](experiments/EXP-005-minimal-reasoner/log.md) và [EXP-009](experiments/EXP-009-reference-model/results.md) chưa giải đáp việc đổi cách hiểu qua từng lượt.
+- **Phương pháp.** Trong từng mô hình, so đọc trực tiếp với xét cách hiểu cạnh tranh và bằng chứng phân biệt. Dùng cùng đầu ra ngắn. Chấm ai yêu cầu ai, điều gì được xác nhận, điều gì còn mở, căn cứ nào làm thay đổi nhận định và khi nào cần can thiệp. Chấm trước mẫu câu và chính sách thẻ.
+- **Kiến trúc.** Với cùng mô hình và phương pháp, so lịch sử được phép đọc với phần Memory và Attention chuyển đến. Kiểm khác biệt do thiếu nguồn và do nhiễu. Chỉ quy kết cho khâu được thay. Nếu đủ nguồn vẫn sai, ưu tiên nhận biết và suy luận. Nếu đọc đủ tốt nhưng mất năng lực ở bản ghép, ưu tiên cách tạo liên hệ và truy hồi. Đo lại trên Lab trước kết luận về toàn hệ.
+
+Đây là lựa chọn nghiên cứu của Lead. Các mô hình cục bộ giúp kiểm sớm hai họ mô hình. Clef-omni, Qwen3-Omni-Thinking và đồ thị động vẫn là ứng viên cho câu hỏi đa phương thức và tích lũy liên hệ. Chưa có kết quả M3.
+
+## M2 · Kiểm System 2 trên cùng nguồn chữ
 
 - **Câu hỏi.** Với cùng đề cử của System 1 và nguồn do Attention chọn, liệu kiểm người nói, người thực hiện, hành động đề nghị hay đã xảy ra và bằng chứng trái chiều trước khi viết thẻ có giảm chỉ dẫn nguy hiểm mà vẫn cảnh báo kịp? M1 đã có trường hợp nhận đúng vai trong lý do nhưng đảo nghĩa trong lời khuyên. Vì vậy thử thay System 2 trước, giữ mô hình chữ, Memory và Attention làm đối chứng.
 - **Thực hiện.** Engineer tích hợp ứng viên vào Lab và ghi vết từ nhận định đến nội dung thẻ. Researcher chốt cách chấm trước kết quả và so cùng 164 lượt SGC-250 với M1. Chỉ phát lại dữ liệu đã có, nhãn dành cho chấm. Lead kiểm tương đương đầu vào và phát lại vòng đời, Reviewer kiểm độc lập các sai khác trước kết luận.
-- **Xét kết quả.** Kiểm mọi lần tạo, sửa, gỡ và thẻ còn hiện sau lỗi. Theo dõi chỉ dẫn nguy hiểm, can thiệp có căn cứ đầu tiên, báo sớm, báo nhầm, hỏi và bỏ sót. Còn chỉ dẫn nguy hiểm thì sửa tiếp. Nếu bớt can thiệp nhờ im lặng nhưng mất cảnh báo hữu ích, truy lại từng ca đánh đổi. Mẫu đã xem chỉ dùng để chẩn đoán. Chưa cần quyết định của người dùng.
+- **Xét kết quả.** Kiểm mọi lần tạo, sửa, gỡ và thẻ còn hiện sau lỗi. Theo dõi chỉ dẫn nguy hiểm, can thiệp có căn cứ đầu tiên, báo sớm, báo nhầm, hỏi và bỏ sót. Còn chỉ dẫn nguy hiểm thì ứng viên chưa đạt. Nếu bớt can thiệp nhờ im lặng nhưng mất cảnh báo hữu ích, truy lại từng ca đánh đổi. Mẫu đã xem chỉ dùng để chẩn đoán. Chưa cần quyết định của người dùng.
 
 ## M1 đã kết thúc vòng chẩn đoán
 

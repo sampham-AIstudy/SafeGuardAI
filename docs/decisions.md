@@ -413,3 +413,7 @@ Ngày 2026-12-14, người dùng yêu cầu dừng toàn bộ nghiên cứu, ph�
 ## D45: Mở lại nghiên cứu theo mốc
 
 Ngày 2026-12-14. Người dùng chấp thuận phương án vận hành ở tin 6676 và yêu cầu tiếp tục nghiên cứu, phát triển và thực nghiệm cơ chế trí tuệ Safeguard ở tin 6677 (`37a2d5ef-3a8c-4346-b512-14b1c9cc254b`, kênh mini-safeguard). Kết thúc tạm dừng D44. Lead công bố mốc trước kết quả, giao từng đầu ra, kiểm việc được tiếp nhận, tích hợp và chọn vòng kế theo bằng chứng. Lead cập nhật trạng thái và báo mốc, đổi hướng hay trở ngại đáng kể trong kênh. Quyền và điều kiện dừng D41, giới hạn dịch vụ D42 và quy tắc dữ liệu D43 tiếp tục áp dụng.
+
+## D46: Ưu tiên kiểm năng lực trí tuệ và phân biệt nguồn hạn chế
+
+Ngày 2026-12-15. Người dùng đồng ý hoàn tất phép thử M2 đang chạy, yêu cầu sớm kiểm chứng với mô hình phù hợp hơn, phân biệt giới hạn mô hình, phương pháp và kiến trúc, xét lại ưu tiên theo giá trị đối với Safeguard. Lỗi của bản hiện tại chỉ là một căn cứ chọn câu hỏi kế tiếp. Nguồn là tin 7030 (`b8f75468-4d1f-4223-a7cd-26d376b81cc2`) trong kênh mini-safeguard. Lead chọn phép thử theo D45. Điều kiện D41–D43 tiếp tục áp dụng.
