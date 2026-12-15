@@ -20,7 +20,9 @@ Cập nhật: 2026-12-15
 - Khi cấp lại ảnh A-A, nhánh Clef coi bảng ghi ví nhận là xác nhận Mây đã chuyển tiền dù không có biên nhận. Vết dòng 4. Đúng ví và đã trả là hai nhận định khác nhau. Đây là ví dụ kỹ thuật, không dùng để chọn mẫu hoặc tính điểm nghiên cứu.
 - Đã chạy 12 lượt Clef với 4.688 token và 32 lượt Omni với 53.452 token sinh, khoảng 218 token/giây khi sinh. Lần quá hạn trước đó dùng thêm 388 token Clef. Modal ghi credit tháng từ 1,10 lên 2,40 USD sau kiểm ghép, phải trả 0 USD. Số liệu chung workspace có độ trễ.
 
-Đang chạy [gói chẩn đoán](../experiments/m3_diagnostic/protocol.md) ở `93415ab` bằng bộ chạy `e12f583` trên hai cặp hội thoại và bốn cảnh. Giữ SGC-250 tại máy. Đối chứng cục bộ lượng tử hóa và Omni BF16 khác cả mô hình lẫn môi trường chạy, chỉ so được cấu hình.
+Đã chạy [gói chẩn đoán](../experiments/m3_diagnostic/protocol.md) ở `93415ab` bằng bộ chạy `e12f583` trên hai cặp hội thoại và bốn cảnh. Giữ SGC-250 tại máy. Đối chứng cục bộ lượng tử hóa và Omni BF16 khác cả mô hình lẫn môi trường chạy, chỉ so được cấu hình.
+
+**Đang kiểm độc lập.** Hai vết `.local/m3-diagnostic/live-01` và `controls-local-01` đủ 80 vị trí, gồm 78 lượt thật và hai yêu cầu chọn trùng ảnh dùng lại phản hồi. Lệnh `python3 -B -m experiments.m3_diagnostic.pair_runs .local/m3-diagnostic/{live-01,controls-local-01,paired-01}` ở `89c9453` tạo 68 mục ẩn nhánh, không đưa phần sinh dở vào chú giải. Dùng thư mục mới khi tái lập. Chờ chốt chú giải trước khi ghép điểm. Cả bốn ứng dụng Modal đã dừng, không còn container sau khi ghi đủ vết. Nhật ký có cảnh báo khi đóng tiến trình GPU sau khi hàm chính hoàn tất. Tổng 13.572 token Clef trong đợt này tính cả kiểm ghép và lần quá hạn, khoảng 185 neuron theo dự toán.
 
 ## M2 · Kiểm System 2 trên cùng nguồn chữ
 
