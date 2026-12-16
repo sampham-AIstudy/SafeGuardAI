@@ -1,6 +1,6 @@
 # Đề xuất kiến trúc nền tảng tri thức Safeguard (bản 3)
 
-> **Bản lưu để đối chiếu, không phải quy ước hiện hành.** Một số quy ước dưới đây đã đổi sau đợt kiểm tra thứ hai của Reviewer, ví dụ quy tắc riêng tư và cách ghi đề xuất. Quy ước hiện hành nằm ở [docs/README.md](../README.md).
+> **Bản lưu để đối chiếu, không phải quy ước hiện hành.** Một số quy ước dưới đây đã đổi sau đợt kiểm tra thứ hai của Reviewer, ví dụ quy tắc riêng tư và cách ghi đề xuất. Bản đồ hiện nay nằm ở [docs/README.md](../README.md).
 
 **Trạng thái khi lập bản 3.1.** Người dùng đã duyệt định hướng ngày 04/12. Bản này đã thêm bốn góp ý của người dùng và khi đó còn chờ Reviewer kiểm tra trước khi tạo tài liệu trong repo.
 **Ngày:** 04/12/2026 · **Người viết:** Research Lead
@@ -44,7 +44,6 @@ Bản 2 tổ chức tài liệu như một bộ sổ ghi chép. Bản 3 đổi t
 | Cơ chế, khái niệm (2, 3) | Bài về một cơ chế hoặc khái niệm, ví dụ belief revision, embeddings đa phương thức | Giải thích, dẫn nguồn | Bài con trong chủ đề liên quan nhất; chủ đề khác chỉ liên kết tới |
 | Tri thức từ nguồn (3) | Ghi chú nguồn: nguồn nói gì, trong điều kiện nào, giới hạn gì | Nguyên tử, chỉ ghi điều nguồn nói | `docs/sources/<nguồn>.md` cho nguồn quan trọng; `docs/sources/README.md` là danh mục |
 | Giả định, giả thuyết, câu hỏi (4) | ASM, HYP, Q | Nguyên tử, có mã và trạng thái | Mục riêng "Câu hỏi và giả thuyết" trong bài chủ đề tương ứng; danh sách toàn dự án sinh bằng tìm kiếm |
-| Quyết định và căn cứ (5) | Bản ghi quyết định D<n> | Nguyên tử, chỉ ghi thêm (append-only) | `docs/decisions.md`, theo skill hiện có (xem §6) |
 | Phân tích để ra quyết định (5) | So sánh phương án, đánh đổi, bằng chứng | Tổng hợp | Trong bài chủ đề liên quan, hoặc một bài phân tích riêng mà D<n> dẫn tới |
 | Thực nghiệm, phương pháp, dữ liệu (6) | EXP, MTH, DS | Nguyên tử: kế hoạch chốt trước, nhật ký, kết quả | `docs/experiments/` |
 | Trạng thái dự án (7) | Giai đoạn, phạm vi, điểm nghẽn | Ghi đè | `docs/state.md`, theo skill hiện có |
@@ -63,7 +62,6 @@ Bản 2 tổ chức tài liệu như một bộ sổ ghi chép. Bản 3 đổi t
 docs/
 ├── README.md            # Điểm vào: Safeguard là gì (3–5 câu), bản đồ cấp cao, cách tìm, quy ước ngắn
 ├── state.md             # Trạng thái (skill project-state)
-├── decisions.md         # Nhật ký quyết định (skill project-state)
 ├── vision.md            # Tầm nhìn và định hướng nền tảng
 ├── system/
 │   ├── overview.md      # Tổng thể: năng lực ↔ vấn đề ↔ chủ đề, sơ đồ, đi tiếp đâu
@@ -140,22 +138,6 @@ Rà soát lần cuối: <ngày>
 - Lịch sử từng dòng: git.
 - Thay đổi về ý nghĩa: mục "Lịch sử hiểu biết" của bài chủ đề.
 - Trạng thái giả thuyết và câu hỏi: dòng lịch sử ngay dưới mục.
-- Quyết định: `decisions.md`, chỉ ghi thêm.
-
-## 7. Quyền sửa và riêng tư
-
-- **`state.md`, `decisions.md`, `vision.md`:** Research Lead sửa, sau khi người dùng duyệt.
-- **Bài chủ đề và bài con:** mọi thành viên được viết.
-  - Research Lead giữ tính nhất quán của bản đồ và phần tổng hợp.
-  - Reviewer kiểm tra khi một kết luận quan trọng thay đổi.
-- **Ghi chú nguồn:** Researcher là chính.
-- **Thực nghiệm:** người thực hiện viết. Reviewer kiểm tra kế hoạch trước khi chạy và kết quả sau khi chạy.
-- **Riêng tư:** không chép nội dung hội thoại vào tài liệu. Chỉ dẫn tới mẫu bằng mã bộ dữ liệu và mã mục; dữ liệu thô nằm ngoài git.
-
-## 8. Ngôn ngữ
-
-- Tài liệu viết bằng tiếng Việt có dấu. Thuật ngữ khó dịch chính xác thì giữ tiếng Anh, hoặc ghi tiếng Anh trong ngoặc.
-- Tên tệp và thư mục dùng tiếng Anh không dấu để ổn định khi gõ lệnh và khi liên kết.
 
 ## 9. Kiểm chứng
 
@@ -183,16 +165,6 @@ Phép thử có kiểm soát dưới đây chỉ làm khi các vấn đề trên
   - Chỉ tìm toàn văn.
   - Tìm toàn văn cộng bản đồ chủ đề và bí danh.
 - **Tiêu chí:** chốt trong `plan.md` trước khi chạy. Kết quả quyết định có thêm công cụ ở §5 hay không.
-
-## 9b. Chỉ dẫn kênh và skill
-
-- **Chỉ dẫn kênh (Channel Instructions):** giữ nguyên, chỉ chứa nội dung ổn định, theo yêu cầu của người dùng.
-- **Hướng dẫn tìm và đọc tài liệu:** nằm trong `docs/README.md`. Đây là tài liệu hướng dẫn cho mọi thành viên, gồm cách bắt đầu, cách tìm, quy ước ngắn và cách tổ chức lại chủ đề.
-- **Skill `project-state` của Lead:** sửa bốn điểm đã được duyệt.
-  - Nội dung viết bằng tiếng Việt.
-  - Thêm dòng `Phương án đã xét` và `Phân tích`.
-  - Đổi `Spec` thành `Căn cứ hiện hành`.
-  - Thêm dòng `Đọc tiếp`.
 
 ## 10. Chưa kiểm chứng
 

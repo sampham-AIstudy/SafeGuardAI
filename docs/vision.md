@@ -3,8 +3,6 @@
 > **Tài liệu tầm nhìn chính thức (D5).**
 > - Duyệt tầm nhìn **không** xác nhận rằng các ý tưởng ở đây khả thi, và **không** biến chúng thành yêu cầu kỹ thuật bắt buộc.
 > - Mỗi phần dưới đây có mức ràng buộc khác nhau: **mục đích**, **định hướng nền tảng**, **năng lực mong muốn**, **ý tưởng cần nghiên cứu**.
-> - Thay đổi về ý nghĩa, mục đích, định hướng hoặc nguyên tắc cần người dùng duyệt và được ghi bằng một quyết định mới.
-> - Sửa cách diễn đạt, thuật ngữ hoặc lỗi tài liệu mà không đổi ý nghĩa thì nhóm tự thực hiện, rồi ghi một dòng vào "Lịch sử hiểu biết".
 
 Tóm tắt: Safeguard là hệ thống chuyên biệt, tích hợp vào các nền tảng nhắn tin. Hệ thống phát hiện nguy cơ lừa đảo từ hội thoại và các thông tin liên quan, rồi đưa ra cảnh báo có căn cứ qua chính nền tảng đó. Safeguard không đơn thuần đưa nội dung hội thoại vào một model để phân loại. Hệ thống được hình dung có khả năng tiếp nhận, biểu diễn, liên kết, khai thác và suy luận trên một không gian thông tin liên tục biến đổi theo thời gian.
 
@@ -73,3 +71,4 @@ Tóm tắt: Safeguard là hệ thống chuyên biệt, tích hợp vào các n�
   - Thêm quy tắc về loại thay đổi nào cần người dùng duyệt.
 - 2026-12-04: thêm hướng tích hợp theo D7, do người dùng quyết định.
 - 2026-12-05: thêm nguyên tắc tách giới hạn quan sát khỏi giới hạn năng lực, do người dùng quyết định (D8).
+- 2026-12-16: bỏ hai dòng thủ tục sửa tài liệu, giữ nguyên nội dung tầm nhìn.
