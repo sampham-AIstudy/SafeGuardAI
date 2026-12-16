@@ -107,15 +107,15 @@ def run(output, calls, generate, guard, run_manifest):
 
 
 def _loop(trace_path, calls, done, generate, guard, started):
-    service_errors, stopped = 0, None
+    stopped = None
+    lost = guard.lost_keys()
     with trace_path.open("a", encoding="utf-8") as trace:
         for call in calls:
-            if call["key"] in done:
-                continue  # mỗi yêu cầu gửi một lần, kể cả khi chạy nối
-            stopped = stopped or guard.blocked()  # ném run_guard.Stopped nếu có tệp dừng
+            if call["key"] in done or call["key"] in lost:
+                continue  # mỗi khóa gửi nhiều nhất một lần, kể cả lượt đã gửi mà không ghi được
+            stopped = guard.blocked()  # kiểm sớm; ném run_guard.Stopped nếu có tệp dừng
             if stopped:
                 break
-            remaining = guard.remaining()
             prior = None
             if call["arm"] == "carry":
                 source_row = done.get(call["prior_from"])
@@ -125,31 +125,35 @@ def _loop(trace_path, calls, done, generate, guard, started):
             row = {key: call[key] for key in ("key", "tier", "gid", "conversation", "step", "segment", "arm")}
             row.update(prior=prior, request_sha256=dere_data.digest(text.encode()), request=text,
                        leak_check=dere_data.leak_findings(text), sent_at_s=round(monotonic() - started, 3))
-            row["send"] = guard.before_send(call["key"])  # đếm trước khi gửi
             try:
-                result = generate(messages, remaining)
+                row["send"] = guard.before_send(call["key"])  # kiểm lần cuối sau khi dựng, giữ chỗ trước khi gửi
+                result = generate(messages, guard.remaining())
+            except run_guard.Exhausted as error:  # chưa gửi; chỗ giữ (nếu có) đã được hoàn
+                stopped = str(error)
+                break
             except runner.ServiceError as error:
-                guard.after_result()
-                service_errors += 1
+                cost, failed = None, True  # không rõ yêu cầu đã tới máy chủ chưa: giữ chi phí tối đa
                 row.update(status="service_error", error=str(error), answer=None)
-                if service_errors >= STOP_AFTER_SERVICE_ERRORS:
-                    stopped = "Dừng sau hai lỗi dịch vụ liên tiếp."
-                    guard.stop(stopped)
             else:
-                guard.after_result((result.get("usage") or {}).get("cost_usd", 0.0))
-                service_errors = 0
+                cost, failed = (result.get("usage") or {}).get("cost_usd"), False
                 answer, problem = (None, result["error"]) if result.get("error") else parse(result["raw"])
                 status = "ok" if answer else ("model_error" if result.get("error") else "format_error")
                 row.update(status=status, error=problem, answer=answer, raw=result["raw"], usage=result["usage"])
-            done[call["key"]] = row
             trace.write(json.dumps(row, ensure_ascii=False) + "\n")
-            trace.flush()
+            run_guard.flush(trace)
+            done[call["key"]] = row
+            if guard.after_result(cost, service_error=failed) >= STOP_AFTER_SERVICE_ERRORS:  # chỉ sau khi đã ghi vết
+                stopped = "Dừng sau hai lỗi dịch vụ liên tiếp."
+                guard.stop(stopped)
+                break
     return stopped
 
 
 def summarize(output, calls, done, stopped, guard):
-    summary = {"planned": len(calls), "recorded": sum(c["key"] in done for c in calls), "stopped": stopped,
-               "status": {}}
+    lost = guard.lost_keys()
+    summary = {"planned": len(calls), "recorded": sum(c["key"] in done for c in calls),
+               "lost_not_resent": sum(c["key"] in lost and c["key"] not in done for c in calls),
+               "stopped": stopped, "status": {}}
     for row in done.values():
         bucket = summary["status"].setdefault(row["arm"], {})
         bucket[row["status"]] = bucket.get(row["status"], 0) + 1
@@ -162,7 +166,8 @@ def summarize(output, calls, done, stopped, guard):
 
 
 class GuardedEngine(LocalEngine):
-    """Ghi pid máy chủ mô hình vào guard để lần khởi động sau phát hiện tiến trình mồ côi."""
+    """Ghi pid máy chủ mô hình vào guard để phát hiện tiến trình mồ côi. Kiểm guard lần cuối sau khi nạp
+    mô hình, ngay trước khi yêu cầu sinh rời tiến trình."""
 
     def __init__(self, output, guard):
         super().__init__(output)
@@ -175,17 +180,23 @@ class GuardedEngine(LocalEngine):
             if self.process is not None:
                 self.guard.note_child(self.process.pid, str(self.process.args[0]))
 
+    def api(self, path, data=None, timeout=2):
+        if path == run_guard.CHAT_PATH:
+            self.guard.confirm_send()  # tệp dừng hoặc hết giờ trong lúc nạp mô hình: không gửi
+        return super().api(path, data, timeout)
+
 
 def execute(args, calls, make_engine, make_manifest):
     """Mở guard trước mọi thứ khác: bị từ chối thì không khởi động máy chủ mô hình."""
-    limits = {"seconds": args.budget_seconds, "requests": args.max_requests or len(calls),
-              "cost_usd": args.max_cost_usd, "call_seconds": MAX_CALL_SECONDS, "call_cost_usd": args.call_cost_usd}
+    requests = len(calls) if args.max_requests is None else args.max_requests
+    limits = {"seconds": args.budget_seconds, "requests": requests, "cost_usd": args.max_cost_usd,
+              "call_seconds": MAX_CALL_SECONDS, "call_cost_usd": args.call_cost_usd}
     legacy = None
-    if args.legacy_requests is not None:
+    if args.legacy_requests is not None or args.legacy_source is not None:
         legacy = {"seconds": args.legacy_elapsed_seconds, "requests": args.legacy_requests,
                   "cost_usd": args.legacy_cost_usd, "source": args.legacy_source}
-    with run_guard.Guard(args.output, limits, args.stop_file, resume=args.resume, clear_stop=args.clear_stop,
-                         legacy=legacy) as guard:
+    with run_guard.Guard(args.output, limits, args.stop_file, resume=args.resume,
+                         clear_stop=getattr(args, "clear_stop", None), legacy=legacy) as guard:
         engine = make_engine(args.output, guard)
         try:
             return run(args.output, calls, lambda messages, remaining: engine.generate("text", messages, remaining),
@@ -206,9 +217,10 @@ def main():
     parser.add_argument("--call-cost-usd", type=float, default=0.0, help="Chi phí tối đa một lượt, kiểm trước khi gửi")
     parser.add_argument("--limit", type=int, default=None, help="Chỉ chạy N lời gọi đầu theo kế hoạch")
     parser.add_argument("--stop-file", type=Path, default=STOP_FILE)
-    parser.add_argument("--resume", action="store_true", help="Cho phép nối vào thư mục đã có tiến độ")
-    parser.add_argument("--clear-stop", default=None, metavar="CĂN_CỨ", help="Gỡ tệp dừng, ghi căn cứ cho phép")
-    parser.add_argument("--legacy-elapsed-seconds", type=float, default=0.0)
+    parser.add_argument("--resume", action="store_true",
+                        help="Cho phép nối vào thư mục đã có tiến độ. Không gỡ dừng: dùng run_guard clear")
+    parser.add_argument("--clear-stop", default=None, help=argparse.SUPPRESS)  # cũ: luôn bị từ chối
+    parser.add_argument("--legacy-elapsed-seconds", type=float, default=None)
     parser.add_argument("--legacy-requests", type=int, default=None)
     parser.add_argument("--legacy-cost-usd", type=float, default=0.0)
     parser.add_argument("--legacy-source", default=None, help="Nguồn đối chiếu số đã dùng của vết cũ")
