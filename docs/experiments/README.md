@@ -1,10 +1,10 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Danh mục lưu kế hoạch, cách kiểm và kết quả của từng đợt. Xem [trạng thái dự án](../state.md) và chỉ dẫn hiện hành của kênh mini-safeguard khi xác định phạm vi công việc mới.
+Danh mục lưu kế hoạch, cách kiểm và kết quả của từng đợt. Xem [trạng thái dự án](../state.md) để biết tiến độ. Phạm vi được phép do người dùng và chỉ dẫn hiện hành của kênh xác định.
 
 ## Dữ liệu hiện có (chưa kiểm chứng)
 
-[Danh mục dữ liệu cũ](../../evaluation/datasets.md) cần được đối chiếu khi chọn bộ dữ liệu. Ghi nguồn và quyền sử dụng trong hồ sơ dữ liệu hoặc thực nghiệm liên quan. Xem [quy tắc riêng tư](../README.md#riêng-tư-và-an-toàn).
+[Danh mục dữ liệu cũ](../../evaluation/datasets.md) cần được đối chiếu khi chọn bộ dữ liệu. Ghi nguồn và quyền sử dụng trong hồ sơ dữ liệu hoặc thực nghiệm liên quan. Xem [dữ liệu trong tài liệu](../README.md#dữ-liệu-trong-tài-liệu).
 
 ## Danh mục
 

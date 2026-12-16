@@ -390,7 +390,7 @@ Vì vậy đại lượng cần đo không phải "đầu ra có đổi không",
 - Duy trì quanh P4 và giới hạn tăng dần của P3/P5: xem đoạn "Duy trì" ở mục 3.3.
 - So cặp khớp độ phủ ở K1-(3) cần Harness ghi phạm vi và thứ tự tìm.
 
-**Trục chọn lựa mới cho [không gian thiết kế](../design-space/README.md#2-ba-trục-chọn-lựa-và-các-tổ-hợp)** (đề xuất; tệp đó do Research Lead giữ). Tách lựa chọn *cách tạo và kiểm biến trung gian* khỏi lựa chọn *nơi gộp căn cứ*. Khi muốn so vai trò của lược đồ hoặc tầng cân, giữ cùng tập đầu vào, tiêu chí ghi và phạm vi quyền. P4 có thể giữ phân tích có điều kiện trong vùng nháp C2 và xác minh độc lập trước khi chia sẻ. P3/P5 tạo cơ hội duy trì tăng dần ở phần truy được phụ thuộc. Gom theo gốc cần truy được nguồn và phép dẫn xuất, và làm được với nhiều cách biểu diễn.
+**Trục chọn lựa mới cho [không gian thiết kế](../design-space/README.md#2-bốn-chiều-tổ-chức-điều-kiện-tương-thích-và-các-tổ-hợp)** (đề xuất; tệp đó do Research Lead giữ). Tách lựa chọn *cách tạo và kiểm biến trung gian* khỏi lựa chọn *nơi gộp căn cứ*. Khi muốn so vai trò của lược đồ hoặc tầng cân, giữ cùng tập đầu vào, tiêu chí ghi và phạm vi quyền. P4 có thể giữ phân tích có điều kiện trong vùng nháp C2 và xác minh độc lập trước khi chia sẻ. P3/P5 tạo cơ hội duy trì tăng dần ở phần truy được phụ thuộc. Gom theo gốc cần truy được nguồn và phép dẫn xuất, và làm được với nhiều cách biểu diễn.
 
 | Trục | Phương án | Phụ thuộc và tương thích với trục cũ (suy luận) |
 |---|---|---|
