@@ -9,14 +9,16 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 from time import monotonic
 
 from experiments.m1.run import MODELS as GGUF, RUNTIME, digest as file_sha
 from experiments.m3_diagnostic import runner
-from experiments.m3_diagnostic.local_controls import LocalEngine, command
-from experiments.m4 import dere_data
+from experiments.m3_diagnostic.local_controls import MAX_CALL_SECONDS, LocalEngine, command
+from experiments.m4 import dere_data, run_guard
 
 LOCK = Path(".local/m4/dere-lock/lock.json")
+STOP_FILE = Path(".local/m4/dere.STOP")  # cấp thí nghiệm: chặn mọi thư mục chạy DeReLab
 ARMS = ("reread", "carry")
 DEFAULT_BUDGET_SECONDS = 4 * 3600
 STOP_AFTER_SERVICE_ERRORS = 2
@@ -79,10 +81,12 @@ def manifest(lock_path, payload, engine_name):
     }
 
 
-def run(output, calls, generate, budget_seconds, run_manifest):
-    """generate(messages, remaining) trả {raw, usage, error?}; ném runner.ServiceError khi lỗi dịch vụ."""
+def run(output, calls, generate, guard, run_manifest):
+    """generate(messages, remaining) trả {raw, usage, error?}; ném runner.ServiceError khi lỗi dịch vụ.
+
+    guard là run_guard.Guard đã mở trên cùng thư mục: giữ thời gian, số yêu cầu và chi phí cộng dồn.
+    """
     output = Path(output)
-    output.mkdir(parents=True, exist_ok=True)
     trace_path = output / "trace.jsonl"
     done = {}
     if trace_path.exists():
@@ -91,17 +95,27 @@ def run(output, calls, generate, budget_seconds, run_manifest):
             done[row["key"]] = row
     runs_path = output / "manifest.json"
     history = json.loads(runs_path.read_text())["runs"] if runs_path.exists() else []
-    history.append({**run_manifest, "resumed_with": len(done)})
+    history.append({**run_manifest, "resumed_with": len(done), "guard_before": guard.summary()})
     runs_path.write_text(json.dumps({"runs": history}, ensure_ascii=False, indent=1))
-    started, service_errors, stopped = monotonic(), 0, None
+    started = monotonic()
+    try:
+        stopped = _loop(trace_path, calls, done, generate, guard, started)
+    except run_guard.Stopped as error:
+        summarize(output, calls, done, f"Dừng: {error}", guard)
+        raise
+    return summarize(output, calls, done, stopped, guard)
+
+
+def _loop(trace_path, calls, done, generate, guard, started):
+    service_errors, stopped = 0, None
     with trace_path.open("a", encoding="utf-8") as trace:
         for call in calls:
             if call["key"] in done:
                 continue  # mỗi yêu cầu gửi một lần, kể cả khi chạy nối
-            remaining = budget_seconds - (monotonic() - started)
-            if stopped or remaining <= 0:
-                stopped = stopped or "Hết ngân sách thời gian."
+            stopped = stopped or guard.blocked()  # ném run_guard.Stopped nếu có tệp dừng
+            if stopped:
                 break
+            remaining = guard.remaining()
             prior = None
             if call["arm"] == "carry":
                 source_row = done.get(call["prior_from"])
@@ -111,14 +125,18 @@ def run(output, calls, generate, budget_seconds, run_manifest):
             row = {key: call[key] for key in ("key", "tier", "gid", "conversation", "step", "segment", "arm")}
             row.update(prior=prior, request_sha256=dere_data.digest(text.encode()), request=text,
                        leak_check=dere_data.leak_findings(text), sent_at_s=round(monotonic() - started, 3))
+            row["send"] = guard.before_send(call["key"])  # đếm trước khi gửi
             try:
                 result = generate(messages, remaining)
             except runner.ServiceError as error:
+                guard.after_result()
                 service_errors += 1
                 row.update(status="service_error", error=str(error), answer=None)
                 if service_errors >= STOP_AFTER_SERVICE_ERRORS:
                     stopped = "Dừng sau hai lỗi dịch vụ liên tiếp."
+                    guard.stop(stopped)
             else:
+                guard.after_result((result.get("usage") or {}).get("cost_usd", 0.0))
                 service_errors = 0
                 answer, problem = (None, result["error"]) if result.get("error") else parse(result["raw"])
                 status = "ok" if answer else ("model_error" if result.get("error") else "format_error")
@@ -126,6 +144,10 @@ def run(output, calls, generate, budget_seconds, run_manifest):
             done[call["key"]] = row
             trace.write(json.dumps(row, ensure_ascii=False) + "\n")
             trace.flush()
+    return stopped
+
+
+def summarize(output, calls, done, stopped, guard):
     summary = {"planned": len(calls), "recorded": sum(c["key"] in done for c in calls), "stopped": stopped,
                "status": {}}
     for row in done.values():
@@ -134,28 +156,76 @@ def run(output, calls, generate, budget_seconds, run_manifest):
     usage = [row.get("usage", {}) for row in done.values()]
     summary["output_tokens"] = sum(u.get("output_tokens", 0) for u in usage)
     summary["generation_seconds"] = round(sum(u.get("generation_ms", 0) for u in usage) / 1000, 1)
-    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    summary["guard"] = guard.summary()
+    (Path(output) / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
     return summary
+
+
+class GuardedEngine(LocalEngine):
+    """Ghi pid máy chủ mô hình vào guard để lần khởi động sau phát hiện tiến trình mồ côi."""
+
+    def __init__(self, output, guard):
+        super().__init__(output)
+        self.guard = guard
+
+    def start(self, kind):
+        try:
+            return super().start(kind)
+        finally:
+            if self.process is not None:
+                self.guard.note_child(self.process.pid, str(self.process.args[0]))
+
+
+def execute(args, calls, make_engine, make_manifest):
+    """Mở guard trước mọi thứ khác: bị từ chối thì không khởi động máy chủ mô hình."""
+    limits = {"seconds": args.budget_seconds, "requests": args.max_requests or len(calls),
+              "cost_usd": args.max_cost_usd, "call_seconds": MAX_CALL_SECONDS, "call_cost_usd": args.call_cost_usd}
+    legacy = None
+    if args.legacy_requests is not None:
+        legacy = {"seconds": args.legacy_elapsed_seconds, "requests": args.legacy_requests,
+                  "cost_usd": args.legacy_cost_usd, "source": args.legacy_source}
+    with run_guard.Guard(args.output, limits, args.stop_file, resume=args.resume, clear_stop=args.clear_stop,
+                         legacy=legacy) as guard:
+        engine = make_engine(args.output, guard)
+        try:
+            return run(args.output, calls, lambda messages, remaining: engine.generate("text", messages, remaining),
+                       guard, make_manifest())
+        finally:
+            engine.close()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--lock", type=Path, default=LOCK)
-    parser.add_argument("--budget-seconds", type=int, default=DEFAULT_BUDGET_SECONDS)
+    parser.add_argument("--budget-seconds", type=int, default=DEFAULT_BUDGET_SECONDS,
+                        help="Thời gian cộng dồn qua mọi lần chạy, tính cả nạp mô hình")
+    parser.add_argument("--max-requests", type=int, default=None,
+                        help="Số yêu cầu cộng dồn, tính cả lượt gửi mà không ghi được. Mặc định bằng số lời gọi")
+    parser.add_argument("--max-cost-usd", type=float, default=0.0)
+    parser.add_argument("--call-cost-usd", type=float, default=0.0, help="Chi phí tối đa một lượt, kiểm trước khi gửi")
     parser.add_argument("--limit", type=int, default=None, help="Chỉ chạy N lời gọi đầu theo kế hoạch")
+    parser.add_argument("--stop-file", type=Path, default=STOP_FILE)
+    parser.add_argument("--resume", action="store_true", help="Cho phép nối vào thư mục đã có tiến độ")
+    parser.add_argument("--clear-stop", default=None, metavar="CĂN_CỨ", help="Gỡ tệp dừng, ghi căn cứ cho phép")
+    parser.add_argument("--legacy-elapsed-seconds", type=float, default=0.0)
+    parser.add_argument("--legacy-requests", type=int, default=None)
+    parser.add_argument("--legacy-cost-usd", type=float, default=0.0)
+    parser.add_argument("--legacy-source", default=None, help="Nguồn đối chiếu số đã dùng của vết cũ")
     args = parser.parse_args()
     payload, release = dere_data.load_lock(args.lock)
     calls = plan(payload, release)
     if args.limit is not None:
         calls = calls[:args.limit]
-    engine = LocalEngine(args.output if args.output.exists() else args.output.mkdir(parents=True) or args.output)
     try:
-        summary = run(args.output, calls, lambda messages, remaining: engine.generate("text", messages, remaining),
-                      args.budget_seconds, manifest(args.lock, payload, "llama.cpp"))
-    finally:
-        engine.close()
+        summary = execute(args, calls, GuardedEngine, lambda: manifest(args.lock, payload, "llama.cpp"))
+    except (run_guard.Refused, run_guard.Stopped) as error:
+        label = "TỪ CHỐI KHỞI ĐỘNG" if isinstance(error, run_guard.Refused) else "ĐÃ DỪNG"
+        print(f"{label}: {error} Không tự chạy lại.", file=sys.stderr)
+        sys.exit(error.exit_code)
     print(json.dumps(summary, ensure_ascii=False, indent=1))
+    if summary["stopped"]:
+        sys.exit(run_guard.Stopped.exit_code)
 
 
 if __name__ == "__main__":

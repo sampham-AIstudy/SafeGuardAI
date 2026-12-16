@@ -1,14 +1,19 @@
 """Kiểm thử thăm dò DeReLab. Chạy: python3 -B -m unittest experiments.m4.dere_test"""
 
+import argparse
 import copy
 import json
+import os
 from pathlib import Path
 import shutil
+import signal
+import subprocess
+import sys
 import tempfile
 import unittest
 
 from experiments.m3_diagnostic import runner
-from experiments.m4 import dere_data, dere_run, dere_score
+from experiments.m4 import dere_data, dere_run, dere_score, run_guard
 
 HAVE_RELEASE = (dere_data.UPSTREAM / "datasets").is_dir()
 
@@ -104,36 +109,239 @@ def fake_calls():
     return calls
 
 
+LIMITS = {"seconds": 60, "requests": 100, "cost_usd": 0.0, "call_seconds": 5, "call_cost_usd": 0.0}
+OK = '</think>{"answer": "yes"}'
+
+
+def ok(messages, remaining):
+    return {"raw": OK, "usage": {"output_tokens": 3, "generation_ms": 1}}
+
+
 class Runner(unittest.TestCase):
+    """Fixture giả: thư mục tạm, hàm sinh giả. Không chạm .local/m4 hay máy chủ mô hình."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.out, self.stop = self.root / "run", self.root / "dere.STOP"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def guard(self, limits=LIMITS, **options):
+        return run_guard.Guard(self.out, limits, self.stop, **options)
+
+    def go(self, generate=ok, limits=LIMITS, calls=None, **options):
+        with self.guard(limits, **options) as guard:
+            return dere_run.run(self.out, calls or fake_calls(), generate, guard, {"test": True})
+
+    def rows(self):
+        return [json.loads(line) for line in (self.out / "trace.jsonl").read_text().splitlines()]
+
+    def state(self):
+        return json.loads((self.out / "guard.json").read_text())
+
+    def snapshot(self):
+        return {p.name: p.read_bytes() for p in sorted(self.out.iterdir()) if p.name != "lock"}
+
     def test_prior_comes_from_reread_and_resume_sends_once(self):
         answers = iter(['</think>{"answer": "yes"}', "</think>no json", '</think>{"answer": "no"}',
                         '</think>{"answer": "no"}', '</think>{"answer": "yes"}'])
-        seen = []
 
         def generate(messages, remaining):
-            seen.append(messages[1]["content"][0]["text"])
             return {"raw": next(answers), "usage": {"output_tokens": 3, "generation_ms": 1}}
 
-        with tempfile.TemporaryDirectory() as tmp:
-            summary = dere_run.run(tmp, fake_calls(), generate, 60, {"test": True})
-            rows = [json.loads(line) for line in (Path(tmp) / "trace.jsonl").read_text().splitlines()]
-            self.assertEqual(summary["recorded"], 5)
-            by_key = {row["key"]: row for row in rows}
-            self.assertEqual(by_key["t:1|c0|s1|carry"]["prior"], "yes")
-            self.assertEqual(by_key["t:1|c0|s1|reread"]["status"], "format_error")
-            self.assertEqual(by_key["t:1|c0|s2|carry"]["prior"], dere_data.NO_PRIOR)
-            again = dere_run.run(tmp, fake_calls(), lambda *_: self.fail("Gửi lại"), 60, {"test": True})
-            self.assertEqual(again["recorded"], 5)
-            self.assertEqual(len(json.loads((Path(tmp) / "manifest.json").read_text())["runs"]), 2)
+        summary = self.go(generate)
+        self.assertEqual(summary["recorded"], 5)
+        by_key = {row["key"]: row for row in self.rows()}
+        self.assertEqual(by_key["t:1|c0|s1|carry"]["prior"], "yes")
+        self.assertEqual(by_key["t:1|c0|s1|reread"]["status"], "format_error")
+        self.assertEqual(by_key["t:1|c0|s2|carry"]["prior"], dere_data.NO_PRIOR)
+        again = self.go(lambda *_: self.fail("Gửi lại"), resume=True)
+        self.assertEqual(again["recorded"], 5)
+        self.assertEqual(again["guard"]["sent"], 5)
+        self.assertEqual(len(json.loads((self.out / "manifest.json").read_text())["runs"]), 2)
 
-    def test_stops_after_two_service_errors(self):
+    def test_resume_needs_explicit_flag_and_refusal_changes_nothing(self):
+        self.go(calls=fake_calls()[:2])
+        before = self.snapshot()
+        with self.assertRaisesRegex(run_guard.Refused, "resume"):
+            self.go(lambda *_: self.fail("Gửi khi bị từ chối"))
+        self.assertEqual(self.snapshot(), before)
+
+    def test_refused_start_never_launches_model_server(self):
+        """Lỗi #7518: lần nối ngầm đã khởi động llama.cpp và gửi một yêu cầu."""
+        run_guard.write_stop(self.stop, "Người dùng tạm dừng.")
+        launched = []
+        args = argparse.Namespace(output=self.out, budget_seconds=60, max_requests=None, max_cost_usd=0.0,
+                                  call_cost_usd=0.0, stop_file=self.stop, resume=True, clear_stop=None,
+                                  legacy_requests=None, legacy_elapsed_seconds=0.0, legacy_cost_usd=0.0,
+                                  legacy_source=None)
+        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+            dere_run.execute(args, fake_calls(), lambda *a: launched.append(a), lambda: {})
+        self.assertEqual(launched, [])
+        self.assertFalse(self.out.exists())
+
+    def test_signal_writes_stop_counts_unrecorded_and_blocks_every_run_dir(self):
+        def interrupted(messages, remaining):
+            if len(sent) == 2:
+                os.kill(os.getpid(), signal.SIGTERM)  # như Lead dừng tiến trình giữa lượt
+            sent.append(1)
+            return {"raw": OK, "usage": {}}
+
+        sent = []
+        with self.assertRaises(run_guard.Stopped):
+            self.go(interrupted)
+        self.assertEqual(len(self.rows()), 2)
+        state = self.state()
+        self.assertEqual((state["sent"], len(state["unrecorded"])), (3, 1))
+        self.assertEqual(state["unrecorded"][0]["key"], "t:1|c0|s1|carry")
+        self.assertTrue(state["runs"][-1]["end"].startswith("stopped: SIGTERM"))
+        self.assertIn("SIGTERM", json.loads(self.stop.read_text())["reason"])
+        self.assertIn("SIGTERM", json.loads((self.out / "summary.json").read_text())["stopped"])
+        self.assertIs(signal.getsignal(signal.SIGTERM), signal.SIG_DFL)
+        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+            self.go(resume=True)
+        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+            with run_guard.Guard(self.root / "run-moi", LIMITS, self.stop):
+                pass
+        summary = self.go(resume=True, clear_stop="tin người dùng #test")
+        self.assertEqual((summary["recorded"], summary["guard"]["sent"]), (5, 6))
+        self.assertFalse(self.stop.exists())
+        self.assertEqual(self.state()["stop_clears"][0]["reference"], "tin người dùng #test")
+
+    def test_stop_file_stops_before_next_request(self):
+        def generate(messages, remaining):
+            run_guard.write_stop(self.stop, "Lead dừng êm.")
+            return {"raw": OK, "usage": {}}
+
+        with self.assertRaises(run_guard.Stopped):
+            self.go(generate)
+        self.assertEqual((len(self.rows()), self.state()["sent"]), (1, 1))
+
+    def test_unclean_exit_is_charged_and_blocks_resume(self):
+        """SIGKILL không chạy được trình xử lý: lần sau tự phát hiện, tính lượt đang gửi và chặn."""
+        code = (f"import time\nfrom experiments.m4 import run_guard\n"
+                f"g = run_guard.Guard({str(self.out)!r}, {LIMITS!r}, {str(self.stop)!r}).__enter__()\n"
+                f"g.before_send('k1')\nprint('sent', flush=True)\ntime.sleep(60)\n")
+        child = subprocess.Popen([sys.executable, "-B", "-c", code], stdout=subprocess.PIPE, text=True,
+                                 cwd=Path(__file__).parents[2])
+        self.assertEqual(child.stdout.readline().strip(), "sent")
+        child.kill()
+        child.wait()
+        child.stdout.close()
+        with self.assertRaisesRegex(run_guard.Refused, "không sạch"):
+            self.go(resume=True)
+        state = self.state()
+        self.assertEqual(state["runs"][0]["end"], "unclean")
+        self.assertEqual([u["key"] for u in state["unrecorded"]], ["k1"])
+        last = state["runs"][0]
+        self.assertEqual(last["ended_at"] - last["last_seen"], LIMITS["call_seconds"])
+
+    def test_concurrent_runner_refused(self):
+        with self.guard():
+            with self.assertRaisesRegex(run_guard.Refused, "khác đang giữ"):
+                with self.guard(resume=True):
+                    pass
+
+    def test_request_cap_spans_resumes_and_counts_unrecorded(self):
+        limits = {**LIMITS, "requests": 4}
+
+        def interrupted(messages, remaining):
+            if not sent:
+                sent.append(1)
+                return {"raw": OK, "usage": {}}
+            raise KeyboardInterrupt  # lượt thứ hai bị ngắt, không có dòng vết
+
+        sent = []
+        with self.assertRaises(KeyboardInterrupt):
+            self.go(interrupted, limits)
+        summary = self.go(limits=limits, resume=True)
+        self.assertEqual(summary["guard"]["sent"], 4)
+        self.assertEqual(summary["recorded"], 3)
+        self.assertIn("trần số yêu cầu", summary["stopped"])
+        with self.assertRaisesRegex(run_guard.Refused, "trần số yêu cầu"):
+            self.go(limits=limits, resume=True)
+
+    def test_time_budget_spans_resumes(self):
+        now = [1000.0]
+
+        def slow(messages, remaining):
+            self.assertLessEqual(remaining, min(30, 50 - (now[0] - 1000)))
+            now[0] += 20
+            return {"raw": OK, "usage": {}}
+
+        limits = {**LIMITS, "seconds": 50, "call_seconds": 30}
+        summary = self.go(slow, limits, clock=lambda: now[0])
+        self.assertEqual(summary["recorded"], 3)  # 0, 20, 40 giây: gửi; 60 giây: hết
+        self.assertIn("thời gian", summary["stopped"])
+        with self.assertRaisesRegex(run_guard.Refused, "thời gian"):
+            self.go(slow, limits, resume=True, clock=lambda: now[0])
+
+    def test_resume_gets_only_the_unused_time(self):
+        """Lỗi #7518: dere_run cũ đặt lại đủ 4 giờ ở mỗi lần gọi."""
+        now, offered = [0.0], []
+
+        def slow(messages, remaining):
+            offered.append(remaining)
+            now[0] += 20
+            return {"raw": OK, "usage": {}}
+
+        limits = {**LIMITS, "seconds": 50, "call_seconds": 30}
+        self.go(slow, limits, calls=fake_calls()[:2], clock=lambda: now[0])  # dùng 40 giây
+        now[0] += 3600  # thời gian nghỉ giữa hai lần chạy không bị tính
+        summary = self.go(slow, limits, resume=True, clock=lambda: now[0])
+        self.assertEqual(offered[2], 10)
+        self.assertEqual(summary["recorded"], 3)
+        self.assertEqual(summary["guard"]["elapsed_seconds"], 60)
+
+    def test_remaining_is_capped_by_cumulative_budget(self):
+        now = [0.0]
+        with self.guard({**LIMITS, "seconds": 50, "call_seconds": 30}, clock=lambda: now[0]) as guard:
+            now[0] = 35
+            self.assertEqual(guard.remaining(), 15)
+
+    def test_cost_cap_checked_before_send_and_across_resumes(self):
+        limits = {**LIMITS, "cost_usd": 0.05, "call_cost_usd": 0.02}
+
+        def paid(messages, remaining):
+            return {"raw": OK, "usage": {"cost_usd": 0.02}}
+
+        summary = self.go(paid, limits, calls=fake_calls()[:1])
+        self.assertAlmostEqual(summary["guard"]["cost_usd"], 0.02)
+        summary = self.go(paid, limits, resume=True)
+        self.assertEqual(summary["guard"]["sent"], 2)
+        self.assertIn("chi phí", summary["stopped"])
+
+    def test_limits_cannot_be_raised_on_resume(self):
+        self.go(calls=fake_calls()[:1])
+        with self.assertRaisesRegex(run_guard.Refused, "Giới hạn khác"):
+            self.go(limits={**LIMITS, "requests": 1000}, resume=True)
+
+    def test_legacy_trace_needs_imported_usage_and_clear_stop(self):
+        self.out.mkdir(mode=0o700)
+        (self.out / "trace.jsonl").write_text(json.dumps({"key": dere_run.key("t:1", 0, 0, "reread"),
+                                                          "arm": "reread", "status": "ok", "answer": "yes"}) + "\n")
+        legacy = {"seconds": 40, "requests": 3, "cost_usd": 0.0, "source": "fixture"}
+        with self.assertRaisesRegex(run_guard.Refused, "guard.json"):
+            self.go(resume=True)
+        with self.assertRaisesRegex(run_guard.Refused, "clear_stop"):
+            self.go(resume=True, legacy=legacy)
+        self.assertFalse((self.out / "guard.json").exists())
+        summary = self.go(resume=True, legacy=legacy, clear_stop="fixture")
+        self.assertEqual(summary["guard"]["sent"], 3 + 4)
+        self.assertGreaterEqual(summary["guard"]["elapsed_seconds"], 40)
+
+    def test_stops_after_two_service_errors_and_needs_clear(self):
         def broken(messages, remaining):
             raise runner.ServiceError("down")
 
-        with tempfile.TemporaryDirectory() as tmp:
-            summary = dere_run.run(tmp, fake_calls(), broken, 60, {})
-            self.assertEqual(summary["recorded"], 2)
-            self.assertIn("hai lỗi", summary["stopped"])
+        summary = self.go(broken)
+        self.assertEqual(summary["recorded"], 2)
+        self.assertIn("hai lỗi", summary["stopped"])
+        self.assertIn("hai lỗi", json.loads(self.stop.read_text())["reason"])
+        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+            self.go(resume=True)
 
 
 def record(kind, gold, previous, reread, carry, prior, gid="g:1"):

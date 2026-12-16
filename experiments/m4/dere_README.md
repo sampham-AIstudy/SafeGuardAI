@@ -21,7 +21,7 @@ Lời nhắc không chứa nhãn, tác động, loại cập nhật, khoảng c�
 
 ## Lệnh
 
-Chạy từ gốc kho. Thư mục khóa phải mới. Gọi lại bộ chạy với cùng thư mục sẽ nối tiếp và không gửi lại khóa đã có trong vết.
+Chạy từ gốc kho. Thư mục khóa phải mới.
 
 ```bash
 python3 -B -m experiments.m4.dere_data .local/m4/dere-lock-replay      # khóa lại, so với lock.json
@@ -32,11 +32,24 @@ python3 -B -m experiments.m4.dere_score .local/m4/dere-probe-replay
 
 Bản phát hành đặt tại `.local/m4/dere-input/upstream` theo đúng cây thư mục của kho tác giả.
 
+## Dừng, chạy nối và giới hạn
+
+[`run_guard.py`](run_guard.py) mở trước máy chủ mô hình. Bị từ chối thì thoát mã 4 và không gửi yêu cầu nào. Bị dừng thì thoát mã 3. Thoát mã 3 hay 4 là tín hiệu không được tự chạy lại.
+
+- **Dừng.** `python3 -B -m experiments.m4.run_guard stop .local/m4/dere.STOP "lý do"`. Bộ chạy dừng trước lượt kế. SIGTERM, SIGINT, SIGHUP, hai lỗi dịch vụ liên tiếp và lần chạy trước chết không sạch (SIGKILL) cũng ghi tệp này. Tệp có hiệu lực với mọi thư mục chạy DeReLab.
+- **Chạy nối.** Thư mục đã có tiến độ cần `--resume`. Còn tệp dừng thì cần thêm `--clear-stop "<căn cứ cho phép>"`. Căn cứ được ghi vào `guard.json`.
+- **Giới hạn cộng dồn.** `guard.json` giữ thời gian chạy (tính cả nạp mô hình, không tính lúc nghỉ giữa hai lần chạy), số yêu cầu và chi phí qua mọi lần. Mỗi yêu cầu được đếm trước khi gửi. Lượt bị ngắt giữa chừng nằm trong `unrecorded` và vẫn bị tính. Không nâng được giới hạn khi chạy nối. Mặc định 4 giờ, số yêu cầu bằng số lời gọi trong kế hoạch, 0 USD.
+- **Thư mục cũ chưa có `guard.json`.** Phải nhập số đã dùng đã đối chiếu: `--legacy-elapsed-seconds`, `--legacy-requests`, `--legacy-source`, kèm `--resume --clear-stop`.
+- **Xem trạng thái.** `python3 -B -m experiments.m4.run_guard status <thư-mục-chạy>`.
+
+Cơ chế này chỉ chặn bộ chạy DeReLab. Nó không chặn lệnh khác dùng GPU, cũng không chặn người cố ý gỡ tệp dừng rồi chạy lại.
+
 ## Đầu ra
 
 - `manifest.json`: băm khóa và sáu tệp, trọng số, phiên bản và băm llama.cpp, lệnh máy chủ, tham số sinh, lời nhắc, băm mã, HEAD, từng đợt chạy.
 - `trace.jsonl`: mỗi khóa `đồ_thị|hội_thoại|mốc|cách` một dòng, gồm yêu cầu nguyên văn và băm, dự đoán mang theo, kết quả quét rò nhãn, đầu ra gốc, đáp án đã đọc, trạng thái, token và thời gian. Vết không giữ nhãn.
-- `summary.json`: số lượt theo trạng thái, token, thời gian sinh.
+- `summary.json`: số lượt theo trạng thái, token, thời gian sinh, lý do dừng và số cộng dồn của guard.
+- `guard.json`: giới hạn, từng lần chạy (bắt đầu, lần cuối hoạt động, cách kết thúc, pid tiến trình con), số yêu cầu đã gửi, lượt không ghi được, chi phí, lần gỡ dừng kèm căn cứ.
 - `scores.json`: đúng mốc đầu, đúng ở mốc đổi và mốc giữ, trung bình đều hai tỷ lệ, đúng cả hai mốc, tỷ lệ hợp lệ, so ghép cặp `carry` với `reread`, mức trùng dự đoán trước khi dự đoán ấy đúng hoặc sai, tách theo tác động và loại cập nhật, và khoảng tin cậy 95% lấy mẫu lại theo đồ thị.
 
 ## Hạn chế
