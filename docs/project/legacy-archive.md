@@ -1,6 +1,6 @@
 # Mốc lưu implementation cũ trước D10
 
-**Dữ kiện.** Tag chú giải cục bộ `archive/pre-reorg-2026-12-05` trỏ tới commit `5822121beda62f0aa7e03de6b77130899426f6c2` trên `g3m`. Git bundle riêng ngoài repository chứa tag và toàn bộ lịch sử tới commit này. Không push tag. Xem [D10](../decisions.md) và [khảo sát repository](repository-survey.md).
+**Dữ kiện.** Tag chú giải cục bộ `archive/pre-reorg-2026-12-05` trỏ tới commit `5822121beda62f0aa7e03de6b77130899426f6c2` trên `g3m`. Git bundle riêng ngoài repository chứa tag và toàn bộ lịch sử tới commit này. Hồ sơ tổ chức lại nằm ở Git 9d370ed (D10). Xem [khảo sát repository](repository-survey.md).
 
 Ví dụ lệnh đọc mã cũ qua SHA mà không cần đổi nhánh:
 
@@ -21,6 +21,6 @@ Bản sao nằm trong thư mục riêng `backups/mini-safeguard-pre-reorg-2026-1
 
 ## Phạm vi dọn và giới hạn
 
-Đưa `src/`, `tests/`, manifest/lock Pixi gốc, `pyproject.toml` và `pytest.ini` của implementation cũ ra khỏi cây hiện hành. Giữ nguyên audit, danh mục đánh giá, quy tắc bỏ qua dữ liệu, benchmark/QC gốc và môi trường cục bộ. Reader và test cũ có thể truy xuất từ snapshot để cân nhắc tái sử dụng theo nhu cầu.
+Đợt dọn đã đưa `src/`, `tests/`, manifest/lock Pixi gốc, `pyproject.toml` và `pytest.ini` của implementation cũ ra khỏi cây hiện hành và giữ nguyên audit, danh mục đánh giá, quy tắc bỏ qua dữ liệu, benchmark/QC gốc và môi trường cục bộ. Reader và test cũ có thể truy xuất từ snapshot để cân nhắc tái sử dụng theo nhu cầu.
 
 Phép kiểm xác nhận phục hồi mã, tệp và lần chạy tổng hợp trên máy hiện tại. Chưa thử phục hồi trên máy thứ hai, cài lại gói từ nguồn bên ngoài hoặc chạy dữ liệu đánh giá. Bản sao cùng máy chưa bảo vệ đủ trước sự cố mất ổ đĩa.

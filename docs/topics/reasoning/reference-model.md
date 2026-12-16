@@ -40,7 +40,7 @@ Người dùng cho biết Jev còn khoảng 4,78 USD trong 5 USD đã mua. Giao 
 
 ### Phân tích cho D28
 
-Người dùng duyệt chuẩn bị tài nguyên và chạy cặp đầu theo phân tích môi trường ở trên. Đội có thể chọn môi trường đủ tài nguyên để hoàn tất cặp với 0 USD thực trả. Với Modal, cần xác nhận quyền sử dụng, tín dụng đủ, giới hạn chi tiêu và điều kiện xử lý dữ liệu trước khi dùng. [Quyết định D28](../../decisions.md#d28-cho-phép-thực-hiện-cặp-đối-chiếu-model-tham-chiếu)
+Phạm vi cặp đầu đã duyệt trong lịch sử là tối đa sáu lượt gọi kể cả lỗi và 0 USD thực trả. Khi đó WSL, GPU nội bộ và Modal là các phương tiện được xét. Với Modal, quyền sử dụng, tín dụng, giới hạn chi tiêu và điều kiện xử lý dữ liệu là các điều kiện của phương án. [Đăng ký EXP-009](../../experiments/EXP-009-reference-model/plan.md). Căn cứ ở Git 9d370ed, D28.
 
 ### Bản ghi có dùng được cho bước kết luận?
 

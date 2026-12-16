@@ -2,7 +2,7 @@
 
 **Accept / OK TO MERGE tại `f008da627f9c2fb7f5da4b8f32e7fd645ea04b37`.** Inspector báo đúng chú thích nào còn ở bản nguồn hiện hành và Safeguard được đọc gì. Bản sao giữ nội dung, quyền và lịch sử riêng. Đủ điều kiện bàn giao cả ba đợt để dùng trong Lab cục bộ với dữ liệu hư cấu. Không còn lỗi đã xác nhận cần sửa trước bàn giao trong phạm vi D38.
 
-Kiểm ngày 12/12/2026 từ clone cục bộ sạch đúng commit, SQLite mới, qua trang chủ mặc định. So với `7ca12d7`, chỉ hai tệp mã chạy thay đổi, đều thuộc Inspector. Một tệp dựng quan hệ giữa nguồn và bản sao, tệp kia hiển thị quan hệ. `f008da6` bổ sung tài liệu và hồ sơ tự kiểm sau phần sửa `f9f93ad`. [Mã dựng bốn lớp](../../../simulator/lab/layers.py#L281) · [Mã hiển thị](../../../simulator/lab/static/inspect-core.js#L181) · [Quyết định D38](../../../docs/decisions.md#d38-triển-khai-ba-đợt-mở-rộng-messaging-platform-và-nghiệm-thu-độc-lập-sau-từng-đợt)
+Kiểm ngày 12/12/2026 từ clone cục bộ sạch đúng commit, SQLite mới, qua trang chủ mặc định. So với `7ca12d7`, chỉ hai tệp mã chạy thay đổi, đều thuộc Inspector. Một tệp dựng quan hệ giữa nguồn và bản sao, tệp kia hiển thị quan hệ. `f008da6` bổ sung tài liệu và hồ sơ tự kiểm sau phần sửa `f9f93ad`. [Mã dựng bốn lớp](../../../simulator/lab/layers.py#L281) · [Mã hiển thị](../../../simulator/lab/static/inspect-core.js#L181) · Quyết định D38 (Git 9d370ed)
 
 ## Cách dùng đã xác nhận
 

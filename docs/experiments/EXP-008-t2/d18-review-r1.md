@@ -1,6 +1,6 @@
 # EXP-008 · Phiếu D18 trước khi chạy, bản 1
 
-Ngày 08/12/2026, nhánh `g3m`. **DO NOT MERGE — reject. Chưa duyệt đăng ký hoặc chạy GPU trên bản niêm này.** Khóa và 10 gói đủ để phân giải mệnh đề. Vết của bộ đối chiếu thiếu căn cứ quyết định, hợp đồng thời gian cho hai cách hiểu khác nhau, và bản ghi chuẩn vượt phần ngân sách trích. Đây là kiểm công cụ trước chạy. Số liệu dưới đây không phải kết quả của Qwen3-8B. [D25](../../decisions.md#d25-cho-phép-phép-kiểm-t2-trên-cùng-bản-ghi-căn-cứ) · [Kế hoạch T2](../../topics/reasoning/t2-verification-plan.md) · [Đăng ký được kiểm](plan.md)
+Ngày 08/12/2026, nhánh `g3m`. **DO NOT MERGE — reject. Chưa duyệt đăng ký hoặc chạy GPU trên bản niêm này.** Khóa và 10 gói đủ để phân giải mệnh đề. Vết của bộ đối chiếu thiếu căn cứ quyết định, hợp đồng thời gian cho hai cách hiểu khác nhau, và bản ghi chuẩn vượt phần ngân sách trích. Đây là kiểm công cụ trước chạy. Số liệu dưới đây không phải kết quả của Qwen3-8B. D25 (Git 9d370ed) · [Kế hoạch T2](../../topics/reasoning/t2-verification-plan.md) · [Đăng ký được kiểm](plan.md)
 
 ## Các lỗi phải sửa
 

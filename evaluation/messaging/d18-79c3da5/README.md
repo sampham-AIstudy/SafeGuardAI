@@ -2,7 +2,7 @@
 
 **Accept with fixes / FIX FIRST tại `79c3da5abed5da5196c5c3a396fc48d3dc5616ee`.** Bốn tình huống đã bác ở `e056c09` đều đạt trên Chromium. Còn một sai lệch ở cột **Được phép** của Inspector khi người gửi bỏ chú thích của tin nguồn. Cần sửa và kiểm lại trước khi bàn giao làm công cụ nghiên cứu.
 
-Ngày 12/12/2026. Bản clone cục bộ sạch, SQLite mới, một Chromium với ba cửa sổ Mây, Sỏi, Bút và Inspector. Python 3.14.4, Node 24.23.0, WSL2. Chỉ dùng loopback và mẫu hư cấu. So với [D38](../../../docs/decisions.md#d38-triển-khai-ba-đợt-mở-rộng-messaging-platform-và-nghiệm-thu-độc-lập-sau-từng-đợt), [giao thức](../../../docs/project/lab-messaging-protocol.md) và [biên bản trước](../d18-e056c09/README.md).
+Ngày 12/12/2026. Bản clone cục bộ sạch, SQLite mới, một Chromium với ba cửa sổ Mây, Sỏi, Bút và Inspector. Python 3.14.4, Node 24.23.0, WSL2. Chỉ dùng loopback và mẫu hư cấu. So với D38 (Git 9d370ed), [giao thức](../../../docs/project/lab-messaging-protocol.md) và [biên bản trước](../d18-e056c09/README.md).
 
 ## Phát hiện còn lại · mức trung bình
 

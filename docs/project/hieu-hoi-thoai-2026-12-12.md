@@ -42,7 +42,7 @@ Tôi kiểm lại mô tả đầu vào và đầu ra của nhà phát triển. B
 | S1/S1-lean, E3 và D31 | S1 trước đây xét giá trị giữ lâu dài liên hệ theo vai, hồ sơ và điều kiện mở lại; S1-lean dựng lại nhiều phần khi đọc nguồn. E3 xét khi nào sự kiện đáng được chú ý. System 1 ở đây trả lời *có thể nhận ra liên hệ gì trong thông tin đang đến*. Có thể có năng lực đó trong nhiều cách tổ chức bộ nhớ hay phân bổ chú ý. |
 | D35–D38, V1 và EXP-017 | Lab cung cấp tin thật trong phiên hư cấu, phiên bản, quyền và vết phát lại, thích hợp để tra lại điều hệ đã biết mỗi lượt. EXP-017 cho thấy V1 chọn đúng tin trước hạn ở 6/9 ca nguy cơ nhưng chỉ cảnh báo kịp và đúng ở 2/9. Có cả trường hợp dẫn đúng tin mà hiểu ngược lời dặn từ chối đưa mã. Kết quả ấy buộc ta kiểm riêng tìm lại và hiểu nghĩa; nó chưa chỉ ra graph sẽ sửa được lỗi nào. |
 
-[Vision chính thức](../vision.md) · [Nhật ký quyết định](../decisions.md) · [Đối chứng S1 và S1-lean](../topics/design-space/designs/S1-information-space.md) · [Lựa chọn tích lũy và chú ý theo sự kiện](vision-to-evidence.md) · [Vết và giới hạn EXP-017](../experiments/EXP-017-integrated-v1/results.md)
+[Vision chính thức](../vision.md) · D31, D35–D39 (Git 9d370ed) · [Đối chứng S1 và S1-lean](../topics/design-space/designs/S1-information-space.md) · [Lựa chọn tích lũy và chú ý theo sự kiện](vision-to-evidence.md) · [Vết và giới hạn EXP-017](../experiments/EXP-017-integrated-v1/results.md)
 
 ## Hướng nên bàn trước khi thiết kế
 

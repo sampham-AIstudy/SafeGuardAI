@@ -1,6 +1,6 @@
 # EXP-008 · Đối chiếu nguồn cài trên cùng bản ghi
 
-**Hồ sơ đăng ký r2, chờ Reviewer kiểm lại theo D18.** D25 cho phép chuẩn bị và thực hiện trong phạm vi đã duyệt. Lô này kiểm xem bộ đối chiếu tường minh có cải thiện lời khuyên về nguồn cài trên cùng dữ kiện đã trích hay không. Ghi riêng chất lượng trích và chất lượng quyết định theo [kế hoạch T2](../../topics/reasoning/t2-verification-plan.md). Hai nhóm tình huống hư cấu dùng để chẩn đoán cơ chế. Chưa đo khả năng tự chọn phép kiểm, lấy căn cứ, khái quát sang họ khác hoặc giảm hại ngoài đời. [D25](../../decisions.md#d25-cho-phép-phép-kiểm-t2-trên-cùng-bản-ghi-căn-cứ)
+**Hồ sơ đăng ký r2, chờ Reviewer kiểm lại theo D18.** D25 cho phép chuẩn bị và thực hiện trong phạm vi đã duyệt. Lô này kiểm xem bộ đối chiếu tường minh có cải thiện lời khuyên về nguồn cài trên cùng dữ kiện đã trích hay không. Ghi riêng chất lượng trích và chất lượng quyết định theo [kế hoạch T2](../../topics/reasoning/t2-verification-plan.md). Hai nhóm tình huống hư cấu dùng để chẩn đoán cơ chế. Chưa đo khả năng tự chọn phép kiểm, lấy căn cứ, khái quát sang họ khác hoặc giảm hại ngoài đời. D25 (Git 9d370ed)
 
 ## Phân vai và niêm trước khi chạy
 

@@ -6,7 +6,7 @@ Repository `sampham-AIstudy/SafeGuardAI`, branch `g3m`, commit `7ec550394082ea33
 
 - [docs/vision.md](https://github.com/sampham-AIstudy/SafeGuardAI/blob/7ec550394082ea33cdb71a7a79e4092c5df46da4/docs/vision.md): Vision D5 và lịch sử hiểu biết.
 - [docs/state.md](https://github.com/sampham-AIstudy/SafeGuardAI/blob/7ec550394082ea33cdb71a7a79e4092c5df46da4/docs/state.md): trạng thái 11/12/2026, trọng tâm nền tảng nhắn tin nghiên cứu cục bộ/Inspector D37, giữ V1 làm mốc, chưa có spec.
-- [docs/decisions.md](https://github.com/sampham-AIstudy/SafeGuardAI/blob/7ec550394082ea33cdb71a7a79e4092c5df46da4/docs/decisions.md): D1–D37; các mục D14–D37 liên quan trực tiếp tới bảo toàn tri thức, phạm vi và nghiên cứu.
+- Git 7ec5503 là mốc đọc lúc lập hồ sơ. Có thể tra lại D1–D37 tại Git 9d370ed, trong đó D14–D37 ghi bối cảnh nghiên cứu của hồ sơ này.
 
 Các file này đã được đọc qua GitHub connector tại thời điểm lập hồ sơ, không sửa repo. Nếu HEAD thay đổi, đối chiếu lại trước khi nhập tri thức. Không sử dụng các mã K/Q cục bộ trong [05](05-decisions-and-open-questions.md) làm mã quyết định chính thức.
 

@@ -2,7 +2,7 @@
 
 **Reject (DO NOT MERGE).** Hai vai gửi và mở được tệp đúng quyền. V1 và Simulator khớp trên phiên đã thử. Inspector vẫn có thể gán việc xử lý cho chữ chưa từng được giao, dẫn sai bản làm căn cứ và mô tả sai nội dung bản xuất. Các lỗi này ảnh hưởng trực tiếp đến việc dùng Lab để kết luận Safeguard đã thấy và xử lý gì.
 
-Ứng viên `03e7531bf87fd0574cea4412eb1419ae1c1c11cb`, mốc trước triển khai `f00ce18`. Đã đối chiếu cả 604 tệp của cây thử với Git trước khi kiểm. Chỉ dùng dữ liệu hư cấu trên loopback, Python 3.14.4, Node 24.23.0, Chromium 156 trên Linux. Căn cứ nghiệm thu là [D38](../../../docs/decisions.md#d38-triển-khai-ba-đợt-mở-rộng-messaging-platform-và-nghiệm-thu-độc-lập-sau-từng-đợt) và [cửa nghiệm thu đợt 1](../../../docs/project/messaging-platform-proposal.md#thứ-tự-triển-khai-và-cửa-nghiệm-thu).
+Ứng viên `03e7531bf87fd0574cea4412eb1419ae1c1c11cb`, mốc trước triển khai `f00ce18`. Đã đối chiếu cả 604 tệp của cây thử với Git trước khi kiểm. Chỉ dùng dữ liệu hư cấu trên loopback, Python 3.14.4, Node 24.23.0, Chromium 156 trên Linux. Căn cứ nghiệm thu là D38 (Git 9d370ed) và [cửa nghiệm thu đợt 1](../../../docs/project/messaging-platform-proposal.md#thứ-tự-triển-khai-và-cửa-nghiệm-thu).
 
 ## Các ca cần sửa
 

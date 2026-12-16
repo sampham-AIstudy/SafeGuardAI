@@ -1,6 +1,6 @@
 # EXP-021 · Tiền kiểm độc lập thiết kế tại `ac7ec38`
 
-**Chấp nhận thiết kế để triển khai nguyên mẫu và chạy cổng phát triển trên ba hội thoại đã mở.** Lượt kín vẫn chờ tiền kiểm khả năng chạy ở §6.1 của [bản đăng ký](plan.md). Phán quyết này chỉ xét thiết kế theo [D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm). Chưa tạo, mở hoặc chạy lô EXP-021 độc lập.
+**Chấp nhận thiết kế để triển khai nguyên mẫu và chạy cổng phát triển trên ba hội thoại đã mở.** Lượt kín vẫn chờ tiền kiểm khả năng chạy ở §6.1 của [bản đăng ký](plan.md). Phán quyết này chỉ xét thiết kế theo D18 (Git 9d370ed). Chưa tạo, mở hoặc chạy lô EXP-021 độc lập.
 
 ## Phép so trả lời được gì?
 

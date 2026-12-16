@@ -1,6 +1,6 @@
 # Tìm liên kết mới và xem lại căn cứ khi thông tin đổi
 
-Tóm tắt: **Đề xuất.** Với mỗi thay đổi, rà các kết quả có căn cứ bị tác động và tìm thêm ứng viên trong phần dữ liệu có thể liên quan. Khi đo, đối chiếu trạng thái sau từng bước với phép tính lại đầy đủ trên tiền tố quan sát được. Mọi ví dụ bên dưới là tổng hợp và các phép đo mới là đề xuất cho môi trường mô phỏng theo [D7](../../decisions.md#d7-hướng-tích-hợp-với-nhà-vận-hành-nền-tảng-nghiên-cứu-trên-một-nền-tảng-nhắn-tin-mô-phỏng).
+Tóm tắt: **Đề xuất.** Với mỗi thay đổi, rà các kết quả có căn cứ bị tác động và tìm thêm ứng viên trong phần dữ liệu có thể liên quan. Khi đo, đối chiếu trạng thái sau từng bước với phép tính lại đầy đủ trên tiền tố quan sát được. Mọi ví dụ bên dưới là tổng hợp và các phép đo mới là đề xuất cho [nền tảng mô phỏng](../simulated-platform/README.md).
 
 ## Cập nhật theo thông tin phát sinh
 

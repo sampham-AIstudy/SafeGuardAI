@@ -83,7 +83,7 @@ Trạng thái: mở, đã trả lời một phần. Phụ thuộc Q-001.
 
 - **Đo lường.** Kiểm độ hiệu chỉnh theo thời điểm và theo họ. Đo riêng lỗi do không có căn cứ khả dụng, lỗi bỏ sót căn cứ có sẵn và lỗi suy ra sai. Giữ mẫu số toàn bộ cơ hội cảnh báo. [Giao thức hiện có](../evaluation/temporal-evaluation.md).
 - **Biểu diễn và mạng thông tin.** Giữ định danh phiên bản nguồn, phạm vi quan sát, các căn cứ cùng gốc và quan hệ phản bác. Những trường đó giúp kiểm tính độc lập của tín hiệu và đem kết luận về đúng thời điểm. [Ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
-- **Vòng đời cảnh báo và môi trường mô phỏng.** Kiểm ca thiếu dữ liệu, ca bổ sung hoặc thu hồi căn cứ, ca lạ nhưng lành tính và các lịch sử cảnh báo khác nhau. Nền tảng mô phỏng cung cấp luồng có kiểm soát theo [D7](../../decisions.md#d7-hướng-tích-hợp-với-nhà-vận-hành-nền-tảng-nghiên-cứu-trên-một-nền-tảng-nhắn-tin-mô-phỏng) để thử các trường hợp này. [Chủ đề môi trường mô phỏng](../simulated-platform/README.md), [vòng đời cảnh báo](../warning-lifecycle/README.md).
+- **Vòng đời cảnh báo và môi trường mô phỏng.** Kiểm ca thiếu dữ liệu, ca bổ sung hoặc thu hồi căn cứ, ca lạ nhưng lành tính và các lịch sử cảnh báo khác nhau. Nền tảng mô phỏng cung cấp luồng có kiểm soát để thử các trường hợp này. [Chủ đề môi trường mô phỏng](../simulated-platform/README.md), [vòng đời cảnh báo](../warning-lifecycle/README.md).
 
 ## Điều còn thiếu
 

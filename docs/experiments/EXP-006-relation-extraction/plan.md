@@ -1,6 +1,6 @@
 # EXP-006 — Tách trích quan hệ khỏi kết luận để cảnh báo có căn cứ
 
-Trạng thái **đã qua Reviewer, đã áp sửa**, 2026-12-06. Phiếu CHẤP NHẬN CÓ SỬA cho bản `6a08eb5`. Cỡ mẫu do Research Lead chốt ở §9. Cấu hình, cổng phát triển và bản đăng ký vẫn phải qua kiểm trước khi khóa. [Trạng thái](../../state.md) · [Quyết định](../../decisions.md)
+Trạng thái **đã qua Reviewer, đã áp sửa**, 2026-12-06. Phiếu CHẤP NHẬN CÓ SỬA cho bản `6a08eb5`. Cỡ mẫu do Research Lead chốt ở §9. Cấu hình, cổng phát triển và bản đăng ký vẫn phải qua kiểm trước khi khóa. [Trạng thái](../../state.md) · D12–D13 (Git 9d370ed)
 
 ## 1. Câu hỏi, kiểm gì và không kiểm gì
 

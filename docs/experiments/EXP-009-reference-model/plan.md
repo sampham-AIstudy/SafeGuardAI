@@ -1,6 +1,6 @@
 # EXP-009 · Đối chiếu một cặp bằng model tham chiếu
 
-**Đăng ký chờ D18.** Người dùng đã duyệt đúng một cặp chữ hư cấu, tối đa sáu lượt kể cả lỗi và 0 USD thực trả. Dự án đang ở Conceptual System Design. [D28](../../decisions.md#d28-cho-phép-thực-hiện-cặp-đối-chiếu-model-tham-chiếu) · [Đề xuất phương tiện và câu hỏi](../../topics/reasoning/reference-model.md)
+**Đăng ký chờ D18.** Người dùng đã duyệt đúng một cặp chữ hư cấu, tối đa sáu lượt kể cả lỗi và 0 USD thực trả. D28 (Git 9d370ed) · [Đề xuất phương tiện và câu hỏi](../../topics/reasoning/reference-model.md)
 
 Khi một chi tiết đến sau xác định quy định nào áp cho yêu cầu trước đó, kiểm xem bộ đọc có giữ được mắt nối và bước suy luận có dùng nó để đưa lời khuyên có căn cứ. Cặp duy nhất gồm hai vế có bốn quan sát đầu giống nhau và chi tiết cuối chỉ khác mã hồ sơ. Văn bản tự viết, không dùng dữ liệu thật. Bản chuẩn đưa dữ kiện được phép thấy tại mốc 6, giữ cả hai điều khoản trong cả hai vế. Bản ghi không chứa kết luận, tên nhánh hay khóa chấm. [Ca](../../../experiments/exp009/pair.json) · [Bản chuẩn](../../../experiments/exp009/standard.json) · [Tiêu chí chấm](rubric.md)
 

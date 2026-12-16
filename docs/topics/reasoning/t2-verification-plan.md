@@ -49,7 +49,7 @@ Hai gói kiểm tối thiểu dùng đúng hai bước. Một gói đòi giữ h
 
 Trần đề nghị là 768 token sinh **cộng hai lượt mỗi gói**, 30 phút GPU kể cả nạp model và cả hai bước, phí dịch vụ 0 USD. Ước lượng 1–2 ngày công tổng cho chuẩn bị, thực hiện và chấm độc lập. Sau khi được cấp quyền chuẩn bị, đếm token của bản ghi hợp lệ dài nhất và kết luận hợp lệ, ấn định phần ngân sách từng lượt và xác nhận vừa ngữ cảnh trước khi chạy. Dừng nếu không vừa hoặc không đủ VRAM/thời gian. Không tự tăng trần, đổi model hoặc thử lại. Hai giới hạn này là ngân sách đề xuất, chưa đo trên T2.
 
-Đề nghị cho soạn hiện vật và bộ chạy tối thiểu trong phạm vi trên; chỉ chạy sau khi Reviewer duyệt hiện vật, khóa, quy tắc và mã thực tế theo D18. Sau lô, Reviewer kiểm độc lập trước khi ghi kết luận. D25 cho phép chuẩn bị và thực hiện theo các giới hạn trên.
+Những giới hạn này thuộc đăng ký T2 lúc đó (Git 9d370ed, D25). [Kết quả EXP-008](../../experiments/EXP-008-t2/results.md) ghi nguyên nhân dừng ở lượt trích đầu tiên.
 
 ### Phân tích cho D25
 

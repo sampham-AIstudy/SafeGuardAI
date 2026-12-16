@@ -2,7 +2,7 @@
 
 **Reject / DO NOT MERGE tại `e056c09897878571eabebec667c1215b00f233aa`.** Lab khởi chạy được theo hướng dẫn. Có bốn sai lệch tái hiện được về quyền của hai hội thoại, cách Inspector diễn giải quyền và thời điểm xác nhận đã nhận. Chưa nghiệm thu để bàn giao.
 
-Đối tượng là bản trên nhánh `g3m` sau mốc đã đạt đợt 2 `3777ad9`. Ngày kiểm 12/12/2026. Đọc [D38](../../../docs/decisions.md), [phương án đã duyệt](../../../docs/project/messaging-platform-proposal.md), [hướng dẫn trải nghiệm](../../../docs/project/lab-guide.md) và [giao thức](../../../docs/project/lab-messaging-protocol.md). Chạy từ bản clone cục bộ mới, HEAD đúng mã trên, cây Git sạch, SQLite mới. Một Chromium, ba tab vai và Inspector, Python 3.14.4 trên WSL2. Chỉ dùng loopback và nội dung hư cấu.
+Đối tượng là bản trên nhánh `g3m` sau mốc đã đạt đợt 2 `3777ad9`. Ngày kiểm 12/12/2026. Đọc D38 (Git 9d370ed), [phương án đã duyệt](../../../docs/project/messaging-platform-proposal.md), [hướng dẫn trải nghiệm](../../../docs/project/lab-guide.md) và [giao thức](../../../docs/project/lab-messaging-protocol.md). Chạy từ bản clone cục bộ mới, HEAD đúng mã trên, cây Git sạch, SQLite mới. Một Chromium, ba tab vai và Inspector, Python 3.14.4 trên WSL2. Chỉ dùng loopback và nội dung hư cấu.
 
 ## Bốn lỗi đã tái hiện
 

@@ -4,7 +4,7 @@ Bí danh: EXP-005, suy luận nguy cơ, LLM cục bộ, Qwen3, Sailor2, GGUF, JS
 
 Rà soát lần cuối ngày 2026-12-06.
 
-**Đề xuất cho phép thử.** Dùng Qwen3-4B Q4_K_M ở chế độ non-thinking làm nhánh LLM một lượt, cùng hai đối chứng đơn giản theo số lượt và theo từ khóa. Kiểm JSON, định danh căn cứ và mức hỗ trợ của căn cứ thành ba bước riêng. Chốt checkpoint, mẫu prompt, quy tắc và ngưỡng trên tập phát triển trước khi mở tập chấm. Phép tiền kiểm dùng văn bản tiếng Việt hư cấu, phạm vi [D11](../../decisions.md#d11-research-lead-tự-phân-công-và-quyết-việc-vận-hành-thực-nghiệm-tiếp-theo-theo-cùng-giới-hạn-của-d9).
+**Đề xuất cho phép thử.** Dùng Qwen3-4B Q4_K_M ở chế độ non-thinking làm nhánh LLM một lượt, cùng hai đối chứng đơn giản theo số lượt và theo từ khóa. Kiểm JSON, định danh căn cứ và mức hỗ trợ của căn cứ thành ba bước riêng. Chốt checkpoint, mẫu prompt, quy tắc và ngưỡng trên tập phát triển trước khi mở tập chấm. Phép tiền kiểm dùng văn bản tiếng Việt hư cấu, phạm vi D11 (Git 9d370ed).
 
 ## Ba ứng viên CPU
 

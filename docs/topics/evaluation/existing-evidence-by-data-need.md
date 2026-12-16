@@ -1,7 +1,7 @@
 # SGC-250 và các hiện vật hiện có phục vụ nhu cầu dữ liệu nào?
 
 **Tóm tắt.** Hồ sơ SGC-250 hỗ trợ hiểu cách đặt bài bằng tiếng Việt và xác định một phép chấm cảnh báo đầu tiên trên tập hư cấu đã khóa. Các fixture EXP-001–006 hữu ích hơn khi cần kiểm từng cơ chế đã được cô lập. Bằng chứng hiện có chưa đo khả năng khái quát trên luồng triển khai. Bản khóa của SGC-250 còn nguyên. Sau khi khóa, đã có một lần lộ phân bổ nguồn và một lần dùng tập để chẩn đoán đặc trưng bề mặt. Cần giữ riêng tính toàn vẹn của dữ liệu và tính độc lập của lần đánh giá.
-**Trạng thái.** Rà soát hiện vật cục bộ ngày 2026-12-07 theo [D19](../../decisions.md#d19-ba-nhu-cầu-dữ-liệu-cho-phép-nghiên-cứu-tài-liệu-công-khai-phương-án-b). Không chạy bộ chấm hay detector.
+**Trạng thái.** Rà soát hiện vật cục bộ ngày 2026-12-07 theo D19 (Git 9d370ed). Không chạy bộ chấm hay detector.
 
 ## Phạm vi và mức tiếp cận
 
@@ -43,7 +43,7 @@ Với `experiments/fixtures/`, đọc mô tả lược đồ và nhãn, kiểm s
 
 **Dữ kiện từ audit đã lưu.** [PhishVN](../../../evaluation/audits/capability-audit-2026-11-07/phishvn.json) có 336 tin gốc mô phỏng cấp tin, audit thấy split gốc chỉ có train. [PhishRewrite](../../../evaluation/audits/capability-audit-2026-11-07/phishrewrite.json) có biến thể viết lại nhóm theo ca gốc, chưa có nhãn nghĩa do người chấm cho bản phát hành đã xét. [BABILong](../../../evaluation/audits/capability-audit-2026-11-07/babilong.json) giúp tách truy xuất/suy luận khỏi độ dài ngữ cảnh, audit 900 mục giới hạn và ghi 4 khác biệt ở ví dụ bộ chấm công khai. [SCAMBENCH](../../../evaluation/audits/scambench-review-2026-11-07/review.json) xem phương pháp và số gộp tác giả, 3.670 tin mỗi điều kiện, chưa có kiểm hàng độc lập. Các bộ cấp tin, email hoặc QA dài giúp nhận ra cách kiểm riêng về biến thể bề mặt, nhãn và độ dài. Khác đơn vị, phương thức và quyền dùng nên chúng không trực tiếp đánh giá hội thoại Safeguard. Chưa áp lại điều khoản hay mở dữ liệu của các nguồn này.
 
-## Ba nhu cầu theo D19
+## Ba nhu cầu dữ liệu
 
 | Nhu cầu | Điều hiện vật đang hỗ trợ | Phần còn thiếu |
 |---|---|---|
@@ -51,7 +51,7 @@ Với `experiments/fixtures/`, đọc mô tả lược đồ và nhãn, kiểm s
 | **(b) Hình thành, khám phá và kiểm cơ chế** | Fixture EXP có đối chứng cho mốc, quyền, truy xuất, vòng kín mô phỏng, tự củng cố và đối chiếu quan hệ. Tận dụng cấu trúc và kết quả đã có đúng phạm vi. | SGC-250 giữ lại, tài liệu công khai của nó đủ định nghĩa giao diện chấm. Kiểm nguyên nhân thiếu vắng, quy trình chính thức và tín hiệu cùng kịch bản cần đối chứng khác với một mốc đúng theo khuôn mâu thuẫn. |
 | **(c) Chất lượng và khái quát** | Bản khóa SGC-250 có thể đo cảnh báo đầu trong bài chữ 1–1 cân bằng, theo điều kiện độc lập đã làm rõ. EXP-002/003/004 có các tập chấm hoặc tập ẩn, mỗi tập đã dùng một lần trong phép so đã đăng ký, với kết quả theo ô đã công bố. Riêng EXP-003 có hai lượt dùng hai tập ẩn khác nhau. Phép so mới chỉ có thể dùng lại như một đánh giá độc lập khi phương pháp mới chưa được chọn hoặc chỉnh theo các kết quả trước và vẫn giữ độ mù. Ghi mỗi lần dùng lại vào nhật ký. | Chưa có đối chứng đủ đại diện theo nền tảng, thời gian, nguồn, biến thể khó, quan sát hạn chế, tình huống hợp lệ và kết cục. Dev EXP-005/006 không thay vai trò đó. |
 
-**Giá trị bổ sung có điều kiện.** A có thể cô lập tương tác mà fixture cũ chưa có, chẳng hạn cùng thiếu một xác nhận khi độ phủ khác nhau. Kết quả phụ thuộc vào giả định của người viết ca và không bổ sung căn cứ thực tế cho (a) hay (c). Giá trị riêng của B+ là đo khoảng cách văn phong bề mặt giữa tin tổng hợp và tin thật tiếng Việt, đúng giới hạn chuyển giao mà README của SGC-250 nêu. B+ ở cấp tin, gộp rác với lừa đảo, thiếu đa lượt và căn cứ. Đây là dữ liệu thật của bên thứ ba, có trường ngày. Trong các phương án đang xét, chỉ C có thể cung cấp kết cục và tỷ lệ nền nếu có diễn tiến quan sát được, ca lành cùng điều kiện và mẫu số phù hợp. Giá trị này là so với SGC-250, fixture hiện có và B. Bản rà soát theo D19 khi đó chưa cấp quyền dùng B+ hoặc C. Quyền dùng cho công việc mới theo [D41](../../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu). [Khảo sát nguồn](vietnamese-scam-data-sources.md).
+**Giá trị bổ sung có điều kiện.** A có thể cô lập tương tác mà fixture cũ chưa có, chẳng hạn cùng thiếu một xác nhận khi độ phủ khác nhau. Kết quả phụ thuộc vào giả định của người viết ca và không bổ sung căn cứ thực tế cho (a) hay (c). Giá trị riêng của B+ là đo khoảng cách văn phong bề mặt giữa tin tổng hợp và tin thật tiếng Việt, đúng giới hạn chuyển giao mà README của SGC-250 nêu. B+ ở cấp tin, gộp rác với lừa đảo, thiếu đa lượt và căn cứ. Đây là dữ liệu thật của bên thứ ba, có trường ngày. Trong các phương án đang xét, chỉ C có thể cung cấp kết cục và tỷ lệ nền nếu có diễn tiến quan sát được, ca lành cùng điều kiện và mẫu số phù hợp. Giá trị này là so với SGC-250, fixture hiện có và B. [Khảo sát nguồn](vietnamese-scam-data-sources.md).
 
 ## Câu hỏi có thể làm đổi thiết kế
 

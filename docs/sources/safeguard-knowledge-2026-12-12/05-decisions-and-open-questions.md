@@ -1,6 +1,6 @@
 # 05 — Các xác lập, phương án và câu hỏi mở
 
-Các mã `K` và `Q` dưới đây **chỉ là nhãn tra cứu cục bộ của bộ hồ sơ**, không phải mã quyết định/câu hỏi chính thức trong repository. Không tự cấp số D38 hoặc đổi trạng thái những quyết định trước đó. D17 trong repo giao Research Lead ghi những gì người dùng thực sự xác lập, không biến nhận định tích cực thành phê duyệt.
+Các mã K và Q dưới đây là nhãn tra cứu trong bộ hồ sơ ngày 12/12/2026. Tra các mục D theo nguồn Git 9d370ed.
 
 ## 1. Những điều người dùng đã xác lập trong cuộc trao đổi
 

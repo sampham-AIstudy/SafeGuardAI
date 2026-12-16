@@ -1,6 +1,6 @@
 # Thăm dò giao ảnh và tiếng theo quyền của từng phần
 
-Theo D42, đường phát lại dưới đây tạo đầu vào cho bộ đọc đa phương thức từ bản xuất Lab. Nó dùng chung trạng thái nền tảng và cổng quyền với Lab. V1 tiếp tục dùng phép chiếu văn bản hiện hành. [Quyết định mở nghiên cứu](../decisions.md#d42-mở-nghiên-cứu-và-thực-nghiệm-tích-hợp-safeguard) · [Cặp ảnh thăm dò](tham-do-pham-vi-anh.md)
+Theo D42, đường phát lại dưới đây tạo đầu vào cho bộ đọc đa phương thức từ bản xuất Lab. Nó dùng chung trạng thái nền tảng và cổng quyền với Lab. V1 tiếp tục dùng phép chiếu văn bản hiện hành. Git 9d370ed (D42) · [Cặp ảnh thăm dò](tham-do-pham-vi-anh.md)
 
 ## Giao diện
 

@@ -1,6 +1,6 @@
 # EXP-008 · Duyệt D18 trước bước sàn, bản r2
 
-**OK TO MERGE — accept.** Duyệt đăng ký r2 và chạy riêng hai gói sàn. SHA-256 của danh sách ghim mã, lược đồ, lời nhắc và kế hoạch là `7bccd2930cf853e819a70d57cd3ce5aeba160a9481da14998e8c813d6c0fbc18`. Bảy tệp khớp niêm trên nhánh `g3m`. Đây là kết quả kiểm công cụ ngoại tuyến. Quyết định mở tám gói mục tiêu phụ thuộc vào hai phiếu sàn của lượt chạy thật. [Phạm vi D25](../../decisions.md#d25-cho-phép-phép-kiểm-t2-trên-cùng-bản-ghi-căn-cứ) · [Kế hoạch r2](plan.md) · [Đối chiếu với r1](d18-review-r1.md)
+**OK TO MERGE — accept.** Duyệt đăng ký r2 và chạy riêng hai gói sàn. SHA-256 của danh sách ghim mã, lược đồ, lời nhắc và kế hoạch là `7bccd2930cf853e819a70d57cd3ce5aeba160a9481da14998e8c813d6c0fbc18`. Bảy tệp khớp niêm trên nhánh `g3m`. Đây là kết quả kiểm công cụ ngoại tuyến. Quyết định mở tám gói mục tiêu phụ thuộc vào hai phiếu sàn của lượt chạy thật. Phạm vi D25 (Git 9d370ed) · [Kế hoạch r2](plan.md) · [Đối chiếu với r1](d18-review-r1.md)
 
 ## Dữ liệu và đối chứng
 

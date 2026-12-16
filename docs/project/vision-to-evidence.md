@@ -1,6 +1,6 @@
 # Từ Vision đến lời khuyên người dùng thực sự nhận được
 
-[Phương pháp tích hợp và phương án phiên bản đầu](#phân-tích-cho-d35) ghi định hướng tại mốc 11/12/2026. Quyền vận hành và điều kiện dừng hiện hành theo [trạng thái](../state.md) và [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu).
+[Phương pháp tích hợp và phương án phiên bản đầu](#phân-tích-cho-d35) ghi định hướng tại mốc 11/12/2026.
 
 Ngày 11/12/2026, phiên bản đầu đã nối được đường từ sự kiện đến màn hình mô phỏng. Trên lô độc lập, hệ tự chú ý đúng tin trước hạn ở 6/9 ca nguy cơ, hiện kịp và đúng ở 2/9, báo nhầm 1/8 ca lành. [Đường chạy, giới hạn và số đo](../experiments/EXP-017-integrated-v1/results.md)
 
@@ -8,7 +8,7 @@ Ngày 09/12/2026. **Đánh giá của Research Lead.** Có cơ sở kỹ thuật
 
 ### Phân tích cho D33
 
-Người dùng xác định hiện thực hóa Vision là trọng tâm xuyên suốt. Một vòng nghiên cứu đáng tiếp tục khi kết quả có thể làm thay đổi hiểu biết về một năng lực của Vision hoặc cách đạt năng lực đó. D29–D31 đã cho phép thấy giới hạn khi chỉ quan sát hồ sơ được chọn. Việc chọn tiếp E3, S1 hay cách khác phụ thuộc năng lực còn thiếu và giá trị của phép phân biệt. [Quyết định trước đó](../decisions.md) · [Hồi cứu chín thực nghiệm](retrospective-2026-12-09.md)
+Người dùng xác định hiện thực hóa Vision là trọng tâm xuyên suốt. Một vòng nghiên cứu đáng tiếp tục khi kết quả có thể làm thay đổi hiểu biết về một năng lực của Vision hoặc cách đạt năng lực đó. D29–D31 đã cho phép thấy giới hạn khi chỉ quan sát hồ sơ được chọn. Việc chọn tiếp E3, S1 hay cách khác phụ thuộc năng lực còn thiếu và giá trị của phép phân biệt. D29–D33 (Git 9d370ed) · [Hồi cứu chín thực nghiệm](retrospective-2026-12-09.md)
 
 ## Đến đâu, và căn cứ cho tính khả thi
 
@@ -54,13 +54,13 @@ Giữ lại cách đọc trực tiếp và dựng lại khi cần làm đối ch
 
 Phạm vi đề nghị là một nguyên mẫu và phép kiểm nghiên cứu trong môi trường mô phỏng, bằng dữ liệu hư cấu, chi phí dịch vụ 0 USD, kế hoạch qua Reviewer trước khi chạy. Một kết quả tốt chỉ chứng minh điều kiện đã thử. Đo tác động với người thật, chạy ở nền tảng thật và lựa chọn kiến trúc là các quyết định riêng.
 
-### Phân tích cho D34
+### Giá trị của phân tích trên giấy
 
-Sau D29–D30, phân tích trên giấy đã giúp phân biệt lỗi tìm căn cứ, áp sai khoản và giao bản sửa. Đủ hay thiếu thẩm quyền chạy là câu hỏi khác với việc phép chạy có đáng làm. Ở chặng D34, đội được chọn phân tích, thử cục bộ hoặc dựng nguyên mẫu tùy câu hỏi. Thực nghiệm khi đó áp dụng D18, và vấn đề cần người dùng quyết định chỉ chặn công việc có phụ thuộc. D41 đã thay quy trình kiểm đồng loạt và điều kiện dừng từng nhánh. [D34](../decisions.md#d34-khôi-phục-quyền-tự-tổ-chức-thực-nghiệm-và-nguyên-mẫu-nghiên-cứu) · [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu)
+Phân tích sau EXP-009 tách được ba nguyên nhân khác nhau: tìm thiếu căn cứ, áp sai khoản và giao sai bản sửa. Một phép chẩn đoán có thể giúp phân biệt các nguyên nhân còn bỏ ngỏ ngay cả khi chưa cần chọn kiến trúc. Giá trị của lượt đo tùy vào điều phân biệt được so với thời gian và tài nguyên bỏ ra. Căn cứ ở Git 9d370ed, D18 và D29–D34. [Hướng nghiên cứu sau EXP-009](../topics/design-space/research-direction-after-exp009.md).
 
 ### Phân tích cho D35
 
-Ngày 11/12/2026, người dùng chọn hệ thống nghiên cứu tích hợp đang vận hành làm đối tượng cải thiện qua từng phiên bản. D5 xác định đích đến là cảnh báo có căn cứ qua nền tảng. D31 đòi xét cả chiều hiểu tình huống rồi mới nhận ra nguy cơ. D33 cho tiêu chuẩn chọn công việc theo Vision, còn D34 và D18 cho phép kiểm các giả thuyết bằng nguyên mẫu cục bộ có phản biện. D35 thay đổi cách tổ chức công việc sau giai đoạn thiết kế khái niệm của D20. S1, E3, Information Space và Information Network tiếp tục là các phương án để học và thử. [Vision](../vision.md) · [Quyết định](../decisions.md)
+Ngày 11/12/2026, người dùng chọn hệ thống nghiên cứu tích hợp đang vận hành làm đối tượng cải thiện qua từng phiên bản. D5 xác định đích đến là cảnh báo có căn cứ qua nền tảng. D31 đòi xét cả chiều hiểu tình huống rồi mới nhận ra nguy cơ. D33 đặt Vision làm tiêu chuẩn chọn câu hỏi và phương pháp. D35 thay đổi cách tổ chức công việc sau giai đoạn thiết kế khái niệm của D20. S1, E3, Information Space và Information Network tiếp tục là các phương án để học và thử. [Vision](../vision.md) · D20, D31, D33, D35 (Git 9d370ed)
 
 **Căn cứ.** Hồi cứu 09/12 bao quát chín thực nghiệm đầu. EXP-001/003 kiểm được vòng đời, nhưng ca hoặc tín hiệu chú ý đã được chọn sẵn. EXP-006/007 cho thấy quan hệ chuẩn vẫn có thể dẫn đến lời áp sai đối tượng. EXP-010/011 tiếp tục gặp khó khi phải dùng đúng nguồn và phạm vi. EXP-012–014 cho thấy có thể giữ và xét lại liên kết khi bản ghi có cấu trúc trong miền đã thử. Ở EXP-016, cấp đúng loại tin khôi phục 0/23 câu bị bỏ sót, trong khi cùng bộ suy luận đạt 24/24 khi có đủ trường chuẩn ở nhóm xác định. Mỗi phép đo giữ cố định những việc khác nhau. Chưa có lượt chạy chứng minh hệ tự chọn việc đáng xét rồi giao được lời cảnh báo có căn cứ trên chính luồng ấy. [Đường chạy đã đối chiếu](event-to-alert-path-2026-12-09.md) · [Danh mục và kết quả](../experiments/README.md)
 

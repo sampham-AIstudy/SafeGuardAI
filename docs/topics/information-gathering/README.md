@@ -8,7 +8,7 @@ Rà soát lần cuối: 2026-12-09
 
 - Đây là năng lực khai thác chủ động trong [suy luận](../reasoning/README.md), theo [tầm nhìn mục 3](../../vision.md#3-năng-lực-mong-muốn).
 - Nó bị ràng buộc bởi [tích hợp và quyền riêng tư](../integration-privacy/README.md), gồm [luồng tra cứu ra ngoài](../integration-privacy/processing-conversation-data.md#tra-cứu-bên-ngoài-và-nhà-cung-cấp-mô-hình) theo Luật 91/2025 và Nghị định 356/2025.
-- [D8](../../decisions.md#d8-giữ-d2-và-d7-tách-giới-hạn-quan-sát-khỏi-giới-hạn-năng-lực-xử-lý): năng lực của Safeguard không bị giới hạn theo quyền truy cập của nền tảng, nhưng ASM-001 vẫn đòi mỗi nguồn thu thập có quyền riêng.
+- D8 (Git 9d370ed): năng lực của Safeguard không bị giới hạn theo quyền truy cập của nền tảng, nhưng ASM-001 vẫn đòi mỗi nguồn thu thập có quyền riêng.
 
 ## Các nguồn và cách tra hiện có
 
@@ -39,7 +39,7 @@ Mọi dữ kiện ở bảng đã đọc ngày 2026-12-06, không gọi dịch v
 - **Lộ thông tin người dùng (dữ kiện và suy luận).** Lookup của Safe Browsing và Web Risk gửi nguyên URL, nên nhà cung cấp biết người dùng nhắn đường dẫn nào; URL có thể chứa mã riêng. Điều khoản Safe Browsing cho phép Google dùng URL gửi qua SearchUrls, phạm vi với Lookup chưa rõ. Tra tên chủ tài khoản gửi số tài khoản cho bên thứ ba; Nghị định 356 Điều 4 liệt kê thông tin tài khoản ngân hàng và giao dịch trong nhóm thông tin cần bảo vệ riêng, còn phân loại số tài khoản đứng riêng cần xét thêm. Theo [quy định đã ghi](../integration-privacy/processing-conversation-data.md#tra-cứu-bên-ngoài-và-nhà-cung-cấp-mô-hình), gửi tối thiểu (tên miền thay vì URL đầy đủ, tiền tố băm thay vì URL) và ghi bên nhận, khu vực xử lý, thời hạn lưu.
 - **Kẻ gian dò ra việc bị tra (suy luận từ trích đoạn).** Nếu Safeguard tự truy cập trang để kiểm, kẻ gian có thể phân biệt bộ thu thập với người dùng và cho xem trang vô hại; nghiên cứu về cloaking trên các trình thu thập bảo mật cho thấy việc này khả thi. Truy vấn tên chủ tài khoản hoặc URL do Safeguard phát ra có thể bị đối phương quan sát nếu đi qua kênh họ kiểm soát. **Đề xuất:** không tự truy cập trang đích; ưu tiên danh sách tải về và truy vấn phía máy chủ không mang định danh người dùng.
 - **Kết quả sai (dữ kiện và suy luận).** Các nhà cung cấp tự nêu có dương tính giả và âm tính giả. URLhaus nói URL có thể trả nội dung khác sau khi dọn. Safe Browsing đặt giới hạn 30 phút và cách dùng từ khi cảnh báo. **Đề xuất:** ghi mỗi kết quả tra như một hiện vật có nguồn, thời điểm và phiên bản; phân biệt rõ các trạng thái chưa tra, không có kết quả, bị từ chối, lỗi, có trong danh sách (kèm nguồn và mốc), và không đọc “không có kết quả” là sạch.
-- **Điều khoản dùng.** Safe Browsing, URLhaus và OpenPhish giới hạn dùng thương mại hoặc dùng cho huấn luyện. Dùng nghiên cứu hiện tại với dịch vụ thật còn cần người dùng cho phép (dịch vụ ngoài, chi phí).
+- **Điều khoản dùng.** Safe Browsing, URLhaus và OpenPhish giới hạn dùng thương mại hoặc dùng cho huấn luyện.
 
 ## Câu hỏi và giả thuyết
 
@@ -55,7 +55,7 @@ Trạng thái: mở, **đã trả lời một phần**. Dữ kiện: kẻ gian t
 ## Đã biết đủ, và phiên bản nhỏ nhất nếu vẫn cần đo
 
 - **Đủ để không đo:** độ ưu tiên (đối chiếu nội bộ, danh sách tải về, hỏi lại người dùng trước), cách ghi kết quả tra, điều kiện dùng. Một phép đo trên nền tảng mô phỏng với dịch vụ giả lập chỉ nhắc lại các giả định về độ phủ, độ trễ và tỷ lệ sai mà ta tự đặt ra, nên khó đổi quyết định nào.
-- **Nếu vẫn cần (đề xuất, chỉ khi một thiết kế phải chọn):** đo trên dữ liệu công khai, không dùng dữ liệu người dùng. Ví dụ so ngày “phát hiện” trên danh sách đen website mạo danh với ngày đăng ký tên miền để biết danh sách trễ bao lâu. Việc này đọc dữ liệu thật từ dịch vụ ngoài, cần người dùng cho phép, và `.vn` chưa có RDAP xác nhận. Trên mô phỏng, chỉ nên kiểm giao diện tra cứu (trạng thái chưa tra, từ chối, lỗi) và hành vi hệ thống khi nguồn trễ, không đo hiệu quả.
+- **Nếu vẫn cần (đề xuất, chỉ khi một thiết kế phải chọn):** đo trên dữ liệu công khai, không dùng dữ liệu người dùng. Ví dụ so ngày “phát hiện” trên danh sách đen website mạo danh với ngày đăng ký tên miền để biết danh sách trễ bao lâu. Việc này cần dữ liệu từ dịch vụ ngoài, và `.vn` chưa có RDAP xác nhận. Trên mô phỏng, chỉ nên kiểm giao diện tra cứu (trạng thái chưa tra, từ chối, lỗi) và hành vi hệ thống khi nguồn trễ, không đo hiệu quả.
 
 ## Từ điều chưa rõ đến căn cứ cần tìm
 

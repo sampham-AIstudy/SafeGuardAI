@@ -1,6 +1,6 @@
 # EXP-007 — Chẩn đoán cách tạo và dùng quan hệ từ văn bản trong S1
 
-**Trạng thái.** Bản đăng ký đã áp phiếu B1–B10 của Reviewer cho `8426bd0`, chờ kiểm lại trước khi chạy ca. D22 (`e2adda6`) cấp quyền cho phép kiểm chữ trên bốn ca bằng tài nguyên cục bộ, 0 USD phí dịch vụ. Chỉ kiểm bộ chạy bằng lời nhắc giả trước phản biện. [D22](../../decisions.md#d22-cho-phép-phép-kiểm-chẩn-đoán-văn-bản-đầu-tiên-của-s1), [đề xuất S1 đã duyệt phạm vi](../../topics/design-space/designs/S1-feasibility-validation.md).
+**Trạng thái.** Bản đăng ký đã áp phiếu B1–B10 của Reviewer cho `8426bd0`, chờ kiểm lại trước khi chạy ca. D22 (`e2adda6`) cấp quyền cho phép kiểm chữ trên bốn ca bằng tài nguyên cục bộ, 0 USD phí dịch vụ. Chỉ kiểm bộ chạy bằng lời nhắc giả trước phản biện. D22 (Git 9d370ed), [đề xuất S1 đã duyệt phạm vi](../../topics/design-space/designs/S1-feasibility-validation.md).
 
 ## 1. Chọn cặp theo cấu trúc
 
@@ -125,4 +125,4 @@ Giữ các nhánh quyết định của [đề xuất S1](../../topics/design-sp
 | S/G đạt hoặc D cũng đạt | Nếu D cũng đạt, hai cặp chưa cho lý do tăng tầng trung gian để cải thiện đầu ra. Nếu S/G đạt còn D hụt, xem đúng chỗ đường nối hoặc căn cứ tạo khác biệt trước khi cân nhắc ca khó hơn. |
 | Vết dùng tương lai, sai phiên bản hay ngoài quyền | Coi phép so bị hỏng. Sửa cắt tiền tố, phát lại hoặc lọc quyền trước khi diễn giải Intelligence. Nếu phép đọc đúng nhưng được gọi quá muộn, xét ưu tiên Harness. |
 
-**Đăng ký và giới hạn mở rộng.** Chỉ chạy ba nhánh trên 12 tiền tố sau khi Reviewer duyệt kế hoạch, mã/mẫu prompt đã ghim và khóa chấm được lập mù. Nhánh chỉ vị trí căn cứ và nhánh cấp vai chỉ được mở nếu đã được đăng ký trước và nằm trong kế hoạch qua phản biện có phạm vi phù hợp. Bản đăng ký này chưa mở chúng. Giữ cả kết quả xấu, lỗi và câu trả lời hợp lệ nhưng không phân biệt được. Mọi phân tích mới nảy sinh sau khi xem đầu ra ghi là **thăm dò**, tách khỏi phép kiểm đã đăng ký. [Quy trình D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm).
+**Đăng ký và giới hạn mở rộng.** Chỉ chạy ba nhánh trên 12 tiền tố sau khi Reviewer duyệt kế hoạch, mã/mẫu prompt đã ghim và khóa chấm được lập mù. Nhánh chỉ vị trí căn cứ và nhánh cấp vai chỉ được mở nếu đã được đăng ký trước và nằm trong kế hoạch qua phản biện có phạm vi phù hợp. Bản đăng ký này chưa mở chúng. Giữ cả kết quả xấu, lỗi và câu trả lời hợp lệ nhưng không phân biệt được. Mọi phân tích mới nảy sinh sau khi xem đầu ra ghi là **thăm dò**, tách khỏi phép kiểm đã đăng ký. Quy trình D18 (Git 9d370ed).

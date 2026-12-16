@@ -1,6 +1,6 @@
 # EXP-021 · Từ chỉ dẫn đã nghe đến câu xác minh trước khi hành động
 
-**Bản đăng ký đề nghị tiền kiểm D18.** Cơ chế xuất phát ở `6c08650`. Bản này chốt thiết kế đề nghị, đầu vào, các nhánh và cách chấm. Mã nguyên mẫu, lô độc lập và lượt chạy còn chờ các cổng ở cuối bản đăng ký. [Thiết kế D39](../../topics/reasoning/tu-loi-chi-dan-den-cau-hoi.md) · [D18 và D39](../../decisions.md) · [Vision](../../vision.md)
+**Bản đăng ký đề nghị tiền kiểm D18.** Cơ chế xuất phát ở `6c08650`. Bản này chốt thiết kế đề nghị, đầu vào, các nhánh và cách chấm. Mã nguyên mẫu, lô độc lập và lượt chạy còn chờ các cổng ở cuối bản đăng ký. [Thiết kế D39](../../topics/reasoning/tu-loi-chi-dan-den-cau-hoi.md) · D18 và D39 (Git 9d370ed) · [Vision](../../vision.md)
 
 ## 1. Câu hỏi và giá trị
 

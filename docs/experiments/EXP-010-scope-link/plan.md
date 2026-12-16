@@ -1,6 +1,6 @@
 # EXP-010 · Ghi mắt nối đối tượng–phạm vi trước khi có quy định
 
-**Đăng ký chờ phản biện D18. Chưa gọi model trên ca nào.** Đội tự chọn phép thử này theo D34, trong phạm vi D9, D11, D18: cục bộ, chữ hư cấu, 0 USD. [D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm) · [D34](../../decisions.md#d34-khôi-phục-quyền-tự-tổ-chức-thực-nghiệm-và-nguyên-mẫu-nghiên-cứu)
+**Đăng ký chờ phản biện D18. Chưa gọi model trên ca nào.** Thiết kế tại thời điểm đăng ký dùng tài nguyên cục bộ, chữ hư cấu và 0 USD phí dịch vụ (Git 9d370ed, D9, D11, D18 và D34).
 
 ## 1. Câu hỏi và lý do
 

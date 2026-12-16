@@ -1,6 +1,6 @@
 # EXP-011 · Chọn nguồn theo câu hỏi so với đọc toàn bộ
 
-**Đăng ký chờ lập khóa độc lập và tái duyệt D18. Chưa gọi model trên ca nào.** Research Lead giao việc chuẩn bị trong phạm vi D9, D11, D18: chạy cục bộ, chữ hư cấu, 0 USD, không dùng dịch vụ ngoài. Bản `b113df6` sửa bản `355c5ed` theo ba điểm chặn trong lần tiền duyệt của Reviewer. Bản hiện tại chỉ sửa cách chấm pha 2 và định dạng khóa theo §2.1, sau khi Researcher tái hiện lỗi chấm trước khi niêm. Đầu vào model và bộ ca không đổi. Họ ca, hai nhánh, server và trần giữ nguyên. [D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm) · [Trạng thái dự án](../../state.md)
+**Đăng ký chờ lập khóa độc lập và tái duyệt D18. Chưa gọi model trên ca nào.** Research Lead giao việc chuẩn bị trong phạm vi D9, D11, D18: chạy cục bộ, chữ hư cấu, 0 USD, không dùng dịch vụ ngoài. Bản `b113df6` sửa bản `355c5ed` theo ba điểm chặn trong lần tiền duyệt của Reviewer. Bản hiện tại chỉ sửa cách chấm pha 2 và định dạng khóa theo §2.1, sau khi Researcher tái hiện lỗi chấm trước khi niêm. Đầu vào model và bộ ca không đổi. Họ ca, hai nhánh, server và trần giữ nguyên. D18 (Git 9d370ed) · [Trạng thái dự án](../../state.md)
 
 ## 1. Câu hỏi và lý do
 

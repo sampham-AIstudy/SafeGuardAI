@@ -41,7 +41,7 @@ Phần chung chỉ đòi mã sự kiện, thứ tự, phiên bản hệ, đầu 
 
 ### Phân tích cho D37
 
-D2 và D7 đã cho hướng xử lý phía máy chủ trên nền tảng mô phỏng do nhóm kiểm soát. D11/D18 và D35/D36 đặt phạm vi và cách kiểm của các nguyên mẫu trước D37. Một công cụ có giao diện, lưu phiên và được bảo trì qua nhiều phiên bản là cam kết rộng hơn một thực nghiệm hẹp dùng một lần. [Phạm vi hiện hành](../state.md) · [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu)
+D2 và D7 đã cho hướng xử lý phía máy chủ trên nền tảng mô phỏng do nhóm kiểm soát. D11/D18 và D35/D36 đặt phạm vi và cách kiểm của các nguyên mẫu trước D37. Một công cụ có giao diện, lưu phiên và được bảo trì qua nhiều phiên bản là cam kết rộng hơn một thực nghiệm hẹp dùng một lần.
 
 **Phạm vi đợt D37 đã duyệt tại `01df2ae`.** Đợt này được xây và duy trì trong kho dự án một nền tảng nhắn tin nghiên cứu cục bộ và Safeguard Inspector, dùng chung ngữ nghĩa với Simulator, tích hợp V1 nguyên trạng về phát hiện và kiểm theo D18. Lab dùng kiến trúc web cục bộ và SQLite. Đợt D37 chỉ dùng danh tính và dữ liệu hư cấu, với 0 USD phí dịch vụ. Quyết định về kiến trúc sản phẩm, triển khai thật và đánh giá chất lượng các thế hệ sau vẫn thuộc phạm vi riêng. Xem [hợp đồng Lab](lab-messaging-protocol.md) và [hướng dẫn sử dụng](lab-guide.md).
 

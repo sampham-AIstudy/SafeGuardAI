@@ -9,7 +9,7 @@ Rà soát lần cuối: 2026-12-05
 | Phần | Trách nhiệm | Không làm | Căn cứ |
 |---|---|---|---|
 | **Bộ kịch bản** | Sinh hoặc lưu kịch bản hội thoại hư cấu; giữ nhãn hồi cứu và nhãn theo tiền tố | Không đưa nhãn hay đáp án vào luồng mà Safeguard thấy | [Q-017](README.md), [Q-012](../evaluation/README.md) |
-| **Nền tảng mô phỏng** | Phát sự kiện theo điều kiện đã cấu hình: phạm vi quan sát, mức nhìn thấy nội dung, quyền, trễ, thiếu hoặc trùng sự kiện. Nhận ý định cảnh báo và ghi lại điều người xem thấy | Không đánh giá nguy cơ; không thuộc lõi Safeguard (D7) | [D7](../../decisions.md#d7-hướng-tích-hợp-với-nhà-vận-hành-nền-tảng-nghiên-cứu-trên-một-nền-tảng-nhắn-tin-mô-phỏng), [Q-016](README.md) |
+| **Nền tảng mô phỏng** | Phát sự kiện theo điều kiện đã cấu hình: phạm vi quan sát, mức nhìn thấy nội dung, quyền, trễ, thiếu hoặc trùng sự kiện. Nhận ý định cảnh báo và ghi lại điều người xem thấy | Không đánh giá nguy cơ; không thuộc lõi Safeguard (D7) | [tích hợp phía máy chủ](../integration-privacy/README.md#phân-tích-cho-d7), [Q-016](README.md) |
 | **Ranh giới tích hợp** | Định nghĩa *nghĩa* của sự kiện, quyền và kết quả cảnh báo. Adapter chuyển đổi cho từng nguồn | Không mang chi tiết riêng của mô phỏng vào Safeguard | [Q-017](README.md) |
 | **Hệ thống được thử** | Lúc đầu là các baseline đơn giản. Sau này là các phương án Safeguard | — | [Q-006](../reasoning/README.md) |
 | **Bộ chấm** | So kết quả với nhãn; tính các chỉ số đã chốt trước | Không phản hồi gì vào hệ thống được thử trong lúc chạy | [Giao thức đo](../evaluation/temporal-evaluation.md) |
@@ -44,7 +44,7 @@ Mỗi sự kiện mà nền tảng mô phỏng phát ra cần mang đủ thông 
 
 ## 5. Đề xuất ban đầu cho EXP-001
 
-Phạm vi dưới đây thuộc đề xuất đã dẫn đến [D9](../../decisions.md#d9-cho-phép-thực-nghiệm-đầu-tiên-exp-001). Xem [D41](../../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu) để xác định quyền cho công việc mới.
+Phần dưới ghi đề xuất ban đầu của EXP-001 (Git 9d370ed, D9). Xem [cách tránh kết quả định sẵn](../../experiments/EXP-001-lifecycle-scoring/plan.md#2-cách-tránh-kết-quả-định-sẵn).
 
 **Mục đích:** kiểm chính giao thức đo và nền thực nghiệm *trước khi* có Safeguard. Nếu bộ chấm và luồng phát lại sai, mọi kết quả về sau đều sai.
 

@@ -1,6 +1,6 @@
 # EXP-019 · Khi nào người kể thực sự xác nhận một danh tính?
 
-**Tiền kiểm D18: chấp nhận với hai sửa đổi.** Giữ bộ cập nhật EXP-018 và một bộ luật nhẹ. Bỏ nhánh model. Đơn vị chấm chính là một cặp lời trả lời của cùng người kể: trong hai vế, họ nhắc cùng cách gọi và cùng tên, nhưng chỉ ở một vế họ nhận đó là ý của mình. Câu hỏi có thể bị bác bằng dữ liệu: một bộ luật được soạn trên ví dụ phát triển có áp dụng được sự phân biệt này vào cả hai vế mới hay không? Đây là phép chẩn đoán phạm vi của lời khẳng định, trước khi xét trí nhớ hay truy hồi. [Đề nghị tại 037229e](plan.md) · [D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm)
+**Tiền kiểm D18: chấp nhận với hai sửa đổi.** Giữ bộ cập nhật EXP-018 và một bộ luật nhẹ. Bỏ nhánh model. Đơn vị chấm chính là một cặp lời trả lời của cùng người kể: trong hai vế, họ nhắc cùng cách gọi và cùng tên, nhưng chỉ ở một vế họ nhận đó là ý của mình. Câu hỏi có thể bị bác bằng dữ liệu: một bộ luật được soạn trên ví dụ phát triển có áp dụng được sự phân biệt này vào cả hai vế mới hay không? Đây là phép chẩn đoán phạm vi của lời khẳng định, trước khi xét trí nhớ hay truy hồi. [Đề nghị tại 037229e](plan.md) · D18 (Git 9d370ed)
 
 ## Điều đã kiểm trước khi thêm dữ liệu
 

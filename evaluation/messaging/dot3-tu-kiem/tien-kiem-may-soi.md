@@ -1,6 +1,6 @@
 # D18 · Mây–Sỏi: ảnh hóa đơn bổ sung được lời nào?
 
-**Chấp nhận nguyên mẫu chẩn đoán trên một phiên hư cấu đã mở**, tại mốc `5731c65`, ngày 13/12/2026. Đọc bằng mắt đã giải được câu hỏi người nhận có thể đối chiếu điều gì. Chỉ đáng chạy để biết một bộ đọc cục bộ có đưa được căn cứ ấy vào lời giải thích, và khi thiếu thì mất ở bước nào. Bản này khóa cách chấm trước khi Lead viết nguyên mẫu. Lượt chạy thuộc bước sau, khi Reviewer đã đối chiếu mã và đầu vào với đăng ký theo [D18](../../../docs/decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm).
+**Chấp nhận nguyên mẫu chẩn đoán trên một phiên hư cấu đã mở**, tại mốc `5731c65`, ngày 13/12/2026. Đọc bằng mắt đã giải được câu hỏi người nhận có thể đối chiếu điều gì. Chỉ đáng chạy để biết một bộ đọc cục bộ có đưa được căn cứ ấy vào lời giải thích, và khi thiếu thì mất ở bước nào. Bản này khóa cách chấm trước khi Lead viết nguyên mẫu. Lượt chạy thuộc bước sau, khi Reviewer đã đối chiếu mã và đầu vào với đăng ký theo D18 (Git 9d370ed).
 
 ## Lời có căn cứ ở từng mốc
 

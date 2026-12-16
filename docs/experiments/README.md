@@ -1,6 +1,6 @@
 # Thực nghiệm, phương pháp đo và dữ liệu
 
-Danh mục lưu kế hoạch, cách kiểm và kết quả của từng đợt, gồm cả những đợt áp dụng D18. Xem [trạng thái](../state.md) và [D41](../decisions.md#d41-quyền-vận-hành-và-thực-nghiệm-nghiên-cứu) để xác định quyền và mức kiểm chứng cho công việc mới.
+Danh mục lưu kế hoạch, cách kiểm và kết quả của từng đợt. Xem [trạng thái dự án](../state.md) và chỉ dẫn hiện hành của kênh mini-safeguard khi xác định phạm vi công việc mới.
 
 ## Dữ liệu hiện có (chưa kiểm chứng)
 

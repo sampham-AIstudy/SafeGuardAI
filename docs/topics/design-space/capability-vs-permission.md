@@ -1,6 +1,6 @@
 # Khả năng kỹ thuật và quyền thực hiện khi thu hồi tin hoặc hỏi người dùng
 
-**Phạm vi.** Safeguard xử lý phía máy chủ, hướng tới tích hợp với nhà vận hành và nghiên cứu trên nền tảng mô phỏng (D2, D7, D8, D15). Phần này phân tích hệ quả để tiếp tục thiết kế. Quyền lưu hay dùng lại căn cứ, chính sách cảnh báo sau thu hồi và chính sách hỏi vẫn mở theo từng môi trường. Các mô tả API lấy từ khảo sát đã ghi trong kho. Phần hệ quả và hợp đồng dưới đây là suy luận và đề xuất thiết kế, chưa được đối chiếu với tài khoản thật. [Quyết định](../../decisions.md), [khảo sát tích hợp](../integration-privacy/README.md), [phạm vi quyền cần làm rõ](../integration-privacy/processing-conversation-data.md).
+**Phạm vi.** Safeguard xử lý phía máy chủ, hướng tới tích hợp với nhà vận hành và nghiên cứu trên nền tảng mô phỏng (D2, D7, D8, D15). Phần này phân tích hệ quả để tiếp tục thiết kế. Quyền lưu hay dùng lại căn cứ, chính sách cảnh báo sau thu hồi và chính sách hỏi vẫn mở theo từng môi trường. Các mô tả API lấy từ khảo sát đã ghi trong kho. Phần hệ quả và hợp đồng dưới đây là suy luận và đề xuất thiết kế, chưa được đối chiếu với tài khoản thật. [khảo sát tích hợp](../integration-privacy/README.md), [phạm vi quyền cần làm rõ](../integration-privacy/processing-conversation-data.md).
 
 ## 1. Hai điều kiện để thực hiện một thao tác
 

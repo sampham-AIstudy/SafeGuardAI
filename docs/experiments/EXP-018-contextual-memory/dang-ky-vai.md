@@ -1,6 +1,6 @@
 # EXP-018 · Đăng ký D18 cho phép đọc và cập nhật vai
 
-**Duyệt viết và kiểm dev.** Câu hỏi thực nghiệm là một bộ đọc tiếng Việt cố định có lấy đúng cụm biểu thị mỗi vai từ lời kể hư cấu không, và cùng một bộ cập nhật có dùng lời giải thích mới đúng người, đúng nguồn không. Lô độc lập chỉ được mở sau khi mã và dev đã khóa, qua cổng dưới đây. [Đề nghị tại eb0f6cd](vai-qua-luot.md) · [Quy trình D18](../../decisions.md#d18-quy-trình-và-nguyên-tắc-chọn-thực-nghiệm)
+**Duyệt viết và kiểm dev.** Câu hỏi thực nghiệm là một bộ đọc tiếng Việt cố định có lấy đúng cụm biểu thị mỗi vai từ lời kể hư cấu không, và cùng một bộ cập nhật có dùng lời giải thích mới đúng người, đúng nguồn không. Lô độc lập chỉ được mở sau khi mã và dev đã khóa, qua cổng dưới đây. [Đề nghị tại eb0f6cd](vai-qua-luot.md) · Quy trình D18 (Git 9d370ed)
 
 ## Điều biết trước khi chạy
 

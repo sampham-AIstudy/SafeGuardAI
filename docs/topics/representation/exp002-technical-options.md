@@ -1,6 +1,6 @@
 # Phương án kỹ thuật cho EXP-002
 
-**Đề xuất cho phép thử.** Dùng `intfloat/multilingual-e5-small` bản ONNX FP32 làm bộ mã hóa văn bản duy nhất ở cả nhánh vector và nhánh kết hợp. Đối chứng có kiểu ưu tiên đối chiếu khóa theo vai trò và truy xuất từ vựng khi thiếu khóa. Ba nhánh xếp hạng cùng tập căn cứ quan sát được và chuyển tối đa cùng số ứng viên đến một bộ xác minh. Bản tiền kiểm E5 chạy ngoại tuyến trên CPU đạt đỉnh RSS 1,14 GiB với 8 câu hư cấu. Mục tiêu của EXP-002 là đo [HYP-002](README.md#hyp-002--dữ-kiện-có-kiểu-kết-hợp-vector-có-thể-cải-thiện-truy-xuất-căn-cứ) trên nguyên mẫu hẹp theo [D11](../../decisions.md#d11-research-lead-tự-phân-công-và-quyết-việc-vận-hành-thực-nghiệm-tiếp-theo-theo-cùng-giới-hạn-của-d9).
+**Đề xuất cho phép thử.** Dùng `intfloat/multilingual-e5-small` bản ONNX FP32 làm bộ mã hóa văn bản duy nhất ở cả nhánh vector và nhánh kết hợp. Đối chứng có kiểu ưu tiên đối chiếu khóa theo vai trò và truy xuất từ vựng khi thiếu khóa. Ba nhánh xếp hạng cùng tập căn cứ quan sát được và chuyển tối đa cùng số ứng viên đến một bộ xác minh. Bản tiền kiểm E5 chạy ngoại tuyến trên CPU đạt đỉnh RSS 1,14 GiB với 8 câu hư cấu. Mục tiêu của EXP-002 là đo [HYP-002](README.md#hyp-002--dữ-kiện-có-kiểu-kết-hợp-vector-có-thể-cải-thiện-truy-xuất-căn-cứ) trên nguyên mẫu hẹp theo D11 (Git 9d370ed).
 
 Bí danh: EXP-002, HYP-002, embedding tiếng Việt, embedding tieng Viet, truy xuất lai, truy xuat lai, ngân sách ứng viên, ngan sach ung vien, hiệu lực căn cứ, hieu luc can cu
 

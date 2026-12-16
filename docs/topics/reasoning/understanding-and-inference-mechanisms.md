@@ -415,8 +415,6 @@ Vì vậy đại lượng cần đo không phải "đầu ra có đổi không",
 
 ## 8. Thực nghiệm nhỏ có thể đáng làm (chỉ nêu, chưa có kế hoạch)
 
-Theo D18. Cần Research Lead trình và người dùng duyệt trước.
-
 - **K1-(3), thiên lệch tập căn cứ.**
   - *Câu hỏi:* với ca hư cấu, khi chính sách tìm thay đổi trong cùng miền, quyền và ngân sách, bộ cân là mô hình ngôn ngữ có lệch theo chính sách tìm khi đã có bản ghi rỗng và phạm vi không? So với một bộ cân biết cơ chế lấy mẫu, và với đánh giá trên toàn bộ phần được phép.
   - *Hiểu biết thu được:* biết bản ghi có đủ không, hay cần ràng buộc cấu trúc (câu hỏi 2).

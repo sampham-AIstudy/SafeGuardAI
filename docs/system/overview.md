@@ -69,7 +69,7 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 - **Vòng hở và vòng kín.** Các phép thử phát lại hiện giả định cảnh báo không làm đổi hội thoại. Thực tế, người dùng và kẻ gian phản ứng với cảnh báo, nên cần thêm nhánh thử vòng kín.
 - **Ràng buộc pháp lý ảnh hưởng thiết kế.** Theo Luật 91 và Nghị định 356, có hiệu lực từ 01/01/2026, xử lý dữ liệu cá nhân tự động bằng AI cần tính tới thông báo, giải thích và lựa chọn không tham gia, kể cả khi Safeguard chỉ cảnh báo (**phân tích nghiên cứu, không phải ý kiến pháp lý**). Quyền đọc, hạn lưu bản gốc và dữ liệu dẫn xuất, và quyền gửi URL, số tài khoản hoặc prompt ra ngoài cần tách riêng ([Q-011](../topics/integration-privacy/processing-conversation-data.md)).
 
-Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn giải**, **tích hợp và quyền riêng tư**, và **đo lường**.
+Trong bản phân tích ngày 04/12/2026, ba chủ đề được chọn để làm rõ trước là **ranh giới dữ kiện và diễn giải**, **tích hợp và quyền riêng tư**, và **đo lường**.
 
 ## Phân tích cho D1
 
@@ -80,7 +80,7 @@ Ba chủ đề nên làm rõ trước: **ranh giới dữ kiện và diễn gi�
 - **Lựa chọn:** quay lại hiểu bài toán, để quyết định công nghệ hình thành dần từ tri thức và bằng chứng.
 - **Hệ quả:**
   - Mã hiện có chỉ là tài liệu tham khảo.
-  - Chưa viết code production.
+  - Bản phân tích này đi trước các nguyên mẫu tích hợp về sau. [Hồi cứu và hồ sơ mã cũ](../project/retrospective-2026-12-09.md).
 
 ## Lịch sử hiểu biết
 
