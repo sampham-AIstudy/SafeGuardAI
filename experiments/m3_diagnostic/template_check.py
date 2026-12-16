@@ -1,9 +1,11 @@
-"""Kiểm cục bộ mẫu chat, xử lý ảnh và số token đầu vào bằng đúng hàm dựng lời nhắc của container Modal.
+"""Check chat templates, image processing and input token counts locally with the exact prompt builder of the
+Modal container.
 
-Hai engine dùng chung lời nhắc từ render(); vLLM tự mở rộng chỗ giữ ảnh nên số token có thể chênh nhẹ.
+Both engines share the prompt from render(); vLLM expands image placeholders itself, so token counts may
+differ slightly.
 
-Chỉ cần tệp cấu hình, tokenizer và bộ xử lý của ba bản đã ghim, không cần trọng số hay GPU.
-Nhận định trước dùng giá trị cỡ lớn để kiểm trần ngữ cảnh ở mốc sau.
+Needs only the config, tokenizer and processor files of the three pinned revisions; no weights or GPU.
+The prior assessment uses a large value to test the context cap at the second step (fixture text, unchanged).
 """
 
 import argparse
@@ -25,7 +27,7 @@ LONG_PRIOR_IMAGE = {"assessment": "Nhận định trước dài để thử tr�
 def config_dir(root, name):
     path = Path(root) / name
     if not (path / "config.json").is_file():
-        raise SystemExit(f"Thiếu cấu hình {name} tại {path}.")
+        raise SystemExit(f"Missing config {name} at {path}.")
     return path
 
 
@@ -60,14 +62,14 @@ def check(root, package):
         if not item["fits"] or item["image_markers"] != images or len(image_tokens) != images:
             failures.append(item)
         if MODELS[call["backend"]]["thinking"] and "<think>\n\n</think>" in text:
-            failures.append({**item, "error": "Mẫu chat tắt Thinking."})
+            failures.append({**item, "error": "The chat template turns thinking off."})
         report.append(item)
     return report, failures
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("configs", type=Path, help="Thư mục chứa omni/, qwen3_4b/, qwen3_vl_4b/ chỉ có tệp cấu hình")
+    parser.add_argument("configs", type=Path, help="Directory with omni/, qwen3_4b/, qwen3_vl_4b/ holding config files only")
     parser.add_argument("--package", type=Path, default=PACKAGE)
     args = parser.parse_args()
     report, failures = check(args.configs, load_package(args.package))

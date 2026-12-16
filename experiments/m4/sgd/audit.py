@@ -17,17 +17,17 @@ def check_reference(state, service):
     slots = {slot["name"]: slot for slot in service["slots"]}
     intents = {intent["name"] for intent in service["intents"]} | {"NONE"}
     if state["active_intent"] not in intents or set(state["requested_slots"]) - slots.keys():
-        raise ValueError("Ý định hoặc trường yêu cầu ngoài lược đồ SGD")
+        raise ValueError("Intent or requested slot outside the SGD schema")
     if len(state["requested_slots"]) != len(set(state["requested_slots"])):
-        raise ValueError("Trường yêu cầu lặp")
+        raise ValueError("Repeated requested slot")
     for name, values in state["slot_values"].items():
         slot = slots[name]
         if not values or any(not isinstance(value, str) or not value for value in values):
-            raise ValueError("Danh sách giá trị chuẩn trống hoặc sai kiểu")
+            raise ValueError("Canonical value list is empty or of the wrong type")
         if slot["is_categorical"]:
             allowed = {output_value(value, True) for value in slot["possible_values"]} | {"dontcare"}
             if len(values) != 1 or output_value(values[0], True) not in allowed:
-                raise ValueError("Giá trị phân loại ngoài lược đồ SGD")
+                raise ValueError("Categorical value outside the SGD schema")
 
 
 def load_transitions(root, schema):
@@ -54,7 +54,7 @@ def load_transitions(root, schema):
                 check_reference(state, schema[service])
         cases.extend(transitions(shard, dialogue, schema))
     if counts["duplicate_dialogue_ids"]:
-        raise ValueError("Mã hội thoại SGD dev bị trùng")
+        raise ValueError("Duplicate SGD dev dialogue id")
     return counts, cases
 
 

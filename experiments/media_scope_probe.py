@@ -1,4 +1,4 @@
-"""Kiểm thăm dò khả năng phân biệt căn cứ chỉ có trong ảnh, chạy ngoại tuyến."""
+"""Probe whether the system separates evidence found only in images, offline."""
 
 import argparse
 import json
@@ -11,7 +11,7 @@ from simulator.messaging.protocol import sha256
 
 
 def sign_png(fee_destination: str, deposit_destination: str, *, compression: int = 9) -> bytes:
-    """Cùng từ và bố cục. Hai mã ví hư cấu chỉ đổi vị trí giữa các dòng."""
+    """Keep the words and layout fixed while swapping the two fictional wallet IDs between rows."""
     lines = [
         "BANG THU HU CAU",
         f"PHI MUON KHUNG     VI {fee_destination}",
@@ -36,7 +36,7 @@ def sign_png(fee_destination: str, deposit_destination: str, *, compression: int
 
 
 def inspect(session: Session, tin: str) -> tuple[dict, dict]:
-    # Mở qua cổng quyền thật. Nguồn nhật ký riêng ghi rõ đây là phép kiểm.
+    # Open through the real permission gate. The separate log source identifies the check.
     try:
         _, image = session.fetch(SAFEGUARD, None, tin, "f1", "probe_media_scope")
         receipt = {"ket_qua": "cho_phep", "sha256": sha256(image)}
@@ -121,6 +121,6 @@ def run(output: Path) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, required=True, help="Thư mục đầu ra mới.")
+    parser.add_argument("--out", type=Path, required=True, help="New output directory.")
     args = parser.parse_args()
     print(json.dumps(run(args.out), ensure_ascii=False, indent=2))

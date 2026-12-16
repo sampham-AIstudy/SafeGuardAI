@@ -1,15 +1,4 @@
-"""Hồi quy lỗi chặn D18 đợt 1 tại 597bdcc (evaluation/messaging/d18-597bdcc/README.md): gửi lại đúng tệp khi kho
-SQLite đang giữ byte hỏng (hoặc thiếu dòng) của cùng khóa băm.
-
-Mọi thao tác đi qua đường gửi thật của cửa sổ chat (HTTP, base64), máy chủ dừng và mở lại trên cùng tệp SQLite:
-
-- byte được kiểm và phục hồi trong cùng giao dịch với tin, cả từ phiên cũ đã mở lại lẫn phiên mới dùng chung kho,
-  và khi byte bị ghi đè lúc máy chủ đang chạy (phục hồi giữa phiên, không khởi động lại);
-  Inspector và chat của mọi phiên đang mở thôi báo lỗi mà không cần mở tệp; vai kia mở được tin cũ và tin mới;
-- quyền đọc tệp của Safeguard, hạn mức phiên, khử trùng theo băm và theo mã yêu cầu giữ nguyên;
-- phát lại khớp (gồm nhóm byte) và mở lại máy chủ khớp, kể cả phiên định dạng cũ trong cùng kho;
-- giao dịch lỗi (ghi thao tác hỏng, hoặc đọc lại byte không khớp) rollback cả phần phục hồi, máy chủ không báo gửi
-  thành công, và gửi lại cùng mã yêu cầu sau đó thì được.
+"""D18 regression at 597bdcc for resending identical files with lost or damaged bytes.
 
     python3 -m unittest -v simulator.lab.test_d18_gui_lai
 """
@@ -36,7 +25,7 @@ BROKEN = b"%PDF-error"
 
 
 class FaultyDb:
-    """Bọc kết nối SQLite: câu lệnh bắt đầu bằng `fail` thì lỗi; bằng `skip` thì không làm gì (giả lập ghi mất)."""
+    """Inject SQLite errors on fail and simulate lost writes on skip."""
 
     def __init__(self, db, fail: str | None = None, skip: str | None = None):
         self.db, self.fail, self.skip = db, fail, skip
@@ -108,7 +97,7 @@ class ResendBase(unittest.TestCase):
                                                     "base64": base64.b64encode(PDF).decode()}]})
 
     def writes(self):
-        return getattr(self.lab.store, "blob_writes", 0)     # bản trước 597bdcc+sửa không có bộ đếm này
+        return getattr(self.lab.store, "blob_writes", 0)     # Older builds lack this counter.
 
     def tick(self, sid, count=2):
         with self.lab.lock:
@@ -132,7 +121,7 @@ class ResendBase(unittest.TestCase):
         return status, protocol.sha256(data) if status == 200 else json.loads(data)["loi"]
 
     def broken_session(self, problem):
-        """Phiên cũ: Lan gửi PDF (Safeguard không được đọc tệp), máy chủ dừng, byte bị xóa/hỏng, mở lại."""
+        """Reopen a session after damaging or deleting a PDF that Lan sent with Safeguard access blocked."""
         sid, win = self.new_session()
         status, sent = self.send_pdf(win["B"], "lan-dau")
         self.assertEqual(status, 200)
@@ -141,7 +130,7 @@ class ResendBase(unittest.TestCase):
             self.restart(lambda db: db.execute("DELETE FROM tep WHERE sha256=?", (SHA,)))
         elif problem == "hong":
             self.restart(lambda db: db.execute("UPDATE tep SET du_lieu=? WHERE sha256=?", (BROKEN, SHA)))
-        else:   # hong_giua_phien: kết nối khác ghi đè khi máy chủ đang chạy; Lab biết ở lần mở đầu tiên
+        else:   # Overwrite through a second connection while running and detect on first access.
             with sqlite3.connect(self.path) as db:
                 db.execute("UPDATE tep SET du_lieu=? WHERE sha256=?", (BROKEN, SHA))
             self.assertEqual(self.open_file(win["A"], sent["tin"]), (500, "tep_hong"))
@@ -164,7 +153,7 @@ class ResendRepairsBytes(ResendBase):
                     self.check_resend(problem, where)
 
     def check_resend(self, problem, where):
-        with self.lab.lock:                                   # phiên định dạng cũ (chỉ chữ) trong cùng kho
+        with self.lab.lock:                                   # Keep a legacy text session in the same store.
             legacy = Session.create(self.lab.store, people=PEOPLE, dinh_dang=OLD_FORMAT)
             legacy.send("A", "Tin chữ của phiên cũ", "1")
             legacy.tick()
@@ -180,9 +169,9 @@ class ResendRepairsBytes(ResendBase):
         status, sent = self.send_pdf(target["A"], "gui-lai", caption="Gửi lại bản gốc")
         self.assertEqual(status, 200, sent)
         self.tick(target_sid)
-        self.assertEqual(self.stored(), [(len(PDF), PDF)])     # một dòng, đúng byte
+        self.assertEqual(self.stored(), [(len(PDF), PDF)])     # One row with the correct bytes.
 
-        # Trạng thái phiên cũ cập nhật ngay, chưa ai mở tệp.
+        # Refresh the old session before anyone opens the file.
         state = self.inspect(sid)
         self.assertEqual((state["byte"]["thieu"], state["byte"]["hong"]), ([], []))
         self.assertEqual(state["bon_lop"][first]["phan"][-1]["ton_tai"]["byte"], "du")
@@ -192,17 +181,17 @@ class ResendRepairsBytes(ResendBase):
         self.assertEqual(new_state["bon_lop"][sent["tin"]]["phan"][-1]["ton_tai"]["byte"], "du")
         self.assertEqual(self.writes(), writes + 1)
 
-        # Vai kia mở được tin cũ và tin mới; Safeguard vẫn bị chặn theo quyền đã đặt.
+        # Allow peer access to both messages while blocking Safeguard.
         self.assertEqual(self.open_file(win["A"], first), (200, SHA))
         self.assertEqual(self.open_file(target["B"], sent["tin"]), (200, SHA))
         status, refused = self.call(f"/api/inspect/{sid}/safeguard/tep?tin={first}&phan=f1")
         self.assertEqual((status, refused["loi"]), (403, "khong_co_quyen"))
 
-        # Hạn mức: tệp đã có trong phiên không tính lại; phiên mới tính một lần.
+        # Charge each session only once per asset.
         used_after = self.chat(target["A"])["gioi_han"]["da_dung"]
         self.assertEqual(used_after, used_before if where == "phien_cu" else len(PDF))
 
-        # Khử trùng: cùng mã yêu cầu trả lại kết quả cũ; gửi lại tệp lành không ghi byte.
+        # Duplicate requests return prior results and intact files need no rewrite.
         count = len(self.chat(target["A"])["tin"])
         status, again = self.send_pdf(target["A"], "gui-lai", caption="Gửi lại bản gốc")
         self.assertEqual((status, again["tin"]), (200, sent["tin"]))
@@ -213,7 +202,7 @@ class ResendRepairsBytes(ResendBase):
         self.assertEqual(self.writes(), writes + 1)
         self.assertEqual(self.chat(target["A"])["gioi_han"]["da_dung"], used_after)
 
-        # Phát lại khớp, gồm nhóm byte; phiên định dạng cũ cùng kho vẫn mở và phát lại khớp.
+        # Compare replay including bytes and the legacy session in the same store.
         for each in {sid, target_sid}:
             status, replay = self.call(f"/api/inspect/{each}/phat_lai", {"ma_yeu_cau": "pl", "he": "v1"})
             self.assertEqual(status, 200)
@@ -222,7 +211,7 @@ class ResendRepairsBytes(ResendBase):
         status, replay = self.call(f"/api/inspect/{legacy_id}/phat_lai", {"ma_yeu_cau": "pl", "he": "v1"})
         self.assertTrue(replay["tuong_duong"]["khop"])
 
-        # Mở lại máy chủ: mọi phiên khôi phục khớp, kho đủ byte.
+        # After restart all sessions restore and bytes are intact.
         self.restart()
         for each in {sid, target_sid}:
             restore = self.inspect(each)["phien"]["khoi_phuc"]
@@ -248,12 +237,12 @@ class FailedResendRollsBack(ResendBase):
                     self.lab.store.db = real
                 self.assertEqual((status, answer["loi"]), (500, code))
                 self.assertNotIn("tin", answer)
-                self.assertEqual(len(self.chat(win["A"])["tin"]), count)      # không có tin mới
-                self.assertEqual(self.stored(), [(len(PDF), BROKEN)])          # phần phục hồi đã rollback
+                self.assertEqual(len(self.chat(win["A"])["tin"]), count)      # No new message.
+                self.assertEqual(self.stored(), [(len(PDF), BROKEN)])          # Repair rolled back.
                 self.assertEqual(self.writes(), writes)
                 self.assertEqual(self.inspect(sid)["byte"]["hong"], [SHA])
                 self.assertEqual(self.pdf_part(win["B"], first)["byte_loi"], "hong")
-        status, sent = self.send_pdf(win["A"], "gui-lai", caption="Gửi lại bản gốc")   # cùng mã, lần này được
+        status, sent = self.send_pdf(win["A"], "gui-lai", caption="Gửi lại bản gốc")   # Retry successfully with the same ID.
         self.assertEqual(status, 200, sent)
         self.tick(sid)
         self.assertEqual(len(self.chat(win["A"])["tin"]), count + 1)

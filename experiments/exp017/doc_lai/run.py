@@ -1,4 +1,4 @@
-"""Đọc lại các tiền tố dev theo đăng ký 58ada08. Không gửi thẻ."""
+"""Reread the development prefixes registered at 58ada08 without sending cards."""
 import hashlib
 import json
 import re

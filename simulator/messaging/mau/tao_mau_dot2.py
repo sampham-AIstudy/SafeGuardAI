@@ -1,21 +1,20 @@
-"""Sinh tệp mẫu hư cấu cho đợt 2 D38: âm thanh, tin thoại, video, định dạng không phát được, tài liệu.
+"""Build fictional D38 phase 2 audio, voice, video, unsupported formats and documents.
 
-    PYTHONPATH=. python3 -m simulator.messaging.mau.tao_mau_dot2 [--ffmpeg ĐƯỜNG_DẪN]
+    PYTHONPATH=. python3 -m simulator.messaging.mau.tao_mau_dot2 [--ffmpeg PATH]
 
-Phần chỉ dùng thư viện chuẩn (luôn sinh, tất định):
-- `tin-thoai-hu-cau.wav`: PCM 16 bit, 16 kHz, 2,4 giây, chuỗi tiếng bíp tổng hợp (không phải giọng người).
-- `am-thanh-adpcm-hu-cau.wav`: vỏ WAV mã MS-ADPCM (thẻ định dạng 2); máy chủ nhận là âm thanh, Chromium không giải mã
-  được, dùng để thử thẻ tệp dự phòng khi trình duyệt không phát được.
-- `bien-ban-hu-cau.docx`: tài liệu Word tối thiểu (ZIP + XML), một biên bản họp câu lạc bộ hư cấu.
+The deterministic standard-library fixtures are a 2.4-second 16 kHz, 16-bit
+PCM beep sequence (tin-thoai-hu-cau.wav), an MS-ADPCM container with tag 2
+(am-thanh-adpcm-hu-cau.wav) for Chromium playback fallback, and a minimal
+ZIP/XML meeting record (bien-ban-hu-cau.docx). All content is fictional.
 
-Phần cần `ffmpeg` (chỉ khi truyền `--ffmpeg`; tệp đã sinh được commit kèm băm, kiểm thử không cần ffmpeg):
-- `clip-hu-cau.webm`: VP8 + Vorbis, 160×120, 2 giây, khuôn hình thử `testsrc2` và tiếng sin 440 Hz.
-- `chuong-hu-cau.ogg`: Opus, 1,5 giây, hai tiếng sin.
-- `clip-hu-cau.mp4`: H.264 + AAC; trình duyệt thiếu bộ giải mã H.264 sẽ hiện thẻ tệp dự phòng.
-- `clip-hu-cau.avi`: MJPEG trong AVI; máy chủ coi là tệp thông thường (thẻ tải về).
+Only --ffmpeg regenerates the following checked-in, hashed assets:
+- clip-hu-cau.webm: VP8 and Vorbis, 160x120, two seconds, testsrc2 and 440 Hz.
+- chuong-hu-cau.ogg: Opus, two tones over 1.5 seconds.
+- clip-hu-cau.mp4: H.264 and AAC with a file fallback on unsupported browsers.
+- clip-hu-cau.avi: MJPEG served as a generic download.
 
-Lệnh ffmpeg dùng cờ bitexact và một luồng xử lý; đã sinh bằng ffmpeg 9.1 (conda-forge, môi trường pixi cục bộ trong
-`.local/tools/media`). Mọi tên, số và nội dung đều hư cấu.
+The original build used bitexact flags and one thread with ffmpeg 9.1 from
+conda-forge in .local/tools/media (pixi). Tests do not require ffmpeg.
 """
 
 import argparse
@@ -33,7 +32,7 @@ EXACT = ["-threads", "1", "-fflags", "+bitexact", "-flags:v", "+bitexact", "-fla
 
 
 def voice_wav() -> bytes:
-    """2,4 giây tiếng bíp: ba nhịp cao thấp xen khoảng lặng, kèm rung nhẹ để nghe được trên loa."""
+    """Synthesize 2.4 seconds of alternating tones, pauses and slight modulation."""
     rate, frames = 16000, []
     pattern = [(523.25, 0.30), (0, 0.10), (659.25, 0.30), (0, 0.10), (783.99, 0.45), (0, 0.15),
                (659.25, 0.25), (0, 0.10), (523.25, 0.45), (0, 0.20)]
@@ -53,7 +52,7 @@ def voice_wav() -> bytes:
 
 
 def adpcm_wav() -> bytes:
-    """Vỏ RIFF/WAVE với thẻ định dạng 2 (MS-ADPCM) và khối dữ liệu tất định."""
+    """Wrap deterministic data in RIFF/WAVE with format tag 2 (MS-ADPCM)."""
     channels, rate, block = 1, 8000, 256
     samples_per_block = (block - 7 * channels) * 2 // channels + 2
     coefs = [(256, 0), (512, -256), (0, 0), (192, 64), (240, 0), (460, -208), (392, -232)]
@@ -110,7 +109,7 @@ def with_ffmpeg(ffmpeg: str) -> None:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--ffmpeg", help="đường dẫn ffmpeg để sinh lại video/ogg/mp4/avi")
+    parser.add_argument("--ffmpeg", help="ffmpeg path for regenerating video/ogg/mp4/avi")
     args = parser.parse_args(argv)
     for name, data in (("tin-thoai-hu-cau.wav", voice_wav()), ("am-thanh-adpcm-hu-cau.wav", adpcm_wav()),
                        ("bien-ban-hu-cau.docx", docx())):

@@ -1,12 +1,6 @@
-"""Mở phiên cũ: phiên do mã đã nghiệm thu đợt 2 (3777ad9) tạo và lưu SQLite, rồi mã đợt 3 mở lại cùng tệp SQLite.
+"""Reopen a SQLite session saved by phase 2 code at 3777ad9 using phase 3 code.
 
-    git archive 3777ad9 | tar -x -C /tmp/ma-3777ad9
     python3 evaluation/messaging/dot3-tu-kiem/mo_phien_cu.py --cu /tmp/ma-3777ad9 [--out mo-phien-cu.json]
-
-Chạy từ gốc kho (mã đợt 3). Bước 1 chạy mã cũ trong tiến trình riêng: tạo bốn phiên (`safeguard-stream/1`,
-`lab-messaging/1` có tệp, `lab-messaging/2` có nhiều tệp, trả lời, biên nhận, sửa, thu hồi, đổi quyền), rồi ghi lại điều
-mã cũ thấy. Bước 2 mã đợt 3 mở đúng tệp SQLite đó và so: khôi phục khớp vết, sự kiện V1, trạng thái cửa sổ từng người,
-sự thật nền tảng, đầu vào sau cổng; phát lại qua Simulator tương đương. Dữ liệu hư cấu, không mạng. Mã thoát 1 nếu lệch.
 """
 
 import argparse
@@ -19,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.getcwd())
 
-# Đoạn chạy bằng mã cũ và lặp lại bằng mã mới: cùng hàm `snapshot` để hai bên ghi đúng một dạng.
+# Use the same snapshot function across old and new builds.
 COMMON = r'''
 import json
 from pathlib import Path
@@ -80,8 +74,8 @@ store.close()
 
 
 def without_clock(snap):
-    """Bỏ nhịp đang mở: nhịp rỗng cuối cùng không được lưu (có từ trước đợt 3), nên phiên đang chạy và phiên mở lại
-    có thể lệch đúng trường này; mọi trường khác phải giống."""
+    """Exclude the open tick because trailing idle ticks are not persisted.
+    """
     out = json.loads(json.dumps(snap))
     for view in out["cua_so"].values():
         view.pop("nhip", None)
@@ -91,7 +85,7 @@ def without_clock(snap):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cu", required=True, help="thư mục mã 3777ad9 đã giải nén")
+    parser.add_argument("--cu", required=True, help="extracted source directory for 3777ad9")
     parser.add_argument("--out")
     args = parser.parse_args()
     old_root = Path(args.cu).resolve()
@@ -124,7 +118,7 @@ def main():
                    "phat_lai_tuong_duong": replay["tuong_duong"]["khop"],
                    "nhom_d": None if not session.rich else all(v.get("khop") for v in replay["nen_tang"].values()
                                                                 if isinstance(v, dict) and "khop" in v)}
-            # mã mới mở lại == mã cũ mở lại (từng trường); và == lúc mã cũ đang chạy, trừ nhịp đang mở
+            # Restored fields must match across builds and match live state except the open tick.
             for key in old:
                 row[f"giong_ma_cu_mo_lai_{key}"] = old_reopened[sid][key] == now[key]
             row["giong_luc_ma_cu_dang_chay_tru_nhip"] = without_clock(old) == without_clock(now)

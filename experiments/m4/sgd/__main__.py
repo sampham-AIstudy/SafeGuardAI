@@ -18,16 +18,16 @@ def unique_keys(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError(f"Khóa JSON trùng trong tệp dự đoán: {key}")
+            raise ValueError(f"Duplicate JSON key in the prediction file: {key}")
         result[key] = value
     return result
 
 
 def score_predictions(predictions, selected, schema):
     if not isinstance(predictions, dict):
-        raise ValueError("Tệp dự đoán phải là đối tượng JSON dùng mã ca làm khóa")
+        raise ValueError("The prediction file must be a JSON object keyed by case id")
     if unknown := predictions.keys() - selected.keys():
-        raise ValueError(f"Mã ca ngoài mẫu dev: {sorted(unknown)}")
+        raise ValueError(f"Case ids outside the dev sample: {sorted(unknown)}")
 
     totals = Scores()
     groups = {}
@@ -46,15 +46,15 @@ def score_predictions(predictions, selected, schema):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=ROOT, help="Thư mục .local lưu bản dev đã khóa")
+    parser.add_argument("--root", type=Path, default=ROOT, help=".local directory holding the locked dev copy")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("fetch", help="Tải và kiểm toàn bộ tệp dev đã khóa")
-    commands.add_parser("select", help="In danh mục theo mã nguồn gốc, không có lời thoại hay đáp án")
-    commands.add_parser("audit", help="In số đếm và điểm của đối chứng biết trạng thái đầu")
-    input_parser = commands.add_parser("input", help="In đầu vào được phép của một mốc trong mẫu")
+    commands.add_parser("fetch", help="Download and check every locked dev file")
+    commands.add_parser("select", help="Print the catalog by source id, without dialogue or answers")
+    commands.add_parser("audit", help="Print counts and scores of the control that knows the initial state")
+    input_parser = commands.add_parser("input", help="Print the allowed input of one step in the sample")
     input_parser.add_argument("case")
     input_parser.add_argument("phase", choices=("before", "after"))
-    score_parser = commands.add_parser("score", help="Chấm dự đoán ghép cặp trên toàn bộ mẫu đã khóa")
+    score_parser = commands.add_parser("score", help="Score paired predictions on the whole locked sample")
     score_parser.add_argument("predictions", type=Path)
     args = parser.parse_args()
     root = args.root / "source"
@@ -68,7 +68,7 @@ def main():
         pointers = {pointer_key(pointer): pointer for _, pointer in sample_pointers(frozen_sample())}
         pointer = pointers.get(args.case)
         if pointer is None or pointer["shard"] not in SHARDS:
-            parser.error("Mã ca ngoài mẫu dev")
+            parser.error("Case id outside the dev sample")
         dialogue = next(row for row in read_locked(root, pointer["shard"])
                         if row["dialogue_id"] == pointer["dialogue_id"])
         write_json(model_input(dialogue, pointer[f"{args.phase}_turn"], schema[pointer["service"]]))

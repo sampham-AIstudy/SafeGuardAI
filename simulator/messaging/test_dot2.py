@@ -1,8 +1,6 @@
-"""Kiểm `lab-messaging/2` (đợt 2 D38): nhiều tệp, âm thanh/video, tin thoại, trả lời, biên nhận, liên kết.
+"""Check /2 attachments, media, replies, receipts and links against ca/ca-ky-vong-dot2.json.
 
     python3 -m unittest -v simulator.messaging.test_dot2
-
-Kết quả mong đợi viết tay trong `ca/ca-ky-vong-dot2.json`; bộ kiểm này không sửa ca đợt 1.
 """
 
 import base64
@@ -203,7 +201,7 @@ class Protocol2(unittest.TestCase):
         files = next(c for c in CASES if c["ten"] == "nhieu_tep_dung_thu_tu")
         self.assertTrue(any("tra_loi" in p for p in protocol.validate(build(reply, protocol.SCHEMA))))
         self.assertNotEqual(protocol.validate(build(receipts, protocol.SCHEMA)), [])
-        # Giao thức /1 vốn cho nhiều phần tệp (giới hạn một tệp nằm ở phiên); âm thanh/video ở /1 là tệp thông thường.
+        # The /1 protocol permits multiple files while the session allows one.
         old = build(files, protocol.SCHEMA)
         self.assertEqual(protocol.validate(old), [])
         self.assertEqual([p.get("dang") for p in old["su_kien"][1]["phan"][1:]], ["anh", "pdf", "tep", "tep", "tep", "tep"])

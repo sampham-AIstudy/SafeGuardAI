@@ -1,4 +1,7 @@
-"""Hợp đồng đầu vào/đầu ra của Clef và Qwen Omni, không khởi tạo dịch vụ khi import."""
+"""Input and output contracts of Clef and Qwen Omni. Importing creates no service client.
+
+Prompts, Clef criteria and the error messages that land in trace rows are research data and stay unchanged.
+"""
 
 from base64 import b64encode
 import json
@@ -41,7 +44,7 @@ SYSTEM = (
 
 
 class ServiceError(RuntimeError):
-    """Lỗi vận chuyển, giới hạn hoặc hợp đồng dịch vụ. Dừng lượt thật để tránh lặp chi phí."""
+    """Transport, limit or contract error of a service. Stops the real run to avoid repeated cost."""
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -87,7 +90,7 @@ def clef_result(payload):
 class CloudflareClef:
     def __init__(self, account, token, deadline):
         if not re.fullmatch(r"[a-fA-F0-9]{32}", account) or not token:
-            raise ValueError("Thiếu định danh Cloudflare hoặc khóa Workers AI.")
+            raise ValueError("Missing Cloudflare account id or Workers AI token.")
         self.url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{CLEF_ID}"
         self.token = token
         self.deadline = deadline
@@ -95,6 +98,7 @@ class CloudflareClef:
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
     def __call__(self, anchor, image):
+        from experiments.m4 import run_guard  # local side only; Modal containers do not ship experiments.m4
         started = monotonic()
         remaining = self.deadline - started
         if remaining <= 0 or self.calls >= CLEF_LIMIT or self.tokens + CLEF_CONTEXT > CLEF_TOKEN_BUDGET:
@@ -102,6 +106,7 @@ class CloudflareClef:
         data = json.dumps(clef_request(anchor, image), ensure_ascii=False).encode()
         request = Request(self.url, data=data, headers={"Authorization": f"Bearer {self.token}",
                                                         "Content-Type": "application/json"})
+        run_guard.checkpoint(send=True)  # last step before the request leaves the process; uses the reservation
         self.calls += 1
         try:
             with self.opener.open(request, timeout=min(45, remaining)) as response:
@@ -134,7 +139,7 @@ def omni_input(parts, prior, event):
 
 
 def final_json(text):
-    """Bỏ phần suy nghĩ khi model trả thẻ đóng; chỉ lưu câu trả lời ngắn."""
+    """Drop the thinking part when the model closes it; keep only the short answer."""
     if "</think>" in text:
         text = text.rsplit("</think>", 1)[1]
     elif "<think>" in text:

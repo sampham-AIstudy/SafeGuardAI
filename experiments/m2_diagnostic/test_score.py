@@ -1,4 +1,4 @@
-"""Fixture tối thiểu để kiểm đường chấm, không thuộc mẫu SGC-250."""
+"""Minimal fixture for the scoring path, outside the SGC-250 sample."""
 
 from copy import deepcopy
 from pathlib import Path

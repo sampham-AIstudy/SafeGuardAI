@@ -1,10 +1,12 @@
-"""Chấm thăm dò DeReLab: ghép vết với nhãn ở máy chấm, tách mốc đổi và giữ trong từng đoạn giả thuyết.
+"""Score the DeReLab probe: join the trace with labels on the scoring machine and split change and keep steps
+within each hypothesis segment.
 
-Ba cách dự đoán ở mốc t sau mốc đầu của đoạn:
-- reread: đọc lại độc lập toàn bộ nguồn đến t;
-- carry: cùng nguồn, thêm đúng câu ghi dự đoán của reread ở t-1;
-- keep: không gọi mô hình, giữ nguyên dự đoán reread ở t-1.
-Thiếu đầu ra hợp lệ tính sai. Độ bất định lấy mẫu lại theo đồ thị.
+Three predictions at step t after the first step of a segment:
+- reread: independent reread of all sources up to t;
+- carry: same sources plus exactly one sentence with the reread prediction at t-1;
+- keep: no model call, keep the reread prediction at t-1.
+A missing valid output counts as wrong. Uncertainty resamples by graph.
+The note in the score output is part of the result and stays unchanged.
 """
 
 import argparse
@@ -24,13 +26,13 @@ def load_trace(path):
     for line in Path(path).read_text().splitlines():
         row = json.loads(line)
         if row["key"] in rows:
-            raise ValueError(f"Khóa lặp trong vết: {row['key']}")
+            raise ValueError(f"Duplicate key in the trace: {row['key']}")
         rows[row["key"]] = row
     return rows
 
 
 def records(payload, release, trace):
-    """Một bản ghi cho mỗi mốc đã lên kế hoạch, kể cả khi vết thiếu."""
+    """One record per planned step, even when the trace lacks it."""
     out = []
     for tier, gid, number, conversation in dere_data.selected_conversations(payload, release):
         for item in dere_data.steps(conversation):
@@ -47,7 +49,7 @@ def records(payload, release, trace):
                 record["pred"]["keep"] = (prior or {}).get("answer")
                 record["prior"] = (prior or {}).get("answer")
                 if carry and carry.get("prior") not in (record["prior"], dere_data.NO_PRIOR):
-                    raise ValueError(f"Nhận định mang theo lệch vết ở {carry['key']}")
+                    raise ValueError(f"Carried prior differs from the trace at {carry['key']}")
             out.append(record)
     return out
 
@@ -86,7 +88,7 @@ def paired(updates):
 
 
 def anchoring(updates):
-    """Tỷ lệ trùng dự đoán trước, tách theo dự đoán trước đúng hay sai so với nhãn mốc trước."""
+    """Rate of matching the prior prediction, split by whether the prior was right or wrong for the previous label."""
     out = {}
     for condition in ("prior_correct", "prior_wrong"):
         subset = [r for r in updates if r["prior"] is not None

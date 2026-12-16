@@ -1,11 +1,7 @@
-"""Kịch bản chỉ văn bản dùng chung cho mã trước và sau D38: sinh mốc so luồng V1 và một phiên SQLite định dạng cũ.
+"""Text-only scenario for the pre/post-D38 V1 baseline and legacy SQLite session. Build the
+reference from git archive f00ce18.
 
-Chạy trên mã cũ để tạo mốc (từ gốc một bản `git archive f00ce18`):
-
-    python3 <kho>/simulator/lab/fixtures/kich_ban_van_ban.py --out <kho>/simulator/lab/fixtures/van-ban-f00ce18.json --nguon f00ce18
-
-Tệp chỉ nhập API văn bản có ở cả hai bản (`Session.create/send/edit/withdraw/permission/revocable/outage/ack/tick`),
-nên khi chạy trong một cây mã nào thì dùng đúng mã của cây đó. Không dùng dữ liệu thật.
+    python3 <repo>/simulator/lab/fixtures/kich_ban_van_ban.py --out <repo>/simulator/lab/fixtures/van-ban-f00ce18.json --nguon f00ce18
 """
 
 import argparse
@@ -17,7 +13,7 @@ import tempfile
 
 sys.path.insert(0, os.getcwd())
 
-from simulator.lab.engine import live_view   # noqa: E402  (mã của cây đang chạy)
+from simulator.lab.engine import live_view   # noqa: E402  (use the active source tree)
 from simulator.lab.session import Session, Store   # noqa: E402
 
 PEOPLE = [{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True, "danh_ba": True}]
@@ -25,7 +21,7 @@ UPDATE = "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk
 
 
 def play(store) -> Session:
-    """Chuỗi thao tác cố định; mọi nhánh vòng đời thẻ của Lab văn bản đều đi qua."""
+    """Exercise all text Lab card lifecycle branches in a fixed order."""
     session = Session.create(store, people=PEOPLE, display_delay=1, name="Kịch bản văn bản")
     session.tick()
     session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "1")
@@ -76,7 +72,7 @@ def snapshot(session: Session) -> dict:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", required=True)
-    parser.add_argument("--nguon", help="commit của cây mã đang chạy, khi cây không có .git (git archive)")
+    parser.add_argument("--nguon", help="source commit for a Git archive without .git")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         store = Store(os.path.join(folder, "lab.sqlite3"))

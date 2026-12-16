@@ -1,5 +1,5 @@
-// Chạy chú giải bốn lớp của liên kết trong Inspector (static/inspect-core.js `linkEvidence`) trên dữ liệu
-// /api/inspect/<phiên>/trang_thai thật. Dùng trong test_d18_dot2.py và bằng chứng sửa D18 tại 6ecb482:
+// Check four-layer link annotations via static/inspect-core.js.
+// Use actual Inspector state in test_d18_dot2.py.
 //   node simulator/lab/link_evidence_run.js <trang_thai.json> → JSON {tin: {nhan, bang_chung}} ra stdout.
 "use strict";
 const fs = require("node:fs");

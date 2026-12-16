@@ -1,4 +1,4 @@
-"""Đọc một phiên bản tin. Đoạn dẫn luôn trỏ vào chữ gốc."""
+"""Read one message version and keep all cited spans anchored in the original text."""
 from dataclasses import dataclass, field
 import re
 
@@ -125,7 +125,7 @@ def account_mentions(message, numbers, destination):
                 continue
             if not any(mark.end() <= item.tu - part.start() for mark in markers):
                 continue
-            # Không gán tình trạng của một mệnh đề có nhiều số cho riêng một tài khoản.
+            # Avoid assigning a claim's status to one account when the claim mentions several numbers.
             tail = message.noi_dung[item.den:part.end()]
             explanation = (match_span(message, part)
                            if len(local) == 1 and ACCOUNT_REASON.search(tail) else None)

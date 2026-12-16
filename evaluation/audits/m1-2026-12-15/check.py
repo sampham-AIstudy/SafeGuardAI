@@ -1,4 +1,4 @@
-"""Hậu kiểm M1 trên vết đã có. Chạy từ gốc kho, chỉ in thống kê gộp."""
+"""Audit existing M1 traces from the repository root and print aggregates only."""
 
 from collections import Counter
 from hashlib import sha256
@@ -221,7 +221,7 @@ def babi():
 
 if __name__ == "__main__":
     if not __debug__:
-        raise SystemExit("Cần bật assert để hậu kiểm.")
+        raise SystemExit("Enable assertions for this audit.")
     sgc()
     lab()
     babi()

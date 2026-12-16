@@ -1,4 +1,4 @@
-"""Khởi chạy nền tảng nhắn tin nghiên cứu và Safeguard Inspector (chỉ dữ liệu hư cấu, chỉ máy này).
+"""Launch the local messaging Lab and Safeguard Inspector with fictional data only.
 
     python3 -m simulator.lab [--port 8765] [--db .local/lab/lab.sqlite3]
 """
@@ -13,8 +13,8 @@ from simulator.lab.server import serve
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--port", type=int, default=8765, help="cổng loopback; bận thì tự chọn cổng trống")
-    parser.add_argument("--db", default=".local/lab/lab.sqlite3", help="tệp SQLite lưu phiên (ngoài Git)")
+    parser.add_argument("--port", type=int, default=8765, help="loopback port with automatic fallback if busy")
+    parser.add_argument("--db", default=".local/lab/lab.sqlite3", help="SQLite session database outside Git")
     args = parser.parse_args(argv)
     Path(args.db).parent.mkdir(parents=True, exist_ok=True)
     lab, httpd = serve(args.db, port=args.port)

@@ -1,4 +1,4 @@
-"""Hồi quy lời giải thích trên chữ thực hiển thị, với dữ liệu phát triển đã mở."""
+"""Regression checks for the explanation text actually displayed, using open development data."""
 from copy import deepcopy
 import unittest
 from unittest.mock import patch

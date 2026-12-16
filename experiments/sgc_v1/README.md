@@ -6,7 +6,7 @@ Bộ chấm gốc xác minh băm dữ liệu, giao thức và dự đoán. Kết
 
 Chưa quy lỗi cho truy xuất, đọc quan hệ hay ngưỡng. Mức bỏ sót áp dụng cho cấu hình chữ và định nghĩa cảnh báo ở trên. SGC-250 là nguồn nội bộ cân bằng, nhãn thời điểm do hướng dẫn xác lập, đã có lộ một phần thông tin sau khóa. Xem [kiểm nguồn](../../docs/topics/evaluation/existing-evidence-by-data-need.md). Kết quả không dùng để chỉnh hệ theo ca hoặc suy ra hiệu quả triển khai.
 
-Chạy từ gốc repo bằng lệnh dưới với một thư mục riêng chưa tồn tại. Tệp dự đoán từng ca nằm cục bộ dưới .local và chỉ thống kê gộp được chia sẻ.
+Run the command from the repository root with a new private output directory. Per-case predictions stay under .local and only aggregate statistics are shared.
 
 ```sh
 python3 -m experiments.sgc_v1.run .local/sgc-v1-replay

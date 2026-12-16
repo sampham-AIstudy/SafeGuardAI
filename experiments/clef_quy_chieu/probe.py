@@ -1,4 +1,4 @@
-"""Thăm dò dev: đổi lời chỉ khoản trên cùng bảng hư cấu; giữ lại cả lỗi dịch vụ."""
+"""Development probe that changes the row reference on the same fictional table and records service errors."""
 import argparse
 import base64
 import io
@@ -27,7 +27,7 @@ def image_data(recipients):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--swap", action="store_true", help="Hoán đổi bên nhận trên hai dòng ảnh")
+    parser.add_argument("--swap", action="store_true", help="Swap the recipients in the two image rows")
     args = parser.parse_args()
     path = args.output
     account = os.environ["CLOUDFLARE_ACCOUNT_ID"].strip()

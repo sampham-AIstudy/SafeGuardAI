@@ -1,4 +1,4 @@
-"""Chẩn đoán biên cụm chỉ người tại một phiên bản tin."""
+"""Diagnose the boundaries of person-reference spans in one message version."""
 import re
 
 from experiments.exp018.run import OPEN, SELF, FLAGS, alternatives, doc_s, key, ref

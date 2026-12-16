@@ -1,4 +1,4 @@
-"""Kiểm đường giao theo phần từ bản xuất của Lab cục bộ."""
+"""Check per-part delivery from local Lab exports."""
 
 import json
 from pathlib import Path
@@ -130,7 +130,7 @@ class ObservationReplayTests(unittest.TestCase):
         self.session.tick()
         stream = self.session.export_platform()
         stream["su_kien"][-1]["gio_giao"] += 1
-        with self.assertRaisesRegex(ValueError, "trong nhịp phát"):
+        with self.assertRaisesRegex(ValueError, "within the emission tick"):
             ObservationReplay(stream)
 
 

@@ -1,4 +1,4 @@
-"""Đọc hai vai trong một lời nhờ và dùng tin trả lời để làm rõ vai."""
+"""Read two roles in a request and use the reply to clarify them."""
 import argparse
 import json
 import os
@@ -63,7 +63,7 @@ def cap_nhat(nguoi, ban_ghi, i, q):
         trace["ly_do"] = "khac_dich_hoac_thieu_menh_de"
         return result
     text = q["chu"]
-    # Chỉ nhận một lời đồng nhất khẳng định; câu hỏi, phủ định và lựa chọn để ngỏ.
+    # Accept only affirmative identification. Leave questions, negations, and alternatives unresolved.
     if re.search(r"\?|\b(không|chẳng|chưa|hay|hoặc|có lẽ|hình như)\b", text, FLAGS):
         trace["ly_do"] = "chua_khang_dinh"
         return result
@@ -122,7 +122,7 @@ def main():
     args = parser.parse_args()
     data = json.loads(args.input.read_text(encoding="utf-8"))
     if data["schema"] != "d18-vai-in/1":
-        parser.error("sai phiên bản dữ liệu")
+        parser.error("invalid data version")
     result = {"schema": "d18-vai-out/1", "ca": [case_result(c) for c in data["ca"]]}
     with NamedTemporaryFile(dir=args.output.parent, mode="w", encoding="utf-8",
                             delete=False) as f:

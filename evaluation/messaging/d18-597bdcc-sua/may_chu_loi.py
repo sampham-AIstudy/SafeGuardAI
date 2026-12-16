@@ -1,4 +1,4 @@
-"""Chạy từ gốc cây mã: python3 <đường dẫn>/may_chu_loi.py <cổng> <sqlite>. Máy chủ Lab thử: mọi câu UPDATE bảng tep bị bỏ qua (giả lập ghi byte mất), để xem giao diện khi giao dịch lỗi."""
+"""Inject UPDATE failures in a test Lab server started from the source root."""
 import sys, sqlite3
 sys.path.insert(0, __import__("os").getcwd())
 from http.server import ThreadingHTTPServer

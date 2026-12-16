@@ -1,9 +1,9 @@
-"""Phát lại đầu phiên D18 cũ và dừng sau từng nhịp, dùng nguyên HTTP và trang của Lab."""
+"""Replay the start of the D18 session through the Lab pages and HTTP, pausing after each tick."""
 import json
 from pathlib import Path
 import sys
 
-# Dùng chương trình kiểm đã lưu, không sửa nó hoặc đồng hồ của Lab trong kho.
+# Use the saved check without modifying it or the Lab clock.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "d18-dc7d10c"))
 import phien_kiem
 
@@ -12,8 +12,8 @@ old_steps = phien_kiem.checkpoints
 
 def each_tick(session):
     original = old_steps(session)
-    yield next(original)  # Mở và đóng tab Bút khi chưa có thẻ.
-    next(original)        # Lượt #5 xử lý ở nhịp 7, lệnh #1 sẽ áp ở nhịp 10.
+    yield next(original)  # Open and close the tab for Bút before any card exists.
+    next(original)        # Process turn 5 at tick 7 and apply command 1 at tick 10.
     for done in range(7, 13):
         if done == 11:
             session.revocable(False, "cam-go")

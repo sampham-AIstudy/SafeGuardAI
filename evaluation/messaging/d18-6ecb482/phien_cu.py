@@ -1,4 +1,4 @@
-"""Từ gốc mã tương ứng: tạo bằng mã đợt 1, mở & đối chiếu bằng mã ứng viên."""
+"""Create with phase 1 code, then reopen and compare with candidate code."""
 import json
 import sys
 from pathlib import Path

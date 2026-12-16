@@ -1,10 +1,10 @@
-// Phần thuần của cửa sổ nhắn tin đợt 2–3 (lab-messaging/2, /3): liên kết, trích dẫn trả lời, biên nhận, khay tệp, lỗi micro,
-// danh sách hội thoại và chuyển tiếp.
-// Không đụng DOM và không đọc biến toàn cục của trang, để kiểm được bằng Node (simulator/lab/chat_core_run.js, chat_core_dot3_run.js).
+// Pure phase 2–3 chat logic for links, receipts, files,
+// conversation lists and forwarding.
+// Avoid DOM and page globals so Node can test these functions.
 "use strict";
 
 var ChatCore = (function () {
-  // Tên miền như trình duyệt hiểu (punycode, chữ thường). Địa chỉ không có giao thức được đọc như http://.
+  // Use lowercase browser hostnames and punycode.
   function linkHost(url) {
     try {
       const full = /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : `http://${url}`;
@@ -14,8 +14,8 @@ var ChatCore = (function () {
     }
   }
 
-  // Cắt chữ thành đoạn chữ thường và đoạn liên kết theo danh sách máy chủ đã tách (`lien_ket`: [{url, mien}]).
-  // Tìm theo chuỗi từ vị trí hiện tại, không dùng chỉ số của Python (khác đơn vị với chuỗi UTF-16 của JS).
+  // Split authored text using the server-provided links.
+  // Scan from the current position because Python offsets differ from UTF-16.
   function splitLinks(text, links) {
     const out = [];
     let cursor = 0;
@@ -37,7 +37,7 @@ var ChatCore = (function () {
     return files.length === 1 ? one(files[0]) : `${one(files[0])} và ${files.length - 1} tệp khác`;
   }
 
-  // Trích dẫn trong bong bóng trả lời. `name(id)` đổi mã người sang tên.
+  // Render the reply quote using name(id) for display.
   function quoteView(reply, name) {
     if (!reply) return null;
     const title = reply.nguoi_gui ? `Trả lời ${name(reply.nguoi_gui)}` : "Trả lời";
@@ -51,7 +51,7 @@ var ChatCore = (function () {
     };
   }
 
-  // Trạng thái tin mình gửi: chỉ nói điều tín hiệu chứng minh được. `clock(ns)` định dạng đồng hồ.
+  // Show outgoing status only to the extent supported by receipts.
   function receiptText(view, peer, clock) {
     if (!view) return null;
     const lines = [`Máy chủ đã lưu bản ${view.ban} lúc ${clock(view.luu)}.`];
@@ -71,8 +71,8 @@ var ChatCore = (function () {
     return { nhan: label, muc: level, chi_tiet: lines.join(" "), ban_cu: view.ban_cu ? `bản ${view.ban_cu.ban} ${view.ban_cu.muc === "doc" ? "đã xem" : "đã nhận"}` : null };
   }
 
-  // Biên nhận cần gửi: `nhan` cho mọi bản hiện hành của người khác app này đã có; `doc` cho bản đang trong vùng nhìn
-  // khi tab đang hiện. `pending`: khóa "tin@ban:muc" đang gửi hoặc đã gửi trong tab này.
+  // Acknowledge each loaded peer version. Mark read only for visible bubbles
+  // in a visible tab. Track pending or sent keys as tin@ban:muc.
   function receiptsToSend(messages, seen, tabVisible, pending) {
     const out = [];
     for (const m of messages || []) {
@@ -84,9 +84,9 @@ var ChatCore = (function () {
     return out;
   }
 
-  // Chia biên nhận cần gửi thành các lô không quá `size` mục (giới hạn máy chủ `gioi_han.bien_nhan_moi_lo`). Giữ thứ tự:
-  // mỗi lô là một yêu cầu riêng, nên lô sau vẫn đi khi lô trước đã ghi; `doc` của một tin đi kèm `nhan` của nó nếu
-  // cả hai cùng cần gửi, để một lô không bao giờ có `doc` mà thiếu `nhan` đi trước (máy chủ vẫn tự ghi `nhan` cùng `doc`).
+  // Group receipts into batches bounded by size.
+  // Each batch is independent so earlier successes remain committed.
+  // When both are needed keep doc with its matching nhan.
   function receiptBatches(items, size) {
     const limit = Math.max(1, Math.floor(size) || 1);
     const out = [];
@@ -105,15 +105,15 @@ var ChatCore = (function () {
     return out;
   }
 
-  // Sau một lô: khóa "tin@ban:muc" cần bỏ dấu đang gửi để gửi lại sau. Mục máy chủ đã ghi hoặc đã có, hay bị từ chối
-  // vĩnh viễn (tin thu hồi, bản không có…) thì giữ dấu: gửi lại cũng không đổi gì. `doc` bị từ chối vì tab đang ẩn thì
-  // gửi lại khi tab hiện.
+  // Release pending keys for retryable failures after a batch.
+  // Keep permanent failures such as withdrawn or missing versions marked.
+  // Retry visibility-dependent reads when the tab becomes visible.
   function receiptsToRetry(result) {
     const later = new Set(["doc_can_tab_dang_hien"]);
     return ((result && result.muc) || []).filter((r) => later.has(r.ket_qua)).map((r) => `${r.tin}@${r.ban}:${r.muc}`);
   }
 
-  // Khay tệp chờ gửi: lỗi chặn gửi và cảnh báo, theo giới hạn máy chủ trả trong `gioi_han`.
+  // Report blocking errors and warnings against server attachment limits.
   function trayCheck(files, limits) {
     const errors = [], warnings = [];
     const total = files.reduce((n, f) => n + f.size, 0);
@@ -128,29 +128,29 @@ var ChatCore = (function () {
     return { ok: !errors.length, errors, warnings, total };
   }
 
-  // Quyền gửi cùng tin (cùng giao dịch với tin): `flags[i]` là quyền riêng của mục khay thứ i theo thứ tự đang hiện,
-  // thành phần f{i+1}; `c1` chỉ có khi tin có chữ. Quyền gắn với mục khay, nên bỏ một tệp thì các tệp sau dồn số mà
-  // vẫn giữ quyền của chính chúng.
+  // Include permissions in the message transaction. flags[i] maps to
+  // part f{i+1}. Include c1 only when text exists.
+  // Preserve independent permissions when reordering.
   function sendPermissions(flags, hasText, chu) {
     const out = Object.fromEntries(flags.map((v, i) => [`f${i + 1}`, !!v]));
     if (hasText || !flags.length) out.c1 = !!chu;
     return out;
   }
 
-  // Quyền của các tệp đang chờ gửi, đúng giá trị riêng từng mục: các mục khay theo thứ tự, rồi bản thu đang nghe lại
-  // (nếu có). Nhãn nút, ô "tệp" và nút 🛡/🔒 của từng mục đều vẽ từ đây; tin thoại gửi đúng `rec.doc` qua voicePermissions.
+  // List current per-item permissions in tray order followed by any pending recording.
+  // Drive labels, file controls and item icons from these values.
   function pendingFileFlags(tray, rec) {
     const flags = tray.map((t) => !!t.doc);
     if (rec && rec.stage === "nghe_lai") flags.push(!!rec.doc);
     return flags;
   }
 
-  // Quyền gửi kèm tin thoại: tin chỉ có một phần âm thanh f1, lấy đúng quyền riêng của bản thu đang hiện ở thanh nghe lại.
+  // Send voice as f1 with the recording's own permission.
   function voicePermissions(rec) {
     return sendPermissions([!!rec.doc], false, false);
   }
 
-  // Nút "Safeguard đọc" của khung soạn: tóm tắt quyền chữ và từng tệp đang chờ (khay và bản thu đang nghe lại).
+  // Summarize text and pending attachment access on the composer button.
   function shareLabel(chu, flags) {
     const parts = [!!chu].concat(flags.map(Boolean));
     const on = parts.filter(Boolean).length;
@@ -174,7 +174,7 @@ var ChatCore = (function () {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
 
-  // Lỗi getUserMedia/MediaRecorder thành câu cho người dùng; `name` là DOMException.name (hoặc mã riêng).
+  // Translate getUserMedia and MediaRecorder exception names into user messages.
   function micError(name) {
     const text = {
       NotAllowedError: "Micro đang bị chặn cho trang này. Bấm biểu tượng bên trái thanh địa chỉ, cho phép micro rồi thử lại.",
@@ -193,7 +193,7 @@ var ChatCore = (function () {
     return text[name] || `Không thu âm được (${name}).`;
   }
 
-  // Kiểu MediaRecorder đầu tiên trình duyệt hỗ trợ; "" để trình duyệt tự chọn.
+  // Select the first supported recorder type or leave selection to the browser.
   function recorderType(isSupported) {
     for (const type of ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm", "audio/mp4"]) {
       if (isSupported(type)) return type;
@@ -205,9 +205,9 @@ var ChatCore = (function () {
     return /ogg/.test(type) ? "ogg" : /mp4/.test(type) ? "m4a" : "webm";
   }
 
-  // ---- đợt 3 (lab-messaging/3): hai hội thoại, chuyển tiếp ----
+  // Phase 3 direct chats and forwarding
 
-  // Dòng xem trước của một hội thoại trong danh sách (`item` = một phần tử `cac_hoi_thoai`).
+  // Preview a cac_hoi_thoai entry.
   function conversationPreview(item, myId) {
     const last = item && item.tin_cuoi;
     if (!last) return "Chưa có tin nào";
@@ -217,31 +217,31 @@ var ChatCore = (function () {
     return `${who}${last.chuyen_tiep ? "↪ " : ""}${body}`;
   }
 
-  // Hội thoại đang không mở cần tải về trước khi báo "đã nhận". `can_bao_nhan` của danh sách chỉ có mã tin và số bản,
-  // không có nội dung, nên nó chỉ là tín hiệu "có bản mới chưa báo nhận": cửa sổ phải tải chính hội thoại đó rồi mới báo
-  // `nhan` cho đúng các bản có trong phản hồi (receiptsToSend trên tin đã tải). "Đã xem" chỉ gửi khi bong bóng thật sự
-  // hiện trong hội thoại đang mở. Bỏ hội thoại mà mọi bản chờ đều đã gửi hoặc đang gửi từ tab này.
+  // Fetch inactive conversations before reporting receipt.
+  // can_bao_nhan contains no content and only signals unacknowledged versions.
+  // Call receiptsToSend on the actual response. Report reads only for visible bubbles
+  // in the active chat. Skip versions already acknowledged or in flight.
   function conversationsToLoad(conversations, current, pending) {
     return (conversations || []).filter((c) => c.id !== current
       && (c.can_bao_nhan || []).some((item) => !pending.has(`${item.tin}@${item.ban}:nhan`))).map((c) => c.id);
   }
 
-  // Bản nháp của một hội thoại (đợt 3): chữ, tin đang trả lời, khay tệp và quyền Safeguard của tin sắp gửi (`share`:
-  // chữ và mặc định cho tệp mới). Mỗi hội thoại giữ quyền riêng, nên đổi quyền ở hội thoại này không đổi bản nháp kia.
+  // Keep text, reply target, tray and permissions in each conversation draft.
+  // Keep text access and new attachment defaults independent across conversations.
   function draftOf(drafts, id) {
     const d = drafts.get(id);
     return d ? { text: d.text, replyTo: d.replyTo, tray: d.tray, share: { ...d.share } }
       : { text: "", replyTo: null, tray: [], share: { chu: true, tep: true } };
   }
 
-  // Đổi hội thoại: cất bản nháp đang soạn (kể cả quyền Safeguard) của `from`, trả bản nháp của `to`.
+  // Save the outgoing draft including permissions and restore the next one.
   function switchDraft(drafts, from, to, current) {
     drafts.set(from, { text: current.text, replyTo: current.replyTo, tray: current.tray, share: { ...current.share } });
     return draftOf(drafts, to);
   }
 
-  // Mọi biên nhận cửa sổ cần gửi: hội thoại đang mở theo tin đã tải và vùng nhìn; hội thoại khác chỉ "đã nhận", chỉ cho
-  // bản có trong phản hồi đã tải của chính hội thoại đó (`loaded`: Map hội thoại -> danh sách tin đã tải).
+  // Compute active receipts from loaded messages and viewport state.
+  // Use the loaded map for inactive chats and report delivery only.
   function windowReceipts(state, seen, tabVisible, pending, loaded) {
     let items = receiptsToSend(state.tin, seen, tabVisible, pending);
     for (const [id, tin] of loaded || []) {
@@ -250,8 +250,8 @@ var ChatCore = (function () {
     return items;
   }
 
-  // Nhãn của bản sao chuyển tiếp. `view` = `chuyen_tiep` máy chủ trả; `myId` để gọi tác giả là "bạn".
-  // Chỉ thành viên hội thoại nguồn mới có `nguon`, nên chỉ họ thấy trạng thái và đường về tin gốc.
+  // Render the forwarded copy label using chuyen_tiep and myId.
+  // Only source members receive nguon with status and navigation.
   function forwardLabel(view, myId) {
     if (!view) return null;
     const author = view.tac_gia === myId ? "bạn" : view.tac_gia_ten;
@@ -264,15 +264,15 @@ var ChatCore = (function () {
     return out;
   }
 
-  // Mặc định của hộp chuyển tiếp: mọi phần được chọn; ô quyền chưa chỉnh (`chu_dong: false`) chỉ hiển thị quyền hiện
-  // tại của phần nguồn, còn máy chủ lấy quyền nguồn tại lúc ghi bản sao.
+  // Select every part initially. Untouched controls follow the current
+  // source permission and the server resolves it when writing the copy.
   function forwardDefaults(message) {
     const parts = (message && message.phan) || [];
     return parts.map((p) => ({ ma: p.ma, chon: true, doc: !(message.quyen_phan && message.quyen_phan[p.ma] === false), chu_dong: false }));
   }
 
-  // Nguồn đổi quyền khi hộp đang mở: ô chưa chỉnh theo quyền mới nhất của nguồn; ô người dùng đã chỉnh giữ nguyên.
-  // Trả true nếu có ô đổi (để vẽ lại hộp).
+  // Refresh untouched controls when source permissions change. Preserve overrides.
+  // Return true when the dialog needs redrawing.
   function forwardLive(choices, quyenPhan) {
     let changed = false;
     for (const c of choices) {
@@ -283,8 +283,8 @@ var ChatCore = (function () {
     return changed;
   }
 
-  // Thân yêu cầu chuyển tiếp từ lựa chọn trong hộp; null khi chưa chọn phần nào hoặc chưa có đích. Chỉ ô quyền người
-  // dùng đã chỉnh mới vào `quyen` (ghi đè); ô còn lại để máy chủ lấy quyền nguồn tại giao dịch gửi.
+  // Build the request or return null for incomplete selection.
+  // Send only explicit overrides in quyen. Resolve all other permissions at write time.
   function forwardBody(message, choices, dest) {
     const picked = choices.filter((c) => c.chon);
     if (!dest || !picked.length) return null;

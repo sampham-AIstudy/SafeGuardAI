@@ -1,7 +1,6 @@
-"""Proxy cục bộ làm chậm yêu cầu biên nhận để giữ nhiều lô còn chờ trong lúc thử tab nền, cuộn và tab thứ hai.
-Tùy chọn trả 503 cho K yêu cầu biên nhận đầu tiên (giả lập lỗi tạm; yêu cầu đó không tới Lab). Mọi yêu cầu khác
-chuyển nguyên. Ghi mỗi POST .../bien_nhan (tab, số mục, mã trả, số đã ghi) vào stdout dạng JSON từng dòng.
-    python3 cham_bien_nhan.py <cổng nghe> <cổng Lab> [trễ ms=1500] [K lỗi tạm=0]"""
+"""Delay receipt requests through a local proxy to test pending batches, background tabs, scrolling
+and a second tab.
+"""
 import json
 import sys
 import time

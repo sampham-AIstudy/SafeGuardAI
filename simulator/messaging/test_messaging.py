@@ -1,4 +1,4 @@
-"""Kiểm giao thức `lab-messaging/1`, cổng quyền và phép chiếu V1 theo tình huống viết tay.
+"""Test lab-messaging/1 permissions and V1 projection with handwritten cases.
 
     python3 -m unittest -v simulator.messaging.test_messaging
 """
@@ -32,7 +32,7 @@ def sample(name: str) -> bytes:
 
 
 def build(case: dict) -> dict:
-    """Luồng `lab-messaging/1` của một ca: thêm mở hội thoại, mã, giờ, tác nhân, phần tệp đầy đủ và tài sản."""
+    """Expand a case with opening events, IDs, times, actors, file parts and assets."""
     events = [{"id": "p1", **OPENING, "gio_phat": 0, "gio_giao": 0, "nguoi": None}]
     assets = {}
     for tick, who, raw in case["thao_tac"]:

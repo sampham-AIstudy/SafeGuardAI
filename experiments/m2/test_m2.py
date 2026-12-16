@@ -1,4 +1,4 @@
-"""Hồi quy kỹ thuật M2, mô phỏng đầu ra mô hình trên phiên thật của Lab."""
+"""Technical regression checks for M2 using simulated model output in a real Lab session."""
 
 from copy import deepcopy
 from hashlib import sha256
@@ -68,7 +68,7 @@ class M2Regression(unittest.TestCase):
             verify_assessment({**self.assessment, "evidence_source": "m2@1/c1"}, parts)
 
     def test_checks_ask_and_warn_for_create_and_update_then_removes_on_revocation(self):
-        # Lời do mô hình tự sinh có thể xuất hiện trong lý do, nhưng không lên thẻ.
+        # Model-generated wording may appear in the rationale and is excluded from the card.
         self.assessment["reason"] = "Hãy chuyển phí ngay."
         self.send(REQUEST, "1")
         self.assertEqual(self.pipeline.run(), "ask")

@@ -1,4 +1,7 @@
-"""Lab M3: giữ liên hệ có quyền, chọn bằng chứng hai chiều và ghi nhận việc xét lại."""
+"""Lab M3: keep authorized contacts, select two-way evidence and record revisions.
+
+Card texts and the validation messages stored in the trace are research data and stay unchanged.
+"""
 
 from experiments.m1.pipeline import M1, retrieve, source_id
 from experiments.m3.adapters import ServiceError, omni_input
@@ -15,7 +18,7 @@ CARD_TEXT = {
 
 
 def ready_items(wanted, visible):
-    """Giới hạn chung cho hai nhánh, ưu tiên nguồn theo thứ tự muốn mở."""
+    """Shared limit for both arms; sources are preferred in the order they should be opened."""
     chosen = {}
     images = 0
     for item in wanted:
@@ -81,7 +84,7 @@ class M3(M1):
             return []
         links = []
         images = [item for item in candidates if item["du_lieu"].get("dang") == "anh"]
-        # Chỉ chấm các cặp chữ–ảnh. Cùng phần cấp lại nhận mã lượt giao mới.
+        # Score only text-image pairs. A part delivered again gets a new delivery id.
         for image in images[-PAIR_LIMIT:]:
             pair = [anchor, image]
             refs = [item["tham_chieu"] for item in pair]
@@ -123,7 +126,7 @@ class M3(M1):
             hints = anchor["du_lieu"]["noi_dung"] if anchor else ""
             candidates, hits = retrieve(visible, {"support_query": hints, "counter_query": hints})
             focus = [anchor] if anchor else []
-            # Nếu hai hướng chọn cùng ảnh thì vẫn giữ đủ phân phối, chỉ mở ảnh một lần.
+            # When both directions pick the same image, keep both distributions but open the image once.
             for polarity in ("support", "counter"):
                 eligible = [(item, scores[polarity]) for item, scores in links
                             if scores[polarity] >= max(scores["open"], scores["unrelated"])]

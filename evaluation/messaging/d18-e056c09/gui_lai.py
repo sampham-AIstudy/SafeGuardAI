@@ -1,4 +1,4 @@
-"""Gửi lại đúng thao tác của Mây trong phiên hư cấu do người kiểm điều khiển."""
+"""Repeat the exact operation by Mây in a manually controlled fictional session."""
 import json
 import sqlite3
 import sys

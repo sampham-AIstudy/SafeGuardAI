@@ -1,4 +1,4 @@
-"""Ghép hai vết thật M3 để đọc mù, giữ riêng cấu hình và lỗi của từng nguồn."""
+"""Join two real M3 traces for blind reading, keeping the configuration and errors of each source apart."""
 import argparse
 import json
 import os
@@ -16,10 +16,10 @@ def pair(live, local, output, seed):
         manifest = folder / "manifest.json"
         meta = json.loads(manifest.read_text())
         if meta["simulated"] is not False:
-            raise ValueError("Có lượt mô phỏng.")
+            raise ValueError("A simulated run is included.")
         shared = {k: meta[k] for k in ("package", "protocol_sha256", "generation", "prompts")}
         if sources and shared != sources[0]["shared"]:
-            raise ValueError("Gói, giao thức hoặc cấu hình chung lệch.")
+            raise ValueError("Package, protocol or shared configuration differ.")
         trace = folder / "trace.jsonl"
         sources.append({"folder": str(folder), "shared": shared, "manifest_sha256": file_digest(manifest),
                         "trace_sha256": file_digest(trace)})
@@ -27,11 +27,11 @@ def pair(live, local, output, seed):
             k = r["key"]
             if k in rows or r["backend"] not in allowed or any(
                     r[i] != calls[k][i] for i in ("backend", "family", "method", "cases", "step")):
-                raise ValueError(f"Trùng hoặc sai nhánh {k}")
-            # Giữ đầu ra gốc ở vết riêng. Không đưa phần sinh dở vào gói chú giải.
+                raise ValueError(f"Duplicate or wrong arm {k}")
+            # Keep raw outputs in the separate traces. Do not put partial generations into the annotation package.
             rows[k] = {name: value for name, value in r.items() if name != "raw"}
     if rows.keys() != calls.keys():
-        raise ValueError(f"Thiếu {len(calls.keys() - rows.keys())} lượt.")
+        raise ValueError(f"Missing {len(calls.keys() - rows.keys())} requests.")
     output.mkdir(exist_ok=False)
     ordered = [rows[k] for k in calls]
     (output / "trace.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in ordered))

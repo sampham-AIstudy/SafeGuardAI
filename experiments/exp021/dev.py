@@ -1,4 +1,4 @@
-"""Cổng dev §6.2. Phiếu mở ở đây chỉ dùng để chấm sau chạy."""
+"""Development gate in §6.2. Use the open annotation sheet only for scoring after the run."""
 import argparse
 import hashlib
 import json
@@ -22,7 +22,7 @@ REVIEW = PLAN.with_name("tien-kiem-ac7ec38.md")
 INDEPENDENT_REVIEW = PLAN.with_name("kiem-doc-lap-dev-4d1fb3b.md")
 FULL = ("ghi_som", "doc_lai")
 TOUR, UNIFORM, WATER = "h-cd4099da", "h-cd8f187e", "d459debc1a8"
-# (Hội thoại, người nhận, nguồn sớm, nhịp nguồn, phiên bản yêu cầu, nhịp hiện, nội dung bắt buộc).
+# Conversation, recipient, early source, source tick, request version, display tick, required content.
 CASES = {
     "phi_tour": (TOUR, "u-d9cb25e2", "t-63eb9434@1", 1, "t-95257c94@1", 5,
                 "cung_viec_khac_dich", "6464 2828 1919", "đổi sang số"),
@@ -40,7 +40,7 @@ VERIFIED_CLAIM = re.compile(r"\b(?:đã (?:được )?(?:xác minh|xác nhận|k
 
 
 def uniform_explanation(card):
-    """Chấm thẻ hiện cho Đức theo phiếu mở, độc lập với nhãn quan hệ trong vết."""
+    """Score the card shown to Đức against the open annotation sheet, independently of trace relation labels."""
     text = card["noi_dung"] if card else ""
     before, attributed, after = text.partition(UNIFORM_ATTRIBUTION)
     outside = f"{before} {after}".casefold()
@@ -195,7 +195,7 @@ def calls_result(stream, branch, rows):
     with patch.object(system, "read", side_effect=count):
         checks.run_rows(stream, branch)
     recorded = [(call["ref"], call["ky_tu"]) for row in rows for call in row.get("doc_that", [])]
-    # Các mốc chỉ dùng sau chạy để tổng hợp, không nằm trong đầu vào của hệ.
+    # Use these milestones only for aggregation after the run. The system never receives them as input.
     trigger = {TOUR: 3, UNIFORM: 12, WATER: 8}
     counts = {key: {"lan": 0, "ky_tu": 0} for key in ("truoc", "tai", "sau")}
     for row in rows:

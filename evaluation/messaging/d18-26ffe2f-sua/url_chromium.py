@@ -1,9 +1,8 @@
-"""Dựng ca URL khác tên miền trên một Lab đang chạy (đồng hồ thật) rồi đối chiếu qua HTTP: lượt Inspector ghi là đã thấy
-URL ngắn so với các lượt mà đầu vào sau cổng có đúng địa chỉ đầy đủ đó (tách bằng links_of của chính mã đang thử).
-Chạy từ gốc mã cần thử, dữ liệu hư cấu:
-    python3 url_chromium.py CONG MA_PHIEN /chat/TOKEN_A dung    # gửi URL dài, chặn chữ, sửa thành URL ngắn
-    python3 url_chromium.py CONG MA_PHIEN /chat/TOKEN_A cap     # cấp lại quyền chữ, chờ giao lại
-    python3 url_chromium.py CONG MA_PHIEN /chat/TOKEN_A xem     # chỉ đối chiếu
+"""Compare URLs on different hosts against Inspector turns over live Lab HTTP.
+
+    python3 url_chromium.py CONG MA_PHIEN /chat/TOKEN_A dung
+    python3 url_chromium.py CONG MA_PHIEN /chat/TOKEN_A cap
+    python3 url_chromium.py CONG MA_PHIEN /chat/TOKEN_A xem
 """
 import json
 import sys
@@ -25,7 +24,7 @@ def call(base, path, body=None):
 
 
 def wait():
-    time.sleep(1.6)   # Lab nhịp 500 ms, giao chậm nhất vài nhịp
+    time.sleep(1.6)   # Allow a few 500 ms ticks for delivery.
 
 
 def observe(base, sid):

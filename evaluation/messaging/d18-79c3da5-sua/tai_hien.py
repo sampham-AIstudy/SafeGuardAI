@@ -1,13 +1,7 @@
-"""Tái hiện trước/sau lỗi còn lại của D18 đợt 3 tại 79c3da5 (evaluation/messaging/d18-79c3da5/README.md): câu
-“Được phép” của hàng bản sao khi tin nguồn bỏ rồi thêm lại chú thích, chặn/cho phép chữ, thu hồi nguồn, mở lại.
+"""Compare the remaining phase 3 D18 issue at 79c3da5 before and after the fix.
 
-    git archive 7ca12d7 | tar -x -C /tmp/ma-7ca12d7
     python3 evaluation/messaging/d18-79c3da5-sua/tai_hien.py --ma /tmp/ma-7ca12d7 [--out truoc.json]
     python3 evaluation/messaging/d18-79c3da5-sua/tai_hien.py --ma . [--out sau.json]
-
-Máy chủ HTTP thật của mã được chọn trên SQLite tạm (loopback, cổng trống); chữ Inspector chạy đúng
-`static/inspect-core.js` của mã đó bằng Node. Mỗi mốc ghi: quyền hàng phần c1 của tin nguồn, “nguồn lúc này” của hàng
-bản sao (dữ liệu và câu Inspector), chữ bản sao Bút thấy. Dữ liệu hư cấu. Luôn thoát 0 (kết quả nằm trong JSON).
 """
 
 import argparse

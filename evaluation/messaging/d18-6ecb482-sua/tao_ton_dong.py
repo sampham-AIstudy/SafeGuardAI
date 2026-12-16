@@ -1,5 +1,5 @@
-"""Tạo N tin hư cấu (mặc định 650) chưa có biên nhận khi cửa sổ người nhận đang đóng, qua HTTP của Lab đang chạy.
-In mã phiên và đường dẫn hai cửa sổ.   python3 tao_ton_dong.py <cổng> [N]"""
+"""Send N fictional messages over HTTP with the recipient window closed. Default to 650.
+"""
 import json
 import sys
 from urllib.request import Request, urlopen

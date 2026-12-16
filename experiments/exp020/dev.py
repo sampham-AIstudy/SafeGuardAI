@@ -1,4 +1,4 @@
-"""Tạo và kiểm sáu đầu ra dev trên các tiền tố độc lập."""
+"""Generate and check six development outputs on independent prefixes."""
 import json
 import sys
 from pathlib import Path

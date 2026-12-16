@@ -1,4 +1,4 @@
-"""Chạy ở gốc ứng viên trên SQLite của phiên Chromium hư cấu đã dựng theo README."""
+"""Check the fictional Chromium SQLite session described in README from the candidate root."""
 import argparse
 import gzip
 import hashlib
@@ -33,7 +33,7 @@ def post(url, body):
 
 
 def report(db, root, sid, stage):
-    # Gắn bằng chứng với giao dịch gửi đầu tiên của mỗi tin, kể cả thứ tự đặt quyền.
+    # Tie evidence to the first send transaction including permission order.
     operations = list(db.execute("SELECT du_lieu,ket_qua FROM thao_tac WHERE phien=? AND loai='gui' ORDER BY so", (sid,)))
     assert len(operations) == 3
     state = get(root + "trang_thai")
@@ -67,7 +67,7 @@ def report(db, root, sid, stage):
     link = next(x for x in state["bon_lop"]["m3"]["khac"] if x["loai"] == "lien_ket")
     urls = OLD_LINKS if stage == "goc" else NEW_LINKS
     assert [x["url"] for x in link["ton_tai"]["muc"]] == urls
-    # Các fixture dùng khoảng trắng phân cách URL. So khớp từ nguyên vẹn, độc lập với links_of của ứng viên.
+    # Match whitespace-delimited URL tokens independently of links_of.
     expected = {u: [] for u in urls}
     for r in stream:
         event = r["su_kien"] or {}
@@ -97,7 +97,7 @@ def main():
     p.add_argument("db", type=Path)
     p.add_argument("port", type=int)
     p.add_argument("sid")
-    p.add_argument("--goi", type=Path, help="Lưu một bản xuất có byte trong tệp gzip mới")
+    p.add_argument("--goi", type=Path, help="Save the export including bytes in a new gzip file")
     args = p.parse_args()
     base = f"http://127.0.0.1:{args.port}"
     root = base + "/api/inspect/" + args.sid + "/"
@@ -112,7 +112,7 @@ def main():
                     break
                 time.sleep(.05)
             else:
-                raise RuntimeError("Máy chủ chưa giao sự kiện quyền")
+                raise RuntimeError("The server has not delivered the permission event")
             if not grant:
                 post(path + "sua", {"tin": "m3", "noi_dung": "Lịch mới " + " và ".join(NEW_LINKS),
                                     "ma_yeu_cau": "sua-url"})

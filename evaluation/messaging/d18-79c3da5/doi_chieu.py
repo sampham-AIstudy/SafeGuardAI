@@ -1,4 +1,4 @@
-"""Đối chiếu hồ sơ Chromium của 79c3da5 với phép phát lại và V1 tại cc7fa46."""
+"""Compare the 79c3da5 Chromium record with replay and V1 at cc7fa46."""
 import argparse
 import base64
 import gzip
@@ -22,7 +22,7 @@ def doi_chieu_moc(data):
     for rows in (edited, withdrawn, restored):
         source = next(r for r in rows["m2"]["phan"] if r["ma"] == "c1")
         assert source["duoc_phep"]["ma"] == "khong_con_trong_ban"
-        assert quan_he(rows)["duoc_phep"]["nguon_luc_nay"]["c1"] is True  # sai lệch đã ghi
+        assert quan_he(rows)["duoc_phep"]["nguon_luc_nay"]["c1"] is True  # Recorded discrepancy.
     op = next(x["ket_qua"] for x in data["thao_tac"]
               if x["loai"] == "chuyen_tiep" and x["ket_qua"]["tin"] == "m6")
     assert op["quyen_chon"] == {"c1": "chu_dong", "f1": "chu_dong", "f2": "theo_nguon"}

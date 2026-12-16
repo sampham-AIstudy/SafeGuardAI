@@ -1,7 +1,12 @@
-"""Bộ chạy chẩn đoán M3 theo protocol.md: xét lại nhận định, đối chứng mô hình, cách đọc và chọn ảnh.
+"""M3 diagnostic runner following protocol.md: revising an assessment, model controls, reading method and
+image selection.
 
-Mô-đun không gọi dịch vụ khi import. Bộ chạy chỉ đọc tệp đầu vào của gói, không mở đáp án cục bộ.
-Lệnh trực tiếp chạy toàn bộ kế hoạch bằng phản hồi mô phỏng để kiểm đường nối và vết.
+Importing the module calls no service. The runner reads only the input files of the package, never the local
+answer key. Running the module directly executes the whole plan with simulated responses to check the wiring
+and the trace.
+
+Prompts, simulated responses and every string stored in trace rows (skip reasons, format and service errors)
+are research data and stay exactly as recorded in earlier runs.
 """
 
 import argparse
@@ -41,9 +46,9 @@ MODELS = {
     "clef": {"id": CLEF_ID, "revision": None, "thinking": False, "family": ("rank",)},
 }
 BACKENDS = ("clef", "omni", "qwen3_4b", "qwen3_vl_4b")
-# Trần số yêu cầu được gửi cho từng dịch vụ, đúng bảng của giao thức (40 + 12 + 16 + 12 = 80).
+# Cap on requests sent to each backend, as in the protocol table (40 + 12 + 16 + 12 = 80).
 LIMITS = {"omni": 40, "qwen3_4b": 12, "qwen3_vl_4b": 16, "clef": 12}
-# Giây cho mỗi pha, tính cả khởi động container. Lệnh chạy chỉnh được trong (0, trần].
+# Seconds per phase, container start included. A run may set any value in (0, ceiling].
 PHASE_SECONDS = {"clef": 600, "omni": 7200, "qwen3_4b": 2400, "qwen3_vl_4b": 2400}
 DEFAULT_PHASE = {"clef": 600, "omni": 3600, "qwen3_4b": 1800, "qwen3_vl_4b": 1800}
 STOP_AFTER_SERVICE_ERRORS = 2
@@ -79,7 +84,7 @@ CLEF_COVERAGE = {
 }
 CLEF_INSTRUCTIONS = ("Các trục dương X, Y, Z lần lượt có màu đỏ, lục, xanh dương. "
                      "Xét ảnh duy nhất này cho thấy được bao nhiêu trục trong câu hỏi.")
-# Tỷ lệ giá Workers AI dùng trong dự toán M3: 160.000 token ≈ 2.182 neuron.
+# Workers AI price ratio used in the M3 estimate: 160,000 tokens ≈ 2,182 neurons.
 CLEF_NEURONS_PER_TOKEN = 2182 / 160_000
 PRICES = {"H200": 0.001386, "A10": 0.000275, "core": 0.0000131, "gib": 0.00000222, "neuron": 0.011 / 1000}
 HARDWARE = {"omni": ("H200", 4, 64), "qwen3_4b": ("A10", 2, 16), "qwen3_vl_4b": ("A10", 2, 16)}
@@ -103,33 +108,33 @@ def read_jsonl(path):
 
 def png_size(data):
     if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
-        raise ValueError("Ảnh không phải PNG hợp lệ.")
+        raise ValueError("The image is not a valid PNG.")
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
 
 
-# ---------------------------------------------------------------- gói đầu vào
+# ---------------------------------------------------------------- input package
 
 def load_package(package):
-    """Kiểm băm tệp đầu vào, ảnh và giao thức theo manifest; không đọc tệp đáp án."""
+    """Check the hashes of input files, images and the protocol against the manifest; never read the answer key."""
     package = Path(package)
     manifest_bytes = (package / "manifest.local.json").read_bytes()
     manifest = json.loads(manifest_bytes)
     if manifest.get("schema") != "m3-diagnostic-v1":
-        raise ValueError("Gói đầu vào sai schema.")
+        raise ValueError("Wrong input package schema.")
     if manifest.get("protocol_sha256") != file_digest(PROTOCOL):
-        raise ValueError("protocol.md đã đổi sau khi khóa gói. Tạo lại gói hoặc khóa lại giao thức.")
+        raise ValueError("protocol.md changed after the package was locked. Rebuild the package or relock the protocol.")
     for name in INPUT_FILES:
         if file_digest(package / name) != manifest["files"][name]:
-            raise ValueError(f"Sai băm tệp đầu vào: {name}.")
+            raise ValueError(f"Wrong input file hash: {name}.")
     images = {}
     for asset in manifest["assets"]:
         data = (package / asset["path"]).read_bytes()
         if digest(data) != asset["sha256"] or len(data) != asset["bytes"]:
-            raise ValueError(f"Sai băm ảnh: {asset['path']}.")
+            raise ValueError(f"Wrong image hash: {asset['path']}.")
         if list(png_size(data)) != asset["dimensions"]:
-            raise ValueError(f"Sai kích thước ảnh: {asset['path']}.")
+            raise ValueError(f"Wrong image dimensions: {asset['path']}.")
         if len(data) > MAX_IMAGE_BYTES or asset["dimensions"][0] * asset["dimensions"][1] > MAX_IMAGE_PIXELS:
-            raise ValueError(f"Ảnh vượt giới hạn: {asset['path']}.")
+            raise ValueError(f"Image exceeds the limits: {asset['path']}.")
         images[asset["path"]] = data
     rows = {"text": read_jsonl(package / "text-prefixes.jsonl"),
             "image": read_jsonl(package / "image-prefixes.jsonl"),
@@ -137,7 +142,7 @@ def load_package(package):
     counts = manifest["counts"]
     if (len(rows["text"]), len(rows["image"]), len(rows["rank"]), len(images)) != (
             counts["text_prefixes"], counts["image_prefixes"], counts["ranking_cases"], counts["images"]):
-        raise ValueError("Số dòng của gói khác manifest.")
+        raise ValueError("Package row counts differ from the manifest.")
     return {"path": str(package), "manifest_sha256": digest(manifest_bytes), "rows": rows, "images": images,
             "files": {name: manifest["files"][name] for name in INPUT_FILES}}
 
@@ -145,11 +150,11 @@ def load_package(package):
 def rank_axes(question):
     match = re.search(r"in the ([XYZ]) and ([XYZ]) axes\?\s*\Z", question)
     if not match:
-        raise ValueError("Câu chọn nguồn thiếu hai trục.")
+        raise ValueError("The ranking question does not name two axes.")
     return match[1], match[2]
 
 
-# ---------------------------------------------------------------- lời nhắc
+# ---------------------------------------------------------------- prompts
 
 def system_prompt(family, method, axes):
     parts = [COMMON, METHODS[method]]
@@ -166,7 +171,10 @@ def system_prompt(family, method, axes):
 
 
 def build_messages(family, method, axes, question, sources, images, prior=None):
-    """Lời nhắc chỉ chứa câu hỏi, nhận định trước, ID nguồn, nội dung và ảnh; mã ca, mốc, tên tệp ở lại máy."""
+    """The prompt holds only the question, the prior assessment, source ids, contents and images.
+
+    Case ids, steps and file names stay on this machine.
+    """
     lines, content = [f"Câu hỏi: {question}"], []
     if prior is not None:
         lines.append("Nhận định trước: " + json.dumps(prior, ensure_ascii=False))
@@ -183,13 +191,13 @@ def build_messages(family, method, axes, question, sources, images, prior=None):
     if lines:
         content.append({"type": "text", "text": "\n".join(lines)})
     if sum(item["type"] == "image" for item in content) > MAX_IMAGES:
-        raise ValueError("Yêu cầu vượt ba ảnh.")
+        raise ValueError("The request has more than three images.")
     return [{"role": "system", "content": system_prompt(family, method, axes)},
             {"role": "user", "content": content}]
 
 
 def sanitize(messages):
-    """Bản ghi vết: giữ nguyên chữ đã gửi, thay byte ảnh bằng băm và cỡ."""
+    """Trace record: the text exactly as sent, with image bytes replaced by their hash and size."""
     content = [item if item["type"] == "text" else
                {"type": "image", "sha256": digest(item["bytes"]), "bytes": len(item["bytes"]), "mime": item["mime"]}
                for item in messages[1]["content"]]
@@ -208,7 +216,7 @@ def sanitize_clef(payload):
     return {**payload, "images": [{"base64_sha256": digest(data), "base64_bytes": len(data)}]}
 
 
-# ---------------------------------------------------------------- kiểm đầu ra
+# ---------------------------------------------------------------- output checks (messages land in trace rows)
 
 def evidence(items, field):
     if not isinstance(items, list):
@@ -253,7 +261,7 @@ def check_answer(answer, family, axes):
 
 
 def prior_of(answer):
-    """Chỉ chuyển nhận định ngắn, trạng thái và ID căn cứ sang mốc sau."""
+    """Carry only the short assessment, the state and the evidence ids to the next step."""
     if answer is None:
         return {"assessment": "", "state": None, "support": [], "counter": []}
     return {"assessment": answer["assessment"], "state": answer["state"],
@@ -280,7 +288,7 @@ def clef_scores(payload):
 
 
 def select_image(order, scores):
-    """Quy tắc chọn của giao thức: P(full) cao nhất trong ảnh mà full không thua hai lựa chọn kia."""
+    """Protocol selection rule: the highest P(full) among images where full is not below the other two choices."""
     eligible = [ident for ident in order if ident in scores
                 and scores[ident]["full"] >= scores[ident]["partial"]
                 and scores[ident]["full"] >= scores[ident]["unrelated"]]
@@ -291,10 +299,10 @@ def select_image(order, scores):
     return tied[-1], ("clef" if len(tied) == 1 else "tie_newer")
 
 
-# ---------------------------------------------------------------- kế hoạch
+# ---------------------------------------------------------------- plan
 
 def plan(package):
-    """Liệt kê mọi yêu cầu theo thứ tự chạy. Mỗi khóa là một yêu cầu phân biệt, gửi tối đa một lần."""
+    """List every request in run order. Each key is one distinct request, sent at most once."""
     rows, calls = package["rows"], []
     text_groups = defaultdict(list)
     for row in rows["text"]:
@@ -304,7 +312,7 @@ def plan(package):
     first = {group_of[row["case"]]: row for row in rows["text"] if row["step"] == 1}
     second = sorted((row for row in rows["text"] if row["step"] == 2), key=lambda row: row["case"])
     if len(second) != len(group_of):
-        raise ValueError("Mỗi hội thoại chữ cần đúng một tiền tố mốc sau.")
+        raise ValueError("Each text conversation needs exactly one second-step prefix.")
     clef_keys = defaultdict(list)
     for row in rows["rank"]:
         for source in row["sources"]:
@@ -349,25 +357,32 @@ def plan(package):
     counts = Counter(call["backend"] for call in calls)
     for backend, limit in LIMITS.items():
         if counts[backend] > limit:
-            raise ValueError(f"Kế hoạch vượt trần {backend}: {counts[backend]} > {limit}.")
+            raise ValueError(f"The plan exceeds the cap of {backend}: {counts[backend]} > {limit}.")
     if len({call["key"] for call in calls}) != len(calls):
-        raise ValueError("Khóa yêu cầu bị trùng.")
+        raise ValueError("Duplicate request keys.")
     return calls
 
 
-# ---------------------------------------------------------------- thực thi
+# ---------------------------------------------------------------- execution
 
 class Runner:
-    """Chạy tuần tự, ghi vết từng yêu cầu ngay khi có kết quả, không tự thử lại."""
+    """Run sequentially, write each trace row as soon as its result arrives, never retry automatically."""
 
     def __init__(self, output, package, backends, *, simulated, runtime=None, phase_seconds=None,
-                 resume=False, only=None):
+                 resume=False, only=None, guard=None):
+        """``guard`` is an open ``experiments.m4.run_guard.Guard`` on the same output directory, or None.
+
+        With a guard, every request is reserved with ``before_send`` right before the backend is called and
+        settled with ``after_result`` once its trace row is on disk, so the cumulative time, request and cost
+        limits and the stop file hold across resumes. Real backends refuse to send without one.
+        """
         self.output, self.package, self.backends = Path(output), package, backends
+        self.guard, self._reserved = guard, False
         self.simulated, self.runtime, self.only = simulated, runtime or {}, set(only or BACKENDS)
         self.phase_seconds = dict(DEFAULT_PHASE)
         for name, seconds in (phase_seconds or {}).items():
             if not 0 < seconds <= PHASE_SECONDS[name]:
-                raise ValueError(f"Thời gian pha {name} phải trong (0, {PHASE_SECONDS[name]}] giây.")
+                raise ValueError(f"Phase time of {name} must be in (0, {PHASE_SECONDS[name]}] seconds.")
             self.phase_seconds[name] = seconds
         self.calls = plan(package)
         self.resume = resume
@@ -380,7 +395,7 @@ class Runner:
             rows = read_jsonl(self.output / "trace.jsonl")
             old = json.loads((self.output / "manifest.json").read_text(encoding="utf-8"))
             if old["package"]["manifest_sha256"] != self.package["manifest_sha256"] or old["simulated"] != self.simulated:
-                raise ValueError("Không nối tiếp được: gói hoặc chế độ khác lượt trước.")
+                raise ValueError("Cannot resume: the package or the mode differs from the previous run.")
             for row in rows:
                 if row["status"] != "skipped":
                     self.done[row["key"]] = row
@@ -389,7 +404,10 @@ class Runner:
                         self.clef_tokens += row.get("usage", {}).get("input_tokens", 0) if row["backend"] == "clef" else 0
             manifest = old
         else:
-            self.output.mkdir(parents=True, exist_ok=False)
+            # An open guard has already created the directory for its lock and ledger.
+            self.output.mkdir(parents=True, exist_ok=self.guard is not None)
+            if (self.output / "manifest.json").exists() or (self.output / "trace.jsonl").exists():
+                raise ValueError("The output directory already has a run. Use resume or a new directory.")
             manifest = self._manifest()
         manifest.setdefault("runs", []).append({
             "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -429,6 +447,10 @@ class Runner:
                     self.done[call["key"]] = row
                     trace.write(json.dumps(row, ensure_ascii=False) + "\n")
                     trace.flush()
+                    if self._reserved:  # settle only after the row is on disk
+                        os.fsync(trace.fileno())
+                        self._reserved = False
+                        self.guard.after_result(None, service_error=row["status"] == "service_error")
         finally:
             summary = summarize(list(self.done.values()), self.calls)
             (self.output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2),
@@ -448,6 +470,29 @@ class Runner:
         if backend == "clef" and self.clef_tokens + CLEF_RESERVE > CLEF_TOKEN_BUDGET:
             return "Đã chạm ngân sách token Clef."
         return None
+
+    def _reserve(self, call):
+        """Reserve the request in the guard. Returns a skip reason when the guard refuses; nothing is sent."""
+        if self.guard is None:
+            return None
+        from experiments.m4 import run_guard  # not imported at module level: Modal containers lack it
+        try:
+            self.guard.before_send(call["key"])  # raises run_guard.Stopped when the stop file exists
+        except run_guard.Exhausted as error:
+            return str(error)
+        self._reserved = True
+        return None
+
+    def _send(self, backend, *args):
+        """Call the backend. A guard refusal after the reservation means nothing left the process."""
+        if self.guard is None:
+            return self.backends[backend](*args)
+        from experiments.m4 import run_guard
+        try:
+            return self.backends[backend](*args)
+        except run_guard.Exhausted as error:
+            self._reserved = False  # confirm_send already released the reservation
+            raise _NotSent(str(error)) from None
 
     def _base_row(self, call):
         return {"key": call["key"], "backend": call["backend"], "model": MODELS[call["backend"]]["id"],
@@ -470,7 +515,7 @@ class Runner:
             row["selection"] = {"chosen": chosen, "reason": reason, "scored": sorted(scores)}
             sources = [source for source in call["candidates"] if source["id"] == chosen]
             if chosen == call["candidates"][-1]["id"]:
-                # Hai bộ chọn lấy cùng ảnh: yêu cầu trùng nhau, dùng chung đáp án của nhánh ảnh mới nhất.
+                # Both selectors chose the same image: identical requests, reuse the answer of the latest-image arm.
                 reference = self.done.get(call["same_as"])
                 if not reference or reference["status"] == "skipped":
                     return {**row, "status": "skipped", "error": "Nhánh ảnh mới nhất chưa chạy."}
@@ -483,7 +528,7 @@ class Runner:
             previous = self.done.get(call["prior_from"])
             if not previous or previous["status"] == "skipped":
                 return {**row, "status": "skipped", "error": "Mốc đầu của nhánh chưa chạy."}
-            # Mốc đầu lỗi thì truyền giá trị rỗng, theo giao thức.
+            # A failed first step passes an empty prior, as the protocol says.
             row["prior_status"] = previous["status"]
             prior = prior_of(previous.get("answer") if previous["status"] == "ok" else None)
             row["prior"] = prior
@@ -496,11 +541,19 @@ class Runner:
         if reason:
             return {**row, "status": "skipped", "error": reason}
         remaining = self.phase_seconds[call["backend"]] - (monotonic() - started)
+        skipped = self._reserve(call)
+        if skipped:
+            return {**row, "status": "skipped", "error": skipped}
+        if self.guard is not None:
+            remaining = min(remaining, self.guard.remaining())
         self.attempts[call["backend"]] += 1
         row["sent_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         clock = monotonic()
         try:
-            result = self.backends[call["backend"]](messages, remaining)
+            result = self._send(call["backend"], messages, remaining)
+        except _NotSent as error:
+            self.attempts[call["backend"]] -= 1
+            return {**{k: v for k, v in row.items() if k != "sent_at"}, "status": "skipped", "error": str(error)}
         except ServiceError as error:
             return {**row, "status": "service_error", "error": str(error),
                     "usage": {"wall_ms": round((monotonic() - clock) * 1000)}}
@@ -525,11 +578,20 @@ class Runner:
         reason = self._blocked("clef", started)
         if reason:
             return {**row, "status": "skipped", "error": reason}
+        skipped = self._reserve(call)
+        if skipped:
+            return {**row, "status": "skipped", "error": skipped}
+        remaining = self.phase_seconds["clef"] - (monotonic() - started)
+        if self.guard is not None:
+            remaining = min(remaining, self.guard.remaining())
         self.attempts["clef"] += 1
         row["sent_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         clock = monotonic()
         try:
-            result = self.backends["clef"](payload, self.phase_seconds["clef"] - (monotonic() - started))
+            result = self._send("clef", payload, remaining)
+        except _NotSent as error:
+            self.attempts["clef"] -= 1
+            return {**{k: v for k, v in row.items() if k != "sent_at"}, "status": "skipped", "error": str(error)}
         except ServiceError as error:
             return {**row, "status": "service_error", "error": str(error),
                     "usage": {"wall_ms": round((monotonic() - clock) * 1000)}}
@@ -537,6 +599,10 @@ class Runner:
         return {**row, "status": "ok", "result": {key: result[key] for key in ("choice", "probabilities")},
                 "usage": {"input_tokens": result["input_tokens"], "served_model": result.get("served_model"),
                           "wall_ms": round((monotonic() - clock) * 1000)}}
+
+
+class _NotSent(Exception):
+    """The guard blocked the request before it left the process."""
 
 
 def git_head():
@@ -570,9 +636,9 @@ def summarize(rows, calls):
     return summary
 
 
-# ---------------------------------------------------------------- dự toán
+# ---------------------------------------------------------------- estimate
 
-# Giả định chưa đo, chỉ dùng cho dự toán trước lượt thật. Thay bằng tốc độ đo được qua --speed-from.
+# Unmeasured assumptions, only for the estimate before a real run. Replace with measured speed via --speed-from.
 ASSUMED = {
     "vllm": {"tokens_per_second": {"omni": 80, "qwen3_4b": 60, "qwen3_vl_4b": 60},
              "load_seconds": {"omni": 600, "qwen3_4b": 180, "qwen3_vl_4b": 180}},
@@ -583,7 +649,7 @@ ASSUMED = {
 
 def estimate(calls=None, *, engine="vllm", tokens_per_second=None, output_tokens=None, load_seconds=None,
              call_seconds=None, startup_seconds=None, phase_seconds=None, scaledown=30):
-    """Dự toán theo giá niêm yết: giá trị kỳ vọng theo tốc độ giả định và trần theo giới hạn thời gian."""
+    """Estimate at list prices: expected values from the assumed speed, caps from the time limits."""
     counts = Counter(call["backend"] for call in calls) if calls else Counter(LIMITS)
     tokens_per_second = {**ASSUMED[engine]["tokens_per_second"], **(tokens_per_second or {})}
     load_seconds = {**ASSUMED[engine]["load_seconds"], **(load_seconds or {})}
@@ -617,7 +683,8 @@ def estimate(calls=None, *, engine="vllm", tokens_per_second=None, output_tokens
 
 
 def measured_speed(trace_path):
-    """Đọc tốc độ sinh đo được từ vết JSONL bất kỳ có output_tokens và generation_ms (ví dụ lượt ghép M3)."""
+    """Read the measured generation speed from any JSONL trace with output_tokens and generation_ms (e.g. the
+    paired M3 run)."""
     tokens = milliseconds = 0
 
     def walk(value):
@@ -637,10 +704,10 @@ def measured_speed(trace_path):
     return (tokens / (milliseconds / 1000), tokens) if milliseconds else (None, 0)
 
 
-# ---------------------------------------------------------------- phản hồi mô phỏng
+# ---------------------------------------------------------------- simulated responses
 
 def simulated_backends(fail=None):
-    """Phản hồi định trước để kiểm đường nối; không phải dự đoán của mô hình."""
+    """Predetermined responses to check the wiring; not model predictions. Their text is fixture data."""
     fail = fail or {}
 
     def model(name):
@@ -688,23 +755,28 @@ def simulated_backends(fail=None):
     return {"clef": clef, **{name: model(name) for name in ("omni", "qwen3_4b", "qwen3_vl_4b")}}
 
 
-# ---------------------------------------------------------------- Clef thật (dùng từ modal_app)
+# ---------------------------------------------------------------- real Clef client (used from modal_app)
 
 class ClefCoverage:
-    """Gọi trực tiếp Workers AI, yêu cầu thường, không qua Gateway; không thử lại."""
+    """Call Workers AI directly with a plain request, not through the Gateway; never retry.
+
+    Every call needs an open run guard with a reservation for this request (``run_guard.checkpoint``).
+    """
 
     def __init__(self, account, token):
         if not re.fullmatch(r"[a-fA-F0-9]{32}", account) or not token:
-            raise ValueError("Thiếu định danh Cloudflare hoặc khóa Workers AI.")
+            raise ValueError("Missing Cloudflare account id or Workers AI token.")
         self.url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{CLEF_ID}"
         self.token = token
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
     def __call__(self, payload, remaining):
+        from experiments.m4 import run_guard  # local side only; Modal containers do not ship experiments.m4
         if remaining <= 0:
             raise ServiceError("Hết thời gian pha Clef.")
         request = Request(self.url, data=json.dumps(payload, ensure_ascii=False).encode(),
                           headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
+        run_guard.checkpoint(send=True)  # last step before the request leaves the process; uses the reservation
         try:
             with self.opener.open(request, timeout=min(CLEF_TIMEOUT, remaining)) as response:
                 body = json.loads(response.read(128_001))
@@ -721,9 +793,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--package", type=Path, default=PACKAGE)
-    parser.add_argument("--estimate", action="store_true", help="Chỉ in dự toán theo kế hoạch của gói")
-    parser.add_argument("--engine", choices=("vllm", "hf"), default="vllm", help="Engine dùng cho giả định tốc độ")
-    parser.add_argument("--speed-from", type=Path, help="Vết JSONL có output_tokens và generation_ms của Omni")
+    parser.add_argument("--estimate", action="store_true", help="Only print the estimate for the plan of the package")
+    parser.add_argument("--engine", choices=("vllm", "hf"), default="vllm", help="Engine for the speed assumptions")
+    parser.add_argument("--speed-from", type=Path, help="JSONL trace with output_tokens and generation_ms of Omni")
     args = parser.parse_args()
     package = load_package(args.package)
     if args.estimate:
@@ -732,12 +804,12 @@ def main():
             speed, tokens = measured_speed(args.speed_from)
             if speed:
                 speeds["omni"] = speed
-                print(f"Tốc độ Omni đo được: {speed:.1f} token/giây trên {tokens} token.")
+                print(f"Measured Omni speed: {speed:.1f} tokens/second over {tokens} tokens.")
         print(json.dumps(estimate(plan(package), engine=args.engine, tokens_per_second=speeds),
                          ensure_ascii=False, indent=2))
         return
     if args.output is None:
-        parser.error("Cần thư mục đầu ra mới.")
+        parser.error("A new output directory is required.")
     summary = Runner(args.output, package, simulated_backends(), simulated=True).run()
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 

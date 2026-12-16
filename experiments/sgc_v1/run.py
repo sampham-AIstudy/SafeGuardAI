@@ -1,4 +1,4 @@
-"""Chạy V1 cố định trên từng tiền tố SGC-250 và gọi bộ chấm bản khóa."""
+"""Run the fixed V1 baseline on each SGC-250 prefix and invoke the locked scorer."""
 
 import argparse
 from hashlib import sha256

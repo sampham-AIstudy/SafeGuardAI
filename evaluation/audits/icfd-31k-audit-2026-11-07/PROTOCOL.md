@@ -1,126 +1,67 @@
-# ICFD-31k adoption audit
+# Giao thức kiểm toán khả năng dùng ICFD-31k
 
-Prepared and approved: 2026-11-07. The owner authorized execution of the described CPU/data/scoring
-audit after reviewing its explanation. This does not adopt the benchmark or authorize detector runs.
-The shortlist is `fca79d3:evaluation/BENCHMARKS.md`.
-Execution is complete. Original evidence is in [the audit result](REPORT.md).
-Its primary-suite framing is superseded by the capability-specific, numerically rechecked assessment
-in `fca79d3:evaluation/BENCHMARKS.md`. No benchmark or model experiment is selected by this audit.
+Ngày 2026-11-07, chủ dự án đã xem giải thích và cho phép kiểm dữ liệu cùng phép chấm trên CPU. Phạm vi đó không bao gồm chọn benchmark hay chạy bộ phát hiện. Danh sách ứng viên ở `fca79d3:evaluation/BENCHMARKS.md`.
 
-## Purpose and decision
+Đã hoàn tất kiểm toán. Xem [kết quả tiếng Việt](REPORT.vi.md) và [bằng chứng gốc](REPORT.md). Đánh giá theo từng năng lực đã kiểm lại các con số ở `fca79d3:evaluation/BENCHMARKS.md` thay thế cách đặt vấn đề về bộ đo chính ban đầu. Kiểm toán này không chọn benchmark hay thí nghiệm mô hình nào.
 
-Determine whether the released ICFD-31k can support a later observer-detector comparison, and which
-native tasks are usable. This audit is successful if it produces a supported decision, including a
-negative or limited decision. It does not have to approve the dataset.
+## Mục đích
 
-Answer four questions:
+Xác định bản ICFD-31k đã phát hành có hỗ trợ so sánh các bộ phát hiện quan sát hội thoại về sau hay không, và dùng được cho tác vụ gốc nào. Kết luận có căn cứ về việc loại bỏ hay giới hạn sử dụng cũng đáp ứng mục tiêu.
 
-1. Are the released files intact, complete and consistent with an identifiable version?
-2. Do conversation splits, category holdouts and cumulative chunks support their documented claims?
-3. Can the classification scores be computed with a clear, reproducible input/label contract?
-4. What does an English/Hinglish synthetic-call result establish for this Vietnamese-chat project?
+1. Tệp có nguyên vẹn, đầy đủ và thuộc một phiên bản xác định được không?
+2. Cách chia hội thoại, giữ riêng nhóm chủ đề và tạo đoạn tích lũy có đúng mô tả không?
+3. Có thể tính lại điểm phân loại với quy ước đầu vào và nhãn rõ ràng không?
+4. Kết quả cuộc gọi tổng hợp bằng tiếng Anh hoặc Hinglish cho biết gì về nhắn tin tiếng Việt?
 
-Sources: [dataset card](https://github.com/SPELLAILab/ICFD-31k/blob/main/DATASET_CARD.md),
-[data access](https://github.com/SPELLAILab/ICFD-31k/blob/main/DATA_ACCESS.md),
-[data terms](https://github.com/SPELLAILab/ICFD-31k/blob/main/LICENSE-DATA.md),
-[release tree](https://huggingface.co/datasets/rishia2220/icfd-31k/tree/main),
-[baseline documentation](https://raw.githubusercontent.com/SPELLAILab/ICFD-31k/main/baselines/README.md),
-[reproducibility guide](https://github.com/SPELLAILab/ICFD-31k/blob/main/REPRODUCIBILITY.md), and
-[paper](https://ijcai.org/proceedings/2026/786).
+Nguồn gồm [thẻ dữ liệu](https://github.com/SPELLAILab/ICFD-31k/blob/main/DATASET_CARD.md),
+[quyền truy cập](https://github.com/SPELLAILab/ICFD-31k/blob/main/DATA_ACCESS.md),
+[điều khoản](https://github.com/SPELLAILab/ICFD-31k/blob/main/LICENSE-DATA.md),
+[bản phát hành](https://huggingface.co/datasets/rishia2220/icfd-31k/tree/main),
+[tài liệu đối chứng](https://raw.githubusercontent.com/SPELLAILab/ICFD-31k/main/baselines/README.md),
+[hướng dẫn tái lập](https://github.com/SPELLAILab/ICFD-31k/blob/main/REPRODUCIBILITY.md) và
+[bài báo](https://ijcai.org/proceedings/2026/786).
 
-## Proposed execution scope
+## Phạm vi đề xuất ban đầu
 
-### Establish release identity and retrieve evaluation inputs
+### Xác định phiên bản và lấy đầu vào
 
-- Resolve immutable revisions for the author repository and dataset release. Preserve the relevant
-  documentation, manifest, checksums and generic loader/scoring code with source URLs and local hashes.
-- Read the pinned manifest first and total the compressed download bytes. Verify available disk space;
-  compressed size is not an expanded-size estimate. The Hub currently lists 64.7 MB, an unverified
-  listing rather than a measured local download. Stop before transfer if the manifest does not support
-  the expected release or storage cannot accommodate it.
-- Download the released source-conversation and streaming shards needed to check all four splits,
-  with checkpointed retrieval and checksum verification. Do not regenerate conversations, download
-  model weights or run author training/generation commands. Request required sandbox network access
-  through the host's normal permission mechanism.
-- Install only missing parsing dependencies in an isolated project environment if required, using
-  the existing project tooling rules. Inspect third-party code before execution; prefer data-only
-  parsing to imports that initialize providers, models or training jobs.
+- Ghim phiên bản bất biến của kho tác giả và dữ liệu. Lưu tài liệu, bản kê, mã kiểm, mã nạp và chấm chung kèm URL và băm cục bộ.
+- Đọc bản kê trước, cộng kích thước nén và kiểm dung lượng trống. Mức 64.7 MB Hub niêm yết khi đó chưa được đo tại máy và không cho biết kích thước giải nén. Dừng trước khi tải nếu sai bản hoặc thiếu chỗ.
+- Tải các phần hội thoại gốc và luồng để kiểm cả bốn tập, lưu tiến độ và kiểm băm. Không tạo lại hội thoại, tải trọng số hoặc chạy lệnh sinh và huấn luyện của tác giả. Xin quyền mạng của sandbox qua cơ chế thông thường của máy chủ.
+- Nếu cần, chỉ cài thư viện đọc dữ liệu còn thiếu trong môi trường dự án cô lập theo quy định công cụ lúc đó. Kiểm mã bên thứ ba trước khi chạy và ưu tiên đọc thuần dữ liệu để tránh khởi tạo dịch vụ, mô hình hoặc tác vụ huấn luyện.
 
-### Check structure, splits and temporal consistency
+### Kiểm cấu trúc, phân tập và thời gian
 
-- Scan all downloaded rows with deterministic CPU code. Report actual conversation/chunk counts,
-  labels, category coverage, missing fields and malformed records per split. Verify declared sizes
-  and hashes. A successful download alone does not establish valid dataset contents.
-- Check source identifiers across splits and normalized full-conversation text duplicates. Do not
-  treat the repeated text of cumulative prefixes as duplicate source conversations. Check category
-  holdout against the release's grouping definition; report available grouping evidence and its limits.
-- Check chunk-to-source linkage, ordering and consistency with the source transcript and timestamp
-  rules. Determine whether chunk references are independently assigned to observed content or merely
-  inherit the final conversation label. Identify annotation future access where traceable; row-level
-  structural consistency cannot certify absence of hindsight in model-authored labels.
-- Read up to 20 training conversations, covering both classes where present, to inspect roles, language
-  and label/input meaning. This is a limited usability inspection, not a label-validity estimate.
-  Test and cross-domain conversation bodies, labels, identifiers and case-level findings do not enter
-  the development discussion. Only aggregate checks on those splits are returned.
+- Quét mọi dòng bằng mã CPU tất định. Báo số hội thoại và đoạn, nhãn, độ phủ nhóm, trường thiếu và bản ghi sai theo từng tập. Đối chiếu cỡ và băm. Tải thành công chưa chứng minh dữ liệu hợp lệ.
+- Kiểm định danh nguồn giữa các tập và nội dung toàn hội thoại trùng sau chuẩn hóa. Phân biệt với phần chữ lặp trong các tiền tố tích lũy. Kiểm cách giữ riêng nhóm theo định nghĩa của bản phát hành và nêu giới hạn của bằng chứng phân nhóm.
+- Kiểm liên kết với nguồn, thứ tự, nội dung và mốc giờ. Xác định nhãn đoạn được gán riêng theo phần đã thấy hay chỉ kế thừa nhãn cuối. Truy khả năng người hoặc mô hình gán nhãn biết tương lai trong phạm vi có thể. Cấu trúc dòng hợp lệ chưa loại trừ ảnh hưởng của thông tin về sau.
+- Đọc tối đa 20 hội thoại huấn luyện, gồm cả hai lớp nếu có, để hiểu vai, ngôn ngữ, nhãn và đầu vào. Đây chỉ là kiểm khả năng sử dụng. Với tập kiểm thử và khác miền, chỉ trả số gộp, không đưa nội dung, nhãn, định danh hay phát hiện từng ca vào trao đổi phát triển.
 
-### Reconcile versions and check scoring without a detector
+### Đối chiếu phiên bản và phép chấm
 
-- Trace the published baseline split counts and scores to saved configs, evaluation code and release
-  versions where possible. Record an explicit unresolved mapping if the artifacts do not explain them.
-  Do not silently change splits or choose whichever score is easiest to reproduce.
-- Inspect positive-label mapping, input fields, aggregation unit, missing/error handling and formulas.
-  Separate full-conversation classification, prefix classification and first-warning measurements.
-  An any-warning conversation prediction is not the same metric as pooled chunk classification.
-- Exercise generic parsing and deterministic scoring on invented public fixtures, including known
-  confusion matrices, empty/undefined denominators and malformed predictions. Use an offline fake
-  detector to check that the input adapter exposes only the permitted observed transcript and that
-  future text, verdicts, rationales and generation metadata cannot cross its output contract.
-- No prediction on real test conversations is needed for this step. These checks establish tool
-  behavior, not baseline-model reproduction, annotation correctness or detector quality.
+- Truy số mẫu và điểm đối chứng về cấu hình, mã đánh giá và bản phát hành. Ghi rõ ánh xạ chưa giải quyết. Không đổi tập ngầm hoặc chọn điểm dễ tái lập nhất.
+- Kiểm cách mã hóa lớp dương, trường đầu vào, đơn vị gộp, xử lý lỗi và công thức. Tách phân loại toàn hội thoại, phân loại tiền tố và thời điểm cảnh báo đầu tiên. Có ít nhất một cảnh báo trong hội thoại khác với gộp tất cả đoạn để chấm.
+- Thử đọc và chấm tất định trên ca công khai hư cấu có ma trận nhầm lẫn biết trước, mẫu số rỗng hoặc không xác định và dự đoán sai dạng. Dùng bộ phát hiện giả ngoại tuyến để kiểm chỉ phần lời thoại được phép quan sát đi qua bộ chuyển đổi. Loại chữ tương lai, kết luận, lý giải và siêu dữ liệu sinh.
+- Không cần dự đoán trên hội thoại kiểm thử thật. Các ca này chỉ kiểm công cụ, chưa xác nhận tái lập mô hình, độ đúng của nhãn hay chất lượng phát hiện.
 
-### Produce an adoption recommendation
+### Kết quả dự kiến
 
-Deliver reproducible CPU checks, a release lock/manifest, an aggregate audit report and a concise
-decision with the exact native tasks supported. Suggested artifact directory after approval:
-`evaluation/icfd-31k-audit-2026-11-07/`; raw corpora belong in a separate private artifact directory,
-not embedded in reports or automatically committed. Record actual paths and environment versions.
+Bàn giao mã kiểm CPU tái lập được, bản khóa hoặc bản kê, báo cáo tổng hợp và khuyến nghị theo từng tác vụ gốc. Đường dẫn đề xuất ban đầu là `evaluation/icfd-31k-audit-2026-11-07/`. Ghi đường dẫn và phiên bản thực tế. Kho dữ liệu thô riêng không được chèn vào báo cáo hoặc tự động đưa vào Git.
 
-The decision may be:
+Các khả năng gồm phù hợp để thăm dò tiếng Anh/Hinglish sau này, chỉ phù hợp tác vụ cụ thể như phân loại tĩnh, chưa đủ căn cứ do chưa khớp bản và phép chấm, hoặc không phù hợp phép đo.
 
-- suitable for a later pilot under a declared English/Hinglish scope;
-- suitable only for specified tasks, such as static classification;
-- not ready because release/scoring correspondence remains unresolved;
-- unsuitable for the claimed measurement.
+Thiếu tệp, sai băm, chưa xác định tập hoặc lọt dữ liệu tương lai hay đáp án đều loại tác vụ bị ảnh hưởng. Có thể sửa công cụ kiểm trong phạm vi đã duyệt. Gán nhãn lại, chia lại hoặc dịch dữ liệu nguồn cần đề xuất riêng. Khi chưa xác định bản đối chứng đã công bố, không kết luận đã tái lập dù có thể chấm độc lập một tác vụ.
 
-Missing files, hash failure, unresolvable split identity, or unintended future/gold input prevent
-acceptance of the affected task. Repair the local audit tooling within approved scope; upstream
-dataset relabeling, repartitioning or translation requires a separate proposed adaptation. If the
-published baseline version remains unidentified, do not claim its result has been reproduced even
-when a released task can be evaluated independently.
+## Tài nguyên và quyền của đợt kiểm
 
-## Resource and access boundaries
+Chỉ dùng CPU và lưu trữ cục bộ. Không dùng GPU, API trả phí, suy luận phát hiện, mô hình chấm hay huấn luyện. Không chuyển hội thoại cho dịch vụ suy luận bên ngoài. Thời gian chỉ biết sau khi đo. Thời hạn vận hành không phải dự báo. Quét dài có lưu tiến độ, giới hạn thực thi và trạng thái dở hoặc lỗi.
 
-The proposed audit uses local CPU and storage. It launches no GPU job, paid API, detector inference,
-LLM judge or model training, and sends no conversation text to an external inference provider.
-Runtime is unknown until measured; do not turn an operational timeout into a runtime estimate.
-Long scans checkpoint progress, use enforced deadlines and preserve incomplete/failure status.
+Việc không đưa nội dung kiểm thử vào báo cáo chỉ tách ngữ cảnh. Chưa chứng minh có phân quyền ở hệ điều hành. Không chép nội dung thô bất ngờ xuất hiện trong nhật ký hoặc giá trị trả về vào ngữ cảnh phát triển. Rà ngữ nghĩa độc lập nằm ngoài phạm vi và cần bố trí quyền rõ ràng.
 
-Keeping test content out of reports is context separation, not proof of an operating-system permission
-barrier. Do not claim a filesystem isolation mechanism that has not been implemented. Unexpected raw
-test content in a log or return value must not be pasted into the development context. An independent
-semantic review of test cases is outside this audit; it needs an explicit access arrangement.
+Bộ đo cục bộ 250 hội thoại và nhãn gốc được giữ nguyên. Phạm vi kiểm toán khi đó không gồm commit, push, công bố, liên hệ tác giả hay chấp nhận điều kiện truy cập.
 
-The local 250-conversation benchmark is unchanged. No commit, push, publication, upstream contact or
-access-gate acceptance is included. Classification labels remain the original references.
+## Công việc về sau cần quyết định riêng
 
-## Later work, separately decided
+Thăm dò mô hình thật cần chọn mô hình, nơi chạy, tập con, trần tài nguyên, cách phát triển và xác nhận cùng đặc tả xử lý tiền tố. Có thể bắt đầu bằng phân loại trực tiếp với quy ước đầu vào tăng dần rõ ràng mà chưa cần agent. Việc trả phí cần kiểm chi phí và xin phép riêng.
 
-After this audit, a real-model pilot needs a selected model, execution route, subset, resource ceiling,
-development/validation procedure and prefix-runner specification. It can start with a simple direct
-classifier under a declared incremental input contract. It does not require implementing an agent.
-Any paid job still needs its own verified cost and spending approval.
-
-A workflow-versus-agent experiment follows only after their engine contracts exist. Control the
-model, tools, observed input, warning procedure and resources for an orchestration claim; disclose
-other differences. Native classification performance, synthetic timing, real execution latency and
-Vietnamese transfer are different conclusions. This audit authorizes none of those model runs.
+Chỉ so sánh workflow với agent khi đã có hợp đồng cho cả hai bộ máy. Để kết luận về cách điều phối, cần kiểm soát mô hình, công cụ, đầu vào quan sát, quy trình cảnh báo và tài nguyên, đồng thời công bố các khác biệt khác. Phân biệt kết quả phân loại gốc, thời điểm tổng hợp, độ trễ thực và khả năng chuyển sang tiếng Việt. Kiểm toán này không cho phép chạy các mô hình đó.

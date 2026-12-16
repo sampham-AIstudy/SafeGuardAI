@@ -1,4 +1,4 @@
-"""So URL trên bốn lớp Inspector với đúng bản mà V1 vừa nhận, ở hai phía của một nhịp."""
+"""Compare the four Inspector URL layers against the received V1 version before and after a tick."""
 import json
 import sys
 from pathlib import Path

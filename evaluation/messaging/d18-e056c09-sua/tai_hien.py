@@ -1,16 +1,7 @@
-"""Tái hiện trước/sau bốn lỗi D18 đợt 3 tại e056c09 (evaluation/messaging/d18-e056c09/README.md), cùng một kịch bản cho
-mã nào cũng được: máy chủ HTTP thật của mã đó trên kho SQLite tạm (loopback, cổng trống), phần cửa sổ và Inspector chạy
-đúng `static/chat-core.js` / `static/inspect-core.js` của chính mã đó bằng Node.
+"""Compare four phase 3 D18 regressions at e056c09 before and after the fix.
 
-    git archive e056c09 | tar -x -C /tmp/ma-e056c09
     python3 evaluation/messaging/d18-e056c09-sua/tai_hien.py --ma /tmp/ma-e056c09 [--out truoc.json]
     python3 evaluation/messaging/d18-e056c09-sua/tai_hien.py --ma . [--out sau.json]
-
-Ca 1: Sỏi thu quyền ảnh khi hộp chuyển tiếp của Mây đang mở; Mây gửi, không chạm ô quyền; vai Safeguard đọc ảnh ở bản sao.
-Ca 2: chỉ ghi cửa sổ của mã đó có lưu quyền chữ cùng bản nháp hay không (switchDraft); hành vi xem kiểm thử và Chromium.
-Ca 3: bản sao chuyển tiếp bị thu hồi; câu "được phép" của hàng chuyển tiếp trong Inspector, lúc chạy và sau mở lại.
-Ca 4: Mây mở thẳng hội thoại với Bút; biên nhận cửa sổ định gửi chỉ từ danh sách hội thoại (chưa tải tin m6, m7).
-Dữ liệu hư cấu, không mạng ngoài. Mã thoát 0 khi chạy xong (kết quả trước/sau nằm trong JSON, không phải đạt/không đạt).
 """
 
 import argparse
@@ -31,7 +22,7 @@ PEOPLE = [{"ten": "Mây", "bao_ve": True}, {"ten": "Sỏi"}, {"ten": "Bút", "ba
 H1, H2 = "hoi-thoai-1", "hoi-thoai-2"
 TEXT = "Biên bản hội sách hư cấu tại https://lich.invalid/d18"
 
-# Chạy hàm của chat-core.js / inspect-core.js trong thư mục mã `ma`; đầu vào JSON qua stdin: {ma, ham, doi_so}.
+# Invoke chat-core.js or inspect-core.js in ma with JSON on stdin: {ma, ham, doi_so}.
 NODE_JS = r"""
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const input = JSON.parse(fs.readFileSync(0, "utf8"));

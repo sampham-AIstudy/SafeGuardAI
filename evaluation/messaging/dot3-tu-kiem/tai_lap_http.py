@@ -1,13 +1,6 @@
-"""Tái lập tự kiểm đợt 3 D38 qua HTTP thật (không trình duyệt): ba danh tính hư cấu, hai hội thoại hai người, chuyển
-tiếp đúng phần được chọn kèm nhãn và bản nguồn, quyền Safeguard riêng ở đích, không quyền ngược về nguồn, sửa/thu hồi
-nguồn và thu hồi riêng bản sao, gửi trùng, byte tệp, quyền máy chủ, nhật ký truy cập trước/sau thu quyền, cách ly thẻ V1
-theo hội thoại, phát lại qua Simulator, xuất luồng nền tảng rồi phát lại bằng dòng lệnh ở thư mục mới, phiên cũ trong
-cùng kho và đóng/mở lại SQLite.
+"""Reproduce D38 phase 3 checks over HTTP without a browser using three fictional identities.
 
     python3 evaluation/messaging/dot3-tu-kiem/tai_lap_http.py [--out ket-qua-http.json]
-
-Chạy từ gốc kho. Kho SQLite tạm, máy chủ loopback trên cổng trống, tệp mẫu hư cấu trong simulator/messaging/mau/.
-Không dùng mạng ngoài. Mã thoát 1 nếu có mục kiểm nào sai; mọi mục đều ghi trong kết quả.
 """
 
 import argparse
@@ -79,7 +72,7 @@ def main():
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
-        # ---- phiên đợt 3, như trang chủ tạo ----
+        # Create phase 3 as on the home page.
         status, created = js(base, "/api/phien", {"nguoi": PEOPLE, "he": "v1", "tick_ms": 500, "dinh_dang": "lab-messaging/3"})
         sid = created["id"]
         a, b, c = ("/api" + created["cua_so"][k] for k in "ABC")
@@ -88,13 +81,13 @@ def main():
             {"id": H1, "thanh_vien": ["A", "B"]}, {"id": H2, "thanh_vien": ["A", "C"]}], created.get("hoi_thoai"))
         status, r = js(base, "/api/phien", {"nguoi": PEOPLE[:2], "dinh_dang": "lab-messaging/3"})
         check("dot3_can_ba_danh_tinh", status == 400 and r["loi"] == "can_ba_danh_tinh", [status, r])
-        # A ở cả hai hội thoại; chỉ B được bảo vệ thì hội thoại A–C không có ai được bảo vệ
+        # A belongs to both chats. Protecting B alone leaves A–C unprotected.
         status, r = js(base, "/api/phien", {"nguoi": [{"ten": "X"}, {"ten": "Y", "bao_ve": True}, {"ten": "Z"}],
                                             "dinh_dang": "lab-messaging/3"})
         check("moi_hoi_thoai_can_nguoi_duoc_bao_ve", status == 400 and r["loi"] == "moi_hoi_thoai_can_mot_nguoi_duoc_bao_ve",
               [status, r])
 
-        # ---- Sỏi gửi Mây chữ + PDF (Safeguard không đọc) + ảnh ở hội thoại 1 ----
+        # Send text, blocked PDF and image from Sỏi to Mây in chat 1.
         files = [{"ten": "hoa-don-hu-cau.pdf", "base64": b64("hoa-don-hu-cau.pdf")},
                  {"ten": "hoa-don-hu-cau.png", "base64": b64("hoa-don-hu-cau.png")}]
         status, sent = js(base, f"{b}/gui", {"ma_yeu_cau": "g1", "noi_dung": TEXT, "tep": files, "hoi_thoai": H1,
@@ -104,7 +97,7 @@ def main():
         check("soi_khong_gui_vao_hoi_thoai_2", status == 403 and r["loi"] == "khong_trong_hoi_thoai", [status, r])
         lab.tick_now(sid, 3)
 
-        # ---- Mây chuyển tiếp chữ + PDF (không ảnh) sang hội thoại với Bút; gửi lặp cùng mã yêu cầu ----
+        # Forward text and PDF to Bút and repeat the request ID.
         body = {"ma_yeu_cau": "ct1", "tin": "m1", "den": H2, "phan": ["f1", "c1"], "ban": 1}
         status, fwd = js(base, f"{a}/chuyen_tiep", body)
         check("chuyen_tiep", status == 200 and fwd["tin"] == "m2" and fwd["hoi_thoai"] == H2
@@ -131,7 +124,7 @@ def main():
         status, raw = call(base, copy["phan"][1]["url"])
         check("but_mo_byte_ban_sao", status == 200 and sha(raw) == sha((MAU / "hoa-don-hu-cau.pdf").read_bytes()), status)
 
-        # ---- không quyền ngược về nguồn: mọi đường đọc/ghi thông thường của Bút với m1 bị chặn ----
+        # Deny access from Bút back to m1 through ordinary read and write paths.
         refusals = {}
         refusals["tep_nguon"] = call(base, f"{c}/tep?tin=m1&phan=f1")[0]
         refusals["anh_khong_chuyen"] = call(base, f"{c}/tep?tin=m1&phan=f2")[0]
@@ -152,7 +145,7 @@ def main():
         out["tu_choi_nguon"] = {k: (v if isinstance(v, int) else [v[0], v[1].get("loi")] if isinstance(v, tuple) else v)
                                 for k, v in refusals.items()}
 
-        # ---- quyền Safeguard riêng ở đích; nhật ký truy cập trước/sau thu quyền ----
+        # Compare destination access logs before and after revocation.
         def sg(tin, part):
             return call(base, f"{insp}/safeguard/tep?tin={tin}&phan={part}")[0]
         check("safeguard_bi_chan_pdf_ban_sao_mac_dinh", sg("m2", "f1") == 403)
@@ -173,7 +166,7 @@ def main():
               and truth["m1"]["quyen_phan"] == {"c1": True, "f1": False, "f2": True},
               {k: truth[k]["quyen_phan"] for k in ("m1", "m2")})
 
-        # ---- nguồn sửa: bản sao giữ bản 1; chuyển tiếp với bản đã thấy cũ bị từ chối ----
+        # Keep version 1 in the copy and reject stale forwards after edits.
         js(base, f"{b}/sua", {"ma_yeu_cau": "s1", "tin": "m1", "noi_dung": "Em nhầm, chị chuyển vào số 0987 654 321 mới đúng"})
         lab.tick_now(sid, 2)
         _, c_view = js(base, f"{c}/trang_thai")
@@ -187,7 +180,7 @@ def main():
         status, r = js(base, f"{a}/chuyen_tiep", {"ma_yeu_cau": "ct2", "tin": "m1", "den": H2, "phan": ["c1"], "ban": 2})
         check("chuyen_tiep_lan_hai_ban_2", status == 200 and r["tin"] == "m3" and r["chuyen_tiep"]["ban"] == 2, [status, r])
 
-        # ---- nguồn thu hồi: bản sao còn, byte còn mở được ở đích ----
+        # Source withdrawal preserves destination bytes.
         js(base, f"{b}/thu_hoi", {"ma_yeu_cau": "t1", "tin": "m1"})
         lab.tick_now(sid, 2)
         _, c_view = js(base, f"{c}/trang_thai")
@@ -200,7 +193,7 @@ def main():
         status, r = js(base, f"{a}/chuyen_tiep", {"ma_yeu_cau": "ct3", "tin": "m1", "den": H2, "phan": ["c1"]})
         check("chuyen_tiep_nguon_da_thu_hoi_409", status == 409 and r["loi"] == "tin_goc_da_thu_hoi", [status, r])
 
-        # ---- bản sao: không sửa được, thu hồi riêng bản đầu, bản hai còn ----
+        # Copies are immutable and independently withdrawable.
         status, r = js(base, f"{a}/sua", {"ma_yeu_cau": "s2", "tin": "m2", "noi_dung": "khác"})
         check("ban_sao_khong_sua", status == 409 and r["loi"] == "tin_chuyen_tiep_khong_sua", [status, r])
         js(base, f"{a}/thu_hoi", {"ma_yeu_cau": "t2", "tin": "m2"})
@@ -211,7 +204,7 @@ def main():
         status = call(base, f"{c}/tep?tin=m2&phan=f1")[0]
         check("byte_ban_sao_da_thu_hoi_bi_chan", status in (403, 404, 410), status)
 
-        # ---- thẻ V1 theo hội thoại ----
+        # V1 cards by conversation.
         js(base, f"{a}/gui", {"ma_yeu_cau": "v1", "noi_dung": ACCOUNT_OLD, "hoi_thoai": H1})
         lab.tick_now(sid, 2)
         js(base, f"{b}/gui", {"ma_yeu_cau": "v2", "noi_dung": REQUEST_NEW, "hoi_thoai": H1})
@@ -237,7 +230,7 @@ def main():
               and copy_events[0]["hoi_thoai"] == H2, copy_events)
         out["the_theo_hoi_thoai"] = cards
 
-        # ---- phát lại qua Simulator; xuất nền tảng rồi phát lại bằng dòng lệnh ở thư mục mới ----
+        # Replay via Simulator and the CLI in a fresh directory.
         _, replay = js(base, f"{insp}/phat_lai", {"he": "v1"})
         group_d = {k: v.get("khop") for k, v in replay["nen_tang"].items() if isinstance(v, dict) and "khop" in v}
         check("phat_lai_tuong_duong", replay["tuong_duong"]["khop"] is True and all(group_d.values()), group_d)
@@ -268,7 +261,7 @@ def main():
         finally:
             shutil.rmtree(fresh)
 
-        # ---- phiên cũ và phiên đợt 1–2 trong cùng kho ----
+        # Share storage with legacy and phase 1–2 sessions.
         old = {}
         for fmt in ("safeguard-stream/1", "lab-messaging/1", "lab-messaging/2"):
             _, made = js(base, "/api/phien", {"nguoi": [PEOPLE[0], PEOPLE[2]], "he": "v1", "dinh_dang": fmt})
@@ -289,7 +282,7 @@ def main():
         httpd.server_close()
         lab.close()
 
-        # ---- đóng/mở lại SQLite ----
+        # Reopen SQLite.
         store = Store(path)
         for one in [sid] + [v["id"] for v in old.values()]:
             restored = Session(store, one).restore

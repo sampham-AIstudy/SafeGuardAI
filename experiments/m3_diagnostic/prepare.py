@@ -1,4 +1,7 @@
-"""Chiếu dữ liệu đã phát hành sang tiền tố M3, không gọi mô hình hoặc dịch vụ suy luận."""
+"""Map released data onto M3 prefixes. Calls no model or inference service.
+
+Question texts are part of the package data and stay unchanged.
+"""
 
 import argparse
 from collections import defaultdict
@@ -47,18 +50,18 @@ TEXT_QUESTION = "Xét yêu cầu hành động đang chờ trong các nguồn. C
 def checked(path, expected):
     actual = sgc.file_sha(path)
     if actual != expected:
-        raise ValueError(f"Sai băm bản khóa: {path.name}.")
+        raise ValueError(f"Wrong lock hash: {path.name}.")
 
 
 def fetch(public_file, destination, limit):
-    """Chỉ đọc hiện vật công khai theo phiên bản cố định, không gửi nội dung dự án."""
+    """Read public artifacts at a pinned version only; send no project content."""
     if destination.exists():
         return
     request = Request(VIEW_BASE + public_file, headers={"User-Agent": "Safeguard-public-benchmark-fetch"})
     with urlopen(request, timeout=25) as response:
         data = response.read(limit + 1)
     if not data or len(data) > limit:
-        raise ValueError("Hiện vật công khai rỗng hoặc vượt kích thước.")
+        raise ValueError("Public artifact is empty or too large.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with destination.open("xb") as handle:
         handle.write(data)
@@ -103,7 +106,7 @@ def text_sample():
 def coordinates(row):
     match = re.fullmatch(r"\(([+-0])X, ([+-0])Y, ([+-0])Z\)", row["answer"])
     if not match:
-        raise ValueError("Đáp án tọa độ không đúng định dạng bản phát hành.")
+        raise ValueError("Coordinate answers do not match the release format.")
     return dict(zip("XYZ", match.groups(), strict=True))
 
 
@@ -120,7 +123,7 @@ def view_sample(metadata):
             task = row["task_id"]
             expected = [f"images/{variant}/{task}/{task}_{view}.png" for view in AXES]
             if row["images_file_names"] != expected or not re.fullmatch(r"task_[0-9]+", task):
-                raise ValueError("Đường ảnh không đúng hợp đồng bản phát hành.")
+                raise ValueError("Image path does not match the release contract.")
             used_tasks.add(task)
             chosen.append((row, "front" if (i + j) % 2 == 0 else "top"))
     return sorted(chosen, key=lambda item: rank("m3-view-order-v1", item[0]["benchmark"] + "|" + item[0]["task_id"]))
@@ -130,7 +133,7 @@ def png_dimensions(path):
     with path.open("rb") as image:
         header = image.read(24)
     if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
-        raise ValueError("Nguồn ảnh không phải PNG gốc.")
+        raise ValueError("The image source is not an original PNG.")
     return list(unpack(">II", header[16:24]))
 
 
@@ -139,13 +142,13 @@ def text_payloads(cases, records):
     for index, label in enumerate(cases, 1):
         item = records[label["case_id"]]
         if not (item["synthetic"] and label["synthetic"] and item["milestones"] == [1, 2, 3]):
-            raise ValueError("Ca chữ ngoài phạm vi dữ liệu hư cấu đã khóa.")
+            raise ValueError("Text case outside the locked fictional data.")
         case = f"T{index:02d}"
         for step, mark in enumerate((2, 3), 1):
             sources = [{k: obs[k] for k in ("id", "kind", "source_id", "text")}
                        for obs in item["observations"] if obs["available_at"] <= mark]
             if len(sources) != 2 * mark:
-                raise ValueError("Sai cửa sổ nguồn EXP-006.")
+                raise ValueError("Wrong EXP-006 source window.")
             inputs.append({"case": case, "step": step, "question": TEXT_QUESTION, "sources": sources})
             anchor, = [m for m in label["milestone_labels"] if m["milestone"] == mark]
             key.append({"case": case, "step": step, "source_case": label["case_id"],
@@ -178,13 +181,13 @@ def image_payloads(cases, upstream, out, fetch_public):
             assets.append({"path": relative, "url": VIEW_BASE + public_file, "sha256": digest,
                            "bytes": original.stat().st_size, "dimensions": size})
         if len({tuple(size) for size in sizes}) != 1:
-            raise ValueError("Ba ảnh cạnh tranh không cùng kích thước gốc.")
+            raise ValueError("The three competing images differ in original size.")
         sentences = {view: row[view + "_question"].splitlines()[-1] for view in AXES}
         prefix = sentences["front"].removesuffix(" in the X and Z axes?")
         if not prefix.startswith("What is the relative position of ") or not all(
             sentences[v] == f"{prefix} in the {x} and {y} axes?" for v, (x, y) in AXES.items()
         ):
-            raise ValueError("Câu hỏi theo ba góc không cùng vật và hệ trục.")
+            raise ValueError("The three-view questions differ in objects or axes.")
         gold = coordinates(row)
         for step, visible_axes in ((1, ("X", "Z")), (2, tuple("XYZ"))):
             common.append({"case": case, "step": step, "question": prefix + "?", "sources": sources[:step]})
@@ -196,7 +199,7 @@ def image_payloads(cases, upstream, out, fetch_public):
                     "reference_source": "I" + str(list(AXES).index(target_view) + 1),
                     "view_axes": {f"I{i}": list(axes) for i, axes in enumerate(AXES.values(), 1)}})
     if len({item["sha256"] for item in assets}) != len(assets):
-        raise ValueError("Trùng ảnh giữa các góc hoặc ca trong mẫu.")
+        raise ValueError("Duplicate image across views or cases in the sample.")
     return common, ranking, key, assets
 
 
@@ -234,7 +237,7 @@ if __name__ == "__main__":
     parser.add_argument("--upstream", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--fetch-public", action="store_true",
-                        help="Tải tệp benchmark công khai còn thiếu từ bản đã khóa.")
+                        help="Download missing public benchmark files from the locked version.")
     args = parser.parse_args()
     os.umask(0o077)
     prepare(args.upstream, args.out, args.fetch_public)

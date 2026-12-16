@@ -1,4 +1,4 @@
-"""Tạo đúng 201 tin hư cấu chưa có biên nhận khi cửa sổ người nhận đang đóng."""
+"""Queue 201 fictional messages with the recipient window closed."""
 import json
 import sys
 from urllib.request import Request, urlopen

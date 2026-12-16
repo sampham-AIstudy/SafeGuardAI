@@ -1,10 +1,7 @@
-"""Giao từng phần có quyền theo nhịp trong bản xuất của Lab.
+"""Deliver permitted parts by tick from a Lab export. JSONL lists deliveries, masked parts and
+expired references. Use read() in process to access authorized content.
 
     python3 -m simulator.messaging.observations luong.json
-
-JSONL mô tả phần được giao, phần bị che và tham chiếu vừa mất hiệu lực.
-Trình đọc chạy trong cùng tiến trình dùng read() để lấy chữ hoặc byte theo
-tham chiếu của lượt hiện hành. Nhật ký nền tảng đầy đủ ở phía bộ điều phối.
 """
 
 import argparse
@@ -17,7 +14,7 @@ from simulator.messaging.state import SAFEGUARD, PlatformState
 
 
 class ObservationGate:
-    """Duy trì tham chiếu theo các sự kiện nền tảng đã đến hạn giao."""
+    """Maintain references as platform events become due."""
 
     def __init__(self, session: str):
         self._session = session
@@ -41,7 +38,7 @@ class ObservationGate:
         tin = event["tin"]
         version = self._state.current(tin)
         if version is None:
-            # Quyền đặt trong thao tác gửi được áp trước khi giao bản đầu tiên.
+            # Apply send-time permissions before the first delivery.
             return None
         frame.update(tin=tin, ban=version["ban"], nhan=[], mat=[], bi_che=[])
         active = self._active.setdefault(tin, {})
@@ -73,19 +70,19 @@ class ObservationGate:
         return delivery if delivery and delivery["tham_chieu"] == ref else None
 
     def is_current(self, ref: dict) -> bool:
-        """Kiểm lại quyền, bản và lượt cấp trước khi dùng kết quả đã tính."""
+        """Recheck permission, version and grant before using a computed result."""
         return self._delivery(ref) is not None
 
 
 class ObservationReplay(ObservationGate):
-    """Phát lại Lab theo thứ tự sự kiện, giữ hiệu lực đến hết lượt hiện tại."""
+    """Replay in event order and retain validity through the current turn."""
 
     def __init__(self, stream: dict):
         problems = protocol.validate(stream)
         if problems:
-            raise ValueError("Luồng Lab không hợp lệ: " + "; ".join(problems[:5]))
+            raise ValueError("Invalid Lab stream: " + "; ".join(problems[:5]))
         if any(event["gio_phat"] != event["gio_giao"] for event in stream["su_kien"]):
-            raise ValueError("Phát lại theo phần hiện chỉ hỗ trợ bản xuất Lab giao ngay trong nhịp phát.")
+            raise ValueError("Part replay requires delivery within the emission tick.")
         events = stream["su_kien"]
         super().__init__(stream.get("phien") or protocol.sha256(
             json.dumps(events, sort_keys=True, ensure_ascii=False).encode("utf-8")))
@@ -103,22 +100,22 @@ class ObservationReplay(ObservationGate):
         raise StopIteration
 
     def read(self, ref: dict) -> str | bytes:
-        """Chỉ mở được đúng lần giao còn hiệu lực. Byte hỏng hoặc thiếu báo lỗi."""
+        """Open only a still-valid delivery. Reject corrupt or missing bytes."""
         delivery = self._delivery(ref)
         if delivery is None:
-            raise PermissionError("Phần không thuộc lượt giao còn hiệu lực.")
+            raise PermissionError("This delivery no longer grants access to the part.")
         part = delivery["du_lieu"]
         if part["loai"] == "chu":
             return part["noi_dung"]
         try:
             return self._assets[part["tai_san"]]
         except KeyError:
-            raise FileNotFoundError("Tệp thiếu byte hoặc không qua kiểm tra toàn vẹn.") from None
+            raise FileNotFoundError("Missing bytes or integrity check failure.") from None
 
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stream", help="Bản xuất luồng nền tảng của Lab")
+    parser.add_argument("stream", help="Lab platform stream export")
     args = parser.parse_args(argv)
     with open(args.stream, encoding="utf-8") as handle:
         replay = ObservationReplay(json.load(handle))

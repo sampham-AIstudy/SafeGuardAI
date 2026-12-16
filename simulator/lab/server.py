@@ -1,9 +1,9 @@
-"""Máy chủ web cục bộ của phòng thí nghiệm nhắn tin: cửa sổ của từng danh tính (hai, hoặc ba ở đợt 3), Safeguard
-Inspector, đồng hồ nhịp.
+"""Run the loopback-only messaging Lab, Inspector and tick clock.
 
-Chỉ nghe trên loopback. Mỗi cửa sổ nhắn tin gắn với một danh tính qua mã riêng trong đường dẫn; máy chủ kiểm tác giả
-khi sửa/thu hồi, kiểm thành viên hội thoại (đợt 3) và chỉ trả tin, thẻ của các hội thoại danh tính đó thuộc về.
-Inspector đọc mọi thứ của phiên theo đường riêng.
+Each chat URL identifies one fictional participant. Check authorship for edits
+and withdrawals and membership for phase 3 threads. Return only messages and
+cards for the caller's conversations. Inspector uses a separate route with a
+session-wide view.
 """
 
 import base64
@@ -25,21 +25,21 @@ from simulator.messaging import protocol
 STATIC = Path(__file__).with_name("static")
 PAGES = {"/": "home.html", "/lien-ket": "lien-ket.html"}
 SMALL_BODY = 64_000
-UPLOAD_BODY = 15_000_000     # một tệp 10 MiB sau base64 cộng chữ và khung JSON
-UPLOAD_BODY_2 = 36_000_000   # lab-messaging/2: tới 25 MiB tệp mỗi tin sau base64 cộng chữ và khung JSON
+UPLOAD_BODY = 15_000_000     # Allow one 10 MiB file after base64 encoding plus text and JSON overhead.
+UPLOAD_BODY_2 = 36_000_000   # lab-messaging/2 allows 25 MiB of files per message before base64 and framing.
 CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:"
 FILE_CSP = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
-INLINE = ("anh", "am_thanh", "video")    # dạng hiện/phát tại chỗ; mọi dạng khác là tệp tải về
+INLINE = ("anh", "am_thanh", "video")    # Inline formats only. Download other types.
 
 
 class Lab:
-    """Các phiên đang mở và đồng hồ nhịp. Mọi truy cập trạng thái phiên đi qua `store.lock`."""
+    """Guard all live sessions and tick state with store.lock."""
 
     def __init__(self, db_path: str, run_clock: bool = True):
         self.store = Store(db_path)
         self.lock = self.store.lock
         self.sessions: dict[str, Session] = {}
-        self.schedule: dict[str, tuple[int, int]] = {}   # id -> (đồng hồ mốc ns, nhịp mốc)
+        self.schedule: dict[str, tuple[int, int]] = {}   # ID to anchor time in ns and anchor tick.
         self.stop = threading.Event()
         self.clock = threading.Thread(target=self._run_clock, daemon=True) if run_clock else None
         if self.clock:
@@ -78,17 +78,17 @@ class Lab:
                     while budget and now >= anchor + (session.open_tick - base + 1) * session.tick_ms * 1_000_000:
                         session.tick()
                         budget -= 1
-                    if not budget:   # máy bị treo lâu: dời mốc thay vì dồn nhịp
+                    if not budget:   # Shift the anchor after a long stall instead of dispatching a burst.
                         self.schedule[sid] = (now, session.open_tick)
 
     def tick_now(self, sid: str, count: int = 1) -> None:
-        """Chỉ dùng cho kiểm thử khi tắt đồng hồ."""
+        """For tests with the clock disabled only."""
         session = self.session(sid)
         for _ in range(count):
             session.tick()
 
 
-# ---- dữ liệu cho giao diện ----
+# UI projections
 def _person(session: Session, pid: str) -> dict:
     return next(p for p in session.people if p["id"] == pid)
 
@@ -98,9 +98,9 @@ def _windows(session: Session) -> dict:
 
 
 def _chat_parts(token: str, item: dict, byte_state: dict | None = None) -> list[dict]:
-    """Phần của phiên bản hiện hành cho cửa sổ chat: chữ, hoặc tệp kèm địa chỉ tải qua cổng quyền.
-
-    `byte_loi`: byte của tệp đã được kiểm là thiếu/hỏng trong kho (lúc mở lại phiên hoặc lần đọc gần nhất)."""
+    """Return text or gated file URLs for current parts. byte_loi records missing or corrupt bytes
+    detected at restore or last read.
+    """
     out = []
     byte_state = byte_state or {}
     for part in item["ban"][-1].get("phan", []):
@@ -118,7 +118,7 @@ def _chat_parts(token: str, item: dict, byte_state: dict | None = None) -> list[
 
 
 def _reply_view(session: Session, all_messages: dict, reply: dict) -> dict:
-    """Trích dẫn của tin trả lời: đúng bản đã trả lời; tin gốc đã thu hồi thì không còn nội dung."""
+    """Quote the exact reply target version unless withdrawn."""
     source = all_messages.get(reply["tin"])
     view = {"tin": reply["tin"], "ban": reply["ban"]}
     if source is None or not source["ban"]:
@@ -136,8 +136,8 @@ def _reply_view(session: Session, all_messages: dict, reply: dict) -> dict:
 
 
 def _receipt_view(session: Session, item: dict, me: str) -> dict:
-    """Trạng thái của tin mình gửi: máy chủ đã lưu; ứng dụng người nhận đã nhận; bong bóng đã vào vùng nhìn tab
-    đang hiện. Theo bản hiện hành; bản cũ hơn có biên nhận thì ghi kèm để không hiểu nhầm là chưa nhận gì."""
+    """Report server storage, client receipt and visible bubble status for this version. Include previous receipts separately.
+    """
     last = item["ban"][-1]
     view = {"ban": last["ban"], "luu": last.get("wall"), **(session.receipt_status(item["tin"], last["ban"], me) or {})}
     if "doc" not in view:
@@ -150,8 +150,8 @@ def _receipt_view(session: Session, item: dict, me: str) -> dict:
 
 
 def _forward_view(session: Session, all_messages: dict, item: dict, me: str) -> dict:
-    """Nhãn của bản sao chuyển tiếp: tác giả và bản nguồn. Chỉ người là thành viên hội thoại nguồn mới nhận đường về
-    tin nguồn (mã tin, trạng thái hiện tại); người ở đích chỉ thấy nhãn, không có tham chiếu nào để mở nguồn."""
+    """Show original author and version. Only source members receive a link and current source status.
+    """
     ref = item["chuyen_tiep"]
     view = {"tac_gia": ref["tac_gia"], "tac_gia_ten": _person(session, ref["tac_gia"])["ten"], "ban": ref["ban"]}
     if me in session.platform.members(ref["hoi_thoai"]):
@@ -165,7 +165,7 @@ def _forward_view(session: Session, all_messages: dict, item: dict, me: str) -> 
 
 
 def _forwarded_to(session: Session, all_messages: dict, item: dict, me: str) -> list[dict]:
-    """Các bản sao chính `me` đã chuyển tiếp từ tin này (người khác không thấy ai đã chuyển tiếp tin của mình)."""
+    """List copies forwarded by me only, keeping other participants' activity private."""
     out = []
     for other in all_messages.values():
         ref = other.get("chuyen_tiep")
@@ -177,8 +177,8 @@ def _forwarded_to(session: Session, all_messages: dict, item: dict, me: str) -> 
 
 
 def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict) -> dict:
-    """Một dòng của danh sách hội thoại: người kia, tin cuối, số tin người kia gửi mà tab của mình chưa báo đã xem,
-    và hội thoại có thẻ Safeguard đang hiện cho mình không."""
+    """Summarize peer, latest message, unseen incoming count and visible warning.
+    """
     peer = next(m for m in conv["thanh_vien"] if m != me)
     items = sorted((m for m in all_messages.values() if m.get("hoi_thoai") == conv["hoi_thoai"] and m["ban"]),
                    key=lambda m: int(m["tin"][1:]))
@@ -193,9 +193,9 @@ def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict
                                                       for f in protocol.files_of(parts)]}
     unread = sum(1 for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                  and session.platform.receipt(m["tin"], me, "doc", m["ban"][-1]["ban"]) is None)
-    # bản người kia gửi mà mình chưa báo "đã nhận". Chỉ có mã tin và số bản, không có nội dung: đây là tín hiệu để
-    # cửa sổ tải hội thoại đó (`trang_thai?hoi_thoai=`), rồi báo `nhan` cho đúng các bản có trong phản hồi đã tải;
-    # không được báo nhận từ danh sách này. `doc` chỉ khi bong bóng thật sự vào vùng nhìn của hội thoại đang mở.
+    # Pending peer messages provide IDs and versions only.
+    # Fetch trang_thai?hoi_thoai= and acknowledge only versions actually returned.
+    # Never acknowledge from this list. Mark read only when the active chat bubble becomes visible.
     pending = [{"tin": m["tin"], "ban": m["ban"][-1]["ban"]} for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                and session.platform.receipt(m["tin"], me, "nhan", m["ban"][-1]["ban"]) is None]
     screen = session.engine.screen_entry(me, conv=conv["hoi_thoai"])
@@ -209,8 +209,8 @@ def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict
 
 
 def chat_state(session: Session, me: str, token: str = "", conv: str | None = None) -> dict:
-    """Trạng thái cửa sổ của `me`. Phiên đợt 3: chỉ tin của hội thoại `conv` (mặc định hội thoại đầu tiên của `me`),
-    kèm danh sách hội thoại của `me`; `conv` phải là hội thoại `me` thuộc về (người gọi kiểm trước)."""
+    """Return chat state for me. In phase 3 include my conversation list and one membership-checked thread, defaulting to the first.
+    """
     all_messages = session.messages()
     if session.v3:
         mine = session.conversations_of(me)
@@ -263,7 +263,7 @@ def chat_state(session: Session, me: str, token: str = "", conv: str | None = No
 
 
 def _chat_conversation(session: Session, me: str, conv, kind: str) -> str | None:
-    """Hội thoại cửa sổ hỏi xem (đợt 3). Hội thoại không thuộc về `me` bị từ chối và ghi vào nhật ký từ chối."""
+    """Reject and log attempts to view conversations outside the caller's membership."""
     if not session.v3 or conv is None:
         return None
     if conv not in session.platform.conversations:
@@ -285,14 +285,14 @@ def _command(session: Session, entry: dict) -> dict:
 
 
 def _outcome(session: Session, entry: dict, stamps: dict) -> dict:
-    """Kết quả thực tế của một lệnh, tách khỏi ý định trong `lenh`.
-
-    `tu_choi`: lệnh không đổi thẻ máy chủ giữ cho người nhận; `the_may_chu` là thẻ đó ở nhịp gửi lệnh.
-    `cho_ap_dung`: nền tảng đã nhận, chưa tới nhịp hiển thị; `the_may_chu` là thẻ máy chủ giữ ở nhịp hiện tại.
-    Với hai trường hợp này, `xac_nhan` cho biết tab người nhận đã báo vẽ đúng trạng thái thẻ đó hay chưa (theo lệnh
-    tạo ra trạng thái ấy và thời điểm báo). Thẻ máy chủ giữ không có nghĩa là người dùng đã thấy.
-    `da_ap_dung_chua_xac_nhan` / `da_ap_dung_da_xac_nhan`: máy chủ đã áp lệnh; tab người nhận chưa / đã báo vẽ
-    trạng thái do chính lệnh này tạo ra (tab đóng hoặc ẩn có thể không báo).
+    """Distinguish command intent from outcome. Rejected commands leave
+    the card unchanged and pending commands await their display tick.
+    For tu_choi, the_may_chu refers to the send tick. For cho_ap_dung
+    it refers to the current tick. In both cases xac_nhan refers to
+    the originating command and acknowledgment time. After
+    application, distinguish da_ap_dung_chua_xac_nhan and
+    da_ap_dung_da_xac_nhan. A hidden or closed tab may never report a
+    render. Server state cannot establish human observation.
     """
     if entry["chap_nhan"] and entry["ap_dung_ns"] is not None:
         return {"ma": "da_ap_dung_da_xac_nhan" if "trinh_duyet" in stamps else "da_ap_dung_chua_xac_nhan",
@@ -300,9 +300,9 @@ def _outcome(session: Session, entry: dict, stamps: dict) -> dict:
     rejected = not entry["chap_nhan"]
     recipient = entry["lenh"].get("nguoi_nhan")
     tick = entry["gio"] if rejected else session.engine.next_tick - 1
-    # thẻ máy chủ giữ cho người nhận trong đúng hội thoại của lệnh (phiên đợt 1–2 chỉ có một hội thoại)
+    # Server card for the command recipient and conversation.
     held = session.engine.screen_entry(recipient, tick, entry["lenh"].get("hoi_thoai")) if recipient else None
-    moment = stamps.get("nhan") if rejected else None      # None: so với bây giờ
+    moment = stamps.get("nhan") if rejected else None      # None compares with the current time.
     return {"ma": "tu_choi" if rejected else "cho_ap_dung", "nhip": tick,
             "the_may_chu": None if held is None else held["the"],
             "lenh_the": None if held is None else held["so"],
@@ -310,11 +310,11 @@ def _outcome(session: Session, entry: dict, stamps: dict) -> dict:
 
 
 def _ack(session: Session, held: dict | None, moment: int | None) -> dict:
-    """Xác nhận vẽ của trạng thái thẻ máy chủ đang giữ, theo đúng lệnh đã tạo ra trạng thái đó.
-
-    `khong_co_lenh`: chưa từng có lệnh được áp cho người này (không có gì để vẽ).
-    `chua_xac_nhan`: tab chưa báo vẽ trạng thái này. `da_xac_nhan`: đã báo trước `moment` (hoặc trước bây giờ).
-    `xac_nhan_sau`: chỉ báo sau `moment`. `khong_biet_thoi_diem`: có báo nhưng thiếu mốc để so.
+    """Check rendering acknowledgments
+    for the command responsible for
+    the current server card.
+    Distinguish no command, pending
+    and confirmed.
     """
     if held is None:
         return {"ma": "khong_co_lenh"}
@@ -377,7 +377,7 @@ RECEIVED_SCHEMA = "lab-dau-vao-sau-cong/1"
 
 
 def received_inputs(session: Session) -> dict:
-    """Đầu vào hệ thực nhận sau cổng quyền, theo lượt: phần bị chặn chỉ còn siêu dữ liệu (`an_noi_dung`)."""
+    """Show actual gated input per turn. Blocked parts retain metadata only (an_noi_dung)."""
     engine = session.engine
     return {"schema": RECEIVED_SCHEMA, "hu_cau": True, "phien": session.id, "he": session.system,
             "ket_thuc": engine.next_tick,
@@ -401,7 +401,7 @@ class Handler(BaseHTTPRequestHandler):
     lab: Lab = None
     server_version = "SafeguardLab/1"
 
-    def log_message(self, format, *args):   # yên lặng; lỗi vẫn trả về trình duyệt
+    def log_message(self, format, *args):   # Suppress logging but return errors to the browser.
         pass
 
     def _host_ok(self) -> bool:
@@ -425,8 +425,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(value, ensure_ascii=False).encode(), "application/json; charset=utf-8", extra)
 
     def _file(self, body: FileBody):
-        """Ảnh, âm thanh, video hiện/phát tại chỗ với kiểu nhận từ byte; mọi tệp khác (và khi `tai=1`) là tệp tải về.
-        Âm thanh/video nhận yêu cầu một khoảng byte (`Range`) để trình duyệt tua được."""
+        """Serve recognized image, audio and video bytes inline. Download other types or requests with tai=1.
+        """
         part = body.part
         inline = part["dang"] in INLINE and not body.download
         name = part["ten"]
@@ -462,7 +462,7 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         if length > limit:
             self.close_connection = True
-            if length <= 2 * UPLOAD_BODY_2:   # đọc bỏ để trình duyệt nhận được câu trả lời 413
+            if length <= 2 * UPLOAD_BODY_2:   # Drain the request so the client receives HTTP 413.
                 left = length
                 while left > 0:
                     chunk = self.rfile.read(min(left, 1 << 20))
@@ -506,7 +506,7 @@ class Handler(BaseHTTPRequestHandler):
             if parts[:1] == ["api"]:
                 upload = len(parts) == 4 and parts[1] == "chat" and parts[3] == "gui"
                 limit = SMALL_BODY
-                if upload and method == "POST":     # hạn mức tải lên theo định dạng phiên của cửa sổ
+                if upload and method == "POST":     # Use the window's session format to determine upload limits.
                     with self.lab.lock:
                         session, _ = self.lab.by_token(parts[2])
                         limit = UPLOAD_BODY_2 if session.v2 else UPLOAD_BODY
@@ -519,7 +519,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(404, {"loi": "khong_tim_thay"})
         except Refused as refusal:
             return self._json(refusal.status, {"loi": refusal.code})
-        except Exception as exc:   # lỗi máy chủ vẫn trả JSON để giao diện hiện
+        except Exception as exc:   # Return JSON on server errors for display.
             return self._json(500, {"loi": "loi_may_chu", "chi_tiet": f"{type(exc).__name__}: {exc}"})
 
     def _api(self, method, parts, query, body):
@@ -592,7 +592,7 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and action == "trang_thai":
                 return 200, inspect_state(session, max(0, int(query.get("tu", 0)))), None
             if method == "GET" and action == "luong":
-                # luồng safeguard-stream/1 TRƯỚC cổng quyền: còn nguyên văn phần bị chặn, dùng để phát lại
+                # Pre-gate safeguard-stream/1 retains blocked content for replay.
                 disposition = {"Content-Disposition": f'attachment; filename="luong-v1-truoc-cong-{session.id}.json"'}
                 return 200, session.engine.stream(), disposition
             if method == "GET" and action == "dau_vao":
@@ -627,15 +627,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class FileBody:
-    """Byte một phần tệp đã qua cổng quyền."""
+    """Read file bytes after permission checks."""
 
     def __init__(self, part: dict, data: bytes, download: bool):
         self.part, self.data, self.download = part, data, download
 
 
 def _byte_range(header: str | None, size: int):
-    """Một khoảng `bytes=a-b` / `a-` / `-n`; None: không hỏi khoảng (hoặc dạng không hỗ trợ, trả cả tệp);
-    "khong_thoa": khoảng nằm ngoài tệp."""
+    """Parse one bytes=a-b, a- or -n range. None means full response, khong_thoa means out of bounds.
+    """
     if not header or not header.startswith("bytes=") or "," in header:
         return None
     first, _, last = header[6:].strip().partition("-")
@@ -679,7 +679,7 @@ def _decode_files(value, max_files: int = protocol.MAX_FILES_PER_MESSAGE) -> lis
 
 def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765, *, run_clock: bool = True):
     if host not in ("127.0.0.1", "localhost", "::1"):
-        raise SystemExit("Chỉ nghe trên loopback (127.0.0.1).")
+        raise SystemExit("Listen on loopback only (127.0.0.1).")
     lab = Lab(db_path, run_clock=run_clock)
     handler = type("BoundHandler", (Handler,), {"lab": lab})
     try:

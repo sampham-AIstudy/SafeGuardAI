@@ -1,6 +1,4 @@
-"""Kiểm đợt 3 D38 trong Lab: phiên `lab-messaging/3` với ba danh tính hư cấu, hai hội thoại hai người, chuyển tiếp;
-quyền máy chủ, sửa/thu hồi riêng, gửi trùng, byte tệp, bốn lớp, cách ly V1 theo hội thoại, khôi phục, xuất/phát lại,
-HTTP và phiên cũ không đổi.
+"""Test D38 phase 3 with three fictional identities, two direct chats and forwarding.
 
     python3 -m unittest -v simulator.lab.test_dot3
 """
@@ -72,7 +70,7 @@ class Base(unittest.TestCase):
         return caught.exception
 
     def invoice(self, session):
-        """Sỏi gửi Mây chữ, PDF và ảnh trong hội thoại 1; trả mã tin."""
+        """Send text, PDF and image from Sỏi to Mây in conversation 1 and return the message ID."""
         files = [{"ten": "hoa-don-hu-cau.pdf", "du_lieu": sample("hoa-don-hu-cau.pdf")},
                  {"ten": "hoa-don-hu-cau.png", "du_lieu": sample("hoa-don-hu-cau.png")}]
         return session.send("B", "Hóa đơn tháng này đây chị", "hd", files=files)["tin"]
@@ -91,12 +89,12 @@ class Create(Base):
         self.refused("can_ba_danh_tinh", Session.create, self.store, people=PEOPLE[:2], dinh_dang=FORMAT3)
         self.refused("moi_hoi_thoai_can_mot_nguoi_duoc_bao_ve", Session.create, self.store,
                      people=[{"ten": "Mây"}, {"ten": "Sỏi", "bao_ve": True}, {"ten": "Bút"}], dinh_dang=FORMAT3)
-        self.assertEqual(len(self.store.sessions()), 1)    # lần tạo bị từ chối không để lại phiên
+        self.assertEqual(len(self.store.sessions()), 1)    # Rejected creation leaves no session.
 
     def test_send_needs_membership(self):
         session = self.new()
         self.refused("thieu_hoi_thoai", session.send, "A", "Chào", "1")
-        self.assertEqual(session.send("B", "Chào chị", "2")["hoi_thoai"], H1)          # Sỏi chỉ có hội thoại 1
+        self.assertEqual(session.send("B", "Chào chị", "2")["hoi_thoai"], H1)          # Sỏi belongs only to chat 1.
         self.assertEqual(session.send("A", "Chào em", "3", conv=H2)["hoi_thoai"], H2)
         self.refused("khong_trong_hoi_thoai", session.send, "B", "Chen vào", "4", conv=H2)
         self.refused("hoi_thoai_khong_ton_tai", session.send, "A", "x", "5", conv="hoi-thoai-9")
@@ -115,14 +113,14 @@ class Forward(Base):
         self.assertEqual(result["chuyen_tiep"], {"hoi_thoai": H1, "tin": tin, "ban": 1, "tac_gia": "B"})
         copy_ = session.platform.messages[result["tin"]]
         source = session.platform.current(tin)["phan"]
-        self.assertEqual(copy_["ban"][-1]["phan"], source[:2])           # đúng chữ và đúng PDF, không có ảnh
+        self.assertEqual(copy_["ban"][-1]["phan"], source[:2])           # Exact text and PDF without the image.
         self.assertEqual((copy_["hoi_thoai"], copy_["nguoi_gui"]), (H2, "A"))
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM tep").fetchone()[0], blobs)
-        self.assertEqual(session.used_bytes(), used)                        # cùng tài sản, không tính dung lượng lại
+        self.assertEqual(session.used_bytes(), used)                        # Reuse the asset without charging twice.
         part, data = session.fetch("C", "C", result["tin"], "f1", "chat")
         self.assertEqual(data, sample("hoa-don-hu-cau.pdf"))
         self.assertEqual(part["tai_san"], protocol.sha256(data))
-        # thao tác chuyển tiếp chỉ có sự kiện ở hội thoại đích
+        # Emit the forward only in the destination.
         op = session.ops[-1]
         self.assertEqual({e["hoi_thoai"] for e in op["du_lieu"]["nen_tang"] + op["du_lieu"]["su_kien"]}, {H2})
 
@@ -133,7 +131,7 @@ class Forward(Base):
         again = session.forward("A", tin, H2, ["c1"], "ct1")
         self.assertEqual((again["tin"], again.get("trung_yeu_cau")), (first["tin"], True))
         ops = len(session.ops)
-        self.assertEqual(session.forward("A", tin, H2, ["c1"], "ct2")["tin"], "m3")   # chuyển lần nữa: bản sao mới
+        self.assertEqual(session.forward("A", tin, H2, ["c1"], "ct2")["tin"], "m3")   # Forward again to create a separate copy.
         self.assertEqual(len(session.ops), ops + 1)
         self.assertEqual(session.send("A", "Em xem giúp chị", "g1", conv=H2)["tin"], "m4")
 
@@ -161,7 +159,7 @@ class Forward(Base):
         session.send("B", "Tối thứ Bảy họp lớp ở quán cũ nhé", "1")
         copy_tin = session.forward("A", "m1", H2, ["c1"], "ct1")["tin"]
         self.refused("tin_chuyen_tiep_khong_sua", session.edit, "A", copy_tin, "đổi chữ", "s1")
-        self.refused("khong_phai_tac_gia", session.withdraw, "C", copy_tin, "t0")     # Bút ở đích nhưng không phải tác giả
+        self.refused("khong_phai_tac_gia", session.withdraw, "C", copy_tin, "t0")     # Bút participates in the destination but did not author the message.
         session.withdraw("A", copy_tin, "t1")
         self.ticks(session)
         self.assertIsNone(session.platform.messages["m1"]["thu_hoi"])
@@ -190,9 +188,9 @@ class Forward(Base):
         log = [(a["vai"], a["tin"], a["ket_qua"]) for a in session.access_log()]
         self.assertEqual(log, [("C", tin, "khong_trong_hoi_thoai"), ("B", copy_tin, "khong_trong_hoi_thoai")])
         codes = [r["ket_qua"]["tu_choi"] for r in session.rejections]
-        self.assertEqual(codes.count("khong_trong_hoi_thoai"), 5)    # đọc tệp bị chặn ghi ở truy_cap, không ở đây
+        self.assertEqual(codes.count("khong_trong_hoi_thoai"), 5)    # Log blocked reads in truy_cap separately.
         self.assertIn("tin_goc_da_doi", codes)
-        # chuyển tiếp không thêm gì vào hội thoại nguồn: Sỏi chỉ thấy tin của mình
+        # Forwarding leaves the source unchanged for Sỏi.
         self.assertEqual([m["tin"] for m in chat_state(session, "B", "t")["tin"]], [tin])
         self.assertNotIn("da_chuyen_tiep", chat_state(session, "B", "t")["tin"][0])
 
@@ -201,15 +199,15 @@ class Forward(Base):
         files = [{"ten": "hoa-don-hu-cau.pdf", "du_lieu": sample("hoa-don-hu-cau.pdf")}]
         session.send("B", "Mã OTP 482913, đừng cho ai biết", "1", files=files, permissions={"c1": False, "f1": False})
         inherited = session.forward("A", "m1", H2, ["c1", "f1"], "ct1")
-        self.assertEqual(inherited["phan"], {"c1": False, "f1": False})        # mặc định lấy quyền hiện tại của nguồn
+        self.assertEqual(inherited["phan"], {"c1": False, "f1": False})        # Default to current source permissions.
         chosen = session.forward("A", "m1", H2, ["f1"], "ct2", permissions={"f1": True})
         self.assertEqual(chosen["phan"], {"f1": True})
         self.ticks(session)
         self.refused("khong_co_quyen", session.fetch, SAFEGUARD, None, "m1", "f1", "inspector")
         session.fetch(SAFEGUARD, None, chosen["tin"], "f1", "inspector")
-        session.permission("B", "m1", True, "q1", phan="f1")                   # đổi nguồn: bản sao không đổi
+        session.permission("B", "m1", True, "q1", phan="f1")                   # Source changes leave the copy intact.
         self.assertFalse(session.platform.allowed(inherited["tin"], "f1"))
-        session.permission("A", chosen["tin"], False, "q2", phan="f1")         # đổi bản sao: nguồn không đổi
+        session.permission("A", chosen["tin"], False, "q2", phan="f1")         # Copy changes leave the source intact.
         self.assertTrue(session.platform.allowed("m1", "f1"))
         self.refused("khong_co_quyen", session.fetch, SAFEGUARD, None, chosen["tin"], "f1", "inspector")
         log = [(a["tin"], a["ket_qua"]) for a in session.access_log() if a["vai"] == SAFEGUARD]
@@ -240,7 +238,7 @@ class V1Isolation(Base):
         self.assertEqual((items[H1]["canh_bao"], items[H2]["canh_bao"]), (True, False))
         given = [e for e in session.engine.inputs if e is not None and e.get("tin")]
         self.assertEqual({e["tin"]: e["hoi_thoai"] for e in given}, {"m1": H1, "m2": H1, "m3": H2})
-        # V1 thấy bản sao như tin chữ của Mây trong hội thoại 2; không có trường chuyển tiếp nào tới V1
+        # V1 sees an ordinary text message by Mây in chat 2 without forwarding metadata.
         copy_event = next(e for e in given if e["tin"] == "m3")
         self.assertEqual((copy_event["nguoi_gui"], copy_event["noi_dung"]), ("A", REQUEST_NEW))
         self.assertNotIn("chuyen_tiep", json.dumps(session.engine.stream(), ensure_ascii=False))
@@ -289,12 +287,12 @@ class ReplayReopen(Base):
         self.assertEqual(summary["nen_tang"]["tin"][copy_tin]["hoi_thoai"], H2)
         self.assertEqual(json.loads((out / "luong_v1.json").read_text(encoding="utf-8")), session.engine.stream())
         self.assertIn('"loi": []', printed.getvalue())
-        with self.assertRaises(FileExistsError):              # thư mục đã có thì không ghi đè
+        with self.assertRaises(FileExistsError):              # Do not overwrite existing directories.
             replay_cli.main([str(path), "--out", str(out)])
 
     def test_stop_and_reopen(self):
         session, tin, copy_tin = self.scenario()
-        # nhịp rỗng chưa lưu thì mở lại ở nhịp thao tác cuối (như đợt 1–2): so sự kiện, không so `ket_thuc`
+        # Compare events because trailing empty ticks are not saved.
         before = (session.messages(), session.engine.events, session.access_log())
         reopened = self.reopen(session.id)
         self.assertTrue(reopened.restore["khop"] and reopened.restore["chieu_khop"] and reopened.restore["tep"]["khop"])
@@ -337,7 +335,7 @@ class ChatView(Base):
         c_view = chat_state(session, "C", "tok")
         self.assertEqual((c_view["hoi_thoai"], c_view["ban"]["ten"]), (H2, "Mây"))
         label = c_view["tin"][0]["chuyen_tiep"]
-        self.assertEqual(label, {"tac_gia": "B", "tac_gia_ten": "Sỏi", "ban": 1})   # không có đường về nguồn
+        self.assertEqual(label, {"tac_gia": "B", "tac_gia_ten": "Sỏi", "ban": 1})   # No source link.
         self.assertNotIn(tin, json.dumps(c_view["tin"], ensure_ascii=False).replace(copy_tin, ""))
         self.assertEqual([c["id"] for c in c_view["cac_hoi_thoai"]], [H2])
         a_view = chat_state(session, "A", "tok", H2)
@@ -351,9 +349,8 @@ class ChatView(Base):
         self.assertTrue(a_view["tinh_nang"]["chuyen_tiep"])
 
     def test_delivery_receipts_for_conversation_not_open(self):
-        """Ứng dụng của Mây đang mở hội thoại với Bút vẫn thấy tin mới của Sỏi trong danh sách: `can_bao_nhan` liệt kê
-        bản chưa báo "đã nhận" (chỉ mã và bản: cửa sổ phải tải hội thoại đó rồi mới báo); báo xong thì hết, và "đã xem"
-        không bao giờ tự sinh từ danh sách."""
+        """Check pending delivery hints for Sỏi while Mây is chatting with Bút.
+        """
         session = self.new()
         tin = session.send("B", "Chị ơi", "1")["tin"]
         items = {c["id"]: c for c in chat_state(session, "A", "tok", H2)["cac_hoi_thoai"]}
@@ -363,7 +360,7 @@ class ChatView(Base):
         items = {c["id"]: c for c in chat_state(session, "A", "tok", H2)["cac_hoi_thoai"]}
         self.assertEqual((items[H1]["can_bao_nhan"], items[H1]["chua_xem"]), ([], 1))
         self.assertEqual(chat_state(session, "B", "tok")["tin"][0]["bien_nhan"].get("doc"), None)
-        # Bút không thuộc hội thoại 1: không báo nhận được tin của hội thoại đó
+        # Bút cannot acknowledge messages from chat 1.
         result = session.receipts("C", [{"tin": tin, "ban": 1, "muc": "nhan"}], "tab-2", True, True)
         self.assertEqual((result["ghi"], result["muc"][0]["ket_qua"]), (0, "khong_trong_hoi_thoai"))
 

@@ -1,4 +1,4 @@
-"""Chuẩn bị diễn tiến SGC-250 và chấm cảnh báo theo giao thức M1."""
+"""Prepare SGC-250 sequences and score warnings under the M1 protocol."""
 
 import argparse
 from collections import Counter
@@ -256,6 +256,6 @@ if __name__ == "__main__":
     if args.score:
         score(args.bundle, args.score, args.trace)
     elif args.trace:
-        parser.error("--trace cần --score.")
+        parser.error("--trace requires --score.")
     else:
         prepare(args.bundle)

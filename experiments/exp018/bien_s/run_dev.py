@@ -1,4 +1,4 @@
-"""Tách đầu vào tại S khỏi phiếu; xuất từng dự đoán trước khi chấm."""
+"""Keep the input at S separate from the annotation sheet and emit each prediction before scoring."""
 import json
 import sys
 from pathlib import Path

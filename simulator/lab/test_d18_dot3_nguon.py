@@ -1,10 +1,4 @@
-"""Hồi quy lỗi còn lại của D18 đợt 3 tại `79c3da5` (evaluation/messaging/d18-79c3da5/README.md).
-
-Hàng “chuyển tiếp (bản sao)” trong Inspector ghi “nguồn lúc này” theo trạng thái có mặt và quyền **hiệu lực** của từng
-phần trong bản nguồn hiện hành, đúng như hàng phần của chính tin nguồn: chú thích đã bỏ khỏi nguồn là “không còn trong
-bản”, không phải cờ quyền còn lưu (“c1 được”). Thêm lại chú thích với nội dung mới thì ghi quyền hiệu lực và “nội dung
-khác bản sao”. Nội dung, quyền và lịch sử theo lượt của bản sao giữ riêng. Đi qua máy chủ HTTP thật; chữ Inspector chạy
-đúng `static/inspect-core.js` bằng Node; kiểm cả sau khi mở lại SQLite và phát lại.
+"""D18 forwarding regression at 79c3da5. Compare current source permissions against copied parts.
 
     python3 -m unittest -v simulator.lab.test_d18_dot3_nguon
 """
@@ -30,7 +24,7 @@ process.stdout.write(JSON.stringify(I.forwardEvidence("duoc_phep", row.duoc_phep
 
 
 def evidence(row):
-    """Câu “Được phép” Inspector viết cho hàng chuyển tiếp."""
+    """Render the permission text for the forwarding row."""
     done = subprocess.run([NODE, "-e", EVIDENCE_JS, str(HERE / "static")], input=json.dumps(row),
                           capture_output=True, text=True, check=False)
     if done.returncode != 0:
@@ -39,7 +33,7 @@ def evidence(row):
 
 
 def source_clause(text):
-    """Đoạn “nguồn lúc này …” của câu Được phép (tới dấu · kế tiếp)."""
+    """Extract the current source clause up to the next separator."""
     start = text.find(" · nguồn")
     end = text.find(" · ", start + 3)
     return text[start:end if end > 0 else text.find(". ", start)]
@@ -53,7 +47,7 @@ class SourcePartAfterEdit(Base):
         return row, source_rows
 
     def assert_matches_source(self, row, source_rows):
-        """“nguồn lúc này” của hàng bản sao trùng hàng phần của tin nguồn, từng phần đã sao."""
+        """Compare current source text with each corresponding source part."""
         self.assertEqual(row["duoc_phep"]["nguon_luc_nay"], {c: source_rows[c] for c in row["ton_tai"]["phan_sao"]})
 
     def copy_view(self, copy_tin):
@@ -75,7 +69,7 @@ class SourcePartAfterEdit(Base):
         self.assertEqual(row["duoc_phep"]["nguon_luc_nay"], {"c1": "duoc", "f1": "duoc", "f2": "duoc"})
         self.assertEqual(row["duoc_phep"]["nguon_noi_dung"], {"c1": "giong_ban_sao", "f1": "giong_ban_sao", "f2": "giong_ban_sao"})
 
-        # 1. Sỏi bỏ chú thích: bản nguồn 2 chỉ còn hai tệp
+        # Remove the caption, leaving two files in source version 2.
         self.ok(f"{self.b}/sua", {"ma_yeu_cau": "s1", "tin": tin, "noi_dung": ""})
         self.tick()
         row, src = self.forward_row(copy_tin)
@@ -84,14 +78,14 @@ class SourcePartAfterEdit(Base):
         allowed = row["duoc_phep"]
         self.assertEqual((allowed["nguon_ban_hien_hanh"], allowed["nguon_luc_nay"]["c1"], allowed["nguon_noi_dung"]["c1"]),
                          (2, "khong_con_trong_ban", "khong_con_trong_ban"))
-        self.assertEqual(allowed["hien_hanh"], {"c1": "duoc", "f1": "duoc", "f2": "duoc"})   # bản sao giữ quyền riêng
+        self.assertEqual(allowed["hien_hanh"], {"c1": "duoc", "f1": "duoc", "f2": "duoc"})   # Keep copy permissions independent.
         text = evidence(row)
         self.assertIn("nguồn lúc này (bản 2): c1 không còn trong bản, f1 được, f2 được", text)
-        self.assertNotIn("c1 được", source_clause(text))                      # 79c3da5: “nguồn lúc này: c1 được”
-        self.assertEqual(self.copy_view(copy_tin)["noi_dung"], TEXT)               # bản sao giữ chú thích bản 1
+        self.assertNotIn("c1 được", source_clause(text))                      # 79c3da5 showed c1 as allowed.
+        self.assertEqual(self.copy_view(copy_tin)["noi_dung"], TEXT)               # Retain the original caption.
         dropped = allowed
 
-        # 2. Sỏi thêm lại chú thích với nội dung mới: quyền hiệu lực của c1 ở bản 3, nội dung khác bản sao
+        # Restore a changed caption and check effective c1 access in version 3.
         self.ok(f"{self.b}/sua", {"ma_yeu_cau": "s2", "tin": tin, "noi_dung": NEW_TEXT})
         self.tick()
         row, src = self.forward_row(copy_tin)
@@ -100,7 +94,7 @@ class SourcePartAfterEdit(Base):
                           row["duoc_phep"]["nguon_noi_dung"]["c1"]), (3, "duoc", "khac_ban_sao"))
         self.assertIn("c1 được (nội dung khác bản sao)", evidence(row))
 
-        # 3. Sỏi chặn rồi cho phép lại chữ của bản 3; bản sao không đổi
+        # Toggle version 3 text access without changing the copy.
         self.ok(f"{self.b}/quyen", {"ma_yeu_cau": "q1", "tin": tin, "doc_duoc": False, "phan": "c1"})
         self.tick()
         row, src = self.forward_row(copy_tin)
@@ -108,14 +102,14 @@ class SourcePartAfterEdit(Base):
         self.assert_matches_source(row, src)
         self.assertIn("nguồn lúc này (bản 3): c1 chặn (nội dung khác bản sao), f1 được, f2 được", evidence(row))
         self.assertEqual(row["duoc_phep"]["hien_hanh"]["c1"], "duoc")
-        self.assertEqual(row["duoc_phep"]["lich_su"]["c1"], [])                # lịch sử quyền của bản sao riêng
+        self.assertEqual(row["duoc_phep"]["lich_su"]["c1"], [])                # Copy permission history stays independent.
         self.ok(f"{self.b}/quyen", {"ma_yeu_cau": "q2", "tin": tin, "doc_duoc": True, "phan": "c1"})
         self.tick()
         row, src = self.forward_row(copy_tin)
         self.assert_matches_source(row, src)
         self.assertEqual(row["duoc_phep"]["nguon_luc_nay"]["c1"], "duoc")
 
-        # lịch sử theo lượt của bản sao: chỉ chữ bản sao (bản 1 của nguồn), nguyên văn, một lượt; V1 không nhận chữ mới
+        # Record the copied text from source version 1 once, verbatim.
         turns = row["thuc_nhan"]["theo_luot"]
         self.assertEqual([(t["phan"], t["nhan"]) for t in turns], [("c1", "nguyen_van")])
         delivered = [t["su_kien"] for t in self.ok(f"{self.insp}/dau_vao")["luot"]
@@ -123,7 +117,7 @@ class SourcePartAfterEdit(Base):
         self.assertFalse(any(NEW_TEXT in json.dumps(e, ensure_ascii=False) for e in delivered))
         self.assertEqual(self.copy_view(copy_tin)["noi_dung"], TEXT)
 
-        # 4. Mở lại SQLite: cùng hàng sau khi bỏ chú thích và lúc này
+        # Reopen SQLite and compare rows before and after caption changes.
         before = self.ok(f"{self.insp}/trang_thai")["bon_lop"]
         replay = self.ok(f"{self.insp}/phat_lai", {})
         self.assertTrue(replay["tuong_duong"]["khop"])
@@ -141,20 +135,20 @@ class SourcePartAfterEdit(Base):
         self.assertEqual(dropped["nguon_luc_nay"]["c1"], "khong_con_trong_ban")
 
     def test_drop_caption_then_source_withdrawn_and_copy_withdrawn(self):
-        tin = self.source()                                                    # c1 được, f1 (DOCX) chặn, f2 được
+        tin = self.source()                                                    # Allow c1 and f2 but block f1 (DOCX).
         made = self.ok(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct1", "tin": tin, "den": H2, "phan": ["c1", "f2"], "ban": 1})
         copy_tin = made["tin"]
         self.tick()
         self.ok(f"{self.b}/sua", {"ma_yeu_cau": "s1", "tin": tin, "noi_dung": ""})
         self.tick()
-        self.ok(f"{self.a}/thu_hoi", {"ma_yeu_cau": "t1", "tin": copy_tin})  # bản sao thu hồi: nguồn vẫn so đúng
+        self.ok(f"{self.a}/thu_hoi", {"ma_yeu_cau": "t1", "tin": copy_tin})  # Source comparisons survive copy withdrawal.
         self.tick()
         row, src = self.forward_row(copy_tin)
         self.assert_matches_source(row, src)
         text = evidence(row)
         self.assertTrue(text.startswith("bản sao đã thu hồi"))
         self.assertIn("nguồn lúc này (bản 2): c1 không còn trong bản, f2 được", text)
-        # nguồn thu hồi: không còn quyền nguồn để so; bản sao giữ nguyên lịch sử
+        # Source withdrawal removes comparable permissions while preserving copy history.
         self.ok(f"{self.b}/thu_hoi", {"ma_yeu_cau": "t2", "tin": tin})
         self.tick()
         row, src = self.forward_row(copy_tin)

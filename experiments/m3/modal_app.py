@@ -1,4 +1,9 @@
-"""Ứng dụng Modal tạm thời cho lượt thật do Lead khởi chạy, và tác vụ nạp trọng số riêng."""
+"""Ephemeral Modal app for the real run started by the Lead, plus a separate weight download task.
+
+Fail closed: ``main`` and ``cache`` refuse unless a run_guard.Guard is open in the process, and each Omni
+request passes ``run_guard.checkpoint()``. No entry point opens a guard yet; wiring one needs approved limits.
+Result errors and ServiceError messages land in trace rows and stay as recorded.
+"""
 
 from io import BytesIO
 import os
@@ -44,16 +49,19 @@ def download():
     from huggingface_hub import snapshot_download
 
     if READY.is_file() and READY.read_text() == OMNI_REVISION:
-        return "Trọng số ghim phiên bản đã có trong Volume."
+        return "Pinned weights already in the Volume."
     snapshot_download(OMNI_ID, revision=OMNI_REVISION, local_dir=WEIGHTS,
                       allow_patterns=["*.safetensors", "*.json", "*.txt", "README.md"], max_workers=4)
     READY.write_text(OMNI_REVISION)
     volume.commit()
-    return "Đã nạp và ghi Volume cho " + OMNI_REVISION
+    return "Downloaded and committed the Volume for " + OMNI_REVISION
 
 
 @cache_app.local_entrypoint()
 def cache():
+    from experiments.m4 import run_guard
+
+    run_guard.checkpoint(send=True)  # fail closed: a download is paid Modal CPU time, reserved like a request
     call = download.spawn()
     try:
         print(call.get(timeout=CPU_TIMEOUT + 120))
@@ -73,7 +81,7 @@ class Thinker:
 
         started = monotonic()
         if not READY.is_file() or READY.read_text() != OMNI_REVISION:
-            raise RuntimeError("Volume thiếu đúng bản Qwen Omni. Chạy bước nạp CPU trước.")
+            raise RuntimeError("The Volume lacks the pinned Qwen Omni. Run the CPU download step first.")
         self.processor = Qwen3OmniMoeProcessor.from_pretrained(WEIGHTS, local_files_only=True)
         self.model = LLM(model=str(WEIGHTS), dtype="bfloat16", max_model_len=MAX_CONTEXT,
                          max_num_seqs=1, gpu_memory_utilization=0.85, seed=0,
@@ -94,10 +102,10 @@ class Thinker:
                 content.append(item)
                 continue
             if item["type"] != "image" or len(images) >= 2 or len(item["bytes"]) > 1_000_000:
-                raise ValueError("Ảnh vượt giới hạn M3.")
+                raise ValueError("Images exceed the M3 limits.")
             with Image.open(BytesIO(item["bytes"])) as image:
                 if image.width * image.height > 1_048_576:
-                    raise ValueError("Ảnh vượt giới hạn điểm ảnh M3.")
+                    raise ValueError("Image exceeds the M3 pixel limit.")
                 images.append(image.convert("RGB"))
             content.append({"type": "image"})
         formatted = self.processor.apply_chat_template(
@@ -131,9 +139,13 @@ class Thinker:
 @app.local_entrypoint()
 def main(output: str, mode: str = "both"):
     from experiments.m3.run import MODES, run_cross
+    from experiments.m4 import run_guard
 
+    # Fail closed: this entry point has no approved cumulative budget yet. It refuses before reading
+    # credentials or calling Modal or Cloudflare until it is wired to a run_guard.Guard with approved limits.
+    run_guard.require_active()
     if mode not in MODES:
-        raise ValueError("Chế độ phải là clef, control hoặc both.")
+        raise ValueError("Mode must be clef, control or both.")
     deadline = monotonic() + RUN_TIMEOUT
     clef = None
     if mode != "control":
@@ -147,6 +159,7 @@ def main(output: str, mode: str = "both"):
         remaining = deadline - monotonic()
         if remaining <= 0 or calls >= 32:
             raise ServiceError("Đã chạm giới hạn lượt hoặc thời gian của Omni.")
+        run_guard.checkpoint(send=True)  # refuses without an open guard and an unused reservation; uses it
         started = monotonic()
         calls += 1
         try:

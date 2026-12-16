@@ -1,4 +1,4 @@
-"""Đổi rồi thu lại quyền ở bản sao của phiên do hướng dẫn 6d tạo."""
+"""Change and revoke permissions in a copy of the session from step 6d."""
 import hashlib
 import json
 from pathlib import Path

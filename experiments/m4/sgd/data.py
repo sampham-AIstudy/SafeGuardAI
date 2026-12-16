@@ -24,7 +24,7 @@ def verify_bytes(path, content):
     sha256 = hashlib.sha256(content).hexdigest()
     git_blob = hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
     if sha256 != expected["sha256"] or git_blob != expected["git_blob"]:
-        raise ValueError(f"Mã băm không khớp nguồn đã khóa: {path}")
+        raise ValueError(f"Hash does not match the locked source: {path}")
 
 
 def fetch(root):
@@ -82,7 +82,7 @@ def utterances(dialogue, stop):
 def model_input(dialogue, turn, service):
     """Only the declared target service schema and verbatim observable prefix."""
     if not 0 <= turn < len(dialogue["turns"]) or dialogue["turns"][turn]["speaker"] != "USER":
-        raise ValueError("Mốc SGD phải là một lượt USER có thật")
+        raise ValueError("An SGD step must be a real USER turn")
     slots = [
         {
             "name": slot["name"],
@@ -206,7 +206,7 @@ def compare_states(before, after, service):
 def user_frames(turn):
     frames = {frame["service"]: frame["state"] for frame in turn["frames"]}
     if len(frames) != len(turn["frames"]):
-        raise ValueError("Một lượt USER có hai frame của cùng dịch vụ")
+        raise ValueError("A USER turn has two frames for the same service")
     return frames
 
 
@@ -268,7 +268,7 @@ def select_sample(all_transitions):
 def frozen_sample():
     frozen = json.loads((HERE / "development.json").read_text(encoding="utf-8"))
     if frozen["source_commit"] != LOCK["commit"] or frozen["split"] != LOCK["split"]:
-        raise ValueError("Mẫu dev và khóa nguồn dùng hai phiên bản khác nhau")
+        raise ValueError("The dev sample and the source lock use different versions")
     return frozen
 
 
@@ -281,7 +281,7 @@ def sample_pointers(frozen):
 def sample_cases(all_transitions):
     frozen = frozen_sample()
     if select_sample(all_transitions) != frozen:
-        raise ValueError("Mẫu công bố không khớp quy tắc chọn và nguồn đã khóa")
+        raise ValueError("The published sample does not match the selection rule and the locked source")
     by_key = {case.key: case for case in all_transitions if case.consecutive}
     selected = {}
     for group, pointer in sample_pointers(frozen):

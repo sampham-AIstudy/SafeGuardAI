@@ -1,15 +1,15 @@
-"""Bộ máy phiên sống: xử lý từng nhịp với đúng ngữ nghĩa của Simulator (`experiments.integrated.run.execute`).
-
-Phiên sống là một luồng `safeguard-stream/1` được ghi dần. Thao tác của người dùng trong nhịp đang mở được đóng dấu
-nhịp đó (`gio_phat = gio_giao`). Khi nhịp đóng, bộ máy dựng lại sự thật nền tảng từ mọi sự kiện đã biết
-(`Platform` gốc: thành viên, quyền đọc, thu hồi, cổng quyền), lấy các sự kiện giao ở nhịp này rồi chạy đúng thân
-vòng lặp của `execute`: giao cho hệ, gửi lệnh, nhận phản hồi, hẹn thử lại, áp thay đổi đến hạn lên màn hình.
-
-Vì sự kiện ở nhịp sau không đổi quyết định của cổng quyền ở nhịp trước, dãy giao của phiên sống là tiền tố của
-dãy `gate` trên luồng xuất ra. `compare` kiểm điều đó và mọi phần tất định khác bằng cách chạy lại Simulator.
-
-Đồng hồ thực (giờ máy, ns) được ghi riêng trong khóa `thuc` của bản ghi gửi và trong `moc`; chúng không thuộc phép
-so tất định.
+"""Advance a live safeguard-stream/1 one tick at a time using
+experiments.integrated.run.execute semantics. Stamp
+actions with the open tick. Actions use gio_phat =
+gio_giao. On close rebuild membership, access and
+withdrawals from all known events. Deliver this tick's
+gated events, submit commands, process responses, schedule
+retries and apply display changes due now. Future ticks
+cannot change earlier access decisions, so the live
+delivery sequence must be a prefix of the exported stream
+after gate. compare verifies this and other deterministic
+fields through replay. Wall-clock readings in thuc and moc
+are nanoseconds and excluded from the comparison.
 """
 
 import copy
@@ -24,7 +24,7 @@ BIG = 10**9
 
 
 class LivePlatform(Platform):
-    """`Platform` gốc, dựng lại sự thật khi có sự kiện mới nhưng giữ thẻ, nhật ký lệnh và màn hình."""
+    """Rebuild platform truth on new events while retaining cards, commands and display state."""
 
     def __init__(self, config: dict):
         super().__init__({"nen_tang": config, "su_kien": []})
@@ -36,7 +36,7 @@ class LivePlatform(Platform):
 
 
 def _clean_config(config: dict, end: int) -> dict:
-    """Cấu hình nền tảng trong phạm vi các nhịp đã xử lý (cửa sổ lỗi đang mở được cắt ở nhịp cuối)."""
+    """Clip failure windows to the last processed tick."""
     windows = []
     for window in config.get("tu_choi", []):
         if window["tu"] > end - 1:
@@ -51,7 +51,7 @@ def _clean_config(config: dict, end: int) -> dict:
 class Engine:
     def __init__(self, system_name: str, config: dict):
         if system_name not in SYSTEMS:
-            raise ValueError(f"hệ không có: {system_name}")
+            raise ValueError(f"unknown system: {system_name}")
         self.system_name = system_name
         self.system = make(system_name)
         self.config = {"tre_hien_thi": int(config.get("tre_hien_thi", 0)),
@@ -63,23 +63,23 @@ class Engine:
         self.wake_at: set[int] = set()
         self.retry: dict[tuple, dict] = {}
         self.rows: list[dict] = []
-        self.inputs: list[dict | None] = []   # sự kiện thực giao cho lượt tương ứng (None với lượt hẹn giờ)
+        self.inputs: list[dict | None] = []   # Delivered event per turn, None for timers.
         self.sends: list[dict] = []
-        self.stamps: dict[int, dict] = {}     # số lệnh -> mốc đồng hồ thực (ns)
-        self.op_wall: dict[str, int] = {}     # id sự kiện -> lúc máy chủ nhận thao tác tạo ra nó
+        self.stamps: dict[int, dict] = {}     # Command number to wall time in ns.
+        self.op_wall: dict[str, int] = {}     # Event ID to server receipt time of its originating action.
         self._dirty = True
 
-    # ---- dữ liệu vào ----
+    # Inputs
     def add(self, event: dict, wall_ns: int | None = None) -> None:
         if event["gio_giao"] < self.next_tick:
-            raise ValueError("sự kiện thuộc nhịp đã đóng")
+            raise ValueError("event belongs to a closed tick")
         self.events.append(event)
         if wall_ns is not None:
             self.op_wall.setdefault(event["id"], wall_ns)
         self._dirty = True
 
     def set_outage(self, on: bool, tick: int) -> None:
-        """Bật/tắt nền tảng tạm lỗi (mọi lệnh) từ nhịp `tick` (nhịp đang mở)."""
+        """Toggle failure of all platform commands from the current tick."""
         windows = self.config["tu_choi"]
         open_window = next((w for w in windows if w["den"] >= BIG), None)
         if on and open_window is None:
@@ -96,28 +96,28 @@ class Engine:
         return any(w["den"] >= BIG for w in self.config["tu_choi"])
 
     def stream(self, end: int | None = None) -> dict:
-        """Luồng chuẩn của các nhịp đã xử lý (mặc định), dùng để phát lại qua Simulator."""
+        """Export processed ticks for replay through Simulator."""
         end = self.next_tick if end is None else end
         return {"schema": feed.SCHEMA, "hu_cau": True, "ket_thuc": max(end, 1),
                 "nen_tang": _clean_config(self.config, max(end, 1)),
                 "su_kien": [copy.deepcopy(e) for e in self.events if e["gio_giao"] < max(end, 1)]}
 
-    # ---- một nhịp ----
+    # Tick processing
     def step(self, release_ns: int | None = None) -> list[dict]:
-        """Đóng nhịp `next_tick`; trả các dòng vết mới (rỗng nếu nhịp không có việc)."""
+        """Close next_tick and return new trace rows, possibly none."""
         tick = self.next_tick
         plat, system = self.plat, self.system
         if self._dirty:
             before = plat.feed[:self.fed]
             plat.sync({"nen_tang": self.config, "su_kien": self.events})
             if plat.feed[:self.fed] != before:
-                raise RuntimeError("dãy giao đã xử lý bị đổi")
+                raise RuntimeError("processed delivery sequence changed")
             self._dirty = False
         group = []
         while self.fed < len(plat.feed) and plat.feed[self.fed][0] <= tick:
             when, event = plat.feed[self.fed]
             if when < tick:
-                raise RuntimeError(f"sự kiện giao ở nhịp {when} đến sau khi nhịp đã đóng")
+                raise RuntimeError(f"event arrived after its delivery tick {when} closed")
             group.append(event)
             self.fed += 1
         self.next_tick += 1
@@ -144,7 +144,7 @@ class Engine:
                     trigger_wall = self.op_wall.get(event["id"], trigger_wall)
             try:
                 outputs = [system.handle(event, tick)] if kind == "su_kien" else system.wake(tick)
-            except Exception as exc:  # vết phải giữ cả lỗi
+            except Exception as exc:  # Keep errors in the trace.
                 error = f"{type(exc).__name__}: {exc}"
                 outputs = []
             decided = time.perf_counter_ns()
@@ -168,7 +168,7 @@ class Engine:
                         response = plat.command(command, tick)
                         state = system.feedback(command, want, response, tick)
                         entry = plat.log[-1]
-                    except Exception as exc:  # lỗi gửi cũng là vết
+                    except Exception as exc:  # Include send failures too.
                         response = {"chap_nhan": False, "ly_do": "loi_gui"}
                         state = {"trang_thai": "loi", "ly_do": f"{type(exc).__name__}: {exc}"}
                         entry = None
@@ -187,7 +187,7 @@ class Engine:
                     if entry is not None:
                         stamp = self.stamps.setdefault(entry["so"], {})
                         stamp["nhan"] = received_wall
-                        if origin["wall"] is not None:   # None: mốc gốc không còn (xem Session._retry_origins)
+                        if origin["wall"] is not None:   # None means missing original timing. See Session._retry_origins.
                             stamp["giao"] = origin["wall"]
                         if origin["thao_tac"] is not None:
                             stamp["thao_tac"] = origin["thao_tac"]
@@ -217,9 +217,9 @@ class Engine:
         while self.next_tick < end:
             self.step()
 
-    # ---- đọc trạng thái ----
+    # State access
     def display_state(self, record: dict, final: bool = False) -> dict:
-        """Trạng thái hiển thị của một lần gửi, theo cùng quy tắc `execute` dùng ở cuối lượt."""
+        """Use the same end-of-turn display rules as execute."""
         entry = self.plat.log[record["so"]] if record["so"] is not None else None
         if entry is None or not entry["chap_nhan"]:
             return {"trang_thai": "khong_nhan"}
@@ -229,9 +229,9 @@ class Engine:
                 "tick_giao_den_hien": entry["hien_tu"] - record["goc"]["gio_giao"]}
 
     def screen_entry(self, recipient: str, tick: int | None = None, conv: str | None = None) -> dict | None:
-        """Thẻ người nhận đang thấy và lệnh đã tạo ra trạng thái đó (None nếu chưa từng có lệnh được nhận).
-
-        `conv`: chỉ xét lệnh của hội thoại đó (phiên nhiều hội thoại: mỗi hội thoại một thẻ riêng); None là mọi lệnh."""
+        """Return the visible card and originating command, or None if never accepted. Filter by conv when
+        specified.
+        """
         tick = self.next_tick - 1 if tick is None else tick
         current = None
         for entry in self.plat.log:
@@ -250,7 +250,7 @@ class Engine:
         return {"so": current["so"], "hien_tu": current["hien_tu"], "the": view}
 
 
-# ---- phép so tất định với Simulator ----
+# Deterministic comparison with Simulator
 TIMING = ("do", "giao_den_nen_tang_ms", "giao_den_hien_ms", "thuc")
 
 
@@ -282,7 +282,7 @@ def _part(left: list, right: list) -> dict:
 
 
 def live_view(engine: Engine) -> dict:
-    """Phần tất định của phiên sống ở cuối nhịp đã xử lý, cùng dạng với kết quả `execute`."""
+    """Return deterministic state after the last closed tick in execute format."""
     rows = []
     for row in engine.rows:
         row = copy.deepcopy(row)
@@ -304,7 +304,7 @@ def simulate(stream: dict, system_name: str) -> dict:
 
 
 def compare(live: dict, sim: dict) -> dict:
-    """So phần tất định. Nhóm A: ngữ nghĩa xử lý. Nhóm B: vòng đời cảnh báo."""
+    """Compare processing semantics (A) and warning lifecycle (B)."""
     processing = {"dau_vao_sau_cong_quyen": _part(live["dau_vao"], sim["dau_vao"]),
                   "vet_va_quyet_dinh": _part(live["vet"], sim["vet"]),
                   "lenh_gui": _part([s["lenh"] for s in live["lenh"]], [s["lenh"] for s in sim["lenh"]])}

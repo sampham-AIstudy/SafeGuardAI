@@ -1,4 +1,4 @@
-"""Chụp mốc qua HTTP; sau khi dừng máy chủ, mở SQLite và phát lại độc lập đúng mốc ấy."""
+"""Capture an HTTP checkpoint, stop the server and replay that point independently in SQLite."""
 import argparse
 import hashlib
 import json

@@ -1,4 +1,4 @@
-"""Hồi quy tích hợp qua HTTP của Lab, dùng kết quả mô hình định trước."""
+"""Integration regression checks through Lab HTTP with predetermined model responses."""
 
 from io import StringIO
 import json

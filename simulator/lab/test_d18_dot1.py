@@ -1,11 +1,4 @@
-"""Hồi quy sáu lỗi D18 đợt 1 D38 tại 03e7531 (evaluation/messaging/d18-03e7531/README.md), kiểm cả sau khôi phục.
-
-1. Thực xử lý của phần chữ dẫn đúng lượt đã giao nội dung chữ; lượt xử lý quyền/thu hồi được ghi riêng.
-2. Chú giải căn cứ `mX@n` tra bản V1 n trong đầu vào thực nhận, không tra bản nền tảng n.
-3. Luồng V1 xuất là luồng trước cổng (có nguyên văn phần bị chặn); đầu vào thực nhận sau cổng xuất riêng.
-4. Phần chữ đã xóa khỏi bản hiện hành vẫn có hàng và lịch sử trong bốn lớp.
-5. Mở lại phiên thiếu/hỏng byte: Inspector và chat báo ngay, phân biệt mô tả còn với byte mở được.
-6. Hạn mức phiên có trong trạng thái chat trước khi gửi.
+"""Regression tests for six D18 phase 1 issues at 03e7531 including restoration.
 
     python3 -m unittest -v simulator.lab.test_d18_dot1
 """
@@ -48,7 +41,7 @@ class D18Base(Base):
         return session
 
     def views(self, state):
-        """Câu Inspector hiển thị (inspect-core.js qua Node) cho bốn lớp, căn cứ và khôi phục."""
+        """Render Inspector layer, evidence and restore text through Node and inspect-core.js."""
         if NODE is None:
             self.skipTest("không có node để chạy static/inspect-core.js")
         path = os.path.join(self.dir.name, "trang_thai.json")
@@ -66,7 +59,7 @@ class D18Base(Base):
 
 
 class TextProcessingEvidence(D18Base):
-    """Lỗi 1: ZIP kèm chú thích bị chặn chữ trước khi gửi, rồi thu hồi."""
+    """Case 1. Block ZIP caption before sending, then withdraw."""
 
     def test_redacted_caption_is_never_processed_as_text_after_withdrawal(self):
         session = self.new()
@@ -76,7 +69,7 @@ class TextProcessingEvidence(D18Base):
         self.ticks(session, 1)
         inputs = [e for e in session.engine.inputs if e and e.get("tin") == "m1"]
         self.assertEqual([e["loai"] for e in inputs], ["quyen", "tin", "thu_hoi_tin"])
-        self.assertFalse(any("noi_dung" in e for e in inputs))         # không lượt nào mang nguyên văn
+        self.assertFalse(any("noi_dung" in e for e in inputs))         # No turn contains verbatim content.
         text = layer(session, "m1", "c1")
         content = next(i for i, e in enumerate(session.engine.inputs) if e and e.get("tin") == "m1" and e["loai"] == "tin")
         self.assertEqual((text["thuc_nhan"]["ma"], text["thuc_nhan"]["luot"]), ("nhan_ban_che", content))
@@ -108,7 +101,7 @@ class TextProcessingEvidence(D18Base):
 
 
 class CitationVersions(D18Base):
-    """Lỗi 2: PDF trống chú thích, thêm rồi sửa chú thích; căn cứ m1@1 và m1@2 là bản V1."""
+    """Case 2. Add and edit a PDF caption. m1@1 and m1@2 refer to V1 versions."""
 
     def test_citation_note_uses_v1_version_received(self):
         session = self.new()
@@ -141,7 +134,7 @@ class CitationVersions(D18Base):
 
 
 class DeletedCaption(D18Base):
-    """Lỗi 4: ảnh kèm chú thích được đọc mặc định, xóa hết chú thích."""
+    """Case 4. Clear a readable image caption."""
 
     def test_removed_caption_keeps_row_and_history(self):
         session = self.new()
@@ -162,7 +155,7 @@ class DeletedCaption(D18Base):
 
 
 class MissingBytes(D18Base):
-    """Lỗi 5: mở lại bản sao có đủ nhật ký nhưng thiếu (hoặc hỏng) byte của PDF."""
+    """Case 5. Reopen a complete event log with missing or corrupt PDF bytes."""
 
     def _copy(self, session, name, mutate):
         sid = session.id
@@ -198,7 +191,7 @@ class MissingBytes(D18Base):
         with self.assertRaises(Refused):
             missing.fetch(SAFEGUARD, None, "m1", "f1", "inspector")
         self.assertEqual(missing.access_log()[-1]["ket_qua"], "tep_thieu")
-        missing.send("B", "Gửi lại", "3", files=[{"ten": "lich.pdf", "du_lieu": PDF}])   # kho có lại byte
+        missing.send("B", "Gửi lại", "3", files=[{"ten": "lich.pdf", "du_lieu": PDF}])   # Bytes restored.
         self.assertEqual(layer(missing, "m1", "f1")["ton_tai"]["ma"], "co")
         broken = self._copy(missing, "hong.sqlite3",
                             lambda db: db.execute("UPDATE tep SET du_lieu=? WHERE sha256=?", (b"%PDF-hong", sha)))
@@ -207,7 +200,7 @@ class MissingBytes(D18Base):
 
 
 class ExportScopeAndQuota(unittest.TestCase):
-    """Lỗi 3 và 6 qua HTTP: phạm vi hai bản xuất, hạn mức phiên trong trạng thái chat."""
+    """Cases 3 and 6. Check both export scopes and chat quota over HTTP."""
 
     def setUp(self):
         import tempfile
@@ -243,7 +236,7 @@ class ExportScopeAndQuota(unittest.TestCase):
         self.assertEqual(feed.validate(before), [])
         self.assertIn("luong-v1-truoc-cong-", headers["Content-Disposition"])
         hidden = next(e for e in before["su_kien"] if e["loai"] == "tin")
-        self.assertEqual(hidden["noi_dung"], HIDDEN)                       # trước cổng: còn nguyên văn
+        self.assertEqual(hidden["noi_dung"], HIDDEN)                       # Unmasked content before gating.
         headers, after = self.call(f"/api/inspect/{sid}/dau_vao")
         self.assertIn("dau-vao-v1-sau-cong-", headers["Content-Disposition"])
         self.assertEqual(after["schema"], RECEIVED_SCHEMA)

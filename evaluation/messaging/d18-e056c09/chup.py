@@ -1,4 +1,4 @@
-"""Chụp các mốc quan sát phiên hư cấu, bỏ đường dẫn nhận dạng cửa sổ."""
+"""Capture fictional session checkpoints without window identity paths."""
 import hashlib
 import json
 from pathlib import Path

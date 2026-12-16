@@ -1,64 +1,65 @@
-# M4 · Thăm dò DeReLab cục bộ
+# M4 · Local DeReLab probe
 
-Thiết kế và căn cứ nằm ở [lịch sử M4](../../docs/experiments/m4-lich-su.md), mục *Tách tác dụng của lịch sử và dự đoán cũ*, phần *Phạm vi 4B*. Phép thăm dò kiểm đường chạy và cho tín hiệu đầu về câu hỏi của M4: khi tin mới đến, mô hình sửa đúng mốc phải đổi và giữ đúng mốc phải giữ hay không, và việc mang dự đoán trước của chính mô hình có làm thay đổi kết quả hay không. Đây là mẫu phát triển nhỏ. Kết quả không dùng để chọn cấu hình hay suy rộng.
+Design and rationale are in the [M4 history](../../docs/experiments/m4-lich-su.md), section *Tách tác dụng của lịch sử và dự đoán cũ*, part *Phạm vi 4B*. The probe checks the run path and gives a first signal on the M4 question: when new information arrives, does the model correctly change the steps that must change and keep the steps that must stay, and does carrying the model's own previous prediction change the result. This is a small development sample. Results are not used to choose a configuration or to generalize.
 
-## Dữ liệu và khóa
+## Data and lock
 
-- **Nguồn.** Sáu JSON chính của [DeReLab](https://github.com/Jayanta47/DeReLab/tree/21d8e471005354859a4ff0947123a3a1d412b69e/datasets) ở commit `21d8e471005354859a4ff0947123a3a1d412b69e`, giấy phép CC BY 4.0. Bỏ bản đảo thứ tự, bản sinh lại và bản thực thể thật. Bộ đọc kiểm mã blob Git của từng tệp và của LICENSE trước khi dùng.
-- **Nhóm và tách.** Mỗi mẫu là một đồ thị. Khóa nội dung là SHA-256 của tập câu cạnh đã phát hành. Không có hai mẫu trùng nội dung giữa các tệp. Mỗi nhóm vào `dev` nếu băm có muối `m4-dere-split-v1|` dưới 0,2, còn lại giữ cho đánh giá. Tỷ lệ dev theo sáu tầng: 28, 35, 36, 27, 22, 28 trên 150.
-- **Mẫu thăm dò.** Trong phần dev của mỗi tầng, lấy hai đồ thị đầu theo băm có muối `m4-dere-probe-v1|`. Phép chọn không đọc nhãn hay đầu ra mô hình; kiểm thử xác nhận đảo toàn bộ nhãn không đổi phép chọn. Khóa ghi trước khi chạy mô hình tại `.local/m4/dere-lock/lock.json`.
-- **Đổi và giữ.** Mỗi đoạn giả thuyết bắt đầu ở `initial_answer` và đặt lại mốc trước. Ở mỗi `update_answer`, so nhãn với nhãn ngay trước trong cùng đoạn. Toàn bộ sáu tệp có 2.436 mốc đổi, 9.246 mốc giữ, trong đó 1.621 mốc giữ có tác động `weaken`, khớp mục *Khảo sát và kiểm trực tiếp* của [lịch sử M4](../../docs/experiments/m4-lich-su.md).
+- **Source.** The six main JSON files of [DeReLab](https://github.com/Jayanta47/DeReLab/tree/21d8e471005354859a4ff0947123a3a1d412b69e/datasets) at commit `21d8e471005354859a4ff0947123a3a1d412b69e`, CC BY 4.0 license. The shuffled-order, regenerated and real-entity variants are left out. The reader checks the Git blob id of each file and of LICENSE before use.
+- **Groups and split.** Each sample is one graph. The content key is the SHA-256 of the set of released edge sentences. No two samples share content across files. A group goes to `dev` when its hash salted with `m4-dere-split-v1|` is below 0.2; the rest is held out for evaluation. Dev counts across the six tiers: 28, 35, 36, 27, 22, 28 out of 150.
+- **Probe sample.** Within the dev part of each tier, the first two graphs by hash salted with `m4-dere-probe-v1|`. The selection reads no labels or model outputs; a test confirms that flipping every label leaves the selection unchanged. The lock was written before any model run at `.local/m4/dere-lock/lock.json`.
+- **Change and keep.** Each hypothesis segment starts at `initial_answer` and resets the previous step. At each `update_answer`, the label is compared with the label just before it in the same segment. The six files hold 2,436 change steps and 9,246 keep steps, of which 1,621 keep steps have a `weaken` effect, matching the section *Khảo sát và kiểm trực tiếp* of the [M4 history](../../docs/experiments/m4-lich-su.md).
 
-## Ba cách dự đoán
+## Three predictions
 
-Cùng Qwen3-4B Q4_K_M bật Thinking qua llama.cpp CUDA của M3, chỉ nghe loopback, sinh xác định, seed 0, tối đa 2.048 token sinh, ngữ cảnh 8.192, 150 giây mỗi lượt, không tự thử lại.
+The same Qwen3-4B Q4_K_M with thinking on, through the M3 llama.cpp CUDA server, loopback only, deterministic generation, seed 0, at most 2,048 generated tokens, context 8,192, 150 seconds per request, no automatic retry.
 
-- **Đọc lại (`reread`).** Toàn bộ thông tin người dùng đến mốc t, nguyên văn, đã bỏ phần câu hỏi của các lượt trước và câu hỏi tác động. Câu hỏi của mốc t giữ nguyên văn.
-- **Mang dự đoán (`carry`).** Cùng lời nhắc, thêm đúng một câu ghi đáp án `reread` ở mốc t-1. Nếu mốc trước không có đáp án hợp lệ, câu ấy ghi `not available`.
-- **Giữ nguyên (`keep`).** Không gọi mô hình, lấy đáp án `reread` ở mốc t-1.
+- **Reread (`reread`).** All user information up to step t, verbatim, without the questions of earlier turns and the effect questions. The question of step t stays verbatim.
+- **Carry (`carry`).** The same prompt plus exactly one sentence with the `reread` answer at step t-1. When the previous step has no valid answer, that sentence says `not available`.
+- **Keep (`keep`).** No model call; takes the `reread` answer at step t-1.
 
-Lời nhắc không chứa nhãn, tác động, loại cập nhật, khoảng cách, cấu hình, mã mẫu hay tên tệp. Bộ quét kiểm 13.268 lời nhắc dựng được từ sáu tệp và từng yêu cầu đã gửi. Không hỏi câu tác động.
+Prompts contain no labels, effects, update types, distances, configurations, sample ids or file names. The scanner checks the 13,268 prompts that can be built from the six files and every request actually sent. Effect questions are never asked. Prompt texts and the parse error strings stored in trace rows are research data and stay unchanged.
 
-## Lệnh
+## Commands
 
-Chạy từ gốc kho. Thư mục khóa phải mới.
+Run from the repository root. The lock directory must be new.
 
 ```bash
-python3 -B -m experiments.m4.dere_data .local/m4/dere-lock-replay      # khóa lại, so với lock.json
+python3 -B -m experiments.m4.dere_data .local/m4/dere-lock-replay      # relock, compare with lock.json
 python3 -B -m unittest experiments.m4.dere_test
 python3 -B -m experiments.m4.dere_run .local/m4/dere-probe-replay
 python3 -B -m experiments.m4.dere_score .local/m4/dere-probe-replay
 ```
 
-Bản phát hành đặt tại `.local/m4/dere-input/upstream` theo đúng cây thư mục của kho tác giả.
+The release goes in `.local/m4/dere-input/upstream`, with the same directory tree as the authors' repository.
 
-## Dừng, chạy nối và giới hạn
+## Stop, resume and limits
 
-[`run_guard.py`](run_guard.py) mở trước máy chủ mô hình. Bị từ chối thì thoát mã 4 và không gửi yêu cầu nào. Bị dừng thì thoát mã 3. Thoát mã 3 hay 4 là tín hiệu không được tự chạy lại.
+[`run_guard.py`](run_guard.py) opens before the model server. When it refuses, the run exits with code 4 and sends nothing. When stopped, it exits with code 3. Exit code 3 or 4 means: do not restart automatically.
 
-- **Khóa chung.** Mọi lần chạy giữ khóa `.local/m4/dere.STOP.guard/` suốt lúc chạy, nên chỉ một lần chạy DeReLab hoạt động tại một thời điểm, với mọi thư mục chạy. Lần chạy chết không sạch (SIGKILL, mất điện) được phát hiện ở lần mở kế tiếp, từ bất kỳ thư mục nào: ghi tệp dừng, tính lượt đang gửi và chặn khi tiến trình con còn sống.
-- **Dừng.** `python3 -B -m experiments.m4.run_guard stop .local/m4/dere.STOP "lý do"`. Bộ chạy kiểm ngay trước khi giữ chỗ một lượt và kiểm lại sau khi nạp mô hình, trước khi yêu cầu rời tiến trình. SIGTERM, SIGINT, SIGHUP, hai lỗi dịch vụ liên tiếp (đếm qua các lần chạy), lỗi bất thường hoặc còn lượt dở khi kết thúc cũng ghi tệp này. Tệp rỗng, `{}` hay không đọc được vẫn là dừng.
-- **Gỡ dừng là lệnh riêng.** Lệnh chạy không gỡ được dừng. `--clear-stop` cũ luôn bị từ chối. Người có thẩm quyền xem tệp dừng và mã của nó bằng `python3 -B -m experiments.m4.run_guard check .local/m4/dere.STOP`, rồi gỡ bằng `python3 -B -m experiments.m4.run_guard clear .local/m4/dere.STOP <mã-dừng> "<căn cứ cho phép>"`. Lệnh gỡ bị từ chối khi căn cứ rỗng, mã không khớp tệp đang có (nên phát lại lệnh gỡ cũ không gỡ được lần dừng mới), có lần chạy đang hoạt động hoặc tiến trình con của lần trước còn sống. Căn cứ được ghi vào sổ chung và vào lần chạy kế tiếp trong `guard.json`.
-- **Chạy nối.** Thư mục đã có tiến độ cần `--resume`. Khóa đã gửi mà không ghi được kết quả không bao giờ được gửi lại và được báo ở `lost_not_resent`.
-- **Giới hạn cộng dồn.** `guard.json` giữ thời gian chạy (tính cả nạp mô hình, không tính lúc nghỉ giữa hai lần chạy), số yêu cầu và chi phí qua mọi lần. Mỗi yêu cầu được giữ chỗ trước khi gửi, kèm chi phí tối đa một lượt `--call-cost-usd`. Chỉ thay mức giữ chỗ bằng số đo thật sau khi dòng vết đã ghi. Thiếu số đo, lỗi dịch vụ và lượt dở giữ nguyên mức tối đa. Không nâng được giới hạn khi chạy nối. Mặc định 4 giờ, số yêu cầu bằng số lời gọi trong kế hoạch, 0 USD. `--max-requests 0` nghĩa là không gửi.
-- **Thư mục cũ chưa có `guard.json`.** Phải nhập số đã dùng đã đối chiếu, kèm `--resume`: `--legacy-requests` (số nguyên, không nhỏ hơn số dòng vết), `--legacy-elapsed-seconds` (lớn hơn 0), `--legacy-cost-usd` và `--legacy-source` không rỗng. Thiếu một mục thì từ chối. Khóa của lượt cũ bị mất không xác định được, nên chưa chặn gửi lại riêng từng khóa ấy. Chúng chỉ bị tính vào trần số yêu cầu.
-- **Xem trạng thái.** `python3 -B -m experiments.m4.run_guard status <thư-mục-chạy>`.
+- **In-process gate.** `LocalEngine` (shared with the M3 local controls) calls `run_guard.checkpoint()` right before starting llama.cpp (after closing the old server) and `run_guard.checkpoint(send=True)` right before a request is opened. Without an open guard and an unused reservation it refuses, one reservation allows exactly one request, and a second reservation is refused while one is pending, so calling the engine directly cannot bypass the stop file or the limits. The llama.cpp server pid is recorded in the active guard as soon as it starts.
+- **Shared lock.** Every run holds the lock `.local/m4/dere.STOP.guard/` while it runs, so only one guarded local run is active at a time, across all run directories. The M3 local controls use the same stop file and lock by default. A run that dies uncleanly (SIGKILL, power loss) is detected on the next open, from any directory: the stop file is written, the in-flight request is charged, and starting is blocked while a child process is still alive.
+- **Stop.** `python3 -B -m experiments.m4.run_guard stop .local/m4/dere.STOP "reason"`. The runner checks right before reserving a request, again before loading the model and again right before the request leaves the process. SIGTERM, SIGINT, SIGHUP, two consecutive service errors (counted across runs), an abnormal error or an unfinished request at exit also write this file. An empty, `{}` or unreadable file still means stopped.
+- **Clearing is a separate command.** The run command cannot clear a stop. The old `--clear-stop` is always refused. An authorized person reads the stop file and its id with `python3 -B -m experiments.m4.run_guard check .local/m4/dere.STOP`, then clears it with `python3 -B -m experiments.m4.run_guard clear .local/m4/dere.STOP <stop-id> "<authorizing evidence>"`. Clearing is refused when the evidence is blank, the id does not match the current file (so replaying an old clear command cannot clear a newer stop), a run is active, or a child process of the previous run is still alive. The evidence is recorded in the shared ledger and in the next run in `guard.json`. Clear first renames the stop file to `dere.STOP.clearing`, then records the clearance and deletes it: a stop written meanwhile stays at `dere.STOP`, and the `.clearing` file still counts as a stop, so an interrupted clear leaves the experiment stopped. The next clear puts it back and asks to check again.
+- **Resume.** A directory with progress needs `--resume`. A key that was sent without a recorded result is never sent again and is reported in `lost_not_resent`.
+- **Cumulative limits.** `guard.json` keeps run time (model loads included, pauses between runs excluded), request count and cost across all runs. Each request is reserved before sending, together with the maximum cost of one request `--call-cost-usd`. The reservation is replaced by a measured cost only after the trace row is written. A missing measurement, a service error or an unfinished request keeps the maximum. Limits cannot be raised on resume. Defaults: 4 hours, requests equal to the number of planned calls, 0 USD. `--max-requests 0` means send nothing.
+- **Old directory without `guard.json`.** Requires reconciled usage together with `--resume`: `--legacy-requests` (an integer, not below the number of trace rows), `--legacy-elapsed-seconds` (greater than 0), `--legacy-cost-usd` and a non-blank `--legacy-source`. Any missing item is refused. The keys lost in an old run are unknown, so they are not blocked individually from being resent. They only count against the request cap.
+- **Status.** `python3 -B -m experiments.m4.run_guard status <run-directory>`.
 
-Cơ chế này chỉ chặn bộ chạy DeReLab dùng chung tệp dừng. Nó không chặn lệnh khác dùng GPU, không phân biệt ai chạy lệnh gỡ, và không thay việc xin phép người dùng trước khi gỡ.
+This mechanism covers the local runners that use the shared stop file and every sender that calls `run_guard.checkpoint()`. It does not block other commands that use the GPU, does not tell who runs the clear command, and does not replace asking the user before clearing. The M3 Modal and Cloudflare entry points refuse until they are wired to a guard with approved limits.
 
-## Đầu ra
+## Outputs
 
-- `manifest.json`: băm khóa và sáu tệp, trọng số, phiên bản và băm llama.cpp, lệnh máy chủ, tham số sinh, lời nhắc, băm mã, HEAD, từng đợt chạy.
-- `trace.jsonl`: mỗi khóa `đồ_thị|hội_thoại|mốc|cách` một dòng, gồm yêu cầu nguyên văn và băm, dự đoán mang theo, kết quả quét rò nhãn, đầu ra gốc, đáp án đã đọc, trạng thái, token và thời gian. Vết không giữ nhãn.
-- `summary.json`: số lượt theo trạng thái, token, thời gian sinh, lý do dừng và số cộng dồn của guard.
-- `guard.json`: giới hạn, từng lần chạy (bắt đầu, lần cuối hoạt động, cách kết thúc, pid tiến trình con, lần gỡ dừng trước đó kèm căn cứ), số yêu cầu đã gửi, lượt không ghi được, chi phí, số lỗi dịch vụ liên tiếp, số nhập từ vết cũ.
-- `.local/m4/dere.STOP.guard/state.json`: sổ chung, gồm lần chạy đang hoạt động, các lần chạy trước và mọi lần gỡ dừng.
-- `scores.json`: đúng mốc đầu, đúng ở mốc đổi và mốc giữ, trung bình đều hai tỷ lệ, đúng cả hai mốc, tỷ lệ hợp lệ, so ghép cặp `carry` với `reread`, mức trùng dự đoán trước khi dự đoán ấy đúng hoặc sai, tách theo tác động và loại cập nhật, và khoảng tin cậy 95% lấy mẫu lại theo đồ thị.
+- `manifest.json`: lock and file hashes, weights, llama.cpp version and hash, server command, generation parameters, prompts, code hashes, HEAD, each run batch.
+- `trace.jsonl`: one row per key `graph|conversation|step|arm`, with the verbatim request and its hash, the carried prediction, the label-leak scan result, the raw output, the parsed answer, status, tokens and time. The trace holds no labels.
+- `summary.json`: request counts by status, tokens, generation time, stop reason and the cumulative guard figures.
+- `guard.json`: limits, each run (start, last activity, how it ended, child process pids, earlier stop clearances with their evidence), requests sent, unrecorded requests, cost, consecutive service errors, figures imported from an old trace.
+- `.local/m4/dere.STOP.guard/state.json`: the shared ledger, with the active run, earlier runs and every stop clearance.
+- `scores.json`: first-step accuracy, accuracy on change and keep steps, their unweighted mean, both steps correct, valid-output rate, paired `carry` versus `reread`, agreement with the prior prediction when that prediction was right or wrong, split by effect and update type, with 95% confidence intervals resampled by graph.
 
-## Hạn chế
+## Limitations
 
-- Kho tác giả ở commit này không có mã đánh giá hay lời nhắc gốc. Lời nhắc ở đây do đội viết, nên điểm không so được với bài báo.
-- Nhãn `initial_answer` luôn là `yes` ở cả sáu tệp. Điểm mốc đầu không đo hiểu.
-- Đọc lại và mang dự đoán dùng chung dự đoán mốc trước của `reread`, nên phép so cô lập việc hiển thị dự đoán, không mô phỏng chuỗi tự mang qua nhiều mốc.
-- Mẫu nhỏ, phân bố đổi/giữ lệch theo tầng và hai đồ thị default dễ được chọn không có mốc đổi. Không chọn lại theo nhãn.
-- Dữ liệu tổng hợp tiếng Anh theo mẫu, công khai, có thể đã vào dữ liệu huấn luyện. Nhãn do thuật toán trên đồ thị, chưa đối chiếu với người.
+- The authors' repository at this commit has no evaluation code or original prompts. The prompts here were written by the team, so scores are not comparable with the paper.
+- The `initial_answer` label is always `yes` in all six files. The first-step score does not measure understanding.
+- Reread and carry share the previous-step prediction of `reread`, so the comparison isolates showing the prediction; it does not simulate a chain carried over many steps.
+- Small sample, change/keep distribution uneven across tiers, and the two easy default graphs that were selected have no change step. No reselection by label.
+- Templated, public, English synthetic data that may already be in training data. Labels come from a graph algorithm and were not checked against people.

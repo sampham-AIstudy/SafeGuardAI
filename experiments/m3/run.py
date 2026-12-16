@@ -1,4 +1,7 @@
-"""Kiểm cục bộ hai nhánh M3 trên bốn ca chéo Lab, bằng phản hồi dịch vụ mô phỏng."""
+"""Check both M3 arms locally on the four Lab cross cases with simulated service responses.
+
+Simulated answers are fixture data. Real clients refuse without an open run guard (experiments.m4.run_guard).
+"""
 
 import argparse
 from collections import Counter
@@ -68,7 +71,7 @@ def replay_case(lab, port, mode, fee, requested, clef, omni, trace, counts):
             action = "service_error"
             raise
         finally:
-            # Lưu cả vết dở khi dịch vụ chạm giới hạn. Thẻ là trạng thái HTTP, không phải ảnh chụp trình duyệt.
+            # Save partial traces too when a service hits a limit. The card is HTTP state, not a browser screenshot.
             counts[action] += 1
             write(trace, {"mode": mode, "case": name, "event": event, "action": action,
                           "screen": state(port, token), "trace": pipeline.trace[before:]})
@@ -76,7 +79,7 @@ def replay_case(lab, port, mode, fee, requested, clef, omni, trace, counts):
 
 def run_cross(output, mode, clef, omni, *, simulated, runtime=None):
     if mode not in MODES:
-        raise ValueError("Chế độ phải là clef, control hoặc both.")
+        raise ValueError("Mode must be clef, control or both.")
     os.umask(0o077)
     output.mkdir(parents=True, exist_ok=False)
     case_hashes = {}

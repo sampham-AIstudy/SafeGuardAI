@@ -1,23 +1,31 @@
-"""Chặn chạy nối ngầm, giữ giới hạn cộng dồn và một hiệu lực dừng chung cho bộ chạy DeReLab M4.
+"""Gate every local model load and every model or service request behind one run guard.
 
-- **Khóa chung.** Thư mục ``<tệp-dừng>.guard/`` có khóa và sổ chung cấp thí nghiệm. Mỗi lần chạy giữ khóa
-  suốt thời gian chạy, nên chỉ một lần chạy hoạt động tại một thời điểm, với mọi thư mục chạy. Khóa đã nhả
-  mà sổ vẫn ghi một lần chạy đang hoạt động nghĩa là lần ấy chết không sạch: ghi tệp dừng, chặn mọi thư mục.
-- **Tệp dừng.** Còn tệp, kể cả rỗng, ``{}`` hay không đọc được, thì không khởi động. Đang chạy thì dừng ở
-  lần kiểm sát lúc gửi. Tín hiệu, hai lỗi dịch vụ liên tiếp, lỗi bất thường hoặc còn lượt dở khi kết thúc
-  và lần chạy chết không sạch đều ghi tệp này.
-- **Gỡ dừng là lệnh riêng.** Lệnh chạy không gỡ được dừng, nên phát lại lệnh chạy cũ không tự nối.
-  ``clear`` cần mã của đúng tệp dừng đang có, nên phát lại lệnh gỡ cũ không gỡ được lần dừng mới. Nó cũng
-  cần căn cứ không rỗng, không có lần chạy nào đang hoạt động và không còn tiến trình con của lần trước.
-- **Sổ thư mục chạy.** ``guard.json`` giữ thời gian, số yêu cầu và chi phí qua mọi lần chạy. Mỗi yêu cầu
-  được kiểm lần cuối và giữ chỗ ngay trước khi gửi, kèm chi phí tối đa một lượt. Chỉ thay chi phí giữ chỗ
-  bằng số đo thật sau khi dòng vết đã ghi. Khóa đã gửi mà không ghi được kết quả không bao giờ được gửi lại.
+- **Gate.** ``checkpoint()`` must pass before a model is loaded, and ``checkpoint(send=True)`` right before a
+  request leaves the process. Both refuse when no guard is active in the process, so a direct call to an engine
+  or service client cannot bypass the stop file or the cumulative limits. ``send=True`` uses up the reservation:
+  one ``before_send`` allows exactly one request, and a second reservation is refused while one is pending.
+- **Shared lock.** The directory ``<stop-file>.guard/`` holds a lock and a shared ledger. Every run holds the
+  lock while it runs, so only one run per stop file is active at a time, across all run directories. A free
+  lock whose ledger still records an active run means that run died uncleanly: write the stop file and block
+  every run directory.
+- **Stop file.** While it exists, even empty, ``{}`` or unreadable, nothing starts. A running process stops at
+  the checkpoint closest to the send. Signals, two consecutive service errors, an abnormal exit or an
+  unfinished request at exit, and an unclean death all write it.
+- **Clearing is a separate command.** The run command never clears a stop, so replaying an old run command
+  cannot resume. ``clear`` needs the id of the stop file that exists now, so replaying an old clear command
+  cannot clear a newer stop. It also needs non-blank evidence, no active run and no surviving child process.
+  It first renames the stop file to ``<stop-file>.clearing``, so a stop written meanwhile is kept, and that
+  file still counts as a stop: an interrupted clear leaves the experiment stopped.
+- **Run ledger.** ``guard.json`` keeps time, requests and cost across all runs of a directory. Each request is
+  checked one last time and reserved right before it is sent, together with the maximum cost of one request.
+  The reservation is replaced by a measured cost only after the trace row is written. A key that was sent
+  without a recorded result is never sent again.
 
-Lệnh, chạy từ gốc kho:
-  python3 -B -m experiments.m4.run_guard stop <tệp-dừng> "lý do"
-  python3 -B -m experiments.m4.run_guard check <tệp-dừng>          # mã dừng, lần chạy đang hoạt động, lần gỡ
-  python3 -B -m experiments.m4.run_guard clear <tệp-dừng> <mã-dừng> "căn cứ cho phép"
-  python3 -B -m experiments.m4.run_guard status <thư-mục-chạy>
+Commands, from the repository root:
+  python3 -B -m experiments.m4.run_guard stop <stop-file> "reason"
+  python3 -B -m experiments.m4.run_guard check <stop-file>          # stop id, active run, clearances
+  python3 -B -m experiments.m4.run_guard clear <stop-file> <stop-id> "authorizing evidence"
+  python3 -B -m experiments.m4.run_guard status <run-directory>
 """
 
 import argparse
@@ -39,21 +47,22 @@ SCHEMA = 2
 SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 LIMIT_KEYS = ("seconds", "requests", "cost_usd", "call_seconds", "call_cost_usd")
 CHAT_PATH = "/v1/chat/completions"
-CLEAR_HINT = "python3 -B -m experiments.m4.run_guard check|clear <tệp-dừng>"
+CLEAR_HINT = "python3 -B -m experiments.m4.run_guard check|clear <stop-file>"
+_ACTIVE = []  # guards open in this process, innermost last
 
 
 class Refused(Exception):
-    """Không khởi động hoặc không gỡ dừng. Không có yêu cầu nào được gửi trong lần gọi này."""
+    """Did not start, send or clear. No request was sent by this call."""
     exit_code = 4
 
 
 class Stopped(BaseException):
-    """Đã dừng theo tín hiệu hoặc tệp dừng. BaseException để không bị bắt nhầm như lỗi thường."""
+    """Stopped by a signal or the stop file. A BaseException so ordinary error handling cannot swallow it."""
     exit_code = 3
 
 
 class Exhausted(Exception):
-    """Không được gửi lượt kế: hết giới hạn hoặc khóa đã gửi trước đó. Lượt này chưa được gửi."""
+    """The next request may not be sent: a limit is reached or the key was sent before. Nothing was sent."""
 
 
 def iso(seconds):
@@ -70,26 +79,39 @@ def shared_dir(stop_path):
     return stop_path.with_name(stop_path.name + ".guard")
 
 
+def clearing_path(stop_path):
+    """Where ``clear`` moves the stop file while it records the clearance. It still counts as a stop."""
+    stop_path = Path(stop_path)
+    return stop_path.with_name(stop_path.name + ".clearing")
+
+
 def stopped(path):
-    return os.path.lexists(path)
+    return os.path.lexists(path) or os.path.lexists(clearing_path(path))
 
 
 def read_stop(path):
-    """Nội dung tệp dừng để hiển thị, hoặc None khi không có tệp. Tệp lạ vẫn là dừng."""
+    """Stop file content for display, or None when there is no stop file. An odd file still means stopped."""
     path = Path(path)
     if not stopped(path):
         return None
+    if not os.path.lexists(path):
+        return {"reason": f"An interrupted clear left {clearing_path(path)}; still treated as stopped. "
+                          f"Run clear again to restore and review it."}
+    return _read_stop_file(path)
+
+
+def _read_stop_file(path):
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         value = None
     if not isinstance(value, dict) or not str(value.get("reason") or "").strip():
-        return {"reason": "Tệp dừng không có lý do đọc được, vẫn coi là đang dừng.", "content": value}
+        return {"reason": "The stop file has no readable reason; still treated as stopped.", "content": value}
     return value
 
 
 def stop_id(path):
-    """Mã của đúng tệp dừng đang có: 16 ký tự đầu SHA-256 nội dung."""
+    """Id of the stop file that exists now: the first 16 hex digits of the SHA-256 of its bytes."""
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
 
 
@@ -111,7 +133,31 @@ def flush(stream):
     os.fsync(stream.fileno())
 
 
-# ---------------------------------------------------------------- sổ chung cấp thí nghiệm
+def active():
+    """The innermost guard open in this process, or None."""
+    return _ACTIVE[-1] if _ACTIVE else None
+
+
+def require_active():
+    """Refuse unless a guard is open in this process. Entry points call it before touching a service."""
+    guard = active()
+    if guard is None:
+        raise Refused("No run guard is active in this process. Model loads and requests must run inside "
+                      "experiments.m4.run_guard.Guard.")
+    return guard
+
+
+def checkpoint(send=False):
+    """Call before loading a model, and with ``send=True`` as the last step before a request leaves the process.
+
+    Refuses without an active guard. With one, the request must already be reserved with ``before_send`` and the
+    reservation must not be used yet; ``send=True`` uses it up. A stop file or an expired time budget releases
+    the reservation and raises ``Stopped`` or ``Exhausted``.
+    """
+    require_active().confirm_send(send=send)
+
+
+# ---------------------------------------------------------------- shared, experiment-wide ledger
 
 def _load_shared(path):
     if path.exists():
@@ -120,7 +166,7 @@ def _load_shared(path):
 
 
 def _close_unclean(state, call_seconds):
-    """Đóng lần chạy cuối còn ghi 'running' của một guard.json: tính lượt đang gửi là không ghi được."""
+    """Close the last run still marked 'running' in a guard.json: its in-flight request counts as unrecorded."""
     last = state["runs"][-1] if state["runs"] else None
     if not last or last["end"] != "running":
         return None
@@ -134,74 +180,100 @@ def _close_unclean(state, call_seconds):
 
 
 def _recover(shared, shared_path, stop_path, clock):
-    """Chỉ gọi khi đang giữ khóa chung. Trả lý do từ chối, hoặc None."""
-    active = shared["active"]
-    if active is not None:
-        shared["runs"].append({**active, "end": "unclean"})
+    """Call only while holding the shared lock. Returns a refusal reason, or None."""
+    entry = shared["active"]
+    if entry is not None:
+        shared["runs"].append({**entry, "end": "unclean"})
         shared["active"] = None
         atomic_json(shared_path, shared)
         try:
-            if not (Path(active["output"]) / "guard.json").is_file():
-                raise FileNotFoundError(active["output"])  # không tạo lại thư mục đã bị xóa
-            with exclusive(Path(active["output"])):
-                path = Path(active["output"]) / "guard.json"
+            if not (Path(entry["output"]) / "guard.json").is_file():
+                raise FileNotFoundError(entry["output"])  # never recreate a deleted run directory
+            with exclusive(Path(entry["output"])):
+                path = Path(entry["output"]) / "guard.json"
                 state = json.loads(path.read_text(encoding="utf-8"))
                 if _close_unclean(state, state["limits"]["call_seconds"]):
                     atomic_json(path, state)
         except (OSError, ValueError, KeyError):
-            pass  # lần mở thư mục ấy sau này tự đóng lần chạy dở
+            pass  # the next open of that directory closes the unfinished run itself
         if not stopped(stop_path):
-            write_stop(stop_path, f"Lần chạy trước (pid {active['pid']}, {active['output']}) kết thúc không sạch.",
-                       clock)
+            write_stop(stop_path, f"Previous run (pid {entry['pid']}, {entry['output']}) ended uncleanly.", clock)
     last = shared["runs"][-1] if shared["runs"] else None
     survivors = [child for child in (last or {}).get("children", []) if alive(child)]
     if survivors:
-        return f"Tiến trình con của lần chạy trước vẫn sống: {survivors}. Dừng và xác minh trước."
+        return f"Child processes of the previous run are still alive: {survivors}. Stop and verify them first."
     return None
 
 
+def _restore_stop(pending, stop_path):
+    """Publish without replacing a concurrent stop. Either name blocks runs."""
+    try:
+        os.link(pending, stop_path, follow_symlinks=False)
+    except FileExistsError:
+        raise Refused("A newer stop arrived during recovery. Both stop files are retained.") from None
+    pending.unlink()
+
+
 def clear(stop_path, expected_id, evidence, clock=time.time):
-    """Gỡ tệp dừng. Lệnh riêng, không nằm trong lệnh chạy. Trả bản ghi gỡ đã lưu vào sổ chung."""
-    stop_path = Path(stop_path)
+    """Remove the stop file. A separate command, never part of a run. Returns the entry saved in the ledger."""
+    stop_path, pending = Path(stop_path), clearing_path(stop_path)
     evidence = str(evidence or "").strip()
     if not evidence:
-        raise Refused("Thiếu căn cứ cho phép gỡ dừng.")
+        raise Refused("Missing evidence authorizing the removal of the stop.")
     if not stopped(stop_path):
-        raise Refused("Không có tệp dừng để gỡ.")
+        raise Refused("There is no stop file to clear.")
     with ExitStack() as stack:
         try:
             shared_path = stack.enter_context(exclusive(shared_dir(stop_path)))
         except BlockingIOError:
-            raise Refused("Một lần chạy DeReLab đang hoạt động. Không gỡ dừng khi đang chạy.") from None
+            raise Refused("A guarded run is active. A stop is never cleared while a run is active.") from None
         shared = _load_shared(shared_path)
+        if os.path.lexists(pending):
+            if os.path.lexists(stop_path):
+                raise Refused(f"An interrupted clear left {pending} next to a newer stop file. Both still stop "
+                              "the experiment. Inspect both, then remove the older one by hand.")
+            _restore_stop(pending, stop_path)
+            raise Refused(f"An earlier clear was interrupted. Its stop file is restored at {stop_path} "
+                          f"(id {stop_id(stop_path)}). Read it again with check, then decide.")
         reason = _recover(shared, shared_path, stop_path, clock)
         if reason:
             raise Refused(reason)
         try:
             current = stop_id(stop_path)
         except OSError as error:
-            raise Refused(f"Không đọc được tệp dừng để xác định mã: {error}") from None
+            raise Refused(f"Cannot read the stop file to compute its id: {error}") from None
         if expected_id != current:
-            raise Refused(f"Mã dừng {expected_id!r} không khớp tệp dừng hiện có ({current}). "
-                          "Lệnh gỡ cũ không dùng lại được. Đọc lại bằng lệnh check rồi quyết định.")
-        entry = {"at": iso(clock()), "stop_id": current, "stop": read_stop(stop_path), "evidence": evidence,
-                 "pid": os.getpid()}
-        shared["clears"].append(entry)
-        atomic_json(shared_path, shared)
-        stop_path.unlink()
+            raise Refused(f"Stop id {expected_id!r} does not match the current stop file ({current}). "
+                          "An old clear command cannot be reused. Read it again with check, then decide.")
+        os.rename(stop_path, pending)  # from here on, a newly written stop lands at stop_path and is kept
+        committed = False
+        try:
+            moved = stop_id(pending)
+            if moved != expected_id:
+                raise Refused(f"The stop file changed during clear (now {moved}). It stays in place. "
+                              "Read it again with check, then decide.")
+            entry = {"at": iso(clock()), "stop_id": moved, "stop": _read_stop_file(pending),
+                     "evidence": evidence, "pid": os.getpid()}
+            shared["clears"].append(entry)
+            atomic_json(shared_path, shared)
+            committed = True
+        finally:
+            if not committed and not os.path.lexists(stop_path):
+                _restore_stop(pending, stop_path)  # not recorded: put the stop back
+        pending.unlink()  # an interruption before this line leaves the experiment stopped
         return entry
 
 
-# ---------------------------------------------------------------- guard cho một thư mục chạy
+# ---------------------------------------------------------------- guard of one run directory
 
 class Guard:
     def __init__(self, output, limits, stop_path, *, resume=False, clear_stop=None, legacy=None, clock=time.time):
         missing = set(LIMIT_KEYS) - set(limits)
         if missing:
-            raise ValueError(f"Thiếu giới hạn: {sorted(missing)}")
+            raise ValueError(f"Missing limits: {sorted(missing)}")
         bad = [key for key in LIMIT_KEYS if not number(limits[key])]
         if bad or not isinstance(limits["requests"], int):
-            raise ValueError(f"Giới hạn phải là số hữu hạn không âm, số yêu cầu là số nguyên: {bad}")
+            raise ValueError(f"Limits must be finite and non-negative, requests an integer: {bad}")
         self.output, self.stop_path, self.clock = Path(output), Path(stop_path), clock
         self.limits = {key: limits[key] for key in LIMIT_KEYS}
         self.resume, self.clear_stop, self.legacy = resume, clear_stop, legacy
@@ -209,7 +281,7 @@ class Guard:
         self.state, self.shared, self.shared_path, self.run, self.end = None, None, None, None, None
         self._stack, self._handlers = ExitStack(), {}
 
-    # ------------------------------------------------------------ khởi động
+    # ------------------------------------------------------------ start
 
     def __enter__(self):
         try:
@@ -217,51 +289,54 @@ class Guard:
         except BaseException:
             self._stack.close()
             raise
+        _ACTIVE.append(self)
         return self
 
     def _refuse_if_stopped(self):
         stop = read_stop(self.stop_path)
         if stop is not None:
-            raise Refused(f"Thí nghiệm đang dừng từ {stop.get('at')}: {str(stop.get('reason')).rstrip('.')}. "
-                          f"Lệnh chạy không gỡ dừng. Người có thẩm quyền gỡ bằng lệnh riêng: {CLEAR_HINT}.")
+            raise Refused(f"The experiment is stopped since {stop.get('at')}: {str(stop.get('reason')).rstrip('.')}. "
+                          f"The run command never clears a stop. An authorized person uses: {CLEAR_HINT}.")
 
     def _open(self):
         if self.clear_stop is not None:
-            raise Refused(f"Lệnh chạy không gỡ dừng, kể cả khi có căn cứ. Gỡ bằng lệnh riêng: {CLEAR_HINT}.")
-        self._refuse_if_stopped()  # chưa chạm vào thư mục nào
+            raise Refused(f"The run command does not clear stops, even with evidence. Use: {CLEAR_HINT}.")
+        self._refuse_if_stopped()  # nothing touched yet
         try:
             self.shared_path = self._stack.enter_context(exclusive(shared_dir(self.stop_path)))
         except BlockingIOError:
-            raise Refused("Một lần chạy DeReLab khác đang hoạt động (khóa chung của thí nghiệm).") from None
+            raise Refused("Another guarded run is active (shared lock of this stop file).") from None
         self.shared = _load_shared(self.shared_path)
         reason = _recover(self.shared, self.shared_path, self.stop_path, self.clock)
         if reason:
             raise Refused(reason)
-        self._refuse_if_stopped()  # có thể vừa được ghi bởi bước phục hồi hoặc người khác
+        self._refuse_if_stopped()  # recovery or someone else may have just written it
         try:
             self._stack.enter_context(exclusive(self.output))
         except BlockingIOError:
-            raise Refused("Một bộ chạy khác đang giữ thư mục này.") from None
+            raise Refused("Another runner holds this run directory.") from None
         trace = self.output / "trace.jsonl"
         if self.path.exists():
             self.state = json.loads(self.path.read_text(encoding="utf-8"))
             if self.state.get("schema") != SCHEMA:
-                raise Refused(f"guard.json theo khuôn {self.state.get('schema')}, không phải {SCHEMA}. "
-                              "Không tự chuyển đổi.")
+                raise Refused(f"guard.json uses schema {self.state.get('schema')}, not {SCHEMA}. "
+                              "No automatic conversion.")
             if self.state["limits"] != self.limits:
-                raise Refused(f"Giới hạn khác bản đã ghi {self.state['limits']}. Không nâng giới hạn khi chạy nối.")
+                raise Refused(f"Limits differ from the recorded {self.state['limits']}. "
+                              "Limits cannot be raised on resume.")
             last = _close_unclean(self.state, self.limits["call_seconds"])
             if last:
                 self._save()
-                write_stop(self.stop_path, f"Lần chạy trước (pid {last['pid']}) kết thúc không sạch.", self.clock)
-                raise Refused(f"Lần chạy trước (pid {last['pid']}) kết thúc không sạch. Đã ghi tệp dừng.")
+                write_stop(self.stop_path, f"Previous run (pid {last['pid']}) ended uncleanly.", self.clock)
+                raise Refused(f"Previous run (pid {last['pid']}) ended uncleanly. The stop file was written.")
         elif trace.exists():
             rows = sum(1 for line in trace.read_text(encoding="utf-8").splitlines() if line.strip())
             self.state = self._import_legacy(rows)
         else:
             self.state = self._new_state()
         if (self.state["sent"] or trace.exists()) and not self.resume:
-            raise Refused("Thư mục đã có tiến độ. Chỉ chạy nối khi có resume, sau khi kiểm thẩm quyền.")
+            raise Refused("The run directory already has progress. Resume only with resume, after checking "
+                          "authorization.")
         reason = self.blocked()
         if reason:
             raise Refused(reason)
@@ -273,7 +348,7 @@ class Guard:
         self.shared["clears_seen"] = len(self.shared["clears"])
         self.shared["active"] = {"output": str(self.output.resolve()), "run": len(self.state["runs"]) - 1,
                                  "pid": os.getpid(), "started_at": iso(now), "children": []}
-        atomic_json(self.shared_path, self.shared)  # sổ chung trước: chết ngay sau đây vẫn bị phát hiện
+        atomic_json(self.shared_path, self.shared)  # shared ledger first: a death right after is still detected
         self._save()
         for sig in SIGNALS:
             self._handlers[sig] = signal.signal(sig, self._on_signal)
@@ -283,21 +358,21 @@ class Guard:
                 "in_flight": None, "cost_usd": 0.0, "service_errors": 0, "legacy": None}
 
     def _import_legacy(self, rows):
-        """Vết cũ chưa có guard.json: chỉ nhận số đã dùng đã đối chiếu, đủ bằng chứng."""
+        """A trace without guard.json: accept only reconciled usage with complete evidence."""
         legacy = self.legacy or {}
         source = str(legacy.get("source") or "").strip()
         requests, seconds, cost = legacy.get("requests"), legacy.get("seconds"), legacy.get("cost_usd")
         problems = []
         if not source:
-            problems.append("thiếu nguồn đối chiếu")
+            problems.append("missing reconciliation source")
         if not (isinstance(requests, int) and number(requests, max(rows, 1))):
-            problems.append(f"số yêu cầu đã gửi phải là số nguyên, không nhỏ hơn {max(rows, 1)} và số dòng vết")
+            problems.append(f"sent requests must be an integer of at least {max(rows, 1)} and the trace row count")
         if not (number(seconds) and seconds > 0):
-            problems.append("thời gian đã dùng phải lớn hơn 0")
+            problems.append("elapsed time must be greater than 0")
         if not number(cost):
-            problems.append("chi phí đã đối chiếu phải là số không âm")
+            problems.append("reconciled cost must be a non-negative number")
         if problems:
-            raise Refused("Thư mục có vết nhưng chưa có guard.json. Thiếu bằng chứng số đã dùng: "
+            raise Refused("The directory has a trace but no guard.json. Missing evidence of usage: "
                           + "; ".join(problems) + ".")
         state = self._new_state()
         state["legacy"] = {"seconds": seconds, "requests": requests, "cost_usd": cost, "source": source,
@@ -305,7 +380,7 @@ class Guard:
         state["sent"], state["cost_usd"] = requests, float(cost)
         return state
 
-    # ------------------------------------------------------------ trong khi chạy
+    # ------------------------------------------------------------ while running
 
     def elapsed(self):
         legacy = float((self.state.get("legacy") or {}).get("seconds", 0))
@@ -314,36 +389,40 @@ class Guard:
                             for run in self.state["runs"])
 
     def blocked(self):
-        """Lý do không được gửi yêu cầu kế, hoặc None. Đang chạy mà có tệp dừng thì ném Stopped."""
+        """Reason the next request may not be sent, or None. Raises Stopped when running and stopped."""
         if stopped(self.stop_path):
             reason = read_stop(self.stop_path)["reason"]
             if self.run is not None:
                 self.end = f"stopped: {reason}"
                 raise Stopped(reason)
-            return f"Thí nghiệm đang dừng: {reason}"
+            return f"The experiment is stopped: {reason}"
         if self.elapsed() >= self.limits["seconds"]:
-            return "Hết ngân sách thời gian cộng dồn."
+            return "Cumulative time budget exhausted."
         if self.state["sent"] >= self.limits["requests"]:
-            return "Đã chạm trần số yêu cầu cộng dồn, kể cả lượt không ghi được."
+            return "Cumulative request cap reached, including unrecorded requests."
         if self.state["cost_usd"] + self.limits["call_cost_usd"] > self.limits["cost_usd"]:
-            return "Không đủ ngân sách chi phí cho lượt kế."
+            return "Not enough cost budget for the next request."
         return None
 
     def remaining(self):
         return min(self.limits["call_seconds"], self.limits["seconds"] - self.elapsed())
 
     def lost_keys(self):
-        """Khóa đã gửi mà không có kết quả ghi lại. Không gửi lại để không vượt số lượt thật."""
+        """Keys sent without a recorded result. Never resent, so the real request count is not exceeded."""
         flights = self.state["unrecorded"] + ([self.state["in_flight"]] if self.state["in_flight"] else [])
         return {flight["key"] for flight in flights if flight.get("key") is not None}
 
     def before_send(self, key):
-        """Kiểm lần cuối rồi giữ chỗ một yêu cầu và chi phí tối đa của nó. Gọi ngay trước khi gửi."""
+        """Check one last time, then reserve one request and its maximum cost. Call right before sending."""
+        pending = self.state["in_flight"]
+        if pending is not None:
+            raise Refused(f"Cannot reserve {key}: {pending['key']} is still reserved. "
+                          "Record its result with after_result first.")
         reason = self.blocked()
         if reason:
             raise Exhausted(reason)
         if key in self.lost_keys():
-            raise Exhausted(f"Khóa {key} đã gửi mà không ghi được kết quả. Không gửi lại.")
+            raise Exhausted(f"Key {key} was sent without a recorded result. Not resending.")
         reserved = self.limits["call_cost_usd"]
         self.state["sent"] += 1
         self.state["cost_usd"] += reserved
@@ -352,25 +431,32 @@ class Guard:
         self._touch()
         return self.state["sent"]
 
-    def confirm_send(self):
-        """Kiểm lại sau khi nạp mô hình, ngay trước khi yêu cầu rời tiến trình. Bị chặn thì hoàn chỗ đã giữ."""
+    def confirm_send(self, send=False):
+        """Check again before a model load and, with ``send=True``, right before the request leaves the process.
+
+        ``send=True`` uses up the reservation, so it allows exactly one request. When blocked, release the
+        reservation, because nothing was sent.
+        """
         flight = self.state["in_flight"]
         if flight is None:
-            raise RuntimeError("Gửi yêu cầu khi chưa giữ chỗ trong guard.")
+            raise Refused("A model load or request without a reservation in the guard. Call before_send first.")
+        if flight.get("sent_at"):
+            raise Refused(f"The reservation of {flight['key']} was already used for a request. "
+                          "Record its result with after_result, then reserve the next request.")
         if stopped(self.stop_path) or self.elapsed() >= self.limits["seconds"]:
             self.state["sent"] -= 1
             self.state["cost_usd"] -= flight["reserved_cost_usd"]
             self.state["in_flight"] = None
             self._touch()
-            reason = self.blocked()  # ném Stopped nếu có tệp dừng
-            raise Exhausted(f"{reason} Phát hiện sau khi nạp mô hình, chưa gửi.")
-        flight["confirmed_at"] = iso(self.clock())
+            reason = self.blocked()  # raises Stopped when the stop file exists
+            raise Exhausted(f"{reason} Detected before the request left the process; nothing was sent.")
+        flight["sent_at" if send else "confirmed_at"] = iso(self.clock())
         self._touch()
 
     def after_result(self, cost_usd=None, service_error=False):
-        """Gọi sau khi dòng vết đã ghi. Thiếu số đo chi phí thì giữ nguyên mức tối đa đã giữ chỗ.
+        """Call after the trace row is written. Without a measured cost the reserved maximum stays charged.
 
-        Trả số lỗi dịch vụ liên tiếp, giữ qua các lần chạy.
+        Returns the number of consecutive service errors, kept across runs.
         """
         flight = self.state["in_flight"]
         if flight is not None:
@@ -390,41 +476,43 @@ class Guard:
             self._touch()
 
     def stop(self, reason):
-        """Điều kiện dừng của giao thức: ghi tệp dừng để lần sau không tự nối."""
+        """A protocol stop condition: write the stop file so the next run does not resume by itself."""
         write_stop(self.stop_path, reason, self.clock)
         self.end = f"stopped: {reason}"
 
     def _on_signal(self, number_, _frame):
         for sig, previous in self._handlers.items():
-            signal.signal(sig, previous)  # tín hiệu thứ hai thoát ngay theo mặc định
+            signal.signal(sig, previous)  # a second signal exits at once with the default handler
         self._handlers = {}
         name = signal.Signals(number_).name
-        write_stop(self.stop_path, f"Nhận {name} khi đang chạy.", self.clock)
+        write_stop(self.stop_path, f"Received {name} while running.", self.clock)
         self.end = f"stopped: {name}"
         raise Stopped(name)
 
-    # ------------------------------------------------------------ kết thúc
+    # ------------------------------------------------------------ exit
 
     def __exit__(self, kind, error, _trace):
         try:
+            if self in _ACTIVE:
+                _ACTIVE.remove(self)
             for sig, previous in self._handlers.items():
                 signal.signal(sig, previous)
             self._handlers = {}
             if self.run is not None:
                 lost = self.state["in_flight"]
                 if lost:
-                    self.state["unrecorded"].append(lost)  # giữ nguyên chi phí tối đa đã giữ chỗ
+                    self.state["unrecorded"].append(lost)  # the reserved maximum cost stays charged
                     self.state["in_flight"] = None
                 if kind is not None and not self.end:
                     self.end = f"error: {kind.__name__}: {error}"
                 if (kind is not None or lost) and not stopped(self.stop_path):
-                    write_stop(self.stop_path, f"Lần chạy kết thúc bất thường ({self.end or 'còn lượt dở'}). "
-                               "Kiểm vết trước khi gỡ.", self.clock)
+                    write_stop(self.stop_path, f"Run ended abnormally ({self.end or 'unfinished request'}). "
+                               "Check the trace before clearing.", self.clock)
                 self.run["ended_at"] = self.clock()
                 self.run["end"] = self.end or "completed"
                 self._save()
-                active = self.shared["active"]
-                self.shared["runs"].append({**active, "end": self.run["end"], "ended_at": iso(self.run["ended_at"])})
+                entry = self.shared["active"]
+                self.shared["runs"].append({**entry, "end": self.run["end"], "ended_at": iso(self.run["ended_at"])})
                 self.shared["active"] = None
                 atomic_json(self.shared_path, self.shared)
         finally:
@@ -449,16 +537,16 @@ class Guard:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
-    stop = sub.add_parser("stop", help="Ghi tệp dừng. Bộ chạy dừng ở lần kiểm kế và không tự khởi động lại.")
+    stop = sub.add_parser("stop", help="Write the stop file. Runs stop at the next checkpoint and never restart.")
     stop.add_argument("stop_file", type=Path)
     stop.add_argument("reason")
-    check = sub.add_parser("check", help="In tệp dừng, mã dừng và sổ chung")
+    check = sub.add_parser("check", help="Print the stop file, its id and the shared ledger")
     check.add_argument("stop_file", type=Path)
-    remove = sub.add_parser("clear", help="Gỡ đúng tệp dừng đang có, khi không có lần chạy nào hoạt động")
+    remove = sub.add_parser("clear", help="Remove exactly the current stop file while no run is active")
     remove.add_argument("stop_file", type=Path)
     remove.add_argument("stop_id")
     remove.add_argument("evidence")
-    status = sub.add_parser("status", help="In guard.json của một thư mục chạy")
+    status = sub.add_parser("status", help="Print guard.json of a run directory")
     status.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.command == "stop":
@@ -468,20 +556,22 @@ def main():
         path = shared_dir(args.stop_file) / "state.json"
         shared = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         print(json.dumps({"stop": read_stop(args.stop_file),
-                          "stop_id": stop_id(args.stop_file) if stopped(args.stop_file) else None,
+                          "stop_id": stop_id(args.stop_file) if os.path.lexists(args.stop_file) else None,
+                          "interrupted_clear": str(clearing_path(args.stop_file))
+                          if os.path.lexists(clearing_path(args.stop_file)) else None,
                           "active": shared.get("active"), "last_run": (shared.get("runs") or [None])[-1],
                           "clears": shared.get("clears", [])}, ensure_ascii=False, indent=1))
     elif args.command == "clear":
         try:
             entry = clear(args.stop_file, args.stop_id, args.evidence)
         except Refused as error:
-            print(f"TỪ CHỐI GỠ DỪNG: {error}", file=sys.stderr)
+            print(f"CLEAR REFUSED: {error}", file=sys.stderr)
             sys.exit(Refused.exit_code)
         print(json.dumps(entry, ensure_ascii=False))
     else:
         path = args.output / "guard.json"
         if not path.exists():
-            sys.exit("Chưa có guard.json.")
+            sys.exit("No guard.json yet.")
         print(path.read_text(encoding="utf-8"))
 
 

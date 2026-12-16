@@ -1,4 +1,4 @@
-"""Phát lại gói hư cấu ở thư mục rỗng, đối chiếu với Chromium và bộ máy V1 cũ."""
+"""Replay a fictional export in an empty directory against Chromium and legacy V1."""
 import argparse
 import base64
 import copy
@@ -41,7 +41,7 @@ def check_snapshots(data):
     assert [x["so_tin_truoc_va_sau"] for x in data["gui_lai"]] == [[7,7],[7,7]]
     assert data["phat_lai_live"]["tuong_duong"]["khop"] and all(data["phat_lai_live"]["nen_tang"].values())
 
-    # Các khẳng định sau là dấu vết của lỗi trên ứng viên, dùng để kiểm hồ sơ đã ghi.
+    # Check recorded symptoms on the candidate.
     assert edited["tep"]["Safeguard/m1/f2"]["http"] == 403 and edited["tep"]["Safeguard/m4/f2"]["http"] == 200
     assert any(x["su_kien"].get("noi_dung") == "Bản nháp riêng Mây và Bút" for x in closed["thuc_nhan"])
     forward = next(x for x in closed["bon_lop"]["m2"]["khac"] if x["loai"] == "chuyen_tiep")
@@ -94,7 +94,7 @@ def main():
         assert rows == old["vet"]
         assert old["dau_vao"] == [[x["nhip"],x["su_kien"]] for x in live["thuc_nhan"]]
         assert all(k not in json.dumps(projected) for k in ["chuyen_tiep","bien-ban-hu-cau.docx","hoa-don-hu-cau.png",*assets])
-        # Đối chứng âm chỉ trên bản sao của gói dữ liệu trong thư mục tạm.
+        # Run negative controls only on a temporary copy.
         damaged = copy.deepcopy(before)
         damaged["tai_san"][next(iter(assets))]["base64"] = base64.b64encode(b"tep hu cau sai").decode()
         path.write_text(json.dumps(damaged))

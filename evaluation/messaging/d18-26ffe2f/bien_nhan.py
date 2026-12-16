@@ -1,4 +1,4 @@
-"""Dùng với SQLite thử riêng, chạy tiếp ca ton_dong.py từ đầu. Mọi lần ghi đi qua HTTP."""
+"""Continue ton_dong.py with a separate test database. Write only through HTTP."""
 import json
 import sqlite3
 import sys

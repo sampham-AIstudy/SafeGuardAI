@@ -1,12 +1,12 @@
-# EXP-019 · Phân biệt lời xác nhận danh tính với lời thuật hoặc hỏi
+# EXP-019 · Distinguishing identity confirmation from reported speech and questions
 
-[Đăng ký](../../docs/experiments/EXP-019-clarification/dang-ky.md). Bộ điều phối đọc S đúng một lần bằng EXP-018. Hai nhánh nhận hai bản sao của cùng bản ghi. Mỗi nhánh xuất vết thô và quyết định sau khi áp dụng ràng buộc về đích, bản tin và các vai đã biết.
+The [registration](../../docs/experiments/EXP-019-clarification/dang-ky.md) defines the comparison. The orchestrator reads S exactly once through EXP-018. Both branches receive a copy of the same record. Each emits a raw trace and a decision after applying constraints on the target, message version, and known roles.
 
-Luật nhẹ xét đích và mệnh đề trước. Nó giữ nguyên khi thấy dấu hỏi, dấu hiệu hỏi gián tiếp, lời thuật, phỏng đoán, phủ định hoặc lựa chọn thuộc danh mục. Sau đó dùng lại cách nhận lời định danh của EXP-018, giữ nguyên các vai đã biết. Nếu cách cũ chưa điền người, luật tìm dấu hiệu người kể giải thích ý mình ở trước một cụm từ khớp vai, cho phép cụm được trích dẫn và có phần chỉ tin. Chỉ điền khi có đúng một cách nối cụm với vai và tên. Dấu hiệu được dò bằng mẫu chữ cục bộ. Phạm vi phủ định hay lời trích lồng nhau có thể làm việc dò trên toàn câu sai. Các mẫu và thứ tự nằm trong run.py. Không đọc S gốc ở bước cập nhật.
+The lightweight rule checks the target and proposition first. It leaves the record unchanged when it sees a question mark or a listed cue for an indirect question, reported speech, speculation, negation, or alternatives. It then reuses the identity rule from EXP-018 and keeps known roles. If the original rule leaves a person slot open, the new rule looks before a role-matching span for a cue that the speaker is clarifying their meaning. The span may be quoted, and the reply may include a reference to the message. Fill a slot only when exactly one role and name can be matched to the span. Cues are matched by local text patterns. Negation scope or nested quotations can make whole-sentence matching incorrect. See run.py for the patterns and their order. The updater does not read the original S.
 
-## Tái lập dev từ gốc kho
+## Reproduce the development checks from the repository root
 
-Chạy bằng Python 3.10 trở lên, chế độ thường (các phép kiểm dùng assert). Hai lô, đầu ra chuẩn và phiếu phát triển đều từ EXP-018. Bước kiểm sau khi chạy mới đọc phiếu đã mở. Hai nhánh dự đoán không truy cập phiếu.
+Use Python 3.10 or later with assertions enabled. The two batches, expected outputs, and development annotations come from EXP-018. Only the post-run check reads the opened annotations. The two prediction branches never access them.
 
 ```sh
 d=$(mktemp -d)

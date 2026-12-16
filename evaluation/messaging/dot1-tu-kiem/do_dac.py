@@ -1,9 +1,6 @@
-"""Đo tự kiểm đợt 1 D38: gửi tệp 10 MiB qua HTTP, tải về, mở lại phiên, phát lại, kích thước SQLite.
+"""Measure D38 phase 1 HTTP round trip, restore and replay for a 10 MiB file.
 
     python3 evaluation/messaging/dot1-tu-kiem/do_dac.py [--out ket-qua.json]
-
-Chạy từ gốc kho. Dùng kho SQLite tạm, máy chủ loopback trên cổng trống, dữ liệu hư cấu (byte tất định). Không
-dùng mạng ngoài. Thời gian là đồng hồ thực của máy chạy, chỉ để biết cỡ, không phải tiêu chí tương đương.
 """
 
 import argparse
@@ -29,7 +26,7 @@ PEOPLE = [{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True}]
 
 
 def payload(size: int) -> bytes:
-    """Byte tất định không nén được: chuỗi sha256 nối nhau, mở đầu bằng chữ ký PDF."""
+    """Generate deterministic incompressible bytes from SHA-256 blocks with a PDF signature."""
     out, block = bytearray(b"%PDF-1.4\n% du lieu hu cau\n"), b"d38"
     while len(out) < size:
         block = hashlib.sha256(block).digest()

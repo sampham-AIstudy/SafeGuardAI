@@ -1,4 +1,4 @@
-"""Đối chiếu các phiên của phien_mau.py sau khi Minh gửi lại PDF với quyền mặc định."""
+"""Check phien_mau.py sessions after Minh resends the PDF with default permissions."""
 import hashlib
 import json
 import sys

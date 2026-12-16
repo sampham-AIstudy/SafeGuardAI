@@ -1,11 +1,6 @@
-"""Tái lập tự kiểm đợt 2 D38 qua HTTP thật (không trình duyệt): nhiều tệp đúng thứ tự, âm thanh/video, tin thoại,
-liên kết, trả lời đúng bản rồi sửa/thu hồi nguồn, biên nhận theo người/tin/bản/tab, giới hạn, phiên cũ và phiên
-đợt 1 trong cùng kho, phát lại qua Simulator, xuất luồng nền tảng rồi phát lại bằng dòng lệnh, đóng/mở lại SQLite.
+"""Reproduce D38 phase 2 checks over real HTTP without a browser, retaining attachment order.
 
     python3 evaluation/messaging/dot2-tu-kiem/tai_lap_http.py [--out ket-qua.json]
-
-Chạy từ gốc kho. Kho SQLite tạm, máy chủ loopback trên cổng trống, tệp mẫu hư cấu trong simulator/messaging/mau/.
-Không dùng mạng ngoài. Mã thoát 1 nếu có mục kiểm nào sai; mọi mục đều ghi trong kết quả.
 """
 
 import argparse
@@ -71,7 +66,7 @@ def main():
         base = f"http://127.0.0.1:{httpd.server_address[1]}"
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
-        # ---- phiên đợt 2, như trang chủ tạo ----
+        # Create a phase 2 session as on the home page.
         _, created = js(base, "/api/phien", {"nguoi": PEOPLE, "he": "v1", "tick_ms": 500, "dinh_dang": "lab-messaging/2"})
         sid, but, may = created["id"], "/api" + created["cua_so"]["A"], "/api" + created["cua_so"]["B"]
         text = "Gửi Bút hóa đơn, clip và biên bản nhé. Xác nhận ở https://vcb-xacthuc.com/dang-nhap hoặc www.ví-dụ.vn"
@@ -94,7 +89,7 @@ def main():
         status, _, _ = call(base, clip["url"], headers={"Range": "bytes=999999999-"})
         check("range_416", status == 416, status)
 
-        # ---- biên nhận: tab nền → đã nhận; tab hiện → đã xem; tab thứ hai không ghi thêm ----
+        # Background tabs acknowledge receipt, visible tabs report reads and second tabs add no duplicates.
         item = {"tin": "m1", "ban": 1}
         _, r = js(base, f"{but}/bien_nhan", {"muc": [{**item, "muc": "doc"}], "tab": "tab-nen", "hien_thi": "hidden"})
         check("doc_khi_tab_an_bi_tu_choi", r["muc"][0]["ket_qua"] == "doc_can_tab_dang_hien", r)
@@ -110,7 +105,7 @@ def main():
         _, r = js(base, f"{may}/bien_nhan", {"muc": [{**item, "muc": "nhan"}], "tab": "tab-may", "hien_thi": "visible"})
         check("nguoi_gui_khong_tu_bao", r["muc"][0]["ket_qua"] == "nguoi_gui_khong_bao_nhan", r)
 
-        # ---- trả lời bằng tin thoại, nguồn sửa rồi thu hồi ----
+        # Reply by voice, then edit and withdraw the source.
         status, _ = js(base, f"{but}/gui", {"ma_yeu_cau": "g2", "noi_dung": "",
                                            "tep": [{"ten": "tin-thoai.wav", "base64": b64("tin-thoai-hu-cau.wav"), "nguon": "ghi_am"}],
                                            "tra_loi": item})
@@ -138,7 +133,7 @@ def main():
         check("qua_10_tep_bi_tu_choi", status == 400 and r.get("loi") == "qua_nhieu_tep", [status, r])
         lab.tick_now(sid, 2)
 
-        # ---- V1 chỉ thấy chữ người viết; phát lại; xuất nền tảng rồi phát lại bằng dòng lệnh ----
+        # V1 sees authored text only. Replay the platform export via CLI.
         _, stream = js(base, f"/api/inspect/{sid}/luong")
         dumped = json.dumps(stream, ensure_ascii=False)
         check("v1_khong_thay_tep_bien_nhan_tra_loi", not any(w in dumped for w in ("hoa-don-hu-cau", "bien_nhan", "tra_loi", "ghi_am")))
@@ -151,7 +146,7 @@ def main():
         cli = subprocess.run([sys.executable, "-m", "simulator.messaging.replay", str(exported)], capture_output=True, text=True)
         check("phat_lai_dong_lenh", cli.returncode == 0, json.loads(cli.stdout) if cli.stdout else cli.stderr[-400:])
 
-        # ---- phiên cũ và phiên đợt 1 trong cùng kho ----
+        # Share storage with legacy and phase 1 sessions.
         old = {}
         for fmt in ("safeguard-stream/1", "lab-messaging/1"):
             _, c = js(base, "/api/phien", {"nguoi": PEOPLE, "he": "v1", "dinh_dang": fmt})
@@ -169,7 +164,7 @@ def main():
         httpd.server_close()
         lab.close()
 
-        # ---- đóng/mở lại SQLite ----
+        # Reopen SQLite.
         store = Store(path)
         for one in [sid] + [v["id"] for v in old.values()]:
             restored = Session(store, one).restore

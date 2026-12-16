@@ -44,9 +44,9 @@ SGC-250 đã được dùng trong audit đặc trưng và lần đo toàn bộ b
 
 SGC-250 đo lệnh cho đúng người nhận trong Lab. Lượt phát lại không có xác nhận hiển thị từ trình duyệt. Quyền ảnh, thu quyền và kết quả về muộn thuộc phép kiểm kỹ thuật riêng của Engineer. Các fixture đó nằm ngoài mẫu số SGC-250 và BABILong. Toàn bộ suy luận và chấm chạy trên máy. Phần duy nhất lấy từ mạng là bản phát hành công khai để nối nhãn bAbI đã có.
 
-## Tái lập
+## Reproduction
 
-Chạy từ gốc kho với mã đo `474eb10` và mã tích hợp M1 ở `9c3b659`. Các lệnh dùng thư mục đầu ra mới và chạy hai lượt mô hình lần lượt để dùng chung GPU.
+Run from the repository root with measurement code `474eb10` and M1 integration code `9c3b659`. The commands use new output directories and run the two model passes sequentially to share the GPU.
 
 ```bash
 export LD_LIBRARY_PATH=/usr/lib/wsl/lib:/usr/local/cuda/lib64
@@ -60,6 +60,6 @@ python3 -m experiments.m1_diagnostic.evidence .local/babilong-retrieval/data \
   .local/m1-diagnostic/babi-author-v1-2.tar.gz .local/m1-diagnostic/babi-read-replay
 ```
 
-Gói SGC-250 tái tạo phải có `inputs_sha256` `21f78850fc0ce73ec3921098c98009dae0fe00c1026bc619dfe242e029ee67b7`. Tệp `source-map.json` nằm cùng gói và chỉ mở ở phía chấm. Bộ chấm khóa xác minh SHA-256 của dữ liệu, giao thức và scorer SGC-250 rồi nối `case` với `turn`. Lượt BABILong xác minh sáu tệp theo [khóa nguồn đã có](../../evaluation/audits/capability-audit-2026-11-07/release-lock.json). Nếu thiếu sáu tệp, tải lại bản đã khóa bằng `python3 -m experiments.babilong_retrieval --fetch --data .local/babilong-retrieval/data`. Tệp bAbI là [bản phân phối v1.2](https://s3.amazonaws.com/text-datasets/babi_tasks_1-20_v1-2.tar.gz), SHA-256 `84f5296ab9a1ad0dc9464e08c491d65cd08830fca3acae9ab86f75e0fb81573c`.
+The regenerated SGC-250 bundle must have `inputs_sha256` `21f78850fc0ce73ec3921098c98009dae0fe00c1026bc619dfe242e029ee67b7`. `source-map.json` is in the same bundle and is read only by the scorer. The locked scorer verifies the SHA-256 hashes of the SGC-250 data, protocol, and scorer, then joins by `case` and `turn`. The BABILong run checks six files against the [existing source lock](../../evaluation/audits/capability-audit-2026-11-07/release-lock.json). If the six files are missing, fetch the pinned release with `python3 -m experiments.babilong_retrieval --fetch --data .local/babilong-retrieval/data`. The bAbI archive is [release v1.2](https://s3.amazonaws.com/text-datasets/babi_tasks_1-20_v1-2.tar.gz), SHA-256 `84f5296ab9a1ad0dc9464e08c491d65cd08830fca3acae9ab86f75e0fb81573c`.
 
-Đầu vào và kết quả từng ca ở `.local/m1-diagnostic/`. Kết quả gộp SGC-250 nằm tại `sgc-score-01/aggregate.json`, cùng vết V1 đủ 164 tiền tố trong `v1-prefixes.jsonl`. Trong `m1-sgc-01/trace.jsonl`, các bước `delivery`, `s1`, `attention`, `s2`, `error` và `command` nối được theo `case` và `turn`. Chỉ số tiền tố bắt đầu từ 0, mã tin Lab bắt đầu từ `m1`. Kết quả gộp BABILong nằm tại `babi-read-01/aggregate.json`. Trong `babi-read-01/predictions.jsonl`, mỗi dòng giữ chỉ số câu nguồn đã ghép, độ phủ BM25 và dự đoán hai nhánh. Chỉ mã đo và số gộp nằm trong Git.
+Per-case inputs and outputs are in `.local/m1-diagnostic/`. The SGC-250 aggregate is at `sgc-score-01/aggregate.json`, alongside the V1 trace for all 164 prefixes in `v1-prefixes.jsonl`. In `m1-sgc-01/trace.jsonl`, join `delivery`, `s1`, `attention`, `s2`, `error`, and `command` by `case` and `turn`. Prefix indices start at 0, and Lab message IDs start with `m1`. The BABILong aggregate is at `babi-read-01/aggregate.json`. Each row in `babi-read-01/predictions.jsonl` contains the matched source sentence indices, BM25 coverage, and both branches' predictions. Git contains only the measurement code and aggregates.

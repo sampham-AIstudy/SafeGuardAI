@@ -1,4 +1,4 @@
-"""Xuất đối chiếu từng URL với đầu vào thật ở mỗi nhịp. Chạy từ gốc ứng viên."""
+"""Compare each URL with actual tick inputs from the candidate root."""
 import json
 import sys
 import tempfile

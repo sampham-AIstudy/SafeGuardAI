@@ -1,5 +1,5 @@
-// Chạy phần bốn lớp, chú giải căn cứ và thông báo khôi phục của Inspector (static/inspect-core.js) trên dữ liệu
-// /api/inspect/<phiên>/trang_thai thật. Dùng trong test_media.py và bằng chứng sửa D18 đợt 1:
+// Render Inspector layers, evidence annotations and recovery notices.
+// Use the actual Inspector state endpoint in test_media.py.
 //   node simulator/lab/inspect_layers_run.js <trang_thai.json> → JSON ra stdout.
 "use strict";
 const fs = require("node:fs");

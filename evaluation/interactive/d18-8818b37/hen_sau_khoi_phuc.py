@@ -1,4 +1,4 @@
-"""Tái hiện sai mốc đồng hồ sau khôi phục. Dùng PYTHONPATH trỏ tới bản Lab cần kiểm."""
+"""Reproduce clock drift after restore using PYTHONPATH to select the Lab build."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -44,4 +44,4 @@ if __name__ == "__main__":
     print("Chạy liên tục:", normal)
     print("Đóng/mở SQLite giữa hai lần gửi:", restored)
     if restored != normal:
-        raise SystemExit("LỆCH: lần thử lại nhận giờ dựng lại thay cho giờ giao gốc.")
+        raise SystemExit("Mismatch: retry uses reconstruction time instead of original delivery time.")

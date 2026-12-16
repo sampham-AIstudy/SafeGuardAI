@@ -1,4 +1,4 @@
-"""EXP-019: nhận lời người kể định danh một vai trong tin được trả lời."""
+"""EXP-019 recognizes when the speaker identifies a role in the message they replied to."""
 import argparse
 from copy import deepcopy
 import json
@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 from experiments.exp018.run import FLAGS, alternatives, cap_nhat, doc_s, key, ref, span
 
 
-# Dấu hiệu giữ ngỏ khi câu nói còn là câu hỏi, suy đoán hoặc lời thuật.
+# Cues for leaving a question, guess, or reported statement unresolved.
 UNSETTLED = re.compile(
     r"\?|\b(?:liệu|hay|hoặc|nếu|giả sử|giả dụ|phải chăng|chưa|không|chẳng|có lẽ|"
     r"hình như|nghe nói|nghe bảo|nghe kể|đoán|thắc mắc|muốn hỏi|hỏi xem|"
@@ -23,7 +23,7 @@ STANCE = re.compile(
     r"\b(?:ý\s+(?:của\s+)?(?:mình|tôi|tớ)|(?:mình|tôi|tớ)\s+"
     r"(?:muốn nói rõ|muốn nói|xác nhận|nói rõ|muốn chỉ|đang nói đến|"
     r"đang nhắc đến|muốn nói tới|muốn nói đến|nhắc tới|muốn nhắc tới|dùng|gọi))\b", FLAGS)
-# Phần chỉ tin có nghĩa vì metadata đã chỉ đúng bản S.
+# The message reference is meaningful because metadata already identifies the exact S version.
 LOCATION = (r"(?:\s+(?:ở|trong)\s+(?:tin|lời|câu)(?:\s+nhắn)?"
             r"(?:\s+(?:mình|tôi|tớ))?(?:\s+(?:đang trả lời|vừa kể|"
             r"đã viết|trước|trên))?)?")
@@ -90,7 +90,7 @@ def project(people, record, q, raw):
         raise ValueError("Nhánh thay đổi nhiều ô")
     n, before, after = changes[0]
     if before is not None and after is None:
-        return None  # Vết thô lưu lần hủy mà phép chiếu chặn.
+        return None  # The raw trace retains the cancellation blocked by the projection.
     if before is not None or after not in people:
         raise ValueError("Thay người đã biết hoặc ID ngoài bảng")
     if q["tra_loi"] != record["s"] or not record["menh_de"]:
@@ -116,7 +116,7 @@ def main():
     args = parser.parse_args()
     data = json.loads(args.input.read_text(encoding="utf-8"))
     if data["schema"] != "d18-vai-in/1":
-        parser.error("Sai giao diện đầu vào")
+        parser.error("Invalid input format")
     result = {"schema": "d19-xac-nhan-out/1", "ca": [evaluate(c) for c in data["ca"]]}
     with NamedTemporaryFile(dir=args.output.parent, mode="w", encoding="utf-8",
                             delete=False) as f:

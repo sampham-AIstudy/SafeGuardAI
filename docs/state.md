@@ -1,6 +1,6 @@
 # Safeguard · 16/12/2026
 
-**Toàn dự án đang tạm dừng** theo yêu cầu #7518 và #7614 trong kênh mini-safeguard. Đang chờ người dùng xem kết quả tái cấu trúc. Chưa có lịch mở lại.
+**Toàn dự án đang tạm dừng** theo yêu cầu #7701 trong kênh mini-safeguard. Người dùng đã xem gói #7614 và chỉ yêu cầu hoàn thiện phần vận hành. Chưa có lịch mở lại.
 
 ## Mục tiêu và kết quả
 

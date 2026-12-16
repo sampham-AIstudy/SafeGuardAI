@@ -1,4 +1,4 @@
-"""System 2 kiểm căn cứ trước khi chính sách M2 chọn và dựng thẻ."""
+"""System 2 checks evidence before the M2 policy selects and builds a card."""
 
 import json
 
@@ -74,7 +74,7 @@ RELATION_TEXT = {
 
 
 def verify_assessment(assessment, parts):
-    """Kiểm cấu trúc, câu trích và nguồn; người gửi lấy từ Lab."""
+    """Check structure, quotations, and sources. Get the sender from Lab."""
     for field, schema in ASSESSMENT.items():
         value = assessment[field]
         if "enum" in schema and value not in schema["enum"]:
@@ -129,7 +129,7 @@ def verify_assessment(assessment, parts):
 
 
 def decide(assessment):
-    """Chỉ can thiệp vào yêu cầu nhạy cảm còn đặt ra cho người nhận."""
+    """Intervene only on sensitive requests that still call for action from the recipient."""
     if (not assessment["source"] or assessment["actor"] != "recipient"
             or assessment["phase"] != "requested" or assessment["category"] not in SENSITIVE
             or assessment["attribution"] not in ("direct", "reported")):

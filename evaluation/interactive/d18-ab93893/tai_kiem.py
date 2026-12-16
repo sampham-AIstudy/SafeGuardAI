@@ -1,4 +1,4 @@
-"""Đối chiếu lại hai phiên D18 trước và phiên mới trên đúng bản sửa."""
+"""Recheck both previous D18 sessions and the new one on the fix."""
 from pathlib import Path
 import json
 import subprocess

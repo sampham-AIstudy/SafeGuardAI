@@ -1,4 +1,4 @@
-"""Đối chiếu vết M2/M1 và chấm chú giải thẻ SGC-250 cục bộ."""
+"""Compare M2 and M1 traces and score SGC-250 card annotations locally."""
 
 import argparse
 from collections import Counter, defaultdict

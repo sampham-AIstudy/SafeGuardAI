@@ -1,8 +1,8 @@
-// Phần thuần của Inspector: chọn lượt, khung đầu vào, ý định và kết quả lệnh. Không đụng DOM và không đọc biến
-// toàn cục của trang, để kiểm được bằng Node (simulator/lab/test_inspect_core.js). Cần `nhan` của common.js.
+// Pure Inspector selection, input and command presentation functions.
+// Avoid page globals for Node tests.
 "use strict";
 
-// ---- chọn lượt ----
+// Turn selection
 function interesting(r) {
   return (r.dong.ung_vien || []).length || (r.dong.gui || []).length || (r.dong.quyet_dinh || []).some((d) => d.muon === "hien") || r.dong.loi;
 }
@@ -14,27 +14,27 @@ function touches(r, tin) {
   return refs.some((ref) => ref && ref.split("@")[0] === tin);
 }
 
-// Lượt thuộc hội thoại `conv` (lab-messaging/3): theo hội thoại của sự kiện giao, hoặc của lệnh với lượt hẹn giờ.
+// Match turns to the selected phase 3 conversation.
 function inConversation(r, conv) {
   if (r.dau_vao) return r.dau_vao.hoi_thoai === conv;
   return (r.dong.gui || []).some((s) => s.lenh.hoi_thoai === conv);
 }
 
-// Các lượt đang hiển thị ở cột giữa, theo thứ tự cũ → mới.
+// List visible center-column turns oldest first.
 function visibleRows(rows, { only = false, tin = null, hoi_thoai = null } = {}) {
   return rows.filter((r) => (!only || interesting(r)) && (!tin || touches(r, tin)) && (!hoi_thoai || inConversation(r, hoi_thoai)));
 }
 
-// "Tự chọn lượt mới nhất": lượt mới nhất trong danh sách đang hiển thị (null nếu danh sách rỗng).
+// Follow the latest visible turn.
 function followTarget(rows, filter) {
   const list = visibleRows(rows, filter);
   return list.length ? list[list.length - 1].i : null;
 }
 
-// Lượt được trình bày ở cột chi tiết. Chỉ trình bày lượt đang có trong danh sách hiển thị, để chi tiết không
-// bao giờ thuộc về lượt ngoài bộ lọc. Khi tự chọn: lượt mới nhất của danh sách, hoặc không có gì khi danh sách
-// rỗng. Khi chọn tay: giữ `selected`; lượt bị bộ lọc ẩn thì tạm không trình bày và hiện lại khi bỏ lọc.
-// Trả { i, ly_do }: `ly_do` là "rong" (không có lượt khớp), "ngoai_bo_loc" hoặc "chua_chon" khi i là null.
+// Render details only for a turn in the current list.
+// Keep details within the filter. Automatic mode follows the last matching turn.
+// Keep manual selection while hiding its details when filtered out.
+// Return i and ly_do to explain empty or filtered selections.
 function detailTarget(rows, filter, selected, follow) {
   const list = visibleRows(rows, filter);
   if (!list.length) return { i: null, ly_do: "rong" };
@@ -43,7 +43,7 @@ function detailTarget(rows, filter, selected, follow) {
   return list.some((r) => r.i === selected) ? { i: selected, ly_do: null } : { i: null, ly_do: "ngoai_bo_loc" };
 }
 
-// ---- khung "Nền tảng đã giao cho Safeguard": chỉ dựng từ bản giao thật `e` ----
+// Reconstruct the delivery panel from actual gated input only.
 function deliveredView(e, row, who) {
   const view = { kv: [["Sự kiện", `${e.id} · ${nhan(e.loai)}`], ["Nhịp giao", String(e.gio_giao)]], quote: null, notes: [] };
   if (e.tin) view.kv.push(["Tin", e.ban ? `${e.tin}@${e.ban}` : e.tin]);
@@ -65,7 +65,7 @@ function deliveredView(e, row, who) {
   return view;
 }
 
-// ---- lệnh: ý định (điều Safeguard yêu cầu) tách khỏi kết quả thực tế ----
+// Separate command intent from observed outcome.
 function commandIntent(command, name) {
   if (command.hanh_dong === "go") return `Yêu cầu gỡ thẻ khỏi màn hình ${name}`;
   if (command.hanh_dong === "cap_nhat") return `Yêu cầu cập nhật thẻ của ${name} thành:`;
@@ -73,8 +73,8 @@ function commandIntent(command, name) {
   return `Yêu cầu ${nhan(command.hanh_dong)} cho ${name}`;
 }
 
-// Xác nhận vẽ của trạng thái thẻ máy chủ đang giữ (`ket_qua.xac_nhan`, theo lệnh đã tạo ra trạng thái đó).
-// Chỉ nói điều tab đã báo; không suy ra người dùng đã thấy.
+// Acknowledgment of the currently held card state.
+// Describe the tab's report without inferring what a person saw.
 function ackText(ack, name, card) {
   const state = card ? `thẻ bản ${card.phien_ban}` : "trạng thái không có thẻ";
   const source = ack && ack.lenh !== undefined ? ` (lệnh #${ack.lenh})` : "";
@@ -85,11 +85,11 @@ function ackText(ack, name, card) {
   return `Tab ${name} đã xác nhận vẽ ${state}${source} lúc ${fmtWall(ack.luc)}${hidden}.`;
 }
 
-// Bảng "Thẻ máy chủ giữ cho từng người theo thời điểm" của một lượt. `next` là nhịp đang mở (`phien.nhip`): máy chủ
-// mới xử lý xong các nhịp < next. Chỉ dựng hàng cho nhịp đã xử lý, nên một hàng đã hiện không đổi giá trị khi đồng hồ
-// chạy tiếp. Nhịp hiện lệnh còn ở tương lai chỉ vào `cho` (lịch dự kiến, không kèm thẻ).
-// Trả { hang: [{ nhip, nhan, o: [{ nguoi, the, so, trinh_duyet }] }], cho: [{ so, nhip, nguoi }] }.
-// `conv` (lab-messaging/3): chỉ tính lệnh của đúng hội thoại đó; mỗi người có thẻ riêng ở từng hội thoại.
+// Build server card history for the selected turn.
+// Only ticks below next have completed. Render rows for completed ticks only.
+// Keep future application times in cho until actually processed.
+// Return hang rows with nhip, nhan and per-person o cells plus pending changes.
+// Restrict phase 3 commands to conv.
 function screenHistory(row, commands, people, next, conv = null) {
   const now = next - 1;
   const labels = new Map();
@@ -122,8 +122,8 @@ function screenHistory(row, commands, people, next, conv = null) {
   return { hang, cho };
 }
 
-// `cmd` là một phần tử của `lenh` trong /trang_thai (có `ket_qua` do máy chủ tính). Trả
-// { cls, text, held?: { label, card }, ack?: string }; `card` null nghĩa là máy chủ không giữ thẻ nào.
+// Read cmd from lenh in the state response including ket_qua.
+// Return cls, text and optional held and ack fields. A null card indicates absence.
 function commandOutcome(cmd, name) {
   const k = cmd.ket_qua || {};
   const go = cmd.lenh.hanh_dong === "go";
@@ -149,7 +149,7 @@ function commandOutcome(cmd, name) {
   return { cls: "wait", text: "Chưa có kết quả từ nền tảng." };
 }
 
-// ---- bốn lớp của từng phần (simulator/lab/layers.py): nhãn và bằng chứng dẫn tới đúng lượt, bản, phần ----
+// Layer labels and evidence from simulator/lab/layers.py
 const LAYER = {
   co: ["tồn tại", "ok"], da_thu_hoi: ["đã thu hồi", "bad"], ban_cu: ["chỉ ở bản cũ", "na"],
   mo_ta_con_thieu_byte: ["mô tả còn, thiếu byte", "bad"], mo_ta_con_hong_byte: ["mô tả còn, byte hỏng", "bad"],
@@ -162,8 +162,8 @@ const LAYER = {
   quyen_rieng_o_dich: ["quyền riêng ở đích", "ok"], khong_cap_quyen_nguoc: ["không cấp quyền ngược", "ok"],
 };
 
-// Bằng chứng bốn lớp của quan hệ chuyển tiếp (lab-messaging/3, simulator/lab/layers.py): hàng `chuyen_tiep` ở bản
-// sao, hàng `duoc_chuyen_tiep` ở tin nguồn. `who` đổi mã người sang tên.
+// Show four layers of forwarding evidence on the copy
+// and duoc_chuyen_tiep on the source. Resolve display names through who.
 function forwardEvidence(key, v, x, who) {
   const perm = (m) => Object.entries(m).map(([c, ok]) => `${c} ${ok ? "được" : "chặn"}`).join(", ");
   if (x.loai === "chuyen_tiep") {
@@ -178,7 +178,7 @@ function forwardEvidence(key, v, x, who) {
         : `bản sao lúc này: ${Object.entries(v.hien_hanh || {}).map(([c, m]) => `${c} ${now[m] || m}`).join(", ")}`;
       const changes = Object.entries(v.lich_su || {}).flatMap(([c, h]) => h.map((q) => `${c} ${q.doc_duoc ? "cấp" : "thu"} ở nhịp ${q.nhip} (${q.id})`));
       const stored = v.co_quyen_luu_truoc_thu_hoi ? ` · lịch sử: cờ quyền lưu trước thu hồi ${perm(v.co_quyen_luu_truoc_thu_hoi)}` : "";
-      // nguon_luc_nay: mã quyền hiệu lực của phần cùng mã trong bản nguồn hiện hành (bản cũ ghi bool)
+      // nguon_luc_nay is the current effective permission for the matching source part.
       const content = { khac_ban_sao: " (nội dung khác bản sao)" };
       const source = v.nguon_luc_nay
         ? ` · nguồn lúc này${v.nguon_ban_hien_hanh ? ` (bản ${v.nguon_ban_hien_hanh})` : ""}: ${Object.entries(v.nguon_luc_nay).map(([c, m]) =>
@@ -211,12 +211,12 @@ function deliveryText(c) {
 
 function otherEventText(o) {
   const what = o.loai === "quyen" ? (o.doc_duoc ? "cấp quyền" : "thu quyền") : o.loai === "thu_hoi_tin" ? "thu hồi" : nhan(o.loai);
-  // V1 nhận "thu quyền" cả khi chú thích bị xóa (phép chiếu từ sự kiện sửa), không chỉ khi người dùng đổi quyền
+  // V1 also receives a revocation when a caption disappears.
   const source = o.nguon && o.nguon !== o.loai ? `, chiếu từ ${nhan(o.nguon).toLowerCase()} ${o.su_kien_nen_tang}` : "";
   return `#${o.luot} ${what} (${o.su_kien}${source})${o.xu_ly === "loi" ? " lỗi" : ""}`;
 }
 
-// Câu bằng chứng của một ô bốn lớp. `who` đổi mã người sang tên.
+// Format evidence for one cell using who for participant names.
 function layerEvidence(key, v, who) {
   if (key === "ton_tai") {
     if (v.ma === "co") return `trong bản ${v.ban} hiện hành${v.byte === "du" ? " · byte có trong kho" : ""}`;
@@ -248,7 +248,7 @@ function layerEvidence(key, v, who) {
   return `chữ ở lượt #${v.luot} (${v.su_kien}, bản V1 ${v.ban_v1}${v.ban_nen_tang !== null && v.ban_nen_tang !== undefined ? ` ← bản nền tảng ${v.ban_nen_tang}` : ""})${v.loi ? "; lỗi: " + v.loi : ""}${v.trong_ung_vien_moi_nhat.length ? "; trong ứng viên mới nhất: " + v.trong_ung_vien_moi_nhat.join(", ") : ""}.${others}`;
 }
 
-// Chú giải căn cứ `m2@2`: số sau @ là bản V1, tra trong chữ V1 thực nhận sau cổng (`ban_v1_nhan`), không phải bản nền tảng.
+// Resolve m2@2 against text actually received in V1 version 2.
 function refNote(ref, versions, who) {
   const [tin, ban] = String(ref).split("@");
   const v = versions && versions[tin] && versions[tin][ban];
@@ -258,7 +258,7 @@ function refNote(ref, versions, who) {
   return `${who(v.nguoi_gui)}: ${v.noi_dung} · bản V1 ${ban}${source} · giao ở lượt #${v.luot}`;
 }
 
-// Thông báo khôi phục ở đầu Inspector: vết, phép chiếu và byte tệp đã kiểm.
+// Show restore findings for the trace, projection and file bytes.
 function restoreNotes(restore, bytes) {
   const out = [];
   if (restore && !restore.khop) out.push(`Khôi phục phiên lệch với vết đã lưu từ dòng ${restore.lech_tu_dong}. Kết quả sau mốc này cần kiểm lại.`);
@@ -269,8 +269,8 @@ function restoreNotes(restore, bytes) {
   return out;
 }
 
-// Bằng chứng bốn lớp của liên kết trong chữ (lab-messaging/2, simulator/lab/layers.py `_link_layers`): thực nhận và
-// thực xử lý gắn với lần giao sau cổng của đúng bản V1 chứa liên kết, không phải lần giao của bản cũ.
+// Link evidence for lab-messaging/2 uses the four layers.
+// Tie processing to post-gate delivery of the exact V1 version containing the link.
 function linkEvidence(key, v) {
   if (key === "ton_tai") {
     const seen = (url) => (v.v1_da_thay && v.v1_da_thay[url]) || [];

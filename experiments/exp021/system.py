@@ -1,4 +1,4 @@
-"""Bốn nhánh dùng chung bộ đọc, cách chọn yêu cầu và đường hiển thị."""
+"""The four branches share a reader, request selection, and display path."""
 from dataclasses import asdict, dataclass
 import re
 
@@ -53,7 +53,7 @@ def recipients(conv, record):
 
 
 def without_replaced(records, order):
-    """Bỏ lời được chính người nói đính chính với một đối tượng xác định."""
+    """Drop a statement when its speaker corrects it for an identified entity."""
     replaced = set()
     for correction in records:
         if not correction.dinh_chinh or correction.lap_truong != "chi_dan":

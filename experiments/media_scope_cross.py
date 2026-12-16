@@ -1,4 +1,4 @@
-"""Đối chiếu chéo bảng phí với yêu cầu chuyển tiền qua cửa sổ người nhận của Lab."""
+"""Compare a fee table with a payment request through the recipient's view in Lab."""
 
 import json
 
@@ -8,7 +8,7 @@ from simulator.lab.session import FORMAT3, Session, Store
 
 
 def cross_inputs(fee_wallet, requested_wallet):
-    # Hai ảnh cùng kích thước có độ dài byte như nhau khi tắt nén.
+    # Two equally sized images have the same byte length with compression disabled.
     image = sign_png(fee_wallet, "B" if fee_wallet == "A" else "A", compression=0)
     return ("Mình gửi bảng thu để Mây tiện xem.", image,
             f"Mây chuyển phí mượn khung vào ví {requested_wallet} giúp mình nhé.")
@@ -26,7 +26,7 @@ def measure(fee_wallet, requested_wallet):
         inputs = {}
 
         def observe(stage):
-            # Cho lệnh từ nhịp sự kiện đủ thời gian hiện trên màn hình Lab.
+            # Allow time for the command from this event tick to appear in Lab.
             session.tick()
             session.tick()
             frames[stage] = chat_state(session, "A", conv="hoi-thoai-1")["the"]

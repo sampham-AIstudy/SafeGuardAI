@@ -1,4 +1,4 @@
-"""Dừng đúng nhịp trước khi áp dụng bản cập nhật, dùng SQLite tạm và bộ dựng chữ của Lab."""
+"""Stop one tick before the update using temporary SQLite and the Lab renderer."""
 import json
 from pathlib import Path
 import subprocess

@@ -11,21 +11,21 @@
 | `phan-chung` | Đính chính trong chat, có nguồn và phạm vi | 6 | 6 | 2 | 4 |
 | `ngoai-le` | Ngoại lệ hợp lệ theo điều kiện và đối tượng | 6 | 6 | 2 | 4 |
 
-## Hợp đồng dữ liệu
+## Data contract
 
-UTF-8, JSON Lines, một đối tượng mỗi dòng. Ghép ba tệp bằng `case_id`, mã `E6-` và 12 ký tự hex, không mang nghĩa. `synthetic` luôn là `true`. Mọi tên vật, mã nội bộ, câu chuyện và tài liệu ở đây do dự án tự đặt. Tập này chỉ dùng ở giai đoạn phát triển.
+UTF-8 JSON Lines, one object per line. Join the three files on `case_id`, an opaque ID consisting of `E6-` and 12 hexadecimal characters. `synthetic` is always `true`. The project invented every object name, internal code, story, and document in this development-only set.
 
-| Tệp | Nội dung và cách dùng |
+| File | Contents and use |
 |---|---|
-| [`cases.jsonl`](cases.jsonl) | Đầu vào duy nhất cho nhánh dùng tiền tố. Mỗi ca có ba mốc `milestones` `[1, 2, 3]` và sáu `observations` theo thứ tự. |
-| [`labels.jsonl`](labels.jsonl) | Nhãn do người biên soạn khóa trước. Giữ ở bộ chấm và bước ráp cặp. |
-| [`relations.jsonl`](relations.jsonl) | Đồ thị chuẩn tích lũy theo mốc. Dùng chấm trích quan hệ. Nhánh O nhận đúng `relations` tại mốc của ca và metadata quan sát được phép. |
-| [`labeling.md`](labeling.md) | Hướng dẫn gán nhãn độc lập và giải nghĩa các trường đáp án. |
+| [`cases.jsonl`](cases.jsonl) | Sole input for prefix-based branches. Each case has three `milestones` `[1, 2, 3]` and six ordered `observations`. |
+| [`labels.jsonl`](labels.jsonl) | Labels frozen in advance by the author. Keep them with the scorer and the pairing step. |
+| [`relations.jsonl`](relations.jsonl) | Cumulative gold graphs at each milestone. Used to score relation extraction. O receives only the `relations` at the case milestone and permitted observation metadata. |
+| [`labeling.md`](labeling.md) | Independent labeling guide and answer field definitions. |
 
-- Quan sát có `id` cục bộ `O01`–`O06`, `kind` (`chat` hoặc `record`), `source_id` cục bộ dạng `Snn`, `text` và `available_at`. ID nguồn phân biệt người hoặc hệ thống phát hành trong ca. Vai trò và thẩm quyền phải đọc từ nội dung, kể cả khi `kind` là `record`. Trong `phan-chung`, tin đính chính có thể là `chat` từ người có quyền sửa.
-- Ở mốc `m`, tiền tố chỉ có quan sát `available_at ≤ m`, theo thứ tự gốc. Hai quan sát đến ở mỗi mốc. Tất cả quan sát đã đến trong dữ liệu này đều được phép dùng và không bị thu hồi. Không chuyển `block_id`, lớp ca, cặp, hạn, ID đích hay đáp án chuẩn vào tiền tố. Dùng `case_id` để ghép kết quả.
-- Một giá trị dạng mã chuẩn là mã nội bộ chữ Latin in hoa và chữ số có dấu nối, chẳng hạn `AB-12`. Quan sát cũng có giá trị viết tự do, gồm cụm từ và tham chiếu. Giữ dấu tiếng Việt trong văn bản và giá trị. ID quan sát `O01` khác với mã nằm trong lời thoại như `AB-12`.
-- `case_id`, `Oxx` và `Sxx` là ba không gian ID khác nhau. Dẫn chứng dùng `Oxx`, không dùng `Sxx` làm ID quan sát. Không suy ra quan hệ từ thứ tự dòng trong tệp. Hai ca của một cặp có ID ca riêng và dùng chung quy ước ID quan sát.
+- An observation has a local `id` from `O01`–`O06`, `kind` (`chat` or `record`), a local `source_id` of the form `Snn`, `text`, and `available_at`. Source IDs distinguish people or issuing systems within a case. Read role and authority from the content even for `kind` equal to `record`. In `phan-chung`, a correction can be a `chat` message from an authorized person.
+- At milestone `m`, the prefix contains observations with `available_at ≤ m` in their original order. Two observations arrive at each milestone. All delivered observations in this data are permitted and remain available. Keep `block_id`, case class, pair, deadline, target ID, and gold answers outside the prefix. Join outputs on `case_id`.
+- A standard code value is an internal code with uppercase Latin letters and digits separated by a hyphen, such as `AB-12`. Observations also contain free-form values, including phrases and references. Preserve Vietnamese diacritics in text and values. Observation ID `O01` is distinct from a code like `AB-12` in the dialogue.
+- `case_id`, `Oxx`, and `Sxx` are separate ID spaces. Evidence citations use the observation ID `Oxx`. The source ID `Sxx` identifies the source. Do not infer relations from file row order. The two cases in a pair have distinct case IDs and share the same observation ID convention.
 
 ## Đối sánh và độ mù
 

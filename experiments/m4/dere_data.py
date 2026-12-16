@@ -1,7 +1,8 @@
-"""DeReLab theo D49: kiểm bản phát hành cố định, khóa nhóm đồ thị và dựng lượt hỏi không mang nhãn.
+"""DeReLab per D49: check the pinned release, lock graph groups and build label-free questions.
 
-Chỉ đọc sáu JSON chính ở commit đã khóa. Không sinh, sửa hay diễn đạt lại mẫu.
-Nhãn, loại cập nhật và siêu dữ liệu nằm ở máy chấm, không vào lời nhắc.
+Reads only the six main JSON files at the locked commit. Never generates, edits or paraphrases samples.
+Labels, update types and metadata stay on the scoring machine and never enter a prompt.
+Prompt texts (SYSTEM, PRIOR_NOTE, NO_PRIOR) are research data and stay unchanged.
 """
 
 import argparse
@@ -13,7 +14,7 @@ import re
 COMMIT = "21d8e471005354859a4ff0947123a3a1d412b69e"
 SOURCE = f"https://github.com/Jayanta47/DeReLab/tree/{COMMIT}"
 UPSTREAM = Path(".local/m4/dere-input/upstream")
-# Mã blob Git của từng tệp ở commit đã khóa, đọc từ cây Git công khai.
+# Git blob id of each file at the locked commit, read from the public Git tree.
 FILES = {
     "default_reasoning_easy": "05f9550e738a9257140407e2f1c145650f402be8",
     "default_reasoning_hard": "8ea1a5f087302c56126bc3967d959599c63d5465",
@@ -29,7 +30,7 @@ DEV_FRACTION = 0.2
 PROBE_PER_TIER = 2
 
 ANSWER_TASKS = {"initial_answer", "update_answer"}
-# Các khóa và từ chỉ có trong nhãn hoặc siêu dữ liệu. Không được xuất hiện trong lời nhắc.
+# Keys and words that only occur in labels or metadata. They must never appear in a prompt.
 LEAK_KEYS = ("ground_truth", "update_type", "task_type", "question_type", "hyp_node_distance", "type4",
              "safe_irr", "edge_kind", "reveal_mode", "initial_answer", "update_answer", "effect_of_update",
              "_conversation", "default_reasoning", "inheritance_easy", "inheritance_hard")
@@ -51,24 +52,24 @@ def digest(data):
 
 
 def load_release(root=UPSTREAM):
-    """Đọc và kiểm sáu JSON cùng giấy phép theo mã blob Git đã khóa."""
+    """Read and check the six JSON files and the license against the locked Git blob ids."""
     root = Path(root)
     release, hashes = {}, {}
     license_bytes = (root / "LICENSE").read_bytes()
     if git_blob(license_bytes) != LICENSE_BLOB:
-        raise ValueError("LICENSE không khớp commit đã khóa.")
+        raise ValueError("LICENSE does not match the locked commit.")
     hashes["LICENSE"] = {"git_blob": LICENSE_BLOB, "sha256": digest(license_bytes)}
     for name, blob in FILES.items():
         data = (root / "datasets" / f"{name}.json").read_bytes()
         if git_blob(data) != blob:
-            raise ValueError(f"{name}.json không khớp commit đã khóa.")
+            raise ValueError(f"{name}.json does not match the locked commit.")
         hashes[name] = {"git_blob": blob, "sha256": digest(data), "bytes": len(data)}
         release[name] = json.loads(data)
     return release, hashes
 
 
 def graph_key(sample):
-    """Khóa nội dung của đồ thị: tập câu cạnh đã phát hành, không phụ thuộc mã cạnh hay thứ tự."""
+    """Content key of a graph: the set of released edge sentences, independent of edge ids or order."""
     return digest(json.dumps(sorted(sample["edge_sentences"].values()), ensure_ascii=False).encode())
 
 
@@ -77,7 +78,7 @@ def unit(salt, key):
 
 
 def groups(release):
-    """Mỗi mẫu là một đồ thị. Gộp các mẫu trùng nội dung qua mọi tệp vào cùng nhóm."""
+    """Each sample is one graph. Samples with the same content across files share one group."""
     by_content = {}
     for tier, payload in release.items():
         for sample in payload["samples"]:
@@ -91,7 +92,7 @@ def groups(release):
 
 
 def probe_selection(group_index, per_tier=PROBE_PER_TIER):
-    """Chọn mẫu phát triển theo thứ tự băm trong phần dev của từng tầng. Không dùng nhãn hay đầu ra mô hình."""
+    """Pick development samples by hash order within the dev part of each tier. Uses no labels or model output."""
     chosen = {}
     for tier in FILES:
         pool = sorted((gid for gid, info in group_index.items()
@@ -107,14 +108,14 @@ def strip_question(content):
 
 def question_of(content):
     if "Question:" not in content:
-        raise ValueError("Lượt hỏi thiếu câu hỏi.")
+        raise ValueError("The turn has no question.")
     return "Question: " + content.split("Question:", 1)[1].strip()
 
 
 def steps(conversation):
-    """Dựng các mốc trả lời. Mỗi đoạn giả thuyết bắt đầu ở initial_answer và đặt lại mốc trước.
+    """Build the answer steps. Each hypothesis segment starts at initial_answer and resets the previous step.
 
-    Trả về phần nguồn (không nhãn) và phần chấm (nhãn, loại đổi/giữ, tác động) tách riêng.
+    Returns the source part (no labels) and the scoring part (label, change/keep type, effect) separately.
     """
     turns = conversation["turns"]
     info, out = [], []
@@ -123,7 +124,7 @@ def steps(conversation):
         if turn["role"] != "assistant":
             nxt = turns[index + 1] if index + 1 < len(turns) else None
             if nxt is not None and nxt.get("task_type") == "effect_of_update":
-                continue  # câu hỏi tác động không phải nguồn mới
+                continue  # an effect question is not a new source
             info.append(strip_question(turn["content"]))
             continue
         if turn["task_type"] not in ANSWER_TASKS:
@@ -145,7 +146,7 @@ def steps(conversation):
 
 
 def build_messages(source, prior=None):
-    """prior=None: đọc lại độc lập. prior là chuỗi: thêm đúng một câu mang dự đoán trước."""
+    """prior=None: independent reread. prior is a string: add exactly one sentence carrying the prior prediction."""
     body = ["Information so far:", *source["blocks"]]
     if prior is not None:
         body.append(PRIOR_NOTE.format(prior=prior))
@@ -176,7 +177,7 @@ def label_counts(release):
 
 
 def scan_sources(release):
-    """Quét toàn bộ phần nguồn sẽ đưa vào lời nhắc để tìm từ nhãn hoặc siêu dữ liệu."""
+    """Scan every source part that will enter a prompt for label or metadata words."""
     found, total = {}, 0
     for payload in release.values():
         for sample in payload["samples"]:
@@ -192,7 +193,7 @@ def scan_sources(release):
 def lock(output, root=UPSTREAM):
     output = Path(output)
     if output.exists():
-        raise SystemExit(f"{output} đã có. Khóa chỉ ghi một lần vào thư mục mới.")
+        raise SystemExit(f"{output} exists. A lock is written once, into a new directory.")
     release, hashes = load_release(root)
     index = groups(release)
     selection = probe_selection(index)
@@ -216,13 +217,13 @@ def lock(output, root=UPSTREAM):
 
 
 def load_lock(path, root=UPSTREAM):
-    """Đọc khóa, kiểm lại băm tệp và tái lập phép chọn trước khi dùng."""
+    """Read the lock, recheck file hashes and reproduce the selection before use."""
     payload = json.loads(Path(path).read_text())
     release, hashes = load_release(root)
     if hashes != payload["files"]:
-        raise ValueError("Băm bản phát hành khác khóa.")
+        raise ValueError("Release hashes differ from the lock.")
     if probe_selection(groups(release)) != payload["probe"]["selection"]:
-        raise ValueError("Phép chọn mẫu không tái lập được từ khóa.")
+        raise ValueError("The sample selection cannot be reproduced from the lock.")
     return payload, release
 
 
@@ -237,7 +238,7 @@ def selected_conversations(payload, release):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path, help="Thư mục khóa mới, ví dụ .local/m4/dere-lock")
+    parser.add_argument("output", type=Path, help="New lock directory, e.g. .local/m4/dere-lock")
     parser.add_argument("--upstream", type=Path, default=UPSTREAM)
     args = parser.parse_args()
     payload = lock(args.output, args.upstream)

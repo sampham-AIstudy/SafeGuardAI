@@ -1,4 +1,4 @@
-// Trang đích mô phỏng: chỉ hiện địa chỉ dưới dạng chữ; không tạo liên kết, không tải gì từ địa chỉ đó.
+// Show the simulated destination address as plain text without a live link.
 "use strict";
 (function () {
   const url = new URLSearchParams(location.search).get("u") || "";

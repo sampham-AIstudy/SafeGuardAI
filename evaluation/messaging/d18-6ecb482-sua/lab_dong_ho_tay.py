@@ -1,6 +1,5 @@
-"""Lab với đồng hồ tắt: nhịp chỉ tiến khi gọi POST /__nhip/<mã phiên> (cục bộ, chỉ cho bằng chứng; không thuộc sản phẩm).
-Chạy từ gốc mã cần thử để dùng đúng mã đó:
-    cd <gốc mã> && python3 <đường dẫn>/lab_dong_ho_tay.py <cổng> <lab.sqlite3>"""
+"""Disable the clock and advance only via local POST /__nhip/ for evidence collection.
+"""
 import json
 import sys
 from http.server import ThreadingHTTPServer

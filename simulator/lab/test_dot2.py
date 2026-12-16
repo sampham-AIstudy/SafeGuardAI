@@ -1,5 +1,4 @@
-"""Kiểm đợt 2 D38 trong Lab: phiên `lab-messaging/2` (nhiều tệp, âm thanh/video, tin thoại, trả lời, biên nhận,
-liên kết), SQLite, khôi phục, xuất/phát lại, bốn lớp Inspector, HTTP (Range, CSP) và phiên cũ không đổi.
+"""Test D38 phase 2 media, voice messages, replies and receipts in lab-messaging/2.
 
     python3 -m unittest -v simulator.lab.test_dot2
 """
@@ -104,7 +103,7 @@ class MultiFile(Base):
         wav = {"ten": "t.wav", "du_lieu": sample("tin-thoai-hu-cau.wav")}
         self.refused("nguon_tep_khong_ho_tro", old.send, "A", "", "2", files=[dict(wav, nguon="ghi_am")])
         old.send("A", "", "3", files=[wav])
-        self.assertEqual(old.platform.current("m1")["phan"][0]["dang"], "tep")   # /1: âm thanh là tệp thường
+        self.assertEqual(old.platform.current("m1")["phan"][0]["dang"], "tep")   # Treat audio as a regular file under /1.
         self.refused("phien_khong_ho_tro_tra_loi", old.send, "B", "ừ", "4", reply={"tin": "m1", "ban": 1})
         self.refused("phien_khong_ho_tro_bien_nhan", old.receipts, "B", [{"tin": "m1", "ban": 1, "muc": "nhan"}],
                      "tab-1", True)
@@ -134,7 +133,7 @@ class Replies(Base):
         quote = chat_state(session, "A", "t")["tin"][1]["tra_loi"]
         self.assertEqual((quote["ban"], quote["trang_thai"], quote["noi_dung"], quote["safeguard_doc_duoc"]),
                          (1, "da_sua", "Lịch vẽ đổi sang thứ Bảy", False))
-        session.send("A", "Chủ nhật được", "5", reply={"tin": "m1"})       # mặc định: bản hiện hành
+        session.send("A", "Chủ nhật được", "5", reply={"tin": "m1"})       # Default to current version.
         self.assertEqual(session.platform.messages["m3"]["tra_loi"], {"tin": "m1", "ban": 2})
         self.refused("ban_goc_khong_ton_tai", session.send, "A", "x", "6", reply={"tin": "m1", "ban": 3})
         self.refused("tin_goc_khong_ton_tai", session.send, "A", "x", "7", reply={"tin": "m9", "ban": 1})
@@ -162,26 +161,26 @@ class Receipts(Base):
     def test_receipt_levels_dedupe_tabs_and_versions(self):
         session = self.new()
         session.send("A", "Mai họp lúc 7 giờ", "1")
-        # tab nền: chỉ nhận; đọc ở tab ẩn bị từ chối, không thành sự kiện
+        # Hidden tabs can report delivery only. Reject read events.
         out = session.receipts("B", [{"tin": "m1", "ban": 1, "muc": "nhan"}, {"tin": "m1", "ban": 1, "muc": "doc"}],
                                "tab-may-1", False)
         self.assertEqual([m["ket_qua"] for m in out["muc"]], ["ghi", "doc_can_tab_dang_hien"])
         view = chat_state(session, "A", "t")["tin"][0]["bien_nhan"]
         self.assertEqual((view["ban"], view["nhan"]["hien_thi"], "doc" in view), (1, "hidden", False))
         self.assertIsNotNone(view["luu"])
-        # người gửi không tự báo; trùng không ghi lại
+        # Reject self-receipts and deduplicate.
         out = session.receipts("A", [{"tin": "m1", "ban": 1, "muc": "doc"}], "tab-but", True)
         self.assertEqual((out["ghi"], out["muc"][0]["ket_qua"]), (0, "nguoi_gui_khong_bao_nhan"))
         out = session.receipts("B", [{"tin": "m1", "ban": 1, "muc": "nhan"}], "tab-may-2", True)
         self.assertEqual((out["ghi"], out["muc"][0]["ket_qua"]), (0, "da_co"))
-        # tab hiện: đọc
+        # Visible tab read.
         session.receipts("B", [{"tin": "m1", "ban": 1, "muc": "doc"}], "tab-may-2", True, True)
         self.assertEqual(chat_state(session, "B", "t")["tin"][0]["da_bao"], ["nhan", "doc"])
         session.edit("A", "m1", "Mai họp lúc 8 giờ", "2")
         view = chat_state(session, "A", "t")["tin"][0]["bien_nhan"]
         self.assertEqual((view["ban"], "nhan" in view, view["ban_cu"]), (2, False, {"ban": 1, "muc": "doc"}))
         self.assertEqual(chat_state(session, "B", "t")["tin"][0]["da_bao"], [])
-        # đọc thẳng bản 2 kéo theo nhận bản 2
+        # Reading version 2 implies delivery of that version.
         out = session.receipts("B", [{"tin": "m1", "ban": 2, "muc": "doc"}], "tab-may-2", True)
         self.assertEqual([(m["muc"], m["ket_qua"]) for m in out["muc"]], [("nhan", "ghi"), ("doc", "ghi")])
         self.assertEqual(session.receipts("B", [{"tin": "m1", "ban": 3, "muc": "nhan"}], "t", True)["muc"][0]["ket_qua"],
@@ -191,7 +190,7 @@ class Receipts(Base):
                          "tin_da_thu_hoi")
         self.refused("tab_khong_hop_le", session.receipts, "B", [{"tin": "m1", "ban": 1, "muc": "nhan"}], "", True)
         self.ticks(session, 4)
-        # V1 không thấy biên nhận; Simulator phát lại được và nhóm D tách riêng biên nhận
+        # Keep receipts outside V1 and compare separately in replay group D.
         stream = session.engine.stream()
         self.assertNotIn("bien_nhan", json.dumps(stream))
         self.assertEqual(len([e for e in stream["su_kien"] if e["loai"] != "mo_hoi_thoai"]), 3)
@@ -328,12 +327,12 @@ class Http(unittest.TestCase):
         self.assertEqual(mine["tin"][0]["bien_nhan"]["doc"]["hien_thi"], "visible")
         self.assertEqual(mine["tin"][1]["tra_loi"]["trang_thai"], "con")
         self.assertEqual(mine["tin"][1]["phan"][0]["nguon"], "ghi_am")
-        # trang liên kết là trang tĩnh nội bộ, không có địa chỉ ngoài
+        # Use a static local link page without external addresses.
         status, headers, body = self.raw("/lien-ket?u=https%3A%2F%2Fvcb-xacthuc.com")
         self.assertEqual(status, 200)
         self.assertNotIn(b"vcb-xacthuc", body)
         self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
-        # tải lên vượt hạn mức /2 và giới hạn tin
+        # Test /2 upload and message limits.
         many = files[:1] * 11
         self.assertEqual(self.call(f"{but}/gui", {"ma_yeu_cau": "3", "tep": many})[1]["loi"], "qua_nhieu_tep")
         status, _, raw = self.raw(f"{but}/gui", b"{" + b" " * 36_000_001 + b"}")

@@ -1,4 +1,4 @@
-"""Đối chiếu truy xuất và trí nhớ gần trên dữ liệu BABILong nguyên gốc."""
+"""Compare retrieval with recent-context memory on the original BABILong data."""
 
 import argparse
 from collections import Counter
@@ -20,7 +20,7 @@ AUDIT = ROOT / "evaluation/audits/capability-audit-2026-11-07"
 TASKS = ("qa1", "qa2")
 LENGTHS = ("0k", "4k", "16k")
 METHODS = ("recent", "bm25")
-BUDGET = 192  # Từ tách bằng khoảng trắng, trước khi thêm lời nhắc chung.
+BUDGET = 192  # Words are split on whitespace before adding the shared prompt.
 LABELS = ("bathroom", "bedroom", "garden", "hallway", "kitchen", "office")
 CHOICES = (*LABELS, "unknown")
 STOP = {"where", "is", "was", "the", "a", "an", "at", "in"}
@@ -155,7 +155,7 @@ def prediction(port, context, question):
 def jobs(data):
     for task in TASKS:
         for index, clean in enumerate(data[(task, "0k")]):
-            # 0k là cùng truyện bAbI sạch, không đưa nhãn vào lời nhắc.
+            # The 0k version uses the same clean bAbI story. Keep labels out of the prompt.
             yield task, index, "0k", "clean", clean, normalized(clean["input"])
             for length in LENGTHS[1:]:
                 row = data[(task, length)][index]
@@ -243,13 +243,13 @@ def run(data_dir, output, port):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, type=Path)
-    parser.add_argument("--fetch", action="store_true", help="Chỉ tải và kiểm sáu tệp dữ liệu công khai đã ghim.")
-    parser.add_argument("--out", type=Path, help="Thư mục đầu ra mới.")
-    parser.add_argument("--port", type=int, default=18910, help="Cổng máy cục bộ cho llama-server.")
+    parser.add_argument("--fetch", action="store_true", help="Download and verify only the six pinned public data files.")
+    parser.add_argument("--out", type=Path, help="New output directory.")
+    parser.add_argument("--port", type=int, default=18910, help="Local port for llama-server.")
     args = parser.parse_args()
     if args.fetch:
         checked_data(args.data, fetch=True)
     elif args.out is not None:
         run(args.data, args.out, args.port)
     else:
-        parser.error("Cần --fetch hoặc --out.")
+        parser.error("Specify --fetch or --out.")

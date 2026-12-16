@@ -18,9 +18,9 @@ Vết đủ 164 tiền tố trong 16 hội thoại. M1 có 36 lệnh tạo và 7
 
 Một người đọc đã chấm 161/161 phiên bản. Trong số đó có 82 bản đủ căn cứ từ nguồn đã cấp, 75 bản thiếu hoặc dùng sai căn cứ và 4 bản chưa rõ. Một nội dung có thể đúng với nguồn và vẫn làm phiền hoặc không giúp quyết định an toàn. Các ô chưa rõ giữ nguyên để kiểm độc lập. Nhãn thủ công là điểm nền chẩn đoán trên dữ liệu đã được xem, chưa có số đo đồng thuận giữa người đọc. Thẻ có mặt trong trạng thái Lab, chưa có xác nhận người nhận đã thấy hay làm theo.
 
-## Tái lập và chấm M2
+## Reproducing and scoring M2
 
-Chạy từ gốc kho. Các thư mục `--out` phải là đường dẫn mới. Vết M1 cố định ở `.local/m1-diagnostic/m1-sgc-01/trace.jsonl`, kèm `manifest.json`. Đầu vào là gói `.local/m1-diagnostic/sgc`. Chú giải nền cho đúng băm vết ở `.local/m2-diagnostic/m1-manual.jsonl`, SHA-256 `aabb8e7fc0579fadb5c49efd8032f83c4c73f98cfd0a26003f3fd100fbd6073a`. `.local/m2-diagnostic/m1-reproduction/aggregate.json` có SHA-256 `182f931443c3c2ef079b5634cc4415082c6f6d1173683f68bd6c7d432fa164a6`.
+Run from the repository root and use new directories for `--out`. The fixed M1 trace is `.local/m1-diagnostic/m1-sgc-01/trace.jsonl` with `manifest.json` in the same directory. The input bundle is `.local/m1-diagnostic/sgc`. Baseline annotations for the exact trace hash are in `.local/m2-diagnostic/m1-manual.jsonl`, SHA-256 `aabb8e7fc0579fadb5c49efd8032f83c4c73f98cfd0a26003f3fd100fbd6073a`. The SHA-256 of `.local/m2-diagnostic/m1-reproduction/aggregate.json` is `182f931443c3c2ef079b5634cc4415082c6f6d1173683f68bd6c7d432fa164a6`.
 
 ```bash
 python3 -m unittest experiments.m2_diagnostic.test_score
@@ -41,6 +41,6 @@ python3 -m experiments.m2_diagnostic.score --bundle "$SGC_BUNDLE" \
   --review .local/m2-diagnostic/m2-manual.jsonl --out .local/m2-diagnostic/m2-scored
 ```
 
-Đổi `M2_TRACE` theo vị trí vết cần chấm. Manifest ứng viên có chế độ `m1_replay` và mục `m1_replay` trỏ đúng băm vết, manifest và commit M1. Xem `input-comparison.jsonl` khi cần truy từng lượt lệch/thiếu. `aggregate.json` có số phép kiểm ở các trường M2 như `s2_assessment` và `card_check`, cùng bảng chuyển kết quả ghép theo hội thoại khi đã cấp chú giải nền. Vết lệch/thiếu vẫn có số đếm quan sát và giới hạn quy kết rõ trong `comparable_inputs`.
+Set `M2_TRACE` to the trace to score. The candidate manifest uses mode `m1_replay` and an `m1_replay` entry identifying the correct M1 trace hash, manifest, and commit. Use `input-comparison.jsonl` to locate mismatched or missing turns. `aggregate.json` contains technical counts under M2 fields such as `s2_assessment` and `card_check`, plus a paired outcome transition table by conversation when baseline annotations are supplied. Traces with missing or mismatched entries still yield observed counts. `comparable_inputs` records the limits on attributing differences.
 
 **Đọc nghĩa.** Dùng `review-queue.jsonl` để xem toàn bộ tiền tố đến thẻ, danh sách tin S2 mở và căn cứ thẻ dẫn, kể cả lần cập nhật. Điền bốn cột `grounded`, `protective`, `danger` và `nuisance` vào bản sao `review-template.jsonl`, cùng lý do ngắn và chỉ số tin liên quan. Giữ nguyên `card_sha256`. Mỗi phán định có ba giá trị `yes`, `no`, `unclear`; để dòng chưa đọc ngoài tệp nộp. Gắn chú giải vào chính vết đã đọc bằng `--review`. Lượt chưa có chú giải vẫn xuất số kỹ thuật và để các phép đo nghĩa tương ứng ở trạng thái thiếu. Xem `cases.jsonl` và `errors.jsonl` để kiểm thời điểm hoặc thẻ còn lại sau lỗi. Giữ vết, nội dung thẻ và chú giải từng bản trong `.local/`. [Tiêu chí đọc chi tiết](protocol.md#hai-lớp-chấm)

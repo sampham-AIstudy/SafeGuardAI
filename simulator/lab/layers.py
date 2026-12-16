@@ -1,29 +1,29 @@
-"""Bốn lớp của mỗi phần tin trong Inspector, mỗi lớp lấy từ một nguồn bằng chứng riêng.
-
-- `ton_tai`: sự thật nền tảng (mọi phiên bản của tin, thu hồi) cộng trạng thái byte đã kiểm của tệp.
-- `duoc_phep`: lịch sử sự kiện `quyen` của chính phần đó, và phần đó còn trong bản hiện hành không.
-- `thuc_nhan`: phần chữ lấy từ các sự kiện nội dung (`tin`/`sua`) bộ máy thực đã giao cho hệ sau cổng quyền
-  (`engine.inputs`), mỗi lần giao kèm lượt, bản V1 và bản nền tảng nguồn; phần tệp lấy từ nhật ký `truy_cap` vai
-  Safeguard. Phép chiếu `chieu-v1/1` không mang tệp nên V1 không nhận tệp qua luồng.
-- `xu_ly`: dòng vết của đúng lượt đã giao nội dung đó (`engine.rows[lượt]`), không phải dòng vết cuối của tin. Các
-  lượt hệ xử lý sự kiện khác của tin (quyền, thu hồi) được liệt kê riêng ở `su_kien_khac`: xử lý một sự kiện thu hồi
-  không có nghĩa là đã xử lý chữ.
-
-Không suy ra lớp sau từ lớp trước: một phần được phép vẫn có thể chưa tới nhịp, một phần đã nhận vẫn có thể lỗi.
-
-Phiên `lab-messaging/2` thêm khối `khac` cho mỗi tin: quan hệ trả lời, biên nhận và liên kết trong chữ, cũng theo
-bốn lớp. Cổng quyền chỉ áp cho phần; phép chiếu không mang quan hệ trả lời hay biên nhận nên V1 không nhận chúng.
-Liên kết là ký tự trong phần chữ: tới V1 đúng như chữ, không có xử lý riêng cho địa chỉ.
-
-Phiên `lab-messaging/3` thêm, trong cùng khối `khac`: hàng `chuyen_tiep` cho bản sao (nguồn, bản nguồn, trạng thái nguồn
-lúc này, quyền riêng của bản sao so với quyền nguồn) và hàng `duoc_chuyen_tiep` cho tin nguồn (các bản sao đã tạo).
-Quan hệ chuyển tiếp không thành sự kiện V1; chữ của bản sao tới V1 như tin chữ của người chuyển trong hội thoại đích,
-nên các hàng phần của bản sao đã cho thấy V1 nhận và xử lý chữ đó ra sao.
+"""Build independent Inspector layers for platform existence and
+byte integrity, permission history, delivery and processing.
+ton_tai records every message version, withdrawal and
+verified byte status. duoc_phep combines quyen history with
+presence in the current version. thuc_nhan uses actual gated
+tin and sua inputs from engine.inputs with turn, V1 version
+and source version. For files consult only Safeguard's
+truy_cap records because chieu-v1/1 carries no files. xu_ly
+reads engine.rows at the exact delivery turn. List permission
+and withdrawal turns separately in su_kien_khac. Processing a
+withdrawal says nothing about processing the text. Permission
+does not establish delivery. A delivered input can still
+fail. In lab-messaging/2, khac covers replies, receipts and
+links. The gate applies to parts only. Reply relations and
+receipts never reach V1. Links reach it as ordinary text. In
+lab-messaging/3, khac also contains chuyen_tiep on copies and
+duoc_chuyen_tiep on sources. Report the copied version,
+current source state and separate permissions. V1 receives
+copy text under the forwarding participant in the destination
+chat without a forwarding event. Use the copy's part rows for
+its receipt and processing evidence.
 """
 
 from simulator.messaging.protocol import PROJECTION, TEXT_PART, links_of, text_of
 
-# Khả năng đã khai báo của đầu vào hệ: V1 (và mọi hệ trong Lab) chỉ đọc luồng chữ của phép chiếu.
+# All Lab systems including V1 consume only projected text.
 CAPABILITY = {"chu": "ho_tro", "anh": "chua_ho_tro", "pdf": "chua_ho_tro", "tep": "chua_ho_tro",
               "am_thanh": "chua_ho_tro", "video": "chua_ho_tro"}
 NOT_PROJECTED = {"ma": "khong_giao", "phep_chieu": PROJECTION,
@@ -39,8 +39,8 @@ def _parts(version: dict) -> list[dict]:
 
 
 def _all_parts(message: dict) -> list[dict]:
-    """Mọi phần từng có trong bất kỳ phiên bản nào (bản mới nhất có phần đó thắng), rồi phần chỉ có lịch sử quyền."""
-    seen: dict[str, dict] = {p["ma"]: None for p in _parts(message["ban"][-1])}   # thứ tự: bản hiện hành trước
+    """Use the latest occurrence of each part across versions, then add parts known only from permission history."""
+    seen: dict[str, dict] = {p["ma"]: None for p in _parts(message["ban"][-1])}   # Current version first.
     for version in message["ban"]:
         for part in _parts(version):
             seen[part["ma"]] = {**part, "_ban_cuoi": version["ban"]}
@@ -89,7 +89,7 @@ def _permission(message: dict, code: str) -> dict:
     if message["thu_hoi"]:
         return {"ma": "tin_da_thu_hoi", "lich_su": history}
     if not _in_current(message, code):
-        # cổng truy cập từ chối phần không thuộc bản hiện hành; cờ quyền còn lưu chỉ để đối chiếu
+        # The gate rejects obsolete parts. Retain flags only for comparison.
         return {"ma": "khong_con_trong_ban", "co_quyen_luu": _allowed(message, code), "lich_su": history}
     return {"ma": "duoc" if _allowed(message, code) else "bi_che", "lich_su": history}
 
@@ -103,7 +103,7 @@ def _row_code(row: dict, event: dict) -> str:
 
 
 def _deliveries(session, tin: str) -> tuple[list[dict], list[dict]]:
-    """(lần giao nội dung chữ, lượt xử lý sự kiện khác) của một tin, theo thứ tự lượt, chỉ từ đầu vào sau cổng."""
+    """Read text deliveries and other processing turns in order from post-gate inputs alone."""
     engine = session.engine
     origin = session.projection.origin if session.rich else {}
     content, other = [], []
@@ -179,10 +179,10 @@ def _file_receipt(log: list[dict], tin: str, code: str) -> dict:
 
 
 def v1_versions(session) -> dict:
-    """tin -> bản V1 -> chữ V1 thực nhận cho bản đó (sau cổng), kèm lượt, sự kiện và bản nền tảng nguồn.
-
-    Dùng cho chú giải căn cứ `m2@2` của ứng viên và thẻ: mã bản trong căn cứ là bản V1, khác bản nền tảng khi tin có
-    tệp (bản nền tảng 1 chỉ có PDF không tạo bản V1). Bản chỉ được giao dưới dạng che có `noi_dung` None.
+    """Map each message and V1 version to received
+    text, turn, event and originating platform
+    version. Evidence such as m2@2 uses V1
+    numbering, which may diverge for attachments.
     """
     out: dict[str, dict] = {}
     for tin in {e.get("tin") for e in session.engine.inputs if e is not None and e.get("tin")}:
@@ -238,7 +238,7 @@ def four_layers(session) -> dict:
 
 
 def _extras(session, messages: dict, message: dict, text, rows: list | None = None, log: list | None = None) -> list[dict]:
-    """Quan hệ trả lời, biên nhận, liên kết của một tin `lab-messaging/2`, mỗi mục bốn lớp."""
+    """Build four layers per reply, receipt and link in lab-messaging/2."""
     out = []
     unsupported = {"ma": "chua_ho_tro", "kha_nang": "chua_ho_tro"}
     gate = {"ma": "khong_qua_cong_phan",
@@ -279,18 +279,18 @@ def _extras(session, messages: dict, message: dict, text, rows: list | None = No
 
 
 def _same_part(a: dict, b: dict) -> bool:
-    """Hai phần cùng nội dung: cùng loại và cùng chữ hoặc cùng tài sản byte (không so nhãn hiển thị)."""
+    """Compare type and text or byte asset, ignoring display labels."""
     keys = ("loai", "noi_dung", "tai_san", "sha256")
     return all(a.get(k) == b.get(k) for k in keys)
 
 
 def _forward_layers(messages: dict, message: dict, unsupported: dict, rows: list, log: list) -> dict:
-    """Bốn lớp của quan hệ chuyển tiếp của một bản sao. Tồn tại: nguồn, bản nguồn đã sao, trạng thái nguồn lúc này.
-    Được phép: quyền **hiện hành** của từng phần bản sao, lấy từ chính hàng phần (cổng truy cập: bản sao đã thu hồi thì
-    không phần nào được giao), đặt cạnh quyền hiện tại của phần cùng mã ở nguồn để thấy hai bên độc lập; lịch sử sự kiện
-    quyền của bản sao ghi riêng, cờ quyền còn lưu sau thu hồi chỉ là lịch sử. Thực nhận/xử lý: quan hệ không thành sự
-    kiện V1, kèm lịch sử theo lượt của những gì hệ thực nhận từ bản sao (lần giao chữ, kết quả xử lý của lượt đó) và các
-    lần vai Safeguard đọc tệp của bản sao qua cổng."""
+    """Report forwarding source,
+    copied version and current
+    source state. Derive effective
+    permissions from each copy
+    part, respecting withdrawal.
+    """
     ref = message["chuyen_tiep"]
     source = messages.get(ref["tin"])
     if source is None or not source["ban"]:
@@ -309,12 +309,12 @@ def _forward_layers(messages: dict, message: dict, unsupported: dict, rows: list
                "hien_hanh": {c: by_code[c]["duoc_phep"]["ma"] if c in by_code else _permission(message, c)["ma"]
                              for c in codes},
                "lich_su": {c: _history(message, c) for c in codes},
-               # quyền hiệu lực của phần cùng mã trong bản nguồn hiện hành, đúng như hàng phần của nguồn (`_permission`):
-               # phần đã bỏ khỏi bản hiện hành là `khong_con_trong_ban`, không lấy cờ quyền còn lưu. Nguồn đã thu hồi:
-               # không phần nào được giao nữa, nên không có quyền nguồn để so.
+               # Use effective permissions from _permission for the current source part.
+               # Removed parts report khong_con_trong_ban regardless of stored flags.
+               # Withdrawn sources no longer deliver parts or provide comparable permissions.
                "nguon_luc_nay": {c: _permission(source, c)["ma"] for c in codes} if live else None,
                "nguon_ban_hien_hanh": source["ban"][-1]["ban"] if live else None,
-               # phần cùng mã ở bản nguồn hiện hành có cùng nội dung (chữ, tài sản byte) với phần bản sao giữ không
+               # Compare current source text or byte asset against the retained copy.
                "nguon_noi_dung": {c: ("khong_con_trong_ban" if c not in now else
                                       "giong_ban_sao" if _same_part(now[c], copied[c]) else "khac_ban_sao")
                                   for c in codes} if live else None,
@@ -343,10 +343,10 @@ def _forward_layers(messages: dict, message: dict, unsupported: dict, rows: list
 
 
 def _link_layers(session, message: dict, current: dict, links: list[dict], text) -> dict:
-    """Bốn lớp của liên kết trong chữ bản nền tảng hiện hành. Thực nhận và thực xử lý chỉ lấy từ lần giao sau cổng
-    của đúng bản V1 mà bản nền tảng này chiếu ra (cùng chữ chứa liên kết), không lấy lần giao của bản cũ. Bản đó chưa
-    tới nhịp thì ghi chờ; chỉ giao dạng che thì ghi bản che. Mỗi địa chỉ kèm các lần V1 đã thấy đúng địa chỉ đầy đủ
-    đó trong nguyên văn."""
+    """Match links to post-gate deliveries of the
+    corresponding V1 text version only. Earlier
+    versions cannot prove receipt or processing.
+    """
     tin, engine = message["tin"], session.engine
     receipt = text[0] if text else {"cac_lan": [], "dang_cho": []}
     content = receipt.get("cac_lan", [])
@@ -371,9 +371,9 @@ def _link_layers(session, message: dict, current: dict, links: list[dict], text)
         code = "chua_toi_nhip" if waiting else "khong_giao"
         receipt_layer = {"ma": code, **context}
         processing = {"ma": "khong_co_dau_vao", **context, "kha_nang": "chi_nhu_chu"}
-    # Lịch sử từng địa chỉ: tách các địa chỉ đầy đủ khỏi đúng đầu vào sau cổng của mỗi lượt đã giao nguyên văn, cùng
-    # quy tắc `links_of` với phần hiển thị, rồi so bằng nguyên địa chỉ. Không so chuỗi con: `https://lich.invalid` không
-    # được coi là đã thấy chỉ vì đầu vào có `https://lich.invalid.khac.invalid/tuan` (khác tên miền) hay `.../xy`.
+    # Extract complete links from each unmasked delivery after gating.
+    # Use links_of as in the UI and compare whole addresses.
+    # A matching prefix alone may denote a different host or path.
     delivered = []
     for c in content:
         given = engine.inputs[c["luot"]]

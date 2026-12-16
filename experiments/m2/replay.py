@@ -1,4 +1,4 @@
-"""Đóng băng đề cử S1 và danh sách phần nguồn từ vết M1 theo ca và lượt."""
+"""Freeze S1 nominations and source-part lists from the M1 trace by case and turn."""
 
 from dataclasses import dataclass
 from hashlib import sha256
@@ -8,7 +8,7 @@ from experiments.m1.pipeline import PROPOSAL, source_id
 
 
 def source_key(ref):
-    """Đối chiếu cả bản và lượt giao, vì phiên Lab phát lại có ID riêng."""
+    """Check both the version and delivery turn because the Lab replay session has its own IDs."""
     return source_id(ref), ref["hoi_thoai"], ref["lan_giao"]
 
 

@@ -1,4 +1,4 @@
-"""Đối chứng hậu kiểm D50, chỉ đọc sáu JSON và khóa thăm dò, không đọc đầu ra mô hình."""
+"""D50 post-hoc keyword control. Reads only the six JSON files and the probe lock, never model output."""
 import hashlib
 import json
 import re

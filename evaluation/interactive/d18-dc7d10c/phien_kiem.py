@@ -1,4 +1,4 @@
-"""Mở giao diện Lab thật với đồng hồ nhịp điều khiển bằng phím Enter."""
+"""Advance the live Lab UI one tick per Enter keypress."""
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 import sys

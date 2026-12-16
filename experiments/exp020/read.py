@@ -1,4 +1,4 @@
-"""Đọc phạm vi lời kiểm trong các bản tin đang thấy, không giữ trạng thái."""
+"""Read the scope of a verification statement in visible message versions without retaining state."""
 import re
 
 NUMBER = r"(?<!\d)\d{4}(?:[ -]\d{4}){1,3}(?!\d)"
@@ -22,7 +22,7 @@ def words(s):
 
 
 def describe(msg, part, origin, label, candidates):
-    """Dùng đích hiện ngay trong cụm, hoặc mô tả khớp duy nhất ở nguồn khác."""
+    """Use the target in the phrase itself or a description with a unique match in another source."""
     hits = list(OBJECT.finditer(part))
     if len(hits) == 1:
         h = hits[0]
@@ -62,7 +62,7 @@ def doc(tien_to, nhanh):
         text = msg["chu"]
         cue = CHECK.search(text)
         if cue:
-            # Lời có phần đối chiếu phủ định ở sau chỉ khẳng định phần trước.
+            # A statement followed by a negated contrast affirms only the preceding part.
             end = re.search(r"[,;]?\s*(?:chứ không|không phải|thay vì)\b", text[cue.end():], re.I)
             stop = cue.end()+end.start() if end else len(text)
             part = text[cue.start():stop].strip(" .;")

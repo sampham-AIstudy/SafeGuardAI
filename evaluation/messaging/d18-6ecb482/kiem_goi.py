@@ -1,4 +1,4 @@
-"""Chạy ở gốc bản sạch ứng viên. CLI nhận duy nhất gói xuất, không mở SQLite của phiên."""
+"""From a clean candidate root, pass only the export to the CLI without opening the session database."""
 import gzip
 import json
 import os

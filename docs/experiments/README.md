@@ -10,10 +10,10 @@ Danh mục lưu kế hoạch, cách kiểm và kết quả của từng đợt. 
 
 | Mã | Câu hỏi | Trạng thái |
 |---|---|---|
-| [EXP-001](EXP-001-lifecycle-scoring/plan.md) | Bộ chấm vòng đời cảnh báo có đo đúng điều nó định đo không? (Q-012, Q-013) | done |
-| [EXP-002](EXP-002-hybrid-retrieval/plan.md) | Kết hợp dữ kiện có kiểu với vector có tìm căn cứ tốt hơn mà không gộp nhầm nhiều hơn? (HYP-002) | done |
-| [EXP-003](EXP-003-closed-loop-minimal/plan.md) | Bộ chấm vòng kín có đo đúng phản ứng và kết cục khi chỉ khác việc hiển thị cảnh báo? (Q-020) | done: lượt 1 không đạt, lượt 2 đạt ([kết quả](EXP-003-closed-loop-minimal/results.md)) |
-| [EXP-004](EXP-004-assessment-independence/plan.md) | Chỉ đổi kết luận cũ có làm đổi biểu diễn dùng chung hay căn cứ của đánh giá mới không? (HYP-005) | done |
+| [EXP-001](EXP-001-lifecycle-scoring/plan.md) | Bộ chấm vòng đời cảnh báo có đo đúng điều nó định đo không? (Q-012, Q-013) | Đã hoàn tất |
+| [EXP-002](EXP-002-hybrid-retrieval/plan.md) | Kết hợp dữ kiện có kiểu với vector có tìm căn cứ tốt hơn mà không gộp nhầm nhiều hơn? (HYP-002) | Đã hoàn tất |
+| [EXP-003](EXP-003-closed-loop-minimal/plan.md) | Bộ chấm vòng kín có đo đúng phản ứng và kết cục khi chỉ khác việc hiển thị cảnh báo? (Q-020) | Đã hoàn tất. Lượt 1 không đạt, lượt 2 đạt ([kết quả](EXP-003-closed-loop-minimal/results.md)) |
+| [EXP-004](EXP-004-assessment-independence/plan.md) | Chỉ đổi kết luận cũ có làm đổi biểu diễn dùng chung hay căn cứ của đánh giá mới không? (HYP-005) | Đã hoàn tất |
 | [EXP-005](EXP-005-minimal-reasoner/plan.md) | Hệ suy luận tối thiểu có cảnh báo đúng hạn và đủ căn cứ hơn đối chứng từ khóa trên họ lừa đảo giữ lại? (Q-006) | đã đóng: dừng ở cổng tập phát triển, chưa trả lời câu hỏi chính (D16) ([kết quả](EXP-005-minimal-reasoner/results.md)) |
 | [EXP-006](EXP-006-relation-extraction/plan.md) | Tách trích quan hệ khỏi kết luận có tăng cảnh báo đúng hạn và đủ căn cứ trong biên báo nhầm? (Q-006) | dừng ở tập phát triển, chưa kiểm câu hỏi chính ([kết quả](EXP-006-relation-extraction/results.md)) |
 | [EXP-007](EXP-007-s1-text-diagnostic/plan.md) | Khi tự trích, được cấp quan hệ chuẩn hoặc đọc thẳng, bộ đọc có nối được quy định với đúng đối tượng và đưa ra lời giải có căn cứ không? | hoàn tất chẩn đoán trên bốn ca phát triển (D22), đã đối chiếu độc lập ([kết quả](EXP-007-s1-text-diagnostic/results.md)) |

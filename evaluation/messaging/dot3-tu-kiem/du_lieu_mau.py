@@ -1,15 +1,7 @@
-"""Dữ liệu mẫu đợt 3: tạo một phiên `lab-messaging/3` hư cấu trên máy chủ Lab đang chạy ở loopback, để mở ngay ba cửa
-sổ và Inspector mà không phải gõ tay.
+"""Create a fictional lab-messaging/3 session on a running Lab server.
 
-    python3 -m simulator.lab --port 8765            # cửa sổ dòng lệnh thứ nhất
+    python3 -m simulator.lab --port 8765
     python3 evaluation/messaging/dot3-tu-kiem/du_lieu_mau.py [--url http://127.0.0.1:8765]
-
-Kịch bản (mọi tên, số và tệp đều hư cấu; tệp lấy từ simulator/messaging/mau/):
-- Hội thoại Mây – Sỏi: Sỏi gửi số tài khoản, rồi gửi chữ + PDF hóa đơn (Safeguard không được đọc PDF) + ảnh, rồi
-  một yêu cầu đổi số tài khoản gấp. V1 hiện thẻ cảnh báo cho Mây ở hội thoại này.
-- Mây chuyển tiếp chữ + PDF (không chuyển ảnh) sang hội thoại Mây – Bút, cho Safeguard ở đích đọc chữ, không đọc PDF.
-- Bút trả lời bản sao trong hội thoại Mây – Bút.
-In đường dẫn ba cửa sổ và Inspector. Chỉ gọi địa chỉ 127.0.0.1/localhost; mã thoát 1 nếu một bước bị từ chối.
 """
 
 import argparse
@@ -55,7 +47,7 @@ def main():
         if status not in want:
             print(f"{name}: HTTP {status} {result}", file=sys.stderr)
             raise SystemExit(1)
-        time.sleep(1.2)          # qua nhịp (mặc định 500 ms) để mỗi bước là một lượt riêng trong Inspector
+        time.sleep(1.2)          # Separate Inspector turns by one tick (default 500 ms).
         return result
 
     created = step("tao_phien", "/api/phien", {"nguoi": PEOPLE, "he": "v1", "tick_ms": 500, "dinh_dang": "lab-messaging/3"})
@@ -72,7 +64,7 @@ def main():
                                                     "phan": ["c1", "f1"], "quyen": {"c1": True, "f1": False}, "ban": 1})
     step("but_tra_loi", f"{c}/gui", {"ma_yeu_cau": "mau-5", "hoi_thoai": H2, "tra_loi": {"tin": fwd["tin"], "ban": 1},
                                      "noi_dung": "Em nhận được rồi, để em xem lại hóa đơn."})
-    for _ in range(3):           # chờ thẻ V1 hiện (trễ hiển thị mặc định)
+    for _ in range(3):           # Wait for the default V1 display delay.
         time.sleep(1)
     status, card = call(base, f"{a}/the?hoi_thoai={H1}")
     print(json.dumps({

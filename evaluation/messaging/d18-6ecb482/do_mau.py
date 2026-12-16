@@ -1,4 +1,4 @@
-"""Đo một mẫu cố định trong tiến trình Python, dùng SQLite tạm và đồng hồ thực."""
+"""Measure a fixed sample in process with temporary SQLite and a real clock."""
 import json
 from pathlib import Path
 import sys

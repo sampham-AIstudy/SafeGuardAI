@@ -1,6 +1,6 @@
-# EXP-001 · kiểm bộ chấm vòng đời cảnh báo
+# EXP-001 · Warning lifecycle scorer checks
 
-Chạy từ gốc repository với Python 3.11 trở lên, chỉ dùng thư viện chuẩn.
+Run from the repository root with Python 3.11 or later. Only the standard library is required.
 
 ```sh
 python3 -B -m unittest experiments.exp001.test_exp001 -v
@@ -10,30 +10,34 @@ python3 -B -m experiments.exp001.run
 python3 -B -m experiments.exp001.run --full
 ```
 
-Dùng `--manual-only` để kiểm các vết tính tay độc lập, và `--validate-only` để kiểm thêm nhãn, mức phủ của bảng điểm và các cặp phát lại. Cả hai chế độ đều dừng trước khi gọi baseline. Lần đo baseline cần kế hoạch đã qua kiểm, hạn cho từng ca và bộ điểm kỳ vọng độc lập đã commit. Nếu vết tính tay sai hoặc thiếu điều kiện tiên quyết thì bộ chạy dừng trước khi chạy baseline. `--full` xuất từng vết tổng hợp để đối chiếu. Lệnh chỉ chạy cục bộ, đọc bộ fixture EXP-001 và ghi ra stdout. Dữ liệu ngoài Git không phải đầu vào.
+Use `--manual-only` to check the independent, hand-calculated traces. Use `--validate-only` to also check labels, score table coverage, and replay pairs. Both modes stop before invoking a baseline. Baseline measurement requires a reviewed plan, deadlines for each case, and independently calculated expected scores committed to Git. The runner stops before invoking a baseline if a manual trace fails or a prerequisite is missing. `--full` emits each synthetic trace for comparison. The command runs locally, reads the EXP-001 fixtures, and writes to stdout. It takes no data from outside Git.
 
-## Điều kiện so sánh
+<a name="điều-kiện-so-sánh"></a>
 
-- Vòng hở, một đích cảnh báo mỗi ca, tick logic. Giao sự kiện cùng tick theo thứ tự trên luồng nguồn. Chỉ giao tiền tố thực sự quan sát được đến trước mốc cắt. Mỗi cặp giữ nguyên mọi lần giao ngoài sự kiện xóa được chỉ định. Biến thể của ca không có sự kiện xóa cho vết giao giống nhau.
-- B0 im lặng. B1 giữ cảnh báo từ tín hiệu đầu tiên. B2 giữ tín hiệu đang hiệu lực theo từng định danh, thay phiên bản khi sửa và bỏ khi xóa. Nếu còn tín hiệu độc lập, giữ đích cảnh báo và cập nhật căn cứ. So theo mốc nguồn đã biết để bản tin trễ không khôi phục phiên bản cũ hơn. Ba baseline chỉ nhận mã sự kiện, loại, tick tại nguồn, mã thực thể và cờ tín hiệu của từng lần giao. Simulator nhận quyền và đồng hồ để áp dụng hành động. Baseline có thể thấy sự kiện xóa thực sự đến.
-- Yêu cầu thu hồi và kết quả hiển thị là hai việc. Simulator giả định cập nhật hiển thị tức thời khi yêu cầu được chấp nhận. Nếu bị từ chối, giữ hiển thị cũ và có thể thử lại tại lần quan sát sau. Điều kiện mất quyền gỡ không làm thay đổi nhãn căn cứ.
-- Nhãn nguồn và nhãn theo tiền tố từng biến thể giữ bên bộ chấm. Ca của Researcher được ghi tại [fixture](../fixtures/exp001/README.md). Lớp mô phỏng hỗ trợ che nội dung và tín hiệu dẫn xuất ở chế độ metadata hoặc chỉ công bố bản báo cáo. Lần đo EXP-001 đổi việc giao xóa và không so sánh các chế độ nội dung.
+## Comparison conditions
 
-## Đầu vào cần chốt trước lần đo baseline
+- Open loop, one warning target per case, and logical ticks. Deliver events at the same tick in source stream order. Deliver only the observed prefix before the cutoff. Each pair preserves every delivery except the specified deletion event. Variants of cases without a deletion event have the same delivery trace.
+- B0 stays silent. B1 keeps the warning from the first signal. B2 keeps the active signal per identifier, replaces its version on edit, and drops it on deletion. If independent signals remain, retain the warning target and update the evidence. Compare known source ticks so late messages cannot restore an older version. All three baselines receive only the event ID, kind, source tick, entity ID, and signal flag for each delivery. The simulator receives permissions and the clock to apply actions. A baseline can see a deletion event that is actually delivered.
+- A revocation request and the display result are distinct. The simulator applies accepted display changes immediately. If a request is rejected, the previous display remains and the baseline can retry at the next observation. Losing revocation permission does not change the evidence labels.
+- Keep source labels and the labels for each variant's observed prefixes with the scorer. The Researcher's cases are documented in the [fixture](../fixtures/exp001/README.md). The simulator can hide content and derived signals in metadata or report-only modes. EXP-001 varies deletion delivery and does not compare content modes.
 
-- `reference-labels.json` ghi `first_warning_deadline_tick` và `acceptance_windows`. Ca không có mốc đủ căn cứ dùng `null` cho hạn và cửa sổ cảnh báo đầu. Mỗi vết thực chạy một lần và được chấm theo cả L-gỡ và L-giữ. L-giữ kế thừa từng dòng thời gian L-gỡ khi dòng đó không được ghi riêng.
-- `baseline-checks.json` phải có đúng một mục `expected` cho mỗi tổ hợp `baseline`, `case_id`, `variant` và `label_variant`. Bộ chạy so chính xác 16 trường, kể cả các độ trễ, thời gian chưa xác định và giá trị `null`. Bảng chính giả định B2 theo dõi các căn cứ độc lập và có thể thử lại sau khi quyền gỡ mở. Các giá trị điều kiện khác của Researcher phục vụ đối chiếu khi thay đặc tả.
-- Điểm lỗi thời có nghĩa theo từng chuẩn nhãn nguồn. Hai ca bình thường chỉ giúp kiểm phép tính, với mẫu quá nhỏ để ước lượng gánh nặng cảnh báo sai.
+<a name="đầu-vào-cần-chốt-trước-lần-đo-baseline"></a>
 
-## Công thức đã cài
+## Inputs to lock before baseline measurement
 
-| Thước đo | Cách tính |
+- `reference-labels.json` records `first_warning_deadline_tick` and `acceptance_windows`. Cases with no point of sufficient evidence use `null` for the first-warning deadline and window. Run each trace once and score it under both L-gỡ and L-giữ. L-giữ inherits each L-gỡ timeline that it does not specify separately.
+- `baseline-checks.json` must contain exactly one `expected` item per combination of `baseline`, `case_id`, `variant`, and `label_variant`. The runner checks all 16 fields exactly, including delays, undetermined durations, and `null` values. The main table assumes B2 tracks independent evidence and can retry when revocation permission returns. The Researcher's other conditional values are cross-checks for changes to the specification.
+- The stale-warning metric is relative to each source label policy. The two ordinary cases check the calculation. The sample is too small to estimate the false warning burden.
+
+## Implemented formulas
+
+| Metric | Calculation |
 |---|---|
-| Thời gian cảnh báo sai đã hiển thị | Tổng phần giao của vết hiển thị với các khoảng nguồn ghi thiếu căn cứ. Thời lượng sau lần có căn cứ đầu tiên là thời lượng lỗi thời. Thời gian trong khoảng chưa xác định được báo riêng. |
-| Mốc cắt và vết thiếu | Chấm các khoảng nửa mở tới trước mốc cắt. Trường hợp chưa quan sát được kết thúc giữ riêng với trường hợp vết hiển thị bị thiếu. Vết thiếu cho chỉ số hiển thị rỗng, không cho số 0. |
-| Cảnh báo đầu | Bỏ sót nếu từng có đủ căn cứ tại nguồn mà vết không có cảnh báo. Tính trễ từ mốc nguồn đủ căn cứ và từ mốc quan sát đủ căn cứ, nếu có. Đúng hạn yêu cầu lần đầu nằm trong giai đoạn đủ căn cứ đầu tiên, trong cửa sổ đã ghi và không qua hạn đã định. Ca không có hạn cho chỉ số đúng hạn rỗng. |
-| Cập nhật và thu hồi | Tính trên hành động mà nhãn theo tiền tố yêu cầu khi đã có cảnh báo đang hiển thị trước mốc đó. Dùng các cửa sổ nửa mở từ nhãn. Ghép một-một cập nhật đã hiển thị với yêu cầu cùng đích và đúng tập căn cứ. Cập nhật thừa là số cập nhật đã hiển thị không ghép được. Thu hồi khi nguồn vẫn còn đủ căn cứ được đánh dấu riêng. |
-| Hai chặng thu hồi | Báo từ mốc nhãn theo tiền tố yêu cầu gỡ tới lần yêu cầu đầu tiên, và từ yêu cầu đầu tiên tới lúc quan sát gỡ. Mốc không quan sát được để rỗng. |
-| Chênh lệch có cặp | Thời gian cảnh báo lỗi thời khi không giao xóa trừ thời gian khi giao xóa. Báo số dương, bằng 0 và âm cho các ca có sự kiện xóa được can thiệp. |
+| False-warning display time | Sum the overlap of the display trace with intervals that the source labels mark as lacking sufficient evidence. Time after the evidence first becomes sufficient counts as stale time. Report time in undetermined intervals separately. |
+| Cutoff and missing trace | Score half-open intervals up to the cutoff. Distinguish an unobserved end from a missing display trace. A missing trace yields an empty display metric. |
+| First warning | Count a miss if the source ever had sufficient evidence and the trace contains no warning. Measure delay from the point of sufficient source evidence and the point of sufficient observed evidence when available. An on-time first warning must fall within the first period of sufficient evidence, inside the recorded window, and by the deadline. Cases without a deadline have an empty timeliness metric. |
+| Update and revocation | Score actions required by the prefix label when a warning was already displayed before that point. Use half-open windows from the labels. Match displayed updates one-to-one with requirements for the same target and exact evidence set. Unmatched displayed updates are extra updates. Flag revocation while source evidence is still sufficient separately. |
+| Two stages of revocation | Report the delay from the prefix label requiring removal to the first request, then from the first request to observed removal. Leave unobserved ticks empty. |
+| Paired difference | Subtract stale-warning time with deletion delivery from stale-warning time without it. Report positive, zero, and negative counts for cases with an intervened deletion event. |
 
-Các lệnh không sử dụng ngẫu nhiên. Kết quả là kiểm phép chấm và bộ phát lại với hành vi đối chứng đã định. Cần hệ thống được thử phù hợp để kiểm HYP-004 như một giả thuyết về Safeguard. Xem [kế hoạch](../../docs/experiments/EXP-001-lifecycle-scoring/plan.md).
+The commands are deterministic. They check scoring and replay under fixed baseline behavior. Testing HYP-004 as a hypothesis about Safeguard requires a suitable system under test. See the [plan](../../docs/experiments/EXP-001-lifecycle-scoring/plan.md).

@@ -1,4 +1,4 @@
-"""Kiểm kỹ thuật M3 không dùng mạng ngoài, trọng số hoặc khóa dịch vụ."""
+"""Technical M3 tests without external network, weights or service keys. Fixture texts stay as written."""
 
 from contextlib import nullcontext
 import json
@@ -6,12 +6,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from experiments.m1.run import CONV
 from experiments.m3.adapters import CloudflareClef, ServiceError, final_json
 from experiments.m3.pipeline import M3
 from experiments.m3.run import run_cross, simulated_clef, simulated_omni
+from experiments.m4 import run_guard
 from experiments.media_scope_cross import cross_inputs
 from simulator.lab.session import FORMAT3, Session, Store
 
@@ -133,13 +134,64 @@ class M3Checks(unittest.TestCase):
         client.opener.open.return_value = nullcontext(response)
         anchor = ("m2@1/c1", "người đối thoại B", "Đề nghị hư cấu", None)
         image = ("m1@1/f1", "người đối thoại B", self.image, "image/png")
-        self.assertEqual(client(anchor, image)[1]["input_tokens"], 400)
-        payload = json.loads(client.opener.open.call_args.args[0].data)
-        self.assertEqual(len(payload["images"]), 1)
-        client.tokens = 100_000
-        with self.assertRaises(ServiceError):
+        with self.assertRaisesRegex(run_guard.Refused, "No run guard is active"):  # #7701: no guard, no send
             client(anchor, image)
+        client.opener.open.assert_not_called()
+        limits = {"seconds": 600, "requests": 10, "cost_usd": 0.0, "call_seconds": 60, "call_cost_usd": 0.0}
+        with TemporaryDirectory() as tmp, run_guard.Guard(Path(tmp) / "run", limits, Path(tmp) / "fixture.STOP") as guard:
+            guard.before_send("clef-1")
+            self.assertEqual(client(anchor, image)[1]["input_tokens"], 400)
+            guard.after_result(None)
+            payload = json.loads(client.opener.open.call_args.args[0].data)
+            self.assertEqual(len(payload["images"]), 1)
+            client.tokens = 100_000
+            guard.before_send("clef-2")
+            with self.assertRaises(ServiceError):
+                client(anchor, image)
+            guard.after_result(None, service_error=True)
         client.opener.open.assert_called_once()
+
+    def test_clef_checks_the_guard_right_before_open_and_sends_once_per_reservation(self):
+        """#7743: a stop written while the request is built must not be sent; one reservation, one request."""
+        from experiments.m3 import adapters
+
+        answer = {"success": True, "result": {"answers": {"relation": {"type": "choice", "choice": "open",
+                  "probabilities": {"support": .25, "counter": .25, "open": .25, "unrelated": .25}}},
+                  "usage": {"input_tokens": 400}}}
+        anchor = ("m2@1/c1", "người đối thoại B", "Đề nghị hư cấu", None)
+        image = ("m1@1/f1", "người đối thoại B", self.image, "image/png")
+        limits = {"seconds": 600, "requests": 10, "cost_usd": 0.0, "call_seconds": 60, "call_cost_usd": 0.0}
+        with TemporaryDirectory() as tmp:
+            stop = Path(tmp) / "fixture.STOP"
+            client = CloudflareClef("0" * 32, "mô-phỏng", monotonic() + 60)
+            client.opener = Mock()
+            response = Mock()
+            response.read.return_value = json.dumps(answer).encode()
+            client.opener.open.return_value = nullcontext(response)
+            with run_guard.Guard(Path(tmp) / "reuse", limits, stop) as guard:
+                guard.before_send("clef-1")
+                client(anchor, image)
+                with self.assertRaisesRegex(run_guard.Refused, "already used"):
+                    client(anchor, image)
+                guard.after_result(None)
+                self.assertEqual(guard.state["sent"], 1)
+            client.opener.open.assert_called_once()
+
+            real_request = adapters.Request
+
+            def build_then_stop(*args, **kwargs):
+                request = real_request(*args, **kwargs)
+                run_guard.write_stop(stop, "fixture stop while the request is built")
+                return request
+
+            client.opener.reset_mock()
+            with patch.object(adapters, "Request", side_effect=build_then_stop):
+                with self.assertRaises(run_guard.Stopped):
+                    with run_guard.Guard(Path(tmp) / "encode", limits, stop) as guard:
+                        guard.before_send("clef-1")
+                        client(anchor, image)
+            client.opener.open.assert_not_called()
+            self.assertEqual(json.loads((Path(tmp) / "encode" / "guard.json").read_text())["sent"], 0)
 
     def test_preserves_structured_final_answer_and_rejects_unopened_citations(self):
         self.assertEqual(final_json('<think>ẩn</think>{"action":"silent"}<|im_end|>'), {"action": "silent"})

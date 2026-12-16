@@ -1,4 +1,4 @@
-"""Đối chiếu gói Chromium bằng CLI của ứng viên và V1 của thư mục đợt 1 truyền vào."""
+"""Compare the Chromium export with the candidate CLI and supplied phase 1 V1."""
 import gzip
 import json
 import os

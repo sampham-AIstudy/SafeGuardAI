@@ -1,4 +1,4 @@
-"""Đối chiếu trực tiếp vết M1, M2 và hai lượt đọc đã khóa. Chỉ in số gộp."""
+"""Compare M1 and M2 traces with both locked readings. Print aggregates only."""
 
 from collections import Counter
 from hashlib import sha256
@@ -163,5 +163,5 @@ def audit():
 
 if __name__ == "__main__":
     if not __debug__:
-        raise SystemExit("Cần bật assert để kiểm.")
+        raise SystemExit("Enable assertions for this check.")
     audit()

@@ -1,5 +1,5 @@
-"""Đọc qua HTTP các tin của một phiên: phần tệp (tên, dạng, nguồn, kích thước), sự kiện quyền của từng phần trong luồng
-nền tảng, và kết quả Safeguard xin lấy từng phần tệp (200 được phép, 403 bị chặn). Dữ liệu hư cấu, máy chủ cục bộ.
+"""Inspect file metadata and per-part permission events over HTTP.
+
     python3 kiem_thoai.py CONG MA_PHIEN [MA_PHIEN...]
 """
 import json
@@ -28,7 +28,7 @@ def session(port, sid):
     events = get(root + "nen_tang")["su_kien"]
     out, grants = {}, {}
     for e in events:
-        if e["loai"] == "quyen":   # quyền gửi kèm tin được ghi trước sự kiện tin, cùng thao tác
+        if e["loai"] == "quyen":   # Record permissions before the message within one operation.
             grants.setdefault(e["tin"], []).append({"su_kien": e["id"], "phan": e.get("phan"), "doc_duoc": e.get("doc_duoc")})
         elif e["loai"] == "tin":
             out[e["tin"]] = {"su_kien_tin": e["id"],

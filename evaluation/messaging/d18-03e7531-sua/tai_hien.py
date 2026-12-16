@@ -1,12 +1,8 @@
-"""Tái hiện sáu ca D18 đợt 1 (evaluation/messaging/d18-03e7531/README.md) trên cây mã ở thư mục hiện hành.
+"""Reproduce six D18 cases at 03e7531 using loopback HTTP, temporary SQLite and fictional files in
+simulator/messaging/mau/. Record raw facts and loi for each case. Mark simulated legacy
+annotation rules with mo_phong_quy_tac_cu.
 
-    python3 <đường dẫn>/tai_hien.py [--out ket-qua.json]
-
-Chạy từ gốc một cây mã (ứng viên cũ 03e7531 hoặc bản sửa). Máy chủ Lab thật trên loopback, kho SQLite tạm, hai vai
-Minh/Lan gửi qua đúng API cửa sổ chat, tệp mẫu hư cấu trong `simulator/messaging/mau/`. Mỗi ca ghi dữ kiện thô
-và một phán định `loi` (true = lỗi còn). Phán định chỉ dùng trường mà cả hai bản đều có, hoặc ghi rõ khi bản cũ
-không có trường. Chú giải căn cứ của bản cũ không có hàm thuần: được tính lại theo đúng quy tắc của
-`static/inspect.js` tại 03e7531 (tra `m.ban` theo số bản), đánh dấu `mo_phong_quy_tac_cu`.
+    python3 <path>/tai_hien.py [--out ket-qua.json]
 """
 
 import argparse
@@ -85,7 +81,7 @@ def node_views(state, folder):
 
 
 def old_ref_note(state, ref):
-    """Quy tắc chú giải căn cứ của static/inspect.js tại 03e7531: tìm bản NỀN TẢNG có số bằng số sau @."""
+    """At 03e7531 static/inspect.js treats the suffix after @ as the platform version."""
     tin = ref.split("@")[0]
     m = next((x for x in state["tin"] if x["tin"] == tin), None)
     version = m and next((b for b in m["ban"] if f"{tin}@{b['ban']}" == ref), None)
@@ -218,7 +214,7 @@ def case_5_reopen(path, sid, folder):
             restore = state["phien"]["khoi_phuc"]
             out[label] = {"khoi_phuc_tep": restore.get("tep"), "ton_tai_pdf": pdf["ton_tai"],
                           "chat_phan_pdf": {k: chat["tin"][0]["phan"][0].get(k) for k in ("ten", "byte_loi")},
-                          # bản cũ chỉ hiện băng rôn khi restore.khop sai (static/inspect.js tại 03e7531)
+                          # At 03e7531 static/inspect.js showed a banner only on restore.khop failure.
                           "thong_bao_dau_trang": views["khoi_phuc"] if views is not None
                           else ([] if restore.get("khop") else ["lệch vết"]),
                           "inspector_hien": None if views is None else next(p for p in views["bon_lop"]["m1"] if p["ma"] == "f1")}
@@ -246,7 +242,7 @@ def case_6(server, folder):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out")
-    parser.add_argument("--nhan", help="nhãn cây mã ghi vào kết quả, vd. 03e7531 khi chạy trên bản git archive")
+    parser.add_argument("--nhan", help="source revision label for the result, e.g. 03e7531 for a Git archive")
     args = parser.parse_args()
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     result = {"cay": args.nhan or head or None, "node": bool(NODE)}
@@ -263,7 +259,7 @@ def main():
         finally:
             server.close()
         result["ca_5_byte_thieu_hong"] = case_5_reopen(path, sid5, folder)
-        # sau khôi phục: mở lại cùng kho, bốn lớp và chú giải phải như trước khi dừng
+        # Reopen the same store and compare all four layers and annotations.
         server = Server(path)
         try:
             again = {}

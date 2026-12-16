@@ -1,4 +1,7 @@
-"""Kiểm thử thăm dò DeReLab. Chạy: python3 -B -m unittest experiments.m4.dere_test"""
+"""Tests for the DeReLab probe and the run guard. Run: python3 -B -m unittest experiments.m4.dere_test
+
+Fake fixtures only: temporary directories, fake generators and fake engines. No model, service or .local data.
+"""
 
 import argparse
 import copy
@@ -20,7 +23,7 @@ from experiments.m4 import dere_data, dere_run, dere_score, run_guard
 HAVE_RELEASE = (dere_data.UPSTREAM / "datasets").is_dir()
 
 
-@unittest.skipUnless(HAVE_RELEASE, "Cần bản phát hành tại .local/m4/dere-input/upstream")
+@unittest.skipUnless(HAVE_RELEASE, "Needs the release at .local/m4/dere-input/upstream")
 class Release(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -120,7 +123,7 @@ def ok(messages, remaining):
 
 
 class Runner(unittest.TestCase):
-    """Fixture giả: thư mục tạm, hàm sinh giả. Không chạm .local/m4 hay máy chủ mô hình."""
+    """Fake fixture: temporary directory, fake generator. Never touches .local/m4 or a model server."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -159,7 +162,7 @@ class Runner(unittest.TestCase):
         return {p.name: p.read_bytes() for p in sorted(self.out.iterdir()) if p.name != "lock"}
 
     def killed_runner(self, child_pid=0):
-        """Tiến trình thật giữ guard, giữ chỗ một lượt rồi bị SIGKILL: không chạy được trình xử lý nào."""
+        """A real process opens the guard, reserves one request, then gets SIGKILL: no handler can run."""
         code = (f"import time\nfrom experiments.m4 import run_guard\n"
                 f"g = run_guard.Guard({str(self.out)!r}, {LIMITS!r}, {str(self.stop)!r}).__enter__()\n"
                 f"if {child_pid}: g.note_child({child_pid}, '/bin/sleep')\n"
@@ -167,7 +170,7 @@ class Runner(unittest.TestCase):
         child = subprocess.Popen([sys.executable, "-B", "-c", code], stdout=subprocess.PIPE, text=True,
                                  cwd=Path(__file__).parents[2])
         self.assertEqual(child.stdout.readline().strip(), "sent")
-        with self.assertRaisesRegex(run_guard.Refused, "khác đang hoạt động"):
+        with self.assertRaisesRegex(run_guard.Refused, "Another guarded run is active"):
             with self.guard(out=self.root / "song-song"):
                 pass
         child.kill()
@@ -187,7 +190,7 @@ class Runner(unittest.TestCase):
         self.assertEqual(by_key["t:1|c0|s1|carry"]["prior"], "yes")
         self.assertEqual(by_key["t:1|c0|s1|reread"]["status"], "format_error")
         self.assertEqual(by_key["t:1|c0|s2|carry"]["prior"], dere_data.NO_PRIOR)
-        again = self.go(lambda *_: self.fail("Gửi lại"), resume=True)
+        again = self.go(lambda *_: self.fail("resent"), resume=True)
         self.assertEqual(again["recorded"], 5)
         self.assertEqual(again["guard"]["sent"], 5)
         self.assertEqual(len(json.loads((self.out / "manifest.json").read_text())["runs"]), 2)
@@ -197,27 +200,27 @@ class Runner(unittest.TestCase):
         self.go(calls=fake_calls()[:2])
         before = self.snapshot()
         with self.assertRaisesRegex(run_guard.Refused, "resume"):
-            self.go(lambda *_: self.fail("Gửi khi bị từ chối"))
+            self.go(lambda *_: self.fail("sent while refused"))
         self.assertEqual(self.snapshot(), before)
 
     def test_refused_start_never_launches_model_server(self):
-        """Lỗi #7518: lần nối ngầm đã khởi động llama.cpp và gửi một yêu cầu."""
+        """Bug #7518: an implicit resume started llama.cpp and sent one request."""
         run_guard.write_stop(self.stop, "Người dùng tạm dừng.")
         launched = []
-        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+        with self.assertRaisesRegex(run_guard.Refused, "is stopped"):
             dere_run.execute(self.args(resume=True), fake_calls(), lambda *a: launched.append(a), lambda: {})
         self.assertEqual(launched, [])
         self.assertFalse(self.out.exists())
         self.assertFalse(run_guard.shared_dir(self.stop).exists())
 
     def test_run_command_never_clears_stop(self):
-        """#7672: lệnh chạy phát lại kèm căn cứ cũ, kể cả căn cứ toàn dấu cách, không được gỡ dừng."""
+        """#7672: a replayed run command with old evidence, even blank evidence, must not clear a stop."""
         run_guard.write_stop(self.stop, "Người dùng tạm dừng.")
         before = self.stop.read_bytes()
         for evidence in ("tin người dùng #test", "   ", ""):
-            with self.assertRaisesRegex(run_guard.Refused, "không gỡ dừng"):
+            with self.assertRaisesRegex(run_guard.Refused, "does not clear stops"):
                 dere_run.execute(self.args(resume=True, clear_stop=evidence), fake_calls(),
-                                 lambda *a: self.fail("Khởi động máy chủ"), lambda: {})
+                                 lambda *a: self.fail("server started"), lambda: {})
         self.assertEqual(self.stop.read_bytes(), before)
         self.assertFalse(self.out.exists())
 
@@ -225,20 +228,20 @@ class Runner(unittest.TestCase):
         run_guard.write_stop(self.stop, "Lead dừng.")
         first = run_guard.stop_id(self.stop)
         for evidence in ("", "   "):
-            with self.assertRaisesRegex(run_guard.Refused, "Thiếu căn cứ"):
+            with self.assertRaisesRegex(run_guard.Refused, "Missing evidence authorizing"):
                 run_guard.clear(self.stop, first, evidence)
-        with self.assertRaisesRegex(run_guard.Refused, "không khớp"):
+        with self.assertRaisesRegex(run_guard.Refused, "does not match"):
             run_guard.clear(self.stop, "0" * 16, "tin người dùng #test")
         entry = run_guard.clear(self.stop, first, "  tin người dùng #test ")
         self.assertFalse(self.stop.exists())
         self.assertEqual((entry["evidence"], entry["stop"]["reason"]), ("tin người dùng #test", "Lead dừng."))
-        with self.guard() as guard:  # lần chạy đang hoạt động: dừng mới không gỡ được, kể cả đúng mã
+        with self.guard() as guard:  # active run: a new stop cannot be cleared, even with the right id
             guard.stop("Lead dừng lần hai.")
-            with self.assertRaisesRegex(run_guard.Refused, "đang hoạt động"):
+            with self.assertRaisesRegex(run_guard.Refused, "A guarded run is active"):
                 run_guard.clear(self.stop, run_guard.stop_id(self.stop), "tin người dùng #test")
             with self.assertRaises(run_guard.Stopped):
                 guard.blocked()
-        with self.assertRaisesRegex(run_guard.Refused, "không khớp"):  # phát lại lệnh gỡ cũ
+        with self.assertRaisesRegex(run_guard.Refused, "does not match"):  # replay of an old clear command
             run_guard.clear(self.stop, first, "tin người dùng #test")
         self.assertTrue(self.stop.exists())
         self.clear("tin người dùng #test-2")
@@ -246,17 +249,115 @@ class Runner(unittest.TestCase):
         self.assertEqual([c["evidence"] for c in self.state()["runs"][-1]["after_clears"]], ["tin người dùng #test-2"])
         self.assertEqual(len(self.shared()["clears"]), 2)
 
+    def test_clear_keeps_a_stop_written_while_it_records(self):
+        """#7738: a stop written after the id check, while clear wrote the ledger, was deleted."""
+        run_guard.write_stop(self.stop, "Lead dừng.")
+        first, write = run_guard.stop_id(self.stop), run_guard.atomic_json
+
+        def interleave(path, data):
+            write(path, data)
+            if path.name == "state.json":
+                run_guard.write_stop(self.stop, "new stop while clearing")
+
+        with mock.patch.object(run_guard, "atomic_json", interleave):
+            entry = run_guard.clear(self.stop, first, "tin người dùng #test")
+        self.assertEqual(entry["stop"]["reason"], "Lead dừng.")
+        self.assertEqual(run_guard.read_stop(self.stop)["reason"], "new stop while clearing")
+        self.assertFalse(run_guard.clearing_path(self.stop).exists())
+        with self.assertRaisesRegex(run_guard.Refused, "is stopped"):
+            self.go(lambda *_: self.fail("sent while stopped"))
+
+    def test_clear_refuses_when_the_stop_changes_before_it_is_moved(self):
+        run_guard.write_stop(self.stop, "Lead dừng.")
+        first, real_id = run_guard.stop_id(self.stop), run_guard.stop_id
+        calls = []
+
+        def racing_id(path):
+            value = real_id(path)
+            if not calls:
+                run_guard.write_stop(self.stop, "newer stop")  # lands between the id check and the rename
+            calls.append(path)
+            return value
+
+        with mock.patch.object(run_guard, "stop_id", racing_id):
+            with self.assertRaisesRegex(run_guard.Refused, "changed during clear"):
+                run_guard.clear(self.stop, first, "tin người dùng #test")
+        self.assertEqual(run_guard.read_stop(self.stop)["reason"], "newer stop")
+        self.assertFalse(run_guard.clearing_path(self.stop).exists())
+        self.assertFalse((run_guard.shared_dir(self.stop) / "state.json").exists())  # no clearance recorded
+
+    def test_interrupted_clear_leaves_the_experiment_stopped(self):
+        """#7743: an interruption inside clear must never leave the experiment without a stop."""
+        run_guard.write_stop(self.stop, "Lead dừng.")
+        first, write = run_guard.stop_id(self.stop), run_guard.atomic_json
+
+        def interrupted(path, data):
+            if path.name == "state.json":
+                raise KeyboardInterrupt  # a signal before the clearance is recorded
+            write(path, data)
+
+        with mock.patch.object(run_guard, "atomic_json", interrupted), self.assertRaises(KeyboardInterrupt):
+            run_guard.clear(self.stop, first, "tin người dùng #test")
+        self.assertEqual(run_guard.stop_id(self.stop), first)  # put back unchanged
+        self.assertFalse(run_guard.clearing_path(self.stop).exists())
+        # SIGKILL runs no handler: simulate a death right after the rename
+        os.rename(self.stop, run_guard.clearing_path(self.stop))
+        self.assertTrue(run_guard.stopped(self.stop))
+        self.assertIn("interrupted clear", run_guard.read_stop(self.stop)["reason"])
+        with self.assertRaisesRegex(run_guard.Refused, "is stopped"):
+            self.go(lambda *_: self.fail("sent while stopped"))
+        self.assertFalse(self.out.exists())
+        with self.assertRaisesRegex(run_guard.Refused, "clear was interrupted"):
+            run_guard.clear(self.stop, first, "tin người dùng #test")
+        self.assertEqual(run_guard.stop_id(self.stop), first)  # restored, nothing cleared
+        run_guard.write_stop(run_guard.clearing_path(self.stop), "leftover")
+        with self.assertRaisesRegex(run_guard.Refused, "next to a newer stop file"):
+            run_guard.clear(self.stop, first, "tin người dùng #test")
+        run_guard.clearing_path(self.stop).unlink()
+        run_guard.clear(self.stop, first, "tin người dùng #test")
+        self.assertFalse(run_guard.stopped(self.stop))
+        self.assertEqual(len(self.shared()["clears"]), 1)
+
+    def test_new_stop_wins_during_recovery_and_rollback(self):
+        for recovery in (True, False):
+            with self.subTest(recovery=recovery):
+                stop = self.stop.with_name(f"race-{recovery}.STOP")
+                pending = run_guard.clearing_path(stop)
+                run_guard.write_stop(stop, "old")
+                old = run_guard.stop_id(stop)
+                if recovery:
+                    os.rename(stop, pending)
+                link, save = os.link, run_guard.atomic_json
+
+                def race(src, dst, **kwargs):
+                    run_guard.write_stop(stop, "new")
+                    return link(src, dst, **kwargs)
+
+                def fail_ledger(path, data):
+                    if path.name == "state.json":
+                        raise OSError("simulated ledger failure")
+                    save(path, data)
+
+                with mock.patch.object(os, "link", race), mock.patch.object(run_guard, "atomic_json", fail_ledger):
+                    with self.assertRaises(run_guard.Refused):
+                        run_guard.clear(stop, old, "test")
+                self.assertEqual(run_guard.read_stop(stop)["reason"], "new")
+                self.assertEqual(run_guard.stop_id(pending), old)
+                with self.assertRaises(run_guard.Refused):
+                    run_guard.clear(stop, old, "test")
+                self.assertTrue(run_guard.stopped(stop))
+
     def test_empty_or_unreadable_stop_still_stops(self):
         for content in ("{}", "", "không phải JSON", '{"reason": "   "}'):
             self.stop.write_text(content)
-            with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
-                self.go(lambda *_: self.fail("Gửi khi đang dừng"))
+            with self.assertRaisesRegex(run_guard.Refused, "is stopped"):
+                self.go(lambda *_: self.fail("sent while stopped"))
             self.assertFalse(self.out.exists())
 
     def test_signal_writes_stop_counts_unrecorded_and_never_resends(self):
         def interrupted(messages, remaining):
             if len(sent) == 2:
-                os.kill(os.getpid(), signal.SIGTERM)  # như Lead dừng tiến trình giữa lượt
+                os.kill(os.getpid(), signal.SIGTERM)  # as if the Lead stopped the process mid-request
             sent.append(1)
             return {"raw": OK, "usage": {}}
 
@@ -271,15 +372,15 @@ class Runner(unittest.TestCase):
         self.assertIn("SIGTERM", json.loads(self.stop.read_text())["reason"])
         self.assertIn("SIGTERM", json.loads((self.out / "summary.json").read_text())["stopped"])
         self.assertIs(signal.getsignal(signal.SIGTERM), signal.SIG_DFL)
-        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+        with self.assertRaisesRegex(run_guard.Refused, "is stopped"):
             self.go(resume=True)
-        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+        with self.assertRaisesRegex(run_guard.Refused, "is stopped"):
             with self.guard(out=self.root / "run-moi"):
                 pass
         self.clear()
         sent.clear()
         summary = self.go(interrupted, resume=True)
-        self.assertEqual(len(sent), 2)  # chỉ hai khóa chưa gửi, không gửi lại khóa bị ngắt
+        self.assertEqual(len(sent), 2)  # only the two unsent keys; the interrupted key is not resent
         self.assertEqual((summary["recorded"], summary["lost_not_resent"], summary["guard"]["sent"]), (4, 1, 5))
 
     def test_stop_file_stops_before_next_request(self):
@@ -292,7 +393,7 @@ class Runner(unittest.TestCase):
         self.assertEqual((len(self.rows()), self.state()["sent"]), (1, 1))
 
     def test_stop_or_deadline_while_building_request_sends_nothing(self):
-        """#7672: kiểm cũ nằm trước bước dựng lời nhắc."""
+        """#7672: the old check ran before the prompt was built."""
         build = dere_data.build_messages
 
         def stop_then_build(*args):
@@ -301,7 +402,7 @@ class Runner(unittest.TestCase):
 
         with mock.patch.object(dere_data, "build_messages", stop_then_build):
             with self.assertRaises(run_guard.Stopped):
-                self.go(lambda *_: self.fail("Gửi sau khi dừng"))
+                self.go(lambda *_: self.fail("sent after stop"))
         self.assertEqual(self.state()["sent"], 0)
         now = [0.0]
 
@@ -312,12 +413,12 @@ class Runner(unittest.TestCase):
         other = self.root / "het-gio"
         with mock.patch.object(dere_data, "build_messages", slow_build):
             with run_guard.Guard(other, LIMITS, self.root / "khac.STOP", clock=lambda: now[0]) as guard:
-                summary = dere_run.run(other, fake_calls(), lambda *_: self.fail("Gửi khi hết giờ"), guard, {})
-        self.assertIn("thời gian", summary["stopped"])
+                summary = dere_run.run(other, fake_calls(), lambda *_: self.fail("sent after the deadline"), guard, {})
+        self.assertIn("time budget", summary["stopped"])
         self.assertEqual(summary["guard"]["sent"], 0)
 
     def test_stop_or_deadline_during_model_load_never_reaches_api(self):
-        """#7672: STOP ghi trong lúc nạp llama.cpp vẫn lọt một yêu cầu. GuardedEngine kiểm lại trước API."""
+        """#7672: a STOP written while llama.cpp loaded still let one request out. LocalEngine checks before the API."""
         sent, now = [], [0.0]
 
         class Loading(dere_run.GuardedEngine):
@@ -346,36 +447,36 @@ class Runner(unittest.TestCase):
                         with self.assertRaises(run_guard.Stopped):
                             dere_run.run(out, fake_calls(), generate, guard, {})
                     else:
-                        self.assertIn("thời gian", dere_run.run(out, fake_calls(), generate, guard, {})["stopped"])
+                        self.assertIn("time budget", dere_run.run(out, fake_calls(), generate, guard, {})["stopped"])
                 state = json.loads((out / "guard.json").read_text())
                 self.assertEqual((state["sent"], state["unrecorded"], state["cost_usd"]), (0, [], 0.0))
         self.assertEqual(sent, [])
 
     def test_unclean_exit_is_charged_and_blocks_every_run_dir(self):
-        """SIGKILL không chạy được trình xử lý: lần sau tự phát hiện, tính lượt đang gửi và chặn mọi thư mục."""
+        """SIGKILL runs no handler: the next open detects it, charges the in-flight request and blocks every dir."""
         self.killed_runner()
-        with self.assertRaisesRegex(run_guard.Refused, "không sạch"):  # thư mục khác, trước khi ai mở thư mục cũ
+        with self.assertRaisesRegex(run_guard.Refused, "ended uncleanly"):  # another dir, before anyone opens the old one
             with self.guard(out=self.root / "run-khac"):
                 pass
-        self.assertFalse((self.root / "run-khac").exists())  # từ chối trước khi chạm thư mục khác
+        self.assertFalse((self.root / "run-khac").exists())  # refused before touching the other directory
         self.assertTrue(self.stop.exists())
         state = self.state()
         self.assertEqual(state["runs"][0]["end"], "unclean")
         self.assertEqual([u["key"] for u in state["unrecorded"]], ["k1"])
         last = state["runs"][0]
         self.assertEqual(last["ended_at"] - last["last_seen"], LIMITS["call_seconds"])
-        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+        with self.assertRaisesRegex(run_guard.Refused, "is stopped"):
             self.go(resume=True)
 
     def test_orphan_child_blocks_every_attempt_until_gone(self):
-        """#7672: lần thử thứ hai từng được nhận khi tiến trình con còn sống."""
+        """#7672: a second attempt used to be accepted while a child process was still alive."""
         sleeper = subprocess.Popen(["/bin/sleep", "60"])
         try:
             self.killed_runner(sleeper.pid)
             for _ in range(2):
-                with self.assertRaisesRegex(run_guard.Refused, "vẫn sống|đang dừng"):
+                with self.assertRaisesRegex(run_guard.Refused, "still alive|is stopped"):
                     self.go(resume=True)
-                with self.assertRaisesRegex(run_guard.Refused, "vẫn sống"):
+                with self.assertRaisesRegex(run_guard.Refused, "still alive"):
                     self.clear()
             self.assertTrue(self.stop.exists())
         finally:
@@ -387,7 +488,7 @@ class Runner(unittest.TestCase):
     def test_shared_lock_spans_run_dirs(self):
         with self.guard():
             for out in (self.out, self.root / "run-khac"):
-                with self.assertRaisesRegex(run_guard.Refused, "khác đang hoạt động"):
+                with self.assertRaisesRegex(run_guard.Refused, "Another guarded run is active"):
                     with self.guard(out=out, resume=True):
                         pass
 
@@ -398,22 +499,22 @@ class Runner(unittest.TestCase):
             if not sent:
                 sent.append(1)
                 return {"raw": OK, "usage": {}}
-            raise KeyboardInterrupt  # lượt thứ hai bị ngắt, không có dòng vết
+            raise KeyboardInterrupt  # the second request is interrupted, no trace row
 
         sent = []
         with self.assertRaises(KeyboardInterrupt):
             self.go(interrupted, limits)
-        self.assertIn("bất thường", json.loads(self.stop.read_text())["reason"])
+        self.assertIn("ended abnormally", json.loads(self.stop.read_text())["reason"])
         self.clear()
         summary = self.go(limits=limits, resume=True)
         self.assertEqual((summary["guard"]["sent"], summary["recorded"], summary["lost_not_resent"]), (4, 3, 1))
-        self.assertIn("trần số yêu cầu", summary["stopped"])
-        with self.assertRaisesRegex(run_guard.Refused, "trần số yêu cầu"):
+        self.assertIn("request cap", summary["stopped"])
+        with self.assertRaisesRegex(run_guard.Refused, "request cap"):
             self.go(limits=limits, resume=True)
 
     def test_zero_max_requests_means_zero(self):
-        with self.assertRaisesRegex(run_guard.Refused, "trần số yêu cầu"):
-            dere_run.execute(self.args(max_requests=0), fake_calls(), lambda *a: self.fail("Khởi động"), lambda: {})
+        with self.assertRaisesRegex(run_guard.Refused, "request cap"):
+            dere_run.execute(self.args(max_requests=0), fake_calls(), lambda *a: self.fail("started"), lambda: {})
 
     def test_time_budget_spans_resumes(self):
         now = [1000.0]
@@ -425,13 +526,13 @@ class Runner(unittest.TestCase):
 
         limits = {**LIMITS, "seconds": 50, "call_seconds": 30}
         summary = self.go(slow, limits, clock=lambda: now[0])
-        self.assertEqual(summary["recorded"], 3)  # 0, 20, 40 giây: gửi; 60 giây: hết
-        self.assertIn("thời gian", summary["stopped"])
-        with self.assertRaisesRegex(run_guard.Refused, "thời gian"):
+        self.assertEqual(summary["recorded"], 3)  # 0, 20, 40 s: sent; 60 s: exhausted
+        self.assertIn("time budget", summary["stopped"])
+        with self.assertRaisesRegex(run_guard.Refused, "time budget"):
             self.go(slow, limits, resume=True, clock=lambda: now[0])
 
     def test_resume_gets_only_the_unused_time(self):
-        """Lỗi #7518: dere_run cũ đặt lại đủ 4 giờ ở mỗi lần gọi."""
+        """Bug #7518: the old dere_run reset the full 4 hours on every invocation."""
         now, offered = [0.0], []
 
         def slow(messages, remaining):
@@ -440,8 +541,8 @@ class Runner(unittest.TestCase):
             return {"raw": OK, "usage": {}}
 
         limits = {**LIMITS, "seconds": 50, "call_seconds": 30}
-        self.go(slow, limits, calls=fake_calls()[:2], clock=lambda: now[0])  # dùng 40 giây
-        now[0] += 3600  # thời gian nghỉ giữa hai lần chạy không bị tính
+        self.go(slow, limits, calls=fake_calls()[:2], clock=lambda: now[0])  # uses 40 s
+        now[0] += 3600  # the pause between runs is not charged
         summary = self.go(slow, limits, resume=True, clock=lambda: now[0])
         self.assertEqual(offered[2], 10)
         self.assertEqual(summary["recorded"], 3)
@@ -460,13 +561,13 @@ class Runner(unittest.TestCase):
             return {"raw": OK, "usage": {"cost_usd": 0.01}}
 
         summary = self.go(paid, limits, calls=fake_calls()[:1])
-        self.assertAlmostEqual(summary["guard"]["cost_usd"], 0.01)  # số đo thật thay mức giữ chỗ
+        self.assertAlmostEqual(summary["guard"]["cost_usd"], 0.01)  # the measured cost replaces the reservation
         summary = self.go(paid, limits, resume=True)
-        self.assertEqual(summary["guard"]["sent"], 4)  # 0,01 + 0,01 + 0,01 + 0,02 > 0,05 ở lượt thứ năm
-        self.assertIn("chi phí", summary["stopped"])
+        self.assertEqual(summary["guard"]["sent"], 4)  # 0.01 + 0.01 + 0.01 + 0.02 > 0.05 at the fifth request
+        self.assertIn("cost budget", summary["stopped"])
 
     def test_unmetered_and_unknown_cost_stay_at_reserved_maximum(self):
-        """#7672: thiếu số đo hoặc lượt dở từng được tính 0."""
+        """#7672: a missing measurement or an unfinished request used to be charged 0."""
         limits = {**LIMITS, "cost_usd": 1.0, "call_cost_usd": 1.0}
         sent = []
 
@@ -478,12 +579,12 @@ class Runner(unittest.TestCase):
         self.assertEqual((len(sent), summary["guard"]["cost_usd"]), (1, 1.0))
         out = self.root / "do-dang"
         with run_guard.Guard(out, limits, self.root / "khac.STOP") as guard:
-            guard.before_send("k1")  # thoát khi chưa có kết quả
+            guard.before_send("k1")  # exit without a result
         state = json.loads((out / "guard.json").read_text())
         self.assertEqual((state["cost_usd"], len(state["unrecorded"])), (1.0, 1))
 
     def test_result_lost_after_response_is_charged_and_not_resent(self):
-        """#7672: lỗi khi xử lý phản hồi từng xóa dấu đang gửi trước khi ghi vết, rồi gửi lại khóa."""
+        """#7672: a failure while handling a response cleared the in-flight mark before the row, then resent."""
         sent = []
 
         def counted(messages, remaining):
@@ -502,7 +603,7 @@ class Runner(unittest.TestCase):
 
     def test_limits_cannot_be_raised_on_resume(self):
         self.go(calls=fake_calls()[:1])
-        with self.assertRaisesRegex(run_guard.Refused, "Giới hạn khác"):
+        with self.assertRaisesRegex(run_guard.Refused, "Limits differ"):
             self.go(limits={**LIMITS, "requests": 1000}, resume=True)
 
     def test_legacy_trace_needs_complete_reconciled_usage(self):
@@ -512,10 +613,10 @@ class Runner(unittest.TestCase):
         good = {"seconds": 40, "requests": 3, "cost_usd": 0.0, "source": "fixture"}
         with self.assertRaisesRegex(run_guard.Refused, "guard.json"):
             self.go(resume=True)
-        for change, problem in [({"source": "  "}, "nguồn"), ({"source": None}, "nguồn"),
-                                ({"requests": 0}, "số yêu cầu"), ({"requests": None}, "số yêu cầu"),
-                                ({"seconds": 0}, "thời gian"), ({"seconds": None}, "thời gian"),
-                                ({"cost_usd": None}, "chi phí")]:
+        for change, problem in [({"source": "  "}, "reconciliation source"), ({"source": None}, "reconciliation source"),
+                                ({"requests": 0}, "sent requests"), ({"requests": None}, "sent requests"),
+                                ({"seconds": 0}, "elapsed time"), ({"seconds": None}, "elapsed time"),
+                                ({"cost_usd": None}, "reconciled cost")]:
             with self.assertRaisesRegex(run_guard.Refused, problem):
                 self.go(resume=True, legacy={**good, **change})
         self.assertFalse((self.out / "guard.json").exists())
@@ -536,9 +637,9 @@ class Runner(unittest.TestCase):
         self.assertFalse(self.stop.exists())
         summary = self.go(broken, resume=True)
         self.assertEqual((len(sent), summary["recorded"]), (2, 2))
-        self.assertIn("hai lỗi", summary["stopped"])
-        self.assertIn("hai lỗi", json.loads(self.stop.read_text())["reason"])
-        with self.assertRaisesRegex(run_guard.Refused, "đang dừng"):
+        self.assertIn("two consecutive service errors", summary["stopped"])
+        self.assertIn("two consecutive service errors", json.loads(self.stop.read_text())["reason"])
+        with self.assertRaisesRegex(run_guard.Refused, "is stopped"):
             self.go(resume=True)
 
 
@@ -555,7 +656,7 @@ class Scoring(unittest.TestCase):
                  record("keep", "no", "no", "yes", "no", "yes", gid="g:2")]
         result = dere_score.block(items)
         self.assertEqual(result["reread"]["change"]["correct"], 1)
-        self.assertEqual(result["carry"]["keep"]["correct"], 1)  # thiếu đầu ra tính sai
+        self.assertEqual(result["carry"]["keep"]["correct"], 1)  # a missing output counts as wrong
         self.assertEqual(result["keep"]["change"]["correct"], 0)
         self.assertEqual(result["keep"]["keep_both_steps"]["correct"], 1)
         self.assertEqual(result["reread"]["balanced"], 0.75)

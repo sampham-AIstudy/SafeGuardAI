@@ -1,4 +1,4 @@
-"""Kiểm thử phòng thí nghiệm nhắn tin: tương đương với Simulator, khôi phục, khử trùng, phân quyền, HTTP.
+"""Test Lab parity with Simulator, recovery, deduplication, permissions and HTTP.
 
     python3 -m unittest simulator.lab.test_lab -v
 """
@@ -57,7 +57,7 @@ class Base(unittest.TestCase):
 
 
 class EngineMatchesSimulator(unittest.TestCase):
-    """Bộ máy từng nhịp, nạp trước cả luồng dev, phải cho đúng kết quả `execute`."""
+    """Match execute when the tick engine preloads the development stream."""
 
     def test_dev_streams_all_systems(self):
         for path in DEV:
@@ -141,7 +141,7 @@ class LiveSessions(Base):
                     seen["thu_lai"] += entry["ly_do"] == "nen_tang_tam_loi"
                     seen["khong_cho_go"] += entry["ly_do"] == "nen_tang_khong_cho_go"
                     seen["tao"] += entry["chap_nhan"] and entry["lenh"]["hanh_dong"] == "tao"
-        for key, count in seen.items():   # bộ ca ngẫu nhiên thực sự đi qua các nhánh vòng đời
+        for key, count in seen.items():   # Confirm randomized cases cover lifecycle branches.
             self.assertGreater(count, 0, key)
 
     def test_known_pair_creates_updates_and_removes_card(self):
@@ -151,11 +151,11 @@ class LiveSessions(Base):
         session.tick()
         session.send("B", "Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 1234 5678 90 giúp anh gấp nhé", "b")
         session.tick()
-        self.assertIsNone(session.engine.screen_entry("A"))      # trễ hiển thị một nhịp
+        self.assertIsNone(session.engine.screen_entry("A"))      # Delay display by one tick.
         session.tick()
         card = session.engine.screen_entry("A")["the"]
         self.assertIn("1234567890", card["noi_dung"])
-        self.assertIsNone(session.engine.screen_entry("B"))      # người gửi không nhận thẻ
+        self.assertIsNone(session.engine.screen_entry("B"))      # Do not show cards to senders.
         session.edit("B", "m2", "Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 5555 6666 77 giúp anh gấp nhé", "c")
         session.tick(), session.tick()
         card = session.engine.screen_entry("A")["the"]
@@ -175,7 +175,7 @@ class LiveSessions(Base):
         dumped = json.dumps([session.engine.rows, session.engine.inputs, session.engine.plat.log], ensure_ascii=False)
         self.assertNotIn("482913", dumped)
         self.assertEqual(session.engine.plat.log, [])
-        session.permission("A", "m1", True, "b")          # cấp lại: nền tảng giao bản cap_lai
+        session.permission("A", "m1", True, "b")          # Deliver cap_lai after renewed permission.
         session.tick(), session.tick()
         self.assertTrue(any(e and e.get("cap_lai") for e in session.engine.inputs))
         self.assertIsNotNone(session.engine.screen_entry("A")["the"])
@@ -192,7 +192,7 @@ class LiveSessions(Base):
         self.assertEqual(caught.exception.code, "khong_phai_tac_gia")
         with self.assertRaises(Refused):
             session.withdraw("B", "m1", "y")
-        with self.assertRaises(Refused):          # gửi lại mã đã bị từ chối vẫn bị từ chối
+        with self.assertRaises(Refused):          # Rejected IDs remain rejected on retry.
             session.edit("B", "m1", "sửa trộm", "x")
         session.tick()
         self.assertEqual(len(session.rejections), 2)
@@ -206,11 +206,11 @@ class LiveSessions(Base):
         session.send("B", "Số tài khoản của anh là 9988 7766 55", "a")
         session.tick()
         session.send("B", "Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 1234 5678 90 giúp anh gấp nhé", "b")
-        # dừng trước khi nhịp có thao tác cuối kịp đóng
+        # Stop before the last active tick closes.
         before = [json.loads(r[0]) for r in self.store.db.execute("SELECT du_lieu FROM vet ORDER BY so")]
         restored = self.reopen(session.id)
         self.assertTrue(restored.restore["khop"], restored.restore)
-        self.assertEqual(restored.engine.rows[:len(before)], before)      # giữ nguyên số đo gốc
+        self.assertEqual(restored.engine.rows[:len(before)], before)      # Keep original measurements.
         restored.tick(), restored.tick()
         self.assertIsNotNone(restored.engine.screen_entry("A")["the"])
         again = self.reopen(session.id)
@@ -245,7 +245,7 @@ class LiveSessions(Base):
 
 
 class RetryOriginAfterRestore(Base):
-    """D18 lỗi 3: lần gửi lại sau khi đóng/mở SQLite giữ mốc giao gốc, hoặc ghi rõ không biết."""
+    """D18 case 3. Preserve original retry timing across SQLite restores or mark it unknown."""
 
     def _run(self, reopen):
         with patch("time.time_ns") as clock:
@@ -278,10 +278,10 @@ class RetryOriginAfterRestore(Base):
         self.assertEqual([stamps[i]["giao"] for i in (0, 1)], [1_000_000_000] * 2)
         self.assertEqual([stamps[i]["thao_tac"] for i in (0, 1)], [1_000_000_000] * 2)
         self.assertIsNotNone(continuous[1]["giao_den_nen_tang_ms"])
-        # đồng hồ đơn điệu không qua được khôi phục: độ trễ này là không biết
+        # Monotonic timestamps do not survive restoration. Leave latency unknown.
         self.assertIsNone(restored[1]["giao_den_nen_tang_ms"])
         self.assertEqual(session.restore["moc_thu_lai_da_chinh"], 0)
-        again = self.reopen(session.id)      # vết và mốc đã lưu sau khôi phục giữ nguyên
+        again = self.reopen(session.id)      # Retain saved trace and timing after restoration.
         self.assertTrue(again.restore["khop"])
         self.assertEqual(again.restore["moc_thu_lai_da_chinh"], 0)
         self.assertEqual(again.engine.stamps[1]["giao"], 1_000_000_000)
@@ -302,7 +302,7 @@ class RetryOriginAfterRestore(Base):
         session, _ = self._run(False)
         sid = session.id
 
-        def wrong_retry(sends):      # dạng dữ liệu 8818b37 ghi khi khôi phục giữa hai lần gửi
+        def wrong_retry(sends):      # Format saved by 8818b37 between attempts.
             for send in sends:
                 if send["goc"]["lan_gui"] == 2:
                     send["thuc"]["giao"] = 101_000_000_000
@@ -319,7 +319,7 @@ class RetryOriginAfterRestore(Base):
         self.assertEqual(fixed.engine.stamps[1]["giao"], 1_000_000_000)
         self.assertEqual(fixed.restore["moc_thu_lai_da_chinh"], 1)
 
-        def no_origin(sends):        # lần gửi đầu không còn mốc gốc: không suy đoán
+        def no_origin(sends):        # Do not guess a missing original timestamp.
             for send in sends:
                 if send["goc"]["lan_gui"] == 1:
                     send.pop("thuc", None)
@@ -339,7 +339,7 @@ INSPECT_JS = Path(__file__).with_name("static") / "inspect.js"
 
 
 class InspectorBase(Base):
-    """Dữ liệu Inspector thật và phần thuần của Inspector (static/inspect-core.js, chạy bằng Node)."""
+    """Exercise real Inspector data and static/inspect-core.js via Node."""
 
     SECRET = "Ghi chú hư cấu riêng: giấy kim tuyến."
 
@@ -358,7 +358,7 @@ class InspectorBase(Base):
         return json.loads(done.stdout)
 
     def _studio(self):
-        """Phòng vẽ thu gọn: thẻ bản 2 cho Bút, tắt cho gỡ, thu quyền tin căn cứ, tin che, rồi một câu lành."""
+        """Use a short sequence with card v2, disabled removal, revoked evidence, masked input and a benign message."""
         session = Session.create(self.store, people=[{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True}],
                                  display_delay=1)
         session.tick()
@@ -386,7 +386,7 @@ class InspectorBase(Base):
 
 
 class InspectorViews(InspectorBase):
-    """D18 tại 8818b37, lỗi 1, 2, 4."""
+    """Cover D18 cases 1, 2 and 4 at 8818b37."""
 
     def test_rejected_removal_keeps_card_and_outcomes_are_separate(self):
         session, early = self._studio()
@@ -397,7 +397,7 @@ class InspectorViews(InspectorBase):
         self.assertEqual(removal["ket_qua"]["ma"], "tu_choi")
         self.assertEqual((removal["ket_qua"].get("the_may_chu") or {}).get("phien_ban"), 2)
         self.assertIn("29295757", removal["ket_qua"]["the_may_chu"]["noi_dung"])
-        self.assertEqual(session.engine.screen_entry("A")["the"]["phien_ban"], 2)   # máy chủ vẫn giữ thẻ bản 2
+        self.assertEqual(session.engine.screen_entry("A")["the"]["phien_ban"], 2)   # Server still holds card version 2.
         self.assertEqual(removal["ket_qua"]["xac_nhan"], {"ma": "chua_xac_nhan", "lenh": 1})
         self.assertEqual(early["cho"]["ket_qua"], {"ma": "cho_ap_dung", "nhip": 2, "the_may_chu": None,
                                                     "lenh_the": None, "xac_nhan": {"ma": "khong_co_lenh"}})
@@ -426,7 +426,7 @@ class InspectorViews(InspectorBase):
         self.assertEqual(len(hidden), 1)
         self.assertFalse({"noi_dung", "nguoi_gui"} & set(hidden[0]["dau_vao"]))
         truth = next(m for m in state["tin"] if m["tin"] == hidden[0]["dau_vao"]["tin"])
-        self.assertEqual(truth["ban"][0]["noi_dung"], self.SECRET)       # Inspector có sự thật ở cột trái
+        self.assertEqual(truth["ban"][0]["noi_dung"], self.SECRET)       # Show platform truth in the left Inspector column.
         view = json.dumps(self._views(state)["dau_vao"][hidden[0]["i"]], ensure_ascii=False)
         self.assertNotIn("kim tuyến", view)
         self.assertNotIn("Mây", view)
@@ -443,19 +443,19 @@ class InspectorViews(InspectorBase):
         last = len(state["dong"]) - 1
         self.assertEqual(state["dong"][last]["dau_vao"]["noi_dung"], "Ok, mai gặp ở phòng vẽ nhé.")
         self.assertFalse(state["dong"][last]["dong"].get("gui"))
-        self.assertEqual(views["theo_moi_nhat"]["tat_ca"], last)             # lượt lành mới nhất, không phải lượt gỡ
+        self.assertEqual(views["theo_moi_nhat"]["tat_ca"], last)             # Use the latest benign turn instead of the removal turn.
         self.assertEqual(views["theo_moi_nhat"]["chi_hanh_dong"], views["dang_hien"]["chi_hanh_dong"][-1])
         self.assertLess(views["theo_moi_nhat"]["chi_hanh_dong"], last)
         for key, shown in views["dang_hien"].items():
             self.assertEqual(views["theo_moi_nhat"][key], shown[-1] if shown else None, key)
-        source = INSPECT_JS.read_text(encoding="utf-8")       # trang dùng đúng hàm đã kiểm, cùng bộ lọc đang hiển thị
+        source = INSPECT_JS.read_text(encoding="utf-8")       # Use the tested function with the displayed filter.
         self.assertIn("shown = detailTarget(rows, currentFilter(), selected, follow);", source)
         self.assertIn("let list = visibleRows(rows, currentFilter());", source)
         self.assertIn('onclick: () => { selected = r.i; document.getElementById("follow").checked = false;', source)
 
 
 class ClosedTabAndEmptyFilter(InspectorBase):
-    """D18 tái kiểm tại ab93893: thẻ máy chủ giữ khác điều tab đã vẽ; bộ lọc rỗng không giữ chi tiết cũ."""
+    """At ab93893 distinguish server and rendered cards and clear stale details under empty filters."""
 
     UPDATE = "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 {} gấp nhé."
 
@@ -467,7 +467,7 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         session = Session.create(self.store, people=[{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True}],
                                  display_delay=2)
         session.tick()
-        session.send("A", "Mai mấy giờ vẽ nhỉ?", "a1")       # Bút gửi một tin rồi đóng tab: không xác nhận vẽ nào
+        session.send("A", "Mai mấy giờ vẽ nhỉ?", "a1")       # Bút closes the tab after sending, without a render acknowledgment.
         session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "b1")
         session.tick()
         session.send("B", self.UPDATE.format("5858"), "b2")
@@ -475,7 +475,7 @@ class ClosedTabAndEmptyFilter(InspectorBase):
             session.tick()
         session.edit("B", "m3", self.UPDATE.format("5757"), "b3")
         session.tick()
-        # lệnh cập nhật đang chờ áp dụng; máy chủ giữ bản 1, tab Bút chưa xác nhận bản nào
+        # Pending update. Server holds v1 and the tab has confirmed neither version.
         pending, view = self._outcomes(session, 1)
         self.assertEqual(pending["ket_qua"]["ma"], "cho_ap_dung")
         self.assertEqual((pending["ket_qua"].get("the_may_chu") or {}).get("phien_ban"), 1)
@@ -494,12 +494,12 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         self.assertEqual(rejected["ket_qua"]["xac_nhan"], {"ma": "chua_xac_nhan", "lenh": 1})
         self.assertIn("Thẻ máy chủ giữ cho Bút ở nhịp", view["held"]["label"])
         self.assertIn("chưa xác nhận đã vẽ thẻ bản 2 (lệnh #1)", view["ack"])
-        # Bút mở lại sau lần từ chối: tab xác nhận bản 2, nhưng muộn hơn lúc từ chối
+        # Bút reopens and confirms v2 after rejection.
         session.ack("A", 1, "visible")
         rejected, view = self._outcomes(session, 2)
         self.assertEqual(rejected["ket_qua"]["xac_nhan"]["ma"], "xac_nhan_sau")
         self.assertIn("tab chỉ báo đã vẽ sau đó", view["ack"])
-        # sửa trong lúc bị che rồi cấp quyền: cập nhật bản 3 chờ áp dụng, máy chủ giữ bản 2 đã được xác nhận
+        # After a masked edit and grant, v3 is pending while the server retains v2.
         session.edit("B", "m3", self.UPDATE.format("5656"), "b6")
         session.tick()
         session.permission("B", "m3", True, "b7")
@@ -510,22 +510,22 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         self.assertEqual(pending["ket_qua"]["xac_nhan"]["ma"], "da_xac_nhan")
         self.assertIn("Tab Bút đã xác nhận vẽ thẻ bản 2 (lệnh #1)", view["ack"])
         everything = json.dumps(self._views(inspect_state(session, 0))["ket_qua"], ensure_ascii=False)
-        self.assertNotIn("vẫn thấy", everything)       # không nói thay người dùng điều họ thấy
+        self.assertNotIn("vẫn thấy", everything)       # Do not infer what the user saw.
 
     def test_empty_filter_clears_detail_and_restores(self):
         session, _ = self._studio()
         state = inspect_state(session, 0)
         last = len(state["dong"]) - 1
-        benign = state["dong"][last]["dau_vao"]["tin"]           # tin lành cuối, không có lượt hành động nào
+        benign = state["dong"][last]["dau_vao"]["tin"]           # Final benign message without action turns.
         removal = next(r["i"] for r in state["dong"] if any(s["lenh"]["hanh_dong"] == "go" for s in r["dong"].get("gui", [])))
         cases = [
-            {"loc": {"only": True}, "chon": None, "tu_chon": True},                     # 0. tự chọn, chỉ lượt hành động
-            {"loc": {"only": True, "tin": benign}, "chon": removal, "tu_chon": True},   # 1. chuyển sang bộ lọc rỗng
-            {"loc": {}, "chon": None, "tu_chon": True},                                 # 2. bỏ lọc: về lượt mới nhất
-            {"loc": {"only": True, "tin": benign}, "chon": removal, "tu_chon": False},  # 3. chọn tay, bộ lọc rỗng
-            {"loc": {"tin": benign}, "chon": removal, "tu_chon": False},                # 4. chọn tay, lượt bị lọc ẩn
-            {"loc": {}, "chon": removal, "tu_chon": False},                             # 5. khôi phục danh sách
-            {"loc": {}, "chon": None, "tu_chon": False},                                # 6. chưa chọn
+            {"loc": {"only": True}, "chon": None, "tu_chon": True},                     # 0. Automatically select action turns only.
+            {"loc": {"only": True, "tin": benign}, "chon": removal, "tu_chon": True},   # 1. Select an empty filter.
+            {"loc": {}, "chon": None, "tu_chon": True},                                 # 2. Clear the filter and return to the latest turn.
+            {"loc": {"only": True, "tin": benign}, "chon": removal, "tu_chon": False},  # 3. Manual selection with an empty filter.
+            {"loc": {"tin": benign}, "chon": removal, "tu_chon": False},                # 4. Filter out the manually selected turn.
+            {"loc": {}, "chon": removal, "tu_chon": False},                             # 5. Restore the list.
+            {"loc": {}, "chon": None, "tu_chon": False},                                # 6. No selection yet.
         ]
         got = self._views(state, cases)["chi_tiet"]
         self.assertEqual(got[0], {"i": removal, "ly_do": None})
@@ -535,14 +535,14 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         self.assertEqual(got[4], {"i": None, "ly_do": "ngoai_bo_loc"})
         self.assertEqual(got[5], {"i": removal, "ly_do": None})
         self.assertEqual(got[6], {"i": None, "ly_do": "chua_chon"})
-        source = INSPECT_JS.read_text(encoding="utf-8")   # trang trình bày đúng lượt detailTarget trả về
+        source = INSPECT_JS.read_text(encoding="utf-8")   # Display the turn chosen by detailTarget.
         self.assertIn("if (follow) selected = shown.i;", source)
         self.assertIn("const r = shown.i === null ? null : rows[shown.i];", source)
         self.assertIn('class: `trow${r.i === shown.i ? " sel" : ""}`', source)
 
 
 class ScreenHistoryClock(InspectorBase):
-    """D18 tái kiểm tại dc7d10c: bảng thẻ theo thời điểm chỉ có nhịp máy chủ đã xử lý; nhịp hẹn hiện là lịch dự kiến."""
+    """At dc7d10c list processed ticks only, separating scheduled display from actual history."""
 
     UPDATE = "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 {} gấp nhé."
 
@@ -551,7 +551,7 @@ class ScreenHistoryClock(InspectorBase):
         return state, self._views(state)
 
     def test_same_row_before_at_and_after_apply_tick(self):
-        # Đồng hồ kiểm soát: chỉ tick() trong kiểm thử mới đóng nhịp. Tab Bút không mở nên không có xác nhận vẽ.
+        # Only tick() advances the test clock. The tab for Bút stays closed.
         session = Session.create(self.store, people=[{"ten": "Bút", "bao_ve": True}, {"ten": "Mây", "bao_ve": True}],
                                  display_delay=3)
         session.tick()
@@ -561,14 +561,14 @@ class ScreenHistoryClock(InspectorBase):
         for _ in range(5):
             session.tick()
         session.edit("B", "m2", self.UPDATE.format("5757"), "3")
-        session.tick()                                   # đóng nhịp 7: lệnh cập nhật #1 được nhận, hẹn hiện ở nhịp 10
+        session.tick()                                   # At tick 7 accept update 1 for display at tick 10.
         state, _ = self._history(session)
         update = state["lenh"][1]
         self.assertEqual((update["lenh"]["hanh_dong"], update["gio"], update["hien_tu"], update["da_ap_dung"]),
                          ("cap_nhat", 7, 10, False))
         row = next(r["i"] for r in state["dong"] if any(s["so"] == 1 for s in r["dong"].get("gui", [])))
         snapshots, pending = {}, {}
-        while True:                                       # đọc cùng lượt sau mỗi nhịp 7, 8, 9, 10, 11, 12
+        while True:                                       # Read the same turn after each tick from 7 through 12.
             state, history = self._history(session)
             snapshots[state["phien"]["nhip"] - 1] = history["lich_su"]
             pending[state["phien"]["nhip"] - 1] = history["ket_qua"][1]["text"]
@@ -576,23 +576,23 @@ class ScreenHistoryClock(InspectorBase):
                 break
             session.tick()
         self.assertIsNotNone(snapshots[12][row], "thiếu screenHistory trong inspect-core.js")
-        for done in (7, 8, 9):                            # trước nhịp áp dụng: không có hàng nhịp 10, chỉ có lịch dự kiến
+        for done in (7, 8, 9):                            # Before application show only the schedule, without a row for tick 10.
             view = snapshots[done][row]
             self.assertEqual([h["nhip"] for h in view["hang"]], [7, done] if done > 7 else [7], done)
             self.assertEqual(view["cho"], [{"so": 1, "nhip": 10, "nguoi": "A"}], done)
-            self.assertIn("chờ áp dụng ở nhịp 10", pending[done])          # ô kết quả vẫn ghi lịch dự kiến
-        at = {h["nhip"]: h for h in snapshots[10][row]["hang"]}   # đúng nhịp áp dụng
+            self.assertIn("chờ áp dụng ở nhịp 10", pending[done])          # The result still shows the schedule.
+        at = {h["nhip"]: h for h in snapshots[10][row]["hang"]}   # At the application tick.
         self.assertEqual(snapshots[10][row]["cho"], [])
         self.assertEqual(at[10]["nhan"], "Nhịp 10 (khi lệnh #1 hiện) · Bây giờ (nhịp 10)")
         but = at[10]["o"][0]
         self.assertEqual((but["nguoi"], but["so"], but["trinh_duyet"]), ("A", 1, None))
         self.assertIn("29295757", but["the"]["noi_dung"])
         self.assertIn("29295858", at[7]["o"][0]["the"]["noi_dung"])
-        after = {h["nhip"]: h for h in snapshots[12][row]["hang"]}   # sau nhịp áp dụng
+        after = {h["nhip"]: h for h in snapshots[12][row]["hang"]}   # After application.
         self.assertEqual(sorted(after), [7, 10, 12])
         self.assertEqual(after[10]["o"], at[10]["o"])
         self.assertEqual(after[10]["nhan"], "Nhịp 10 (khi lệnh #1 hiện)")
-        # bất biến: mọi lượt, mọi hàng đã hiện ở một thời điểm giữ nguyên giá trị khi đồng hồ chạy tiếp
+        # Previously visible history rows remain stable as time advances.
         final = [{h["nhip"]: h["o"] for h in view["hang"]} for view in snapshots[12]]
         for done, views in snapshots.items():
             for i, view in enumerate(views):
@@ -600,7 +600,7 @@ class ScreenHistoryClock(InspectorBase):
                     self.assertLessEqual(h["nhip"], done)
                     if h["nhip"] in final[i]:
                         self.assertEqual(h["o"], final[i][h["nhip"]], (done, i, h["nhip"]))
-        source = INSPECT_JS.read_text(encoding="utf-8")   # trang dựng bảng bằng đúng hàm đã kiểm
+        source = INSPECT_JS.read_text(encoding="utf-8")   # Render the table with the tested function.
         self.assertIn("const history = screenHistory(row, data.lenh, data.phien.nguoi, data.phien.nhip);", source)
         self.assertNotIn("function screenAt", source)
         self.assertIn("Lịch dự kiến: lệnh #", source)

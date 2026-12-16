@@ -1,4 +1,4 @@
-"""Đối chiếu hiện vật công khai sau khi chạy CLI trên hai lô phát triển."""
+"""Check the public artifacts produced by running the CLI on two development batches."""
 import argparse
 from copy import deepcopy
 import hashlib

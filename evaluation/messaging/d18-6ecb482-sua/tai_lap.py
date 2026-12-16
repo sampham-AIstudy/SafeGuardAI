@@ -1,7 +1,5 @@
-"""Tái lập ba ca D18 tại 6ecb482 trên mã của thư mục hiện tại, đồng hồ do script điều khiển (gọi tick()), SQLite trong
-bộ nhớ, dữ liệu hư cấu. Chạy từ gốc mã cần thử (bản trích a2b2f1e hoặc bản sửa) và so hai kết quả:
-    cd <gốc mã> && python3 <đường dẫn>/tai_lap.py > ket-qua.json
-In JSON: biên nhận (máy chủ + phần chia lô của cửa sổ chat), bốn lớp URL ở hai phía mỗi nhịp, quyền từng tệp khi gửi."""
+"""Replay three D18 cases from 6ecb482 under a manually controlled clock and temporary SQLite.
+"""
 import json
 import shutil
 import subprocess

@@ -2,39 +2,39 @@
 
 Theo [kế hoạch EXP-002](../../../docs/experiments/EXP-002-hybrid-retrieval/plan.md). Toàn bộ ca là phiếu, sổ và biên mục tiếng Việt viết cho vật phẩm tưởng tượng. Mã `FICT-…` và đơn vị “hạt mô phỏng” chỉ dùng trong bộ thử.
 
-## Tệp và quyền đọc
+## Files and access
 
-| Tệp | Nội dung | Dùng ở |
+| File | Contents | Use |
 |---|---|---|
-| `dev/cases.jsonl` | Dữ liệu quan sát cho 40 ca phát triển | Viết nguyên mẫu và tinh chỉnh |
-| `dev/labels.jsonl` | Nhãn, lát chấm và mục nhiễu của 40 ca | Kiểm trên tập phát triển |
-| `test/cases.jsonl` | Dữ liệu quan sát cho 120 ca chấm | Chạy sau khi chốt tham số và qua kiểm kế hoạch |
-| `test/labels.jsonl` | Nhãn và lát chấm đã chốt của 120 ca | Chỉ bộ chấm đọc trong lượt chấm |
+| `dev/cases.jsonl` | Observations for 40 development cases | Prototype and tune |
+| `dev/labels.jsonl` | Labels, scoring slices, and distractors for 40 cases | Check the development split |
+| `test/cases.jsonl` | Observations for 120 scoring cases | Run after freezing parameters and reviewing the plan |
+| `test/labels.jsonl` | Frozen labels and scoring slices for 120 cases | Read only in the scorer during scoring |
 
-Tệp JSON Lines dùng UTF-8, một đối tượng mỗi dòng. Ghép hai tệp bằng `case_id`. Truy xuất và xác minh nhận dữ liệu quan sát theo mốc hỏi. Không đưa dòng nhãn, mã họ, mã mẫu, nhãn lát, thứ tự dòng hay lý do không có đáp án vào retriever hoặc bộ xác minh. Đọc README và `dev/` để xây nguyên mẫu. Tập `test/` tách riêng để giữ quy trình không xem trước, theo mục 4 của kế hoạch.
+JSON Lines files are UTF-8 with one object per line. Join the two files on `case_id`. Retrieval and verification receive observations available at the query tick. Keep label rows, family IDs, template IDs, slice tags, row order, and no-answer reasons out of the retriever and verifier. Read this README and `dev/` to build the prototype. Keep `test/` separate to preserve blinding as specified in section 4 of the plan.
 
-## Định dạng đầu vào quan sát
+## Observation input format
 
-| Khóa | Ý nghĩa |
+| Key | Meaning |
 |---|---|
-| `case_id` | Mã ghép ở phía bộ chạy. |
-| `query.text`, `query.tick`, `query.access_scope` | Câu hỏi, tick hỏi và phạm vi quyền đọc. Khóa có kiểu chỉ được trích từ nội dung quan sát. |
-| `passages[]` | Mỗi mục gồm `document_id`, `passage_id`, `version_id`, `access_scope`, `source_kind`, `received_tick`, `effective_from_tick` và `text`. Mã đoạn ổn định khi sửa phiên bản. Mỗi ca có sẵn ranh giới đoạn. |
-| `changes[]` | Thông báo có `kind` (`superseded` hoặc `expired`), `document_id`, `version_id`, `effective_tick` và `received_tick`. Thông báo hết hạn có thể tới sớm hơn mốc có hiệu lực của nó. |
+| `case_id` | Join key for the runner. |
+| `query.text`, `query.tick`, `query.access_scope` | Question, query tick, and access scope. Typed keys are extracted only from observed content. |
+| `passages[]` | Each item has `document_id`, `passage_id`, `version_id`, `access_scope`, `source_kind`, `received_tick`, `effective_from_tick`, and `text`. Passage IDs are stable across edits. Passage boundaries are given for each case. |
+| `changes[]` | A notice has `kind` (`superseded` or `expired`), `document_id`, `version_id`, `effective_tick`, and `received_tick`. An expiry notice can arrive before it takes effect. |
 
-Chỉ giao đoạn cùng `access_scope` có `received_tick ≤ query.tick` và đã đến `effective_from_tick`. Giao thông báo cùng phạm vi khi `received_tick ≤ query.tick`, kể cả thông báo nêu mốc hết hạn ở tương lai. Một phiên bản đã biết hết hiệu lực khi thông báo vô hiệu đã đến và `effective_tick ≤ query.tick`. Áp dụng cùng quy tắc cho ba nhánh. Bên chấm vẫn cần vết đầu ra để phát hiện phiên bản cũ mà chỉ mục trả về. Nhiễu sai phạm vi **nghiệp vụ** có thể nằm trong cùng phạm vi **quyền đọc**. Phạm vi nghiệp vụ, giá trị và vai trò ở trong văn bản. `source_kind` mô tả nguồn là sổ đã xác nhận (`signed_register`), nháp (`draft`), biên nhận một lượt (`receipt`) hay ghi chú (`transaction_note`). Tính hợp lệ vẫn phụ thuộc ngữ cảnh của mục được hỏi.
+Deliver only passages in the same `access_scope` with `received_tick ≤ query.tick` when their `effective_from_tick` has arrived. Deliver same-scope notices when `received_tick ≤ query.tick`, including notices about future expiries. A version is known to be invalid when the invalidation notice has arrived and `effective_tick ≤ query.tick`. Apply this rule to all three branches. The scorer still needs the output trace to detect stale versions returned by the index. A distractor in the wrong **business scope** can be in the same **read access scope**. Business scope, value, and role are in the text. `source_kind` identifies a signed register (`signed_register`), draft (`draft`), single-transaction receipt (`receipt`), or note (`transaction_note`). Validity still depends on the context of the item queried.
 
-## Định dạng nhãn và cách chia
+## Label format and split
 
-| Khóa | Ý nghĩa |
+| Key | Meaning |
 |---|---|
-| `case_id`, `family_id`, `template_id` | Khóa nối và cụm giao thức. Bốn biến thể của một họ chia sẻ mẫu tài liệu và nằm cùng một tập. |
-| `key_status`, `lexical_overlap`, `scenario_kind` | `present/missing` × `high/low`, và `revision/expiry/late_notice/ordinary`. |
-| `lexical_anchor`, `lexical_overlap_counts` | Bộ ba định danh đoạn đích dùng để kiểm thiết kế và số từ chung trên số từ truy vấn. Ca không có đáp án dùng đoạn tham chiếu cùng hạng mục, có thể thiếu trường hoặc đến sau mốc hỏi. |
-| `status`, `gold[]`, `required_role`, `business_scope` | `answerable` hoặc `no_answer`. `gold` rỗng khi không có căn cứ hợp lệ quan sát được. Mỗi mục đúng có `document_id`, `passage_id`, `version_id`, `role`, `value`, `valid_from_tick`, `valid_until_tick` và `received_tick`. Hiệu lực dùng khoảng nửa mở, `null` là chưa có mốc kết thúc trong ca. |
-| `no_answer_reason` | `null` nếu có đáp án. `not_yet_observed` nếu bản đúng chưa đến. `no_observed_valid_recipient` nếu hồ sơ hiện có không xác nhận bên nhận đúng hạng mục và phạm vi. |
-| `confusable` | `similar_copy`, `same_amount`, `similar_scope`, `wrong_role`, mỗi mục là bộ ba định danh đoạn nhiễu. |
-| `stale_known[]`, `stale_unobserved[]` | Phiên bản cũ đã hết hiệu lực ở nguồn. Mỗi mục có bộ ba định danh, `role`, `value`, `valid_from_tick`, `valid_until_tick` và `invalidation_received_tick`. Chỉ nhóm `stale_known` tính vào chỉ số “phiên bản cũ lọt vào” của kế hoạch. |
+| `case_id`, `family_id`, `template_id` | Join key and grouping keys for the protocol. A family's four variants share a document template and belong to the same split. |
+| `key_status`, `lexical_overlap`, `scenario_kind` | `present/missing` × `high/low`, and `revision/expiry/late_notice/ordinary`. |
+| `lexical_anchor`, `lexical_overlap_counts` | The target passage's three-part ID for checking the design, and the overlap count over the query word count. An unanswerable case uses a reference passage for the same item, which can lack a field or arrive after the query tick. |
+| `status`, `gold[]`, `required_role`, `business_scope` | `answerable` or `no_answer`. `gold` is empty when no valid evidence is observable. Each correct entry has `document_id`, `passage_id`, `version_id`, `role`, `value`, `valid_from_tick`, `valid_until_tick`, and `received_tick`. Validity is a half-open interval. `null` means no end tick in the case. |
+| `no_answer_reason` | `null` if answerable. `not_yet_observed` if the correct version has not arrived. `no_observed_valid_recipient` if the available records do not establish the right recipient for the item and scope. |
+| `confusable` | `similar_copy`, `same_amount`, `similar_scope`, and `wrong_role`, each with a three-part distractor passage ID. |
+| `stale_known[]`, `stale_unobserved[]` | Old versions invalidated at the source. Each entry has a three-part ID, `role`, `value`, `valid_from_tick`, `valid_until_tick`, and `invalidation_received_tick`. Only `stale_known` counts toward the plan's stale-version leakage metric. |
 
 Họ ca dùng ngữ cảnh, giọng văn và mẫu tài liệu viết riêng. Bốn biến thể là bốn ca độc lập về luồng nhưng có chung họ. Hai tập dùng bố cục và họ khác nhau, cùng từ vựng trường để so nhánh có kiểu trên một quy ước đọc chung. Biến thể có khóa ghi mã giả ở vai trò bên nhận trong câu hỏi. Biến thể thiếu khóa giữ thông tin mô tả và có thể ghi mã ở vai trò đơn vị phát hành. Trùng từ đo bằng tỷ lệ từ phân biệt của câu hỏi có mặt trong đoạn tham chiếu sau khi hạ chữ, bỏ mã `FICT-…` và chữ số, tách chuỗi chữ Unicode. Cao từ 0,65 trở lên. Thấp từ 0,40 trở xuống. Đây là phép kiểm bề mặt có thể lặp lại, chưa phải phân loại độ khó của E5 hay BM25.
 

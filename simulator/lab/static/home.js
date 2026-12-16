@@ -50,7 +50,7 @@ document.getElementById("new").addEventListener("submit", async (event) => {
   const body = {
     nguoi: [...Array(count).keys()].map((i) => ({ ten: f[`ten${i}`].value, bao_ve: f[`bv${i}`].checked, danh_ba: f[`db${i}`].checked })),
     he: f.he.value, tick_ms: Number(f.tick_ms.value), tre_hien_thi: Number(f.tre.value),
-    dinh_dang: kind,   // đường khởi chạy bình thường tạo phiên đợt 3 (hoặc đợt 2); API mặc định vẫn là lab-messaging/1
+    dinh_dang: kind,   // The normal launcher requests phase 3 or 2 while the API preserves compatibility.
   };
   try {
     const created = await api("/api/phien", body, { retries: 0 });

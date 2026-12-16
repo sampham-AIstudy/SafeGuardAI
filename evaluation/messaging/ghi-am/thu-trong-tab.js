@@ -1,8 +1,8 @@
-// Chạy trong Console của cửa sổ chat thuộc phiên hư cấu mới, trên loopback.
-// Chỉ thay nguồn thu trong tab thử, không gửi tin hoặc mở micro vật lý.
+// Run in the console of a fresh fictional chat on loopback.
+// Replace the test tab's input without sending messages or opening a physical microphone.
 (async () => {
   if (!["127.0.0.1", "localhost"].includes(location.hostname) ||
-      !document.querySelector("#mic") || rec) throw Error("Cần một cửa sổ chat Lab đang rảnh.");
+      !document.querySelector("#mic") || rec) throw Error("An idle Lab chat window is required.");
   const devices = navigator.mediaDevices;
   const original = Object.getOwnPropertyDescriptor(devices, "getUserMedia");
   const context = new AudioContext();
@@ -16,7 +16,7 @@
       if (check()) return;
       await wait(100);
     }
-    throw Error("Hết thời gian chờ trạng thái bản thu");
+    throw Error("Timed out waiting for recording state");
   }
   const results = [];
   try {
@@ -34,16 +34,16 @@
       document.querySelector("#recorder .primary").click();
       await until(() => ["loi", "nghe_lai"].includes(rec?.stage));
       const result = { amplitude, meter, message: rec.text || rec.diagnostic };
-      if (track.readyState !== "ended") throw Error("Luồng thu chưa đóng");
+      if (track.readyState !== "ended") throw Error("Recording stream still open");
       if (!amplitude) {
-        if (meter !== 0 || !rec.text?.includes("im lặng") || rec.blob) throw Error("Lọt bản im lặng");
+        if (meter !== 0 || !rec.text?.includes("im lặng") || rec.blob) throw Error("Silent recording passed the check");
       } else {
-        if (meter <= 0 || rec.stage !== "nghe_lai") throw Error("Mất tín hiệu thử");
+        if (meter <= 0 || rec.stage !== "nghe_lai") throw Error("Test signal missing");
         const pcm = await context.decodeAudioData(await rec.blob.arrayBuffer());
         const samples = pcm.getChannelData(0);
         result.peak = samples.reduce((peak, x) => Math.max(peak, Math.abs(x)), 0);
-        if (result.peak < 0.1) throw Error("Mất tín hiệu trong tệp");
-        if (pcm.duration < 16 || pcm.duration > 19) throw Error("Sai thời lượng");
+        if (result.peak < 0.1) throw Error("Signal missing from file");
+        if (pcm.duration < 16 || pcm.duration > 19) throw Error("Unexpected duration");
         result.seconds = pcm.duration;
       }
       results.push(result);

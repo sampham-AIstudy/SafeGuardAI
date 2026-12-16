@@ -1,4 +1,4 @@
-"""Chạy M1 trong Lab với llama.cpp cục bộ, lưu vết trong thư mục mới ngoài Git."""
+"""Run M1 in Lab with local llama.cpp and save the trace in a new directory outside Git."""
 
 import argparse
 import base64
@@ -219,10 +219,10 @@ def argument_parser(description, *, allow_vision=True):
         suite.add_argument("--fixture", action="store_true")
     else:
         parser.set_defaults(fixture=False)
-    suite.add_argument("--fixture-text", action="store_true", help="Kiểm kỹ thuật bằng bản chữ của phiếu")
+    suite.add_argument("--fixture-text", action="store_true", help="Run the technical check with the text version of the form")
     suite.add_argument("--inputs", type=Path)
-    parser.add_argument("--browser", action="store_true", help="Chờ trình duyệt xác nhận trong lượt fixture")
-    parser.add_argument("--port", type=int, default=8876, help="Cổng llama.cpp trên loopback")
+    parser.add_argument("--browser", action="store_true", help="Wait for browser confirmation during the fixture run")
+    parser.add_argument("--port", type=int, default=8876, help="Loopback port for llama.cpp")
     return parser
 
 
@@ -230,7 +230,7 @@ def main():
     parser = argument_parser(__doc__)
     args = parser.parse_args()
     if args.browser and not (args.fixture or args.fixture_text):
-        parser.error("--browser chỉ dùng cho fixture hư cấu.")
+        parser.error("--browser is only available for fictional fixtures.")
     run(args)
 
 

@@ -1,4 +1,4 @@
-"""Chấm nguồn gốc của tác giả và lỗi bộ đọc trên BABILong, chỉ chạy cục bộ."""
+"""Score original supporting evidence and reader errors on BABILong locally."""
 
 import argparse
 from bisect import bisect_right
@@ -44,7 +44,7 @@ def annotations(archive, task):
 
 
 def locate(sequence, document, reverse=False):
-    """Ghép câu gốc theo vị trí ký tự, kể cả khi câu ghép với nền PG-19."""
+    """Match original sentences by character position, including sentences embedded in PG-19 text."""
     positions = []
     targets = sequence if not reverse else reversed(sequence)
     boundary = len(document) if reverse else 0
@@ -58,7 +58,7 @@ def locate(sequence, document, reverse=False):
 
 
 def retrieval_positions(document, retrieved):
-    # BM25 phân xử câu trùng tuyệt đối bằng vị trí mới hơn, với cùng điểm và số từ.
+    # When the score and word count tie, BM25 breaks exact duplicate ties in favor of the later position.
     remaining = Counter(retrieved.splitlines())
     positions = set()
     for i in range(len(document) - 1, -1, -1):

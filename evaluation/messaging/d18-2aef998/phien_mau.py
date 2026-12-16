@@ -1,4 +1,4 @@
-"""Dựng hai phiên dùng chung PDF hư cấu trên SQLite mới để tái kiểm qua trình duyệt."""
+"""Prepare two sessions sharing a fictional PDF in fresh SQLite for browser checks."""
 import argparse
 import hashlib
 import sqlite3
@@ -14,7 +14,7 @@ def main():
     parser.add_argument("db", type=Path)
     parser.add_argument("dong", choices=["hong", "thieu", "lanh"])
     args = parser.parse_args()
-    # Tạo độc quyền để chỉ sửa SQLite mới của phép kiểm này.
+    # Create exclusively to avoid modifying an existing database.
     with args.db.open("xb"):
         pass
     path = Path("simulator/messaging/mau/hoa-don-hu-cau.pdf")

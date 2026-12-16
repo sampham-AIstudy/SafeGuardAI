@@ -1,8 +1,13 @@
-"""Ứng dụng Modal cho lượt chẩn đoán M3 do Lead khởi chạy; tái dùng Volume Omni, ảnh nền và hợp đồng của M3.
+"""Modal app for the M3 diagnostic run started by the Lead; reuses the Omni Volume, base image and contracts of M3.
 
-Chỉ nội dung từng yêu cầu được gửi đi. Gói, đáp án, mã ca, mốc và tên tệp ở lại máy chạy lệnh.
-Engine phục vụ chọn bằng biến môi trường M3D_ENGINE=vllm|hf lúc chạy lệnh và dùng chung cho cả ba mô hình.
-Pin phần mềm ghim tại đây, không đọc theo M3, để thay đổi đang thử ở M3 không đổi ngầm môi trường đo.
+Only the content of each request leaves the machine. The package, answer key, case ids, steps and file names
+stay on the machine that runs the command. The serving engine is chosen with M3D_ENGINE=vllm|hf when the
+command runs and is shared by all three models. Software pins live here, not in M3, so a change being tried
+in M3 cannot silently change the measurement environment.
+
+Fail closed: ``main`` and ``cache`` refuse unless a run_guard.Guard is open in the process, and each remote
+request passes ``run_guard.checkpoint()``. No entry point opens a guard yet; wiring one needs approved limits.
+Strings returned in result dicts and ServiceError messages land in trace rows and stay as recorded.
 """
 
 from io import BytesIO
@@ -24,7 +29,7 @@ from experiments.m3_diagnostic.runner import (
 
 ENGINE = os.environ.get("M3D_ENGINE", "vllm")
 if ENGINE not in ("vllm", "hf"):
-    raise ValueError("M3D_ENGINE phải là vllm hoặc hf.")
+    raise ValueError("M3D_ENGINE must be vllm or hf.")
 HF_PINS = ("torch==2.8.0", "torchvision==0.23.0", "torchaudio==2.8.0", "transformers==4.57.1",
            "accelerate==1.10.1", "huggingface_hub==0.35.3", "Pillow==11.3.0")
 VLLM_PINS = ("vllm==0.14.1", "transformers==4.57.6", "Pillow==11.3.0")
@@ -67,11 +72,14 @@ def download_controls():
             ready.write_text(revision)
             control_volume.commit()
         done.append(f"{name}@{revision}")
-    return "Trọng số đối chứng sẵn trong Volume: " + ", ".join(done)
+    return "Control weights ready in the Volume: " + ", ".join(done)
 
 
 @cache_app.local_entrypoint()
 def cache():
+    from experiments.m4 import run_guard
+
+    run_guard.checkpoint(send=True)  # fail closed: a download is paid Modal CPU time, reserved like a request
     call = download_controls.spawn()
     try:
         print(call.get(timeout=CPU_TIMEOUT + 120))
@@ -80,10 +88,10 @@ def cache():
         raise
 
 
-# ---------------------------------------------------------------- dựng đầu vào, dùng chung cho hai engine
+# ---------------------------------------------------------------- input building, shared by both engines
 
 def split_images(messages):
-    """Giải mã tối đa ba ảnh đã kiểm cỡ; trả nội dung với chỗ giữ ảnh theo đúng thứ tự."""
+    """Decode at most three size-checked images; return the content with image placeholders in order."""
     from PIL import Image
 
     images, content = [], []
@@ -92,20 +100,20 @@ def split_images(messages):
             content.append({"type": "text", "text": item["text"]})
             continue
         if item["type"] != "image" or len(images) >= MAX_IMAGES or len(item["bytes"]) > MAX_IMAGE_BYTES:
-            raise ValueError("Ảnh vượt giới hạn chẩn đoán M3.")
+            raise ValueError("Images exceed the M3 diagnostic limits.")
         with Image.open(BytesIO(item["bytes"])) as image:
             if image.width * image.height > MAX_IMAGE_PIXELS:
-                raise ValueError("Ảnh vượt giới hạn điểm ảnh.")
+                raise ValueError("Image exceeds the pixel limit.")
             images.append(image.convert("RGB"))
         content.append({"type": "image"})
     return images, content
 
 
 def render(kind, processor, messages):
-    """Áp mẫu chat của chính mô hình. Omni và Qwen3-4B bật Thinking; Qwen3-VL bản Instruct."""
+    """Apply the model's own chat template. Omni and Qwen3-4B with thinking on; Qwen3-VL is the Instruct build."""
     if kind == "text":
         if any(item["type"] != "text" for item in messages[1]["content"]):
-            raise ValueError("Qwen3-4B chỉ nhận chữ.")
+            raise ValueError("Qwen3-4B accepts text only.")
         user = "\n".join(item["text"] for item in messages[1]["content"])
         return processor.apply_chat_template([messages[0], {"role": "user", "content": user}], tokenize=False,
                                              add_generation_prompt=True, enable_thinking=True), []
@@ -121,14 +129,14 @@ def render(kind, processor, messages):
 
 
 def encode(kind, processor, messages):
-    """Đầu vào dạng tensor của transformers; cũng dùng để kiểm mẫu chat và số token tại máy."""
+    """Tensor inputs for transformers; also used to check the chat template and token counts locally."""
     text, images = render(kind, processor, messages)
     if kind == "text":
         return text, processor(text, return_tensors="pt")
     return text, processor(text=[text], images=images or None, return_tensors="pt", padding=True)
 
 
-# ---------------------------------------------------------------- phía container
+# ---------------------------------------------------------------- container side
 
 def versions():
     import importlib.metadata as metadata
@@ -150,7 +158,7 @@ def eos_ids(tokenizer, path):
 
 
 class Engine:
-    """Nạp và sinh xác định một mẫu; trả chữ đã sinh nguyên dạng, kể cả phần suy nghĩ."""
+    """Load and generate one sample deterministically; return the raw generated text, thinking included."""
 
     kind = path = None
 
@@ -248,7 +256,7 @@ class Engine:
 def ready(path, revision):
     marker = Path(path) / ".ready"
     if not marker.is_file() or marker.read_text() != revision:
-        raise RuntimeError("Volume thiếu đúng bản trọng số. Chạy bước nạp CPU trước.")
+        raise RuntimeError("The Volume lacks the pinned weights. Run the CPU download step first.")
 
 
 @app.cls(image=gpu_image, gpu=OMNI["gpu"], cpu=OMNI["cpu"], memory=OMNI["memory"],
@@ -260,7 +268,7 @@ class OmniDiagnostic(Engine):
     @modal.enter()
     def start(self):
         if not OMNI_READY.is_file() or OMNI_READY.read_text() != MODELS["omni"]["revision"]:
-            raise RuntimeError("Volume thiếu đúng bản Qwen Omni. Chạy bước nạp CPU của M3 trước.")
+            raise RuntimeError("The Volume lacks the pinned Qwen Omni. Run the M3 CPU download step first.")
         self.load()
 
     @modal.method()
@@ -300,13 +308,15 @@ class VisionControl(Engine):
         return self.infer(messages)
 
 
-# ---------------------------------------------------------------- phía máy chạy lệnh
+# ---------------------------------------------------------------- command side
 
 def remote(handle, spec):
-    """Gửi một yêu cầu, chờ có hạn, hủy và kết thúc container nếu quá hạn. Không tự thử lại."""
+    """Send one request, wait with a deadline, cancel and terminate the container when late. Never retry."""
     def call(messages, remaining):
+        from experiments.m4 import run_guard  # local side only; the container image does not ship it
         if remaining <= 0:
             raise ServiceError("Hết thời gian pha.")
+        run_guard.checkpoint(send=True)  # refuses without an open guard and an unused reservation; uses it
         function_call = None
         try:
             function_call = handle.run.spawn(messages)
@@ -328,9 +338,14 @@ def remote(handle, spec):
 @app.local_entrypoint()
 def main(output: str, package: str = str(PACKAGE), only: str = ",".join(BACKENDS), resume: bool = False,
          omni_seconds: int = DEFAULT_PHASE["omni"], control_seconds: int = DEFAULT_PHASE["qwen3_4b"]):
+    from experiments.m4 import run_guard
+
+    # Fail closed: this entry point has no approved cumulative budget yet. It refuses before reading
+    # credentials or calling Modal or Cloudflare until it is wired to a run_guard.Guard with approved limits.
+    run_guard.require_active()
     selected = [name.strip() for name in only.split(",") if name.strip()]
     if not selected or any(name not in BACKENDS for name in selected):
-        raise ValueError("--only nhận các giá trị: " + ", ".join(BACKENDS))
+        raise ValueError("--only accepts: " + ", ".join(BACKENDS))
     backends = {"omni": remote(OmniDiagnostic(), OMNI), "qwen3_4b": remote(TextControl(), SMALL),
                 "qwen3_vl_4b": remote(VisionControl(), SMALL)}
     if "clef" in selected:

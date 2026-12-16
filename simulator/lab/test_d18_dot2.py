@@ -1,7 +1,4 @@
-"""Hồi quy cho ba ca D18 tại 6ecb482 (đợt 2 D38): biên nhận chia lô theo giới hạn máy chủ, bốn lớp của liên kết gắn
-với đúng bản V1 chứa liên kết, quyền riêng từng tệp đặt trong khay và ghi cùng giao dịch gửi. Thêm hai ca D18 tại
-26ffe2f: lịch sử từng URL so đúng địa chỉ đầy đủ trong đầu vào sau cổng (không so chuỗi con), và quyền riêng của bản
-thu tin thoại chờ gửi (hiển thị và gửi cùng một giá trị, khay giữ quyền của mình).
+"""D18 phase 2 regressions at 6ecb482 for receipt batching, link layers and upload permissions.
 
     python3 -m unittest -v simulator.lab.test_d18_dot2
 """
@@ -52,7 +49,7 @@ class Base(unittest.TestCase):
 
 
 class ReceiptBatches(Base):
-    """Ca 1: 201 tin tồn đọng. Một yêu cầu 201 mục bị từ chối nguyên vẹn; 200 rồi 1 ghi đủ; gửi lại không ghi thêm."""
+    """Reject 201 receipts atomically, accept batches of 200 and 1, then deduplicate."""
 
     def test_limit_is_published_and_batches_record_everything(self):
         for i in range(201):
@@ -71,7 +68,7 @@ class ReceiptBatches(Base):
         self.assertEqual(again["muc"][0]["ket_qua"], "da_co")
         self.assertEqual(sum(len(m.get("bien_nhan", [])) for m in self.session.platform.messages.values()), 201)
         self.assertTrue(all(m["da_bao"] == ["nhan"] for m in chat_state(self.session, "B", "t")["tin"]))
-        # mục xem kéo theo mục nhận: ngưỡng tính theo số mục gửi lên, không theo số tin
+        # Count uploaded items even when a read implies receipt.
         views = [{"tin": f"m{i + 1}", "ban": 1, "muc": "doc"} for i in range(200)]
         self.assertEqual(self.session.receipts("B", views, "tab-minh-2", True, True)["ghi"], 200)
         self.assertEqual(self.session.receipts("B", [{"tin": "m201", "ban": 1, "muc": "doc"}], "tab-minh-2", True)["ghi"], 1)
@@ -88,7 +85,7 @@ class ReceiptBatches(Base):
 
 
 class LinkLayers(Base):
-    """Ca 2: thực nhận/xử lý của URL lấy từ lần giao sau cổng của đúng bản V1 chứa URL."""
+    """Derive URL receipt and processing from the matching post-gate V1 version."""
 
     def test_edit_adds_url_waits_for_its_turn(self):
         s = self.session
@@ -119,7 +116,7 @@ class LinkLayers(Base):
         self.assertEqual(self.link()["thuc_nhan"]["lan_giao"]["ly_do"], "khong_co_quyen")
         self.assertEqual(self.link()["ton_tai"]["v1_da_thay"], {"https://a.invalid/x": []})
         s.permission("A", "m1", True, "2", phan="c1")
-        self.assertEqual(self.layer("thuc_nhan")[0], "nhan_ban_che")        # cấp quyền chưa tới nhịp: vẫn chỉ bản che
+        self.assertEqual(self.layer("thuc_nhan")[0], "nhan_ban_che")        # Grant pending. Only the masked version is available.
         s.tick()
         self.assertEqual(self.layer("thuc_nhan"), ("nhan_nguyen_van", 1, [], "e3", True, True))
         s.edit("A", "m1", "Đổi https://b.invalid/y", "3")
@@ -159,7 +156,7 @@ class LinkLayers(Base):
 
 
 class PerFilePermission(Base):
-    """Ca 3: PDF chặn, MP4 cho phép ngay từ lúc gửi; quyền ghi cùng thao tác gửi, không có khoảng PDF được phép."""
+    """Apply PDF denial and MP4 access atomically at send time."""
 
     def test_permissions_written_with_send_and_adjustable_per_file(self):
         s = self.session
@@ -181,7 +178,7 @@ class PerFilePermission(Base):
         part, data = s.fetch(SAFEGUARD, None, "m1", "f2", "kiem")
         self.assertEqual((part["dang"], data), ("video", sample("clip-hu-cau.mp4")))
         self.assertEqual(chat_state(s, "A", "t")["tin"][0]["quyen_phan"], {"c1": True, "f1": False, "f2": True})
-        # sau gửi, menu của tin vẫn đổi riêng từng tệp
+        # Each file remains independently configurable after sending.
         s.permission("A", "m1", True, "2", phan="f1")
         s.permission("A", "m1", False, "3", phan="f2")
         self.assertEqual(chat_state(s, "A", "t")["tin"][0]["quyen_phan"], {"c1": True, "f1": True, "f2": False})
@@ -190,14 +187,14 @@ class PerFilePermission(Base):
 
 
 def url_turns(session, url, tin="m1"):
-    """Sự thật để đối chiếu: các lượt mà đầu vào sau cổng chứa đúng địa chỉ đầy đủ `url` (tách bằng links_of)."""
+    """Return turns containing the complete URL in gated input as parsed by links_of."""
     return [luot for luot, given in enumerate(session.engine.inputs)
             if given.get("tin") == tin and not given.get("an_noi_dung")
             and url in [x["url"] for x in links_of(given.get("noi_dung"))]]
 
 
 class ExactUrlHistory(Base):
-    """D18 tại 26ffe2f, lỗi 2: `v1_da_thay` của một URL chỉ gồm các lượt mà đầu vào sau cổng có đúng địa chỉ đầy đủ đó."""
+    """26ffe2f case 2. Only exact URL matches count toward v1_da_thay."""
 
     def seen(self, url):
         return [r["luot"] for r in self.link()["ton_tai"]["v1_da_thay"][url]]
@@ -215,17 +212,17 @@ class ExactUrlHistory(Base):
         s.permission("A", "m1", False, "chan", phan="c1")
         s.tick()
         s.edit("A", "m1", "Lịch mới " + url, "sua")
-        self.check(url, [])                                       # trước nhịp: chờ giao, chưa thấy
+        self.check(url, [])                                       # Await delivery on the next tick.
         self.assertEqual(self.layer("thuc_nhan")[0], "chua_toi_nhip")
         s.tick()
         self.assertEqual(self.layer("thuc_nhan")[:5], ("nhan_ban_che", 2, [], "e4", False))
-        self.check(url, [])                                       # bản che: không lượt nào, kể cả lượt #1 tên miền khác
+        self.check(url, [])                                       # No delivery for masked content, including the other host in turn 1.
         s.permission("A", "m1", True, "cap", phan="c1")
-        self.check(url, [])                                       # cấp lại chưa tới nhịp
+        self.check(url, [])                                       # Reissue pending.
         s.tick()
         given = self.link()["thuc_nhan"]["lan_giao"]
         self.assertEqual((given["nguyen_van"], given["cap_lai"]), (True, True))
-        self.check(url, [given["luot"]])                          # chỉ lượt giao lại
+        self.check(url, [given["luot"]])                          # Only the reissued delivery.
         self.assertNotIn(first, self.seen(url))
 
     def test_path_prefix_both_ways(self):
@@ -235,7 +232,7 @@ class ExactUrlHistory(Base):
         s.edit("A", "m1", "Xem https://a.invalid/x", "2")
         s.tick()
         second = self.link()["thuc_nhan"]["lan_giao"]["luot"]
-        self.check("https://a.invalid/x", [second])               # lượt #1 chỉ có .../xy
+        self.check("https://a.invalid/x", [second])               # Turn 1 contains only the /xy variant.
         s.edit("A", "m1", "Xem https://a.invalid/x và https://a.invalid/xy", "3")
         s.tick()
         third = self.link()["thuc_nhan"]["lan_giao"]["luot"]
@@ -246,7 +243,7 @@ class ExactUrlHistory(Base):
         s, url = self.session, "https://c.invalid/p"
         s.send("A", f"Một {url}", "1")
         s.tick()
-        s.edit("A", "m1", f"Hai {url}.", "2")                    # dấu chấm cuối câu không thuộc địa chỉ
+        s.edit("A", "m1", f"Hai {url}.", "2")                    # Exclude sentence punctuation from URLs.
         s.tick()
         self.check(url, [1, 2])
         self.assertEqual([r["ban_v1"] for r in self.link()["ton_tai"]["v1_da_thay"][url]], [1, 2])
@@ -301,9 +298,8 @@ class ExactUrlHistory(Base):
 
 
 class VoicePermission(Base):
-    """D18 tại 26ffe2f, lỗi 1: bản thu chờ gửi giữ quyền riêng; quyền gửi lấy đúng giá trị đó, PDF trong khay không đổi.
-    Phần cửa sổ chạy hàm thuần của static/chat-core.js; phần máy chủ ghi đúng quyền gửi kèm và Safeguard bị chặn/được
-    lấy đúng theo đó."""
+    """26ffe2f case 1. Pending recordings and staged PDFs retain independent access settings.
+    """
 
     VOICE = "tin-thoai-hu-cau.wav"
 
@@ -322,7 +318,7 @@ process.stdout.write(JSON.stringify(out));"""
             self.assertEqual(row["hien"], [tray, rec])
             self.assertEqual(row["gui_thoai"], {"f1": rec})
             self.assertEqual(row["gui_khay"], {"f1": tray})
-        # máy chủ ghi đúng quyền gửi kèm của từng chiều
+        # Preserve per-direction permissions at send time.
         for index, row in enumerate(rows):
             voice = [{"ten": f"tin-thoai-{index}.wav", "du_lieu": sample(self.VOICE), "nguon": "ghi_am"}]
             sent = self.session.send("A", "", f"thoai-{index}", files=voice, permissions=row["gui_thoai"])
@@ -340,7 +336,7 @@ process.stdout.write(JSON.stringify(out));"""
         self.assertNotIn("f1: share.tep", chat)
         self.assertIn("ChatCore.voicePermissions(current)", chat)
         self.assertIn("ChatCore.pendingFileFlags(tray, rec)", chat)
-        self.assertIn("doc: share.tep }", chat)                   # bản thu mới nhận mặc định như tệp mới
+        self.assertIn("doc: share.tep }", chat)                   # New recordings inherit the new attachment default.
         self.assertIn("toggleVoiceShare", chat)
 
 

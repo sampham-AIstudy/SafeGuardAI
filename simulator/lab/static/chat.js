@@ -3,37 +3,37 @@
 const TOKEN = location.pathname.split("/").filter(Boolean)[1];
 const BASE = `/api/chat/${TOKEN}`;
 let state = null;
-let editing = null;          // mã tin đang sửa
-let menuFor = null;          // mã tin đang mở menu ⋯
+let editing = null;          // Message being edited.
+let menuFor = null;          // Message with an open menu.
 let lastSignature = "";
-const acked = new Set();     // lệnh đã xác nhận vẽ (mỗi hội thoại có thẻ riêng, nên nhớ theo từng lệnh)
+const acked = new Set();     // Track acknowledged renders by command because cards belong to conversations.
 let highlight = new Set();
-let tray = [];               // [{file, url}] tệp chờ gửi, theo đúng thứ tự sẽ gửi
+let tray = [];               // Pending files and URLs in send order.
 let sending = false;
-let replyTo = null;          // {tin, ban, nguoi_gui, chu}: bản tin đang trả lời (bản người dùng thấy lúc bấm Trả lời)
-let rec = null;              // thu tin thoại: {stage: xin_quyen | dang_thu | nghe_lai | loi, ...}
-const share = { chu: true, tep: true };   // Safeguard được đọc phần nào của tin sắp gửi
-const images = new Map();    // url tải -> Promise<blob URL>: mỗi ảnh chỉ tải một lần trong tab
-const loaded = new Map();    // url tải -> blob URL đã có (vẽ lại không nhấp nháy)
-const mediaNodes = new Map(); // url tải -> khối phát âm thanh/video, giữ qua các lần vẽ lại để không ngắt khi đang phát
-// Biên nhận (lab-messaging/2): mỗi tab một mã; "doc" chỉ khi bong bóng ≥ 50% trong vùng nhìn và tab đang hiện.
+let replyTo = null;          // Snapshot tin, ban, nguoi_gui and chu when the user chooses Reply.
+let rec = null;              // Recording stages include xin_quyen, dang_thu, nghe_lai and loi.
+const share = { chu: true, tep: true };   // Safeguard access for the outgoing message.
+const images = new Map();    // Cache one blob URL promise per download URL per tab.
+const loaded = new Map();    // Reuse loaded blob URLs to avoid flicker.
+const mediaNodes = new Map(); // Keep media elements across redraws to avoid interrupting playback.
+// Use a per-tab receipt ID. Require at least half the bubble in view for doc.
 const TAB = "tab-" + (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(16).slice(2, 10));
-const seen = new Set();      // "tin@ban" của bong bóng người kia đang trong vùng nhìn
-const pending = new Set();   // "tin@ban:muc" tab này đã gửi hoặc đang gửi
+const seen = new Set();      // Visible incoming bubble keys (tin@ban).
+const pending = new Set();   // Receipt keys already sent or pending in this tab (tin@ban:muc).
 let observer = null;
 let flushing = false;
-let otherCount = null;       // số tin người kia ở lần vẽ trước (để hiện "↓ Tin mới" khi đang cuộn lên)
+let otherCount = null;       // Previous incoming count for the new-message indicator while scrolled up.
 let unseenNew = 0;
-// Đợt 3 (lab-messaging/3): hội thoại đang mở nằm trong địa chỉ (#hoi-thoai-2) để tải lại trang vẫn đúng chỗ. Mỗi hội
-// thoại giữ bản nháp riêng (chữ, tin đang trả lời, khay tệp, quyền Safeguard của tin sắp gửi) khi đổi qua lại.
+// Keep the active phase 3 conversation in the URL fragment.
+// Save text, replies, attachments and permissions per draft.
 let conv = decodeURIComponent(location.hash.slice(1)) || null;
 const drafts = new Map();
-// Hội thoại không mở có bản chưa báo nhận: tải chính hội thoại đó rồi mới báo "đã nhận" cho đúng bản đã tải.
-const otherViews = new Map();   // hội thoại -> danh sách tin trong phản hồi đã tải
+// Load inactive chats before acknowledging their pending versions.
+const otherViews = new Map();   // Map conversations to messages in loaded responses.
 const loadingOthers = new Set();
-let forwardRedraw = null;       // hộp chuyển tiếp đang mở: cập nhật ô quyền chưa chỉnh khi nguồn đổi
-let pendingJump = null;      // tin cần cuộn tới sau khi hội thoại vừa chọn tải xong
-let resetScroll = false;     // vừa đổi hội thoại: vẽ xong thì về cuối
+let forwardRedraw = null;       // Refresh untouched permissions in the open forwarding dialog.
+let pendingJump = null;      // Scroll target after loading the selected conversation.
+let resetScroll = false;     // Scroll to the bottom after switching.
 
 const rich = () => !!state && String(state.dinh_dang).startsWith("lab-messaging/");
 const feature = (key) => !!(state && state.tinh_nang && state.tinh_nang[key]);
@@ -62,7 +62,7 @@ async function refresh() {
     next = await api(`${BASE}/trang_thai${asked ? `?hoi_thoai=${encodeURIComponent(asked)}` : ""}`, undefined, { retries: 0 });
   } catch (error) {
     if (asked && error instanceof ApiError && (error.status === 403 || error.status === 404)) {
-      conv = null;   // địa chỉ trỏ tới hội thoại không có hoặc không thuộc về mình: mở hội thoại mặc định
+      conv = null;   // Use the default chat for missing or inaccessible targets.
       history.replaceState(null, "", location.pathname);
       toast("Không mở được hội thoại này: " + error.message);
       return;
@@ -70,7 +70,7 @@ async function refresh() {
     document.getElementById("clock").textContent = "mất kết nối máy chủ…";
     return;
   }
-  if (asked !== conv) return;   // đã đổi hội thoại trong lúc chờ: bỏ kết quả của hội thoại cũ
+  if (asked !== conv) return;   // Discard responses for previously selected conversations.
   state = next;
   if (state.hoi_thoai && conv !== state.hoi_thoai) {
     conv = state.hoi_thoai;
@@ -80,7 +80,7 @@ async function refresh() {
   const signature = JSON.stringify([state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
     lastSignature = signature;
-    if (editing !== null && document.querySelector(".editor")) renderGuard(state.toi);   // giữ chữ đang sửa
+    if (editing !== null && document.querySelector(".editor")) renderGuard(state.toi);   // Preserve edits in progress.
     else render();
   }
   if (forwardRedraw) forwardRedraw();
@@ -88,8 +88,8 @@ async function refresh() {
   flushReceipts();
 }
 
-// Tải các hội thoại không mở còn bản chưa báo nhận (không ghi gì phía máy chủ), giữ đúng phản hồi đã tải để báo
-// "đã nhận" cho chính các bản trong đó. Mỗi hội thoại một yêu cầu đang chạy.
+// Load inactive conversations with outstanding receipts without writing server state.
+// Acknowledge only returned versions. Allow one in-flight fetch per conversation.
 function loadOthers() {
   if (!state || !feature("bien_nhan")) return;
   for (const id of ChatCore.conversationsToLoad(state.cac_hoi_thoai, state.hoi_thoai, pending)) {
@@ -126,11 +126,11 @@ function render() {
   renderMessages();
 }
 
-// ---- đợt 3: danh sách hội thoại ----
+// Phase 3 conversation list
 function renderConversations() {
   const aside = document.getElementById("convs");
   const list = state.cac_hoi_thoai || [];
-  aside.hidden = list.length < 2;   // người chỉ có một hội thoại thấy cửa sổ như trước
+  aside.hidden = list.length < 2;   // Keep the original layout for single-chat users.
   if (aside.hidden) return;
   document.getElementById("convlist").replaceChildren(...list.map((c) => {
     const active = c.id === state.hoi_thoai;
@@ -149,8 +149,8 @@ function renderConversations() {
   }));
 }
 
-// Đổi hội thoại: cất bản nháp của hội thoại đang mở, lấy bản nháp của hội thoại mới, bỏ menu và chế độ sửa, rồi tải
-// trạng thái hội thoại mới. `jumpTo`: tin cần cuộn tới sau khi tải (đường về tin gốc, bản sao đã chuyển tiếp).
+// Swap drafts before loading the new conversation.
+// Use jumpTo to locate a source message after loading.
 function switchConversation(id, jumpTo) {
   if (!state || !state.cac_hoi_thoai) return;
   if (id === state.hoi_thoai && id === conv) { if (jumpTo) jump(jumpTo); return; }
@@ -160,7 +160,7 @@ function switchConversation(id, jumpTo) {
   text.value = next.text;
   replyTo = next.replyTo;
   tray = next.tray;
-  Object.assign(share, next.share);   // quyền Safeguard của bản nháp hội thoại mới, không mang theo từ hội thoại cũ
+  Object.assign(share, next.share);   // Restore only the new conversation's draft permissions.
   editing = null;
   menuFor = null;
   pendingJump = jumpTo || null;
@@ -182,7 +182,7 @@ window.addEventListener("hashchange", () => {
   if (wanted && wanted !== conv) switchConversation(wanted);
 });
 
-// Hạn mức hiện trước khi gửi: mỗi tệp và dung lượng tệp còn lại của phiên (tệp đã có trong phiên không tính lại).
+// Show per-file and remaining session quotas before sending.
 function quotaText() {
   const g = state.gioi_han;
   const perMessage = g.tin_tep_toi_da ? ` · tổng ${fmtSize(g.tin_tep_toi_da)} mỗi tin` : "";
@@ -209,7 +209,7 @@ function renderGuard(me) {
   }
   if (screen && !acked.has(screen.so)) {
     const so = screen.so;
-    requestAnimationFrame(() => requestAnimationFrame(() => {   // sau khi trình duyệt đã vẽ
+    requestAnimationFrame(() => requestAnimationFrame(() => {   // After browser paint.
       api(`${BASE}/da_ve`, { lenh: so, tab: document.visibilityState }, { retries: 2 }).then(() => { acked.add(so); }).catch(() => {});
     }));
   }
@@ -256,8 +256,8 @@ function fileCard(part, note) {
       note ? el("span", { class: "small muted" }, note) : null));
 }
 
-// Âm thanh/video phát ngay trong hội thoại. Trình duyệt không phát được (kiểu không hỗ trợ hoặc lỗi giải mã) thì
-// thay bằng thẻ tệp tải về. Khối được giữ theo địa chỉ: vẽ lại hội thoại không ngắt bản đang phát.
+// Play audio and video inline when supported, otherwise
+// offer a downloadable file. Cache elements by URL to preserve playback.
 function mediaNode(part) {
   if (part.byte_loi) return fileCard(part);
   if (mediaNodes.has(part.url)) return mediaNodes.get(part.url);
@@ -289,7 +289,7 @@ function partNode(p) {
   return fileCard(p);
 }
 
-// Liên kết: chỉ là chữ có kiểu riêng; bấm để xem tên miền và địa chỉ, không có href ra ngoài, không tải trước.
+// Render links as styled text without href and preview domain and address on click.
 function captionNode(textValue, links) {
   if (!links || !links.length) return el("div", { class: "caption" }, textValue);
   const hosts = [...new Set(links.map((x) => x.mien).filter(Boolean))];
@@ -311,7 +311,7 @@ function quoteNode(m) {
   el("span", { class: "q-text" }, q.chu), q.ghi_chu ? el("span", { class: "q-note" }, q.ghi_chu) : null);
 }
 
-// Nhãn bản sao chuyển tiếp. Người ở đích chỉ thấy tác giả và số bản; thành viên hội thoại nguồn có thêm đường về.
+// Show only author and version to destination-only readers.
 function forwardNode(m) {
   const f = ChatCore.forwardLabel(m.chuyen_tiep, state.toi.id);
   if (!f) return null;
@@ -413,7 +413,7 @@ function messageMenu(m) {
   if (feature("tra_loi")) items.push(el("button", { type: "button", onclick: () => startReply(m) }, "Trả lời"));
   if (canForward(m)) items.push(el("button", { type: "button", onclick: () => openForward(m) }, "Chuyển tiếp"));
   if (m.cua_toi) {
-    // bản sao chuyển tiếp không sửa được (giữ đúng nội dung đã sao), chỉ thu hồi riêng
+    // Forwarded copies are immutable and independently withdrawable.
     if (!m.chuyen_tiep) items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
     items.push(el("button", { type: "button", onclick: () => { menuFor = null; withdraw(m.tin); } }, "Thu hồi"));
   }
@@ -450,7 +450,7 @@ async function act(path, body, okText) {
   }
 }
 
-// ---- đợt 3: chuyển tiếp ----
+// Phase 3 forwarding
 function canForward(m) {
   return feature("chuyen_tiep") && !m.thu_hoi && (m.phan || []).length > 0
     && (state.cac_hoi_thoai || []).some((c) => c.id !== state.hoi_thoai);
@@ -461,15 +461,15 @@ function partPreview(p) {
   return `${p.ten} · ${fmtSize(p.kich_thuoc)}`;
 }
 
-// Hộp chuyển tiếp: chọn hội thoại đích và đúng các phần sẽ sao; nhóm "Nghiên cứu" đặt Safeguard ở đích được đọc phần
-// nào của bản sao. Ô quyền chưa chỉnh theo quyền của tin gốc lúc gửi (máy chủ đọc trong giao dịch ghi bản sao; hộp cập
-// nhật theo nguồn khi đang mở); ô đã chỉnh là lựa chọn chủ động, gửi đúng như thế. Gửi kèm bản đang thấy: tin gốc vừa
-// sửa thì máy chủ từ chối.
+// Choose the destination and exact parts to copy. Configure Safeguard access
+// per copied part. Unmodified controls follow source permissions until send.
+// Send explicit overrides unchanged. If the source version changes,
+// the server rejects the stale request.
 function openForward(m) {
   menuFor = null;
   lastSignature = "";
   render();
-  const source = { tin: m.tin, ban: m.ban, phan: m.phan, quyen_phan: m.quyen_phan };   // bản đang thấy lúc mở hộp
+  const source = { tin: m.tin, ban: m.ban, phan: m.phan, quyen_phan: m.quyen_phan };   // Snapshot the displayed version when opening the dialog.
   const others = state.cac_hoi_thoai.filter((c) => c.id !== state.hoi_thoai);
   let dest = others.length === 1 ? others[0].id : null;
   const choices = ChatCore.forwardDefaults(source);
@@ -533,7 +533,7 @@ function openForward(m) {
   draw();
   document.body.append(bg);
   document.addEventListener("keydown", onKey);
-  forwardRedraw = () => {   // sau mỗi lần hỏi trạng thái: nguồn còn trong hội thoại đang mở thì theo quyền mới nhất
+  forwardRedraw = () => {   // Refresh current permissions after polling while the source remains in the active chat.
     const now = state && state.tin.find((x) => x.tin === source.tin);
     if (!busy && now && ChatCore.forwardLive(choices, now.quyen_phan)) draw();
   };
@@ -565,7 +565,7 @@ function openLightbox(src, part) {
   document.addEventListener("keydown", close);
 }
 
-// Hộp xem liên kết: tên miền (punycode) và địa chỉ nguyên văn; "Mở trang mô phỏng" chỉ mở trang cục bộ của Lab.
+// Show the punycode domain and exact address. Open only the simulated page.
 function openLink(url, host) {
   const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); };
   const onKey = (e) => { if (e.key === "Escape") close(); };
@@ -588,7 +588,7 @@ function openLink(url, host) {
   document.addEventListener("keydown", onKey);
 }
 
-// ---- trả lời ----
+// Replies
 function startReply(m) {
   const files = (m.phan || []).filter((p) => p.loai === "tep");
   replyTo = { tin: m.tin, ban: m.ban, nguoi_gui: m.nguoi_gui, chu: m.noi_dung || ChatCore.fileSummary(files) || "" };
@@ -618,7 +618,7 @@ function renderReplyBar() {
     el("button", { type: "button", class: "remove", title: "Bỏ trả lời", onclick: () => { replyTo = null; lastSignature = ""; render(); } }, "✕"));
 }
 
-// ---- biên nhận ----
+// Receipts
 function observeRows() {
   if (!feature("bien_nhan") || typeof IntersectionObserver === "undefined") return;
   const root = document.getElementById("messages");
@@ -637,13 +637,13 @@ function observeRows() {
   for (const row of root.querySelectorAll(".bubble-row.peer")) observer.observe(row);
 }
 
-// Biên nhận gửi theo lô không quá giới hạn máy chủ. Mỗi lô chỉ đánh dấu đang gửi cho chính các mục của nó; lô lỗi
-// (mạng, máy chủ) bỏ dấu của riêng lô đó, chờ lùi dần rồi gửi lại, các lô đã ghi giữ nguyên. Gửi lặp hay nhiều tab
-// cùng báo đều an toàn: máy chủ chỉ ghi lần đầu mỗi (tin, bản, người, mức).
+// Mark only the current server-sized batch in flight.
+// On transient failure release that batch and back off. Retain successes.
+// Multiple tabs are safe because the server deduplicates by message, version, person and level.
 let receiptRetryAt = 0, receiptBackoff = 500;
 async function flushReceipts() {
   if (!state || !feature("bien_nhan") || flushing || Date.now() < receiptRetryAt) return;
-  // đợt 3: hội thoại không mở chỉ "đã nhận", chỉ cho bản có trong phản hồi đã tải của hội thoại đó (loadOthers)
+  // Inactive phase 3 chats acknowledge only versions in their loaded responses.
   const items = ChatCore.windowReceipts(state, seen, document.visibilityState === "visible", pending, otherViews);
   if (!items.length) return;
   flushing = true;
@@ -672,14 +672,14 @@ async function flushReceipts() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state) observeRows();   // đo lại vùng nhìn khi tab hiện
+  if (document.visibilityState === "visible" && state) observeRows();   // Recheck visibility when the tab becomes active.
   flushReceipts();
 });
 
-// ---- soạn tin ----
+// Composer
 function renderShare() {
   const button = document.getElementById("share");
-  // Quyền tệp: mỗi mục khay và bản thu đang nghe lại giữ quyền riêng (`doc`); share.tep chỉ là giá trị mặc định cho mục mới.
+  // Each tray item and pending recording owns its doc flag.
   const flags = ChatCore.pendingFileFlags(tray, rec);
   const label = ChatCore.shareLabel(share.chu, flags);
   button.textContent = label.text;
@@ -785,7 +785,7 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
   if (!value && !tray.length) return;
   const body = { noi_dung: value };
   const files = tray.map((t) => t.file);
-  const fileShare = tray.map((t) => t.doc);   // chụp quyền từng mục cùng lúc với danh sách tệp
+  const fileShare = tray.map((t) => t.doc);   // Snapshot permissions together with the ordered files.
   if (files.length) {
     const check = ChatCore.trayCheck(files, state.gioi_han);
     if (!check.ok) { toast(check.errors[0]); return; }
@@ -805,7 +805,7 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
       body.doc_duoc = share.chu;
     }
     if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
-    if (state.cac_hoi_thoai) body.hoi_thoai = conv || state.hoi_thoai;   // đợt 3: gửi vào hội thoại đang mở
+    if (state.cac_hoi_thoai) body.hoi_thoai = conv || state.hoi_thoai;   // Send into the active phase 3 chat.
     text.value = "";
     const result = await act("gui", body);
     if (!result) text.value = value;
@@ -845,7 +845,7 @@ document.getElementById("share-menu").addEventListener("click", (event) => event
 for (const key of ["chu", "tep"]) {
   document.getElementById(`share-${key}`).addEventListener("change", (event) => {
     share[key] = event.target.checked;
-    if (key === "tep") {   // ô "tệp" = đặt cho mọi tệp trong khay và bản thu đang nghe lại
+    if (key === "tep") {   // Apply the file toggle to all staged items and the pending recording.
       for (const item of tray) item.doc = share.tep;
       if (rec && rec.stage === "nghe_lai") rec.doc = share.tep;
       renderAttachment();
@@ -868,7 +868,7 @@ chat.addEventListener("drop", (event) => {
   addFiles(event.dataTransfer.files);
 });
 const messagesBox = document.getElementById("messages");
-let stuckToBottom = true;   // đang ở cuối hội thoại: khung soạn cao lên (khay tệp, thanh thu âm, trả lời) thì giữ tin cuối trong tầm nhìn
+let stuckToBottom = true;   // Keep the bottom anchored when the composer grows.
 messagesBox.addEventListener("scroll", () => {
   stuckToBottom = messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 40;
   if (unseenNew && stuckToBottom) { unseenNew = 0; renderPill(); }
@@ -876,7 +876,7 @@ messagesBox.addEventListener("scroll", () => {
 if (typeof ResizeObserver !== "undefined") {
   new ResizeObserver(() => { if (stuckToBottom) messagesBox.scrollTop = messagesBox.scrollHeight; }).observe(messagesBox);
 }
-// ảnh, video tải xong sau khi vẽ làm bong bóng cao lên: vẫn giữ ở cuối nếu người dùng đang ở cuối
+// Account for delayed image and video sizing after paint.
 for (const type of ["load", "loadedmetadata"]) {
   messagesBox.addEventListener(type, () => { if (stuckToBottom) messagesBox.scrollTop = messagesBox.scrollHeight; }, true);
 }
@@ -886,7 +886,7 @@ document.getElementById("newpill").addEventListener("click", () => {
   renderPill();
 });
 
-// ---- thu tin thoại: xin micro → thu → dừng → nghe lại → gửi / hủy ----
+// Voice capture: request access, record, stop, preview, send or discard.
 function micFailed(name) {
   rec = { stage: "loi", text: ChatCore.micError(name) };
   renderRecorder();
@@ -905,7 +905,7 @@ async function startRecording() {
     if (rec === mine) micFailed(error.name || "loi");
     return;
   }
-  if (rec !== mine) { stream.getTracks().forEach((t) => t.stop()); return; }   // đã hủy khi đang xin quyền
+  if (rec !== mine) { stream.getTracks().forEach((t) => t.stop()); return; }   // Canceled while requesting permission.
   mine.stream = stream;
   const chunks = [];
   try {
@@ -932,9 +932,9 @@ async function startRecording() {
     mine.analyser = mine.context.createAnalyser();
     mine.samples = new Float32Array(mine.analyser.fftSize);
     mine.source = mine.context.createMediaStreamSource(stream);
-    mine.source.connect(mine.analyser);   // chỉ đo, không phát ngược ra loa
+    mine.source.connect(mine.analyser);   // Measure only, without speaker feedback.
     mine.context.resume().catch(() => {});
-  } catch { /* vẫn có thể thu và kiểm tra bản đã mã hóa */ }
+  } catch { /* Recording and encoded playback checks remain available. */ }
   mine.timer = setInterval(renderRecorderClock, 100);
   mine.limit = setTimeout(stopRecording, 120000);
   renderRecorder();
@@ -1002,7 +1002,7 @@ function cancelRecording() {
 async function sendVoice() {
   if (!rec || rec.stage !== "nghe_lai" || sending) return;
   const current = rec;
-  const quyen = ChatCore.voicePermissions(current);   // chụp đúng giá trị đang hiện ở thanh nghe lại, trước mọi chờ đọc tệp
+  const quyen = ChatCore.voicePermissions(current);   // Snapshot the preview permission before awaiting file reads.
   const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
   const body = { noi_dung: "", tep: [{ ten: `tin-thoai-${stamp}.${ChatCore.extensionOf(current.blob.type)}`, base64: await readBase64(current.blob), nguon: "ghi_am" }],
     quyen };

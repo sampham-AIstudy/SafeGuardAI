@@ -1,39 +1,39 @@
-// Phần dùng chung: gọi API (gửi lại cùng mã yêu cầu khi lỗi mạng), nhãn tiếng Việt, dựng phần tử.
+// Shared API calls, retry handling and display helpers
 "use strict";
 
 const NHAN = {
-  // loại ứng viên và theo dõi
+  // Candidate and tracking categories
   chuyen_tien: "Đề nghị chuyển tiền", xin_ma: "Xin mã bí mật", lien_ket: "Mời mở liên kết", tu_khoa: "Chạm từ khóa",
   doi_tai_khoan_hoac_so: "Nói đổi tài khoản/số", xung_danh: "Tự xưng danh", phu_nhan: "Lời phủ nhận",
-  // lý do cảnh báo của v1
+  // V1 warning reasons
   khac_so_da_neu: "Số khác số đã nêu trước", noi_doi_tai_khoan_hoac_so: "Người đề nghị nói đổi tài khoản/số",
   xin_ma_bi_mat: "Xin mã bí mật", lien_ket_khac_dia_chi_chinh_thuc: "Liên kết khác địa chỉ chính thức",
   lien_ket_doi_dang_nhap: "Liên kết đòi đăng nhập", nguoi_khac_phu_nhan: "Người khác phủ nhận",
   khong_trong_danh_ba: "Không có trong danh bạ", giuc_gap: "Giục gấp", doi_giu_bi_mat: "Đòi giữ bí mật",
-  // phản chứng
+  // Counterevidence
   so_da_neu_truoc: "Số đã nêu trước đó", xac_nhan_doc_lap: "Có xác nhận độc lập",
-  // lý do im lặng
+  // Reasons for silence
   khong_co_de_nghi: "Không có đề nghị hành động từ người khác",
   nguoi_nhan_khong_con_trong_hoi_thoai: "Người nhận đã rời hội thoại",
   doi_chung_im_lang: "Hệ đối chứng luôn im lặng", khong_du_tu_khoa: "Không tin nào chạm đủ 2 nhóm từ khóa",
-  // nền tảng
+  // Platform
   nen_tang_tam_loi: "Nền tảng tạm lỗi", da_co_the: "Đã có thẻ", khong_co_the: "Chưa có thẻ để sửa/gỡ",
   nguoi_nhan_khong_trong_hoi_thoai: "Người nhận không trong hội thoại", noi_dung_rong: "Nội dung rỗng",
   nen_tang_khong_cho_go: "Nền tảng không cho gỡ thẻ", hoi_thoai_khong_ton_tai: "Hội thoại không tồn tại",
   hanh_dong_khong_hop_le: "Hành động không hợp lệ", loi_gui: "Lỗi khi gửi lệnh",
   tao: "Tạo thẻ", cap_nhat: "Cập nhật thẻ", go: "Gỡ thẻ",
-  // ghi chú đầu vào
+  // Input notes
   khong_co_quyen: "Không có quyền đọc", da_thu_hoi: "Tin đã thu hồi", cap_lai: "Giao lại sau khi cấp quyền",
   nap_lai: "Nạp lại từ bản truyền lại", ban_cu_den_muon: "Bản cũ đến muộn", chua_biet_hoi_thoai: "Chưa biết hội thoại",
   truyen_lai: "Bản truyền lại (trùng)", truyen_lai_mau_thuan: "Bản truyền lại mâu thuẫn",
-  // trạng thái hệ ghi
+  // Recorded system state
   da_ap_dung: "Hệ ghi: đã áp dụng", se_thu_lai: "Hệ sẽ thử lại", bi_tu_choi: "Hệ ghi: bị từ chối", loi: "Lỗi gửi",
-  // máy chủ từ chối
+  // Server rejections
   khong_phai_tac_gia: "Không phải tác giả của tin", tin_khong_ton_tai: "Tin không tồn tại",
   tin_da_thu_hoi: "Tin đã thu hồi", chi_xem_the_cua_minh: "Chỉ được xem thẻ của chính mình",
   quyen_khong_doi: "Quyền đã ở trạng thái đó", noi_dung_khong_doi: "Nội dung không đổi",
   noi_dung_qua_dai: "Nội dung quá dài", thieu_ma_yeu_cau: "Thiếu mã yêu cầu",
-  // tệp và quyền từng phần (lab-messaging/1)
+  // Files and per-part permissions in lab-messaging/1
   tep_qua_lon: "Tệp quá lớn (tối đa 10 MB)", vuot_han_muc_phien: "Phiên đã dùng hết dung lượng tệp (200 MB)",
   qua_nhieu_tep: "Quá số tệp cho phép mỗi tin của phiên này", tep_rong: "Tệp rỗng", tep_khong_hop_le: "Tệp gửi lên không hợp lệ",
   qua_lon: "Yêu cầu quá lớn", phan_khong_ton_tai: "Phần tin không tồn tại", phien_cu_chi_van_ban: "Phiên cũ chỉ có tin chữ",
@@ -43,7 +43,7 @@ const NHAN = {
   tep_khong_luu_duoc: "Máy chủ không lưu được đúng byte tệp; tin chưa được gửi",
   tep_tai_len_sai_bam: "Tệp tải lên không khớp băm; tin chưa được gửi",
   loi_may_chu: "Máy chủ gặp lỗi",
-  // đợt 2 (lab-messaging/2)
+  // Phase 2, lab-messaging/2
   tep_tong_qua_lon: "Tổng dung lượng tệp của tin quá 25 MB", nguon_tep_khong_ho_tro: "Phiên này không nhận tin thoại",
   ghi_am_khong_phai_am_thanh: "Máy chủ không nhận ra bản thu là âm thanh", phien_khong_ho_tro_tra_loi: "Phiên này chưa có trả lời tin",
   tra_loi_khong_hop_le: "Tin trả lời không hợp lệ", tin_goc_khong_ton_tai: "Tin gốc không còn",
@@ -51,7 +51,7 @@ const NHAN = {
   phien_khong_ho_tro_bien_nhan: "Phiên này chưa có biên nhận", tab_khong_hop_le: "Mã tab không hợp lệ",
   bien_nhan_khong_hop_le: "Biên nhận không hợp lệ", dinh_dang_khong_ho_tro: "Định dạng phiên không hỗ trợ",
   bien_nhan: "Biên nhận",
-  // đợt 3 (lab-messaging/3)
+  // Phase 3, lab-messaging/3
   can_ba_danh_tinh: "Phiên đợt 3 cần đúng ba danh tính có tên", can_hai_danh_tinh: "Cần đúng hai danh tính có tên",
   can_it_nhat_mot_nguoi_duoc_bao_ve: "Cần ít nhất một người được Safeguard bảo vệ",
   moi_hoi_thoai_can_mot_nguoi_duoc_bao_ve: "Mỗi hội thoại cần ít nhất một người được Safeguard bảo vệ",
@@ -62,14 +62,14 @@ const NHAN = {
   tin_goc_da_doi: "Tin gốc vừa được sửa; hãy xem lại rồi chuyển tiếp", phan_chuyen_tiep_khong_hop_le: "Chưa chọn phần nào để chuyển tiếp",
   chuyen_tiep_khong_hop_le: "Yêu cầu chuyển tiếp không hợp lệ", chuyen_tiep: "Chuyển tiếp", xem_hoi_thoai: "Xem hội thoại",
   quyen_rieng_o_dich: "Quyền riêng ở hội thoại đích", khong_cap_quyen_nguoc: "Không cấp quyền ngược về nguồn",
-  // loại sự kiện
+  // Event types
   mo_hoi_thoai: "Mở hội thoại", tin: "Tin mới", sua: "Sửa tin", thu_hoi_tin: "Thu hồi tin", quyen: "Quyền đọc",
   vao: "Vào hội thoại", roi: "Rời hội thoại", kha_nang: "Khả năng gỡ thẻ", hen_gio: "Hẹn giờ thử lại",
   gui: "Gửi tin", thu_hoi: "Thu hồi", xem_the: "Xem thẻ", tam_loi: "Tạm lỗi", mo_phien: "Mở phiên",
 };
 const nhan = (code) => (code in NHAN ? NHAN[code] : code);
 
-// "m3@1:1.5<2.0:co_phan_chung" -> "m3@1: điểm 1.5 < ngưỡng 2.0, có phản chứng"
+// Render score, threshold and counterevidence for m3@1:1.5<2.0:co_phan_chung.
 function silentReason(text) {
   const m = /^([^:]+@\d+):([\d.]+)<([\d.]+)(:co_phan_chung)?$/.exec(text);
   if (!m) return nhan(text);
@@ -113,7 +113,7 @@ async function api(path, body, { retries = 3 } = {}) {
       return value;
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      lastError = error;   // lỗi mạng: gửi lại cùng mã yêu cầu, máy chủ khử trùng
+      lastError = error;   // Retry network failures with the same request ID for server deduplication.
       await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
     }
   }

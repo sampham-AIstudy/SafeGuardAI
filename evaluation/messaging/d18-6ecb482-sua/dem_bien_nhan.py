@@ -1,5 +1,5 @@
-"""Đếm biên nhận đã ghi của một phiên trực tiếp trong SQLite (chỉ đọc): số thao tác `bien_nhan`, số bản ghi nhận/xem
-theo người và tab, số tin. Dùng khi Lab đang chạy:  python3 dem_bien_nhan.py <lab.sqlite3> <mã phiên>"""
+"""Count bien_nhan operations and receipts directly from read-only SQLite.
+"""
 import json
 import sqlite3
 import sys

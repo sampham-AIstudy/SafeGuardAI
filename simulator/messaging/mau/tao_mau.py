@@ -1,9 +1,9 @@
-"""Sinh tệp mẫu hư cấu cho đợt 1 D38 (chỉ thư viện chuẩn, tất định).
+"""Build deterministic fictional D38 phase 1 files with the standard library. All names, accounts
+and amounts are fictional.
 
     PYTHONPATH=. python3 -m simulator.messaging.mau.tao_mau
 
-Ghi vào thư mục này: ảnh hóa đơn PNG, PDF hóa đơn, PDF lịch câu lạc bộ, CSV và ZIP thông thường. Mọi tên, số
-tài khoản và số tiền đều hư cấu.
+
 """
 
 import io
@@ -14,7 +14,7 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 
-# Phông 5x7 tối thiểu cho chữ in hoa không dấu, số và vài dấu câu.
+# Minimal 5x7 font for uppercase ASCII, digits and punctuation.
 GLYPHS = {
     "A": "01110 10001 10001 11111 10001 10001 10001", "B": "11110 10001 10001 11110 10001 10001 11110",
     "C": "01110 10001 10000 10000 10000 10001 01110", "D": "11110 10001 10001 10001 10001 10001 11110",
@@ -56,7 +56,7 @@ def invoice_png() -> bytes:
     def dot(x, y, color):
         if 0 <= x < width and 0 <= y < height:
             pixels[(y * width + x) * 3:(y * width + x) * 3 + 3] = bytes(color)
-    for x in range(width):                                   # khung và dải màu đầu hóa đơn
+    for x in range(width):                                   # Invoice frame and header stripe.
         for y in range(height):
             if x < 4 or y < 4 or x >= width - 4 or y >= height - 4:
                 dot(x, y, (47, 111, 237))
@@ -75,7 +75,7 @@ def invoice_png() -> bytes:
 
 
 def pdf(lines: list[str]) -> bytes:
-    """PDF một trang, chữ Helvetica ASCII."""
+    """Create a one-page PDF with ASCII Helvetica text."""
     text = "BT /F1 14 Tf 60 780 Td 18 TL " + " ".join(f"({line}) '" for line in lines) + " ET"
     objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> "

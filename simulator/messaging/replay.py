@@ -1,12 +1,7 @@
-"""Phát lại một luồng `lab-messaging/1`, `/2` hoặc `/3` độc lập với Lab: dựng nền tảng, kiểm byte tệp, chiếu sang V1, chạy Simulator.
+"""Replay platform exports outside Lab. Rebuild state, verify bytes, project to V1 and run
+Simulator.
 
     PYTHONPATH=. python3 -m simulator.messaging.replay LUONG.json [--he v1] [--out THU_MUC]
-
-In tóm tắt JSON: sự thật nền tảng (tin, phiên bản, quyền, băm tệp), luồng V1 đã chiếu và kết quả Simulator
-(`experiments.integrated.run.execute`, mã đã đăng ký, không sửa). Với `lab-messaging/2`, tóm tắt nền tảng có
-thêm quan hệ trả lời và biên nhận đã ghi; với `lab-messaging/3`, thêm các hội thoại, hội thoại của từng tin và quan hệ
-chuyển tiếp. Với `--out`, ghi thêm `luong_v1.json`,
-`vet.jsonl` và `tom_tat.json`.
 """
 
 import argparse
@@ -24,12 +19,12 @@ def load(path) -> dict:
         stream = json.load(handle)
     problems = protocol.validate(stream)
     if problems:
-        raise ValueError("luồng nền tảng không hợp lệ:\n- " + "\n- ".join(problems[:20]))
+        raise ValueError("invalid platform stream:\n- " + "\n- ".join(problems[:20]))
     return stream
 
 
 def v1_stream(stream: dict) -> tuple[dict, object, object]:
-    """Luồng `safeguard-stream/1` của V1 chiếu từ luồng nền tảng; trả (luồng, trạng thái, phép chiếu)."""
+    """Return the projected safeguard-stream/1, platform state and projection."""
     events, state, projection = project_all(stream["su_kien"])
     projected = {"schema": feed.SCHEMA, "hu_cau": True, "ket_thuc": stream["ket_thuc"],
                  "nen_tang": stream.get("nen_tang", {"tre_hien_thi": 0}), "su_kien": events}
@@ -37,12 +32,12 @@ def v1_stream(stream: dict) -> tuple[dict, object, object]:
 
 
 def run(stream: dict, system: str = "v1") -> dict:
-    """Phát lại đầy đủ; trả kết quả tất định (không có đồng hồ thực)."""
-    from simulator.lab.engine import simulate   # nhập muộn: tránh vòng nhập khi Lab dùng mô-đun này
+    """Return deterministic replay results without wall-clock data."""
+    from simulator.lab.engine import simulate   # Import lazily to avoid a Lab import cycle.
     problems = protocol.validate(stream)
     data, asset_problems = protocol.decode_assets(stream)
     projected, state, projection = v1_stream(stream)
-    problems += [f"luồng V1: {p}" for p in feed.validate(projected)]
+    problems += [f"V1 stream: {p}" for p in feed.validate(projected)]
     needed = state.assets()
     missing = sorted(k for k in needed if k not in data)
     sim = simulate(projected, system) if not problems else None

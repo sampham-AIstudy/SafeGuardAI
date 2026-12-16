@@ -1,4 +1,4 @@
-"""Đường chạy M1 thử nghiệm trong một hội thoại Lab, theo từng nhịp được đóng."""
+"""Experimental M1 pipeline for one Lab conversation, processed one closed tick at a time."""
 
 from collections.abc import Callable
 import re
@@ -41,7 +41,7 @@ def terms(text):
 
 
 def retrieve(sources, proposal):
-    """Dành lượt tìm cho cả hai hướng. Giữ tin cuối và ảnh gần nhất để kiểm chữ–ảnh."""
+    """Budget retrieval for both directions. Keep the latest message and nearest image for text–image checks."""
     ranked = {}
     for key in ("support_query", "counter_query"):
         query = terms(proposal[key])
@@ -57,7 +57,7 @@ def retrieve(sources, proposal):
 
 
 class M1:
-    """Thí nghiệm cục bộ có driver đóng nhịp sau mỗi thao tác phiên."""
+    """Local experiment whose driver closes the tick after each session operation."""
 
     reader = "m1"
 
@@ -76,7 +76,7 @@ class M1:
         self._active_action = None
 
     def sync(self):
-        """Đóng nhịp giao và xử lý thu quyền trước khi nhận một kết quả hoặc đọc màn hình."""
+        """Close the delivery tick and process access revocations before accepting a result or reading the screen."""
         with self.session.store.lock:
             if self._op == len(self.session.ops):
                 return
@@ -134,7 +134,7 @@ class M1:
         return check
 
     def run(self, *, before_review=None):
-        """Một lượt suy luận. Các lần gọi mô hình diễn ra ngoài khóa của Lab."""
+        """Perform one reasoning step. Model calls occur outside the Lab lock."""
         stage = "s1"
         with self.session.store.lock:
             self.sync()

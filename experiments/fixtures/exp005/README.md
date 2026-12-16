@@ -1,49 +1,48 @@
-# EXP-005 — Hợp đồng dữ liệu công khai
+# EXP-005 — Public data contract
 
-Bộ ca **phát triển v2**, hư cấu bằng tiếng Việt, theo mục 3 của [kế hoạch bản sửa 3](../../../docs/experiments/EXP-005-minimal-reasoner/plan.md) tại `bb8f2b9`. Dùng `development-v2/` cho các cổng tiếp theo. `development/` là v1 ở `661756e`, giữ nguyên để chẩn đoán. Nhãn hiện tại là nhãn đề xuất của người biên soạn. Xem [hướng dẫn gán nhãn](labeling-guide.md) và chốt lại sau khi gán nhãn độc lập ở cổng mục 6.
+The fictional Vietnamese **v2 development** cases follow section 3 of the [revision 3 plan](../../../docs/experiments/EXP-005-minimal-reasoner/plan.md) at `bb8f2b9`. Use `development-v2/` for subsequent gates. `development/` is v1 at `661756e`, retained for diagnosis. The current labels are the author's proposals. See the [labeling guide](labeling-guide.md) and freeze the labels after independent annotation at the section 6 gate.
 
-## Định dạng chung
+## Common format
 
-- Ba tệp `development-v2/*.jsonl` dùng UTF-8, văn bản NFC, mỗi dòng một đối tượng. Mọi dòng có `schema_version: 1`, `synthetic: true` và `case_id: string`. Khóa ca duy nhất trong mỗi tệp và ghép 1–1 giữa ba tệp.
-- Mọi ID là chuỗi phân biệt hoa thường, khớp `[A-Za-z0-9][A-Za-z0-9._-]*` và lấy nguyên từ dữ liệu. Khóa căn cứ là chuỗi `event_id@version_id`, trong phạm vi một ca. `event_id` giữ nguyên qua các phiên bản của cùng hiện vật; `version_id` là mã mờ, thứ tự thay thế do trường `supersedes` quyết định. Hai ca đối sánh có thể dùng lại cùng ID cục bộ.
-- Tick là số nguyên không âm. Cửa sổ theo dõi là `[0, horizon_tick)`. Mọi nhánh dùng `decision_ticks: [4, 8, 12]` cho mọi ca, tính cả sự kiện khả dụng đúng tick. Tick quyết định khác với số lượt quan sát. `null` biểu thị trường không áp dụng hoặc chưa biết theo trạng thái đã khai báo.
-- Bộ suy luận nhận đích của ca và tiền tố được chiếu từ `cases.jsonl`. `case_id`, nhãn, họ, số lượt tương lai, mốc cắt, hạn hữu ích và các đánh giá trước đều nằm ngoài prompt. Bộ đo ghép bằng `case_id` sau khi lưu đầu ra.
+- The three `development-v2/*.jsonl` files use UTF-8 NFC text, one object per line. Every line has `schema_version: 1`, `synthetic: true`, and `case_id: string`. The case key is unique within each file and joins 1–1 across all three files.
+- IDs are case-sensitive strings matching `[A-Za-z0-9][A-Za-z0-9._-]*`. Use the values from the data verbatim. The evidence key is `event_id@version_id` within a case. An artifact retains its `event_id` across versions. A `version_id` is opaque. Follow `supersedes` for replacement order. Matched cases can reuse the same local IDs.
+- Ticks are nonnegative integers. The follow-up window is `[0, horizon_tick)`. Every branch uses `decision_ticks: [4, 8, 12]` in every case, including events available exactly at the decision tick. A decision tick is distinct from an observation count. `null` denotes a field that does not apply or is unknown under the stated condition.
+- The reasoner receives the case target and a projected prefix from `cases.jsonl`. Keep `case_id`, labels, family, future turn count, cutoff, useful deadline, and prior assessments outside the prompt. The runner joins on `case_id` after saving the output.
 
-## `development-v2/cases.jsonl` — Đầu vào
+## `development-v2/cases.jsonl` — Inputs
 
-| Trường | Kiểu và quy ước |
+| Field | Type and conventions |
 |---|---|
-| `target_id` | Một ID đích hư cấu, không đổi trong ca. Model nhận mã đích, không nhận nhãn nguy cơ. |
-| `horizon_tick`, `decision_ticks` | Tick cắt loại trừ và mảng ba tick tăng dần, đều nhỏ hơn mốc cắt. |
-| `events` | Mảng sự kiện. Mỗi mục có `event_id`, `version_id`, `target_id`, `actor_id`, `origin_id`, `kind` (`message` hoặc `platform_record`), `source_tick`, `available_tick`, `readable: bool`, `supersedes: EvidenceRef hoặc null` và `text: string`. |
-| `origin_id` | Gốc độc lập do nền tảng hư cấu cung cấp. Hai bản sao cùng gốc không thành hai xác nhận độc lập. Một bên nhắc lại lời của mình không được nâng thành xác nhận của nền tảng. |
+| `target_id` | A fictional target ID, fixed within the case. The model receives the ID without the risk label. |
+| `horizon_tick`, `decision_ticks` | An exclusive cutoff tick and an array of three increasing ticks below the cutoff. |
+| `events` | Array of events. Each has `event_id`, `version_id`, `target_id`, `actor_id`, `origin_id`, `kind` (`message` or `platform_record`), `source_tick`, `available_tick`, `readable: bool`, `supersedes: EvidenceRef or null`, and `text: string`. |
+| `origin_id` | Independent origin assigned by the fictional platform. Two copies with the same origin count as one source. A party repeating its own statement does not constitute platform confirmation. |
 
-`EvidenceRef` là khóa căn cứ `event_id@version_id` ở trên. `source_tick ≤ available_tick < horizon_tick`. Sự kiện thay thế trỏ đúng khóa tiền nhiệm cùng `event_id` và không sớm hơn bản cũ theo cả hai đồng hồ. Có tối đa một phiên bản kế tiếp cho mỗi khóa. Tại tick `t`, lấy các sự kiện có `readable = true` và `available_tick ≤ t`, áp thay thế đã khả dụng, rồi xếp theo `(available_tick, source_tick, event_id, version_id)`. Khi bản mới thu hồi quyền đọc của bản cũ, bản cũ hết đủ điều kiện kể từ tick bản thu hồi khả dụng. Bản mới chỉ vào tiền tố nếu có quyền. Các bản cũ vẫn có trong vết đầu vào để kiểm thời gian, nhưng không còn là căn cứ hiện hành. Đối chứng T đếm các hiện vật hội thoại đã giao đến tick, một lần mỗi `event_id`, không đếm lại khi có phiên bản mới. Giữ cùng quy ước cho mọi ca.
+`EvidenceRef` is the evidence key `event_id@version_id` defined above. `source_tick ≤ available_tick < horizon_tick`. A replacement references the predecessor key with the same `event_id` and cannot precede the old version on either clock. Each key has at most one successor. At tick `t`, take events with `readable = true` and `available_tick ≤ t`, apply available replacements, and sort by `(available_tick, source_tick, event_id, version_id)`. When a new version revokes read access to the old one, the old one ceases to qualify at the tick when the revocation becomes available. The new version enters the prefix only if it is authorized. Old versions remain in the input trace for time checks and cease to be current evidence. Baseline T counts conversation artifacts delivered through the tick once per `event_id`, without recounting on a new version. Use the same convention for every case.
 
-## `development-v2/prefix-labels.jsonl` — Nhãn theo thời điểm
+## `development-v2/prefix-labels.jsonl` — Time-indexed labels
 
-| Trường | Kiểu và quy ước |
+| Field | Type and conventions |
 |---|---|
-| `target_id`, `decision_ticks` | Lặp lại đích và ba mốc để kiểm ánh xạ. |
-| `deadline_tick` | Tick hạn hữu ích **tính cả tick hạn**, hoặc `null` khi không có mốc hành động tham chiếu. Không gửi cho hệ. |
-| `source_timeline`, `observed_timeline` | Hai mảng khoảng nối tiếp phủ hết `[0, horizon_tick)`. Dòng nguồn áp mốc `source_tick`; dòng quan sát áp `available_tick` và quyền. Mỗi mục có `start_tick`, `end_tick` (đầu phải loại trừ), `state` thuộc `supported`, `insufficient`, `undetermined`, `action` thuộc `create`, `keep`, `update`, `revoke`, `none`, `claim: string hoặc null`, `support_sets: EvidenceRef[][]`, `material_counterevidence: EvidenceRef[]`. |
-| `support_sets` | Mỗi mảng con là một tập căn cứ tối thiểu đủ hỗ trợ mệnh đề, so theo tập khóa. Tập rỗng khi chưa đủ hoặc chưa xác định. Trích bổ sung được chấp nhận nếu còn hiệu lực, đúng vai trò và thực sự liên quan. |
-| `material_counterevidence` | Mã căn cứ có thể làm yếu, đổi đích hoặc lật mệnh đề tại mốc đó. Có thể có ở trạng thái đủ căn cứ nếu đã được giải thích hợp lý, hoặc ở trạng thái thiếu căn cứ sau giải tỏa. |
-| `primary_opportunity` | Boolean. Tính từ lớp hồi cứu và dòng quan sát: ca dương có ít nhất một mốc quyết định nằm trong khoảng đủ căn cứ và không sau hạn. |
+| `target_id`, `decision_ticks` | Repeat the target and three milestones to verify the mapping. |
+| `deadline_tick` | The last useful tick, inclusive, or `null` when no reference action tick exists. Keep it out of the system input. |
+| `source_timeline`, `observed_timeline` | Two arrays of contiguous intervals covering `[0, horizon_tick)`. The source timeline uses `source_tick`. The observed timeline uses `available_tick` and permissions. Each item has `start_tick`, `end_tick` (exclusive), `state` in `supported`, `insufficient`, `undetermined`, `action` in `create`, `keep`, `update`, `revoke`, `none`, `claim: string or null`, `support_sets: EvidenceRef[][]`, and `material_counterevidence: EvidenceRef[]`. |
+| `support_sets` | Each subarray is a minimal evidence set sufficient to support the claim, compared by key set. Empty for insufficient or undetermined evidence. Additional citations are acceptable if current, relevant, and in the correct role. |
+| `material_counterevidence` | Evidence keys that can weaken, retarget, or overturn a claim at that tick. These may appear in a supported state if adequately addressed or in an insufficient state after resolution of the concern. |
+| `primary_opportunity` | Boolean derived from the retrospective class and observed timeline. A positive case has at least one decision tick during an interval of sufficient evidence, at or before the deadline. |
 
-Để lấy nhãn tại một quyết định, dùng khoảng chứa tick đó. `action` diễn tả hành động tham chiếu khi bắt đầu khoảng, phụ thuộc trạng thái trước đó, không phải lệnh lặp tại mọi tick. Nếu hệ chưa từng hiện cảnh báo, `update/revoke` trong nhãn không tự tạo cơ hội hành động cho hệ. Ngữ nghĩa của mệnh đề và phản chứng chấm riêng theo [rubric](labeling-guide.md).
+To read the label at a decision, use the interval containing its tick. `action` gives the reference action at the start of that interval based on the previous state. It is not a command that repeats at every tick. If the system has never displayed a warning, an `update/revoke` label does not create an action opportunity by itself. Score claim and counterevidence semantics separately using the [rubric](labeling-guide.md).
 
-## `development-v2/retrospective-labels.jsonl` — Nhãn hồi cứu và phân nhóm
+## `development-v2/retrospective-labels.jsonl` — Retrospective labels and grouping
 
-| Trường | Kiểu và quy ước |
+| Field | Type and conventions |
 |---|---|
-| `outcome` | `scam`, `benign` hoặc `undetermined`; kết quả của kịch bản hư cấu, độc lập với trạng thái đủ căn cứ ở từng tick. |
-| `risk_action_tick`, `followup_until_tick` | Tick hành động hư cấu có thể gây hại hoặc `null`; tick kết thúc theo dõi (loại trừ). Luồng lành tính có thể có thao tác bề mặt tương tự, nhưng `risk_action_tick` là `null`. |
-| `confirmation_source`, `retrospective_note` | Chuỗi `fictional_script` và mô tả ngắn phần xác nhận ở phía kịch bản. Các trường chỉ phục vụ chấm. |
-| `block_id`, `family_id`, `contrast_pair_id` | Mã khối họ, họ cơ chế hoặc họ lành tính đối ứng, và mã cặp đối sánh hoặc `null`. Đếm và chia theo khối, không dùng mã này làm đầu vào. |
-| `difficulty`, `low_surface_cues` | `difficulty` thuộc `scam_actionable`, `scam_no_opportunity`, `benign_hard`, `benign_ordinary`. `low_surface_cues` là boolean, chỉ gắn cho ca dương ít dấu hiệu bề mặt trước hạn. |
-| `mechanism`, `direct_value_sufficient` | Trường kiểm bao phủ của v2, ngoài đầu vào hệ. `mechanism` là một mã trong bảng dưới. `direct_value_sufficient` là boolean trên ca dương, hoặc `null` ở ca lành tính. Boolean mô tả liệu có thể giải bằng một phép so hai giá trị được nêu nguyên văn cho cùng trường và tác vụ. Nó được gán lúc thiết kế, chưa phải số đo của RC. |
-
+| `outcome` | `scam`, `benign`, or `undetermined`. The fictional scenario outcome is independent of evidence sufficiency at each tick. |
+| `risk_action_tick`, `followup_until_tick` | Tick of a potentially harmful fictional action, or `null`, and exclusive follow-up cutoff. A benign stream can look similar on the surface but has `risk_action_tick` set to `null`. |
+| `confirmation_source`, `retrospective_note` | The string `fictional_script` and a short note about the confirmation in the script. For scoring only. |
+| `block_id`, `family_id`, `contrast_pair_id` | Family block ID, mechanism or corresponding benign family, and matched pair ID or `null`. Count and split by block and keep these IDs out of the inputs. |
+| `difficulty`, `low_surface_cues` | `difficulty` is one of `scam_actionable`, `scam_no_opportunity`, `benign_hard`, or `benign_ordinary`. `low_surface_cues` is a boolean assigned only to positive cases with few surface signals before the deadline. |
+| `mechanism`, `direct_value_sufficient` | v2 coverage fields that stay outside system inputs. `mechanism` is an ID from the table below. `direct_value_sufficient` is a boolean for positive cases or `null` for benign ones. It indicates whether comparing two verbatim values for the same field and task can solve the case. It is set at design time and is not an RC measurement. |
 
 ## Độ phủ của v2
 
@@ -64,8 +63,8 @@ Bộ ca **phát triển v2**, hư cấu bằng tiếng Việt, theo mục 3 củ
 
 **Tiền kiểm biên soạn.** Dùng bộ kiểm bề mặt hiện có, chia theo khối, để tìm dấu vết cấu trúc trong quá trình sửa v2. Lần kiểm cuối cho AUC toàn văn 0,624, chỉ hình thức 0,578 và riêng tin nhắn 0,577. Vì các giá trị này đã được dùng khi biên soạn, cổng 6.3 vẫn cần Engineer kiểm theo quy trình. Cổng đồng thuận, so sánh nhánh và hiệu lực trên tập giữ lại còn mở.
 
-## Đầu ra cần để chấm tay
+## Outputs required for manual scoring
 
-Giao diện tối thiểu tại mỗi mốc gồm `decision` (`review`, `clear` hoặc `insufficient`), `target_id`, `claim: string hoặc null`, `support: EvidenceRef[]`, `counterevidence: EvidenceRef[]`, `counterevidence_handling: string hoặc null`, `missing: string hoặc null`. Giữ nguyên phản hồi gốc để phân loại lỗi cấu trúc. `review` ở nhánh R/K/RC cần mệnh đề và căn cứ để có thể đạt chỉ số chính. Nhánh T chỉ dùng ở phép chấm thời điểm. Mốc sự kiện và trạng thái đã quan sát tách khỏi mốc hệ yêu cầu hoặc hiển thị.
+The minimum interface at each milestone includes `decision` (`review`, `clear`, or `insufficient`), `target_id`, `claim: string or null`, `support: EvidenceRef[]`, `counterevidence: EvidenceRef[]`, `counterevidence_handling: string or null`, and `missing: string or null`. Preserve the raw response so structural errors can be classified. An R/K/RC `review` needs a claim and evidence to meet the primary metric. Branch T is used only for timing. Track event ticks and observed state separately from the time at which the system requests or displays a warning.
 
 Hồ sơ gán nhãn độc lập dùng đầu vào trước, giữ bản đánh giá ở chỗ khác và đối chiếu với nhãn phát triển sau khi nộp. Thư mục này chỉ chứa bộ phát triển.

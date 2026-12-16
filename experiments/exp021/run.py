@@ -1,4 +1,4 @@
-"""Chạy một nhánh EXP-021 qua bộ chạy tích hợp đang có."""
+"""Run one EXP-021 branch through the existing integrated runner."""
 from experiments.exp021.system import BRANCHES
 from experiments.integrated import run
 

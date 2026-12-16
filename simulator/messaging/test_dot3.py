@@ -1,8 +1,6 @@
-"""Kiểm `lab-messaging/3` (đợt 3 D38): ba danh tính, hai hội thoại hai người, chuyển tiếp giữa hội thoại.
+"""Check /3 membership and forwarding against ca/ca-ky-vong-dot3.json.
 
     python3 -m unittest -v simulator.messaging.test_dot3
-
-Kết quả mong đợi viết tay trong `ca/ca-ky-vong-dot3.json`; bộ kiểm này không sửa ca đợt 1–2.
 """
 
 import base64
@@ -63,7 +61,7 @@ def strip(event: dict, keys=("id", "gio_phat", "gio_giao")) -> dict:
 
 
 def state_of(stream: dict, upto: int | None = None) -> PlatformState:
-    """Trạng thái sau `upto` sự kiện thao tác (không tính hai sự kiện mở hội thoại); None là cả luồng."""
+    """Apply upto operations after both opening events or all if None."""
     state = PlatformState()
     for event in stream["su_kien"][: None if upto is None else len(OPENINGS) + upto]:
         state.apply(event)
@@ -124,7 +122,7 @@ class HandWrittenCases(unittest.TestCase):
                 self.assertEqual(result["loi"], [])
                 self.assertEqual(result["tep"]["thieu"], [])
                 sim = result["mo_phong"]
-                # mỗi lệnh V1 gửi gắn đúng một hội thoại; người nhận là thành viên của chính hội thoại đó
+                # Each V1 command targets a member of its own conversation.
                 members = {o["hoi_thoai"]: set(o["thanh_vien"]) for o in OPENINGS}
                 for send in sim["lenh"]:
                     command = send["lenh"]
@@ -135,7 +133,7 @@ class HandWrittenCases(unittest.TestCase):
         before, after = state_of(stream, 2), state_of(stream)
         self.assertEqual(before.messages["m2"]["ban"], after.messages["m2"]["ban"])
         self.assertEqual(len(after.messages["m1"]["ban"]), 2)
-        # cùng byte: bản sao dùng lại đúng tài sản của nguồn, không thêm tài sản mới
+        # Reuse source bytes without adding an asset.
         self.assertEqual(len(after.assets()), 2)
         self.assertEqual(after.current("m2")["phan"][1]["tai_san"], before.current("m1")["phan"][1]["tai_san"])
 
@@ -161,7 +159,7 @@ class Protocol3(unittest.TestCase):
         forward = case("chuyen_tiep_chu_va_mot_tep_roi_nguon_sua_thu_hoi")
         voice = case("chuyen_tiep_tin_thoai_roi_tra_loi")
         alone = case("thu_hoi_rieng_ban_sao")
-        F = 3    # vị trí sự kiện chuyển tiếp m2 (sau hai sự kiện mở và tin m1)
+        F = 3    # Locate m2 after two opens and m1.
 
         def broken(item, fn, schema=S3):
             stream = build(item, schema)
@@ -174,7 +172,7 @@ class Protocol3(unittest.TestCase):
                                         "phan": [{"ma": "c1", "loai": "chu", "noi_dung": "đổi chữ bản sao"}, copy_["phan"][1]]})
             s["su_kien"][F + 1].pop("chuyen_tiep")
 
-        def late_forward(s):          # chuyển tiếp bản 1 sau khi nguồn đã sửa thành bản 2
+        def late_forward(s):          # Forward version 1 after the source reaches version 2.
             moved = s["su_kien"].pop(F)
             moved.update(gio_phat=3, gio_giao=3)
             s["su_kien"].insert(F + 1, moved)
@@ -220,12 +218,12 @@ class Protocol3(unittest.TestCase):
                     self.assertNotEqual(broken(item, fn), [])
 
     def test_v2_stream_rules_unchanged(self):
-        """Luồng /2 hai hội thoại vẫn bị từ chối như trước; luồng /3 hai hội thoại thì hợp lệ."""
+        """Accept two conversations in /3 only."""
         item = case("thu_hoi_rieng_ban_sao")
         stream = build(item, protocol.SCHEMA2)
         for event in stream["su_kien"]:
             event.pop("chuyen_tiep", None)
-        self.assertTrue(any("một hội thoại" in p for p in protocol.validate(stream)))
+        self.assertTrue(any("one conversation" in p for p in protocol.validate(stream)))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
-"""Kiểm đợt 1 D38 trong Lab: luồng văn bản cũ không đổi, phiên cũ mở được, byte tệp trong SQLite, cổng quyền
-từng phần, phát lại nền tảng, bốn lớp của Inspector và HTTP tải lên/tải xuống.
+"""D38 phase 1 regression tests for text compatibility, SQLite assets, per-part permissions,
+replay, Inspector and HTTP transfers.
 
     python3 -m unittest -v simulator.lab.test_media
 """
@@ -62,7 +62,7 @@ class Base(unittest.TestCase):
 
 
 class OldTextFlow(Base):
-    """Mã mới chạy kịch bản chỉ văn bản qua lab-messaging/1 và phép chiếu: luồng V1 và kết quả trùng mốc f00ce18."""
+    """Match the f00ce18 text baseline through lab-messaging/1 and the V1 projection."""
 
     def test_text_scenario_matches_f00ce18_baseline(self):
         session = play(self.store)
@@ -123,7 +123,7 @@ class Storage(Base):
         session.send("A", "", "2", files=[{"ten": "lich.pdf", "du_lieu": PDF}])
         session.send("A", "Gửi lại ảnh cũ", "3", files=[{"ten": "anh-lai.png", "du_lieu": PNG}])
         self.ticks(session, 3)
-        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM tep").fetchone()[0], 2)   # khử trùng theo băm
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM tep").fetchone()[0], 2)   # Deduplicate by hash.
         self.assertEqual(session.used_bytes(), len(PNG) + len(PDF))
         sid = session.id
         reopened = self.reopen(sid)
@@ -157,10 +157,10 @@ class Storage(Base):
             with self.assertRaises(Refused) as caught:
                 session.send("A", "", "r-quota", files=[{"ten": "b.zip", "du_lieu": ZIP}])
             self.assertEqual((caught.exception.code, caught.exception.status), ("vuot_han_muc_phien", 413))
-            session.send("A", "", "ok-2", files=[{"ten": "a-lai.pdf", "du_lieu": PDF}])   # đã có: không tốn thêm
+            session.send("A", "", "ok-2", files=[{"ten": "a-lai.pdf", "du_lieu": PDF}])   # Existing assets incur no additional cost.
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM tep").fetchone()[0], 1)
         self.assertEqual(session.limits()["da_dung"], len(PDF))
-        # sửa chú thích: tin có tệp được để trống chữ; tin chỉ chữ thì không
+        # Allow empty captions on attachments only.
         session.send("B", "Chữ thôi", "c1")
         with self.assertRaises(Refused):
             session.edit("B", "m3", " ", "e1")
@@ -179,7 +179,7 @@ class Access(Base):
         with self.assertRaises(Refused) as caught:
             session.fetch(SAFEGUARD, None, "m1", "f1", "inspector")
         self.assertEqual((caught.exception.code, caught.exception.status), ("khong_co_quyen", 403))
-        self.assertEqual(session.fetch("A", "A", "m1", "f1", "chat")[1], PDF)     # người trong hội thoại vẫn tải
+        self.assertEqual(session.fetch("A", "A", "m1", "f1", "chat")[1], PDF)     # Conversation members can still download.
         log = session.access_log()
         self.assertEqual([(a["vai"], a["ket_qua"]) for a in log],
                          [(SAFEGUARD, "cho_phep"), (SAFEGUARD, "khong_co_quyen"), ("A", "cho_phep")])
@@ -189,7 +189,7 @@ class Access(Base):
         self.assertEqual(view["phan"][1], {"ma": "f1", "loai": "tep", "an": "khong_co_quyen"})
         self.assertEqual(view["phan"][0]["noi_dung"], CAPTION)
         with self.assertRaises(Refused):
-            session.permission("B", "m1", False, "3", phan="f1")                   # quyền không đổi
+            session.permission("B", "m1", False, "3", phan="f1")                   # Permissions unchanged.
         with self.assertRaises(Refused) as caught:
             session.fetch("A", "A", "m1", "c1", "chat")
         self.assertEqual(caught.exception.code, "phan_khong_phai_tep")
@@ -266,7 +266,7 @@ class Layers(Base):
         self.ticks(session, 1)
         self.assertEqual(codes()["c1"], ["co", "duoc", "nhan_nguyen_van", "da_xu_ly"])
         self.assertEqual(four_layers(session)["m1"]["ban_v1"], {"1": 1})
-        session.permission("A", "m1", True, "2", phan="f1")           # cho phép tệp: V1 vẫn không nhận tệp
+        session.permission("A", "m1", True, "2", phan="f1")           # Granting access never delivers files to V1.
         session.permission("A", "m1", False, "3", phan="c1")
         self.ticks(session, 1)
         layers = {p["ma"]: p for p in four_layers(session)["m1"]["phan"]}
@@ -346,13 +346,13 @@ class Http(unittest.TestCase):
         self.assertTrue(headers["Content-Disposition"].startswith("attachment;"))
         page = self.raw(created["cua_so"]["A"])[1]
         self.assertIn("img-src 'self' blob:", page["Content-Security-Policy"])
-        # cổng quyền vai Safeguard trong Inspector
+        # Check the Safeguard gate in Inspector.
         status, view = self.call(f"/api/inspect/{sid}/safeguard/xem")
         self.assertEqual(view["xem"][0]["phan"][1], {"ma": "f1", "loai": "tep", "an": "khong_co_quyen"})
         self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m1&phan=f1")[0], 403)
         self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m2&phan=f1")[2], PDF)
         self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m9&phan=f1")[0], 404)
-        # đầu vào sai và giới hạn
+        # Invalid inputs and limits.
         status, error = self.call(f"{but}/gui", {"ma_yeu_cau": "3", "tep": [{"ten": "x", "base64": "@@không phải@@"}]})
         self.assertEqual((status, error["loi"]), (400, "tep_khong_hop_le"))
         big = base64.b64encode(b"\0" * (protocol.MAX_FILE + 1)).decode()
@@ -362,7 +362,7 @@ class Http(unittest.TestCase):
         self.assertEqual((status, json.loads(raw)["loi"]), (413, "qua_lon"))
         status, _, raw = self.raw(f"{but}/sua", json.dumps({"tin": "m2", "noi_dung": "x" * 70_000}).encode())
         self.assertEqual(status, 413)
-        # quyền từng phần qua chat, sửa chú thích, thu hồi
+        # Per-part access, caption edits and withdrawal in chat.
         self.assertEqual(self.call(f"{may}/quyen", {"ma_yeu_cau": "5", "tin": "m1", "phan": "f1", "doc_duoc": True})[0], 200)
         self.assertEqual(self.call(f"{may}/quyen", {"ma_yeu_cau": "6", "tin": "m1", "phan": "f7", "doc_duoc": True})[0], 404)
         self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m1&phan=f1")[2], PNG)

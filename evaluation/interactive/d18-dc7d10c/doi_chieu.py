@@ -1,4 +1,4 @@
-"""So đầu vào, quyết định, lệnh và thẻ theo nhịp ở hai cây Git độc lập."""
+"""Compare inputs, decisions, commands and cards per tick across two Git trees."""
 import json
 from pathlib import Path
 import subprocess

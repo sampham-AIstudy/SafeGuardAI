@@ -1,8 +1,4 @@
-"""Sự thật nền tảng của `lab-messaging/1`, `/2` và `/3`: tin, phiên bản, phần, quyền Safeguard theo phần, thu hồi, cổng
-truy cập; với `/2` thêm quan hệ trả lời và biên nhận theo người và tin; với `/3` thêm nhiều hội thoại hai người (cổng
-truy cập theo hội thoại của từng tin) và quan hệ chuyển tiếp của bản sao.
-
-Lab trực tiếp và Simulator dựng trạng thái bằng cùng lớp này, theo thứ tự sự kiện trong nhật ký.
+"""Track platform truth across versions, message parts, permissions and withdrawals.
 """
 
 import copy
@@ -15,15 +11,15 @@ SAFEGUARD = "safeguard"
 
 class PlatformState:
     def __init__(self):
-        self.conversation: dict | None = None          # hội thoại mở đầu tiên (đợt 1–2 chỉ có hội thoại này)
-        self.conversations: dict[str, dict] = {}       # mã hội thoại -> hội thoại, theo thứ tự mở
+        self.conversation: dict | None = None          # First conversation, the only one in phases 1 and 2.
+        self.conversations: dict[str, dict] = {}       # Conversation ID to conversation in opening order.
         self.messages: dict[str, dict] = {}
         self.revocable: list[dict] = []
 
     def clone(self) -> "PlatformState":
         return copy.deepcopy(self)
 
-    # ---- áp sự kiện ----
+    # Apply events
     def _message(self, tin: str, conv: str | None = None) -> dict:
         if tin not in self.messages:
             self.messages[tin] = {"tin": tin, "nguoi_gui": None, "ban": [], "thu_hoi": None, "quyen": {},
@@ -32,11 +28,11 @@ class PlatformState:
 
     @property
     def multi(self) -> bool:
-        """Luồng nhiều hội thoại (`lab-messaging/3`): dạng tóm tắt và bản xem có thêm trường hội thoại, chuyển tiếp."""
+        """Include conversation and forwarding fields for multi-chat /3 views."""
         return len(self.conversations) > 1
 
     def conversation_of(self, tin: str) -> dict | None:
-        """Hội thoại của tin (tin đợt 1–2 thuộc hội thoại duy nhất)."""
+        """Resolve the message conversation, unique in phases 1 and 2."""
         message = self.messages.get(tin)
         conv = message.get("hoi_thoai") if message else None
         return self.conversations.get(conv, self.conversation if conv is None else None)
@@ -46,7 +42,7 @@ class PlatformState:
         return list(conversation["thanh_vien"]) if conversation else []
 
     def conversations_of(self, person: str) -> list[dict]:
-        """Các hội thoại `person` là thành viên, theo thứ tự mở."""
+        """List conversations containing person in opening order."""
         return [c for c in self.conversations.values() if person in c["thanh_vien"]]
 
     def apply(self, event: dict) -> None:
@@ -82,15 +78,15 @@ class PlatformState:
                 {"nguoi": event["nguoi"], "ban": event["ban"], "muc": event["muc"], "nhip": event["gio_phat"],
                  "id": event["id"], "tab": event["tab"], "hien_thi": event["hien_thi"], "tieu_diem": event["tieu_diem"]})
         else:
-            raise ValueError(f"loại sự kiện không có: {kind}")
+            raise ValueError(f"unknown event type: {kind}")
 
-    # ---- đọc ----
+    # Read state
     def current(self, tin: str) -> dict | None:
         message = self.messages.get(tin)
         return message["ban"][-1] if message and message["ban"] else None
 
     def allowed(self, tin: str, code: str, tick: int | None = None) -> bool:
-        """Safeguard được tiếp cận phần `code` của tin không (mặc định được), theo mọi sự kiện có giờ <= `tick`."""
+        """Check access to code through tick inclusive, allowing access by default."""
         state = True
         for change in self.messages.get(tin, {}).get("quyen", {}).get(code, []):
             if tick is None or change["nhip"] <= tick:
@@ -98,12 +94,12 @@ class PlatformState:
         return state
 
     def readable(self, tin: str) -> bool:
-        """Cả tin được đọc: mọi phần của phiên bản hiện hành đều được phép."""
+        """Require permission for every current part."""
         version = self.current(tin)
         return version is None or all(self.allowed(tin, p["ma"]) for p in version["phan"])
 
     def access(self, role: str, tin: str, code: str) -> tuple[dict | None, str | None]:
-        """Cổng truy cập một phần; trả (phần, None) nếu được, (None, lý do) nếu không."""
+        """Return the allowed part and None or None and a rejection reason."""
         message = self.messages.get(tin)
         if message is None or not message["ban"]:
             return None, "tin_khong_ton_tai"
@@ -120,14 +116,14 @@ class PlatformState:
         return part, None
 
     def receipt(self, tin: str, person: str, level: str, version: int) -> dict | None:
-        """Biên nhận đầu tiên của `person` ở mức `level` cho đúng bản `version` của tin."""
+        """Find the first receipt for person, level and exact version."""
         for item in self.messages.get(tin, {}).get("bien_nhan", []):
             if (item["nguoi"], item["muc"], item["ban"]) == (person, level, version):
                 return item
         return None
 
     def safeguard_view(self) -> list[dict]:
-        """Bản xem của vai Safeguard tại lúc gọi: phần bị chặn chỉ còn mã và loại."""
+        """Expose only identifiers and types for blocked parts in the Safeguard view."""
         out = []
         for tin in sorted(self.messages, key=lambda t: int(t[1:]) if t[1:].isdigit() else 0):
             message = self.messages[tin]
@@ -143,7 +139,7 @@ class PlatformState:
                     parts.append(copy.deepcopy(part))
                 else:
                     parts.append({"ma": part["ma"], "loai": part["loai"], "an": "khong_co_quyen"})
-            # như cổng cũ: không phần nào được phép thì cũng che người gửi
+            # Hide the sender if no part is accessible.
             sender = message["nguoi_gui"] if any("an" not in p for p in parts) else None
             out.append({"tin": tin, "ban": version["ban"], "nguoi_gui": sender, "phan": parts})
             if self.multi:
@@ -151,7 +147,7 @@ class PlatformState:
         return out
 
     def legacy_messages(self) -> dict[str, dict]:
-        """Dạng `Session.messages()` cũ (chỉ văn bản) cộng các trường phần: dùng chung cho chat và Inspector."""
+        """Extend the legacy Session.messages() view with part fields for chat and Inspector."""
         out = {}
         for tin, message in self.messages.items():
             versions = [{"ban": v["ban"], "noi_dung": text_of(v["phan"]) or "", "phan": copy.deepcopy(v["phan"]),
@@ -163,7 +159,7 @@ class PlatformState:
             out[tin] = {"tin": tin, "nguoi_gui": message["nguoi_gui"], "ban": versions, "thu_hoi": message["thu_hoi"],
                         "quyen": permissions, "doc_duoc": self.readable(tin), "gio_phat": message["gio_phat"],
                         "quyen_phan": {code: self.allowed(tin, code) for code in sorted(codes)}}
-            for key in ("tra_loi", "bien_nhan", "chuyen_tiep"):   # tra_loi, bien_nhan từ /2; chuyen_tiep ở /3
+            for key in ("tra_loi", "bien_nhan", "chuyen_tiep"):   # tra_loi and bien_nhan from /2, chuyen_tiep from /3.
                 if key in message:
                     out[tin][key] = copy.deepcopy(message[key])
             if self.multi:
@@ -171,7 +167,7 @@ class PlatformState:
         return out
 
     def summary(self, until: int | None = None) -> dict:
-        """Dạng chuẩn để so Lab với Simulator: tin, phiên bản, phần, quyền, thu hồi (sự kiện có giờ <= until)."""
+        """Canonicalize platform state through until for comparison with Simulator."""
         def keep(tick):
             return until is None or tick <= until
         messages = {}
@@ -202,7 +198,7 @@ class PlatformState:
         return out
 
     def assets(self) -> dict[str, dict]:
-        """Mọi tài sản được tham chiếu: sha256 -> {kich_thuoc, kieu}."""
+        """Map referenced asset hashes to kich_thuoc and kieu."""
         out = {}
         for message in self.messages.values():
             for version in message["ban"]:

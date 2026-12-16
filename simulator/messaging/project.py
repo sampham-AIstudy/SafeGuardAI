@@ -1,11 +1,11 @@
-"""Phép chiếu `chieu-v1/1`: sự kiện nền tảng `lab-messaging/1` -> sự kiện `safeguard-stream/1` cho V1.
-
-V1 chỉ nhận chữ người gửi viết, theo ngữ nghĩa sửa/thu hồi/quyền cũ. Quy tắc và thứ tự phát: xem
-docs/project/lab-messaging-protocol.md, mục “Phép chiếu”. Với `lab-messaging/2`, quan hệ trả lời, biên nhận, tệp âm
-thanh/video và tin thoại không tạo sự kiện V1 nào; chữ của tin trả lời được chiếu như mọi tin chữ. Với
-`lab-messaging/3`, mỗi hội thoại có sự kiện mở riêng và mọi sự kiện V1 mang đúng `hoi_thoai` của tin, nên V1 giữ trạng
-thái riêng từng hội thoại; bản sao chuyển tiếp được chiếu như tin chữ của người chuyển trong hội thoại đích, quan hệ
-`chuyen_tiep` không thành sự kiện V1.
+"""Project platform events to the text-only V1 safeguard-stream/1
+using chieu-v1/1. See docs/project/lab-messaging-protocol.md
+for emission order. Preserve edits, withdrawals and
+permissions. Under /2 reply text projects normally but reply
+metadata, receipts, voice and media do not produce events.
+Under /3 each conversation opens separately and each event
+carries hoi_thoai. Forwarded text appears under the forwarding
+participant at the destination without a chuyen_tiep event.
 """
 
 import copy
@@ -17,16 +17,16 @@ from simulator.messaging.state import PlatformState
 class V1Projection:
     def __init__(self):
         self.messages: dict[str, dict] = {}       # tin -> {co, ban, chu, doc, thu_hoi}
-        self.version_map: dict[tuple, int | None] = {}   # (tin, bản nền tảng) -> bản V1 mang chữ của bản đó
-        self.count = 0                            # số sự kiện V1 đã đánh mã
-        self.origin: dict[str, dict] = {}         # mã sự kiện V1 -> {nen_tang, tin, ban_nen_tang}
-        self.produced: dict[str, list[str]] = {}  # mã sự kiện nền tảng -> mã sự kiện V1
+        self.version_map: dict[tuple, int | None] = {}   # Message and platform version to V1 text version.
+        self.count = 0                            # Assigned V1 event count.
+        self.origin: dict[str, dict] = {}         # V1 event ID to nen_tang, tin and ban_nen_tang.
+        self.produced: dict[str, list[str]] = {}  # Platform event ID to V1 event ID.
 
     def clone(self) -> "V1Projection":
         return copy.deepcopy(self)
 
     def project(self, event: dict, state: PlatformState) -> list[dict]:
-        """Chiếu một sự kiện đã áp vào `state`; trả sự kiện V1 đã đánh mã và giờ."""
+        """Project an event already applied to state and assign its V1 identifier and timestamp."""
         kind = event["loai"]
         out = []
         if kind == "mo_hoi_thoai":
@@ -36,14 +36,14 @@ class V1Projection:
             out.append({"loai": "kha_nang", "hoi_thoai": event["hoi_thoai"], "cho_go": event["cho_go"]})
         elif kind in ("tin", "sua", "thu_hoi_tin", "quyen"):
             out = self._message_events(event, state)
-        # bien_nhan (lab-messaging/2): tín hiệu giao diện của người nhận, không phải lời người gửi: không chiếu
+        # bien_nhan denotes recipient UI activity, outside authored text.
         return self._stamp(out, event, state)
 
     def _message_events(self, event: dict, state: PlatformState) -> list[dict]:
         tin, conv = event["tin"], event["hoi_thoai"]
         message = state.messages.get(tin)
         if message is None or not message["ban"]:
-            return []          # quyền đặt trước khi gửi: chờ sự kiện tin
+            return []          # Wait for the message event after pre-send permission changes.
         p = self.messages.setdefault(tin, {"co": False, "ban": 0, "chu": None, "doc": True, "thu_hoi": False})
         version = message["ban"][-1]
         text = text_of(version["phan"])
@@ -85,7 +85,7 @@ class V1Projection:
 
 
 def project_all(events: list[dict]) -> tuple[list[dict], PlatformState, V1Projection]:
-    """Chiếu cả nhật ký nền tảng theo thứ tự; trả (sự kiện V1, trạng thái nền tảng, phép chiếu)."""
+    """Project the ordered log and return V1 events, platform state and projection."""
     state, projection, out = PlatformState(), V1Projection(), []
     for event in events:
         state.apply(event)

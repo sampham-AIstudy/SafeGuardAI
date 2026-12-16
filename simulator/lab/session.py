@@ -1,9 +1,9 @@
-"""Phiên nhắn tin nghiên cứu: lưu SQLite, thao tác của hai (đợt 1–2) hoặc ba (đợt 3) danh tính hư cấu, khôi phục và
-phát lại.
+"""Persist two or three fictional identities and replay their actions in SQLite.
 
-Nhật ký gốc của một phiên là bảng `thao_tac` (mỗi thao tác được đóng dấu nhịp và mã yêu cầu duy nhất). Vết xử lý,
-nhật ký lệnh và mốc đồng hồ thực được lưu kèm để xem lại, nhưng trạng thái của hệ và nền tảng luôn được dựng lại
-bằng cách chạy lại nhật ký gốc qua `Engine`; phần tất định dựng lại phải khớp phần đã lưu.
+The thao_tac table is authoritative. Every operation has a tick and a unique
+request ID. Retain traces, commands and wall times for inspection. Rebuild
+system and platform state through Engine and verify deterministic results
+against the saved trace.
 """
 
 import base64
@@ -22,13 +22,13 @@ from simulator.messaging.project import V1Projection
 from simulator.messaging.state import SAFEGUARD, PlatformState
 
 MAX_KY_TU = 2000
-MAX_BIEN_NHAN_MOI_LO = 200    # mục biên nhận tối đa mỗi yêu cầu; cửa sổ chat chia lô theo `gioi_han.bien_nhan_moi_lo`
-OLD_FORMAT = feed.SCHEMA            # phiên tạo trước D38: nhật ký gốc là luồng văn bản safeguard-stream/1
-NEW_FORMAT = protocol.SCHEMA        # lab-messaging/1: nhật ký gốc là sự kiện nền tảng, V1 nhận bản chiếu
-FORMAT2 = protocol.SCHEMA2          # lab-messaging/2 (đợt 2): thêm nhiều tệp, âm thanh/video, trả lời, biên nhận
-FORMAT3 = protocol.SCHEMA3          # lab-messaging/3 (đợt 3): ba danh tính, hai hội thoại hai người, chuyển tiếp
+MAX_BIEN_NHAN_MOI_LO = 200    # Batch receipts by gioi_han.bien_nhan_moi_lo.
+OLD_FORMAT = feed.SCHEMA            # Pre-D38 sessions store the original safeguard-stream/1 text log.
+NEW_FORMAT = protocol.SCHEMA        # lab-messaging/1 stores platform events and projects them for V1.
+FORMAT2 = protocol.SCHEMA2          # lab-messaging/2 adds multiple attachments, media, replies and receipts.
+FORMAT3 = protocol.SCHEMA3          # lab-messaging/3 adds three identities, two direct chats and forwarding.
 RICH_FORMATS = (NEW_FORMAT, FORMAT2, FORMAT3)
-# Đợt 3: A là thành viên chung; mỗi hội thoại đúng hai người (chưa có nhóm).
+# A belongs to both two-person conversations. Groups are unsupported.
 CONVERSATIONS_3 = (("hoi-thoai-1", ("A", "B")), ("hoi-thoai-2", ("A", "C")))
 STATUS = {"tin_khong_ton_tai": 404, "phan_khong_thuoc_ban_hien_hanh": 404, "phan_khong_phai_tep": 404,
           "khong_co_quyen": 403, "khong_trong_hoi_thoai": 403, "tin_da_thu_hoi": 410, "tep_thieu": 500,
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS truy_cap(phien TEXT, so INTEGER, wall INTEGER, vai TE
 
 
 class Refused(Exception):
-    """Máy chủ từ chối thao tác (không tới nền tảng, không thành sự kiện)."""
+    """Server rejection before an operation becomes a platform event."""
 
     def __init__(self, code: str, status: int = 400):
         super().__init__(code)
@@ -69,8 +69,8 @@ class Store:
         self.db.execute("PRAGMA synchronous=NORMAL")
         self.db.executescript(SCHEMA_SQL)
         self.lock = threading.RLock()
-        # Tăng mỗi khi một giao dịch ghi hoặc phục hồi byte trong bảng `tep`: các phiên khác dùng chung kho
-        # (cùng tiến trình) biết phải kiểm lại những tài sản chúng đang ghi là thiếu/hỏng.
+        # Increment after each transaction that stores or restores tep bytes.
+        # Other sessions in this process then recheck missing or corrupt assets.
         self.blob_writes = 0
 
     def close(self):
@@ -91,7 +91,7 @@ class Store:
 
 
 class Session:
-    """Một phiên sống. Mọi phương thức công khai phải được gọi khi giữ `store.lock`."""
+    """Hold store.lock when calling any public method of a live session."""
 
     def __init__(self, store: Store, sid: str):
         self.store, self.id = store, sid
@@ -102,45 +102,45 @@ class Session:
         self.system, self.tick_ms = row[0], row[1]
         self.base_config = json.loads(row[2])
         self.people = json.loads(row[3])            # [{"id","ten","bao_ve","danh_ba"}]
-        self.windows = json.loads(row[4])           # token -> người
+        self.windows = json.loads(row[4])           # Token to participant.
         self.name, self.created = row[6], row[7]
         self.format = self.base_config.get("dinh_dang", OLD_FORMAT)
         self.engine = Engine(self.system, self.base_config)
         self.rejections: list[dict] = []
-        self.platform = PlatformState()          # sự thật nền tảng (chỉ phiên lab-messaging/1)
-        self.projection = V1Projection()         # phép chiếu chieu-v1/1 sang luồng của bộ máy
-        self.platform_count = 0                  # số sự kiện nền tảng đã ghi
-        self.event_wall: dict[str, int] = {}     # mã sự kiện nền tảng -> lúc máy chủ nhận thao tác
+        self.platform = PlatformState()          # Platform truth for lab-messaging/1.
+        self.projection = V1Projection()         # chieu-v1/1 projection into the engine stream.
+        self.platform_count = 0                  # Persisted platform event count.
+        self.event_wall: dict[str, int] = {}     # Platform event ID to server receipt time.
         self.projection_mismatch: int | None = None
-        self.byte_state: dict[str, str] = {}     # sha256 -> "thieu" | "hong": byte không truy xuất được (đã kiểm)
-        self._blob_seen = store.blob_writes      # lần ghi byte của kho mà `byte_state` đã tính tới
+        self.byte_state: dict[str, str] = {}     # SHA-256 to thieu or hong for verified inaccessible bytes.
+        self._blob_seen = store.blob_writes      # Last store write reflected by byte_state.
         self.restore = self._rebuild(row[5])
         self.open_tick = self.engine.next_tick
 
     @property
     def rich(self) -> bool:
-        """Phiên có nhật ký sự kiện nền tảng (`lab-messaging/1` hoặc `/2`)."""
+        """Check for a platform event log."""
         return self.format in RICH_FORMATS
 
     @property
     def v2(self) -> bool:
-        """Phiên có tính năng đợt 2 (nhiều tệp, âm thanh/video, trả lời, biên nhận): `/2` và `/3`."""
+        """Check for phase 2 features in /2 and /3 including multiple files, media, replies and receipts."""
         return self.format in (FORMAT2, FORMAT3)
 
     @property
     def v3(self) -> bool:
-        """Phiên đợt 3: nhiều hội thoại hai người và chuyển tiếp."""
+        """Check for phase 3 conversations and forwarding."""
         return self.format == FORMAT3
 
     def conversations_of(self, who: str) -> list[dict]:
-        """Hội thoại `who` là thành viên (phiên đợt 1–2: hội thoại duy nhất)."""
+        """List conversations that include who, just one in phases 1 and 2."""
         if not self.rich:
             return [{"hoi_thoai": CONV, "thanh_vien": [p["id"] for p in self.people]}]
         return self.platform.conversations_of(who)
 
     def conversation_for(self, who: str, conv, kind: str, request: str | None = None) -> str:
-        """Hội thoại của một thao tác gửi. Phiên đợt 3: `who` phải là thành viên; không nêu thì chỉ được khi `who`
-        có đúng một hội thoại. Phiên cũ: luôn hội thoại duy nhất."""
+        """Resolve a send target by membership. Allow omission only for a unique conversation.
+        """
         if not self.v3:
             return CONV
         mine = [c["hoi_thoai"] for c in self.platform.conversations_of(who)]
@@ -157,7 +157,7 @@ class Session:
         return conv
 
     def _member_of_message(self, who: str, message: dict, kind: str, request: str | None) -> None:
-        """Phiên đợt 3: thao tác trên một tin chỉ dành cho thành viên hội thoại của tin đó."""
+        """Limit phase 3 message operations to conversation members."""
         if self.v3 and who not in self.platform.members(message.get("hoi_thoai")):
             self.refuse(who, kind, request, "khong_trong_hoi_thoai", {"tin": message["tin"]})
             raise Refused("khong_trong_hoi_thoai", 403)
@@ -166,7 +166,7 @@ class Session:
     def rules(self) -> dict:
         return protocol.rules(self.format)
 
-    # ---- tạo và khôi phục ----
+    # Creation and recovery
     @staticmethod
     def create(store: Store, *, people: list[dict], system: str = "v1", tick_ms: int = 500,
                display_delay: int = 1, name: str = "", dinh_dang: str = NEW_FORMAT) -> "Session":
@@ -182,7 +182,7 @@ class Session:
             raise Refused("can_it_nhat_mot_nguoi_duoc_bao_ve")
         if not 50 <= int(tick_ms) <= 10_000 or not 0 <= int(display_delay) <= 20:
             raise Refused("tham_so_nhip_khong_hop_le")
-        Engine(system, {})   # kiểm tên hệ
+        Engine(system, {})   # Validate the system name.
         if dinh_dang not in (OLD_FORMAT, *RICH_FORMATS):
             raise Refused("dinh_dang_khong_ho_tro")
         groups = CONVERSATIONS_3 if dinh_dang == FORMAT3 else ((CONV, tuple(p["id"] for p in people)),)
@@ -222,7 +222,7 @@ class Session:
         if op["loai"] == "tam_loi":
             self.engine.set_outage(op["du_lieu"]["bat"], op["tick"])
             return
-        if "nen_tang" in op["du_lieu"]:          # lab-messaging/1: dựng nền tảng, chiếu lại và so với bản đã lưu
+        if "nen_tang" in op["du_lieu"]:          # Rebuild the platform and compare the projection with stored data.
             derived = []
             for event in op["du_lieu"]["nen_tang"]:
                 self.platform.apply(event)
@@ -235,10 +235,10 @@ class Session:
             self.engine.add(event, op["wall"])
 
     def _rebuild(self, stored_next: int) -> dict:
-        """Chạy lại nhật ký gốc; so phần tất định với vết đã lưu.
+        """Replay the original log and compare deterministic state with the saved trace.
 
-        Nhịp có thao tác nhưng chưa kịp lưu là đã đóng hoặc đang mở lúc máy chủ dừng: các nhịp trước nhịp thao tác
-        cuối được xử lý ngay khi khôi phục, nhịp thao tác cuối thành nhịp đang mở.
+        On recovery, process pending ticks before the last recorded operation.
+        Leave the final operation's tick open for the resumed session.
         """
         self.ops = self._load_ops()
         by_tick: dict[int, list] = {}
@@ -265,7 +265,7 @@ class Session:
         else:
             mismatch = next((i for i in range(len(stored))
                              if normalize_row(stored[i]) != normalize_row(self.engine.rows[i])), None)
-        for index, row in enumerate(stored):   # giữ số đo đồng hồ thực của lần chạy gốc
+        for index, row in enumerate(stored):   # Retain original wall-clock measurements.
             if index < rebuilt:
                 self.engine.rows[index] = row
         for lenh, data in self.store.db.execute("SELECT lenh, du_lieu FROM moc WHERE phien=?", (self.id,)):
@@ -287,13 +287,13 @@ class Session:
         return report
 
     def _retry_origins(self) -> int:
-        """Giữ mốc giao gốc cho lần gửi lại qua khôi phục; trả số lần gửi đã chỉnh.
+        """Restore delivery timestamps on retries and return the number adjusted.
 
-        Mọi lần gửi của cùng một nguồn (cùng người nhận, sự kiện và nhịp giao gốc) mang mốc của lần gửi đầu. Khi dựng
-        lại, lịch thử lại của bộ máy mang đồng hồ của lúc dựng, nên được đặt lại theo lần gửi đầu đã lưu. Đồng hồ đơn
-        điệu không qua được lần khởi động lại: độ trễ giao→nền tảng của lần gửi lại sau khôi phục là không biết (None).
-        Dữ liệu lưu trước bản sửa có thể có lần gửi lại mang giờ dựng lại: khi đọc, mốc được chỉnh theo lần gửi đầu
-        và độ trễ đơn điệu thành không biết. Không còn lần gửi đầu thì mốc gốc là không biết.
+        Group by recipient, original event and delivery tick. Replace reconstruction
+        times with the first saved send time, including retries stored by older builds.
+        A monotonic clock cannot span restarts, so keep post-recovery latency unknown.
+        If the original send is missing, the delivery timestamp is unknown as well.
+        Never infer an original timestamp from replay time.
         """
         unknown = {"giao": None, "thao_tac": None}
 
@@ -327,11 +327,11 @@ class Session:
             origin["wall"], origin["thao_tac"], origin["ns"] = want["giao"], want["thao_tac"], None
         return fixed
 
-    # ---- ghi thao tác ----
+    # Recording actions
     def _record(self, kind: str, who: str | None, request: str, events: list[dict], result: dict,
                 tick: int | None = 0, blobs: list[tuple[str, bytes, str]] = ()) -> dict:
-        """Ghi một thao tác. Phiên lab-messaging/1: `events` là sự kiện nền tảng, bản chiếu V1 được tính trên bản sao
-        trạng thái và lưu cùng. Byte tệp mới và thao tác vào SQLite trong một giao dịch; lỗi thì không đổi gì."""
+        """Project platform events on a copy. Commit events, V1 projection and new file
+        bytes in one SQLite transaction or leave the session unchanged."""
         wall = time.time_ns()
         number = len(self.ops)
         if kind == "tam_loi":
@@ -367,15 +367,15 @@ class Session:
             self.store.blob_writes += 1
         self.ops.append(op)
         self._apply_op(op)
-        for sha, _, _ in blobs:            # byte đã kiểm đúng trong giao dịch vừa commit
+        for sha, _, _ in blobs:            # Bytes verified in the committed transaction.
             self.byte_state.pop(sha, None)
         return op
 
     @staticmethod
     def _store_blob(db, sha: str, payload: bytes, kind_of: str) -> bool:
-        """Trong giao dịch ghi tin: bảo đảm bảng `tep` giữ đúng byte của `sha`. Dòng lành thì không ghi (khử trùng);
-        thiếu thì thêm; hỏng (băm hoặc cỡ lệch) thì phục hồi bằng byte vừa tải lên, vốn đã băm ra đúng `sha`.
-        Đọc lại sau khi ghi; không bảo đảm được thì lỗi, giao dịch rollback và tin không được ghi. Trả True nếu đã ghi."""
+        """Within the message transaction deduplicate intact assets by sha, insert missing bytes or repair corrupt rows with verified uploads. Read back and roll back on mismatch. Return whether bytes were written.
+
+        """
         if protocol.sha256(payload) != sha:
             raise Refused("tep_tai_len_sai_bam", 400)
         row = db.execute("SELECT kich_thuoc, du_lieu FROM tep WHERE sha256=?", (sha,)).fetchone()
@@ -405,7 +405,7 @@ class Session:
         return None
 
     def refuse(self, who: str | None, kind: str, request: str | None, code: str, detail: dict) -> None:
-        """Ghi lại một thao tác máy chủ từ chối; không thành sự kiện nền tảng."""
+        """Log a server rejection without creating a platform event."""
         request = request or ("tu-choi-" + secrets.token_hex(6))
         if any(op["ma"] == request for op in self.ops):
             return
@@ -417,7 +417,7 @@ class Session:
         return self.windows[token]
 
     def messages(self) -> dict:
-        """Sự thật nền tảng về từng tin (kể cả thao tác chưa tới nhịp xử lý)."""
+        """Include pending operations in the platform view of each message."""
         if self.rich:
             return self._rich_messages()
         out: dict[str, dict] = {}
@@ -425,7 +425,7 @@ class Session:
             for event in op["du_lieu"].get("su_kien", []):
                 kind, tin = event["loai"], event.get("tin")
                 if kind == "tin":
-                    preset = out.get(tin, {})          # quyền có thể được đặt ngay trước khi gửi
+                    preset = out.get(tin, {})          # Permissions can precede sending.
                     out[tin] = {"tin": tin, "nguoi_gui": event["nguoi_gui"], "ban": [], "thu_hoi": None,
                                 "quyen": preset.get("quyen", []), "doc_duoc": preset.get("doc_duoc", True),
                                 "gio_phat": event["gio_phat"], "wall": op["wall"]}
@@ -435,7 +435,7 @@ class Session:
                 elif kind == "thu_hoi_tin":
                     out[tin]["thu_hoi"] = {"nhip": event["gio_phat"], "id": event["id"], "wall": op["wall"]}
                 elif kind == "quyen":
-                    if tin not in out:   # quyền đặt trước khi tin được gửi
+                    if tin not in out:   # Pre-send permission.
                         out[tin] = {"tin": tin, "nguoi_gui": None, "ban": [], "thu_hoi": None, "quyen": [],
                                     "doc_duoc": True, "gio_phat": event["gio_phat"], "wall": op["wall"]}
                     out[tin]["quyen"].append({"doc_duoc": event["doc_duoc"], "nhip": event["gio_phat"],
@@ -470,10 +470,10 @@ class Session:
 
     def send(self, who: str, text: str, request: str, readable: bool = True, files: list[dict] | None = None,
              permissions: dict | None = None, reply: dict | None = None, conv: str | None = None) -> dict:
-        """Gửi tin. `files`: [{ten, du_lieu: bytes, nguon?}] theo đúng thứ tự (lab-messaging/1: tối đa một tệp;
-        /2: tối đa 10 tệp, 25 MiB mỗi tin; `nguon: "ghi_am"` cho tin thoại). `permissions`: mã phần -> Safeguard được
-        đọc không; `readable=False` chặn mọi phần (dạng cũ). `reply`: {tin, ban} của bản đang trả lời (/2, /3).
-        `conv`: hội thoại gửi (chỉ /3; người chỉ có một hội thoại có thể bỏ trống)."""
+        """Send ordered files with ten,
+        du_lieu bytes and optional nguon.
+        Version /1 accepts at most one.
+        """
         if (dup := self._start(request)) is not None:
             return dup
         conv = self.conversation_for(who, conv, "gui", request)
@@ -545,13 +545,13 @@ class Session:
         return self._record("gui", who, request, events, result, tick=self.open_tick, blobs=blobs)["ket_qua"]
 
     def _next_tin(self) -> str:
-        """Mã tin kế tiếp, duy nhất trong cả phiên (mọi hội thoại): đếm thao tác gửi và chuyển tiếp đã ghi."""
+        """Count sends and forwards across conversations to assign a session-wide ID."""
         return f"m{1 + sum(1 for op in self.ops if op['loai'] in ('gui', 'chuyen_tiep') and op['tick'] is not None)}"
 
     def _reply_target(self, who: str, reply, request: str, conv: str | None = None) -> dict:
-        """Kiểm tin được trả lời: chỉ /2, /3; tin phải có và chưa thu hồi; bản là bản người gửi đang thấy (mặc định
-        bản hiện hành); /3: tin gốc cùng hội thoại với tin trả lời. Từ chối được ghi lại như các thao tác bị từ chối
-        khác."""
+        """Validate a live reply target and the
+        version seen by the sender in /2 or /3.
+        """
         if not self.v2:
             raise Refused("phien_khong_ho_tro_tra_loi")
         if not isinstance(reply, dict) or not isinstance(reply.get("tin"), str):
@@ -573,10 +573,10 @@ class Session:
         return {"tin": reply["tin"], "ban": version}
 
     def receipts(self, who: str, items: list, tab: str, visible: bool, focus: bool = False) -> dict:
-        """Biên nhận của người nhận cho một loạt (tin, bản, mức). Mức `nhan`: ứng dụng của người nhận đã nhận bản đó
-        (gửi cả khi tab ẩn); `doc`: bong bóng của bản đó vào vùng nhìn khi tab đang hiện, kéo theo `nhan` nếu chưa có.
-        Mỗi (tin, bản, người, mức) chỉ ghi lần đầu; mục không hợp lệ bị bỏ qua và báo trong kết quả, không thành sự
-        kiện. Chỉ phiên /2."""
+        """Record batched receipts by message, version
+        and level. nhan includes hidden tabs. doc
+        requires a visible bubble and implies nhan.
+        """
         if not self.v2:
             raise Refused("phien_khong_ho_tro_bien_nhan")
         if not isinstance(tab, str) or not 0 < len(tab) <= 64:
@@ -625,7 +625,7 @@ class Session:
         return {"ghi": len(events), "muc": report}
 
     def receipt_status(self, tin: str, version: int, viewer: str) -> dict | None:
-        """Trạng thái gửi/nhận/xem của một bản, cho người gửi: mốc máy chủ của từng mức (đồng hồ thực) và tab báo."""
+        """Return server timestamps and reporting tabs for each delivery level of a version."""
         message = self.platform.messages.get(tin)
         if message is None:
             return None
@@ -653,7 +653,7 @@ class Session:
         return message
 
     def edit(self, who: str, tin: str, text: str, request: str) -> dict:
-        """Sửa chữ của tin. Tin có tệp: chú thích được để trống (bỏ phần chữ); tệp không đổi."""
+        """Edit text without changing attachments. An empty caption removes the text part."""
         if (dup := self._start(request)) is not None:
             return dup
         message = self._own(who, tin, "sua", request)
@@ -685,16 +685,16 @@ class Session:
 
     def forward(self, who: str, tin: str, dest, codes, request: str, permissions: dict | None = None,
                 seen_version=None) -> dict:
-        """Chuyển tiếp (chỉ /3): sao đúng các phần `codes` của bản hiện hành tin `tin` sang hội thoại `dest`.
-
-        Người chuyển phải là thành viên của cả hội thoại nguồn và hội thoại đích. Bản sao là một tin mới của người
-        chuyển trong hội thoại đích, mang `chuyen_tiep: {hoi_thoai, tin, ban, tac_gia}`; phần tệp dùng lại đúng tài sản
-        (byte) của nguồn, không tải lên lại. Quyền Safeguard của bản sao là quyền riêng ở đích. Phần không có trong
-        `permissions` lấy quyền của phần nguồn **tại chính giao dịch ghi bản sao** (trong khóa phiên, cùng lúc ghi), nên
-        nguồn đổi quyền khi hộp chuyển tiếp đang mở vẫn được tính; phần có trong `permissions` (mã phần -> bool) là lựa
-        chọn chủ động của người chuyển và được giữ đúng như thế. Kết quả ghi `quyen_chon` (`theo_nguon` / `chu_dong`) cho
-        từng phần. Về sau đổi nguồn không đổi bản sao và ngược lại. Không sự kiện nào được ghi vào hội thoại nguồn, nên người ở đích không có quyền gì với tin nguồn.
-        `seen_version`: bản người chuyển đang thấy; nguồn đã sửa sau đó thì từ chối thay vì sao một bản khác."""
+        """In /3 copy selected codes from the current source into dest as
+        a new message by a member of both conversations. Reuse source
+        assets. Under the session lock, resolve omitted permissions at
+        commit time to include changes since the dialog opened. Retain
+        explicit overrides and record quyen_chon as theo_nguon or
+        chu_dong. Later changes to source and copy are independent.
+        Forwarding writes no source event and grants destination
+        members no access to the original. Reject a stale seen_version
+        instead of copying a different version.
+        """
         if (dup := self._start(request)) is not None:
             return dup
         if not self.v3:
@@ -722,7 +722,7 @@ class Session:
             raise Refused("phan_chuyen_tiep_khong_hop_le")
         if len(set(codes)) != len(codes) or any(c not in by_code for c in codes):
             raise Refused("phan_khong_ton_tai", 404)
-        parts = [copy.deepcopy(part) for part in version["phan"] if part["ma"] in codes]   # giữ thứ tự của nguồn
+        parts = [copy.deepcopy(part) for part in version["phan"] if part["ma"] in codes]   # Preserve source order.
         for part in protocol.files_of(parts):
             problem = self._check_bytes(part["tai_san"])
             if problem:
@@ -732,7 +732,7 @@ class Session:
             raise Refused("quyen_khong_hop_le")
         if any(type(v) is not bool for v in (permissions or {}).values()):
             raise Refused("quyen_khong_hop_le")
-        # mặc định đọc ngay trong giao dịch này (đang giữ khóa phiên): không dùng quyền client thấy lúc mở hộp
+        # Read defaults under the session lock instead of trusting stale dialog state.
         wanted = {part["ma"]: self.platform.allowed(source["tin"], part["ma"]) for part in parts}
         chosen = {code: "theo_nguon" for code in wanted}
         for code, value in (permissions or {}).items():
@@ -752,7 +752,7 @@ class Session:
         return self._record("chuyen_tiep", who, request, events, result, tick=self.open_tick)["ket_qua"]
 
     def permission(self, who: str, tin: str, readable: bool, request: str, phan: str | None = None) -> dict:
-        """Đổi quyền Safeguard. Phiên lab-messaging/1: `phan` là một phần của phiên bản hiện hành; None là mọi phần."""
+        """Change Safeguard access to phan in the current version or all parts when None."""
         if (dup := self._start(request)) is not None:
             return dup
         message = self.messages().get(tin)
@@ -787,12 +787,12 @@ class Session:
     def revocable(self, allowed: bool, request: str) -> dict:
         if (dup := self._start(request)) is not None:
             return dup
-        convs = list(self.platform.conversations) if self.v3 else [CONV]   # đợt 3: áp cho mọi hội thoại
+        convs = list(self.platform.conversations) if self.v3 else [CONV]   # Apply to all conversations in phase 3.
         events = [{"loai": "kha_nang", "hoi_thoai": conv, "cho_go": bool(allowed)} for conv in convs]
         return self._record("kha_nang", None, request, events, {"cho_go": bool(allowed), "nhip": self.open_tick},
                             tick=self.open_tick)["ket_qua"]
 
-    # ---- tệp: byte, quyền truy cập, hạn mức ----
+    # File bytes, permissions and quotas
     def used_bytes(self) -> int:
         return sum(a["kich_thuoc"] for a in self.platform.assets().values())
 
@@ -808,7 +808,7 @@ class Session:
         return out
 
     def _check_bytes(self, sha: str) -> str | None:
-        """Kiểm lại byte của một tài sản; cập nhật `byte_state`; trả lỗi ("thieu"/"hong") hoặc None."""
+        """Verify asset bytes, update byte_state and return thieu, hong or None."""
         data = self._blob(sha)
         problem = "thieu" if data is None else "hong" if protocol.sha256(data) != sha else None
         if problem:
@@ -818,8 +818,8 @@ class Session:
         return problem
 
     def byte_problems(self) -> dict[str, str]:
-        """`byte_state` sau khi tính tới các lần ghi byte của phiên khác dùng chung kho: tài sản đang ghi thiếu/hỏng
-        được băm lại nếu kho đã ghi byte từ lần xem trước (vd. phiên mới gửi lại đúng tệp và phục hồi dòng)."""
+        """Rehash missing or corrupt assets after another session writes to the shared store.
+        """
         if self._blob_seen != self.store.blob_writes:
             self._blob_seen = self.store.blob_writes
             for sha in list(self.byte_state):
@@ -827,7 +827,7 @@ class Session:
         return self.byte_state
 
     def byte_report(self) -> dict:
-        """Trạng thái byte đã biết: lúc mở lại phiên (băm lại mọi tài sản), các lần ghi và đọc sau đó."""
+        """Report byte integrity from restore and subsequent reads and writes."""
         assets = self.platform.assets() if self.rich else {}
         problems = self.byte_problems()
         return {"tong": len(assets), "thieu": sorted(k for k, v in problems.items() if v == "thieu"),
@@ -839,7 +839,7 @@ class Session:
         return None if row is None else bytes(row[0])
 
     def verify_files(self) -> dict:
-        """Mọi tài sản phiên tham chiếu có trong bảng `tep` và băm lại khớp mã không."""
+        """Check that every referenced asset exists in tep with the expected hash."""
         assets = self.platform.assets()
         missing, broken = [], []
         for sha, meta in sorted(assets.items()):
@@ -852,7 +852,7 @@ class Session:
                 "hong": broken, "khop": not missing and not broken}
 
     def fetch(self, role: str, who: str | None, tin: str, code: str, source: str) -> tuple[dict, bytes]:
-        """Đọc byte một phần tệp qua cổng quyền; mọi lần đọc (được hay bị chặn) vào nhật ký `truy_cap`."""
+        """Gate file access and record allowed and blocked reads in truy_cap."""
         if not self.rich:
             raise Refused("phien_cu_chi_van_ban", STATUS["phien_cu_chi_van_ban"])
         part, reason = self.platform.access(role, str(tin), str(code))
@@ -889,8 +889,8 @@ class Session:
                 for event in op["du_lieu"].get("nen_tang", []) if event["gio_giao"] < max(end, 1)]
 
     def export_platform(self, end: int | None = None, with_bytes: bool = True) -> dict:
-        """Luồng nền tảng (`lab-messaging/1` hoặc `/2`, theo phiên) của các nhịp đã xử lý: đầu vào cho
-        `simulator.messaging.replay`."""
+        """Export processed platform ticks for simulator.messaging.replay.
+        """
         if not self.rich:
             raise Refused("phien_cu_chi_van_ban", STATUS["phien_cu_chi_van_ban"])
         end = max(self.engine.next_tick if end is None else end, 1)
@@ -926,11 +926,11 @@ class Session:
                     state = event["cho_go"]
         return state
 
-    # ---- nhịp ----
+    # Ticks
     def tick(self) -> int:
-        """Đóng nhịp đang mở; lưu vết, mốc và nhịp khi trạng thái đổi. Trả số dòng vết mới."""
+        """Close the tick, save changed state and timing, and return the new trace row count."""
         if self.engine.next_tick != self.open_tick:
-            raise RuntimeError("nhịp phiên lệch với bộ máy")
+            raise RuntimeError("session and engine ticks differ")
         rows = self.engine.step()
         self.open_tick = self.engine.next_tick
         if rows or self._stamps_changed() or self.open_tick % 20 == 0:
@@ -961,7 +961,7 @@ class Session:
             raise
 
     def ack(self, who: str, lenh: int, tab: str | None = None) -> dict:
-        """Giao diện người nhận xác nhận đã vẽ trạng thái thẻ do lệnh `lenh` tạo ra."""
+        """Acknowledge rendering of the card state created by lenh."""
         log = self.engine.plat.log
         if not isinstance(lenh, int) or not 0 <= lenh < len(log) or log[lenh]["lenh"].get("nguoi_nhan") != who:
             raise Refused("lenh_khong_thuoc_nguoi_nay", 403)
@@ -972,10 +972,10 @@ class Session:
             self._persist()
         return {"ok": True}
 
-    # ---- phát lại và kiểm tương đương ----
+    # Replay and parity checks
     def replay(self, system: str) -> dict:
-        """Phát lại các nhịp đã xử lý qua Simulator. Phiên lab-messaging/1 phát lại từ luồng nền tảng xuất (kèm byte
-        tệp): dựng lại nền tảng, chiếu sang V1 rồi chạy cùng mã; nhóm D so phần nền tảng."""
+        """Replay processed ticks. For platform streams rebuild from exported events and bytes, project to V1 and compare platform results separately.
+        """
         stream = self.engine.stream()
         platform = None
         if self.rich:
@@ -1009,7 +1009,7 @@ class Session:
                 **({"nen_tang": _brief_platform(platform)} if platform is not None else {})}
 
     def _platform_check(self, exported: dict, result: dict, stream: dict) -> dict:
-        """Nhóm D: phát lại độc lập từ luồng nền tảng có cho đúng luồng V1, sự thật nền tảng và byte tệp không."""
+        """Group D checks whether independent replay reproduces the V1 stream, platform truth and file bytes."""
         end = exported["ket_thuc"]
         live_summary = self.platform.summary(end - 1)
         files = result["tep"]
@@ -1022,7 +1022,7 @@ class Session:
                  "su_that_nen_tang": {"khop": result["nen_tang"] == live_summary,
                                       "so_tin": len(live_summary["tin"])},
                  "byte_tep": {"khop": hashes_ok, "tong": files["tong"], "thieu": files["thieu"]}}
-        if self.v2:   # đợt 2–3: tách riêng từng quan hệ để thấy rõ phần nào lệch
+        if self.v2:   # Compare phase 2–3 relations separately to localize discrepancies.
             def pick(summary, key):
                 return {tin: m[key] for tin, m in summary["tin"].items() if key in m}
             keys = (("tra_loi", "quan_he_tra_loi"), ("bien_nhan", "bien_nhan"))
@@ -1041,7 +1041,7 @@ class Session:
                 "_sim": result["mo_phong"]}
 
     def environment_report(self) -> dict:
-        """Hành vi riêng của môi trường trình duyệt và đồng hồ thực: được ghi, không thuộc phép so tất định."""
+        """Record browser and wall-clock behavior outside deterministic comparisons."""
         accepted = [e["so"] for e in self.engine.plat.log if e["chap_nhan"] and e["ap_dung_ns"] is not None]
         acked = [so for so in accepted if "trinh_duyet" in self.engine.stamps.get(so, {})]
         return {"lenh_da_ap_dung": len(accepted), "trinh_duyet_xac_nhan": len(acked),
@@ -1086,7 +1086,7 @@ def _first_event_diff(left: list, right: list) -> dict | None:
 
 
 def _system_diff(live: dict, sim: dict) -> dict:
-    """Khi phát lại qua hệ khác: đầu vào phải giống hệt; quyết định và lệnh được đếm để so hai hệ."""
+    """Require identical inputs across systems and count decisions and commands for comparison."""
     def count(view):
         accepted = [e for e in view["nhat_ky"] if e["chap_nhan"]]
         return {"luot": len(view["vet"]), "lenh": len(view["lenh"]), "lenh_duoc_nhan": len(accepted),
@@ -1095,7 +1095,7 @@ def _system_diff(live: dict, sim: dict) -> dict:
 
 
 def _row_inputs(rows: list, feed_entries: list) -> list:
-    """Nối mỗi dòng vết của Simulator với sự kiện thực giao (theo thứ tự giao)."""
+    """Pair Simulator trace rows with actual events in delivery order."""
     out, index = [], 0
     for row in rows:
         if row["loai"] == "hen_gio":
@@ -1104,7 +1104,7 @@ def _row_inputs(rows: list, feed_entries: list) -> list:
         if row.get("su_kien") is None:
             out.append(None)
             continue
-        # các dòng của cùng một sự kiện liền nhau; một sự kiện có đúng một dòng (hoặc một dòng lỗi)
+        # Each event has one contiguous trace entry including errors.
         out.append(feed_entries[index][1])
         index += 1
     return out

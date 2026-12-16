@@ -1,4 +1,4 @@
-"""Chạy từ gốc cây ứng viên. Mỗi lần dùng hai SQLite hư cấu mới trong thư mục tạm."""
+"""Use two fresh fictional SQLite databases per run under a temporary directory."""
 import hashlib
 import json
 import sqlite3

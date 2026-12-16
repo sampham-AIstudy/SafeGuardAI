@@ -1,15 +1,7 @@
-"""Tái hiện lỗi chặn D18 đợt 1 tại 597bdcc (../d18-597bdcc/README.md) trên cây mã ở thư mục hiện hành.
+"""Reproduce the D18 phase 1 blocker at 597bdcc from the current tree. See
+../d18-597bdcc/README.md.
 
-    python3 <đường dẫn>/tai_hien.py --nhan <commit> [--out ket-qua.json]
-
-Chạy từ gốc một cây mã (ứng viên cũ hoặc bản sửa). Máy chủ Lab thật trên loopback, SQLite tạm, hai vai gửi PDF mẫu
-hư cấu qua đúng đường gửi của cửa sổ chat (HTTP, base64). Tình trạng dòng tài sản trước khi gửi lại:
-
-- `dung`: byte đúng (đối chứng khử trùng); `hong`, `thieu`: sửa SQLite khi máy chủ dừng rồi mở lại;
-- `hong_giua_phien`: ghi đè byte bằng một kết nối SQLite khác khi máy chủ đang chạy, không khởi động lại.
-
-Mỗi tình trạng chạy hai nơi gửi lại: `phien_cu` (phiên đang có tin PDF) và `phien_moi` (phiên mới dùng chung kho).
-Phần `rollback` cấy lỗi vào giao dịch ghi tin. Mỗi ca ghi dữ kiện thô và phán định `loi` (true = lỗi còn).
+    python3 <path>/tai_hien.py --nhan <commit> [--out ket-qua.json]
 """
 
 import argparse
@@ -139,7 +131,7 @@ class Server:
 
 
 def setup(server, condition):
-    """Phiên chữ định dạng cũ + phiên PDF của Lan; đưa dòng tài sản về `condition`."""
+    """Set the asset row to condition for the legacy text session and Lan's PDF session."""
     with server.lab.lock:
         legacy = Session.create(server.lab.store, people=PEOPLE, dinh_dang=OLD_FORMAT)
         legacy.send("A", "Tin chữ của phiên định dạng cũ", "1")
@@ -153,7 +145,7 @@ def setup(server, condition):
         server.restart(lambda db: db.execute("UPDATE tep SET du_lieu=? WHERE sha256=?", (BROKEN, SHA)))
     elif condition == "dung":
         server.restart()
-    else:   # hong_giua_phien: kết nối khác ghi đè khi máy chủ đang chạy
+    else:   # hong_giua_phien overwrites from another connection while the server runs.
         with sqlite3.connect(server.path) as db:
             db.execute("UPDATE tep SET du_lieu=? WHERE sha256=?", (BROKEN, SHA))
     return legacy.id, sid, win, sent["tin"]
@@ -165,7 +157,7 @@ def resend_case(condition, where):
         try:
             legacy, sid, win, first = setup(server, condition)
             out = {"truoc_gui_lai": server.byte_view(sid, win["A"], first)}
-            if condition == "hong_giua_phien":    # chưa ai mở: Lab không quét kho liên tục
+            if condition == "hong_giua_phien":    # No reader yet. Lab does not scan the store continuously.
                 out["mo_truoc_gui_lai"] = server.open_file(win["A"], first)
                 out["sau_lan_mo_do"] = server.byte_view(sid, win["A"], first)
             target_sid, target = (sid, win) if where == "phien_cu" else server.new_session()

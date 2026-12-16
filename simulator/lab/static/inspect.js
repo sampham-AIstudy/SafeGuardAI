@@ -2,12 +2,12 @@
 
 const SID = location.pathname.split("/").filter(Boolean)[1];
 const BASE = `/api/inspect/${SID}`;
-const rows = [];          // mọi dòng vết đã tải (bất biến)
-let data = null;          // trạng thái mới nhất (tin, lệnh, màn hình…)
-let selected = null;      // lượt người dùng chọn tay (hoặc lượt tự chọn gần nhất)
-let shown = { i: null, ly_do: "chua_chon" }; // lượt đang trình bày ở cột chi tiết (detailTarget)
-let messageFilter = null; // mã tin đang lọc
-let convFilter = null;    // hội thoại đang lọc (lab-messaging/3)
+const rows = [];          // Loaded immutable trace rows.
+let data = null;          // Latest messages, commands and display state.
+let selected = null;      // Manual or most recent automatic selection.
+let shown = { i: null, ly_do: "chua_chon" }; // Turn displayed in detailTarget.
+let messageFilter = null; // Message filter.
+let convFilter = null;    // Conversation filter for lab-messaging/3.
 let lastRender = "";
 
 const who = (id) => {
@@ -17,7 +17,7 @@ const who = (id) => {
 };
 const truthOf = (tin) => data.tin.find((m) => m.tin === tin);
 const multi = () => !!data && (data.hoi_thoai || []).length > 1;
-// Tên hội thoại theo thành viên: "Mây – Bút"
+// Name the conversation after its members.
 const convName = (id) => {
   const c = data && (data.hoi_thoai || []).find((x) => x.hoi_thoai === id);
   return c ? c.thanh_vien.map(who).join(" – ") : id;
@@ -34,7 +34,7 @@ async function poll() {
     return;
   }
   const follow = document.getElementById("follow").checked;
-  // chỉ trình bày lượt có trong danh sách đang hiển thị; bộ lọc rỗng thì cột chi tiết trống
+  // Render only visible turns and clear details on empty filters.
   shown = detailTarget(rows, currentFilter(), selected, follow);
   if (follow) selected = shown.i;
   const signature = JSON.stringify([rows.length, data.lenh, data.tin, data.man_hinh, data.tu_choi.length, data.phat_lai.length,
@@ -48,7 +48,7 @@ async function poll() {
   }
 }
 
-// ---- đầu trang ----
+// Header
 function renderHeader() {
   const p = data.phien;
   document.getElementById("title").textContent = p.ten;
@@ -97,7 +97,7 @@ document.getElementById("follow").addEventListener("change", () => { lastRender 
 document.getElementById("clearsel").addEventListener("click", () => { messageFilter = null; lastRender = ""; poll(); });
 document.getElementById("convFilter").addEventListener("change", (e) => { convFilter = e.target.value || null; messageFilter = null; lastRender = ""; poll(); });
 
-// Bộ lọc hội thoại (lab-messaging/3): chỉ hiện khi phiên có hơn một hội thoại.
+// Show the conversation filter only for multiple chats.
 function renderConvFilter() {
   const select = document.getElementById("convFilter");
   select.hidden = !multi();
@@ -106,7 +106,7 @@ function renderConvFilter() {
     ...data.hoi_thoai.map((c) => el("option", { value: c.hoi_thoai }, `${c.hoi_thoai}: ${convName(c.hoi_thoai)}`)));
 }
 
-// ---- sơ đồ đường đi ----
+// Flow diagram
 function renderFlow() {
   const flow = document.getElementById("flow");
   const ops = data.thao_tac.filter((o) => o.loai !== "mo_phien");
@@ -123,7 +123,7 @@ function renderFlow() {
   const screens = el("div", { class: "screens" });
   for (const person of data.phien.nguoi) {
     if (multi()) {
-      // đợt 3: mỗi người có thẻ riêng ở từng hội thoại mình thuộc về
+      // Each phase 3 participant has one card per conversation.
       for (const c of data.hoi_thoai.filter((x) => x.thanh_vien.includes(person.id) && (!convFilter || x.hoi_thoai === convFilter))) {
         const screen = (data.man_hinh_hoi_thoai[person.id] || {})[c.hoi_thoai];
         const card = screen && screen.the;
@@ -165,7 +165,7 @@ function stagesOf(r) {
   return out;
 }
 
-// ---- hội thoại (sự thật nền tảng) ----
+// Conversation and platform truth
 function renderTruth() {
   const box = document.getElementById("truth");
   box.replaceChildren();
@@ -199,8 +199,8 @@ function renderTruth() {
   }
 }
 
-// ---- bốn lớp của từng phần: tồn tại / được phép / thực nhận / thực xử lý (simulator/lab/layers.py) ----
-// LAYER, layerEvidence, refNote, restoreNotes ở inspect-core.js (kiểm bằng Node).
+// Part existence, permission, receipt and processing
+// Use LAYER, layerEvidence, refNote and restoreNotes from inspect-core.js.
 const LAYER_TITLE = { ton_tai: "Tồn tại", duoc_phep: "Được phép", thuc_nhan: "Thực nhận", xu_ly: "Thực xử lý" };
 const layerBadge = (key, value) => {
   const [label, cls] = LAYER[value.ma] || [value.ma, ""];
@@ -227,7 +227,7 @@ function replySourceNote(reply) {
   return source.ban[source.ban.length - 1].ban > reply.ban ? " (tin gốc đã sửa sau đó)" : "";
 }
 
-// Bằng chứng của một ô bốn lớp cho mục ngoài phần (lab-messaging/2): quan hệ trả lời, biên nhận, liên kết.
+// Render a four-layer cell for a relationship rather than a message part.
 function extraEvidence(key, v, x) {
   if (x.loai === "lien_ket") return linkEvidence(key, v);
   if (x.loai === "chuyen_tiep" || x.loai === "duoc_chuyen_tiep") return forwardEvidence(key, v, x, who);
@@ -299,7 +299,7 @@ async function readAsSafeguard(tin, part, holder) {
   const response = await fetch(`${BASE}/safeguard/tep?tin=${tin}&phan=${part.ma}`);
   if (!response.ok) {
     let code = "loi";
-    try { code = (await response.json()).loi; } catch (e) { /* giữ mã chung */ }
+    try { code = (await response.json()).loi; } catch (e) { /* Keep the generic code. */ }
     holder.append(el("div", { class: "redacted" }, `Bị chặn: ${nhan(code)}`));
     poll();
     return;
@@ -318,7 +318,7 @@ function accessLines() {
     list.map((a) => el("div", { class: "muted" }, `${fmtWall(a.wall)} · ${a.nguon} · ${a.tin}/${a.phan}: ${a.ket_qua === "cho_phep" ? "được" : nhan(a.ket_qua)}`)));
 }
 
-// ---- dòng xử lý (interesting, touches, visibleRows, followTarget ở inspect-core.js) ----
+// Processing timeline and turn filters
 const currentFilter = () => ({ only: document.getElementById("onlyAction").checked, tin: messageFilter, hoi_thoai: convFilter });
 
 function inputStage(r) {
@@ -376,7 +376,7 @@ function renderTimeline() {
   if (!list.length) box.append(el("div", { class: "empty", style: "padding:12px" }, rows.length ? "Không có lượt khớp bộ lọc." : "Chưa có lượt xử lý."));
 }
 
-// ---- chi tiết ----
+// Details
 const notRecorded = (what) => el("div", { class: "notrec" }, `${what}: phiên bản ${data.phien.he} không ghi trường này`);
 
 function refChip(ref) {
@@ -388,7 +388,7 @@ function box(num, title, ...body) {
   return el("div", { class: "box" }, el("h4", {}, el("span", { class: "num" }, num), title), el("div", { class: "body" }, body));
 }
 
-// Chỉ hiển thị bản giao thật (r.dau_vao); nguyên văn tin bị che không bao giờ vào khung này.
+// Render only r.dau_vao. Never recover masked text from platform truth.
 function deliveredBox(r) {
   const e = r.dau_vao;
   if (!e) return box("1", "Nền tảng đã giao", el("div", {}, "Không có sự kiện mới: Safeguard được đánh thức để thử lại lệnh bị từ chối tạm thời."));
@@ -453,14 +453,14 @@ function cardContent(card) {
     el("div", { class: "small" }, card.phien_ban ? `Thẻ bản ${card.phien_ban} · ` : "", "Căn cứ: ", (card.can_cu || []).map(refChip)));
 }
 
-// Ý định: điều Safeguard yêu cầu. Không nói gì về điều người nhận thấy.
+// Intent describes the Safeguard request without implying recipient visibility.
 function intentBox(command) {
   const name = who(command.nguoi_nhan);
   return el("div", { class: "intent" }, el("div", { class: "small muted" }, "Ý định của lệnh"),
     el("div", {}, commandIntent(command, name)), command.hanh_dong === "go" ? null : cardContent(command));
 }
 
-// Kết quả thực tế: nền tảng nhận/từ chối, máy chủ đã áp dụng chưa, trình duyệt đã xác nhận vẽ chưa.
+// Show acceptance, rejection and actual application separately.
 function outcomeBox(cmd) {
   const name = who(cmd.lenh.nguoi_nhan);
   const out = commandOutcome(cmd, name);
@@ -479,7 +479,7 @@ function stampLine(cmd) {
   points.forEach(([key, label], index) => {
     if (index) line.append(el("span", { class: "sep" }, "→"));
     const note = key === "trinh_duyet" && m.tab === "hidden" ? " (tab đang ẩn)" : "";
-    // Mọi lệnh có mốc giao; thiếu nghĩa là mốc gốc không còn (dữ liệu lưu trước khi có mốc này).
+    // A missing delivery timestamp denotes unavailable original timing.
     const unknown = !m[key] && key === "giao";
     line.append(el("span", { class: `stamp${m[key] ? "" : " miss"}`, title: m[key] ? fmtWall(m[key]) : unknown ? "không biết: mốc giao gốc không còn trong dữ liệu đã lưu" : "chưa có hoặc không ghi" },
       label + note, el("b", {}, m[key] ? (m[key] === first ? "0" : "+" + fmtMs((m[key] - first) / 1e6)) : unknown ? "không biết" : "—")));
@@ -502,7 +502,7 @@ function recipientBox(r) {
       el("div", {}, el("span", { class: "badge" }, nhan(s.he_ghi.trang_thai)), s.he_ghi.lan ? ` lần ${s.he_ghi.lan}` : ""),
       cmd ? stampLine(cmd) : null));
   }
-  // đợt 3: thẻ thuộc từng hội thoại, nên bảng chỉ có thành viên và lệnh của hội thoại của lượt này
+  // Limit phase 3 history to members and commands of this conversation.
   const conv = multi() ? convOfRow(r) : null;
   const convInfo = conv ? data.hoi_thoai.find((c) => c.hoi_thoai === conv) : null;
   const people = convInfo ? data.phien.nguoi.filter((p) => convInfo.thanh_vien.includes(p.id)) : data.phien.nguoi;
@@ -525,7 +525,7 @@ function recipientBox(r) {
   return box("3", "Lệnh tới người nhận và thẻ máy chủ giữ", body);
 }
 
-// Phiên một hội thoại (đợt 1–2): mọi lệnh thuộc cùng hội thoại, bảng có mọi người trong phiên.
+// For phases 1 and 2 all commands share one conversation.
 function twoPersonHistory(row) {
   const history = screenHistory(row, data.lenh, data.phien.nguoi, data.phien.nhip);
   return history;
@@ -549,7 +549,7 @@ function renderDetail() {
       el("pre", {}, JSON.stringify({ dau_vao: r.dau_vao, vet: r.dong, lenh_lien_quan: related }, null, 2))));
 }
 
-// ---- phát lại và kiểm tương đương ----
+// Replay and equivalence checks
 function modal(title, ...body) {
   const bg = el("div", { class: "modal-bg", onclick: (e) => { if (e.target === bg) bg.remove(); } },
     el("div", { class: "modal" }, el("header", {}, el("h2", {}, title), el("button", { onclick: () => bg.remove() }, "Đóng")),
@@ -592,7 +592,7 @@ function openReplayList() {
 }
 document.getElementById("replay").addEventListener("click", openReplayList);
 
-// JSON chuẩn: sắp khóa, để vết lưu trong SQLite (đã sắp) và vết trong bộ nhớ so được với nhau.
+// Sort JSON keys before comparing persisted SQLite and in-memory traces.
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));

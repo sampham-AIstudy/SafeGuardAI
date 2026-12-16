@@ -1,4 +1,4 @@
-"""Kiểm các mốc Chromium và phát lại ở thư mục trống với hai cây mã chỉ đọc."""
+"""Check Chromium checkpoints and replay in an empty directory using two read-only source trees."""
 import argparse
 import base64
 import gzip

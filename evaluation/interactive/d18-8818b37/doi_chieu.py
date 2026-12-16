@@ -1,4 +1,4 @@
-"""Kiểm độc lập hai bản Git ở hai tiến trình Python. Chạy trực tiếp từ kho có lịch sử."""
+"""Check two Git revisions in independent Python processes from a repository with history."""
 import io
 import json
 from collections import defaultdict
@@ -15,7 +15,7 @@ REF = "a67b8a560c963d8ccc939ef0175c35b510e677da"
 
 
 def clean_row(row):
-    # Trạng thái áp dụng được kiểm riêng bằng nhật ký và thẻ tại từng nhịp.
+    # Verify application separately against the log and card at each tick.
     trace = {k: v for k, v in row.items() if k != "do"}
     if "gui" in trace:
         skip = {"giao_den_nen_tang_ms", "giao_den_hien_ms", "thuc", "hien_thi"}

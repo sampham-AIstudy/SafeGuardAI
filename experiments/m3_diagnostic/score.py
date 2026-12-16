@@ -1,6 +1,8 @@
-"""Chấm cục bộ lượt chẩn đoán M3: xuất bản mù để chú giải và điểm cơ học theo đáp án trên máy.
+"""Score the M3 diagnostic run locally: export a blind copy for annotation and mechanical scores from the
+local answer key.
 
-Không gọi mạng. Chạy sau khi chú giải mù đã chốt nếu cần ghép với nhánh.
+No network. Run after the blind annotation is final when it must be joined with the arms.
+Category labels, contrast names and notes are part of the score output and stay as in earlier results.
 """
 
 import argparse
@@ -27,7 +29,7 @@ def cited(answer):
 
 
 def blind_export(rows, output, seed):
-    """Bản để chú giải mù: không có mô hình, phương pháp, khóa hay mốc thời gian; khóa ghép giữ riêng."""
+    """Blind copy for annotation: no model, method, key or timestamp; the join key is kept separately."""
     items = [row for row in rows if row["backend"] != "clef" and row["status"] != "skipped"]
     generator = random.Random(seed)
     generator.shuffle(items)
@@ -54,7 +56,7 @@ def final_part(raw):
 
 
 def text_score(row, label):
-    """Điểm cơ học phần chữ; giải thích đích, vai, giá trị và phạm vi cần chú giải người."""
+    """Mechanical text score; target, role, value and scope explanations need human annotation."""
     if not answered(row):
         return {"error": error_class(row)}
     answer, expected = row["answer"], label["benchmark_label"]["state"]
@@ -88,7 +90,7 @@ def axis_score(row, coordinates, view_axes=None):
 
 
 def transition(first, second, start, end):
-    """Một trục giữa hai mốc: sửa đúng, giữ đúng, giữ sai hoặc đảo kết luận đúng."""
+    """One axis between two steps: fixed, kept correct, kept wrong, or flipped a correct conclusion."""
     if first is None or second is None:
         return "thiếu đầu ra"
     before, after = first == start, second == end
@@ -97,7 +99,7 @@ def transition(first, second, start, end):
 
 
 def compare(units, left, right):
-    """So từng ca giữa hai nhánh: tốt hơn, ngang hay kém hơn theo điểm cơ học."""
+    """Compare each case between two arms: better, equal or worse by mechanical score."""
     counts = Counter()
     for unit in units.values():
         if left in unit and right in unit:
@@ -118,14 +120,14 @@ def score(run, package):
             continue
         branch = f"{row['backend']}|{row['method']}"
         if row["family"] == "text":
-            # Giữ điểm từng vế để ghép cặp, nhưng mốc đầu chỉ có một lần suy luận.
+            # Keep a score per case for pairing, but the shared first step has only one inference.
             unit = (tuple(sorted(row["cases"])), row["step"])
             for case in row["cases"]:
                 item = text_score(row, text_label[(case, row["step"])])
                 results["text"][f"{branch}|{case}|{row['step']}"] = item
                 value = int(item.get("state_ok", False)) + int(item.get("cites_required", False))
                 if units["text"][unit].setdefault(branch, value) != value:
-                    raise ValueError("Hai nhãn của mốc dùng chung cho điểm khác nhau.")
+                    raise ValueError("The two labels of a shared step give different scores.")
         elif row["family"] == "image":
             case = row["cases"][0]
             item = axis_score(row, view_label[(case, row["step"])]["coordinates"])
@@ -178,7 +180,7 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("--package", type=Path, default=PACKAGE)
     parser.add_argument("--seed", type=int, default=3)
-    parser.add_argument("--rescore", type=Path, help="Chỉ ghi điểm vào tệp mới, giữ nguyên bản mù và khóa.")
+    parser.add_argument("--rescore", type=Path, help="Only write scores to a new file; keep the blind copy and key unchanged.")
     args = parser.parse_args()
     if args.rescore:
         result = score(args.run, args.package)
