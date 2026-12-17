@@ -1,8 +1,23 @@
-# Safeguard · 17/12/2026
+# Safeguard · 18/12/2026
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-**Phạm vi hiện tại.** Người dùng mở lại nghiên cứu và phát triển V2 ở #7883. **M4 vẫn dừng.** Giữ nguyên các giới hạn về dữ liệu, quyền riêng tư, dịch vụ, môi trường và chi phí. Chỉ dùng dữ liệu hư cấu tối thiểu để kiểm kỹ thuật trong Lab. #7936 chỉ điều chỉnh định hướng và cấu hình điều phối. Không triển khai tiếp V2 hay chạy thực nghiệm trong nhiệm vụ này. Sau bàn giao, chờ chỉ dẫn của người dùng. Chưa chọn hướng phát triển tiếp theo.
+**Phạm vi hiện tại.** Tại #7986 người dùng cho tiếp tục nghiên cứu, phát triển và thực nghiệm theo Vision, lấy V2 làm mốc tích hợp. **M4 vẫn dừng.** Giữ nguyên giới hạn về dữ liệu, quyền riêng tư, dịch vụ, môi trường và chi phí. Chỉ dùng dữ liệu hư cấu tối thiểu để kiểm kỹ thuật trong Lab.
+
+## Ứng viên V2.1 trong Lab · Đối chiếu ảnh gốc
+
+V2 tại `1a16a35` có thể chọn đúng ảnh nhưng bước suy luận chỉ thấy bản đọc. Khi chữ bị ghép nhầm dòng, hệ có sửa được cách hiểu nếu được xem lại ảnh gốc cùng ngữ cảnh? Khi thiếu dấu phân biệt, hệ có giữ ngỏ thay vì chọn bừa? Giữ V2 chạy độc lập để so sánh. V2.1 đã chạy với mô hình thật ở [Lab riêng](project/lab-guide.md#đối-chiếu-v2-với-ứng-viên-v21). V2 vẫn là mốc đối chứng.
+
+- [Thăm dò Clef](../experiments/clef_quy_chieu/ket-qua.md) đổi đúng theo ảnh ở bốn lượt rõ khoản nhưng chọn cả ở hai lượt mơ hồ. [M3](experiments/m1-m3.md) từng suy luận trực tiếp trên nhiều góc nhìn. VL không đạt diễn tiến nào trong bốn cảnh ở mỗi cách đọc. Khôi phục đường xem nguồn gốc không bảo đảm hiểu đúng.
+- [EXP-012](experiments/EXP-012-late-linking/results.md) duy trì từng đường căn cứ theo phiên bản và quyền trên mã đã định kiểu. [EXP-018](experiments/EXP-018-contextual-memory/hau-kiem-6760c72.md) theo dõi vai kèm nguồn nhưng chỉ điền đúng 1/11 danh tính mới đủ căn cứ. V2 dựng lại liên kết và chưa duy trì các vai đó. [BABILong](experiments/babilong-truy-xuat-cuc-bo.md) cho thấy giá trị của đối chứng tìm toàn văn khi đã có câu hỏi. Các kết quả này chưa chứng minh tự tìm nguồn trong hội thoại.
+- Ưu tiên tách mất thông tin khi đọc ảnh khỏi lỗi chọn nguồn trước khi đổi đồng thời mô hình và truy xuất. So cùng nguồn, phiên bản, mô hình và câu hỏi, chỉ bổ sung ảnh gốc được phép. Theo dõi đúng căn cứ, suy diễn thiếu hỗ trợ, lỗi, chi phí và thay đổi sau sửa hoặc thu quyền. Tách kiểm kỹ thuật khỏi đánh giá trên dữ liệu đủ quyền. Chưa suy rộng sang độ chính xác đánh giá lừa đảo.
+
+### Kết quả kỹ thuật và câu hỏi kế tiếp
+
+- Theo kiểm độc lập #8019, chọn đúng nguồn vẫn có thể bỏ ảnh gốc hoặc mất đích trả lời. Đã sửa ở V2.1 và kiểm bằng [13 ca kỹ thuật](../simulator/lab/test_v21.py), gồm truy xuất thêm khi đã đủ ba ảnh, đổi ảnh trong cùng tập nguồn, sửa chú thích, phiên bản và thu quyền. Đích trả lời được ghi trong văn bản chuyển cho mô hình khi có nguồn tương ứng. Chưa đo khả năng phân biệt lời dẫn giả trong nội dung tin. GIF có thể chặn cả lượt.
+- Chạy [Inspector.test_live](../simulator/lab/test_v2_agent.py) lần lượt với `LAB_V2_LIVE=1` và `LAB_V21=0` rồi `1`. Trên một hóa đơn hư cấu, cả hai đi từ chưa thấy dấu hiệu sang đáng ngại rồi trở lại khi hủy yêu cầu. Cả hai loại kết quả cũ khi thu quyền trong lúc xử lý. V2.1 gửi ảnh m1.v1.f1 cả ba mốc. Ở mốc chuyển tiền, V2.1 nói số tiền và tài khoản đều khác dù 12 triệu bằng 12.000.000 đồng. V2 chỉ nêu khác tài khoản. V2.1 bỏ trống điều chưa biết ở cả ba mốc. Vết cục bộ tại `.local/v21/live-7986-{0,1}.log`.
+- Kiểm tải với một và ba bản sao cùng ảnh kèm bản đọc lần lượt dùng 742 và 1.344 token đầu vào. Chưa bảo đảm đủ ngữ cảnh cho mọi ảnh. Hai bản khác cả ảnh, lời nhắc và thông tin trả lời. Ca này không cô lập tác động của ảnh và không đo độ chính xác.
+- **Tiếp theo:** tách đối chiếu từng trường và phần chưa xác định khỏi kết luận chung. Để đo tác dụng riêng của ảnh, cố định bản đọc, quan hệ, lời nhắc có điều kiện và nguồn, khóa tìm thêm rồi so có và không có ảnh. Cần ảnh thật có quyền, không chứa dữ liệu cá nhân, kèm đáp án gốc về quan hệ giữa trường và giá trị. Chưa tìm thấy lô phù hợp trong kho đã rà. Không dùng ca kỹ thuật làm nhãn nghiên cứu.
 
 ## V2 trong [Safeguard Lab](project/lab-guide.md)
 

@@ -381,6 +381,9 @@ button.quote:hover { background: #fff; }
 #v2 h3:not(:first-child) { margin-top: 22px; }
 .v2-line + .v2-line, .v2-source + .v2-source { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
 .v2-line b { color: var(--muted); font-size: 13px; }
+.v21-mode, .v21-note { color: var(--muted); font-size: 13px; }
+.v21-mode b { color: #2157ba; }
+.v21-note { margin-top: 12px; border-left: 3px solid var(--line); padding-left: 10px; }
 .v2-line div, .v2-source div { white-space: pre-wrap; margin-top: 4px; }
 #v2 section button { background: var(--blue-soft); padding: 5px 7px; margin: 2px; max-width: 100%; }
 #v2 section button:hover, .v2-source:focus { background: #dceaff; }

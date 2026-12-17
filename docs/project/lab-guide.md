@@ -4,6 +4,18 @@
 
 Trong [ranh giới hiện hành](../vision.md), Lab mô phỏng nền tảng quản lý hội thoại, quyền và can thiệp. Inspector hiển thị nhận định của V2 để nghiên cứu. Thẻ người dùng thấy trong luồng V1 thuộc phép thử tích hợp riêng.
 
+## Đối chiếu V2 với ứng viên V2.1
+
+Mở [V2](http://127.0.0.1:8765/) và [V2.1](http://127.0.0.1:8766/) trên máy chạy Lab. Cả hai dùng nút **Tạo phiên và mở Inspector V2**. Kiểm tra tiêu đề Inspector sau khi tải. Hai bản có kho phiên riêng, dùng chung máy chủ mô hình. Chỉ dùng nội dung hư cấu tối thiểu để kiểm kỹ thuật. Sau khi bật mô hình theo hướng dẫn dưới, nếu chưa có V2.1, chạy ở cửa sổ riêng từ gốc kho:
+
+```bash
+LAB_V21=1 python3 -m simulator.lab --port 8766 --db .local/lab/v21.sqlite3
+```
+
+Ở mỗi bản, gửi cùng ảnh PNG hư cấu, trả lời ảnh bằng yêu cầu chuyển cùng số tiền sang tài khoản khác, rồi sửa thành hủy yêu cầu. Chờ mỗi lượt hoàn tất. So riêng số tiền, đích nhận, phần chưa rõ và nguồn được dẫn. Khi rút quyền đọc ảnh, kiểm tra nguồn và kết quả cũ biến mất sau khi Inspector làm mới. Tệp đã lưu trong nền tảng có thể vẫn còn.
+
+V2.1 gửi kèm tối đa ba ảnh gốc ở mỗi lượt suy luận. Khi truy vấn làm đổi ảnh cần xem, hệ có thể đánh giá lại ngay cả khi danh sách nguồn không đổi. Ưu tiên nguồn bổ sung, độ khớp truy vấn và tin vừa sửa trước độ mới. Inspector phân biệt **đầu vào lượt cuối** với **nguồn được trích dẫn**. Có ảnh ở đầu vào chưa chứng minh mô hình dùng đúng chi tiết. GIF chưa được hỗ trợ và có thể làm cả hội thoại báo lỗi.
+
 ## Trải nghiệm V2 cục bộ
 
 Nếu Lab đang chạy, mở [trang chủ](http://127.0.0.1:8765/), chọn **Tạo phiên và mở Inspector V2**, rồi **Nhắn tin · Mây** và **Nhắn tin · Sỏi**. Giữ Inspector mở. Gửi chữ, đính kèm ảnh PNG, JPEG hoặc WebP tối đa 8 MiB và thử trả lời ảnh, sửa tin hoặc đổi quyền đọc từng phần. Chỉ dùng nội dung hư cấu. Bấm mã căn cứ để đối chiếu bản đọc với tin gốc trong cửa sổ chat.

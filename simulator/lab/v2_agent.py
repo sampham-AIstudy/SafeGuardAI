@@ -1,12 +1,24 @@
-"""Live, opt-in assessment of the current Messaging Platform projection."""
+"""Live, opt-in assessment of the current Messaging Platform projection.
+
+LAB_V21=1 in the Lab process environment enables the V2.1 candidate: System 2 also receives the
+original pixels of selected images, fetched again through the platform gate before every send.
+Without it the V2 baseline behaves exactly as before.
+"""
 
 from contextlib import contextmanager
+import os
 import queue
 import threading
 import time
 from uuid import uuid4
 
 from simulator.messaging.state import SAFEGUARD
+
+V21 = "v2.1"
+
+
+class DirectImageError(RuntimeError):
+    """A selected original could not be sent. Shown to the Inspector instead of dropping the image."""
 
 
 def project(session):
@@ -39,8 +51,9 @@ def project(session):
 class Agent:
     """One serial local inference worker. All state transitions use the Lab lock."""
 
-    def __init__(self, lock, stop):
+    def __init__(self, lock, stop, v21=None):
         self.lock, self.stop = lock, stop
+        self.v21 = os.environ.get("LAB_V21") == "1" if v21 is None else v21
         self.jobs = queue.Queue()
         self.worker = None
         self.views = {}
@@ -82,6 +95,8 @@ class Agent:
             revision = uuid4().hex
             view = dict(id=cid, revision=revision, state="empty", error="", sources=[], edges=[],
                         selected=[], reviewed=[], query="", extra=[], assessment=None, previous_status=previous if append else "")
+            if self.v21:
+                view.update(variant=V21, direct_images=[], direct_omitted=[])
             self.inputs[key] = rows
             if rows:
                 view["state"] = "pending" if active else "dirty"
@@ -108,11 +123,15 @@ class Agent:
             try:
                 self._process(session, key, rev)
             except Exception as exc:
+                from simulator.lab.v2_model import ModelError
                 with self.lock:
                     if self._current(session, key, rev):
                         self.retry[key] = time.monotonic() + 30
-                        self.views[key] = dict(self.views[key], state="error",
-                            error=f"Không thể đánh giá ({type(exc).__name__}). Kiểm tra mô hình và ảnh. Tự thử lại sau 30 giây.")
+                        if self.v21 and isinstance(exc, (DirectImageError, ModelError)):
+                            error = f"Không thể đánh giá: {exc} Tự thử lại sau 30 giây."
+                        else:
+                            error = f"Không thể đánh giá ({type(exc).__name__}). Kiểm tra mô hình và ảnh. Tự thử lại sau 30 giây."
+                        self.views[key] = dict(self.views[key], state="error", error=error)
             finally:
                 self.jobs.task_done()
 
@@ -147,10 +166,62 @@ class Agent:
             ids = graph["selected"]
             self.views[key] = dict(self.views[key], sources=rows, **graph)
 
-        def evaluate(chosen, search):
+        focus_message = next((r["message"] for r in rows if r["id"] == focus), None)
+
+        def plan_images(chosen, query="", extra=()):
+            # Promote new evidence, query matches (including captions) and edited messages.
+            selected = [r for r in rows if r["id"] in chosen]
+            scores = v2_graph._query_scores(
+                [v2_graph._features(v2_graph._normalize(r["text"])) for r in selected], query
+            ) if query else [0] * len(selected)
+            relevance = {}
+            added = {r["message"] for r in selected if r["id"] in extra}
+            for r, score in zip(selected, scores):
+                mid = r["message"]
+                relevance[mid] = max(score, relevance.get(mid, 0))
+            wanted = [r for r in selected if r["kind"] == "image"]
+
+            def priority(r):
+                mid = r["message"]
+                return (r["id"] in extra, mid in added, relevance[mid],
+                        r["id"] == focus, mid == focus_message, wanted.index(r))
+
+            top = sorted(wanted, key=priority, reverse=True)[:v2_model.MAX_DIRECT_IMAGES]
+            return [r for r in wanted if r in top], [r["id"] for r in wanted if r not in top]
+
+        def originals(plan):
+            """Fetch current originals under the Lab lock. Bytes stay local."""
+            sent, omitted = plan
+            images = []
+            with self.lock:
+                if not valid():
+                    raise RuntimeError("stale revision")
+                for r in sent:
+                    try:
+                        part, data = session.fetch(SAFEGUARD, None, r["message"], r["id"].split(".")[-1], V21)
+                    except Exception as exc:
+                        reason = getattr(exc, "code", None) or type(exc).__name__
+                        raise DirectImageError(f"không gửi được ảnh gốc {r['id']} ({reason}).") from None
+                    images.append(dict(id=r["id"], data=data, mime=part["kieu"]))
+            return images, omitted
+
+        sent_images, omitted_images = [], []
+
+        def evaluate(chosen, search, plan=None):
+            nonlocal sent_images, omitted_images
             context = [dict(id=r["id"], sender=r["sender"], text=r["text"] if r["kind"] == "text"
                             else "[Bản đọc ảnh] " + r["text"]) for r in rows if r["id"] in chosen]
-            answer = model.assess(context, allow_search=search)
+            if self.v21:
+                for source, row in zip(context, (r for r in rows if r["id"] in chosen)):
+                    if row["reply"]:
+                        targets = [r["id"] for r in rows if r["message"] == row["reply"] and r["id"] in chosen]
+                        link = ", ".join(targets) or "nguồn ngoài lượt đọc"
+                        source["text"] = f"[Trả lời: {link}] " + source["text"]
+                images, omitted = originals(plan if plan is not None else plan_images(chosen))
+                answer = model.assess(context, allow_search=search, images=images)
+                sent_images, omitted_images = [i["id"] for i in images], omitted
+            else:
+                answer = model.assess(context, allow_search=search)
             if not set(answer["evidence"]).issubset(chosen):
                 raise ValueError("unknown source")
             return answer
@@ -162,13 +233,17 @@ class Agent:
             with dispatch():
                 found = v2_graph.select(rows, query, focus=focus)["selected"]
             extra = [i for i in found if i not in ids]
-            if extra:
+            plan = plan_images(found, query, extra) if self.v21 else None
+            if extra or (plan and any(r["id"] not in sent_images for r in plan[0])):
                 with self.lock:
                     if not valid():
                         return
                     self.views[key] = dict(self.views[key], query=query, extra=extra)
-                answer = evaluate(found, False)
+                answer = evaluate(found, False, plan)
+                ids = found
         with self.lock:
             if valid():
                 self.views[key] = dict(self.views[key], state="ready", assessment=answer,
-                                       reviewed=found if extra else ids, query=query, extra=extra)
+                                       reviewed=ids, query=query, extra=extra)
+                if self.v21:
+                    self.views[key].update(direct_images=sent_images, direct_omitted=omitted_images)
