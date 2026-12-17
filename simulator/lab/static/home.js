@@ -3,7 +3,7 @@
 async function loadSystems() {
   const systems = await api("/api/he");
   const select = document.getElementById("systems");
-  const names = { v1: "v1 (Safeguard hiện tại)", im_lang: "im_lang (đối chứng luôn im lặng)", tu_khoa: "tu_khoa (đối chứng từ khóa)" };
+  const names = { v1: "V1 (mặc định)", im_lang: "im_lang (đối chứng luôn im lặng)", tu_khoa: "tu_khoa (đối chứng từ khóa)" };
   for (const name of systems) select.append(el("option", { value: name, selected: name === "v1" }, names[name] || name));
 }
 
@@ -26,7 +26,8 @@ async function loadSessions() {
             : [" ", el("span", { class: "badge", title: "Phiên tạo trước D38: mở và phát lại được, chỉ có tin chữ" }, "phiên cũ · chỉ chữ")],
         el("div", { class: "small muted" },
           `${created} · ${s.so_tin} tin · nhịp ${s.nhip} · ${s.tick_ms} ms/nhịp` + (s.so_phat_lai ? ` · ${s.so_phat_lai} lượt phát lại` : ""))),
-      el("div", { class: "links" }, el("a", { href: `/inspect/${s.id}` }, "Mở Inspector →"))));
+      el("div", { class: "links" }, s.dinh_dang?.startsWith("lab-messaging/") ? el("a", { href: `/inspect/${s.id}?v2=1` }, "Inspector V2") : null,
+        el("a", { href: `/inspect/${s.id}` }, "Inspector gốc"))));
   }
 }
 
@@ -47,14 +48,15 @@ document.getElementById("new").addEventListener("submit", async (event) => {
   const f = event.target.elements;
   const kind = f.kieu.value;
   const count = kind === "lab-messaging/3" ? 3 : 2;
+  const v2 = event.submitter?.value === "v2";
   const body = {
     nguoi: [...Array(count).keys()].map((i) => ({ ten: f[`ten${i}`].value, bao_ve: f[`bv${i}`].checked, danh_ba: f[`db${i}`].checked })),
-    he: f.he.value, tick_ms: Number(f.tick_ms.value), tre_hien_thi: Number(f.tre.value),
+    he: f.he.value || "v1", tick_ms: Number(f.tick_ms.value), tre_hien_thi: Number(f.tre.value),
     dinh_dang: kind,   // The normal launcher requests phase 3 or 2 while the API preserves compatibility.
   };
   try {
     const created = await api("/api/phien", body, { retries: 0 });
-    location.href = created.inspector;
+    location.href = created.inspector + (v2 ? "?v2=1" : "");
   } catch (error) {
     toast("Không tạo được phiên: " + error.message);
   }

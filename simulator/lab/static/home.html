@@ -13,6 +13,7 @@
   <div class="grid">
     <form class="panel" id="new">
       <b>Phiên mới</b>
+      <div class="small">Inspector V2 đọc chữ và ảnh được phép xem. V1 chạy độc lập và có thể hiện cảnh báo trong cửa sổ chat.</div>
       <label>Kiểu phiên <select name="kieu" id="kind">
         <option value="lab-messaging/3" selected>Ba người, hai hội thoại, chuyển tiếp tin (đợt 3)</option>
         <option value="lab-messaging/2">Hai người, một hội thoại (đợt 2)</option>
@@ -33,12 +34,13 @@
         <label class="inline"><input type="checkbox" name="db2"> <span class="contacts">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
       </div>
       <div class="small muted" id="kind-note">Hai hội thoại riêng: A – B và A – C. A chuyển tiếp được tin giữa hai hội thoại; B và C không thấy hội thoại của nhau. Mỗi hội thoại cần ít nhất một người được bảo vệ.</div>
-      <label>Phiên bản Safeguard <select name="he" id="systems"></select></label>
+      <label>Hệ chạy độc lập trong phiên <select name="he" id="systems"></select></label>
       <div class="row2">
         <label>Một nhịp (ms) <input type="number" name="tick_ms" value="500" min="50" max="10000" step="50"></label>
         <label>Trễ hiển thị (nhịp) <input type="number" name="tre" value="1" min="0" max="20"></label>
       </div>
-      <button class="primary" type="submit">Tạo phiên và mở Inspector</button>
+      <button class="primary" type="submit" value="v2">Tạo phiên và mở Inspector V2</button>
+      <button type="submit">Tạo phiên và mở Inspector gốc</button>
       <div class="small muted">Thao tác trong một nhịp được xử lý khi nhịp đóng. Trễ hiển thị là số nhịp từ lúc nền tảng nhận lệnh đến lúc thẻ thực sự hiện.</div>
       <div class="small muted">Cả hai kiểu phiên có nhiều tệp mỗi tin, âm thanh/video, tin thoại, trả lời và biên nhận. Phiên cũ vẫn mở lại được như lúc tạo.</div>
     </form>

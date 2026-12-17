@@ -7,10 +7,24 @@
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
+<div id="v2" hidden>
+  <header>
+    <a href="/">← Lab</a>
+    <h1>Inspector V2</h1>
+    <div id="v2-windows"></div>
+    <a href="?v2=0">Tắt V2 và về Inspector gốc</a>
+  </header>
+  <main>
+    <p id="v2-note">V2 chỉ nhận định từ chữ và ảnh được phép đọc. Cảnh báo trong cửa sổ chat do hệ gốc xử lý độc lập.</p>
+    <div id="v2-status" role="status">Đang kết nối V2…</div>
+    <div id="v2-content"></div>
+  </main>
+</div>
 <div class="insp">
   <header>
     <a href="/" title="Danh sách phiên">←</a>
     <h1>Safeguard Inspector</h1>
+    <a id="v2-open" hidden href="?v2=1">Bật quan sát V2</a>
     <span id="title" class="muted"></span>
     <span class="badge blue" id="system"></span>
     <span class="small"><span class="live-dot"></span> <b id="tick">nhịp —</b> <span class="muted" id="pace"></span></span>
@@ -57,5 +71,6 @@
 <script src="/static/common.js"></script>
 <script src="/static/inspect-core.js"></script>
 <script src="/static/inspect.js"></script>
+<script src="/static/inspect-v2.js"></script>
 </body>
 </html>

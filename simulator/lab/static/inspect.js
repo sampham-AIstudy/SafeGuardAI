@@ -62,6 +62,7 @@ function renderHeader() {
   document.getElementById("exportPlatform").href = `${BASE}/nen_tang`;
   if (rich) document.getElementById("exportPlatform").title = `Luồng ${data.dinh_dang} kèm byte tệp, phát lại bằng simulator.messaging.replay`;
   document.getElementById("sgview").hidden = !rich;
+  document.getElementById("v2-open").hidden = !rich;
   const windows = document.getElementById("windows");
   if (!windows.childElementCount) {
     for (const person of p.nguoi) {
@@ -655,5 +656,8 @@ async function openReplay(id) {
   modal(`Lượt phát lại ${id}`, body);
 }
 
-poll();
-setInterval(poll, 600);
+const observeV2 = new URLSearchParams(location.search).get("v2") === "1";
+if (!observeV2) {
+  poll();
+  setInterval(poll, 600);
+}

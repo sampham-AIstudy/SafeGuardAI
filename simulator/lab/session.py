@@ -476,6 +476,9 @@ class Session:
         """
         if (dup := self._start(request)) is not None:
             return dup
+        if type(readable) is not bool or (permissions is not None and (
+                not isinstance(permissions, dict) or any(type(v) is not bool for v in permissions.values()))):
+            raise Refused("quyen_khong_hop_le")
         conv = self.conversation_for(who, conv, "gui", request)
         text = self._text(text)
         files = list(files or [])
@@ -529,7 +532,7 @@ class Session:
         for code, value in (permissions or {}).items():
             if code not in wanted:
                 raise Refused("phan_khong_ton_tai", 404)
-            wanted[code] = bool(value) and bool(readable)
+            wanted[code] = value and readable
         events = [{"loai": "quyen", "hoi_thoai": conv, "tin": tin, "phan": code, "doc_duoc": False}
                   for code in codes if not wanted[code]]
         message = {"loai": "tin", "hoi_thoai": conv, "tin": tin, "ban": 1, "nguoi_gui": who, "phan": parts}
@@ -753,6 +756,8 @@ class Session:
 
     def permission(self, who: str, tin: str, readable: bool, request: str, phan: str | None = None) -> dict:
         """Change Safeguard access to phan in the current version or all parts when None."""
+        if type(readable) is not bool:
+            raise Refused("quyen_khong_hop_le")
         if (dup := self._start(request)) is not None:
             return dup
         message = self.messages().get(tin)

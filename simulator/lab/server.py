@@ -18,6 +18,7 @@ import time
 from urllib.parse import parse_qs, quote, urlparse
 
 from experiments.integrated.run import SYSTEMS, percentiles
+from simulator.lab.v2_agent import Agent
 from simulator.lab.layers import four_layers, v1_versions
 from simulator.lab.session import NEW_FORMAT, SAFEGUARD, Refused, Session, Store, _brief
 from simulator.messaging import protocol
@@ -41,6 +42,7 @@ class Lab:
         self.sessions: dict[str, Session] = {}
         self.schedule: dict[str, tuple[int, int]] = {}   # ID to anchor time in ns and anchor tick.
         self.stop = threading.Event()
+        self.agent = Agent(self.lock, self.stop)
         self.clock = threading.Thread(target=self._run_clock, daemon=True) if run_clock else None
         if self.clock:
             self.clock.start()
@@ -513,6 +515,9 @@ class Handler(BaseHTTPRequestHandler):
                 body = self._body(limit) if method == "POST" else {}
                 with self.lab.lock:
                     status, value, extra = self._api(method, parts[1:], query, body)
+                    if method == "POST" and parts[1:2] == ["chat"] and parts[-1] in {
+                            "gui", "sua", "thu_hoi", "quyen", "chuyen_tiep"}:
+                        self.lab.agent.invalidate(self.lab.by_token(parts[2])[0])
                 if isinstance(value, FileBody):
                     return self._file(value)
                 return self._json(status, value, extra)
@@ -539,7 +544,7 @@ class Handler(BaseHTTPRequestHandler):
                 out["hoi_thoai"] = [{"id": c["hoi_thoai"], "thanh_vien": c["thanh_vien"]}
                                     for c in session.platform.conversations.values()]
             return 201, out, None
-        if len(parts) >= 2 and parts[0] == "chat":
+        if len(parts) == 3 and parts[0] == "chat":
             session, me = lab.by_token(parts[1])
             action = parts[2] if len(parts) > 2 else None
             if method == "GET" and action == "trang_thai":
@@ -563,7 +568,7 @@ class Handler(BaseHTTPRequestHandler):
                 permissions = body.get("quyen")
                 if permissions is not None and not isinstance(permissions, dict):
                     raise Refused("quyen_khong_hop_le")
-                return 200, session.send(me, body.get("noi_dung"), request, bool(body.get("doc_duoc", True)),
+                return 200, session.send(me, body.get("noi_dung"), request, body.get("doc_duoc", True),
                                          files=files, permissions=permissions, reply=body.get("tra_loi"),
                                          conv=body.get("hoi_thoai")), None
             if action == "chuyen_tiep":
@@ -581,13 +586,17 @@ class Handler(BaseHTTPRequestHandler):
                 return 200, session.withdraw(me, str(body.get("tin")), request), None
             if action == "quyen":
                 code = body.get("phan")
-                return 200, session.permission(me, str(body.get("tin")), bool(body.get("doc_duoc")), request,
+                return 200, session.permission(me, str(body.get("tin")), body.get("doc_duoc"), request,
                                                phan=None if code is None else str(code)), None
             if action == "da_ve":
                 return 200, session.ack(me, body.get("lenh"), body.get("tab")), None
             raise Refused("khong_tim_thay", 404)
         if len(parts) >= 2 and parts[0] == "inspect":
             session = lab.session(parts[1])
+            if method == "GET" and parts[2:] == ["v2"]:
+                if not session.rich:
+                    raise Refused("phien_cu_chi_van_ban", 404)
+                return 200, lab.agent.inspect(session), None
             action = parts[2] if len(parts) > 2 else None
             if method == "GET" and action == "trang_thai":
                 return 200, inspect_state(session, max(0, int(query.get("tu", 0)))), None

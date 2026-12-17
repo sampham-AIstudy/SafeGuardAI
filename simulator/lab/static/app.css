@@ -351,3 +351,44 @@ button.quote:hover { background: #fff; }
 .fwd-dialog .research-box { background: var(--violet-soft); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
 .fwd-dialog .acts { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) { .convs { width: 84px; } .convs-head, .conv .conv-text, .conv .conv-side span.time { display: none; } }
+
+/* Opt-in V2 inspector */
+.home .grid > *, .home input, .home select, .home label { min-width: 0; }
+.home .session-item { overflow-wrap: anywhere; }
+.home .links { flex-direction: column; align-items: start; justify-content: center; }
+#v2 { --muted: #525d70; overflow-wrap: anywhere; }
+#v2 header, #v2-windows, .v2-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+#v2 header { background: white; padding: 14px 3%; border-bottom: 1px solid var(--line); gap: 18px; }
+#v2 h1, #v2 h2, #v2 h3 { font-size: 17px; margin: 0; }
+#v2-windows { flex: 1 1 auto; }
+#v2 a, #v2 section button { color: #2157ba; }
+#v2 main { width: min(94%, 1440px); margin: auto; }
+#v2-note, #v2 .mono { color: var(--muted); }
+#v2-status:not(:empty), #v2 article p { padding: 14px 18px; margin: 0; }
+#v2 [role=alert], #v2-status:not(:empty) { background: var(--amber-soft); }
+#v2 article { margin-bottom: 18px; }
+.v2-heading { padding: 14px 18px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.v2-heading h2 { color: var(--ink); }
+.v2-heading .mono { margin-right: auto; }
+.v2-heading strong { color: #2157ba; }
+.v2-heading .error, .v2-heading .concern { color: #ae3025; }
+.v2-heading .uncertain { color: #895100; }
+.v2-heading .clear { color: #13683b; }
+.v2-grid { display: grid; grid-template-columns: 1fr 1fr 1.15fr; }
+.v2-grid section { min-width: 0; padding: 16px 18px; max-height: 62vh; overflow: auto; }
+.v2-grid section + section { border-left: 1px solid var(--line); }
+#v2 h3 { font-size: 15px; margin-bottom: 12px; }
+#v2 h3:not(:first-child) { margin-top: 22px; }
+.v2-line + .v2-line, .v2-source + .v2-source { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.v2-line b { color: var(--muted); font-size: 13px; }
+.v2-line div, .v2-source div { white-space: pre-wrap; margin-top: 4px; }
+#v2 section button { background: var(--blue-soft); padding: 5px 7px; margin: 2px; max-width: 100%; }
+#v2 section button:hover, .v2-source:focus { background: #dceaff; }
+#v2 :focus-visible { outline: 2px solid #2157ba; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .home .grid, .v2-grid { grid-template-columns: 100%; }
+  .v2-grid section { max-height: none; }
+  .v2-grid section + section { border: 0; border-top: 1px solid var(--line); }
+  #v2 header { gap: 10px; }
+  #v2-windows { width: 100%; order: 1; }
+}
