@@ -1,54 +1,60 @@
 # Tầm nhìn Safeguard
 
-> **Tài liệu tầm nhìn chính thức (D5).**
-> - Duyệt tầm nhìn **không** xác nhận rằng các ý tưởng ở đây khả thi, và **không** biến chúng thành yêu cầu kỹ thuật bắt buộc.
-> - Mỗi phần dưới đây có mức ràng buộc khác nhau: **mục đích**, **định hướng nền tảng**, **năng lực mong muốn**, **ý tưởng cần nghiên cứu**.
-
-Tóm tắt: Safeguard là hệ thống chuyên biệt, tích hợp vào các nền tảng nhắn tin. Hệ thống phát hiện nguy cơ lừa đảo từ hội thoại và các thông tin liên quan, rồi đưa ra cảnh báo có căn cứ qua chính nền tảng đó. Safeguard không đơn thuần đưa nội dung hội thoại vào một model để phân loại. Hệ thống được hình dung có khả năng tiếp nhận, biểu diễn, liên kết, khai thác và suy luận trên một không gian thông tin liên tục biến đổi theo thời gian.
-
 ## 1. Mục đích
 
-- Phát hiện nguy cơ lừa đảo trong hội thoại và các thông tin liên quan.
-- Đưa ra cảnh báo có căn cứ cho người dùng, thông qua nền tảng tích hợp.
+Safeguard là một AI Agent chuyên biệt hoạt động phía máy chủ. Hệ thống tiếp nhận, nhận biết, liên kết, tổ chức, khai thác và suy luận trên không gian thông tin hội thoại đa phương thức liên tục biến đổi để đánh giá dấu hiệu lừa đảo từ những thông tin được phép sử dụng.
 
-**Safeguard không phải là:**
-- Một ứng dụng nhắn tin độc lập.
-- Một agent đa năng.
-- Một hệ thống kết luận tội danh.
-- Một bộ phân loại chỉ đưa hội thoại vào model.
+Trọng tâm nghiên cứu là năng lực xử lý thông tin và trí tuệ của hệ thống. Ở mỗi thời điểm, Safeguard cần trả lời được ba câu hỏi. Có dấu hiệu gì? Căn cứ nào hỗ trợ hoặc bác bỏ nhận định? Khi thông tin thay đổi, phần nào của nhận định còn đứng vững? Một nhận định về nguy cơ không xác định tội danh.
 
-## 2. Định hướng nền tảng
+## 2. Ranh giới hệ thống
 
-- **Pluggable Architecture:** các thành phần có thể thay thế, bổ sung và phối hợp với nhau.
-- **Comprehensive and High-performance Harness:** đủ toàn diện để khai thác và điều phối hiệu quả các năng lực của hệ thống trong nhiều tình huống khác nhau.
-- **Capability-driven and Technology-agnostic:** xuất phát từ những năng lực cần đạt, không mặc định model, thuật toán hay công nghệ nào. Chưa chọn công nghệ không có nghĩa là không nghiên cứu: nhóm vẫn nghiên cứu, phân tích và so sánh các công nghệ cụ thể (D6).
-- **Integration-oriented Design:** thiết kế hướng tới việc tích hợp vào các nền tảng nhắn tin.
-- **Chất lượng được quan tâm:** chất lượng kỹ thuật, hiệu năng, độ trễ, khả năng mở rộng, tính ổn định, khả năng bảo trì, hiệu quả dùng tài nguyên, bảo mật và quyền riêng tư.
+**Messaging Platform** quản lý hội thoại, tin nhắn và từng thành phần thông tin. Nền tảng cung cấp dòng thông tin đa phương thức (Multimodal Information Flow) cùng sự kiện tạo mới, chỉnh sửa, thu hồi và thay đổi quyền truy cập. Nền tảng xác định chính sách (Policy), quyết định và thực hiện can thiệp (Intervention), bao gồm có cảnh báo hay không, cảnh báo ai, lúc nào, nội dung và hình thức nào.
 
-**Ràng buộc đã chốt:**
-- **Vận hành phía máy chủ (D2).** Ràng buộc này chỉ xác định môi trường vận hành. Nó không mặc định kiến trúc, hạ tầng, giao thức tích hợp hay công nghệ. Quyền truy cập dữ liệu, mã hóa, bảo mật và quyền riêng tư vẫn cần nghiên cứu.
-- **Hướng tích hợp với nhà vận hành nền tảng (D7).** Trong nghiên cứu, Safeguard tích hợp với một nền tảng nhắn tin mô phỏng do nhóm kiểm soát. Môi trường này không thuộc năng lực cốt lõi của Safeguard.
-- **Giới hạn quan sát không phải giới hạn năng lực (D8).** Safeguard xử lý thông tin được nền tảng cung cấp hợp lệ. Mức thông tin quan sát được — đầy đủ, một phần, thiếu sự kiện, chỉ metadata, hay chỉ nội dung người dùng cung cấp — là điều kiện nghiên cứu, không phải giới hạn năng lực của Safeguard. Safeguard không có trách nhiệm vượt qua cơ chế mã hóa hay quyền truy cập của nền tảng.
-- **Không gắn với một ngôn ngữ hay một ứng dụng nhắn tin.** Có thể ưu tiên tiếng Việt trong nghiên cứu ban đầu. Zalo, Messenger và các nền tảng khác chỉ là đối tượng tích hợp tiềm năng, không phải cơ sở để xác định kiến trúc.
+**Safeguard** nhận thông tin hợp lệ từ nền tảng, nhận biết và liên kết các nguồn liên quan, tổ chức, lưu trữ và truy xuất trong phạm vi quyền hạn. Khi cần, hệ thống chủ động khai thác thêm thông tin được phép dùng. Hệ thống suy luận và trả cho nền tảng nhận định về dấu hiệu lừa đảo, căn cứ, nguy cơ suy ra và những điều chưa xác định. Hệ thống xét lại, cập nhật hoặc rút nhận định khi nguồn hay quyền sử dụng thay đổi.
+
+**Safeguard Lab** mô phỏng nền tảng để tích hợp, quan sát và đánh giá Safeguard. Thời điểm huy động suy luận sâu là câu hỏi của lõi. Thời điểm cảnh báo thuộc chính sách nền tảng.
+
+Giữ định hướng phía máy chủ (D2), tích hợp với nhà vận hành nền tảng (D7) và phân biệt điều kiện quan sát với năng lực xử lý (D8). Nền tảng có thể chỉ cung cấp một phần nội dung hoặc metadata. Safeguard tôn trọng quyền riêng tư, bảo mật, mã hóa và quyền truy cập ở từng nguồn. Khả năng kỹ thuật không tự cấp quyền lưu giữ, tra cứu bên ngoài hay liên hệ người dùng. Hệ thống không gắn với một ngôn ngữ hoặc ứng dụng cụ thể.
 
 ## 3. Năng lực mong muốn
 
-Đây là những gì Safeguard được kỳ vọng làm được. Cách đạt tới và mức có thể đạt tới đều còn phải nghiên cứu. Xem chi tiết ở [system/capabilities.md](system/capabilities.md).
+| Năng lực | Điều cần phát triển |
+|---|---|
+| Multimodal Perception | Nhận biết nội dung và đặc tính riêng của chữ, ảnh, âm thanh, video, tài liệu và thông tin đi kèm. |
+| Information Association | Phát hiện liên hệ tường minh và tiềm ẩn giữa các nguồn, kể cả khi một chi tiết mới làm rõ quan hệ giữa hai tin cũ. |
+| Dynamic Memory | Tổ chức và cập nhật thông tin, quan hệ, phiên bản và phạm vi sử dụng khi hội thoại thay đổi. |
+| Contextual Information Retrieval | Tìm lại đúng phần nguồn gốc cần cho ngữ cảnh hiện tại, kể cả phản chứng nằm xa trong lịch sử. |
+| Autonomous Reasoning | Tự nhận ra điều cần tìm hiểu, xét các cách giải thích cạnh tranh và chủ động tìm thêm căn cứ, kể cả ngoài kịch bản đã biết. |
+| Adaptive Assessment | Giữ, điều chỉnh hoặc rút từng nhận định theo căn cứ còn hiệu lực. Có thể phải đổi lý do dù kết luận vẫn giữ nguyên. |
+| Evidence Grounding | Truy được từ nhận định về đúng nguồn và phiên bản, phân biệt điều quan sát được, nguy cơ suy ra và phần còn chưa biết. |
 
-- Tiếp nhận và khai thác nhiều dạng thông tin liên quan tới hội thoại, không chỉ văn bản.
-- Liên kết thông tin. Phát hiện cả những quan hệ chưa nhận ra lúc thông tin được tiếp nhận.
-- Chủ động khai thác thông tin. Xét các cách diễn giải khác nhau, tìm bằng chứng và phản chứng, và thu thập thêm thông tin khi cần.
-- Suy luận không bị giới hạn trong các kịch bản lừa đảo đã biết hay một quy trình định nghĩa cứng.
-- Khi thông tin thay đổi, đánh giá lại, rồi tạo, cập nhật hoặc thu hồi cảnh báo dựa trên những căn cứ còn hiệu lực.
-- **Thu thập thêm thông tin** không giới hạn trong nội dung hội thoại. Có thể nghiên cứu tra cứu bên ngoài, kiểm tra đường dẫn, kiểm tra số tài khoản và khai thác metadata. Nguồn, quyền truy cập, phương thức thu thập và khả năng tương tác trực tiếp với người dùng còn phải làm rõ. Không mặc định rằng hệ thống có quyền làm mọi việc thu thập mà nó có khả năng làm.
+Đội chủ động phát triển nội hàm khoa học và kỹ thuật của các năng lực này. Mức độ đạt được cần được kiểm chứng.
 
-## 4. Nguyên tắc về biểu diễn và đánh giá
+## 4. Kiến trúc tham chiếu
+
+Sơ đồ #7848 và yêu cầu #7883 đặt ra một giả thuyết thiết kế ban đầu ở mức chức năng.
+
+- **System 1 (Fast Perception)** nhận biết nhanh và duy trì liên hệ giữa các nguồn gốc được phép dùng ngay cả khi chưa có câu hỏi hoặc nghi vấn cụ thể. Trong sơ đồ, Multimodal Decision Model nhận diện và cập nhật liên hệ, Dynamic Graph tổ chức mạng liên hệ biến đổi, Information Retrieval khai thác mạng để tìm nguồn liên quan. Độ liên quan gợi ý nên xem nguồn nào. Riêng liên hệ đó chưa chứng minh có dấu hiệu lừa đảo.
+- **System 2 (Deep Reasoning)** khai thác các nguồn liên quan qua Generative MLLM để phân tích ngữ nghĩa, ngữ cảnh, hàm ý, cách giải thích cạnh tranh và phản chứng. Nếu thiếu căn cứ, System 2 có thể yêu cầu System 1 truy xuất thêm (Additional Retrieval). Cần phân biệt chưa tìm thấy nguồn, mất quyền truy cập và đã xem nhưng vẫn chưa đủ thông tin.
+- **Assessment** là nhận định có căn cứ gửi về nền tảng. Thay đổi ở nguồn có thể khiến hệ thống phải xét lại nhận định ngay cả khi không xuất hiện dấu hiệu mới.
+
+Mục tiêu là giảm xử lý dư thừa và khai thác hiệu quả lịch sử dài trong khi vẫn tiếp cận được nguồn gốc cần thiết. Lợi ích này còn phải kiểm chứng, kể cả chi phí duy trì liên hệ và truy xuất lặp.
+
+Sơ đồ để ngỏ thiết kế chi tiết, số mô hình và cách phân chia thành phần. Đội có toàn quyền phản biện, mở rộng, phát triển hoặc đề xuất phương án thay thế có căn cứ. Chưa mặc định mô hình, thuật toán, cấu trúc dữ liệu hay công nghệ cụ thể. Tên thành phần trong sơ đồ không xác lập ưu thế khoa học hay yêu cầu triển khai bất biến.
+
+## 5. Định hướng nghiên cứu
+
+Ưu tiên khám phá và phát triển năng lực trí tuệ, xác minh tính đúng đắn, khả năng khái quát, độ tin cậy, hiệu quả tính toán và khả năng mở rộng. Có thể nghiên cứu song song tùy quan hệ giữa các vấn đề. Duy trì khả năng tích hợp, thay thế thành phần và quan sát ảnh hưởng lên toàn hệ thống.
+
+Đánh giá riêng giá trị khoa học của phương pháp, khả năng triển khai kỹ thuật, chi phí nghiên cứu, chi phí vận hành, hiệu quả tính toán của kiến trúc và quyền sử dụng tài nguyên. Sự thuận tiện của mô hình, hạ tầng hay tài nguyên sẵn có không phải căn cứ để tự thu hẹp mục tiêu. Khi nguồn lực cần thiết chưa có hoặc chưa được phép dùng, nêu rõ nhu cầu và hệ quả.
+
+### Căn cứ và khả năng xét lại
 
 - **Giả thuyết và kết luận đánh giá không được chi phối biểu diễn thông tin bền vững theo hướng tự củng cố.**
 - **Kết luận của một lần đánh giá trước không được dùng làm tiền đề cho lần đánh giá độc lập tiếp theo.**
 - Phân biệt quá trình xây dựng biểu diễn với quá trình đánh giá nguy cơ **không** có nghĩa là bắt buộc triển khai chúng thành các thành phần kiến trúc độc lập. Nó cũng không cấm dùng suy luận khi xây dựng biểu diễn. Cách bảo đảm nguyên tắc này là vấn đề nghiên cứu, xem [ranh giới dữ kiện và diễn giải](topics/fact-vs-interpretation/README.md).
 
-## 5. Ý tưởng cần nghiên cứu
+### Các câu hỏi mở về biểu diễn
 
 Đây là các hướng ý tưởng ban đầu, chưa phải yêu cầu và chưa biết có khả thi hay không.
 
@@ -72,3 +78,4 @@ Tóm tắt: Safeguard là hệ thống chuyên biệt, tích hợp vào các n�
 - 2026-12-04: thêm hướng tích hợp theo D7, do người dùng quyết định.
 - 2026-12-05: thêm nguyên tắc tách giới hạn quan sát khỏi giới hạn năng lực, do người dùng quyết định (D8).
 - 2026-12-16: bỏ hai dòng thủ tục sửa tài liệu, giữ nguyên nội dung tầm nhìn.
+- 2026-12-17: theo #7936, xác định đầu ra của lõi là nhận định có căn cứ. Nền tảng quyết định can thiệp. Ghi nhận giả thuyết kiến trúc #7848 và #7883.

@@ -4,7 +4,7 @@ Tóm tắt: **Suy luận từ tài liệu.** Các cơ chế đã biết cho phé
 Bí danh: liên kết muộn, late linking, thông tin đến muộn, bác bỏ muộn, sửa lại liên kết cũ, phân giải thực thể tăng dần, incremental entity resolution, belief revision, temporal knowledge graph memory, lien ket muon, thong tin den muon
 Rà soát lần cuối: 2026-12-09
 
-Phạm vi: [Vision §5.3](../../vision.md#5-ý-tưởng-cần-nghiên-cứu) nêu hai chiều. Chi tiết sớm chỉ thành căn cứ khi gặp thông tin sau (**ủng hộ muộn**), và dấu hiệu có thể bị thông tin sau bác bỏ (**bác bỏ muộn**). Tình trạng EXP-006 được đối chiếu với kế hoạch và báo cáo gốc.
+Phạm vi: [Vision, câu hỏi mở về biểu diễn](../../vision.md#các-câu-hỏi-mở-về-biểu-diễn) nêu hai chiều. Chi tiết sớm chỉ thành căn cứ khi gặp thông tin sau (**ủng hộ muộn**), và dấu hiệu có thể bị thông tin sau bác bỏ (**bác bỏ muộn**). Tình trạng EXP-006 được đối chiếu với kế hoạch và báo cáo gốc.
 
 ## 1. Bài toán gồm năm phần (suy luận)
 

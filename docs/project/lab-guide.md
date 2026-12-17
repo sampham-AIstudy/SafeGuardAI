@@ -2,7 +2,26 @@
 
 **Safeguard Lab là nền tảng nhắn tin nghiên cứu cục bộ cùng Safeguard Inspector, xây theo [phương án đã duyệt](interactive-messaging.md) và mở rộng đợt 1, 2 và 3 D38 ([đề xuất](messaging-platform-proposal.md), [giao thức `lab-messaging/1`, `/2` và `/3`](lab-messaging-protocol.md)).** Các danh tính hư cấu nhắn cho nhau trong các cửa sổ riêng; từ đợt 3, một phiên có ba người và hai hội thoại hai người, và tin chuyển tiếp được giữa hai hội thoại. Tin có thể là chữ, ảnh, PDF, âm thanh, video, tin thoại hoặc tệp thông thường. Một tin có thể mang tới 10 tệp, có hay không có chú thích. Người dùng trả lời một tin cụ thể, thấy liên kết an toàn và biên nhận đã gửi, đã nhận, đã xem. Safeguard V1 xử lý từng sự kiện phía máy chủ, giữ nguyên năng lực phát hiện. Inspector cho thấy nền tảng đã giao gì, Safeguard đã chú ý và quyết định gì, và mỗi người thực sự thấy gì vào lúc nào. Chỉ dùng nội dung hư cấu; máy chủ chỉ nghe trên `127.0.0.1`, không gọi dịch vụ ngoài.
 
-## Khởi chạy
+Trong [ranh giới hiện hành](../vision.md), Lab mô phỏng nền tảng quản lý hội thoại, quyền và can thiệp. Inspector hiển thị nhận định của V2 để nghiên cứu. Thẻ người dùng thấy trong luồng V1 thuộc phép thử tích hợp riêng.
+
+## Trải nghiệm V2 cục bộ
+
+Nếu Lab đang chạy, mở [trang chủ](http://127.0.0.1:8765/), chọn **Tạo phiên và mở Inspector V2**, rồi **Nhắn tin · Mây** và **Nhắn tin · Sỏi**. Giữ Inspector mở. Gửi chữ, đính kèm ảnh PNG, JPEG hoặc WebP tối đa 8 MiB và thử trả lời ảnh, sửa tin hoặc đổi quyền đọc từng phần. Chỉ dùng nội dung hư cấu. Bấm mã căn cứ để đối chiếu bản đọc với tin gốc trong cửa sổ chat.
+
+Inspector làm mới mỗi 1,5 giây. Khi nguồn thay đổi, V2 dựng lại liên kết trong từng hội thoại và chọn tối đa 8 nguồn. Mô hình có thể yêu cầu tìm thêm một lần trong chính hội thoại đó. Nếu tìm được nguồn mới, V2 đánh giá lại và hiện tập nguồn cuối. Khi sửa hoặc rút nguồn, V2 bỏ nhận định cũ. Yêu cầu đã gửi đến mô hình cục bộ có thể chạy xong nhưng kết quả lỗi thời bị loại. Đóng Inspector thì các lượt đã xếp hàng có thể hoàn tất, tin mới được xét khi mở lại. Phiên và tệp vẫn do nền tảng lưu cục bộ. Thu quyền đọc không xóa lịch sử nền tảng.
+
+V2 không phát thẻ hay can thiệp. Thẻ trong chat do hệ gốc của phiên xử lý. Bấm **Tắt V2 và về Inspector gốc** để đối chiếu. Mô hình có thể đọc sai ký tự, ghép nhầm dòng hoặc suy diễn quá mức. Khi mô hình lỗi, Inspector báo lỗi và thử lại sau 30 giây.
+
+Sau khi khởi động lại WSL, từ gốc kho trên máy đã có trọng số và llama.cpp của M1, chạy lệnh đầu nếu mô hình đang tắt, sau đó chạy Lab với kho phiên riêng đã dùng cho V2.
+
+```bash
+python3 -m simulator.lab.v2_model start
+python3 -m simulator.lab --db .local/lab/v2.sqlite3
+```
+
+Kiểm mô hình bằng `python3 -m simulator.lab.v2_model status`. Dừng Lab đang chạy ở cửa sổ lệnh bằng Ctrl+C và dừng mô hình bằng `python3 -m simulator.lab.v2_model stop`. Máy chủ mô hình chỉ nghe ở 127.0.0.1 cổng 8877.
+
+## Khởi chạy Lab gốc
 
 Từ gốc kho, với Python 3.10 trở lên (đã thử trên Python 3.14.4, SQLite 3.46.1, chỉ dùng thư viện chuẩn):
 

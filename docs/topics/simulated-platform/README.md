@@ -12,16 +12,18 @@ Rà soát lần cuối: 2026-12-05
 
 ## Ranh giới với Safeguard
 
+Theo [Vision](../../vision.md), nền tảng mô phỏng cung cấp nguồn, sự kiện và quyền cho lõi, nhận lại nhận định có căn cứ và chịu trách nhiệm về chính sách cùng hành động can thiệp. Các đề xuất về đường trả cảnh báo dưới đây mô tả luồng tích hợp để quan sát tác động tới người dùng.
+
 - **Quyết định (D7).** Môi trường mô phỏng không thuộc năng lực cốt lõi của Safeguard.
 - **Đề xuất.** Lõi Safeguard xử lý dữ liệu và khả năng thực tế được mô tả qua ranh giới tích hợp. Cách xác thực, giao dữ liệu và ánh xạ khác nhau có thể nằm ở adapter. Bộ điều khiển mô phỏng cung cấp kịch bản và đáp án cho bộ thử. Thiết kế này cần được kiểm bằng việc thay nguồn mà giữ nghĩa tương tác. [Ports và adapters](../../sources/ports-and-integration-adapters.md), [kiểm khả năng thay môi trường](fidelity-and-boundary.md#kiểm-khả-năng-thay-môi-trường).
 
 ## Những gì môi trường có thể cần tái hiện (Suy luận, rút từ các chủ đề khác)
 
-- **Biến đổi của thông tin:** tin mới, tin bị sửa, xóa, thay thế, chuyển tiếp, thông tin mất hiệu lực. Xem [vision.md](../../vision.md), mục 5.3.
+- **Biến đổi của thông tin:** tin mới, tin bị sửa, xóa, thay thế, chuyển tiếp, thông tin mất hiệu lực. Xem [Vision, câu hỏi mở về biểu diễn](../../vision.md#các-câu-hỏi-mở-về-biểu-diễn).
 - **Phạm vi quan sát và quyền truy cập, như các điều kiện có thể cấu hình:** từ phạm vi rộng theo giả định thử tới các quyền giới hạn theo từng cấu hình. Quyền thực tế tại nhà vận hành còn phụ thuộc thỏa thuận và loại hội thoại. Ví dụ: thiếu sự kiện xóa, cửa sổ gửi 24 giờ. Xem [tích hợp](../integration-privacy/README.md#so-sánh-các-mô-hình-tích-hợp).
 - **Điều kiện vận hành:** sự kiện đến muộn, trùng, sai thứ tự, thiếu; đường dẫn tệp hết hạn; tải cao. Xem [tích hợp](../integration-privacy/README.md#hệ-quả-cho-các-chủ-đề-khác).
 - **Hai trục thời gian:** lúc sự kiện xảy ra, và lúc Safeguard được phép thấy. Xem [ranh giới dữ kiện và diễn giải](../fact-vs-interpretation/README.md).
-- **Đường trả cảnh báo:** giao, cập nhật, gỡ cảnh báo, và quan sát được việc người xem đã thấy hay chưa. Xem [vòng đời cảnh báo](../warning-lifecycle/README.md).
+- **Đường trả cảnh báo của nền tảng:** giao, cập nhật, gỡ cảnh báo, và quan sát được việc người xem đã thấy hay chưa. Xem [vòng đời cảnh báo](../warning-lifecycle/README.md).
 - **Kịch bản và nhãn:** hai lớp nhãn (hồi cứu, và theo thời điểm) cùng các ca có phản chứng. Xem [đo lường](../evaluation/temporal-evaluation.md).
 - **Trình diễn:** cho người xem thấy cảnh báo, căn cứ của nó, và việc cập nhật hoặc thu hồi.
 

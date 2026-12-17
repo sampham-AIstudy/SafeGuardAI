@@ -1,6 +1,6 @@
 # Safeguard
 
-Safeguard nghiên cứu cách đánh giá nguy cơ lừa đảo trong hội thoại nhắn tin và trả cảnh báo có căn cứ qua nền tảng tích hợp.
+[Safeguard](docs/vision.md) là tác nhân AI phía máy chủ. Mục tiêu nghiên cứu là đánh giá dấu hiệu lừa đảo từ thông tin hội thoại đa phương thức được phép sử dụng và xét lại nhận định khi nguồn thay đổi. Safeguard trả nhận định, căn cứ, nguy cơ suy ra và điều chưa xác định cho nền tảng nhắn tin. Nền tảng quyết định chính sách và thực hiện can thiệp, kể cả việc có cảnh báo người dùng hay không.
 
 - [Nền tảng tri thức](docs/README.md) và [phạm vi hiện hành](docs/state.md).
 - [Kế hoạch gốc của thực nghiệm đầu tiên (lịch sử)](docs/experiments/EXP-001-lifecycle-scoring/plan.md).

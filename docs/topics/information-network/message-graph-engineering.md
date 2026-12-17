@@ -58,7 +58,7 @@ Rà soát lần cuối: 2026-12-12. Đối chiếu với kho tại `a62b6c1`. B�
   - chuỗi bản sửa, người gửi, thời điểm và biên nhận.
 
   Phép chiếu V1 hiện bỏ qua `tra_loi`, liên kết, âm thanh, video và tin thoại ([phép chiếu](../../project/lab-messaging-protocol.md#đợt-2-lab-messaging2)).
-- **Đề xuất.** Tách *cạnh nền tảng*, là dữ kiện được cung cấp hợp lệ theo D8, khỏi *cạnh được chấm*, là nhận định của System 1. Cạnh được chấm có model, câu hỏi, thang và bản đầu vào. Như vậy giữ đúng ranh giới dữ kiện và diễn giải của [Vision §4](../../vision.md#4-nguyên-tắc-về-biểu-diễn-và-đánh-giá). Đồng thời, có cạnh không cần tốn một lần chấm, ví dụ trả lời trực tiếp. Có những tham chiếu nền tảng không đánh dấu, như “chiếc này”, và đó mới là việc của System 1.
+- **Đề xuất.** Tách *cạnh nền tảng*, là dữ kiện được cung cấp hợp lệ theo D8, khỏi *cạnh được chấm*, là nhận định của System 1. Cạnh được chấm có model, câu hỏi, thang và bản đầu vào. Như vậy giữ đúng ranh giới dữ kiện và diễn giải của [Vision, căn cứ và khả năng xét lại](../../vision.md#căn-cứ-và-khả-năng-xét-lại). Đồng thời, có cạnh không cần tốn một lần chấm, ví dụ trả lời trực tiếp. Có những tham chiếu nền tảng không đánh dấu, như “chiếc này”, và đó mới là việc của System 1.
 
 **Inspector đã có khung cho câu hỏi “ở lượt k, hệ đã biết gì”.**
 

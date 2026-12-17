@@ -4,7 +4,7 @@ Tóm tắt: **Khuyến nghị (đề xuất): chưa cần thực nghiệm đo n�
 Bí danh: thông tin ngoài văn bản, đa phương thức, ảnh, âm thanh, tin nhắn thoại, biên lai chuyển khoản, mã QR, OCR, ASR, trích trường, ảnh bị sửa, thong tin ngoai van ban, bien lai, tin nhan thoai
 Rà soát lần cuối: 2026-12-06
 
-Căn cứ yêu cầu: [tầm nhìn mục 3 và 5.1](../../vision.md#5-ý-tưởng-cần-nghiên-cứu) (“không nhất thiết phải chuyển mọi thứ về văn bản”). Bổ sung cho [các chiều và phép so sánh](representation-dimensions.md#phép-so-sánh-và-căn-cứ) đã có.
+Căn cứ yêu cầu: [Vision, câu hỏi mở về biểu diễn](../../vision.md#các-câu-hỏi-mở-về-biểu-diễn) (“không nhất thiết phải chuyển mọi thứ về văn bản”). Bổ sung cho [các chiều và phép so sánh](representation-dimensions.md#phép-so-sánh-và-căn-cứ) đã có.
 
 ## 1. Chuyển thành văn bản hoặc dữ kiện có kiểu có đủ không?
 

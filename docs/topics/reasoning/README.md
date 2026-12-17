@@ -32,7 +32,7 @@ V1 từng chọn đúng tin dặn từ chối đưa mã rồi hiện một thẻ
 ## Vì sao quan trọng với Safeguard
 
 - Đây là năng lực đánh giá nguy cơ.
-- Kết quả suy luận quyết định [vòng đời cảnh báo](../warning-lifecycle/README.md).
+- Nền tảng dùng nhận định của Safeguard làm đầu vào khi quyết định có cảnh báo hay không và quản lý [vòng đời cảnh báo](../warning-lifecycle/README.md).
 - Suy luận dựa trên [mạng thông tin](../information-network/README.md).
 
 ## Hiểu biết hiện tại

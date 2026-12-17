@@ -56,7 +56,7 @@ Trạng thái: **bị bác bỏ trong phạm vi hẹp** (xem kết quả bên d�
 
 
 ### Q-002 — Thông tin liên quan tới hội thoại nên được phân loại theo những chiều nào, và đặc tính nào đáng khai thác cho việc phát hiện lừa đảo?
-Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về việc tách các câu hỏi như nội dung được mang bằng gì, đơn vị nào mang nó, nó nói về gì, nó đang làm gì trong hội thoại và hệ thống biết gì về ngữ cảnh. **Tin cậy trung bình** về bộ chiều làm việc và các đặc tính đề xuất cho Safeguard. Chưa biết chiều nào cải thiện cảnh báo đến mức nào. [Tầm nhìn, mục 5](../../vision.md#5-ý-tưởng-cần-nghiên-cứu), [bộ chiều và đặc tính](representation-dimensions.md#các-chiều-làm-việc).
+Trạng thái: mở, **đã trả lời một phần**. **Tin cậy cao** về việc tách các câu hỏi như nội dung được mang bằng gì, đơn vị nào mang nó, nó nói về gì, nó đang làm gì trong hội thoại và hệ thống biết gì về ngữ cảnh. **Tin cậy trung bình** về bộ chiều làm việc và các đặc tính đề xuất cho Safeguard. Chưa biết chiều nào cải thiện cảnh báo đến mức nào. [Vision, câu hỏi mở về biểu diễn](../../vision.md#các-câu-hỏi-mở-về-biểu-diễn), [bộ chiều và đặc tính](representation-dimensions.md#các-chiều-làm-việc).
 
 2026-12-05: phác thảo → mở (đối chiếu MIME, STIX, chú giải hội thoại và các tác vụ đa phương thức).
 

@@ -1,15 +1,19 @@
 # Tạo, cập nhật và thu hồi cảnh báo theo căn cứ còn hiệu lực bằng cách nào?
 
-Khi có thông tin mới, Safeguard xét lại căn cứ còn hiệu lực và tổn hại người dùng có thể gặp. Việc giữ, sửa hay gỡ lời đã hiển thị còn tùy nội dung, người nhận, quyền và khả năng của nền tảng. Chẳng hạn, tên bên nhận tiền có thể khác tên bên phát hành hóa đơn, nhưng lời nhắc chờ xác minh cũng có thể khiến người thanh toán hợp lệ lỡ hạn. [Tiêu chí đủ căn cứ](alert-sufficiency.md) · [Phản ví dụ T4](../design-space/action-point-advice.md)
+Khi có thông tin mới, Safeguard xét lại căn cứ còn hiệu lực và tổn hại người dùng có thể gặp. Theo [Vision](../../vision.md), Safeguard cập nhật hoặc rút nhận định. Nền tảng quyết định có cảnh báo hay không và chịu trách nhiệm giữ, sửa hay gỡ lời đã hiển thị theo chính sách, quyền và khả năng của mình. Chẳng hạn, tên bên nhận tiền có thể khác tên bên phát hành hóa đơn, nhưng lời nhắc chờ xác minh cũng có thể khiến người thanh toán hợp lệ lỡ hạn. [Tiêu chí đủ căn cứ](alert-sufficiency.md) · [Phản ví dụ T4](../design-space/action-point-advice.md)
 Bí danh: warning lifecycle, cập nhật cảnh báo, cap nhat canh bao, thu hoi canh bao, truth maintenance, TMS, belief revision, thu hồi cảnh báo, revocation, vong doi canh bao
 Rà soát lần cuối: 2026-12-09
 
 ## Vì sao quan trọng với Safeguard
 
-- Cảnh báo là đầu ra mà người dùng nhìn thấy.
+- Cảnh báo là một hình thức can thiệp mà nền tảng có thể hiển thị cho người dùng.
 - Một lời cảnh báo vẫn hiển thị sau khi có đính chính có thể khiến người dùng tiếp tục hành động theo thông tin cũ.
 
 ## Hiểu biết hiện tại
+
+Theo [Vision, mục 2](../../vision.md#2-ranh-giới-hệ-thống), Safeguard có thể không nhận được sự kiện làm mất hiệu lực căn cứ. Ngay cả khi lõi đã cập nhật hoặc rút nhận định, nền tảng vẫn phải quyết định cách xử lý cảnh báo và có thể gặp giới hạn khi thực hiện. Cần đo riêng từng khâu.
+
+**Bối cảnh lịch sử.** Bản tổng hợp ngày 04/12 dưới đây còn gộp quyết định cảnh báo và quyền gửi vào Safeguard. Giữ nguyên cách diễn đạt để đối chiếu Q-014 và HYP-004.
 
 Tổng hợp từ [tích hợp và quyền riêng tư](../integration-privacy/README.md#hệ-quả-cho-các-chủ-đề-khác) và [đo lường](../evaluation/README.md) (2026-12-04).
 

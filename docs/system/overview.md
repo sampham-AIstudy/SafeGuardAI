@@ -2,13 +2,15 @@
 
 Tóm tắt: theo cách nhóm hiểu hiện nay (**Suy luận**), lõi của Safeguard là bài toán **suy luận có thể rút lại kết luận trên một không gian thông tin nhiều dạng, liên tục biến đổi theo thời gian** (Evolving Information Space), chứ không phải bài toán phân loại hội thoại. Hệ thống có hai quá trình cần được phân biệt:
 - **Xây dựng biểu diễn bền vững:** tiếp nhận, biểu diễn và liên kết thông tin; giả thuyết và kết luận đánh giá không được chi phối nó theo hướng tự củng cố.
-- **Đánh giá độc lập:** đặt giả thuyết, tìm bằng chứng và phản chứng, rồi tạo, cập nhật hoặc thu hồi cảnh báo.
+- **Đánh giá độc lập:** đặt giả thuyết, tìm bằng chứng và phản chứng, rồi trả nhận định kèm căn cứ, nguy cơ suy ra và điều chưa xác định. Khi nguồn hoặc quyền thay đổi, lõi xét lại và có thể rút nhận định.
 
-Phân biệt hai quá trình không bắt buộc tách chúng thành các thành phần kiến trúc riêng, và không cấm dùng suy luận khi xây dựng biểu diễn ([vision.md](../vision.md), mục 4).
+Phân biệt hai quá trình không bắt buộc tách chúng thành các thành phần kiến trúc riêng, và không cấm dùng suy luận khi xây dựng biểu diễn ([vision.md](../vision.md), mục 5).
 
-Phần lớn các vấn đề lõi còn mở. Chưa có kết luận nào về tính khả thi.
+**Messaging Platform** quản lý hội thoại, cung cấp thông tin và sự kiện theo quyền, đặt chính sách và quyết định có can thiệp hay không. Nền tảng chọn người nhận, thời điểm, nội dung và hình thức cảnh báo, đồng thời thực hiện việc can thiệp. [Lab](../project/lab-guide.md) mô phỏng nền tảng để tích hợp, quan sát và đánh giá.
+
+Theo [giả thuyết kiến trúc](../vision.md#4-kiến-trúc-tham-chiếu), System 1 nhận biết và duy trì liên hệ trước khi có nghi vấn. System 2 suy luận sâu, có thể yêu cầu System 1 truy xuất thêm và trả nhận định cho nền tảng. Sơ đồ dưới mô tả chức năng. [V2](../state.md) mới là mốc tích hợp kỹ thuật, chưa chứng minh hiệu quả của từng cơ chế.
 Bí danh: kiến trúc tổng thể, system overview, bản đồ vấn đề, problem map, tong the
-Rà soát lần cuối: 2026-12-04
+Rà soát lần cuối: 2026-12-17
 
 ## Hai quá trình và các năng lực
 
@@ -21,8 +23,11 @@ graph LR
   end
   subgraph Đánh giá độc lập
     E[Khai thác chủ động] --> F[Suy luận mở]
-    F --> G[Vòng đời cảnh báo]
+    F --> G[Nhận định và căn cứ]
   end
+  P[Nền tảng nhắn tin] -->|Nguồn, sự kiện và quyền| A
+  G -->|Cập nhật hoặc rút nhận định| P
+  P --> J[Áp dụng chính sách và can thiệp nếu cần]
   D --> E
   E -. thu thập thêm .-> A
   H[Harness & đo lường] -.-> B & D & F & G
@@ -41,19 +46,23 @@ Mỗi chủ đề là một vùng vấn đề cần hiểu. Danh sách dưới �
 | [Biểu diễn thông tin](../topics/representation/README.md) | Thông tin có bản chất gì, phân loại thế nào, và biểu diễn ra sao để tính toán và so sánh được với nhau? | Còn mở |
 | [Mạng thông tin](../topics/information-network/README.md) | Cấu trúc nào chứa được quan hệ tường minh, tiềm ẩn, phát hiện muộn, trong một không gian thông tin liên tục biến đổi? | Còn mở |
 | [Suy luận và đánh giá](../topics/reasoning/README.md) | Suy luận mở, có hiệu chỉnh, độc lập giữa các lần, mà vẫn đủ nhanh, bằng cách nào? | Còn mở |
-| [Vòng đời cảnh báo](../topics/warning-lifecycle/README.md) | Tạo, cập nhật, thu hồi cảnh báo theo căn cứ còn hiệu lực bằng cách nào? | Đã có lời giải ở dạng khác, cần chọn |
+| [Vòng đời cảnh báo](../topics/warning-lifecycle/README.md) | Nền tảng xử lý cảnh báo thế nào khi nhận định thay đổi? | Vấn đề tích hợp |
 | [Thu thập thêm thông tin](../topics/information-gathering/README.md) | Được thu thập gì, từ đâu, với quyền nào? | Cần làm rõ phạm vi |
 | [Tích hợp và quyền riêng tư](../topics/integration-privacy/README.md) | Nhận dữ liệu từ nền tảng thế nào, với ràng buộc bảo mật và riêng tư nào? | Ràng buộc nền tảng |
 | [Nền tảng mô phỏng](../topics/simulated-platform/README.md) | Môi trường nhắn tin mô phỏng cần tái hiện và kiểm soát những gì để nghiên cứu, đánh giá và trình diễn Safeguard? | Mới mở theo D7; không thuộc lõi Safeguard |
-| [Đo lường](../topics/evaluation/README.md) | Đo chất lượng, độ trễ, tài nguyên và hành vi cảnh báo theo thời gian bằng cách nào? | Còn mở, là vấn đề gốc |
+| [Đo lường](../topics/evaluation/README.md) | Đo chất lượng, độ trễ, tài nguyên của lõi và đo riêng hành vi cảnh báo của nền tảng theo thời gian bằng cách nào? | Còn mở, là vấn đề gốc |
 
 **Quan hệ chính (Suy luận):**
 - Ranh giới dữ kiện và diễn giải quyết định cách biểu diễn.
 - Biểu diễn quyết định cấu trúc mạng.
 - Mạng thông tin là nền cho suy luận.
-- Suy luận quyết định vòng đời cảnh báo.
+- Suy luận tạo ra nhận định. Chính sách của nền tảng quyết định cách sử dụng nhận định đó.
 - Tích hợp và quyền riêng tư đặt ra ngân sách tài nguyên, độ trễ và quyền truy cập cho mọi phần.
 - Đo lường kiểm chứng mọi phần.
+
+## Phân tích lịch sử
+
+Các ghi chép từ 04/12 dưới đây giữ nguyên giả định khi phân tích, kể cả chỗ gộp cảnh báo vào Safeguard. Ranh giới hiện hành theo [Vision, mục 2](../vision.md#2-ranh-giới-hệ-thống).
 
 **Hiểu biết xuyên chủ đề (2026-12-04):**
 - **Phạm vi quan sát.** Với nền tảng thực tế qua API công khai, Safeguard chỉ thấy phần hội thoại được cấp quyền, có thể thiếu sự kiện sửa hoặc xóa, và bị giới hạn thời gian gửi (**Dữ kiện**, [tích hợp](../topics/integration-privacy/README.md)). Theo D7, đây không phải ràng buộc mặc định: nhóm nghiên cứu trên một [nền tảng mô phỏng](../topics/simulated-platform/README.md), nơi phạm vi quan sát là một điều kiện có thể cấu hình. Dù vậy, biểu diễn, suy luận và đo lường vẫn nên mô hình hóa được *điều hệ thống không biết*, vì kể cả khi tích hợp với nhà vận hành, dữ liệu vẫn có thể đến muộn, thiếu hoặc mất hiệu lực (**Suy luận**).

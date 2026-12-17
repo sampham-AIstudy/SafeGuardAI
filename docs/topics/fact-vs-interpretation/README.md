@@ -8,7 +8,7 @@ Rà soát lần cuối: 2026-12-04
 
 ## Vì sao quan trọng với Safeguard
 
-- [Tầm nhìn, mục 4 và 5.3](../../vision.md#4-nguyên-tắc-về-biểu-diễn-và-đánh-giá) cho phép dùng suy luận khi xây dựng biểu diễn. Ranh giới cần kiểm tra là ảnh hưởng của giả thuyết và kết luận đánh giá tới biểu diễn dùng lại và tới lần đánh giá độc lập sau.
+- [Vision, căn cứ và khả năng xét lại](../../vision.md#căn-cứ-và-khả-năng-xét-lại) cho phép dùng suy luận khi xây dựng biểu diễn. Ranh giới cần kiểm tra là ảnh hưởng của giả thuyết và kết luận đánh giá tới biểu diễn dùng lại và tới lần đánh giá độc lập sau.
 - Luồng tích hợp có thể chỉ thấy một đoạn hội thoại, hoặc không nhận được sự kiện sửa/xóa. Vì vậy, một bản ghi quan sát được cần cho biết điều gì đã nhận, ở đâu, lúc nào và qua quyền nào. [Hệ quả từ nghiên cứu tích hợp](../integration-privacy/README.md#hệ-quả-cho-các-chủ-đề-khác), [hiểu biết xuyên chủ đề](../../system/overview.md).
 
 ## Hiểu biết hiện tại
@@ -63,7 +63,7 @@ Trạng thái: **được ủng hộ trong phạm vi hẹp** (EXP-004: ba đư�
 **Kết quả EXP-004 (Dữ kiện, phạm vi: nguyên mẫu nghiên cứu vòng hở, 24 họ ca hư cấu, ba đường rò đã cài).**
 - Cơ chế chặn theo **chuỗi nguồn gốc** (lần ngược mọi bước dẫn xuất tới gốc) giữ nguyên chỉ mục, cache, thứ hạng, ngữ cảnh và kết luận ở 48/48 cặp khi chỉ đổi kết luận cũ, kể cả 6 cặp `review/review` đổi trích dẫn.
 - Cả ba đối chứng rò đều bị bắt: ghi vào chỉ mục 23/23 họ, ghim căn cứ khi đọc cache 12/12, rò gián tiếp qua bản ghi trung gian 23/23. Phép dò ngoài kế hoạch của Reviewer: chặn được cả chuỗi bốn bước và chuỗi có cha hỗn hợp.
-- **Suy luận.** Chặn theo nhãn trực tiếp là không đủ; cần lưu và lần ngược chuỗi nguồn gốc. Đây là căn cứ đầu tiên cho thấy nguyên tắc ở [tầm nhìn mục 4](../../vision.md) có thể hiện thực hóa được bằng cơ chế cụ thể.
+- **Suy luận.** Chặn theo nhãn trực tiếp là không đủ; cần lưu và lần ngược chuỗi nguồn gốc. Đây là căn cứ đầu tiên cho thấy nguyên tắc ở [Vision, mục 5 về căn cứ và khả năng xét lại](../../vision.md#căn-cứ-và-khả-năng-xét-lại) có thể hiện thực hóa được bằng cơ chế cụ thể.
 
 **Giới hạn phải đọc kèm:**
 - **Cơ chế chỉ đúng khi mọi phép dẫn xuất đều được ghi vào sổ nguồn gốc.** Một đường không ghi nguồn gốc, hoặc "rửa" kết luận cũ thành một gốc quan sát mới, sẽ lọt qua. Cần đối chiếu gốc quan sát với vết sự kiện thật (chưa làm).

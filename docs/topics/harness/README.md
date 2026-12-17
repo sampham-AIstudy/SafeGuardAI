@@ -7,9 +7,9 @@
 
 ## 1. Harness cần quyết định gì
 
-**Dữ kiện dự án.** Tầm nhìn đặt Harness trong Safeguard để khai thác và phối hợp năng lực khi vận hành. Nền tảng mô phỏng cung cấp điều kiện quan sát. Bộ phát lại và bộ chấm giúp kiểm hành vi theo thời điểm. Mục đích vận hành là đưa cảnh báo có căn cứ đến người dùng qua nền tảng tích hợp. Nghiên cứu xét nhiều điều kiện quan sát. Ngưỡng chất lượng cụ thể còn cần căn cứ. [Tầm nhìn](../../vision.md#2-định-hướng-nền-tảng), [môi trường mô phỏng](../simulated-platform/README.md), [đánh giá theo thời điểm](../evaluation/temporal-evaluation.md).
+**Phạm vi hiện hành.** Harness là cách tổ chức được đề xuất để phối hợp năng lực của Safeguard. Nền tảng mô phỏng cung cấp điều kiện quan sát. Bộ phát lại và bộ chấm giúp kiểm hành vi theo thời điểm. Safeguard trả nhận định có căn cứ cho nền tảng. Nền tảng quyết định và thực hiện can thiệp. Nghiên cứu xét nhiều điều kiện quan sát. Ngưỡng chất lượng cụ thể còn cần căn cứ. [Tầm nhìn](../../vision.md#2-ranh-giới-hệ-thống), [môi trường mô phỏng](../simulated-platform/README.md), [đánh giá theo thời điểm](../evaluation/temporal-evaluation.md).
 
-**Suy luận.** Với mỗi tình huống, Harness cần biết câu hỏi nào đang mở, phép xử lý nào có thể giúp trả lời, phần nào đủ quyền và đủ mới, còn bao nhiêu thời gian, và việc nào sẽ phải đánh giá lại nếu giả định đổi. Luồng có thể quay lại cảm nhận hoặc truy xuất sau khi suy luận nhận ra thiếu căn cứ. Điều phối tác vụ, phép đánh giá nguy cơ và chính sách phát cảnh báo là các quyết định có tiêu chí riêng, dù có thể nằm cùng một thành phần.
+**Suy luận.** Với mỗi tình huống, Harness cần biết câu hỏi nào đang mở, phép xử lý nào có thể giúp trả lời, phần nào đủ quyền và đủ mới, còn bao nhiêu thời gian, và việc nào sẽ phải đánh giá lại nếu giả định đổi. Luồng có thể quay lại cảm nhận hoặc truy xuất sau khi suy luận nhận ra thiếu căn cứ. Điều phối tác vụ và đánh giá nguy cơ có tiêu chí riêng. Chính sách phát cảnh báo thuộc nền tảng.
 
 ## 2. Phân bổ ngân sách và dừng
 

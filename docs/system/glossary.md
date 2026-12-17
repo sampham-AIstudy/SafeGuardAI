@@ -9,10 +9,13 @@ Bí danh: glossary, thuat ngu, từ điển
 | Đánh giá độc lập | independent assessment / danh gia doc lap | Một lần suy luận về nguy cơ. Không dùng kết luận của lần trước làm tiền đề |
 | Dữ kiện | fact / du kien | Điều quan sát hoặc xác minh được trực tiếp từ nguồn |
 | Diễn giải | interpretation / dien giai | Điều được suy ra từ dữ kiện, kể cả kết quả trích xuất tự động như OCR hay nhận dạng thực thể |
-| Mạng thông tin | information network / mang thong tin | Không gian các mẩu thông tin và quan hệ giữa chúng, lớn dần theo thời gian |
+| Mạng thông tin | information network / mang thong tin | Không gian các mẩu thông tin và quan hệ giữa chúng, có thể bổ sung, sửa, xóa hoặc mất hiệu lực theo thời gian |
 | Quan hệ muộn | late-bound relation / quan he muon | Quan hệ chỉ nhận ra khi có thông tin đến sau |
 | Phản chứng | counter-evidence / phan chung | Bằng chứng làm yếu hoặc bác bỏ một giả thuyết |
-| Thu hồi cảnh báo | warning revocation / thu hoi canh bao | Rút lại cảnh báo khi căn cứ của nó không còn hiệu lực |
+| Nhận định | assessment / nhan dinh | Kết quả Safeguard trả cho nền tảng, gồm đánh giá dấu hiệu lừa đảo, căn cứ, nguy cơ suy ra và điều chưa xác định |
+| Rút nhận định | assessment withdrawal / rut nhan dinh | Safeguard rút kết quả không còn được căn cứ hợp lệ hỗ trợ |
+| Cảnh báo | warning / canh bao | Một hình thức can thiệp do nền tảng nhắn tin quyết định và thực hiện |
+| Thu hồi cảnh báo | warning revocation / thu hoi canh bao | Nền tảng rút lại cảnh báo theo chính sách của mình. Việc lõi rút nhận định không tự gỡ nội dung đã hiển thị |
 | Hiệu chỉnh | calibration / hieu chinh | Mức độ tin cậy hệ thống đưa ra khớp với tần suất đúng thực tế |
 | Harness | harness | Khung điều phối và đo lường các năng lực của hệ thống |
 | Bài chủ đề | topic page / bai chu de | Bài tổng hợp hiểu biết về một vấn đề, xem [docs/README.md](../README.md) |
