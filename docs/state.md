@@ -2,7 +2,25 @@
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-**Phạm vi hiện tại.** Tại #7986 người dùng cho tiếp tục nghiên cứu, phát triển và thực nghiệm theo Vision, lấy V2 làm mốc tích hợp. **M4 vẫn dừng.** Giữ nguyên giới hạn về dữ liệu, quyền riêng tư, dịch vụ, môi trường và chi phí. Chỉ dùng dữ liệu hư cấu tối thiểu để kiểm kỹ thuật trong Lab.
+**Phạm vi hiện tại.** Tại #8144 người dùng cho tiếp tục nghiên cứu và phát triển theo Vision, gồm cả thay đổi cục bộ chưa commit. Giữ V2 làm mốc tích hợp và V3 đầu kỳ làm đối chứng trực tiếp. **M4 vẫn dừng.** Giữ nguyên giới hạn về dữ liệu, quyền riêng tư, dịch vụ, môi trường và chi phí. Chỉ dùng dữ liệu hư cấu tối thiểu để kiểm kỹ thuật trong Lab.
+
+## Đang thực hiện theo #8144 · Căn cứ và xét lại
+
+Trong [bản ghi V3](../simulator/lab/static/v3-example.json), Omni trích đúng bản sửa nhưng suy diễn động cơ né kiểm tra. Lượt cuối của [V3](../simulator/lab/v3_agent.py) xem toàn bộ nguồn nên cần đo riêng khả năng tìm phản chứng trước lượt này.
+
+[Engineer, 3d4aec6](experiments/v4-lab.md) đã chạy V4 với mô hình thật. [Designer, 858f74a](project/lab-v4.md) bàn giao giao diện kiểm từng nhận định, phiên bản nguồn và sáu mốc phát lại. Phiên giao diện đã kiểm bằng phản hồi ghi sẵn. Cần kiểm xuyên suốt từ cửa sổ chat với suy luận trực tiếp. Cây làm việc còn phụ thuộc mã V3 và phần nối máy chủ chưa commit. Giữ nguyên phần có trước của các tác giả khác.
+
+[Researcher, 4d89b88](../experiments/study_8144/README.md) chuẩn bị NHC r1. Trên hai cơn phát triển, cả bốn cấu hình bỏ sót cả 6 nhận định bị bác. Bộ kiểm có thể hạ cả nhận định đúng về lệch tài khoản trong ca Lab. [Reviewer, 3174827](../evaluation/audits/8144/README.md) tìm được cách đạt 36/36 bằng cấu trúc, kể cả khi thiếu vết xem. Lead tái lập phản ví dụ và kiểm sau sửa trên cây làm việc. Bốn ca thu hồi hoặc mất quyền không còn chuỗi đánh dấu trong HTTP và bộ nhớ được kiểm. Chưa chứng minh tăng năng lực so với V3.
+
+Ưu tiên tiếp theo là kiểm xem hệ thống giữ được dấu hiệu có căn cứ, bác bỏ điều trái nguồn và rút đúng phần mất căn cứ hay không. Researcher xử lý điểm yếu phép đo và chốt phương pháp với Engineer trước khi đánh giá. Engineer kiểm phiên trực tiếp, truy nguyên lỗi và tích hợp. Reviewer kiểm độc lập. Chỉ tính công tìm thêm khi còn thiếu nguồn trước lượt xem toàn bộ. Tách kết quả thành phần khỏi đánh giá lừa đảo trong hội thoại.
+
+## Mốc đầu kỳ · Ứng viên V3
+
+Áp dụng [nguyên tắc ưu tiên năng lực](vision.md#5-định-hướng-nghiên-cứu). Chủ động xét Modal và Cloudflare Workers AI với nội dung hư cấu phù hợp sau khi xác minh hạn mức miễn phí từng dịch vụ. Không tự chuyển sang mô hình yếu hơn. Jev tắt, không dùng Google AI Studio miễn phí. Giữ các giới hạn của kênh và lệnh dừng M4.
+
+Đã sửa lỗi chọn ảnh cùng tin ở V2.1 sau hai lần tái hiện độc lập trên `41bf8cb`. [Lab V3](project/lab-guide.md#trải-nghiệm-v3) tích hợp liên kết chữ và ảnh gốc theo thành phần, bộ nhớ cập nhật, truy vấn nhiều vòng, xét lại sau sửa và thu quyền. Inspector có bản ghi hai mô hình và phiên mới dùng đối chứng cục bộ. Modal chỉ nhận ca hư cấu cố định. Hai ứng dụng đã dừng. M4 vẫn dừng.
+
+[Kiểm kỹ thuật và giới hạn](experiments/v3-lab.md). Omni đối chiếu đúng cùng số tiền, khác tài khoản nhưng coi nhãn hư cấu là dấu hiệu gian lận và vẫn đáng ngại sau hủy vì lý do thiếu căn cứ. Đối chứng V3 cục bộ tự mâu thuẫn về tài khoản. Chưa chứng minh cải thiện độ chính xác. Giữ V2 làm mốc. Sau rà độc lập đã sửa việc mất nguồn phụ của giả thuyết song song và kiểm lại cả hai thứ tự. Tiếp theo cần tách lỗi đọc, liên kết và suy luận trên cùng nguồn, kiểm khả năng bác bỏ giả thuyết và rút nhận định trên dữ liệu đủ quyền có đáp án theo thời điểm.
 
 ## Ứng viên V2.1 trong Lab · Đối chiếu ảnh gốc
 
