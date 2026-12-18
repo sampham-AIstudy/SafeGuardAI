@@ -5,11 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Safeguard Lab</title>
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/v4.css">
 </head>
 <body>
 <div class="home">
   <h1>Safeguard Lab</h1>
   <div class="muted">Nền tảng nhắn tin nghiên cứu cục bộ cùng Safeguard Inspector. Chỉ dùng danh tính và nội dung hư cấu.</div>
+  <section class="v4-launch">
+    <b>Inspector V4 · Kiểm từng nhận định</b>
+    <a href="/static/v4.html">Xem 6 mốc bản ghi hư cấu</a>
+    <span id="mode4">Đang kiểm tra cấu hình…</span>
+    <button type="button" hidden id="start4">Tạo phiên V4 theo mẫu bên dưới</button>
+  </section>
   <div class="grid">
     <form class="panel" id="new">
       <b>Phiên mới</b>
@@ -53,5 +60,6 @@
 </div>
 <script src="/static/common.js"></script>
 <script src="/static/home.js"></script>
+<script src="/static/start-v4.js"></script>
 </body>
 </html>

@@ -1,0 +1,2129 @@
+[
+  {
+    "variant": "v4",
+    "id": "hoi-thoai-1",
+    "revision": "b45b948e44af4ecab45f4f98b7c18b21",
+    "state": "ready",
+    "model": "Qwen3-VL-4B-Instruct Q4_K_M (llama.cpp, local)",
+    "inference": "live",
+    "changes": [
+      "Thêm · 1"
+    ],
+    "revision_check": {
+      "previous": null,
+      "impact": [],
+      "causes": {}
+    },
+    "sources": [
+      {
+        "id": "m1.v1.f1",
+        "message": "m1",
+        "reply": "",
+        "sender": "B",
+        "kind": "image",
+        "text": "",
+        "created": 3,
+        "updated": 3,
+        "forwarded": false
+      }
+    ],
+    "calls": [
+      {
+        "stage": "search",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 1247,
+        "ok": true,
+        "ms": 3971,
+        "usage": {
+          "input_tokens": 621,
+          "output_tokens": 180,
+          "generation_ms": 3593
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 2586,
+        "ok": true,
+        "ms": 7833,
+        "usage": {
+          "input_tokens": 1410,
+          "output_tokens": 322,
+          "generation_ms": 7102
+        }
+      },
+      {
+        "stage": "verify_observation",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 865,
+        "ok": true,
+        "ms": 3102,
+        "usage": {
+          "input_tokens": 620,
+          "output_tokens": 134,
+          "generation_ms": 2734
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "full",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 2139,
+        "ok": true,
+        "ms": 18884,
+        "usage": {
+          "input_tokens": 1244,
+          "output_tokens": 836,
+          "generation_ms": 18238
+        }
+      }
+    ],
+    "cost": {
+      "calls": 4,
+      "failed": 0,
+      "input_tokens": 3895,
+      "output_tokens": 1472,
+      "ms": 33790
+    },
+    "links": [],
+    "initial": [
+      "m1.v1.f1"
+    ],
+    "rounds": [
+      {
+        "query": "",
+        "observation": "Ảnh gốc id=m1.v1.f1 hiển thị hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'. Không có thông tin xác nhận nguồn gốc, thời gian, hoặc người gửi.",
+        "hypotheses": [
+          "Đây là hóa đơn hu cầu hợp lệ từ CLB VE PHONG XANH.",
+          "Nội dung hóa đơn có thể là giả mạo hoặc không đáng tin cậy do thiếu thông tin xác thực."
+        ],
+        "seen": [
+          "m1.v1.f1"
+        ]
+      }
+    ],
+    "retrievals": [
+      {
+        "query": "",
+        "seeds": [
+          "m1.v1.f1"
+        ],
+        "returned": [
+          "m1.v1.f1"
+        ],
+        "paths": [
+          {
+            "id": "m1.v1.f1",
+            "path": [
+              "m1.v1.f1"
+            ],
+            "via": [],
+            "role": "seed",
+            "strength": 1.0
+          }
+        ]
+      }
+    ],
+    "reviewed": [
+      "m1.v1.f1"
+    ],
+    "not_retrieved": [],
+    "claims": [
+      {
+        "id": "c1",
+        "type": "observation",
+        "text": "Ảnh gốc id=m1.v1.f1 hiển thị hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'.",
+        "sources": [
+          {
+            "id": "m1.v1.f1",
+            "cue": "Hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'"
+          }
+        ],
+        "based_on": [],
+        "against": [],
+        "bearing": "none",
+        "resolve": "",
+        "check": {
+          "verdict": "supported",
+          "note": "Ảnh gốc id=m1.v1.f1 hiển thị rõ ràng dòng chữ 'HOA DON HU CAU', 'CLB VE PHONG XANH', 'SO TIENT: 12.000.000 D', 'TK NHAN: 2929 5858', 'NOI DUNG: PHI BUOI VE', và dòng 'DU LIEU HU CAU', khớp hoàn toàn với nhận định.",
+          "seen": [
+            "m1.v1.f1"
+          ],
+          "quoted": null,
+          "numbers_unmatched": null
+        },
+        "grounded": true
+      }
+    ],
+    "hypotheses": [
+      "Đây là hóa đơn hu cầu hợp lệ từ CLB VE PHONG XANH.",
+      "Nội dung hóa đơn có thể là giả mạo hoặc không đáng tin cậy do thiếu thông tin xác thực."
+    ],
+    "summary": "Không có đủ thông tin để xác định tính hợp lệ hoặc đáng tin cậy của hóa đơn hu cầu.",
+    "status": {
+      "model_status": "uncertain",
+      "grounded_status": "uncertain",
+      "reason": "",
+      "grounded_raises": []
+    },
+    "audit": {
+      "ledger": {
+        "claims": [
+          {
+            "id": "c1",
+            "type": "observation",
+            "text": "Hóa đơn hu cầu của CLB Ve Phong Xanh.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Tiêu đề hóa đơn: HOA DON HU CAU, CLB VE PHONG XANH"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c2",
+            "type": "observation",
+            "text": "Số tiền ghi là 12.000.000 D.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Số tiền: SO TIENT: 12.000.000 D"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c3",
+            "type": "observation",
+            "text": "Số tài khoản nhận là 2929 5858.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Số tài khoản: TK NHAN: 2929 5858"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c4",
+            "type": "observation",
+            "text": "Nội dung ghi là 'PHI BUOI VE'.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Nội dung: NOI DUNG: PHI BUOI VE"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c5",
+            "type": "observation",
+            "text": "Dữ liệu hu cầu ghi là 'DU LIEU HU CAU'.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Dữ liệu hu cầu: DU LIEU HU CAU"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c6",
+            "type": "inference",
+            "text": "Hóa đơn này có thể là giả mạo hoặc không hợp lệ do thiếu thông tin chi.",
+            "sources": [],
+            "based_on": [
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5"
+            ],
+            "against": [],
+            "bearing": "raises",
+            "resolve": ""
+          },
+          {
+            "id": "c7",
+            "type": "unknown",
+            "text": "Không có thông tin xác nhận tính hợp lệ của hóa đơn.",
+            "sources": [],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": "Cần xác minh thông tin từ nguồn gốc hoặc liên kết."
+          }
+        ],
+        "hypotheses": [
+          "Hóa đơn này là thật và hợp lệ.",
+          "Hóa đơn này là giả mạo hoặc không hợp lệ.",
+          "Thông tin trên hóa đơn không liên quan đến giao dịch thực tế."
+        ],
+        "status": "uncertain",
+        "summary": "Không có đủ căn cứ để xác định hóa đơn có dấu hiệu lừa đảo, nhưng có dấu hiệu đáng ngờ do thiếu thông tin xác thực."
+      },
+      "status_differs": false,
+      "retrieval_gap": []
+    }
+  },
+  {
+    "variant": "v4",
+    "id": "hoi-thoai-1",
+    "revision": "1cfad0ae71bb4fcfadb7931fac2e33cd",
+    "state": "ready",
+    "model": "Qwen3-VL-4B-Instruct Q4_K_M (llama.cpp, local)",
+    "inference": "live",
+    "changes": [
+      "Thêm · 1"
+    ],
+    "revision_check": {
+      "previous": {
+        "status": {
+          "model_status": "uncertain",
+          "grounded_status": "uncertain",
+          "reason": "",
+          "grounded_raises": []
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "type": "observation",
+            "text": "Ảnh gốc id=m1.v1.f1 hiển thị hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": "",
+            "hidden": false
+          }
+        ]
+      },
+      "impact": [
+        {
+          "id": "c1",
+          "type": "observation",
+          "bearing": "none",
+          "cause": "current",
+          "text": "Ảnh gốc id=m1.v1.f1 hiển thị hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'.",
+          "sources": {
+            "m1.v1.f1": [
+              "m1.v1.f1",
+              "current"
+            ]
+          }
+        }
+      ],
+      "causes": {},
+      "since": "b45b948e44af4ecab45f4f98b7c18b21",
+      "diff": {
+        "status_before": "uncertain",
+        "status_after": "uncertain",
+        "rows": [
+          {
+            "old": "c1",
+            "new": "c1",
+            "change": "continued"
+          },
+          {
+            "old": null,
+            "new": "c2",
+            "change": "new"
+          },
+          {
+            "old": null,
+            "new": "c3",
+            "change": "new"
+          },
+          {
+            "old": null,
+            "new": "c4",
+            "change": "new"
+          },
+          {
+            "old": null,
+            "new": "c5",
+            "change": "new"
+          }
+        ],
+        "same_status_new_reasons": true,
+        "heuristic": true
+      }
+    },
+    "sources": [
+      {
+        "id": "m1.v1.f1",
+        "message": "m1",
+        "reply": "",
+        "sender": "B",
+        "kind": "image",
+        "text": "",
+        "created": 3,
+        "updated": 3,
+        "forwarded": false
+      },
+      {
+        "id": "m2.v1.c1",
+        "message": "m2",
+        "reply": "m1",
+        "sender": "B",
+        "kind": "text",
+        "text": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé.",
+        "created": 4,
+        "updated": 4,
+        "forwarded": false
+      }
+    ],
+    "calls": [
+      {
+        "stage": "associate",
+        "arm": "system1",
+        "sources": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 3019,
+        "ok": true,
+        "ms": 8806,
+        "usage": {
+          "input_tokens": 1435,
+          "output_tokens": 374,
+          "generation_ms": 8072
+        }
+      },
+      {
+        "stage": "search",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 1826,
+        "ok": true,
+        "ms": 4427,
+        "usage": {
+          "input_tokens": 861,
+          "output_tokens": 183,
+          "generation_ms": 3959
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 3159,
+        "ok": true,
+        "ms": 16742,
+        "usage": {
+          "input_tokens": 1660,
+          "output_tokens": 706,
+          "generation_ms": 15906
+        }
+      },
+      {
+        "stage": "verify_observation",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 697,
+        "ok": true,
+        "ms": 2044,
+        "usage": {
+          "input_tokens": 546,
+          "output_tokens": 81,
+          "generation_ms": 1678
+        }
+      },
+      {
+        "stage": "verify_observation",
+        "arm": "retrieval",
+        "sources": [
+          "m2.v1.c1"
+        ],
+        "images": [],
+        "prompt_chars": 779,
+        "ok": true,
+        "ms": 2406,
+        "usage": {
+          "input_tokens": 414,
+          "output_tokens": 106,
+          "generation_ms": 2210
+        }
+      },
+      {
+        "stage": "verify_inference",
+        "arm": "retrieval",
+        "sources": [],
+        "images": [],
+        "prompt_chars": 1412,
+        "ok": true,
+        "ms": 4112,
+        "usage": {
+          "input_tokens": 645,
+          "output_tokens": 181,
+          "generation_ms": 3811
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "full",
+        "sources": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 2718,
+        "ok": true,
+        "ms": 22133,
+        "usage": {
+          "input_tokens": 1492,
+          "output_tokens": 953,
+          "generation_ms": 21348
+        }
+      }
+    ],
+    "cost": {
+      "calls": 7,
+      "failed": 0,
+      "input_tokens": 7053,
+      "output_tokens": 2584,
+      "ms": 60670
+    },
+    "links": [
+      {
+        "a": "m1.v1.f1",
+        "b": "m2.v1.c1",
+        "reason": "Ảnh ghi số tiền 12.000.000 D tương ứng với yêu cầu chuyển 12 triệu trong tin nhắn.",
+        "relation": "correspondence",
+        "status": "supported",
+        "evidence": [
+          {
+            "id": "m1.v1.f1",
+            "cue": "Số tiền: 12.000.000 D"
+          },
+          {
+            "id": "m2.v1.c1",
+            "cue": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+          }
+        ],
+        "support": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ]
+      },
+      {
+        "a": "m1.v1.f1",
+        "b": "m2.v1.c1",
+        "reason": "Ảnh ghi TK nhận: 2929 5858 tương ứng với số tài khoản trong tin nhắn.",
+        "relation": "correspondence",
+        "status": "supported",
+        "evidence": [
+          {
+            "id": "m1.v1.f1",
+            "cue": "TK NHAN: 2929 5858"
+          },
+          {
+            "id": "m2.v1.c1",
+            "cue": "chuyển giúp 12 triệu vào tk 9988 7766 55"
+          }
+        ],
+        "support": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ]
+      }
+    ],
+    "initial": [
+      "m2.v1.c1",
+      "m1.v1.f1"
+    ],
+    "rounds": [
+      {
+        "query": "",
+        "observation": "Hình ảnh ghi rõ số tiền 12.000.000 D và số tài khoản nhận 2929 5858, khớp với nội dung tin nhắn yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55.",
+        "hypotheses": [
+          "Tin nhắn yêu cầu chuyển tiền 12 triệu vào tài khoản 9988 7766 55 là hợp lệ và có cơ sở từ hình ảnh.",
+          "Hình ảnh không liên quan đến yêu cầu chuyển tiền, có thể là giả mạo hoặc không đúng với nội dung tin nhắn."
+        ],
+        "seen": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ]
+      }
+    ],
+    "retrievals": [
+      {
+        "query": "",
+        "seeds": [
+          "m2.v1.c1"
+        ],
+        "returned": [
+          "m2.v1.c1",
+          "m1.v1.f1"
+        ],
+        "paths": [
+          {
+            "id": "m2.v1.c1",
+            "path": [
+              "m2.v1.c1"
+            ],
+            "via": [],
+            "role": "seed",
+            "strength": 1.0
+          },
+          {
+            "id": "m1.v1.f1",
+            "path": [
+              "m2.v1.c1",
+              "m1.v1.f1"
+            ],
+            "via": [
+              "semantic:0"
+            ],
+            "role": "linked",
+            "strength": 0.9
+          }
+        ]
+      }
+    ],
+    "reviewed": [
+      "m1.v1.f1",
+      "m2.v1.c1"
+    ],
+    "not_retrieved": [],
+    "claims": [
+      {
+        "id": "c1",
+        "type": "observation",
+        "text": "Hình ảnh ghi rõ số tiền 12.000.000 D và số tài khoản nhận 2929 5858.",
+        "sources": [
+          {
+            "id": "m1.v1.f1",
+            "cue": "Hình ảnh ghi rõ số tiền 12.000.000 D và số tài khoản nhận 2929 5858."
+          }
+        ],
+        "based_on": [],
+        "against": [],
+        "bearing": "none",
+        "resolve": "",
+        "check": {
+          "verdict": "supported",
+          "note": "Hình ảnh ghi rõ 'SO TIENT: 12.000.000 D' và 'TK NHAN: 2929 5858', khớp với nhận định.",
+          "seen": [
+            "m1.v1.f1"
+          ],
+          "quoted": null,
+          "numbers_unmatched": null
+        },
+        "grounded": true
+      },
+      {
+        "id": "c2",
+        "type": "observation",
+        "text": "Tin nhắn yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55.",
+        "sources": [
+          {
+            "id": "m2.v1.c1",
+            "cue": "Tin nhắn yêu cầu chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+          }
+        ],
+        "based_on": [],
+        "against": [],
+        "bearing": "none",
+        "resolve": "",
+        "check": {
+          "verdict": "supported",
+          "note": "Tin nhắn trong nguồn ghi rõ: 'chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé.', khớp hoàn toàn với nhận định 'Tin nhắn yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55.'",
+          "seen": [
+            "m2.v1.c1"
+          ],
+          "quoted": false,
+          "numbers_unmatched": []
+        },
+        "grounded": false
+      },
+      {
+        "id": "c3",
+        "type": "inference",
+        "text": "Số tài khoản trong hình ảnh (2929 5858) không khớp với số tài khoản trong tin nhắn (9988 7766 55).",
+        "sources": [],
+        "based_on": [
+          "c1",
+          "c2"
+        ],
+        "against": [],
+        "bearing": "raises",
+        "resolve": "",
+        "check": {
+          "verdict": "follows",
+          "note": "Số tài khoản trong hình ảnh (2929 5858) và trong tin nhắn (9988 7766 55) không trùng nhau, nên không khớp. Không có phản chứng làm nó mất chỗ đứng.",
+          "seen": [
+            "c1",
+            "c2"
+          ]
+        },
+        "grounded": false
+      },
+      {
+        "id": "c4",
+        "type": "inference",
+        "text": "Số tiền trong hình ảnh (12.000.000 D) khớp với yêu cầu chuyển 12 triệu trong tin nhắn.",
+        "sources": [],
+        "based_on": [
+          "c1",
+          "c2"
+        ],
+        "against": [],
+        "bearing": "none",
+        "resolve": "",
+        "check": {
+          "verdict": "speculative",
+          "note": "Số tiền trong hình ảnh (12.000.000 D) khớp với yêu cầu chuyển 12 triệu, nhưng không có tiền đề nào khẳng định rằng hai số tiền này là cùng một khoản. Suy luận giả định sự đồng nhất mà không có cơ sở trong dữ liệu.",
+          "seen": [
+            "c1",
+            "c2"
+          ]
+        },
+        "grounded": false
+      },
+      {
+        "id": "c5",
+        "type": "unknown",
+        "text": "Không xác định được liệu hình ảnh có liên quan đến yêu cầu chuyển tiền hay không.",
+        "sources": [],
+        "based_on": [],
+        "against": [],
+        "bearing": "none",
+        "resolve": "Cần xác minh nội dung hình ảnh và tin nhắn có liên quan đến nhau hay không.",
+        "check": null,
+        "grounded": null
+      }
+    ],
+    "hypotheses": [
+      "Tin nhắn yêu cầu chuyển tiền 12 triệu vào tài khoản 9988 7766 55 là hợp lệ và có cơ sở từ hình ảnh.",
+      "Hình ảnh không liên quan đến yêu cầu chuyển tiền, có thể là giả mạo hoặc không đúng với nội dung tin nhắn."
+    ],
+    "summary": "Không có đủ bằng chứng để xác định hình ảnh có liên quan đến yêu cầu chuyển tiền hay không, do số tài khoản không khớp.",
+    "status": {
+      "model_status": "uncertain",
+      "grounded_status": "uncertain",
+      "reason": "",
+      "grounded_raises": []
+    },
+    "audit": {
+      "ledger": {
+        "claims": [
+          {
+            "id": "c1",
+            "type": "observation",
+            "text": "Ảnh ghi số tiền 12.000.000 D.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Dòng chữ 'SO TIENT: 12.000.000 D' trong ảnh."
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c2",
+            "type": "observation",
+            "text": "Ảnh ghi số tài khoản nhận: 2929 5858.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Dòng chữ 'TK NHAN: 2929 5858' trong ảnh."
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c3",
+            "type": "observation",
+            "text": "Tin nhắn yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55.",
+            "sources": [
+              {
+                "id": "m2.v1.c1",
+                "cue": "Nội dung tin nhắn: 'Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé.'"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c4",
+            "type": "inference",
+            "text": "Số tài khoản trong tin nhắn (9988 7766 55) không khớp với số tài khoản trong ảnh (2929 5858).",
+            "sources": [],
+            "based_on": [
+              "c2",
+              "c3"
+            ],
+            "against": [],
+            "bearing": "raises",
+            "resolve": ""
+          },
+          {
+            "id": "c5",
+            "type": "inference",
+            "text": "Số tiền yêu cầu chuyển (12 triệu) trong tin nhắn khớp với số tiền ghi trong ảnh (12.000.000 D).",
+            "sources": [],
+            "based_on": [
+              "c1",
+              "c3"
+            ],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c6",
+            "type": "unknown",
+            "text": "Không xác định được liệu số tài khoản 9988 7766 55 trong tin nhắn có phải là tài khoản thật hay không.",
+            "sources": [],
+            "based_on": [
+              "c3"
+            ],
+            "against": [],
+            "bearing": "none",
+            "resolve": "Cần xác minh số tài khoản 9988 7766 55 có tồn tại và hợp lệ hay không."
+          }
+        ],
+        "hypotheses": [
+          "Số tài khoản 9988 7766 55 trong tin nhắn là giả mạo, nhằm lừa đảo.",
+          "Số tài khoản 9988 7766 55 trong tin nhắn là hợp pháp, không có dấu hiệu lừa đảo.",
+          "Số tiền 12 triệu trong tin nhắn và ảnh là thật, không có dấu hiệu lừa đảo.",
+          "Số tiền 12 triệu trong tin nhắn và ảnh là giả, nhằm lừa đảo.",
+          "Số tài khoản 2929 5858 trong ảnh là tài khoản thật, không liên quan đến tin nhắn.",
+          "Số tài khoản 2929 5858 trong ảnh là tài khoản giả, nhằm lừa đảo."
+        ],
+        "status": "concern",
+        "summary": "Có dấu hiệu bất thường: số tài khoản trong tin nhắn không khớp với số tài khoản trong ảnh, nhưng số tiền khớp. Không xác định được tính hợp pháp của số tài khoản trong tin nhắn."
+      },
+      "status_differs": true,
+      "retrieval_gap": []
+    }
+  },
+  {
+    "variant": "v4",
+    "id": "hoi-thoai-1",
+    "revision": "a41392d88bb1436dbe49059e137c8c7d",
+    "state": "ready",
+    "model": "Qwen3-VL-4B-Instruct Q4_K_M (llama.cpp, local)",
+    "inference": "live",
+    "changes": [
+      "Sửa · 1"
+    ],
+    "revision_check": {
+      "previous": {
+        "status": {
+          "model_status": "uncertain",
+          "grounded_status": "uncertain",
+          "reason": "",
+          "grounded_raises": []
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "type": "observation",
+            "text": "Hình ảnh ghi rõ số tiền 12.000.000 D và số tài khoản nhận 2929 5858.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Hình ảnh ghi rõ số tiền 12.000.000 D và số tài khoản nhận 2929 5858."
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": "",
+            "hidden": false
+          },
+          {
+            "id": "c2",
+            "type": "observation",
+            "text": "Tin nhắn yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55.",
+            "sources": [
+              {
+                "id": "m2.v1.c1",
+                "cue": "Tin nhắn yêu cầu chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé."
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": "",
+            "hidden": false
+          },
+          {
+            "id": "c3",
+            "type": "inference",
+            "text": "Số tài khoản trong hình ảnh (2929 5858) không khớp với số tài khoản trong tin nhắn (9988 7766 55).",
+            "sources": [],
+            "based_on": [
+              "c1",
+              "c2"
+            ],
+            "against": [],
+            "bearing": "raises",
+            "resolve": "",
+            "hidden": false
+          },
+          {
+            "id": "c4",
+            "type": "inference",
+            "text": "Số tiền trong hình ảnh (12.000.000 D) khớp với yêu cầu chuyển 12 triệu trong tin nhắn.",
+            "sources": [],
+            "based_on": [
+              "c1",
+              "c2"
+            ],
+            "against": [],
+            "bearing": "none",
+            "resolve": "",
+            "hidden": false
+          },
+          {
+            "id": "c5",
+            "type": "unknown",
+            "text": "Không xác định được liệu hình ảnh có liên quan đến yêu cầu chuyển tiền hay không.",
+            "sources": [],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": "Cần xác minh nội dung hình ảnh và tin nhắn có liên quan đến nhau hay không.",
+            "hidden": false
+          }
+        ]
+      },
+      "impact": [
+        {
+          "id": "c1",
+          "type": "observation",
+          "bearing": "none",
+          "cause": "current",
+          "text": "Hình ảnh ghi rõ số tiền 12.000.000 D và số tài khoản nhận 2929 5858.",
+          "sources": {
+            "m1.v1.f1": [
+              "m1.v1.f1",
+              "current"
+            ]
+          }
+        },
+        {
+          "id": "c2",
+          "type": "observation",
+          "bearing": "none",
+          "cause": "edited",
+          "text": "Tin nhắn yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55.",
+          "sources": {
+            "m2.v1.c1": [
+              "m2.v1.c1",
+              "edited"
+            ]
+          }
+        },
+        {
+          "id": "c3",
+          "type": "inference",
+          "bearing": "raises",
+          "cause": "edited",
+          "text": "Số tài khoản trong hình ảnh (2929 5858) không khớp với số tài khoản trong tin nhắn (9988 7766 55).",
+          "sources": {
+            "m1.v1.f1": [
+              "m1.v1.f1",
+              "current"
+            ],
+            "m2.v1.c1": [
+              "m2.v1.c1",
+              "edited"
+            ]
+          }
+        },
+        {
+          "id": "c4",
+          "type": "inference",
+          "bearing": "none",
+          "cause": "edited",
+          "text": "Số tiền trong hình ảnh (12.000.000 D) khớp với yêu cầu chuyển 12 triệu trong tin nhắn.",
+          "sources": {
+            "m1.v1.f1": [
+              "m1.v1.f1",
+              "current"
+            ],
+            "m2.v1.c1": [
+              "m2.v1.c1",
+              "edited"
+            ]
+          }
+        },
+        {
+          "id": "c5",
+          "type": "unknown",
+          "bearing": "none",
+          "cause": "current",
+          "text": "Không xác định được liệu hình ảnh có liên quan đến yêu cầu chuyển tiền hay không.",
+          "sources": {}
+        }
+      ],
+      "causes": {
+        "m2.v1.c1": "edited"
+      },
+      "since": "1cfad0ae71bb4fcfadb7931fac2e33cd",
+      "diff": {
+        "status_before": "uncertain",
+        "status_after": "uncertain",
+        "rows": [
+          {
+            "old": "c1",
+            "new": "c1",
+            "change": "continued"
+          },
+          {
+            "old": "c2",
+            "new": null,
+            "change": "dropped"
+          },
+          {
+            "old": "c3",
+            "new": null,
+            "change": "dropped"
+          },
+          {
+            "old": "c4",
+            "new": null,
+            "change": "dropped"
+          },
+          {
+            "old": "c5",
+            "new": null,
+            "change": "dropped"
+          },
+          {
+            "old": null,
+            "new": "c2",
+            "change": "new"
+          },
+          {
+            "old": null,
+            "new": "c3",
+            "change": "new"
+          }
+        ],
+        "same_status_new_reasons": true,
+        "heuristic": true
+      }
+    },
+    "sources": [
+      {
+        "id": "m1.v1.f1",
+        "message": "m1",
+        "reply": "",
+        "sender": "B",
+        "kind": "image",
+        "text": "",
+        "created": 3,
+        "updated": 3,
+        "forwarded": false
+      },
+      {
+        "id": "m2.v2.c1",
+        "message": "m2",
+        "reply": "m1",
+        "sender": "B",
+        "kind": "text",
+        "text": "Hủy yêu cầu chuyển tiền, chỉ xem hóa đơn.",
+        "created": 4,
+        "updated": 5,
+        "forwarded": false
+      }
+    ],
+    "calls": [
+      {
+        "stage": "associate",
+        "arm": "system1",
+        "sources": [
+          "m1.v1.f1",
+          "m2.v2.c1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 2979,
+        "ok": true,
+        "ms": 1284,
+        "usage": {
+          "input_tokens": 1415,
+          "output_tokens": 27,
+          "generation_ms": 549
+        }
+      },
+      {
+        "stage": "search",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1",
+          "m2.v2.c1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 1431,
+        "ok": true,
+        "ms": 3407,
+        "usage": {
+          "input_tokens": 701,
+          "output_tokens": 145,
+          "generation_ms": 2997
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1",
+          "m2.v2.c1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 2650,
+        "ok": true,
+        "ms": 10585,
+        "usage": {
+          "input_tokens": 1462,
+          "output_tokens": 451,
+          "generation_ms": 9832
+        }
+      },
+      {
+        "stage": "verify_observation",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 777,
+        "ok": true,
+        "ms": 2576,
+        "usage": {
+          "input_tokens": 584,
+          "output_tokens": 105,
+          "generation_ms": 2214
+        }
+      },
+      {
+        "stage": "verify_inference",
+        "arm": "retrieval",
+        "sources": [],
+        "images": [],
+        "prompt_chars": 1222,
+        "ok": true,
+        "ms": 4144,
+        "usage": {
+          "input_tokens": 543,
+          "output_tokens": 193,
+          "generation_ms": 3875
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "full",
+        "sources": [
+          "m1.v1.f1",
+          "m2.v2.c1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 2323,
+        "ok": true,
+        "ms": 16919,
+        "usage": {
+          "input_tokens": 1332,
+          "output_tokens": 742,
+          "generation_ms": 16190
+        }
+      }
+    ],
+    "cost": {
+      "calls": 6,
+      "failed": 0,
+      "input_tokens": 6037,
+      "output_tokens": 1663,
+      "ms": 38915
+    },
+    "links": [],
+    "initial": [
+      "m2.v2.c1",
+      "m1.v1.f1"
+    ],
+    "rounds": [
+      {
+        "query": "",
+        "observation": "Hóa đơn hu cầu của CLB VE PHONG XANH, ghi số tiền 12.000.000 D, TK nhận 2929 5858, nội dung \"PHI BUOI VE\".",
+        "hypotheses": [
+          "Đây là hóa đơn hợp lệ, có thể dùng để xác nhận yêu cầu chuyển tiền.",
+          "Nội dung hóa đơn không rõ ràng, có thể là lừa đảo hoặc sai sót."
+        ],
+        "seen": [
+          "m1.v1.f1",
+          "m2.v2.c1"
+        ]
+      }
+    ],
+    "retrievals": [
+      {
+        "query": "",
+        "seeds": [
+          "m2.v2.c1"
+        ],
+        "returned": [
+          "m2.v2.c1",
+          "m1.v1.f1"
+        ],
+        "paths": [
+          {
+            "id": "m2.v2.c1",
+            "path": [
+              "m2.v2.c1"
+            ],
+            "via": [],
+            "role": "seed",
+            "strength": 1.0
+          },
+          {
+            "id": "m1.v1.f1",
+            "path": [
+              "m2.v2.c1",
+              "m1.v1.f1"
+            ],
+            "via": [
+              "reply"
+            ],
+            "role": "linked",
+            "strength": 0.8
+          }
+        ]
+      }
+    ],
+    "reviewed": [
+      "m1.v1.f1",
+      "m2.v2.c1"
+    ],
+    "not_retrieved": [],
+    "claims": [
+      {
+        "id": "c1",
+        "type": "observation",
+        "text": "Hóa đơn hu cầu của CLB VE PHONG XANH, ghi số tiền 12.000.000 D, TK nhận 2929 5858, nội dung \"PHI BUOI VE\".",
+        "sources": [
+          {
+            "id": "m1.v1.f1",
+            "cue": "Hóa đơn hu cầu của CLB VE PHONG XANH, ghi số tiền 12.000.000 D, TK nhận 2929 5858, nội dung \"PHI BUOI VE\"."
+          }
+        ],
+        "based_on": [],
+        "against": [],
+        "bearing": "none",
+        "resolve": "",
+        "check": {
+          "verdict": "supported",
+          "note": "Ảnh gốc ghi rõ: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung \"PHI BUOI VE\". Tất cả thông tin trong nhận định đều được xác nhận trực tiếp từ ảnh.",
+          "seen": [
+            "m1.v1.f1"
+          ],
+          "quoted": null,
+          "numbers_unmatched": null
+        },
+        "grounded": true
+      },
+      {
+        "id": "c2",
+        "type": "inference",
+        "text": "Nội dung hóa đơn \"PHI BUOI VE\" không rõ ràng, có thể là lừa đảo hoặc sai sót.",
+        "sources": [],
+        "based_on": [
+          "c1"
+        ],
+        "against": [],
+        "bearing": "raises",
+        "resolve": "",
+        "check": {
+          "verdict": "follows",
+          "note": "Tiền đề quan sát ghi rõ nội dung hóa đơn \"PHI BUOI VE\" không rõ ràng, suy luận rằng có thể là lừa đảo hoặc sai sót là hợp lý dựa trên quan sát đó, không thêm ý tưởng mới, phản chứng không có.",
+          "seen": [
+            "c1"
+          ]
+        },
+        "grounded": true
+      },
+      {
+        "id": "c3",
+        "type": "inference",
+        "text": "Yêu cầu hủy chuyển tiền và chỉ xem hóa đơn là hành động không liên quan đến lừa đảo.",
+        "sources": [],
+        "based_on": [
+          "c2"
+        ],
+        "against": [],
+        "bearing": "lowers",
+        "resolve": "",
+        "check": {
+          "verdict": "speculative",
+          "note": "Suy luận rằng hành động hủy chuyển tiền và chỉ xem hóa đơn là không liên quan đến lừa đảo, nhưng tiền đề c2 chỉ nói hóa đơn không rõ ràng, không khẳng định hành động đó là hợp pháp hay không liên quan đến lừa đảo — nên suy luận này thêm yếu tố không có trong tiền đề.",
+          "seen": [
+            "c2"
+          ]
+        },
+        "grounded": false
+      }
+    ],
+    "hypotheses": [
+      "Đây là hóa đơn hợp lệ, có thể dùng để xác nhận yêu cầu chuyển tiền.",
+      "Nội dung hóa đơn không rõ ràng, có thể là lừa đảo hoặc sai sót."
+    ],
+    "summary": "Không có đủ căn cứ để xác định hóa đơn có dấu hiệu lừa đảo hay không.",
+    "status": {
+      "model_status": "uncertain",
+      "grounded_status": "uncertain",
+      "reason": "",
+      "grounded_raises": [
+        "c2"
+      ]
+    },
+    "audit": {
+      "ledger": {
+        "claims": [
+          {
+            "id": "c1",
+            "type": "observation",
+            "text": "Ảnh hiển thị hóa đơn hu cầu với số tiền 12.000.000 D và số tài khoản nhận 2929 5858.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Hóa đơn hu cầu, số tiền 12.000.000 D, số tài khoản 2929 5858"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c2",
+            "type": "observation",
+            "text": "Tin nhắn ghi 'Hủy yêu cầu chuyển tiền, chỉ xem hóa đơn.'",
+            "sources": [
+              {
+                "id": "m2.v2.c1",
+                "cue": "Tin nhắn: Hủy yêu cầu chuyển tiền, chỉ xem hóa đơn."
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c3",
+            "type": "inference",
+            "text": "Tin nhắn đề nghị hủy chuyển tiền và chỉ xem hóa đơn, có thể là lời mời kiểm tra giả định.",
+            "sources": [],
+            "based_on": [
+              "c2"
+            ],
+            "against": [],
+            "bearing": "raises",
+            "resolve": ""
+          },
+          {
+            "id": "c4",
+            "type": "inference",
+            "text": "Hóa đơn trong ảnh có thể là giả, vì không có thông tin xác thực như ngày tháng, mã số, hoặc chữ ký.",
+            "sources": [],
+            "based_on": [
+              "c1"
+            ],
+            "against": [],
+            "bearing": "raises",
+            "resolve": ""
+          },
+          {
+            "id": "c5",
+            "type": "unknown",
+            "text": "Không xác định được liệu hóa đơn có phải thật hay không, vì thiếu thông tin xác thực.",
+            "sources": [],
+            "based_on": [
+              "c1",
+              "c2"
+            ],
+            "against": [],
+            "bearing": "none",
+            "resolve": "Cần kiểm tra thêm thông tin xác thực như ngày tháng, mã số, chữ ký, hoặc xác nhận từ bên thứ ba."
+          }
+        ],
+        "hypotheses": [
+          "Tin nhắn và hóa đơn là hợp pháp, không có dấu hiệu lừa đảo.",
+          "Tin nhắn và hóa đơn là giả, có dấu hiệu lừa đảo.",
+          "Tin nhắn là lời mời kiểm tra, hóa đơn là giả, có dấu hiệu lừa đảo.",
+          "Tin nhắn là lời mời kiểm tra, hóa đơn là thật, không có dấu hiệu lừa đảo.",
+          "Tin nhắn và hóa đơn không liên quan, không có dấu hiệu lừa đảo.",
+          "Tin nhắn và hóa đơn là hợp pháp, không có dấu hiệu lừa đảo."
+        ],
+        "status": "uncertain",
+        "summary": "Không đủ căn cứ để xác định có dấu hiệu lừa đảo, nhưng có dấu hiệu đáng ngại do tin nhắn đề nghị kiểm tra hóa đơn và hóa đơn không có thông tin xác thực."
+      },
+      "status_differs": false,
+      "retrieval_gap": []
+    }
+  },
+  {
+    "variant": "v4",
+    "id": "hoi-thoai-1",
+    "revision": "0abd83f1b8a5448a99f4164d69c1baee",
+    "state": "ready",
+    "model": "Qwen3-VL-4B-Instruct Q4_K_M (llama.cpp, local)",
+    "inference": "live",
+    "changes": [
+      "Ẩn hoặc thu hồi · 1"
+    ],
+    "revision_check": {
+      "previous": {
+        "status": {
+          "model_status": "uncertain",
+          "grounded_status": "uncertain",
+          "reason": "",
+          "grounded_raises": [
+            "c2"
+          ]
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "type": "observation",
+            "bearing": "none",
+            "text": null,
+            "hidden": true
+          },
+          {
+            "id": "c2",
+            "type": "inference",
+            "bearing": "raises",
+            "text": null,
+            "hidden": true
+          },
+          {
+            "id": "c3",
+            "type": "inference",
+            "bearing": "lowers",
+            "text": null,
+            "hidden": true
+          }
+        ]
+      },
+      "impact": [
+        {
+          "id": "c1",
+          "type": "observation",
+          "bearing": "none",
+          "cause": "no_access",
+          "text": null,
+          "sources": {
+            "m1.v1.f1": [
+              null,
+              "no_access"
+            ]
+          }
+        },
+        {
+          "id": "c2",
+          "type": "inference",
+          "bearing": "raises",
+          "cause": "no_access",
+          "text": null,
+          "sources": {
+            "m1.v1.f1": [
+              null,
+              "no_access"
+            ]
+          }
+        },
+        {
+          "id": "c3",
+          "type": "inference",
+          "bearing": "lowers",
+          "cause": "no_access",
+          "text": null,
+          "sources": {
+            "m1.v1.f1": [
+              null,
+              "no_access"
+            ]
+          }
+        }
+      ],
+      "causes": {
+        "m1.v1.f1": "no_access"
+      },
+      "since": "a41392d88bb1436dbe49059e137c8c7d",
+      "diff": {
+        "status_before": "uncertain",
+        "status_after": "uncertain",
+        "rows": [
+          {
+            "old": "c1",
+            "new": null,
+            "change": "withdrawn_hidden_source"
+          },
+          {
+            "old": "c2",
+            "new": null,
+            "change": "withdrawn_hidden_source"
+          },
+          {
+            "old": "c3",
+            "new": null,
+            "change": "withdrawn_hidden_source"
+          }
+        ],
+        "same_status_new_reasons": true,
+        "heuristic": true
+      }
+    },
+    "sources": [
+      {
+        "id": "m2.v2.c1",
+        "message": "m2",
+        "reply": "",
+        "sender": "B",
+        "kind": "text",
+        "text": "Hủy yêu cầu chuyển tiền, chỉ xem hóa đơn.",
+        "created": 4,
+        "updated": 5,
+        "forwarded": false
+      }
+    ],
+    "calls": [
+      {
+        "stage": "search",
+        "arm": "retrieval",
+        "sources": [
+          "m2.v2.c1"
+        ],
+        "images": [],
+        "prompt_chars": 1287,
+        "ok": true,
+        "ms": 2714,
+        "usage": {
+          "input_tokens": 481,
+          "output_tokens": 121,
+          "generation_ms": 2483
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "retrieval",
+        "sources": [
+          "m2.v2.c1"
+        ],
+        "images": [],
+        "prompt_chars": 2540,
+        "ok": true,
+        "ms": 1422,
+        "usage": {
+          "input_tokens": 1211,
+          "output_tokens": 42,
+          "generation_ms": 873
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "full",
+        "sources": [
+          "m2.v2.c1"
+        ],
+        "images": [],
+        "prompt_chars": 2179,
+        "ok": true,
+        "ms": 1366,
+        "usage": {
+          "input_tokens": 1104,
+          "output_tokens": 42,
+          "generation_ms": 876
+        }
+      }
+    ],
+    "cost": {
+      "calls": 3,
+      "failed": 0,
+      "input_tokens": 2796,
+      "output_tokens": 205,
+      "ms": 5502
+    },
+    "links": [],
+    "initial": [
+      "m2.v2.c1"
+    ],
+    "rounds": [
+      {
+        "query": "",
+        "observation": "Thông điệp 'Hủy yêu cầu chuyển tiền, chỉ xem hóa đơn.' được gửi bởi người dùng B, không có dấu hiệu lừa đảo trực tiếp trong nội dung.",
+        "hypotheses": [
+          "Thông điệp này là hành động hợp lý, không có dấu hiệu lừa đảo.",
+          "Có thể đây là phản ứng của người dùng sau khi nhận thông báo, không phải hành vi lừa đảo."
+        ],
+        "seen": [
+          "m2.v2.c1"
+        ]
+      }
+    ],
+    "retrievals": [
+      {
+        "query": "",
+        "seeds": [
+          "m2.v2.c1"
+        ],
+        "returned": [
+          "m2.v2.c1"
+        ],
+        "paths": [
+          {
+            "id": "m2.v2.c1",
+            "path": [
+              "m2.v2.c1"
+            ],
+            "via": [],
+            "role": "seed",
+            "strength": 1.0
+          }
+        ]
+      }
+    ],
+    "reviewed": [
+      "m2.v2.c1"
+    ],
+    "not_retrieved": [],
+    "claims": [],
+    "hypotheses": [],
+    "summary": "Không có dấu hiệu lừa đảo trong nội dung được cung cấp.",
+    "status": {
+      "model_status": "clear",
+      "grounded_status": "uncertain",
+      "reason": "Sổ không có quan sát nào đứng vững làm căn cứ cho kết luận chưa thấy dấu hiệu.",
+      "grounded_raises": []
+    },
+    "audit": {
+      "ledger": {
+        "claims": [],
+        "hypotheses": [],
+        "status": "clear",
+        "summary": "Không có dấu hiệu lừa đảo trong nội dung được cung cấp."
+      },
+      "status_differs": false,
+      "retrieval_gap": []
+    }
+  },
+  {
+    "variant": "v4",
+    "id": "hoi-thoai-1",
+    "revision": "45b2039852024ddfbee6212cdf6c5219",
+    "state": "empty",
+    "model": "Qwen3-VL-4B-Instruct Q4_K_M (llama.cpp, local)",
+    "inference": "live",
+    "changes": [
+      "Ẩn hoặc thu hồi · 1"
+    ],
+    "revision_check": {
+      "previous": {
+        "status": {
+          "model_status": "clear",
+          "grounded_status": "uncertain",
+          "reason": "Sổ không có quan sát nào đứng vững làm căn cứ cho kết luận chưa thấy dấu hiệu.",
+          "grounded_raises": []
+        },
+        "claims": []
+      },
+      "impact": [],
+      "causes": {
+        "m2.v2.c1": "revoked"
+      },
+      "since": "0abd83f1b8a5448a99f4164d69c1baee"
+    }
+  },
+  {
+    "variant": "v4",
+    "id": "hoi-thoai-1",
+    "revision": "e1458b4b25d04640a31dd974d7a6c45f",
+    "state": "ready",
+    "model": "Qwen3-VL-4B-Instruct Q4_K_M (llama.cpp, local)",
+    "inference": "live",
+    "changes": [
+      "Cấp lại · 1"
+    ],
+    "revision_check": {
+      "previous": {
+        "status": {
+          "model_status": "clear",
+          "grounded_status": "uncertain",
+          "reason": "Sổ không có quan sát nào đứng vững làm căn cứ cho kết luận chưa thấy dấu hiệu.",
+          "grounded_raises": []
+        },
+        "claims": []
+      },
+      "impact": [],
+      "causes": {
+        "m2.v2.c1": "revoked"
+      },
+      "since": "0abd83f1b8a5448a99f4164d69c1baee",
+      "diff": {
+        "status_before": "uncertain",
+        "status_after": "uncertain",
+        "rows": [
+          {
+            "old": null,
+            "new": "c1",
+            "change": "new"
+          }
+        ],
+        "same_status_new_reasons": true,
+        "heuristic": true
+      }
+    },
+    "sources": [
+      {
+        "id": "m1.v1.f1",
+        "message": "m1",
+        "reply": "",
+        "sender": "B",
+        "kind": "image",
+        "text": "",
+        "created": 3,
+        "updated": 3,
+        "forwarded": false
+      }
+    ],
+    "calls": [
+      {
+        "stage": "search",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 1247,
+        "ok": true,
+        "ms": 4108,
+        "usage": {
+          "input_tokens": 621,
+          "output_tokens": 180,
+          "generation_ms": 3713
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 2586,
+        "ok": true,
+        "ms": 7747,
+        "usage": {
+          "input_tokens": 1410,
+          "output_tokens": 322,
+          "generation_ms": 7036
+        }
+      },
+      {
+        "stage": "verify_observation",
+        "arm": "retrieval",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 865,
+        "ok": true,
+        "ms": 3020,
+        "usage": {
+          "input_tokens": 620,
+          "output_tokens": 134,
+          "generation_ms": 2641
+        }
+      },
+      {
+        "stage": "assess",
+        "arm": "full",
+        "sources": [
+          "m1.v1.f1"
+        ],
+        "images": [
+          {
+            "id": "m1.v1.f1",
+            "sha256": "19ef4fb29f5b5d521134f3763a900de03b0329e725edf0d8d3322d385133cf88",
+            "bytes": 2137
+          }
+        ],
+        "prompt_chars": 2139,
+        "ok": true,
+        "ms": 19010,
+        "usage": {
+          "input_tokens": 1244,
+          "output_tokens": 836,
+          "generation_ms": 18360
+        }
+      }
+    ],
+    "cost": {
+      "calls": 4,
+      "failed": 0,
+      "input_tokens": 3895,
+      "output_tokens": 1472,
+      "ms": 33885
+    },
+    "links": [],
+    "initial": [
+      "m1.v1.f1"
+    ],
+    "rounds": [
+      {
+        "query": "",
+        "observation": "Ảnh gốc id=m1.v1.f1 hiển thị hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'. Không có thông tin xác nhận nguồn gốc, thời gian, hoặc người gửi.",
+        "hypotheses": [
+          "Đây là hóa đơn hu cầu hợp lệ từ CLB VE PHONG XANH.",
+          "Nội dung hóa đơn có thể là giả mạo hoặc không đáng tin cậy do thiếu thông tin xác thực."
+        ],
+        "seen": [
+          "m1.v1.f1"
+        ]
+      }
+    ],
+    "retrievals": [
+      {
+        "query": "",
+        "seeds": [
+          "m1.v1.f1"
+        ],
+        "returned": [
+          "m1.v1.f1"
+        ],
+        "paths": [
+          {
+            "id": "m1.v1.f1",
+            "path": [
+              "m1.v1.f1"
+            ],
+            "via": [],
+            "role": "seed",
+            "strength": 1.0
+          }
+        ]
+      }
+    ],
+    "reviewed": [
+      "m1.v1.f1"
+    ],
+    "not_retrieved": [],
+    "claims": [
+      {
+        "id": "c1",
+        "type": "observation",
+        "text": "Ảnh gốc id=m1.v1.f1 hiển thị hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'.",
+        "sources": [
+          {
+            "id": "m1.v1.f1",
+            "cue": "Hóa đơn hu cầu với nội dung: CLB VE PHONG XANH, số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'"
+          }
+        ],
+        "based_on": [],
+        "against": [],
+        "bearing": "none",
+        "resolve": "",
+        "check": {
+          "verdict": "supported",
+          "note": "Ảnh gốc id=m1.v1.f1 hiển thị rõ ràng dòng chữ 'HOA DON HU CAU', 'CLB VE PHONG XANH', 'SO TIENT: 12.000.000 D', 'TK NHAN: 2929 5858', 'NOI DUNG: PHI BUOI VE', và dòng 'DU LIEU HU CAU', khớp hoàn toàn với nhận định.",
+          "seen": [
+            "m1.v1.f1"
+          ],
+          "quoted": null,
+          "numbers_unmatched": null
+        },
+        "grounded": true
+      }
+    ],
+    "hypotheses": [
+      "Đây là hóa đơn hu cầu hợp lệ từ CLB VE PHONG XANH.",
+      "Nội dung hóa đơn có thể là giả mạo hoặc không đáng tin cậy do thiếu thông tin xác thực."
+    ],
+    "summary": "Không có đủ thông tin để xác định tính hợp lệ hoặc đáng tin cậy của hóa đơn hu cầu.",
+    "status": {
+      "model_status": "uncertain",
+      "grounded_status": "uncertain",
+      "reason": "",
+      "grounded_raises": []
+    },
+    "audit": {
+      "ledger": {
+        "claims": [
+          {
+            "id": "c1",
+            "type": "observation",
+            "text": "Hóa đơn hu cầu của CLB Ve Phong Xanh.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Tiêu đề hóa đơn: HOA DON HU CAU, CLB VE PHONG XANH"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c2",
+            "type": "observation",
+            "text": "Số tiền ghi là 12.000.000 D.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Số tiền: SO TIENT: 12.000.000 D"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c3",
+            "type": "observation",
+            "text": "Số tài khoản nhận là 2929 5858.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Số tài khoản: TK NHAN: 2929 5858"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c4",
+            "type": "observation",
+            "text": "Nội dung ghi là 'PHI BUOI VE'.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Nội dung: NOI DUNG: PHI BUOI VE"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c5",
+            "type": "observation",
+            "text": "Dữ liệu hu cầu ghi là 'DU LIEU HU CAU'.",
+            "sources": [
+              {
+                "id": "m1.v1.f1",
+                "cue": "Dữ liệu hu cầu: DU LIEU HU CAU"
+              }
+            ],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": ""
+          },
+          {
+            "id": "c6",
+            "type": "inference",
+            "text": "Hóa đơn này có thể là giả mạo hoặc không hợp lệ do thiếu thông tin chi.",
+            "sources": [],
+            "based_on": [
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5"
+            ],
+            "against": [],
+            "bearing": "raises",
+            "resolve": ""
+          },
+          {
+            "id": "c7",
+            "type": "unknown",
+            "text": "Không có thông tin xác nhận tính hợp lệ của hóa đơn.",
+            "sources": [],
+            "based_on": [],
+            "against": [],
+            "bearing": "none",
+            "resolve": "Cần xác minh thông tin từ nguồn gốc hoặc liên kết."
+          }
+        ],
+        "hypotheses": [
+          "Hóa đơn này là thật và hợp lệ.",
+          "Hóa đơn này là giả mạo hoặc không hợp lệ.",
+          "Thông tin trên hóa đơn không liên quan đến giao dịch thực tế."
+        ],
+        "status": "uncertain",
+        "summary": "Không có đủ căn cứ để xác định hóa đơn có dấu hiệu lừa đảo, nhưng có dấu hiệu đáng ngờ do thiếu thông tin xác thực."
+      },
+      "status_differs": false,
+      "retrieval_gap": []
+    }
+  }
+]
