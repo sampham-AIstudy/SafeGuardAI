@@ -2,17 +2,21 @@
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-**Phạm vi hiện tại.** Tại #8144 người dùng cho tiếp tục nghiên cứu và phát triển theo Vision, gồm cả thay đổi cục bộ chưa commit. Giữ V2 làm mốc tích hợp và V3 đầu kỳ làm đối chứng trực tiếp. **M4 vẫn dừng.** Giữ nguyên giới hạn về dữ liệu, quyền riêng tư, dịch vụ, môi trường và chi phí. Chỉ dùng dữ liệu hư cấu tối thiểu để kiểm kỹ thuật trong Lab.
+## Đã đóng băng theo quyết định #8315 ngày 18/12/2026
 
-## Đang thực hiện theo #8144 · Căn cứ và xét lại
+Giữ nguyên toàn bộ hiện trạng dự án, gồm Messaging Platform đã được duyệt, các phiên bản Safeguard Core đến V4.1, mã thực nghiệm, dữ liệu trong Git và kết quả liên quan. Không cập nhật các phiên bản cũ, chạy lại thực nghiệm hoặc tiếp tục các hướng nghiên cứu cũ. #8144 và M4 vẫn dừng.
+
+**Phạm vi có thể thay đổi theo yêu cầu mới** gồm Evaluation, Inspector và định hướng Core. Người dùng muốn làm rõ Evaluation trước khi bàn định hướng Core cho giai đoạn thực nghiệm. Chưa có yêu cầu triển khai hoặc chạy thử mới.
+
+Các mục dưới đây là hồ sơ lịch sử. Mọi đề xuất, phân công và bước tiếp theo trong hồ sơ đều đã dừng. Các đường dẫn `.local/` chỉ tới tài nguyên trên máy, ngoài phạm vi lưu trữ Git.
+
+## Hồ sơ #8144 · Căn cứ và xét lại
 
 Trong [bản ghi V3](../simulator/lab/static/v3-example.json), Omni trích đúng bản sửa nhưng suy diễn động cơ né kiểm tra. Lượt cuối của [V3](../simulator/lab/v3_agent.py) xem toàn bộ nguồn nên cần đo riêng khả năng tìm phản chứng trước lượt này.
 
-[Engineer, 35c9788](experiments/v4-lab.md) đã chạy V4.1 với Qwen3-VL-4B thật qua [giao diện của Designer](project/lab-v4.md). Lead đối chiếu sáu trạng thái tại `.local/v4/e2e/`. So với V4.0, một ca kỹ thuật giữ đúng lệch tài khoản và loại suy diễn ý đồ. Sau mất ảnh, lời hủy còn quyền nhưng bị bỏ sót. Chưa chứng minh tiến bộ so với V3 trên hội thoại độc lập. Giữ nguyên mã V3 và phần nối máy chủ xen kẽ chưa commit, tái lập trên cây làm việc theo hướng dẫn của Engineer.
+[Engineer, 35c9788](experiments/v4-lab.md) đã chạy V4.1 với Qwen3-VL-4B thật qua [giao diện của Designer](project/lab-v4.md). Lead đối chiếu sáu trạng thái tại `.local/v4/e2e/`. So với V4.0, một ca kỹ thuật giữ đúng lệch tài khoản và loại suy diễn ý đồ. Sau mất ảnh, lời hủy còn quyền nhưng bị bỏ sót. Chưa chứng minh tiến bộ so với V3 trên hội thoại độc lập. Tại thời điểm đo, mã V3 và phần nối máy chủ còn ở cây làm việc ngoài commit của V4.1.
 
-[Researcher, c88013f](../experiments/study_8144/R2.md) và Engineer so hai cách trên NHC r2 phát triển. Lead chấm lại từ dự đoán và vết, khớp kết quả. A kết luận trực tiếp đúng nhãn kèm căn cứ 56/72, B trích rồi so bằng mã 48/72. B giảm quyết định sai từ 7 xuống 3 nhưng bỏ ngỏ 21 lần dù đủ căn cứ. Cả hai trượt 4/4 khi chỉ còn ảnh. Tất cả nguồn đã được cấp, không đo truy xuất. [Reviewer, dd427cc](../evaluation/audits/8144/RECHECK.md) chỉ ra cách đạt 72/72 mà bỏ qua điểm ảnh và lỗi rò qua mã nhận định. Engineer đã đổi sang mã do máy chủ cấp. Chờ kiểm độc lập trên bản sửa, gồm giao diện. Tập giữ riêng chưa mở.
-
-Ưu tiên xử lý đúng căn cứ theo từng thuộc tính và lời hủy sau sửa, thu quyền, kiểm nguồn thay thế và phân biệt phát hiện mâu thuẫn với suy đoán động cơ. Chưa đưa B vào Lab. Researcher chọn đối chứng tách lỗi đọc ảnh khỏi lỗi so sánh, Engineer kiểm ứng viên trên cùng phiên với V4.1 và đối chiếu V3, Designer làm rõ kết quả kiểm trên giao diện, Reviewer đánh giá độc lập. Giữ riêng câu hỏi truy xuất khi lượt đầu thực sự thiếu nguồn.
+[Researcher, c88013f](../experiments/study_8144/R2.md) và Engineer so hai cách trên NHC r2 phát triển. Lead chấm lại từ dự đoán và vết, khớp kết quả. A kết luận trực tiếp đúng nhãn kèm căn cứ 56/72, B trích rồi so bằng mã 48/72. B giảm quyết định sai từ 7 xuống 3 nhưng bỏ ngỏ 21 lần dù đủ căn cứ. Cả hai trượt 4/4 khi chỉ còn ảnh. Tất cả nguồn đã được cấp, không đo truy xuất. [Reviewer, dd427cc](../evaluation/audits/8144/RECHECK.md) chỉ ra cách đạt 72/72 mà bỏ qua điểm ảnh và lỗi rò qua mã nhận định. Engineer đã đổi sang mã do máy chủ cấp. Bản sửa chưa được kiểm độc lập đầy đủ, gồm cả giao diện. Tập giữ riêng chưa mở.
 
 ## Mốc đầu kỳ · Ứng viên V3
 
