@@ -21,8 +21,13 @@ class DirectImageError(RuntimeError):
     """A selected original could not be sent. Shown to the Inspector instead of dropping the image."""
 
 
-def project(session):
-    """Never use the pre-gate replay stream. Keep reply versions exact."""
+def project(session, assets=False):
+    """Never use the pre-gate replay stream. Keep reply versions exact.
+
+    Source IDs carry the message version, so every component of an edited message gets a new ID.
+    With assets=True each row also has part (component code) and asset (file sha256, None for
+    text) so callers can tell which components actually changed. Bytes never leave the gate.
+    """
     groups = {cid: [] for cid in session.platform.conversations}
     for item in session.platform.safeguard_view():
         if item.get("thu_hoi") or not item["nguoi_gui"]:
@@ -45,7 +50,19 @@ def project(session):
             rows.append(dict(id=f"{mid}.v{item['ban']}.{part['ma']}", message=mid,
                              reply=reply, sender=item["nguoi_gui"], kind=kind,
                              text=part.get("noi_dung", "")))
+            if assets:
+                rows[-1].update(part=part["ma"], asset=part.get("tai_san"))
     return groups
+
+
+def changed_components(before, after):
+    """(message, part) keys in after that are new, visible again or have different content.
+
+    A message edit renames every component; only real content changes count here.
+    """
+    old = {(r["message"], r["part"]): (r["kind"], r["asset"] or r["text"]) for r in before}
+    return {(r["message"], r["part"]) for r in after
+            if old.get((r["message"], r["part"])) != (r["kind"], r["asset"] or r["text"])}
 
 
 class Agent:
@@ -60,6 +77,10 @@ class Agent:
         self.inputs = {}
         self.retry = {}
         self.focus = {}
+        # V2.1 only: component projections and the components whose content changed since the last
+        # assessed state, keyed by (message, part) so that renames by later edits do not lose them.
+        self.details = {}
+        self.changed = {}
 
     def invalidate(self, session):
         # Purge old results even when the Inspector tab has been closed.
@@ -74,6 +95,7 @@ class Agent:
 
     def _refresh(self, session, active):
         results = []
+        detail = project(session, assets=True) if self.v21 else {}
         for cid, rows in project(session).items():
             key = session.id, cid
             old = self.views.get(key, {})
@@ -83,6 +105,11 @@ class Agent:
                                 old["state"] == "error" and time.monotonic() >= self.retry[key])):
                 results.append(old)
                 continue
+            if self.v21 and prior != rows:
+                fresh = changed_components(self.details.get(key, []), detail[cid])
+                keep = self.changed.get(key, set()) if old.get("state") != "ready" else set()
+                self.changed[key] = fresh | keep
+                self.details[key] = detail[cid]
             # Only reuse image readings and previous status for append-only updates.
             append = rows[:len(prior)] == prior
             if not append:
@@ -152,6 +179,8 @@ class Agent:
         with dispatch():
             focus = self.focus.get(key)
             rows = [dict(r) for r in self.views[key]["sources"]]
+            marks = self.changed.get(key, set())
+            changed = {r["id"] for r in self.details.get(key, []) if (r["message"], r["part"]) in marks}
         for row in rows:
             if row["kind"] == "image" and not row["text"]:
                 with self.lock:
@@ -169,22 +198,26 @@ class Agent:
         focus_message = next((r["message"] for r in rows if r["id"] == focus), None)
 
         def plan_images(chosen, query="", extra=()):
-            # Promote new evidence, query matches (including captions) and edited messages.
+            """Choose originals per component. A message may hold several images with different
+            relevance, so component evidence ranks first and message context only breaks ties:
+            own query match, newly retrieved, changed content, then the best match, retrieval or
+            edit within the same message, then recency."""
             selected = [r for r in rows if r["id"] in chosen]
             scores = v2_graph._query_scores(
                 [v2_graph._features(v2_graph._normalize(r["text"])) for r in selected], query
             ) if query else [0] * len(selected)
+            own = {r["id"]: score for r, score in zip(selected, scores)}
             relevance = {}
+            for r in selected:
+                relevance[r["message"]] = max(own[r["id"]], relevance.get(r["message"], 0))
             added = {r["message"] for r in selected if r["id"] in extra}
-            for r, score in zip(selected, scores):
-                mid = r["message"]
-                relevance[mid] = max(score, relevance.get(mid, 0))
+            edited = {r["message"] for r in selected if r["id"] in changed}
             wanted = [r for r in selected if r["kind"] == "image"]
 
             def priority(r):
                 mid = r["message"]
-                return (r["id"] in extra, mid in added, relevance[mid],
-                        r["id"] == focus, mid == focus_message, wanted.index(r))
+                return (own[r["id"]], r["id"] in extra, r["id"] in changed, relevance[mid], mid in added,
+                        mid in edited, r["id"] == focus, mid == focus_message, wanted.index(r))
 
             top = sorted(wanted, key=priority, reverse=True)[:v2_model.MAX_DIRECT_IMAGES]
             return [r for r in wanted if r in top], [r["id"] for r in wanted if r not in top]

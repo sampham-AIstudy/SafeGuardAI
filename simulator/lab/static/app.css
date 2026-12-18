@@ -395,3 +395,26 @@ button.quote:hover { background: #fff; }
   #v2 header { gap: 10px; }
   #v2-windows { width: 100%; order: 1; }
 }
+
+.v3-entry, #v2.v3 #v2-note {
+  padding: 12px 16px; background: var(--amber-soft); color: #643e00;
+  border-radius: 8px; overflow-wrap: anywhere;
+}
+.v3-entry button { margin-top: 8px; width: 100%; }
+#v2.v3 .v2-heading { gap: 8px 16px; }
+#v2.v3 .v2-heading strong { margin-left: auto; }
+#v2.v3 .v2-source { padding: 8px; border-left: 3px solid var(--line); }
+#v2.v3 .v2-source:focus { border-color: #2157ba; outline: 2px solid #2157ba; }
+#v2.v3 .v2-source + .v2-source { margin-top: 0; }
+#v2.v3 h4 { margin: 16px 0 4px; }
+#v2.v3 ul { margin: 4px 0; padding-left: 20px; }
+#v2.v3 li + li { margin-top: 6px; }
+#v2.v3 section button { min-height: 32px; }
+#v2.v3 section { scrollbar-color: #8996ae var(--bg); }
+#v2.v3 .v3-trace { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#v2.v3 .v3-trace .v2-line { border: 0; margin-top: 8px; padding: 0; }
+#v2.v3 a { text-underline-offset: 3px; }
+#v2.v3 ::selection { color: var(--ink); background: #c5dcff; }
+@media (pointer: coarse) {
+  #v2.v3 button, .v3-entry button { min-height: 44px; }
+}

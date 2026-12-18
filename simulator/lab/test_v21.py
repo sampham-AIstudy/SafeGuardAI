@@ -11,13 +11,15 @@ import base64
 from contextlib import nullcontext
 import json
 import os
+import struct
 import time
 import unittest
+import zlib
 from unittest.mock import patch
 from threading import Event
 
 from simulator.lab import test_dot3 as lab
-from simulator.lab import v2_graph, v2_model
+from simulator.lab import v2_agent, v2_graph, v2_model
 from simulator.lab.session import Refused
 from simulator.lab.v2_model import MAX_DIRECT_IMAGES, ModelError, V2Model
 
@@ -39,6 +41,7 @@ class Stub:
         self.reads, self.assessments = [], []
         self.answers = list(answers or [])
         self.before_assess = None
+        self.readings = {}  # data URL -> reading, READING otherwise
 
     def __call__(self, port, path, payload=None, timeout=None, guard=nullcontext):
         if payload is None:
@@ -47,7 +50,7 @@ class Stub:
         if "description" in schema:
             with guard():
                 self.reads.append(payload)
-            return envelope(READING)
+            return envelope(self.readings.get(images_of(payload)[0], READING))
         if self.before_assess:
             self.before_assess()
         with guard():
@@ -55,6 +58,19 @@ class Stub:
         answer = dict(self.answers.pop(0) if self.answers else ANSWER)
         answer["evidence"] = [i for i in answer["evidence"] if i in schema["evidence"]["items"]["enum"]]
         return envelope(answer)
+
+
+def png(seed):
+    """A distinct valid 1x1 PNG, so readings can differ per image."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    pixel = b"\x00" + bytes([seed * 40 % 256, 255 - seed, 7])
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(pixel)) + chunk(b"IEND", b""))
+
+
+def url(data):
+    return "data:image/png;base64," + base64.b64encode(data).decode()
 
 
 def images_of(payload):
@@ -90,6 +106,21 @@ class ModelContract(unittest.TestCase):
                        [dict(image, id=f"s{i}") for i in range(MAX_DIRECT_IMAGES + 1)]):
             with self.subTest(images=str(images)[:50]), self.assertRaises(ModelError):
                 self.run_assess(images)
+
+
+class Components(unittest.TestCase):
+    """A message edit renames every component; only content changes count as changed."""
+
+    def row(self, ban, part, kind="text", text="", asset=None, message="m1"):
+        return dict(id=f"{message}.v{ban}.{part}", message=message, part=part, kind=kind, text=text, asset=asset)
+
+    def test_rename_is_not_change_and_replacement_is(self):
+        before = [self.row(1, "c1", text="Phiếu"), self.row(1, "f1", "image", asset="a"),
+                  self.row(1, "f2", "image", asset="b")]
+        after = [self.row(2, "c1", text="Phiếu"), self.row(2, "f1", "image", asset="a"),
+                 self.row(2, "f2", "image", asset="z"), self.row(1, "c1", text="mới", message="m2")]
+        self.assertEqual(v2_agent.changed_components(before, after), {("m1", "f2"), ("m2", "c1")})
+        self.assertEqual(v2_agent.changed_components(after, after), set())
 
 
 class Flow(unittest.TestCase):
@@ -217,6 +248,52 @@ class Candidate(Flow):
         self.assertIn("m1.v2.f1", view["direct_images"])
         self.assertEqual(self.call(self.chat + "/sua", dict(ma_yeu_cau="s2", tin="m1", noi_dung="Đã sửa"))[0], 200)
         self.assertIn("m1.v3.f1", self.settled()["direct_images"])
+
+    def query_match(self, layout):
+        """#8029: the same four images, sent as four messages or as one, must pick the matching original."""
+        codes = ["ABC123", "DEF456", "GHI789", "JKL012"]
+        images = [png(n) for n in range(len(codes))]
+        files = [dict(ten=f"phieu-{n}.png", base64=base64.b64encode(d).decode()) for n, d in enumerate(images)]
+        self.stub.readings = {url(d): {"description": "Phiếu hư cấu.", "text": f"Mã phiếu {c}"}
+                              for d, c in zip(images, codes)}
+        self.stub.answers = [dict(ANSWER, query="ABC123"), ANSWER]
+        if layout == "separate":
+            for n, f in enumerate(files):
+                self.send(f"i{n}", tep=[f])
+        else:
+            self.send("i", tep=files)
+        self.send("t", noi_dung="Chuyển theo mã trên phiếu nhé.")
+        view = self.settled()
+        self.assertEqual((view["state"], view["query"]), ("ready", "ABC123"), view)
+        self.assertEqual(len(self.stub.assessments), 2)
+        self.assertIn(url(images[0]), images_of(self.stub.assessments[-1]))
+        self.assertIn("m1.v1.f1", view["direct_images"])
+        self.assertNotIn("m1.v1.f1", view["direct_omitted"])
+        self.assertEqual(len(view["direct_images"]), MAX_DIRECT_IMAGES)
+
+    def test_query_match_in_separate_messages(self):
+        self.query_match("separate")
+
+    def test_query_match_inside_one_message_selects_that_image(self):
+        self.query_match("one_message")
+
+    def test_components_restored_together_are_both_promoted(self):
+        """Changed components, not the first renamed ID of a message, mark new evidence."""
+        files = [dict(ten=f"p{n}.png", base64=base64.b64encode(png(n)).decode()) for n in range(4)]
+        self.send("i", tep=files)
+        self.send("t", noi_dung=lab.REQUEST_NEW)
+        for code, allowed in (("f1", False), ("f2", False)):
+            self.assertEqual(self.call(self.chat + "/quyen", dict(ma_yeu_cau=code + str(allowed), tin="m1",
+                                                                  phan=code, doc_duoc=allowed))[0], 200)
+        self.assertEqual(self.settled()["direct_images"], ["m1.v1.f3", "m1.v1.f4"])
+        for code in ("f1", "f2"):
+            self.assertEqual(self.call(self.chat + "/quyen", dict(ma_yeu_cau=code + "on", tin="m1",
+                                                                  phan=code, doc_duoc=True))[0], 200)
+        # Both restorations arrive before the next assessment (no Inspector poll in between).
+        view = self.settled()
+        self.assertEqual(view["state"], "ready", view)
+        self.assertEqual(view["direct_images"][:2], ["m1.v1.f1", "m1.v1.f2"])
+        self.assertEqual(len(view["direct_images"]), MAX_DIRECT_IMAGES)
 
     def test_limit_is_reported_not_silent(self):
         for n in range(MAX_DIRECT_IMAGES + 1):

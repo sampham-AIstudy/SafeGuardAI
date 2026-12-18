@@ -656,8 +656,9 @@ async function openReplay(id) {
   modal(`Lượt phát lại ${id}`, body);
 }
 
-const observeV2 = new URLSearchParams(location.search).get("v2") === "1";
-if (!observeV2) {
+const observeV3 = new URLSearchParams(location.search).get("v3") === "1";
+const observeV2 = !observeV3 && new URLSearchParams(location.search).get("v2") === "1";
+if (!observeV2 && !observeV3) {
   poll();
   setInterval(poll, 600);
 }

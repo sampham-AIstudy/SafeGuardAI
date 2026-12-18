@@ -48,6 +48,14 @@ Sơ đồ để ngỏ thiết kế chi tiết, số mô hình và cách phân ch
 
 Đánh giá riêng giá trị khoa học của phương pháp, khả năng triển khai kỹ thuật, chi phí nghiên cứu, chi phí vận hành, hiệu quả tính toán của kiến trúc và quyền sử dụng tài nguyên. Sự thuận tiện của mô hình, hạ tầng hay tài nguyên sẵn có không phải căn cứ để tự thu hẹp mục tiêu. Khi nguồn lực cần thiết chưa có hoặc chưa được phép dùng, nêu rõ nhu cầu và hệ quả.
 
+### Ưu tiên năng lực trong giai đoạn R&D (#8029)
+
+Phát triển đồng thời khả năng liên kết đa phương thức, bộ nhớ biến đổi và suy luận sâu. Mỗi lần gửi có thể chứa nhiều thành phần. Cần bảo toàn ngữ cảnh chung cùng quan hệ riêng của từng thành phần, kể cả vùng hoặc đoạn mang căn cứ khi cần. Liên kết giúp tìm nguồn khác với sự phụ thuộc của một nhận định vào nguồn đó.
+
+Trước khi tối ưu, xác định mức năng lực có thể đạt, phương pháp và yếu tố giới hạn. Theo dõi chi phí, độ trễ, bộ nhớ, kích thước mô hình và token riêng. Chọn theo bằng chứng cho từng nhiệm vụ, không ưu tiên mặc định mô hình có sẵn, cục bộ, nhỏ, lượng tử hóa hay lớn hơn. Giữ khả năng thay mô hình, nhà cung cấp và môi trường suy luận. Chủ động dùng tài nguyên đã được phép trong hạn mức xác minh. Báo nhu cầu, lợi ích, giới hạn và tác động nếu thiếu quyền hoặc nguồn lực. Không âm thầm hạ mục tiêu.
+
+Tiến bộ phải quan sát được trong hệ thống tích hợp và có đối chứng đủ để tách năng lực AI khỏi thay đổi kỹ thuật. Các giới hạn của từng phiên bản và kiến trúc tham chiếu có thể thay đổi theo bằng chứng.
+
 ### Căn cứ và khả năng xét lại
 
 - **Giả thuyết và kết luận đánh giá không được chi phối biểu diễn thông tin bền vững theo hướng tự củng cố.**

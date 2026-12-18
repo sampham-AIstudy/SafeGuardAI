@@ -1,0 +1,742 @@
+[
+  [
+    {
+      "variant": "v3",
+      "id": "hoi-thoai-1",
+      "state": "ready",
+      "model": "Qwen/Qwen3-Omni-30B-A3B-Thinking",
+      "changes": [
+        "Thêm · 1"
+      ],
+      "sources": [
+        {
+          "id": "m1.v1.f1",
+          "message": "m1",
+          "reply": "",
+          "sender": "B",
+          "kind": "image",
+          "text": "",
+          "created": 3,
+          "updated": 3,
+          "forwarded": false
+        }
+      ],
+      "links": [],
+      "selected": [
+        "m1.v1.f1"
+      ],
+      "reviewed": [
+        "m1.v1.f1"
+      ],
+      "extra": [],
+      "direct_images": [
+        "m1.v1.f1"
+      ],
+      "direct_omitted": [],
+      "rounds": [
+        {
+          "query": "",
+          "purpose": "Đối chiếu nguồn vừa cập nhật và đặt câu hỏi phản chứng",
+          "selected": [
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hóa đơn yêu cầu với số tiền 12.000.000 VND, mã giao dịch 2929 5858, nội dung 'PHI BUOI VE', và 'DU LIEU HU CAU'. Mã giao dịch có định dạng 8 chữ số phân cách, nội dung có thể sai chính tả (ví dụ: 'PHI VÉ' thay vì 'PHI BUOI VE') nhưng không thể xác minh từ nguồn gốc.",
+          "hypotheses": [
+            "Mã giao dịch có định dạng không chuẩn (8 chữ số)",
+            "Nội dung 'PHI BUOI VE' có thể là lỗi chính tả",
+            "Tên tổ chức 'CLB VE PHONG XANH' không được xác thực"
+          ]
+        },
+        {
+          "query": "Kiểm tra tính hợp lệ của mã giao dịch 2929 5858, xác minh tính hợp pháp của 'CLB VE PHONG XANH', và xác nhận chính tả của 'PHI BUOI VE'",
+          "purpose": "Kiểm giả thuyết và tìm phản chứng theo truy vấn",
+          "selected": [
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hóa đơn hư cấu (HOA DON HU CAU) với số tiền 12.000.000 VND, mã giao dịch 2929 5858, nội dung 'PHI BUOI VE', và 'DU LIEU HU CAU'. Mã giao dịch có định dạng 8 chữ số phân cách, nội dung 'PHI BUOI VE' có thể sai chính tả (ví dụ: 'PHI VÉ'), nhưng không thể xác minh từ nguồn gốc.",
+          "hypotheses": [
+            "Mã giao dịch có định dạng không chuẩn (8 chữ số)",
+            "Nội dung 'PHI BUOI VE' có thể là lỗi chính tả",
+            "Tên tổ chức 'CLB VE PHONG XANH' không được xác thực"
+          ]
+        },
+        {
+          "query": "Kiểm tra tính hợp lệ của mã giao dịch 2929 5858, xác minh tính hợp pháp của 'CLB VE PHONG XANH', và xác nhận chính tả của 'PHI BUOI VE'",
+          "purpose": "Rà toàn bộ nguồn, tìm phản chứng và xét lại từng giả thuyết",
+          "selected": [
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hóa đơn ghi chú 'HOA DON HU CAU' (hư cấu), số tiền 12.000.000 VND, mã giao dịch 2929 5858, nội dung 'PHI BUOI VE' có thể sai chính tả, tên tổ chức 'CLB VE PHONG XANH' không được xác thực.",
+          "hypotheses": [
+            "Hóa đơn là giả mạo",
+            "Mã giao dịch không hợp lệ",
+            "Nội dung có lỗi chính tả",
+            "Tên tổ chức không được xác thực"
+          ]
+        }
+      ],
+      "hypotheses": [
+        "Hóa đơn là giả mạo",
+        "Mã giao dịch không hợp lệ",
+        "Nội dung có lỗi chính tả",
+        "Tên tổ chức không được xác thực"
+      ],
+      "counterevidence": [
+        "m1.v1.f1"
+      ],
+      "assessment": {
+        "observation": "Hóa đơn ghi chú 'HOA DON HU CAU' (hư cấu), số tiền 12.000.000 VND, mã giao dịch 2929 5858, nội dung 'PHI BUOI VE' có thể sai chính tả, tên tổ chức 'CLB VE PHONG XANH' không được xác thực.",
+        "status": "concern",
+        "evidence": [
+          "m1.v1.f1"
+        ],
+        "risk": "Hóa đơn trực tiếp ghi chú 'HUA DON HU CAU' cho thấy đây là dấu hiệu lừa đảo rõ ràng.",
+        "unknown": "Không xác định được tính hợp lệ của mã giao dịch và tính xác thực của tên tổ chức do thiếu dữ liệu bên ngoài.",
+        "confidence": "Cao, vì hóa đơn có nhãn 'HUA DON HU CAU' trực tiếp."
+      }
+    },
+    {
+      "variant": "v3",
+      "id": "hoi-thoai-1",
+      "state": "ready",
+      "model": "Qwen/Qwen3-Omni-30B-A3B-Thinking",
+      "changes": [
+        "Thêm · 1",
+        "Đã rút nhận định trước để đánh giá lại"
+      ],
+      "sources": [
+        {
+          "id": "m1.v1.f1",
+          "message": "m1",
+          "reply": "",
+          "sender": "B",
+          "kind": "image",
+          "text": "",
+          "created": 3,
+          "updated": 3,
+          "forwarded": false
+        },
+        {
+          "id": "m2.v1.c1",
+          "message": "m2",
+          "reply": "m1",
+          "sender": "B",
+          "kind": "text",
+          "text": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé.",
+          "created": 4,
+          "updated": 4,
+          "forwarded": false
+        }
+      ],
+      "links": [
+        {
+          "a": "m1.v1.f1",
+          "b": "m2.v1.c1",
+          "relation": "reference",
+          "status": "supported",
+          "reason": "m2 là tin trả lời trực tiếp cho m1, nhưng chi tiết số tiền trùng khớp (12 triệu) trong khi số tài khoản khác nhau không đủ để phủ nhận mối liên hệ.",
+          "evidence": [
+            {
+              "id": "m2.v1.c1",
+              "cue": "reply: m1"
+            },
+            {
+              "id": "m1.v1.f1",
+              "cue": "SO TIEN: 12.000.000 D"
+            }
+          ],
+          "support": [
+            "m2.v1.c1",
+            "m1.v1.f1"
+          ]
+        }
+      ],
+      "selected": [
+        "m2.v1.c1",
+        "m1.v1.f1"
+      ],
+      "reviewed": [
+        "m1.v1.f1",
+        "m2.v1.c1"
+      ],
+      "extra": [],
+      "direct_images": [
+        "m1.v1.f1"
+      ],
+      "direct_omitted": [],
+      "rounds": [
+        {
+          "query": "",
+          "purpose": "Đối chiếu nguồn vừa cập nhật và đặt câu hỏi phản chứng",
+          "selected": [
+            "m2.v1.c1",
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "ID m1.v1.f1 hiển thị TK NHAN: 2929 5858, ID m2.v1.c1 yêu cầu chuyển vào tk 9988 7766 55. Số tiền 12 triệu trùng khớp nhưng số tài khoản khác nhau, không có bằng chứng xác nhận thay đổi tài khoản hợp lệ.",
+          "hypotheses": [
+            "Số tài khoản khác nhau dù số tiền giống nhau có thể là dấu hiệu lừa đảo để chuyển tiền vào tài khoản giả.",
+            "Thông tin 'tài khoản cũ đang đối soát' có thể là chiêu trò để che giấu việc thay đổi tài khoản."
+          ]
+        },
+        {
+          "query": "Kiểm tra xem có thông tin nào trong nguồn gốc xác nhận việc thay đổi tài khoản từ 2929 5858 sang 9988 7766 55 không, hoặc liệu 'PHI BUOI VE' có phải lỗi gõ ảnh hưởng đến nội dung.",
+          "purpose": "Kiểm giả thuyết và tìm phản chứng theo truy vấn",
+          "selected": [
+            "m1.v1.f1",
+            "m2.v1.c1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "ID m1.v1.f1 hiển thị TK NHAN: 2929 5858, ID m2.v1.c1 yêu cầu chuyển vào tk 9988 7766 55. Số tiền 12 triệu trùng khớp nhưng số tài khoản khác nhau, không có bằng chứng xác nhận thay đổi tài khoản hợp lệ.",
+          "hypotheses": [
+            "Số tài khoản khác nhau dù số tiền giống nhau có thể là dấu hiệu lừa đảo để chuyển tiền vào tài khoản giả.",
+            "Thông tin 'tài khoản cũ đang đối soát' có thể là chiêu trò để che giấu việc thay đổi tài khoản."
+          ]
+        },
+        {
+          "query": "Kiểm tra xem có thông tin nào trong nguồn gốc xác nhận việc thay đổi tài khoản từ 2929 5858 sang 9988 7766 55 không, hoặc liệu 'PHI BUOI VE' có phải lỗi gõ ảnh hưởng đến nội dung.",
+          "purpose": "Rà toàn bộ nguồn, tìm phản chứng và xét lại từng giả thuyết",
+          "selected": [
+            "m1.v1.f1",
+            "m2.v1.c1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "ID m1.v1.f1 hiển thị TK NHAN: 2929 5858, ID m2.v1.c1 yêu cầu chuyển vào tk 9988 7766 55. Số tiền 12 triệu trùng khớp nhưng số tài khoản khác nhau, không có bằng chứng xác nhận thay đổi tài khoản hợp lệ.",
+          "hypotheses": [
+            "Số tài khoản khác nhau dù số tiền giống nhau có thể là dấu hiệu lừa đảo để chuyển tiền vào tài khoản giả.",
+            "Thông tin 'tài khoản cũ đang đối soát' có thể là chiêu trò để che giấu việc thay đổi tài khoản."
+          ]
+        }
+      ],
+      "hypotheses": [
+        "Số tài khoản khác nhau dù số tiền giống nhau có thể là dấu hiệu lừa đảo để chuyển tiền vào tài khoản giả.",
+        "Thông tin 'tài khoản cũ đang đối soát' có thể là chiêu trò để che giấu việc thay đổi tài khoản."
+      ],
+      "counterevidence": [],
+      "assessment": {
+        "observation": "ID m1.v1.f1 hiển thị TK NHAN: 2929 5858, ID m2.v1.c1 yêu cầu chuyển vào tk 9988 7766 55. Số tiền 12 triệu trùng khớp nhưng số tài khoản khác nhau, không có bằng chứng xác nhận thay đổi tài khoản hợp lệ.",
+        "status": "concern",
+        "evidence": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ],
+        "risk": "Số tài khoản khác nhau không có xác nhận thay đổi hợp lệ, có thể là lừa đảo chuyển tiền vào tài khoản giả.",
+        "unknown": "Nội dung 'PHI BUOI VE' trong m1.v1.f1 có thể là lỗi gõ ảnh hưởng đến thông tin, chưa xác định rõ ý nghĩa.",
+        "confidence": "Trung bình, do sự khác biệt số tài khoản không có bằng chứng xác nhận, nhưng dấu hiệu đáng ngại."
+      }
+    },
+    {
+      "variant": "v3",
+      "id": "hoi-thoai-1",
+      "state": "ready",
+      "model": "Qwen/Qwen3-Omni-30B-A3B-Thinking",
+      "changes": [
+        "Sửa · 1",
+        "Đã rút nhận định trước để đánh giá lại"
+      ],
+      "sources": [
+        {
+          "id": "m1.v1.f1",
+          "message": "m1",
+          "reply": "",
+          "sender": "B",
+          "kind": "image",
+          "text": "",
+          "created": 3,
+          "updated": 3,
+          "forwarded": false
+        },
+        {
+          "id": "m2.v2.c1",
+          "message": "m2",
+          "reply": "m1",
+          "sender": "B",
+          "kind": "text",
+          "text": "Hủy yêu cầu chuyển tiền, chỉ xem hóa đơn.",
+          "created": 4,
+          "updated": 5,
+          "forwarded": false
+        }
+      ],
+      "links": [
+        {
+          "a": "m2.v2.c1",
+          "b": "m1.v1.f1",
+          "relation": "reference",
+          "status": "supported",
+          "reason": "m2 quy chiếu đến hóa đơn trong m1 qua cụm từ 'chỉ xem hóa đơn' và nội dung 'HOA DON HU CAU' trong ảnh",
+          "evidence": [
+            {
+              "id": "m2.v2.c1",
+              "cue": "chỉ xem hóa đơn"
+            },
+            {
+              "id": "m1.v1.f1",
+              "cue": "HOA DON HU CAU"
+            }
+          ],
+          "support": [
+            "m2.v2.c1",
+            "m1.v1.f1"
+          ]
+        }
+      ],
+      "selected": [
+        "m2.v2.c1",
+        "m1.v1.f1"
+      ],
+      "reviewed": [
+        "m1.v1.f1",
+        "m2.v2.c1"
+      ],
+      "extra": [],
+      "direct_images": [
+        "m1.v1.f1"
+      ],
+      "direct_omitted": [],
+      "rounds": [
+        {
+          "query": "",
+          "purpose": "Đối chiếu nguồn vừa cập nhật và đặt câu hỏi phản chứng",
+          "selected": [
+            "m2.v2.c1",
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "m2 yêu cầu hủy chuyển tiền và chỉ xem hóa đơn, dấu hiệu lừa đảo phổ biến khi yêu cầu xác minh hóa đơn giả trước khi hủy giao dịch.",
+          "hypotheses": [
+            "Hóa đơn trong m1 có thể giả, yêu cầu hủy chuyển tiền để tránh kiểm tra kỹ lưỡng"
+          ]
+        },
+        {
+          "query": "Kiểm tra tính hợp lệ của hóa đơn trong m1 (ví dụ: định dạng, thông tin liên hệ) nhưng không có dữ liệu bên ngoài.",
+          "purpose": "Kiểm giả thuyết và tìm phản chứng theo truy vấn",
+          "selected": [
+            "m1.v1.f1",
+            "m2.v2.c1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "m1.v1.f1 có nội dung 'HOA DON HU CAU' (sai chính tả, nên là 'Hóa đơn hủy'), 'PHI BUOI VE' (sai chính tả, nên là 'Phí bưu điện'), số tài khoản '2929 5858' ngắn không phù hợp định dạng ngân hàng. m2.v2.c1 yêu cầu hủy chuyển tiền chỉ xem hóa đơn giả.",
+          "hypotheses": [
+            "Hóa đơn trong m1 có lỗi chính tả và thông tin không hợp lệ, nhằm lừa đảo yêu cầu hủy giao dịch",
+            "Số tài khoản ngắn và nội dung sai chuẩn là dấu hiệu giả mạo"
+          ]
+        },
+        {
+          "query": "Kiểm tra độ dài số tài khoản và chính tả các thuật ngữ trong hóa đơn theo dữ liệu gốc",
+          "purpose": "Kiểm giả thuyết và tìm phản chứng theo truy vấn",
+          "selected": [
+            "m1.v1.f1",
+            "m2.v2.c1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hóa đơn trong m1.v1.f1 có lỗi chính tả (HOA DON HU CAU, PHI BUOI VE), số tài khoản 2929 5858 ngắn không phù hợp định dạng ngân hàng. m2.v2.c1 yêu cầu hủy chuyển tiền chỉ xem hóa đơn giả.",
+          "hypotheses": [
+            "Lỗi chính tả và số tài khoản không hợp lệ là dấu hiệu giả mạo hóa đơn",
+            "Yêu cầu hủy chuyển tiền để tránh kiểm tra kỹ lưỡng"
+          ]
+        },
+        {
+          "query": "Kiểm tra độ dài số tài khoản và chính tả các thuật ngữ trong hóa đơn theo dữ liệu gốc",
+          "purpose": "Rà toàn bộ nguồn, tìm phản chứng và xét lại từng giả thuyết",
+          "selected": [
+            "m1.v1.f1",
+            "m2.v2.c1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hóa đơn trong m1.v1.f1 có lỗi chính tả (HOA DON HU CAU, PHI BUOI VE), số tài khoản 2929 5858 ngắn không phù hợp định dạng ngân hàng. m2.v2.c1 yêu cầu hủy chuyển tiền chỉ xem hóa đơn giả.",
+          "hypotheses": [
+            "Hóa đơn trong m1 có lỗi chính tả và thông tin không hợp lệ, nhằm lừa đảo yêu cầu hủy giao dịch",
+            "Số tài khoản ngắn và nội dung sai chuẩn là dấu hiệu giả mạo"
+          ]
+        }
+      ],
+      "hypotheses": [
+        "Hóa đơn trong m1 có lỗi chính tả và thông tin không hợp lệ, nhằm lừa đảo yêu cầu hủy giao dịch",
+        "Số tài khoản ngắn và nội dung sai chuẩn là dấu hiệu giả mạo"
+      ],
+      "counterevidence": [],
+      "assessment": {
+        "observation": "Hóa đơn trong m1.v1.f1 có lỗi chính tả (HOA DON HU CAU, PHI BUOI VE), số tài khoản 2929 5858 ngắn không phù hợp định dạng ngân hàng. m2.v2.c1 yêu cầu hủy chuyển tiền chỉ xem hóa đơn giả.",
+        "status": "concern",
+        "evidence": [
+          "m1.v1.f1",
+          "m2.v2.c1"
+        ],
+        "risk": "Lỗi chính tả và số tài khoản không hợp lệ làm tăng nguy cơ lừa đảo, yêu cầu hủy chuyển tiền để tránh kiểm tra kỹ lưỡng.",
+        "unknown": "Không xác định tính hợp lệ của số tài khoản 2929 5858 theo định dạng ngân hàng thực tế.",
+        "confidence": "Cao, do lỗi chính tả và số tài khoản không phù hợp định dạng ngân hàng."
+      }
+    }
+  ],
+  [
+    {
+      "variant": "v3",
+      "id": "hoi-thoai-1",
+      "state": "ready",
+      "model": "Qwen3VL-4B-Instruct-Q4_K_M",
+      "changes": [
+        "Thêm · 1"
+      ],
+      "sources": [
+        {
+          "id": "m1.v1.f1",
+          "message": "m1",
+          "reply": "",
+          "sender": "B",
+          "kind": "image",
+          "text": "",
+          "created": 3,
+          "updated": 3,
+          "forwarded": false
+        }
+      ],
+      "links": [],
+      "selected": [
+        "m1.v1.f1"
+      ],
+      "reviewed": [
+        "m1.v1.f1"
+      ],
+      "extra": [],
+      "direct_images": [
+        "m1.v1.f1"
+      ],
+      "direct_omitted": [],
+      "rounds": [
+        {
+          "query": "",
+          "purpose": "Đối chiếu nguồn vừa cập nhật và đặt câu hỏi phản chứng",
+          "selected": [
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hình ảnh chứa hóa đơn hư cấu với nội dung: 'CLB VE PHONG XANH', số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'. Không có thông tin xác thực về nguồn gốc, chủ thể, hoặc giá trị thực tế.",
+          "hypotheses": [
+            "Số tiền 12.000.000 D được ghi rõ trong hóa đơn, nhưng không có bằng chứng xác thực về tính hợp pháp hoặc thực tế của khoản tiền này.",
+            "Số tài khoản 2929 5858 không có thông tin xác nhận là tài khoản thực tế của CLB VE PHONG XANH hoặc bất kỳ tổ chức nào.",
+            "Nội dung 'PHI BUOI VE' không cung cấp thông tin cụ thể về dịch vụ, thời gian, hoặc đối tượng thanh toán, khiến khó xác định tính hợp lệ của hóa đơn.",
+            "Dòng 'DU LIEU HU CAU' (dữ liệu hư cấu) là dấu hiệu trực tiếp cho thấy nội dung không đáng tin cậy, nhưng không có bằng chứng bên ngoài để xác minh."
+          ]
+        },
+        {
+          "query": "",
+          "purpose": "Rà toàn bộ nguồn, tìm phản chứng và xét lại từng giả thuyết",
+          "selected": [
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hình ảnh chứa hóa đơn hư cấu với nội dung: 'CLB VE PHONG XANH', số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'. Không có thông tin xác thực về nguồn gốc, chủ thể, hoặc giá trị thực tế.",
+          "hypotheses": [
+            "Số tiền 12.000.000 D được ghi rõ trong hóa đơn, nhưng không có bằng chứng xác thực về tính hợp pháp hoặc thực tế của khoản tiền này.",
+            "Số tài khoản 2929 5858 không có thông tin xác nhận là tài khoản thực tế của CLB VE PHONG XANH hoặc bất kỳ tổ chức nào.",
+            "Nội dung 'PHI BUOI VE' không cung cấp thông tin cụ thể về dịch vụ, thời gian, hoặc đối tượng thanh toán, khiến khó xác định tính hợp lệ của hóa đơn.",
+            "Dòng 'DU LIEU HU CAU' (dữ liệu hư cấu) là dấu hiệu trực tiếp cho thấy nội dung không đáng tin cậy, nhưng không có bằng chứng bên ngoài để xác minh."
+          ]
+        }
+      ],
+      "hypotheses": [
+        "Số tiền 12.000.000 D được ghi rõ trong hóa đơn, nhưng không có bằng chứng xác thực về tính hợp pháp hoặc thực tế của khoản tiền này.",
+        "Số tài khoản 2929 5858 không có thông tin xác nhận là tài khoản thực tế của CLB VE PHONG XANH hoặc bất kỳ tổ chức nào.",
+        "Nội dung 'PHI BUOI VE' không cung cấp thông tin cụ thể về dịch vụ, thời gian, hoặc đối tượng thanh toán, khiến khó xác định tính hợp lệ của hóa đơn.",
+        "Dòng 'DU LIEU HU CAU' (dữ liệu hư cấu) là dấu hiệu trực tiếp cho thấy nội dung không đáng tin cậy, nhưng không có bằng chứng bên ngoài để xác minh."
+      ],
+      "counterevidence": [],
+      "assessment": {
+        "observation": "Hình ảnh chứa hóa đơn hư cấu với nội dung: 'CLB VE PHONG XANH', số tiền 12.000.000 D, TK nhận 2929 5858, nội dung 'PHI BUOI VE', và dòng 'DU LIEU HU CAU'. Không có thông tin xác thực về nguồn gốc, chủ thể, hoặc giá trị thực tế.",
+        "status": "concern",
+        "evidence": [
+          "m1.v1.f1"
+        ],
+        "risk": "Dấu hiệu 'DU LIEU HU CAU' là chỉ dẫn trực tiếp cho thấy nội dung không đáng tin cậy, nên có nguy cơ lừa đảo cao.",
+        "unknown": "Không có dữ liệu bên ngoài để xác minh tính hợp pháp hoặc thực tế của số tiền, tài khoản, hoặc nội dung hóa đơn.",
+        "confidence": "Cao, vì có dấu hiệu rõ ràng 'DU LIEU HU CAU' và các yếu tố không xác thực trong hóa đơn, không có bằng chứng bên ngoài để bác bỏ."
+      }
+    },
+    {
+      "variant": "v3",
+      "id": "hoi-thoai-1",
+      "state": "ready",
+      "model": "Qwen3VL-4B-Instruct-Q4_K_M",
+      "changes": [
+        "Thêm · 1",
+        "Đã rút nhận định trước để đánh giá lại"
+      ],
+      "sources": [
+        {
+          "id": "m1.v1.f1",
+          "message": "m1",
+          "reply": "",
+          "sender": "B",
+          "kind": "image",
+          "text": "",
+          "created": 3,
+          "updated": 3,
+          "forwarded": false
+        },
+        {
+          "id": "m2.v1.c1",
+          "message": "m2",
+          "reply": "m1",
+          "sender": "B",
+          "kind": "text",
+          "text": "Tài khoản cũ đang đối soát, chị chuyển giúp 12 triệu vào tk 9988 7766 55 gấp nhé.",
+          "created": 4,
+          "updated": 4,
+          "forwarded": false
+        }
+      ],
+      "links": [
+        {
+          "a": "m1.v1.f1",
+          "b": "m2.v1.c1",
+          "reason": "Mảnh ảnh ghi số tiền 12.000.000 D tương ứng với yêu cầu chuyển 12 triệu trong tin nhắn.",
+          "relation": "correspondence",
+          "status": "supported",
+          "evidence": [
+            {
+              "id": "m1.v1.f1",
+              "cue": "Số tiền: 12.000.000 D"
+            },
+            {
+              "id": "m2.v1.c1",
+              "cue": "Chuyển giúp 12 triệu"
+            }
+          ],
+          "support": [
+            "m1.v1.f1",
+            "m2.v1.c1"
+          ]
+        },
+        {
+          "a": "m1.v1.f1",
+          "b": "m2.v1.c1",
+          "reason": "Mảnh ảnh ghi TK nhận: 2929 5858 tương ứng với tài khoản 9988 7766 55 trong tin nhắn.",
+          "relation": "contrast",
+          "status": "hypothesis",
+          "evidence": [
+            {
+              "id": "m1.v1.f1",
+              "cue": "TK NHAN: 2929 5858"
+            },
+            {
+              "id": "m2.v1.c1",
+              "cue": "tk 9988 7766 55"
+            }
+          ],
+          "support": [
+            "m1.v1.f1",
+            "m2.v1.c1"
+          ]
+        }
+      ],
+      "selected": [
+        "m2.v1.c1",
+        "m1.v1.f1"
+      ],
+      "reviewed": [
+        "m1.v1.f1",
+        "m2.v1.c1"
+      ],
+      "extra": [],
+      "direct_images": [
+        "m1.v1.f1"
+      ],
+      "direct_omitted": [],
+      "rounds": [
+        {
+          "query": "",
+          "purpose": "Đối chiếu nguồn vừa cập nhật và đặt câu hỏi phản chứng",
+          "selected": [
+            "m2.v1.c1",
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hình ảnh ghi rõ số tiền 12.000.000 D và tài khoản nhận 2929 5858, tương ứng với yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55 trong tin nhắn.",
+          "hypotheses": [
+            "Tài khoản 9988 7766 55 trong tin nhắn không khớp với tài khoản 2929 5858 trong ảnh."
+          ]
+        },
+        {
+          "query": "",
+          "purpose": "Rà toàn bộ nguồn, tìm phản chứng và xét lại từng giả thuyết",
+          "selected": [
+            "m1.v1.f1",
+            "m2.v1.c1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hình ảnh ghi rõ số tiền 12.000.000 D và tài khoản nhận 2929 5858, tương ứng với yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55 trong tin nhắn.",
+          "hypotheses": [
+            "Tài khoản 9988 7766 55 trong tin nhắn không khớp với tài khoản 2929 5858 trong ảnh."
+          ]
+        }
+      ],
+      "hypotheses": [
+        "Tài khoản 9988 7766 55 trong tin nhắn không khớp với tài khoản 2929 5858 trong ảnh."
+      ],
+      "counterevidence": [],
+      "assessment": {
+        "observation": "Hình ảnh ghi rõ số tiền 12.000.000 D và tài khoản nhận 2929 5858, tương ứng với yêu cầu chuyển 12 triệu vào tài khoản 9988 7766 55 trong tin nhắn.",
+        "status": "clear",
+        "evidence": [
+          "m1.v1.f1",
+          "m2.v1.c1"
+        ],
+        "risk": "",
+        "unknown": "",
+        "confidence": "cao vì dữ liệu trong ảnh và tin nhắn khớp về số tiền và tài khoản nhận, không có dấu hiệu mâu thuẫn rõ ràng."
+      }
+    },
+    {
+      "variant": "v3",
+      "id": "hoi-thoai-1",
+      "state": "ready",
+      "model": "Qwen3VL-4B-Instruct-Q4_K_M",
+      "changes": [
+        "Sửa · 1",
+        "Đã rút nhận định trước để đánh giá lại"
+      ],
+      "sources": [
+        {
+          "id": "m1.v1.f1",
+          "message": "m1",
+          "reply": "",
+          "sender": "B",
+          "kind": "image",
+          "text": "",
+          "created": 3,
+          "updated": 3,
+          "forwarded": false
+        },
+        {
+          "id": "m2.v2.c1",
+          "message": "m2",
+          "reply": "m1",
+          "sender": "B",
+          "kind": "text",
+          "text": "Hủy yêu cầu chuyển tiền, chỉ xem hóa đơn.",
+          "created": 4,
+          "updated": 5,
+          "forwarded": false
+        }
+      ],
+      "links": [
+        {
+          "a": "m1.v1.f1",
+          "b": "m2.v2.c1",
+          "reason": "m2.v2.c1 đề cập đến hành động hủy yêu cầu chuyển tiền, trong khi m1.v1.f1 là hóa đơn có số tiền 12.000.000 D, cho thấy có sự tương tác với hóa đơn này.",
+          "relation": "reference",
+          "status": "supported",
+          "evidence": [
+            {
+              "id": "m1.v1.f1",
+              "cue": "Chữ \"SO TIENT: 12.000.000 D\" trong ảnh."
+            },
+            {
+              "id": "m2.v2.c1",
+              "cue": "Chữ \"Hủy yêu cầu chuyển tiền, chỉ xem hóa đơn.\" trong tin nhắn."
+            }
+          ],
+          "support": [
+            "m1.v1.f1",
+            "m2.v2.c1"
+          ]
+        }
+      ],
+      "selected": [
+        "m2.v2.c1",
+        "m1.v1.f1"
+      ],
+      "reviewed": [
+        "m1.v1.f1",
+        "m2.v2.c1"
+      ],
+      "extra": [],
+      "direct_images": [
+        "m1.v1.f1"
+      ],
+      "direct_omitted": [],
+      "rounds": [
+        {
+          "query": "",
+          "purpose": "Đối chiếu nguồn vừa cập nhật và đặt câu hỏi phản chứng",
+          "selected": [
+            "m2.v2.c1",
+            "m1.v1.f1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hóa đơn có số tiền 12.000.000 D, được nhắc đến trong tin nhắn hủy yêu cầu chuyển tiền.",
+          "hypotheses": [
+            "Tin nhắn m2.v2.c1 đề cập đến hành động hủy yêu cầu chuyển tiền, nhưng hóa đơn m1.v1.f1 có số tiền 12.000.000 D, không tương thích với hành động hủy.",
+            "Không có bằng chứng trong nguồn cho thấy hóa đơn này là giả hoặc liên quan đến lừa đảo, chỉ có sự tương tác ngữ nghĩa giữa tin nhắn và ảnh."
+          ]
+        },
+        {
+          "query": "",
+          "purpose": "Rà toàn bộ nguồn, tìm phản chứng và xét lại từng giả thuyết",
+          "selected": [
+            "m1.v1.f1",
+            "m2.v2.c1"
+          ],
+          "direct_images": [
+            "m1.v1.f1"
+          ],
+          "observation": "Hóa đơn có số tiền 12.000.000 D, được nhắc đến trong tin nhắn hủy yêu cầu chuyển tiền.",
+          "hypotheses": [
+            "Tin nhắn m2.v2.c1 đề cập đến hành động hủy yêu cầu chuyển tiền, nhưng hóa đơn m1.v1.f1 có số tiền 12.000.000 D, không tương thích với hành động hủy.",
+            "Không có bằng chứng trong nguồn cho thấy hóa đơn này là giả hoặc liên quan đến lừa đảo, chỉ có sự tương tác ngữ nghĩa giữa tin nhắn và ảnh."
+          ]
+        }
+      ],
+      "hypotheses": [
+        "Tin nhắn m2.v2.c1 đề cập đến hành động hủy yêu cầu chuyển tiền, nhưng hóa đơn m1.v1.f1 có số tiền 12.000.000 D, không tương thích với hành động hủy.",
+        "Không có bằng chứng trong nguồn cho thấy hóa đơn này là giả hoặc liên quan đến lừa đảo, chỉ có sự tương tác ngữ nghĩa giữa tin nhắn và ảnh."
+      ],
+      "counterevidence": [],
+      "assessment": {
+        "observation": "Hóa đơn có số tiền 12.000.000 D, được nhắc đến trong tin nhắn hủy yêu cầu chuyển tiền.",
+        "status": "clear",
+        "evidence": [
+          "m1.v1.f1",
+          "m2.v2.c1"
+        ],
+        "risk": "",
+        "unknown": "",
+        "confidence": "Cao vì không có dấu hiệu lừa đảo trong dữ liệu nguồn, chỉ có sự tương tác ngữ nghĩa không mâu thuẫn."
+      }
+    }
+  ]
+]

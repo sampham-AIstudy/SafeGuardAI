@@ -19,6 +19,8 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from experiments.integrated.run import SYSTEMS, percentiles
 from simulator.lab.v2_agent import Agent
+from simulator.lab.v3_agent import Candidate
+from simulator.lab.v4_agent import CandidateV4
 from simulator.lab.layers import four_layers, v1_versions
 from simulator.lab.session import NEW_FORMAT, SAFEGUARD, Refused, Session, Store, _brief
 from simulator.messaging import protocol
@@ -43,6 +45,8 @@ class Lab:
         self.schedule: dict[str, tuple[int, int]] = {}   # ID to anchor time in ns and anchor tick.
         self.stop = threading.Event()
         self.agent = Agent(self.lock, self.stop)
+        self.candidate = Candidate(self.lock, self.stop)
+        self.candidate4 = CandidateV4(self.lock, self.stop)
         self.clock = threading.Thread(target=self._run_clock, daemon=True) if run_clock else None
         if self.clock:
             self.clock.start()
@@ -493,6 +497,9 @@ class Handler(BaseHTTPRequestHandler):
         parts = [p for p in url.path.split("/") if p]
         query = {k: v[-1] for k, v in parse_qs(url.query).items()}
         try:
+            if method == "GET" and url.path == "/api/v3/example.png":
+                sample = STATIC.parent.parent / "messaging" / "mau" / "hoa-don-hu-cau.png"
+                return self._send(200, sample.read_bytes(), "image/png")
             if method == "GET" and url.path in PAGES:
                 return self._static(PAGES[url.path])
             if method == "GET" and parts[:1] == ["static"] and len(parts) == 2:
@@ -517,7 +524,10 @@ class Handler(BaseHTTPRequestHandler):
                     status, value, extra = self._api(method, parts[1:], query, body)
                     if method == "POST" and parts[1:2] == ["chat"] and parts[-1] in {
                             "gui", "sua", "thu_hoi", "quyen", "chuyen_tiep"}:
-                        self.lab.agent.invalidate(self.lab.by_token(parts[2])[0])
+                        session = self.lab.by_token(parts[2])[0]
+                        self.lab.agent.invalidate(session)
+                        self.lab.candidate.invalidate(session)
+                        self.lab.candidate4.invalidate(session)
                 if isinstance(value, FileBody):
                     return self._file(value)
                 return self._json(status, value, extra)
@@ -529,6 +539,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _api(self, method, parts, query, body):
         lab = self.lab
+        if parts == ["v3", "status"] and method == "GET":
+            return 200, dict(enabled=bool(lab.candidate.model), model=lab.candidate.model), None
+        if parts == ["v4", "status"] and method == "GET":
+            c = lab.candidate4
+            return 200, dict(enabled=bool(c.model), model=c.model, inference=getattr(c.transport, "kind", "live"),
+                             rounds=c.rounds, audit=c.audit, association=c.use_association), None
         if parts == ["he"] and method == "GET":
             return 200, sorted(SYSTEMS), None
         if parts == ["phien"] and method == "GET":
@@ -537,6 +553,10 @@ class Handler(BaseHTTPRequestHandler):
             session = Session.create(lab.store, people=body.get("nguoi") or [], system=body.get("he", "v1"),
                                      tick_ms=int(body.get("tick_ms", 500)), display_delay=int(body.get("tre_hien_thi", 1)),
                                      name=str(body.get("ten", "")), dinh_dang=str(body.get("dinh_dang", NEW_FORMAT)))
+            if body.get("inspector_v3") is True and session.rich and lab.candidate.model:
+                lab.candidate.allowed.add(session.id)
+            if body.get("inspector_v4") is True and session.rich and lab.candidate4.model:
+                lab.candidate4.allowed.add(session.id)
             lab.sessions[session.id] = session
             lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
             out = {"id": session.id, "inspector": f"/inspect/{session.id}", "cua_so": _windows(session)}
@@ -593,6 +613,14 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused("khong_tim_thay", 404)
         if len(parts) >= 2 and parts[0] == "inspect":
             session = lab.session(parts[1])
+            if method == "GET" and parts[2:] == ["v3"]:
+                if session.id not in lab.candidate.allowed:
+                    raise Refused("can_phien_v3_moi", 403)
+                return 200, lab.candidate.inspect(session), None
+            if method == "GET" and parts[2:] == ["v4"]:
+                if session.id not in lab.candidate4.allowed:
+                    raise Refused("can_phien_v4_moi", 403)
+                return 200, lab.candidate4.inspect(session), None
             if method == "GET" and parts[2:] == ["v2"]:
                 if not session.rich:
                     raise Refused("phien_cu_chi_van_ban", 404)
