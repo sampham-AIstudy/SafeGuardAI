@@ -83,6 +83,16 @@ class LocalTransport:
         return value
 
 
+def _link_view(link):
+    """What the assessment sees of one System 1 link. A number conflict replaces the model's status."""
+    view = dict(a=link["a"], b=link["b"], relation=link["relation"], status=link["status"], reason=link["reason"])
+    check = link.get("numbers")
+    if check and check["conflict"]:
+        view.update(status="number_conflict", reason=link["reason"] + f" [Kiểm số không cần mô hình: cue hai đầu ghi "
+                    f"{', '.join(check['a'])} và {', '.join(check['b'])}, không trùng; tự đối chiếu trên nguồn gốc.]")
+    return view
+
+
 def _image_trace(images):
     return [dict(id=sid, sha256=sha256(img["data"]).hexdigest(), bytes=len(img["data"])) for sid, img in images.items()]
 
@@ -100,8 +110,7 @@ class Pipeline:
     def _context(self, selected, links, **extra):
         chosen = set(selected)
         return dict(sources=public([r for r in self.rows if r["id"] in chosen]),
-                    links=[dict(a=l["a"], b=l["b"], relation=l["relation"], status=l["status"], reason=l["reason"])
-                           for l in links if set(l["support"]) <= chosen], **extra)
+                    links=[_link_view(l) for l in links if set(l["support"]) <= chosen], **extra)
 
     def call(self, stage, arm, prompt, *rest):
         return self._call(stage + ("_retry" if self.suffix else ""), arm, prompt + self.suffix, *rest)
@@ -134,6 +143,8 @@ class Pipeline:
             originals = self.fetch(self._images(self.ids))
             out["links"] = self._once_more(lambda: associate(
                 self.rows, originals, lambda p, im, s: self.call("associate", "system1", p, self.ids, list(im), s)))
+            if L.PROFILE != "v4.0":   # model-free; the link stays for retrieval, the flag reaches the assessment
+                out["links"] = [dict(l, numbers=L.link_numbers(l)) for l in out["links"]]
         self.memory.replace_semantic(out["links"])
         latest = max(r["updated"] for r in self.rows)
         seeds = [r["id"] for r in self.rows if r["updated"] == latest]
@@ -223,7 +234,7 @@ class CandidateV4(Candidate):
                     revision = dict(previous=L.redact(record, causes), impact=L.impact(record, causes),
                                     causes={s: why for s, why in causes.items() if why != "current"},
                                     since=record["revision"])
-                view = self.views[key] = dict(variant="v4", id=cid, revision=uuid4().hex,
+                view = self.views[key] = dict(variant="v4", profile=L.PROFILE, id=cid, revision=uuid4().hex,
                                               state="dirty" if rows else "empty", model=self.model,
                                               inference=getattr(self.transport, "kind", "live"),
                                               changes=notes, revision_check=revision)

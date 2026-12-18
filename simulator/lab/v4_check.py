@@ -43,9 +43,13 @@ def _cite(ids):
 
 
 def check_schema(ids, claim_ids):
-    item = _object(claim_id={"type": "string", "enum": claim_ids}, status={"type": "string", "enum": list(LABELS)},
-                   evidence=_cite(ids), counter=_cite(ids),
-                   related={"type": "array", "maxItems": len(ids), "items": {"type": "string", "enum": ids}}, note=NOTE)
+    """v4.1 (L.reason_first) puts note first: the 4B model wrote the label before comparing in v4.0."""
+    fields = dict(claim_id={"type": "string", "enum": claim_ids}, status={"type": "string", "enum": list(LABELS)},
+                  evidence=_cite(ids), counter=_cite(ids),
+                  related={"type": "array", "maxItems": len(ids), "items": {"type": "string", "enum": ids}}, note=NOTE)
+    if L.reason_first():
+        fields = dict(claim_id=fields.pop("claim_id"), note=fields.pop("note"), **fields)
+    item = _object(**fields)
     return _object(claims={"type": "array", "minItems": len(claim_ids), "maxItems": len(claim_ids), "items": item})
 
 
@@ -105,13 +109,22 @@ class Checker:
         self.memory.replace_semantic(links)
         return links, list(self.ids)
 
+    def _once_more(self, stage, prompt, ask, validate):
+        """Same contract retry as the Lab pipeline: one re-ask naming the error, traced as <stage>_retry.
+        Added with v4.1: reason-first replies broke 'label needs a decisive citation' in 8 of 36 events."""
+        try:
+            return validate(ask(stage, prompt))
+        except L.LedgerError as exc:
+            return validate(ask(stage + "_retry", prompt + f"\nLần trả trước sai hợp đồng ({exc}). Trả lại đúng schema và quy tắc trên."))
+
     def check(self, claims, task, ids, stage, round_no, full):
         ids = self._order(ids)
         claim_ids = [c["claim_id"] for c in claims]
         context = dict(task=task, claims=claims, sources=self._sources(ids))
-        value = self.call(stage, round_no, RULES + "\n" + json.dumps(context, ensure_ascii=False), ids,
-                          self._images(ids), check_schema(ids, claim_ids), full)
-        return validate_check(value, ids, claim_ids)
+        prompt = L.with_reason_first(RULES) + "\n" + json.dumps(context, ensure_ascii=False)
+        return self._once_more(stage, prompt,
+                               lambda st, p: self.call(st, round_no, p, ids, self._images(ids), check_schema(ids, claim_ids), full),
+                               lambda value: validate_check(value, ids, claim_ids))
 
     def retrieve(self, claims, task):
         """Returns viewed IDs and the per-round trace (scorer format)."""
@@ -159,9 +172,11 @@ class Checker:
         for cited, group in groups.items():
             cids = [c["claim_id"] for c in group]
             payload = dict(task=task, sources=self._sources(cited), claims=[dict(id=c["claim_id"], statement=c["statement"]) for c in group])
-            value = self.call("verify", None, VERIFY + "\n" + json.dumps(payload, ensure_ascii=False), list(cited),
-                              self._images(cited), L.verify_schema(cids, L.OBS_VERDICTS), False)
-            checks.update(L.validate_checks(value, cids, L.OBS_VERDICTS))
+            checks.update(self._once_more(
+                "verify", L.with_reason_first(VERIFY) + "\n" + json.dumps(payload, ensure_ascii=False),
+                lambda st, p, cited=cited, cids=cids: self.call(st, None, p, list(cited), self._images(cited),
+                                                                L.verify_schema(cids, L.OBS_VERDICTS), False),
+                lambda value, cids=cids: L.validate_checks(value, cids, L.OBS_VERDICTS)))
         gated = {}
         for c in claims:
             label, check = labels[c["claim_id"]], checks.get(c["claim_id"])

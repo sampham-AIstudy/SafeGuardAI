@@ -26,6 +26,7 @@ from .test_dot3 import FORMAT3, PEOPLE
 from .v2_agent import SAFEGUARD
 from .v3_agent import projection
 from .v3_memory import Memory
+from . import v4_ledger as L
 from .v4_agent import LocalTransport
 from .v4_check import Checker
 
@@ -238,7 +239,7 @@ def main():
     root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
     manifest = dict(started=strftime("%Y-%m-%dT%H:%M:%S%z"), inputs=str(args.inputs),
                     inputs_sha256=sha256(args.inputs.read_bytes()).hexdigest(), conditions=conditions,
-                    model=args.model, inference=getattr(transport, "kind", "live"), k=args.k, rounds=args.rounds,
+                    model=args.model, profile=L.PROFILE, inference=getattr(transport, "kind", "live"), k=args.k, rounds=args.rounds,
                     association=args.association, git_head=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                     code_sha256={p: sha256((root / p).read_bytes()).hexdigest() for p in (
                         "simulator/lab/v4_check.py", "simulator/lab/v4_ledger.py", "simulator/lab/v4_agent.py",

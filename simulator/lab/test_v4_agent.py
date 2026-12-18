@@ -2,9 +2,11 @@
 import base64
 import json
 import unittest
+from unittest import mock
 
 from . import test_dot3 as lab
 from . import v4_ledger as L
+from . import v4_check
 from .test_component_identity import FILES
 
 SECRET = "riêng-tư-7731"
@@ -22,6 +24,10 @@ def ids_of(schema):
 def claim(cid, kind, text, sources=(), based_on=(), against=(), bearing="none", resolve=""):
     return dict(id=cid, type=kind, text=text, sources=[dict(id=s, cue=c) for s, c in sources], based_on=list(based_on),
                 against=[dict(id=s, cue=c) for s, c in against], bearing=bearing, resolve=resolve)
+
+
+def signals(c, rows):
+    return {k: v for k, v in L.static_checks(c, rows).items() if k in ("quoted", "numbers_unmatched")}
 
 
 class Ledger(unittest.TestCase):
@@ -48,8 +54,8 @@ class Ledger(unittest.TestCase):
         led = self.ledger(claim("c1", "observation", "Tài khoản 9988 7766 55", [("m1.v1.c1", "tk 9988 7766 55")]),
                           claim("c2", "observation", "Số 1234", [("m1.v1.c1", "tài khoản 1234")]),
                           claim("c3", "inference", "Người gửi muốn né kiểm tra", based_on=["c1"], bearing="raises"))
-        self.assertEqual(L.static_checks(led["claims"][0], self.rows), dict(quoted=True, numbers_unmatched=[]))
-        self.assertEqual(L.static_checks(led["claims"][1], self.rows), dict(quoted=False, numbers_unmatched=["1234"]))
+        self.assertEqual(signals(led["claims"][0], self.rows), dict(quoted=True, numbers_unmatched=[]))
+        self.assertEqual(signals(led["claims"][1], self.rows), dict(quoted=False, numbers_unmatched=["1234"]))
         checks = {"c1": dict(verdict="supported", **L.static_checks(led["claims"][0], self.rows)),
                   "c2": dict(verdict="supported", **L.static_checks(led["claims"][1], self.rows)),
                   "c3": dict(verdict="speculative")}
@@ -94,7 +100,75 @@ class Ledger(unittest.TestCase):
     def test_mixed_text_and_image_cues_still_checked(self):
         led = self.ledger(claim("c1", "observation", "Ảnh và tin cùng ghi 777",
                                 [("m1.v1.c1", "tk 1111"), ("m2.v1.f1", "góc phải")]))
-        self.assertEqual(L.static_checks(led["claims"][0], self.rows), dict(quoted=False, numbers_unmatched=["1111"]))
+        self.assertEqual(signals(led["claims"][0], self.rows), dict(quoted=False, numbers_unmatched=["1111"]))
+
+    def test_framed_quote_grounds_in_v41_only(self):
+        """local-3 request: cue 'Tin nhắn yêu cầu <exact text>' failed the verbatim rule and dropped the real signal."""
+        framed = claim("c1", "observation", "Tin yêu cầu chuyển 12 triệu", [("m1.v1.c1", "Tin nhắn yêu cầu chuyển 12 triệu vào tk 9988 7766 55")])
+        wrong = claim("c2", "observation", "Tin yêu cầu chuyển", [("m1.v1.c1", "Tin nhắn yêu cầu chuyển 12 triệu vào tk 9988 7766 56")])
+        loose = claim("c3", "observation", "Tin giục", [("m1.v1.c1", "Người gửi giục chuyển ngay trong hôm nay vào tk")])
+        led = self.ledger(framed, wrong, loose, status="uncertain")
+
+        def grounded():
+            return L.grounding(led, {c["id"]: dict(verdict="supported", **L.static_checks(c, self.rows))
+                                     for c in led["claims"]})[0]
+        self.assertEqual(grounded(), {"c1": True, "c2": False, "c3": False})
+        self.assertEqual(L.static_checks(framed, self.rows)["quote_words"], 8)
+        with mock.patch.object(L, "PROFILE", "v4.0"):
+            self.assertEqual(grounded(), {"c1": False, "c2": False, "c3": False})
+            self.assertNotIn("quote_share", L.static_checks(framed, self.rows))
+
+    def test_model_claim_ids_are_replaced_by_server_ids(self):
+        """Reviewer recheck lost_id: 'c9988776655' carried an account number past the purge."""
+        led = self.ledger(claim("c9988776655", "observation", "o", [("m1.v1.c1", "tk 9988 7766 55")]),
+                          claim("c7", "inference", "i", based_on=["c9988776655"], bearing="raises"))
+        self.assertEqual([(c["id"], c["based_on"]) for c in led["claims"]], [("c1", []), ("c2", ["c1"])])
+        self.assertNotIn("9988776655", dump(led))
+
+    def test_negated_frame_does_not_pass_as_quote(self):
+        neg = claim("c1", "observation", "Tin nói không chuyển", [("m1.v1.c1", "Không chuyển 12 triệu vào tk 9988 7766 55")])
+        led = self.ledger(neg, status="uncertain")
+        check = dict(verdict="supported", **L.static_checks(led["claims"][0], self.rows))
+        self.assertTrue(check["quote_negation"])
+        self.assertEqual(L.grounding(led, {"c1": check})[0], {"c1": False})
+
+    def test_observation_counter_source_reaches_its_check(self):
+        rows = self.rows + [dict(id="m3.v1.c1", message="m3", kind="text", text="tk thật là 1111")]
+        obs = claim("c1", "observation", "Tài khoản 9988 7766 55", [("m1.v1.c1", "tk 9988 7766 55")],
+                    against=[("m3.v1.c1", "tk thật là 1111")])
+        led = L.validate_final(dict(claims=[obs], hypotheses=[], status="uncertain", summary="s"), [r["id"] for r in rows])
+        seen = []
+
+        def infer(stage, prompt, ids, images, schema):
+            seen.append((ids, prompt))
+            cids = schema["properties"]["checks"]["items"]["properties"]["id"]["enum"]
+            return dict(checks=[dict(id=c, note="", verdict="supported") for c in cids])
+        checks = L.verify(led, rows, infer)
+        self.assertEqual(seen[0][0], ["m1.v1.c1", "m3.v1.c1"])
+        self.assertIn("tk thật là 1111", seen[0][1])
+        self.assertEqual(checks["c1"]["seen"], ["m1.v1.c1", "m3.v1.c1"])
+
+    def test_link_numbers_compare_normalized_amounts(self):
+        def link(a_cue, b_cue, relation="correspondence"):
+            return dict(a="i", b="t", relation=relation, evidence=[dict(id="i", cue=a_cue), dict(id="t", cue=b_cue)])
+        self.assertTrue(L.link_numbers(link("TK NHAN: 2929 5858", "vào tk 9988 7766 55"))["conflict"])
+        self.assertFalse(L.link_numbers(link("SO TIEN: 12.000.000 D", "chuyển 12 triệu vào tk 9988 7766 55"))["conflict"])
+        self.assertFalse(L.link_numbers(link("1,5 triệu", "1.500.000 đ"))["conflict"])
+        self.assertIsNone(L.link_numbers(link("2929 5858", "9988 7766 55", relation="contrast")))
+        self.assertIsNone(L.link_numbers(link("TK NHAN", "vào tk 9988 7766 55")))
+        self.assertIsNone(L.link_numbers(link("SO TIEN 12.000.000", "m2 trả lời m1.v1.f1", relation="reference")))
+        self.assertIsNone(L.link_numbers(link("SO TIEN 12.000.000", "trả lời ảnh m1")))     # omni-v4.1: ID is no number
+
+    def test_reason_first_orders_note_before_label(self):
+        def order(schema):
+            return list(schema["properties"][next(iter(schema["properties"]))]["items"]["properties"])
+        self.assertEqual(order(L.verify_schema(["c1"], L.OBS_VERDICTS)), ["id", "note", "verdict"])
+        self.assertEqual(order(v4_check.check_schema(["s"], ["q"]))[:3], ["claim_id", "note", "status"])
+        self.assertIn(L.REASON_FIRST, L.with_reason_first("x"))
+        with mock.patch.object(L, "PROFILE", "v4.0"):
+            self.assertEqual(order(L.verify_schema(["c1"], L.OBS_VERDICTS)), ["id", "verdict", "note"])
+            self.assertEqual(order(v4_check.check_schema(["s"], ["q"]))[:2], ["claim_id", "status"])
+            self.assertEqual(L.with_reason_first("x"), "x")
 
     def test_clear_needs_a_grounded_observation(self):
         empty = self.ledger(status="clear")
@@ -202,6 +276,18 @@ class Integration(unittest.TestCase):
         self.assertEqual(image["bytes"], len(FILES[0]["du_lieu"]))
         self.assertEqual(view["status"]["grounded_status"], "concern")
         self.assertEqual(view["cost"]["calls"], 6)
+
+    def test_number_conflict_link_reaches_assessment_flagged(self):
+        self.start()
+        self.links = [dict(a="m2.v1.f1", b="m1.v1.c1", relation="correspondence", status="supported", reason="tk khớp",
+                           evidence=[dict(id="m2.v1.f1", cue="TK NHAN: 2929 5858"), dict(id="m1.v1.c1", cue="tk 9988 7766 55")])]
+        self.post("gui", "a", noi_dung="chuyển 12 triệu vào tk 9988 7766 55")
+        self.post("gui", "b", noi_dung="", tep=[dict(ten=FILES[0]["ten"], base64=base64.b64encode(FILES[0]["du_lieu"]).decode())])
+        view = self.ready()
+        self.assertEqual(view["profile"], "v4.1")
+        self.assertEqual(view["links"][0]["numbers"], dict(a=["29295858"], b=["9988776655"], conflict=True))
+        assess = [p for p, im, s in self.calls if "claims" in s["required"] and "toàn bộ nguồn" in p]
+        self.assertTrue(assess and all('"status": "number_conflict"' in p and '"status": "supported"' not in p for p in assess))
 
     def test_speculative_concern_falls_back_to_uncertain(self):
         self.start()

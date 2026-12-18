@@ -85,6 +85,23 @@ class Study(unittest.TestCase):
             with self.assertRaises(LedgerError):
                 validate_check(dict(claims=[bad]), ids, ["x"])
 
+    def test_contract_error_gets_one_named_retry(self):
+        from .v4_check import Checker
+        rows = [dict(id=A, kind="text", text="t", message="m1", sender="B", created=1, updated=1)]
+        bad = dict(claim_id="x", note="n", status="contradicted", evidence=[], counter=[], related=[])
+        good = dict(bad, status="insufficient")
+        replies, stages = [dict(claims=[bad]), dict(claims=[good])], []
+
+        def call(stage, round_no, prompt, *rest):
+            stages.append((stage, "sai hợp đồng" in prompt))
+            return replies.pop(0)
+        out = Checker(rows, None, call, None).check([dict(claim_id="x", statement="s")], {}, [A], "check", 0, True)
+        self.assertEqual(out["x"]["status"], "insufficient")
+        self.assertEqual(stages, [("check", False), ("check_retry", True)])
+        replies[:] = [dict(claims=[bad]), dict(claims=[bad])]
+        with self.assertRaises(LedgerError):
+            Checker(rows, None, call, None).check([dict(claim_id="x", statement="s")], {}, [A], "check", 0, True)
+
     def test_replay_matches_bytes_and_prompt(self):
         import tempfile, os
         path = os.path.join(tempfile.mkdtemp(), "calls.jsonl")
