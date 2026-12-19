@@ -1,0 +1,43 @@
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f4;color:#182f42;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:28px auto;background:white;max-width:980px;padding:32px 54px 60px;border-top:6px solid #08665e;overflow-wrap:anywhere}
+header,.meta,.pairs{display:flex;justify-content:space-between;gap:20px}
+header{font-size:14px;color:#43596a}
+header b{letter-spacing:.08em;color:#08665e}
+h1{font-size:38px;line-height:1.2;margin:24px 0 8px;letter-spacing:-.025em}
+h2{font-size:21px;line-height:1.3;margin:32px 0 14px}
+.purpose,.warn{color:#864004;font-weight:650}
+.meta{justify-content:flex-start;margin:24px 0 18px;align-items:center;font-size:14px;color:#43596a}
+.meta>div:first-child{min-width:20%;padding-right:20px;border-right:1px solid #c1cfd3}
+.meta strong,.pairs strong{font-size:26px;line-height:1.3;color:#08665e;display:block}
+p{color:#425667;font-size:14px;margin:8px 0}
+.meta p{margin:2px 0}
+.limit,.pairs{padding:14px 18px;background:#e8f5f1;color:#154f49;border-left:3px solid #08736a}
+.pairs{font-size:14px;display:grid;grid-template-columns:repeat(4,1fr)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid #dae3e7}
+th:first-child{text-align:left;width:44%}
+thead th{background:#203d52;color:white;font-size:14px}
+tbody th{font-weight:550}
+tbody tr:nth-child(even){background:#f5f8fa}
+small{display:block;color:#4a6171;font-size:13px;font-weight:400}
+td strong{font-size:18px}
+@media(max-width:680px){
+ main{padding:20px 14px 36px;margin:0}
+ h1{font-size:30px}
+ header{font-size:12px;gap:8px;flex-wrap:wrap}
+ .meta{display:block}
+ .meta>div:first-child{border:0;margin-bottom:8px}
+ .pairs{grid-template-columns:1fr 1fr;gap:12px}
+ table,thead th{font-size:14px}
+ th,td{padding:9px 5px}
+ th:first-child{width:38%}
+ td strong{font-size:16px}
+}
+@media print{
+ @page{margin:14mm}
+ main{padding:0;margin:0;border:none}
+ body,thead th{background:white;color:#182f42}
+ h2,thead{break-after:avoid}
+ tr,.meta,.pairs{break-inside:avoid}
+}
