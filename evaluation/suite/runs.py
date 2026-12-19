@@ -208,6 +208,9 @@ def history(root: Path) -> list[dict]:
 
 def resolve(root: Path, ref: str) -> Run:
     """Accept a run id, a unique id prefix or a directory path."""
+    if not ref or not ref.strip():
+        # An empty prefix would match every run, and silently pick the only one when there is one.
+        raise ContractError("run reference is empty")
     p = Path(ref)
     if p.is_dir() and (p / "run.json").exists():
         return Run(p)

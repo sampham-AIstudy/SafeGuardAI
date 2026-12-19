@@ -43,8 +43,8 @@ Phần lõi của bộ chạy chỉ dùng thư viện chuẩn. `pyarrow` và `uj
 | `score RUN` | Kiểm toàn vẹn, kiểm lại dữ liệu, đọc đáp án, chấm bằng module Researcher |
 | `run BỘ --condition C … -- LỆNH…` | `prepare` + `execute` + `score` |
 | `history`, `show RUN` | Lịch sử và chi tiết lần chạy |
-| `compare A B [--metric M]` | So cặp từng mục, chỉ khi cùng dấu vân tay, chế độ đo, bộ chấm và cả hai qua kiểm toàn vẹn |
-| `report RUN… [--out THƯ_MỤC]` | Gọi bộ trình bày của Designer, không có thì ghi `summary.md` tối giản. Từ chối lần chạy không qua kiểm toàn vẹn |
+| `compare A B [--metric M] [--report-out THƯ_MỤC]` | So cặp từng mục, chỉ khi cùng dấu vân tay, chế độ đo, bộ chấm và cả hai qua kiểm toàn vẹn. `--report-out` ghi trang so cặp HTML của Designer (`compare-<A>-<B>.html`); không có module thì ghi JSON |
+| `report RUN… [--out THƯ_MỤC]` | Ghi một trang HTML ngoại tuyến cho mỗi lần chạy (`<run_id>.html`) bằng bộ trình bày của Designer. Không có module `reports/` thì ghi `summary.md` tối giản. Từ chối lần chạy không qua kiểm toàn vẹn |
 | `audit RUN` | Kiểm toàn vẹn của bộ chạy và kiểm độc lập của Reviewer |
 | `trace-proxy --upstream URL --log TỆP` | Proxy ghi vết cổng gọi mô hình, dùng độc lập |
 
@@ -122,15 +122,24 @@ Ví dụ đủ các trường hợp lỗi nằm ở `tests/fake_system.py`. Đó
 
 ## Kiểm thử
 
+Kiểm toàn bộ, chạy từ gốc dự án (gồm cả bốn phần):
+
 ```bash
-$PY -m unittest discover -s evaluation/suite/tests -t .   # bộ chạy, Engineer
-$PY -m unittest discover -s evaluation/suite/benchmarks -t .   # module benchmark, Researcher
-$PY -m unittest discover -s evaluation/suite/audit -t .   # kiểm độc lập, Reviewer
+$PY -B -m unittest discover -s evaluation/suite -t .
 ```
 
-Kiểm của bộ chạy dùng bộ benchmark giả `tests/toybench/` (12 phép cộng) và hệ giả `tests/fake_system.py`. Đây là dữ liệu kỹ thuật tối thiểu, không phải dữ liệu đánh giá. Các ca gồm: chọn mẫu, kiểm băm và bộ đệm, lộ đáp án, mẫu lệch tập mục, hệ đúng, quá hạn, sập, sai lược đồ, báo lỗi, dòng rác, sửa sau niêm phong, chạy lại lần hai, thiếu mục và dự đoán trùng ở đường tệp, chi phí tự khai sai dạng, so cặp và từ chối so khác điều kiện, phát lại sự kiện đúng thứ tự, proxy ghi vết, CLI đầu cuối.
+Từng phần riêng:
 
-Kiểm tích hợp yêu cầu toàn bộ cây dự án (bộ kiểm luồng sự kiện của Platform) và `.local/evaluation/`. Ngày 20/12/2026, trên bản xuất sạch của commit kèm `.local/evaluation/` nối vào: bộ chạy 24/24, module 9/9, kiểm độc lập 45 đạt và 1 bỏ qua chờ `reports/`.
+```bash
+$PY -B -m unittest discover -s evaluation/suite/tests -t .        # bộ chạy, Engineer
+$PY -B -m unittest discover -s evaluation/suite/benchmarks -t .   # module benchmark, Researcher
+$PY -B -m unittest discover -s evaluation/suite/reports -t .      # báo cáo, Designer
+$PY -B -m unittest discover -s evaluation/suite/audit -t .        # kiểm độc lập, Reviewer
+```
+
+Kiểm của bộ chạy dùng bộ benchmark giả `tests/toybench/` (12 phép cộng) và hệ giả `tests/fake_system.py`. Đây là dữ liệu kỹ thuật tối thiểu, không phải dữ liệu đánh giá. Các ca gồm: chọn mẫu, kiểm băm và bộ đệm, lộ đáp án, mẫu lệch tập mục, hệ đúng, quá hạn, sập, sai lược đồ, báo lỗi, dòng rác, sửa sau niêm phong, chạy lại lần hai, mã lần chạy rỗng, thiếu mục và dự đoán trùng ở đường tệp, chi phí tự khai sai dạng, so cặp và từ chối so khác điều kiện, phát lại sự kiện đúng thứ tự, proxy ghi vết, CLI đầu cuối. Báo cáo được kiểm ở hai đường: đường dự phòng (ẩn riêng gói `evaluation.suite.reports` trong ca kiểm, phải ra `summary.md` và JSON so cặp) và đường HTML thật qua `report` và `compare --report-out` (trang ngoại tuyến, không có script hay liên kết ngoài, không lộ mã mục, mã mờ hay đường dẫn lần chạy). Kết quả so cặp cũ bị từ chối trước khi ghi trang.
+
+Kiểm tích hợp yêu cầu toàn bộ cây dự án (bộ kiểm luồng sự kiện của Platform) và `.local/evaluation/`. Ngày 20/12/2026, trên bản xuất sạch của commit có `reports/` của Designer, kèm `.local/evaluation/` nối vào: toàn bộ 88/88 đạt (bộ chạy 28, module 9, báo cáo 5, kiểm độc lập 46, không ca nào bỏ qua). Cùng ngày, đường HTML thật cũng chạy trên FEVER `dev` (3 mục, tệp dự đoán rỗng, không mô hình): hai trang lần chạy và một trang so cặp, không có script hay liên kết ngoài, không chứa mã mờ của mục.
 
 ## Giới hạn hiện có
 
@@ -142,6 +151,8 @@ Kiểm tích hợp yêu cầu toàn bộ cây dự án (bộ kiểm luồng sự
 - Proxy đệm toàn bộ phản hồi, nên hệ dùng stream nhận một khối. Nội dung không đổi, thời gian từng token phía hệ thì đổi.
 - Proxy chỉ thấy lời gọi HTTP đi qua nó. Mô hình nạp trong tiến trình của hệ thì không có vết độc lập.
 - Kiểm dấu trong `compare` chỉ là chẩn đoán. Phép thống kê chính thức thuộc giao thức của Researcher.
+- Hợp đồng `/1` chưa có trường máy đọc được cho mục đích lần chạy, nên trang HTML chưa tự phân biệt kiểm kỹ thuật với đo thành phần; mọi lần chạy hiện tại đều không phải nghiệm thu Core.
+- Trang HTML mới được kiểm bằng bộ giả qua bộ chạy và bằng ca tổng hợp của Designer cho 11 điều kiện; chưa lập trang cho một lần chạy thật có dự đoán của hệ thật.
 - Kết quả và dữ liệu nằm ở `.local/`, không lên Git. Bằng chứng tái lập là commit mã, bảng băm, tệp mẫu và `run.json`.
 
 ## Trạng thái tích hợp
@@ -152,8 +163,8 @@ Cập nhật lần cuối: 20/12/2026.
 |---|---|
 | Bộ chạy, CLI, phát lại sự kiện, ghi vết, lịch sử, so cặp | Có; kiểm bằng bộ giả và trên 7 bộ thật |
 | Module 7 bộ (`benchmarks/`, Researcher) | Có 7 module, 11 điều kiện; cả 11 qua `verify`, `population`, `prepare`, `ingest`, `score` |
-| Bộ trình bày (`reports/`, Designer) | Chưa có; bộ chạy dùng `summary.md` tối giản |
-| Kiểm độc lập (`audit/`, Reviewer) | Có; 45 ca qua, 1 ca chờ `reports/` |
+| Bộ trình bày (`reports/`, Designer) | Có; `report` và `compare --report-out` ra HTML tiếng Việt ngoại tuyến. Đường `summary.md`/JSON chỉ dùng khi thiếu module |
+| Kiểm độc lập (`audit/`, Reviewer) | Có; 46/46 ca qua, gồm ca HTML |
 
 ### Kiểm tích hợp với dữ liệu thật
 

@@ -4,14 +4,17 @@ Minimal technical tests: no model, no Core, no benchmark data.
 Run from the project root: python -m unittest discover -s evaluation/suite/tests -t .
 """
 
+import io
 import json
 import os
 import sys
 import tempfile
 import threading
 import unittest
+from contextlib import contextmanager, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 from evaluation.suite import compare, data, replay, report, runner, sampling
 from evaluation.suite.cli import main as cli
@@ -22,6 +25,26 @@ from evaluation.suite.tests.toybench import toy
 
 HERE = Path(__file__).resolve().parent
 PKG = "evaluation.suite.tests.toybench"
+
+
+@contextmanager
+def without_designer_reports():
+    """Make `import evaluation.suite.reports` fail with ModuleNotFoundError for this block only."""
+    with mock.patch.dict(sys.modules, {"evaluation.suite.reports": None}):
+        yield
+
+
+def html_is_offline_and_answer_free(case, html, run_dirs):
+    case.assertRegex(html, r"(?i)^\s*<!doctype html>")
+    case.assertNotRegex(html, r"(?i)<script|https?:|file:|@import|url\(")
+    case.assertIn("Chưa nghiệm thu Core", html)
+    for d in run_dirs:
+        case.assertNotIn(str(d), html)
+        for line in (d / "keys.json", ):
+            for task_key in json.loads(line.read_text()):
+                case.assertNotIn(task_key, html)
+    for row in toy.ROWS:
+        case.assertNotIn(f'"{row["id"]}"', html)
 
 
 def fake(mode):
@@ -169,6 +192,14 @@ class Live(Base):
             runner.score(self.reg, run, data_root=self.root)
         self.assertIn("integrity.changed", {f["code"] for f in run.integrity()})
 
+    def test_empty_run_reference_is_refused(self):
+        from evaluation.suite.runs import resolve
+        run = self.prepare(n=2)
+        self.assertEqual(resolve(self.runs, run.path.name[:20]).path, run.path)
+        for ref in ("", "  "):
+            with self.assertRaises(ContractError):
+                resolve(self.runs, ref)
+
     def test_cannot_execute_twice(self):
         run = self.prepare(n=2)
         runner.execute(run, fake("good"))
@@ -211,8 +242,15 @@ class Unmeasured(Base):
             runner.score(self.reg, r, data_root=self.root)
         result = compare.compare(a, b)
         self.assertEqual(result["direction"], "higher_is_better")
-        kind, files = report.render_comparison(a, b, result, Path(self.tmp.name) / "cmp")
+        # Hide only the Designer package so the real optional_hook takes its "module absent" branch.
+        with without_designer_reports():
+            kind, files = report.render_comparison(a, b, result, Path(self.tmp.name) / "cmp")
+            run_kind, run_files = report.render([a], Path(self.tmp.name) / "run")
+        self.assertEqual(kind, "minimal")
+        self.assertEqual([f.suffix for f in files], [".json"])
         self.assertEqual(json.loads(files[0].read_text())["n"], 3)
+        self.assertEqual((run_kind, [f.name for f in run_files]), ("minimal", ["summary.md"]))
+        self.assertIn("accuracy", run_files[0].read_text())
 
 
 class FileMode(Base):
@@ -380,6 +418,56 @@ class Cli(Base):
         self.assertEqual(cli(common + ["audit", rid]), 0)
         self.assertEqual(cli(common + ["run", "nope", "--condition", "add", "--seed", "1", "--",
                                        *fake("good")]), 2)
+
+
+class DesignerReports(Base):
+    """The real Designer renderer reached through the runner and the CLI (technical fixture only)."""
+
+    def setUp(self):
+        super().setUp()
+        import evaluation.suite.reports as designer  # must exist on the integrated tree
+        self.assertTrue(callable(designer.render_run) and callable(designer.render_compare))
+        self.common = ["--data-root", str(self.root), "--runs-root", str(self.runs), "--benchmarks-package", PKG]
+
+    def _runs(self):
+        sample = Path(self.tmp.name) / "s.json"
+        self.assertEqual(cli(self.common + ["sample", "toy", "--condition", "add", "--seed", "h", "-n", "4",
+                                            "--out", str(sample)]), 0)
+        for mode in ("good", "wrong"):
+            self.assertEqual(cli(self.common + ["run", "toy", "--condition", "add", "--sample", str(sample),
+                                                "--", *fake(mode)]), 0)
+        return [Run(self.runs / h["run_id"]) for h in history(self.runs)[-2:]]
+
+    def test_run_report_cli_uses_html_renderer(self):
+        a, b = self._runs()
+        out = Path(self.tmp.name) / "rep"
+        self.assertEqual(cli(self.common + ["report", a.path.name, b.path.name, "--out", str(out)]), 0)
+        files = sorted(out.iterdir())
+        self.assertEqual([f.name for f in files], sorted(f"{r.path.name}.html" for r in (a, b)))
+        for f in files:
+            html_is_offline_and_answer_free(self, f.read_text(), [a.path, b.path])
+
+    def test_compare_cli_uses_html_renderer(self):
+        a, b = self._runs()
+        out = Path(self.tmp.name) / "cmp"
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(cli(self.common + ["compare", a.path.name, b.path.name, "--report-out", str(out)]), 0)
+        doc = json.loads(buf.getvalue())
+        self.assertEqual(doc["report"]["renderer"], "reports")
+        self.assertEqual(doc["paired"]["b_higher"] + doc["paired"]["a_higher"] + doc["paired"]["equal"]
+                         + doc["paired"]["unscored"], 4)
+        [page] = list(out.iterdir())
+        self.assertEqual(page.name, f"compare-{a.path.name}-{b.path.name}.html")
+        html_is_offline_and_answer_free(self, page.read_text(), [a.path, b.path])
+
+    def test_stale_comparison_is_refused_before_html(self):
+        a, b = self._runs()
+        result = compare.compare(a, b)
+        stale = {**result, "n": result["n"] + 1}
+        with self.assertRaises(ContractError):
+            report.render_comparison(a, b, stale, Path(self.tmp.name) / "stale")
+        self.assertFalse((Path(self.tmp.name) / "stale").exists())
 
 
 if __name__ == "__main__":
