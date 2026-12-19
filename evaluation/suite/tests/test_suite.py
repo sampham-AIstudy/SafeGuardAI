@@ -238,6 +238,33 @@ class FileMode(Base):
         self.assertEqual(doc["metrics"]["accuracy"]["value"], 0.8)
         self.assertIsNone(doc["measured"]["wall_ms_mean"])
 
+    def test_reported_cost_accepts_only_currency_codes(self):
+        run = self.prepare(n=3)
+        lines = [json.loads(l) for l in (run.path / "inputs/tasks.jsonl").read_text().splitlines()]
+        costs = [{"amount": 0.5, "currency": "USD"},
+                 {"amount": 1.0, "currency": "secret answer text"},
+                 {"amount": True, "currency": "EUR"}]
+        rows = [{"type": "prediction", "task_key": l["task_key"], "output": {"answer": 0}, "cost": c}
+                for l, c in zip(lines, costs)]
+        runner.ingest(run, self._preds(run, rows))
+        doc = runner.score(self.reg, run, data_root=self.root)
+        cost = json.dumps(doc)
+        self.assertNotIn("secret answer text", json.dumps(doc.get("reported_cost", doc)))
+        found = [v for v in _walk(doc) if isinstance(v, dict) and v.get("source") == "system-reported"]
+        self.assertEqual(len(found), 1, cost)
+        self.assertEqual(found[0]["totals"], {"USD": 0.5})
+        self.assertEqual(found[0]["items_with_invalid_cost"], 2)
+
+
+def _walk(node):
+    yield node
+    if isinstance(node, dict):
+        for v in node.values():
+            yield from _walk(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _walk(v)
+
 
 class Compare(Base):
     def test_same_conditions_paired(self):

@@ -100,7 +100,7 @@ Hệ được đo không import mã Evaluation. Có hai đường, cùng một �
  "system": {"name": "…", "version": "…", "model": "…"}}
 ```
 
-- `usage`, `cost`, `system` là tùy chọn và được ghi là **hệ tự khai**. Bộ chạy không tự ước tính chi phí.
+- `usage`, `cost`, `system` là tùy chọn và được ghi là **hệ tự khai**. Bộ chạy không tự ước tính chi phí. Trong `reported_cost`, chỉ cộng `cost` có `amount` là số hữu hạn và `currency` đúng dạng ba chữ cái in hoa (ISO 4217). Mục sai dạng không vào tổng, được đếm ở khóa tùy chọn `items_with_invalid_cost` và chuỗi tiền tệ không bao giờ được chép sang tóm tắt.
 - Dòng dự đoán được đọc chặt: khóa trùng, `NaN`/`Infinity` hoặc `schema` khác `eval-io/1` thì mục thành `invalid_output` (trực tiếp) hoặc cả tệp bị từ chối (đường tệp).
 - Dòng stdout không phải JSON được ghi vào nhật ký và bỏ qua. Lỗi của hệ được ghi vào `stderr.log`.
 

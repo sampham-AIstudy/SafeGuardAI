@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
+import re
 import secrets
 import shlex
 import time
@@ -448,12 +450,25 @@ def _check_score(result: dict, cond, item_ids: list[str]):
             raise ContractError(f"metric {name} denominator {v.get('denominator')} != sample size without notes")
 
 
+_CURRENCY = re.compile(r"[A-Z]{3}")
+
+
 def _reported_cost(outcomes: list[dict]) -> dict:
-    totals, items = {}, 0
+    # Currency is system-supplied text: only ISO-4217-shaped codes become keys, so a
+    # report can never echo arbitrary strings (e.g. leaked content) through this field.
+    totals, items, rejected = {}, 0, 0
     for o in outcomes:
         c = (o.get("reported") or {}).get("cost")
-        if isinstance(c, dict) and isinstance(c.get("amount"), (int, float)):
-            cur = c.get("currency", "?")
-            totals[cur] = totals.get(cur, 0) + c["amount"]
+        if not isinstance(c, dict):
+            continue
+        amt, cur = c.get("amount"), c.get("currency")
+        if (isinstance(amt, (int, float)) and not isinstance(amt, bool) and math.isfinite(amt)
+                and isinstance(cur, str) and _CURRENCY.fullmatch(cur)):
+            totals[cur] = totals.get(cur, 0) + amt
             items += 1
-    return {"source": "system-reported", "items_with_cost": items, "totals": totals}
+        else:
+            rejected += 1
+    out = {"source": "system-reported", "items_with_cost": items, "totals": totals}
+    if rejected:  # optional key keeps the eval-suite/1 shape unchanged for valid input
+        out["items_with_invalid_cost"] = rejected
+    return out

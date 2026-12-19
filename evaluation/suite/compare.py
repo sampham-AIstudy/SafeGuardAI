@@ -90,5 +90,5 @@ def compare(a: Run, b: Run, metric: str | None = None) -> dict:
         "coverage": {"a": A["score"]["coverage"], "b": B["score"]["coverage"]},
         "measured_wall_ms_mean": {"a": wall(A), "b": wall(B)},
         "reported_cost": {"a": A["score"].get("reported_cost"), "b": B["score"].get("reported_cost")},
-        "notes": ["Kiểm dấu một phía chỉ là chẩn đoán; phép thống kê chính thức do giao thức của Researcher quy định."],
+        "notes": ["Kiểm dấu hai phía chỉ là chẩn đoán; phép thống kê chính thức do giao thức của Researcher quy định."],
     }
