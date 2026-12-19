@@ -50,18 +50,49 @@ def minimal(runs: list[dict], out_dir: Path) -> list[Path]:
     return [p]
 
 
-def render(runs: list[Run], out_dir: Path) -> tuple[str, list[Path]]:
-    """Refuse to present a run that fails integrity or audit checks."""
+def _guard(runs: list[Run]):
     from .contract import ContractError
     for r in runs:
         bad = sorted({f["code"] for f in audit(r) if f["level"] == "error"})
         if bad:
             raise ContractError(f"không lập báo cáo: {r.path.name} không qua kiểm toàn vẹn ({', '.join(bad)})")
+
+
+def _write(out_dir: Path, name: str, html: str) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    p = out_dir / name
+    p.write_text(html, encoding="utf-8")
+    return p
+
+
+def render(runs: list[Run], out_dir: Path) -> tuple[str, list[Path]]:
+    """One page per run. Refuses runs that fail integrity or audit checks."""
+    _guard(runs)
     bundles = [bundle(r) for r in runs]
-    hook = optional_hook("evaluation.suite.reports", "render")
-    if hook:
-        return "reports", list(hook(bundles, out_dir))
+    page = optional_hook("evaluation.suite.reports", "render_run")
+    if page:
+        return "reports", [_write(out_dir, f"{b['run']['run_id']}.html", page(b)) for b in bundles]
+    legacy = optional_hook("evaluation.suite.reports", "render")
+    if legacy:
+        return "reports", list(legacy(bundles, out_dir))
     return "minimal", minimal(bundles, out_dir)
+
+
+def render_comparison(a: Run, b: Run, result: dict, out_dir: Path) -> tuple[str, list[Path]]:
+    """Comparison page. The result is recomputed from the runs; a stale or foreign result is refused."""
+    from .compare import compare
+    from .contract import ContractError
+    _guard([a, b])
+    fresh = compare(a, b, result.get("metric"))
+    if fresh != result:
+        raise ContractError("kết quả so cặp không khớp với hai lần chạy hiện tại")
+    page = optional_hook("evaluation.suite.reports", "render_compare")
+    if page:
+        return "reports", [_write(out_dir, f"compare-{a.path.name}-{b.path.name}.html",
+                                  page(result, bundle(a), bundle(b)))]
+    import json
+    return "minimal", [_write(out_dir, f"compare-{a.path.name}-{b.path.name}.json",
+                              json.dumps(result, ensure_ascii=False, indent=1))]
 
 
 def audit(run: Run) -> list[dict]:

@@ -148,7 +148,11 @@ def cmd_show(reg, args):
 
 
 def cmd_compare(reg, args):
-    out = compare_mod.compare(resolve(args.runs_root, args.a), resolve(args.runs_root, args.b), args.metric)
+    a, b = resolve(args.runs_root, args.a), resolve(args.runs_root, args.b)
+    out = compare_mod.compare(a, b, args.metric)
+    if args.report_out:
+        kind, files = report.render_comparison(a, b, out, args.report_out)
+        out = {**out, "report": {"renderer": kind, "files": [str(f) for f in files]}}
     _print(out)
     return 0
 
@@ -265,6 +269,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("a")
     p.add_argument("b")
     p.add_argument("--metric")
+    p.add_argument("--report-out", type=Path, help="also render the comparison page into this directory")
     p.set_defaults(fn=cmd_compare)
 
     p = sub.add_parser("report", help="render runs with the Designer renderer or a minimal summary")

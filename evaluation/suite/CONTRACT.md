@@ -67,6 +67,7 @@ class Benchmark:                          # Protocol, không cần kế thừa
     "notes": ["…"]}
    ```
    `per_item` phủ đúng mọi mục mẫu. `denominator` bằng cỡ mẫu, trừ khi `notes` nêu lý do của thước gốc. `scorer` phải trùng `Condition.scorer`.
+   Thước chưa đo được (ví dụ cần giám khảo ngoài chưa duyệt) ghi `{"value": null, "reason": "…"}`, không ghi 0. Trong `per_item`, điểm chưa đo là `null`.
 6. Byte tệp đính kèm có thể lấy từ gói nén. Bản giải nén đặt trong `ctx.cache` và phải kiểm lại băm.
 
 ## 2. Giao diện hệ được đo (`eval-io/1`)
@@ -135,7 +136,7 @@ Mỗi lần chạy là một thư mục bất biến `.local/evaluation/runs/<ru
 
 Chỉ mục lịch sử là `.local/evaluation/runs/index.jsonl`, chỉ ghi thêm. Lần chạy lỗi vẫn được giữ với `state: failed`.
 
-**Niêm phong lúc chuẩn bị** (`prepare.seal.json`) ghi băm của `run.json`, `inputs/tasks.jsonl`, `tasks.jsonl` và `keys.json` trước khi hệ nhận gì. Sửa một trong bốn tệp sau đó thì bộ chạy không giao, không nhận, không chấm, không so và không lập báo cáo.
+**Niêm phong lúc chuẩn bị** (`prepare.seal.json`) ghi băm của `run.json`, `inputs/tasks.jsonl`, `tasks.jsonl`, `keys.json` và mọi tệp đính kèm, luồng sự kiện trong `inputs/` trước khi hệ nhận gì. Sửa, thêm hay bớt một tệp nào sau đó thì bộ chạy không giao, không nhận, không chấm, không so và không lập báo cáo.
 
 Trước khi đọc đáp án, bộ chạy kiểm lại niêm phong và băm lại các tệp dữ liệu điều kiện dùng. Dữ liệu đổi sau lúc chuẩn bị thì không chấm.
 
@@ -184,7 +185,12 @@ Vết này là bằng chứng độc lập về những gì đã đến mô hìn
 
 ## 7. Báo cáo (Designer) và kiểm độc lập (Reviewer)
 
-- `evaluation/suite/reports/__init__.py` có thể xuất `render(runs: list[dict], out_dir: Path) -> list[Path]`. Mỗi phần tử `runs` là `{"dir": Path, "run": run.json, "score": score.json | None, "outcomes": list[dict]}`. Không có module này thì bộ chạy ghi `summary.md` tối giản.
+- `evaluation/suite/reports/__init__.py` (Designer) xuất hai hàm trả **một chuỗi HTML độc lập** (không tải nguồn ngoài); bộ chạy ghi tệp:
+  - `render_run(run: dict) -> str`, với `run = {"dir": Path, "run": run.json, "score": score.json | None, "outcomes": list[dict], "state": list[dict]}`. Tệp ra: `<run_id>.html`.
+  - `render_compare(result: dict, a: dict, b: dict) -> str`, với `result` là kết quả `compare()` (mục 3) và `a`, `b` cùng dạng `run`. Tệp ra: `compare-<a>-<b>.html`. Bộ chạy tính lại `compare()` từ hai lần chạy ngay trước khi gọi; kết quả cũ hoặc của cặp khác bị từ chối.
+  - Không có module này thì bộ chạy ghi `summary.md` cho lần chạy và JSON cho phép so.
+- Dữ liệu cho báo cáo: `run["run"]["condition"]` (bài, điều kiện, bộ chấm, `scorer_status`, chiều thước), `run["run"]["sample"]` (mẫu số, tập mục), `run["run"]["interface"]` (giao từng bài hay bản chuyển thể sự kiện), `run["score"]["coverage"]` (đếm theo trạng thái), `run["score"]["metrics"]` (`value: null` kèm `reason` là **chưa đo**, khác 0), `run["score"]["measured"]` (thời gian bộ chạy đo; `null` ở đường tệp), `run["score"]["reported_cost"]` (hệ tự khai). Mọi lần chạy hiện tại là **kiểm kỹ thuật hoặc điểm thành phần**, không phải nghiệm thu Core.
+- Trong `compare()`: `direction` là `higher_is_better`, `lower_is_better` hoặc `undeclared`; khi `undeclared` thì `a_better`/`b_better` là `null`, chỉ dùng `a_higher`/`b_higher`.
 - `evaluation/suite/audit/__init__.py` có thể xuất `check(run_dir: Path) -> list[dict]`, mỗi phát hiện `{"level": "error|warning|info", "code": "…", "message": "…"}`. Bộ chạy có sẵn `integrity` kiểm băm niêm phong và thứ tự niêm phong trước khi chấm.
 - Cả hai chỉ đọc thư mục lần chạy, không ghi vào đó.
 - Bộ chạy không gọi `render()` cho lần chạy có lỗi toàn vẹn hoặc lỗi kiểm độc lập mức `error`.

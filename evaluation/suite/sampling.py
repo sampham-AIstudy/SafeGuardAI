@@ -46,6 +46,8 @@ def check_against(s: dict, population: list[str], benchmark: str, version: str, 
     problems = []
     if (s["benchmark"], s["benchmark_version"], s["condition"]) != (benchmark, version, condition):
         problems.append("sample was drawn for a different benchmark, version or condition")
+    if s.get("population") != len(population):
+        problems.append("declared population size differs from the population")
     if s["population_sha256"] != ids_sha256(population):
         problems.append("population changed since the sample was drawn")
     if s["item_ids"] != rank(population, s["seed"])[: s["n"]]:

@@ -104,10 +104,16 @@ class Run:
         self.write_json("seal.json", seal)
         return seal
 
+    def _input_files(self) -> dict[str, str]:
+        """Every attachment copy and event stream under inputs/, by path relative to the run."""
+        root = self.path / "inputs"
+        return {str(p.relative_to(self.path)): file_sha256(p) for p in sorted(root.rglob("*"))
+                if p.is_file() and p != root / "tasks.jsonl"}
+
     def seal_prepared(self) -> None:
         """Hash the manifest and every system-facing input before any system sees them."""
         self.write_json("prepare.seal.json", {"sealed_at": utcnow(), "files": {
-            name: file_sha256(self.path / name) for name in PREPARED}})
+            name: file_sha256(self.path / name) for name in PREPARED}, "inputs": self._input_files()})
 
     def prepared_integrity(self) -> list[dict]:
         try:
@@ -121,6 +127,9 @@ class Run:
             if name not in seal.get("files", {}) or not p.exists() or file_sha256(p) != seal["files"][name]:
                 out.append({"level": "error", "code": "integrity.prepare",
                             "message": f"{name} khác bản niêm phong lúc chuẩn bị."})
+        if self._input_files() != seal.get("inputs"):
+            out.append({"level": "error", "code": "integrity.prepare_inputs",
+                        "message": "Tệp đính kèm hoặc luồng sự kiện khác bản niêm phong lúc chuẩn bị."})
         return out
 
     def integrity(self) -> list[dict]:

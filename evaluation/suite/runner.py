@@ -440,6 +440,10 @@ def _check_score(result: dict, cond, item_ids: list[str]):
     if cond.metrics[0] not in result["metrics"]:
         raise ContractError(f"primary metric {cond.metrics[0]} missing")
     for name, v in result["metrics"].items():
+        if v.get("value") is None:  # not measured: say why, never a silent zero
+            if not v.get("reason"):
+                raise ContractError(f"metric {name} has no value and no reason")
+            continue
         if v.get("denominator") != len(item_ids) and not result.get("notes"):
             raise ContractError(f"metric {name} denominator {v.get('denominator')} != sample size without notes")
 

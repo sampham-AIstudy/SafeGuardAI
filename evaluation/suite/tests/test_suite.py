@@ -176,6 +176,45 @@ class Live(Base):
             runner.execute(run, fake("good"))
 
 
+class Unmeasured(Base):
+    def test_null_metric_needs_reason(self):
+        b = self.reg.get("toy")
+        original = b.score
+
+        def partial(ctx, cid, records):
+            out = original(ctx, cid, records)
+            out["metrics"]["judge"] = {"value": None, "reason": "cần giám khảo ngoài chưa duyệt"}
+            return out
+
+        run = self.prepare(n=2)
+        runner.execute(run, fake("good"))
+        b.score = partial
+        try:
+            doc = runner.score(self.reg, run, data_root=self.root)
+        finally:
+            del b.score
+        self.assertIsNone(doc["metrics"]["judge"]["value"])
+        run2 = self.prepare(n=2)
+        runner.execute(run2, fake("good"))
+        b.score = lambda ctx, cid, rec: {**original(ctx, cid, rec), "metrics": {
+            "accuracy": {"value": None}}}
+        try:
+            with self.assertRaises(ContractError):
+                runner.score(self.reg, run2, data_root=self.root)
+        finally:
+            del b.score
+
+    def test_comparison_page_without_designer_module(self):
+        a, b = self.prepare(seed="p", n=3), self.prepare(seed="p", n=3)
+        for r in (a, b):
+            runner.execute(r, fake("good"))
+            runner.score(self.reg, r, data_root=self.root)
+        result = compare.compare(a, b)
+        self.assertEqual(result["direction"], "higher_is_better")
+        kind, files = report.render_comparison(a, b, result, Path(self.tmp.name) / "cmp")
+        self.assertEqual(json.loads(files[0].read_text())["n"], 3)
+
+
 class FileMode(Base):
     def _preds(self, run, rows):
         p = Path(self.tmp.name) / f"{run.path.name}.jsonl"
