@@ -130,6 +130,8 @@ def cmd_run(reg, args):
 
 def cmd_history(reg, args):
     rows = history(args.runs_root)
+    for r in rows:  # runs prepared before the scorer lock stay listed but are never paired
+        r.setdefault("scorer_identity", None)
     if args.benchmark:
         rows = [r for r in rows if r.get("benchmark") == args.benchmark]
     _print(rows[-args.limit:])

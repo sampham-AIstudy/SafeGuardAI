@@ -140,7 +140,14 @@ Chỉ mục lịch sử là `.local/evaluation/runs/index.jsonl`, chỉ ghi thê
 
 Trước khi đọc đáp án, bộ chạy kiểm lại niêm phong và băm lại các tệp dữ liệu điều kiện dùng. Dữ liệu đổi sau lúc chuẩn bị thì không chấm.
 
-**Dấu vân tay điều kiện** là SHA-256 của JSON chuẩn hóa gồm: phiên bản hợp đồng, `benchmark.id`, `benchmark.version`, điều kiện và định nghĩa của nó, bảng băm các tệp điều kiện dùng, băm và hạt giống của mẫu, thời hạn mỗi mục, giao diện (`task` hoặc `events:<bộ chuyển thể>`), chế độ nhịp, và **băm nội dung đầu vào** (payload, tệp đính kèm, luồng sự kiện theo từng `item_id`, không phụ thuộc mã mờ). Hai lần chạy chỉ được so cặp khi dấu vân tay bằng nhau, cùng chế độ đo (`live`/`file`), cùng bộ chấm và cả hai qua kiểm toàn vẹn. Hệ được đo không nằm trong dấu vân tay.
+**Dấu vân tay điều kiện** là SHA-256 của JSON chuẩn hóa gồm: phiên bản hợp đồng, `benchmark.id`, `benchmark.version`, điều kiện và định nghĩa của nó, bảng băm các tệp điều kiện dùng, băm và hạt giống của mẫu, thời hạn mỗi mục, giao diện (`task` hoặc `events:<bộ chuyển thể>`), chế độ nhịp, và **băm nội dung đầu vào** (payload, tệp đính kèm, luồng sự kiện theo từng `item_id`, không phụ thuộc mã mờ). Hai lần chạy chỉ được so cặp khi dấu vân tay bằng nhau, cùng chế độ đo (`live`/`file`), cùng tên bộ chấm, **cùng khóa nhận dạng mã chấm** và cả hai qua kiểm toàn vẹn. Chỉ số được so phải thuộc `condition.metrics` và có trong kết quả của cả hai lần; tên ngoài danh sách bị bác thay vì trả một cặp chưa chấm. Hệ được đo không nằm trong dấu vân tay.
+
+**Khóa nhận dạng mã chấm** (`run.json` → `scorer_identity`, lược đồ `code-graph/1`, mô-đun `identity.py`). Tên bộ chấm như `technical/1` chỉ là lời khai. Lúc chuẩn bị, bộ chạy băm đồ thị mã sẽ thực thi: thuộc tính `score` đang gắn trên đối tượng benchmark (kể cả khi bị thay trên thể hiện), bytecode, hằng, giá trị mặc định, closure, hàm và lớp được tham chiếu trong dự án, giá trị đơn giản cấp module như bảng chuẩn hóa hay biểu thức chính quy, cùng số magic của Python. Băm này nằm trong `run.json` đã niêm phong và trong chỉ mục lịch sử.
+
+- Khi chấm, bộ chạy tính lại ba lần: trước khi nạp đáp án, ngay trước và ngay sau `score()`. Khác khóa thì không chấm, ghi `score_failed`. `score.json` ghi băm đã dùng.
+- Trước khi so, cả hai lần chạy phải có khóa, khóa phải bằng nhau và bằng băm ghi trong `score.json`. Lần chạy chuẩn bị trước khi có khóa vẫn nằm trong lịch sử (`history` hiện `scorer_identity: null`) nhưng không chấm tiếp và không so được.
+- Không ảnh hưởng tới khóa: số dòng, đường dẫn tệp, chú thích, dữ liệu nạp lúc chạy, thuộc tính dữ liệu của thể hiện. Docstring trong hàm có ảnh hưởng.
+- Giới hạn: mã gốc C và thư viện ngoài dự án (chuẩn, `site-packages`) chỉ được nhận theo tên và `__version__`. Trạng thái khả biến của thể hiện không được băm. Hàm chỉ gọi qua tra cứu động (`getattr` với chuỗi tính lúc chạy) không được lần theo. Khóa so sánh mã trên cùng phiên bản Python; khác số magic thì không so. Khóa không chứng minh mã chấm đúng với thước gốc, chỉ chứng minh hai lần dùng cùng mã.
 
 ## 4. Chọn mẫu
 
@@ -196,5 +203,7 @@ Vết này là bằng chứng độc lập về những gì đã đến mô hìn
 - Bộ chạy không gọi `render()` cho lần chạy có lỗi toàn vẹn hoặc lỗi kiểm độc lập mức `error`.
 
 ## Nhật ký thay đổi
+
+- `eval-suite/1` bổ sung (20/12/2026, trước khi có điểm mô hình nào): khóa nhận dạng mã chấm `code-graph/1` từ lúc chuẩn bị, kiểm khi chấm và trước khi so; bác chỉ số ngoài danh sách khi so. Lần chạy cũ không có khóa không được chấm tiếp hay so cặp.
 
 - `eval-suite/1` (19/12/2026): bản đầu. Cùng ngày, trước khi có lần chạy thật, bổ sung theo bộ kiểm đối kháng của Reviewer: niêm phong lúc thu, băm `keys.json` lúc chuẩn bị, băm nội dung đầu vào trong dấu vân tay, kiểm lại dữ liệu trước khi đọc đáp án, niêm phong điểm, đọc dự đoán chặt, thời hạn gồm cả lúc ghi, chiều thước đo khai báo, mã mục trong vết do bộ chạy gán.

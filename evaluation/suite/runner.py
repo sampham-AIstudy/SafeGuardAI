@@ -20,7 +20,7 @@ import shlex
 import time
 from pathlib import Path
 
-from . import data, replay, sampling
+from . import data, identity, replay, sampling
 from .contract import (CONTRACT_VERSION, IO_SCHEMA, STATUSES, ContractError, digest, leaked_keys,
                        strict_json, validate_output)
 from .registry import DATA_ROOT, Registry, context
@@ -46,7 +46,7 @@ def _log(run: Run, state: str, **extra):
         f.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
     append_index(run.path.parent, {"run_id": run.path.name, "state": state, "updated_at": entry["at"], **{
         k: v for k, v in extra.items() if k in ("benchmark", "condition", "n", "fingerprint", "mode", "system",
-                                               "primary", "error")}})
+                                               "primary", "error", "scorer_identity")}})
 
 
 def state_of(run: Run) -> str:
@@ -75,6 +75,7 @@ def prepare(reg: Registry, bench_id: str, condition: str, *, sample_file: Path |
     if interface == "task" and pace != PACE_DEFAULT:
         raise ContractError("pace applies only to the events interface")
     ctx = context(b, data_root)
+    scorer_id = identity.scorer_identity(b)  # locked now, before any input or reference exists
     run = Run.create(runs_root, new_run_id(b.id, condition))
     base = {"benchmark": b.id, "condition": condition}
     _log(run, "preparing", **base)
@@ -114,6 +115,7 @@ def prepare(reg: Registry, bench_id: str, condition: str, *, sample_file: Path |
                                                   "verify": check},
             "sample": {k: v for k, v in s.items() if k != "item_ids"}, "deadline_ms": deadline_ms, "pace": pace,
             "interface": {"kind": interface, "adapter": adapter}, "fingerprint": fp, "code": code_state(), "host": host(), "note": note,
+            "scorer_identity": scorer_id,
             "inputs": {"tasks_sha256": run_file_sha(run, "inputs/tasks.jsonl"),
                        "index_sha256": run_file_sha(run, "tasks.jsonl"), "content_digest": inputs_digest,
                        "keys_sha256": run_file_sha(run, "keys.json"),
@@ -121,7 +123,7 @@ def prepare(reg: Registry, bench_id: str, condition: str, *, sample_file: Path |
         }
         run.write_json("run.json", manifest)
         run.seal_prepared()
-        _log(run, "prepared", **base, n=s["n"], fingerprint=fp)
+        _log(run, "prepared", **base, n=s["n"], fingerprint=fp, scorer_identity=scorer_id["digest"])
         return run
     except Exception as e:
         _log(run, "failed", **base, error=f"{type(e).__name__}: {e}")
@@ -388,6 +390,8 @@ def score(reg: Registry, run: Run, *, data_root: Path = DATA_ROOT) -> dict:
     issues = [i for i in run.integrity() if i["level"] == "error"]
     if issues:
         raise ContractError("integrity: " + "; ".join(i["message"] for i in issues))
+    locked_id = m.get("scorer_identity")
+    _require_scorer(run, b, locked_id, "before references")
     check = data.verify(b.files, data_root, only=set(cond.files),
                         cache=data.VerifyCache(data_root / "cache" / "verify.json"))
     if not check["ok"] or check["lock_sha256"] != m["data"]["lock_sha256"]:
@@ -408,7 +412,9 @@ def score(reg: Registry, run: Run, *, data_root: Path = DATA_ROOT) -> dict:
             raise ContractError(f"references() missing {len(missing)} items")
         records = [{"item_id": keys[o["task_key"]], "status": o["status"], "output": o["output"],
                     "reference": refs[keys[o["task_key"]]]} for o in outcomes]
+        _require_scorer(run, b, locked_id, "before score()")
         result = b.score(ctx, cond.id, records)
+        _require_scorer(run, b, locked_id, "after score()")
         _check_score(result, cond, item_ids)
     except Exception as e:
         _log(run, "score_failed", error=f"{type(e).__name__}: {e}")
@@ -421,14 +427,27 @@ def score(reg: Registry, run: Run, *, data_root: Path = DATA_ROOT) -> dict:
     doc = {"scored_at": utcnow(), "references_loaded_at": loaded_at, "fingerprint": m["fingerprint"],
            "benchmark": b.id, "condition": cond.id, "n": len(outcomes), "coverage": coverage,
            "primary_metric": cond.metrics[0], "scorer_status": cond.scorer_status, **result,
+           "scorer_identity": locked_id["digest"],
            "measured": {"items_timed": len(walls), "wall_ms_total": round(sum(walls), 1) if walls else None,
                         "wall_ms_mean": round(sum(walls) / len(walls), 1) if walls else None},
            "reported_cost": cost}
     run.write_json("score.json", doc)
     run.write_json("score.seal.json", {"sealed_at": utcnow(), "score_sha256": run_file_sha(run, "score.json")})
     prim = result["metrics"].get(cond.metrics[0], {}).get("value")
-    _log(run, "scored", primary={cond.metrics[0]: prim})
+    _log(run, "scored", primary={cond.metrics[0]: prim}, scorer_identity=locked_id["digest"])
     return doc
+
+
+def _require_scorer(run: Run, b, locked: dict | None, stage: str):
+    """Refuse to score unless the executable scorer is the one locked at prepare."""
+    if not locked:
+        msg = "run was prepared without a scorer identity lock; prepare it again"
+    elif not identity.same(locked, identity.scorer_identity(b)):
+        msg = f"executable scorer changed since prepare ({stage}); its name alone is not trusted"
+    else:
+        return
+    _log(run, "score_failed", error=msg)
+    raise ContractError(msg)
 
 
 def _check_score(result: dict, cond, item_ids: list[str]):

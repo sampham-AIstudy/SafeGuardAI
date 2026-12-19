@@ -7,6 +7,8 @@ Run from the project root: python -m unittest discover -s evaluation/suite/tests
 import io
 import json
 import os
+import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -16,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from evaluation.suite import compare, data, replay, report, runner, sampling
+from evaluation.suite import compare, data, identity, replay, report, runner, sampling
 from evaluation.suite.cli import main as cli
 from evaluation.suite.contract import ContractError, leaked_keys, validate_output
 from evaluation.suite.registry import Registry
@@ -217,20 +219,21 @@ class Unmeasured(Base):
             out["metrics"]["judge"] = {"value": None, "reason": "cần giám khảo ngoài chưa duyệt"}
             return out
 
-        run = self.prepare(n=2)
-        runner.execute(run, fake("good"))
+        # The replacement scorer is installed before prepare, so it is the one locked and run.
         b.score = partial
         try:
+            run = self.prepare(n=2)
+            runner.execute(run, fake("good"))
             doc = runner.score(self.reg, run, data_root=self.root)
         finally:
             del b.score
         self.assertIsNone(doc["metrics"]["judge"]["value"])
-        run2 = self.prepare(n=2)
-        runner.execute(run2, fake("good"))
         b.score = lambda ctx, cid, rec: {**original(ctx, cid, rec), "metrics": {
             "accuracy": {"value": None}}}
         try:
-            with self.assertRaises(ContractError):
+            run2 = self.prepare(n=2)
+            runner.execute(run2, fake("good"))
+            with self.assertRaisesRegex(ContractError, "no value and no reason"):
                 runner.score(self.reg, run2, data_root=self.root)
         finally:
             del b.score
@@ -419,6 +422,153 @@ class Cli(Base):
         self.assertEqual(cli(common + ["run", "nope", "--condition", "add", "--seed", "1", "--",
                                        *fake("good")]), 2)
 
+
+_WS = re.compile(r"\s+$")
+
+
+def _norm(text):
+    return _WS.sub("", text)
+
+
+class _Probe:
+    """Identity fixture: a scorer that reaches a helper and a normalization pattern."""
+
+    def __init__(self):
+        self.received = None
+
+    def score(self, ctx, condition, records):
+        self.received = records
+        return [_norm(r) for r in records]
+
+
+class ScorerIdentity(Base):
+    """eval-suite/1 scorer lock: the executable scorer, not its declared name, decides pairing."""
+
+    def _scored(self, mode, seed="lock", n=4):
+        run = self.prepare(seed=seed, n=n)
+        runner.execute(run, fake(mode))
+        runner.score(self.reg, run, data_root=self.root)
+        return run
+
+    def _rule_with_same_name(self):
+        b = self.reg.get("toy")
+        original = type(b).score
+
+        def lenient(ctx, cid, records):  # same scorer name, different rule
+            out = original(b, ctx, cid, records)
+            out["per_item"] = [dict(p, scores={"accuracy": 1}) for p in out["per_item"]]
+            out["metrics"]["accuracy"] = {"value": 1.0, "numerator": len(records), "denominator": len(records)}
+            return out
+        return b, lenient
+
+    def test_lock_is_recorded_at_prepare_and_score(self):
+        run = self._scored("good")
+        locked = run.read_json("run.json")["scorer_identity"]
+        self.assertEqual(locked["scheme"], identity.SCHEME)
+        self.assertEqual(run.read_json("score.json")["scorer_identity"], locked["digest"])
+        self.assertEqual(history(self.runs)[-1]["scorer_identity"], locked["digest"])
+
+    def test_same_name_rule_changed_after_prepare_is_not_scored(self):
+        run = self.prepare(seed="lock", n=4)
+        runner.execute(run, fake("wrong"))
+        b, lenient = self._rule_with_same_name()
+        with mock.patch.object(b, "score", lenient):
+            with self.assertRaisesRegex(ContractError, "executable scorer changed"):
+                runner.score(self.reg, run, data_root=self.root)
+        self.assertFalse((run.path / "score.json").exists())
+        self.assertEqual(run.jsonl("state.jsonl")[-1]["state"], "score_failed")
+
+    def test_same_name_rule_changed_before_prepare_is_not_paired(self):
+        a = self._scored("wrong")
+        b, lenient = self._rule_with_same_name()
+        with mock.patch.object(b, "score", lenient):
+            c = self._scored("wrong")
+        self.assertEqual(a.read_json("score.json")["scorer"], c.read_json("score.json")["scorer"])
+        self.assertEqual(a.read_json("run.json")["fingerprint"], c.read_json("run.json")["fingerprint"])
+        with self.assertRaisesRegex(ContractError, "mã chấm thực thi khác nhau"):
+            compare.compare(a, c)
+        with self.assertRaises(ContractError):
+            report.render_comparison(a, c, {"metric": "accuracy"}, Path(self.tmp.name) / "no")
+        self.assertFalse((Path(self.tmp.name) / "no").exists())
+
+    def test_rule_changed_during_score_is_caught(self):
+        run = self.prepare(seed="lock", n=2)
+        runner.execute(run, fake("good"))
+        b = self.reg.get("toy")
+        original = type(b).score
+
+        def swapping(self_, ctx, cid, records):
+            self_.score = lambda *a: None  # replaces the bound scorer while scoring
+            return original(self_, ctx, cid, records)
+        try:
+            with mock.patch.object(type(b), "score", swapping):
+                locked = self.prepare(seed="lock", n=2)
+            runner.execute(locked, fake("good"))
+            with mock.patch.object(type(b), "score", swapping):
+                with self.assertRaisesRegex(ContractError, r"executable scorer changed .*after score"):
+                    runner.score(self.reg, locked, data_root=self.root)
+        finally:
+            b.__dict__.pop("score", None)
+        self.assertFalse((locked.path / "score.json").exists())
+        runner.score(self.reg, run, data_root=self.root)  # the untouched scorer still scores
+
+    def test_undeclared_metric_is_refused_declared_metric_kept(self):
+        a, b = self._scored("good"), self._scored("wrong")
+        for bad in ("undeclared_metric", "ACCURACY", "accuracy "):
+            with self.assertRaisesRegex(ContractError, "không thuộc danh sách"):
+                compare.compare(a, b, bad)
+        result = compare.compare(a, b, "accuracy")
+        self.assertEqual(result, compare.compare(a, b))
+        self.assertEqual(result["scorer_identity"], a.read_json("run.json")["scorer_identity"]["digest"])
+        self.assertEqual((result["value"], result["paired"]["a_better"], result["paired"]["unscored"]),
+                         ({"a": 1.0, "b": 0.5}, 2, 0))
+        kind, files = report.render_comparison(a, b, result, Path(self.tmp.name) / "ok")
+        self.assertEqual((kind, [f.suffix for f in files]), ("reports", [".html"]))
+
+    def test_pair_without_lock_is_refused(self):
+        a, b = self._scored("good"), self._scored("good")
+        A, B = compare._load(a), compare._load(b)
+        legacy = {**A, "run": {k: v for k, v in A["run"].items() if k != "scorer_identity"}}
+        with mock.patch.object(compare, "_load", side_effect=[legacy, B]):
+            with self.assertRaisesRegex(ContractError, "thiếu khóa nhận dạng"):
+                compare.compare(a, b)
+        rescored = {**B, "score": {**B["score"], "scorer_identity": "0" * 64}}
+        with mock.patch.object(compare, "_load", side_effect=[A, rescored]):
+            with self.assertRaisesRegex(ContractError, "chấm bằng mã khác mã đã khóa"):
+                compare.compare(a, b)
+
+    def test_score_refuses_unlocked_manifest_even_if_resealed(self):
+        run = self.prepare(seed="lock", n=2)
+        runner.execute(run, fake("good"))
+        m = run.read_json("run.json")
+        m.pop("scorer_identity")
+        with mock.patch.object(run, "read_json", side_effect=lambda name: m if name == "run.json"
+                               else Run.read_json(run, name)), \
+                mock.patch.object(run, "integrity", return_value=[]):
+            with self.assertRaisesRegex(ContractError, "without a scorer identity lock"):
+                runner.score(self.reg, run, data_root=self.root)
+
+    def test_digest_follows_helpers_constants_and_ignores_state(self):
+        mod = sys.modules[__name__]
+        probe = _Probe()
+        base = identity.scorer_identity(probe)["digest"]
+        probe.received = ["state", "changes"]
+        self.assertEqual(identity.scorer_identity(probe)["digest"], base)
+        with mock.patch.object(mod, "_WS", re.compile(r"\s+")):
+            self.assertNotEqual(identity.scorer_identity(probe)["digest"], base)
+        with mock.patch.object(mod, "_norm", lambda t: t.strip()):
+            self.assertNotEqual(identity.scorer_identity(probe)["digest"], base)
+        with mock.patch.object(probe, "score", lambda ctx, c, r: r):
+            self.assertNotEqual(identity.scorer_identity(probe)["digest"], base)
+        self.assertEqual(identity.scorer_identity(probe)["digest"], base)
+
+    def test_digest_is_stable_across_processes(self):
+        code = ("from evaluation.suite.registry import Registry; from evaluation.suite.identity import "
+                f"scorer_identity; print(scorer_identity(Registry({PKG!r}).get('toy'))['digest'])")
+        env = {**os.environ, "PYTHONHASHSEED": "random"}
+        outs = {subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, check=True,
+                               cwd=HERE.parents[2], env=env).stdout.strip() for _ in range(2)}
+        self.assertEqual(outs, {identity.scorer_identity(self.reg.get("toy"))["digest"]})
 
 class DesignerReports(Base):
     """The real Designer renderer reached through the runner and the CLI (technical fixture only)."""

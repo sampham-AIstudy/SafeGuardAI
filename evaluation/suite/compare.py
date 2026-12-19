@@ -5,6 +5,7 @@ from __future__ import annotations
 from math import comb
 
 from .contract import ContractError
+from .identity import same
 from .runs import Run
 
 
@@ -44,9 +45,24 @@ def compare(a: Run, b: Run, metric: str | None = None) -> dict:
         reasons.append("chế độ đo khác nhau (live và file)")
     if A["score"].get("scorer") != B["score"].get("scorer"):
         reasons.append("bộ chấm khác nhau")
+    ia, ib = A["run"].get("scorer_identity"), B["run"].get("scorer_identity")
+    if not ia or not ib:
+        reasons.append("thiếu khóa nhận dạng mã chấm (lần chạy chuẩn bị trước khi có khóa)")
+    elif not same(ia, ib):
+        reasons.append("mã chấm thực thi khác nhau dù tên bộ chấm có thể trùng")
+    else:
+        for side, R in (("A", A), ("B", B)):
+            if R["score"].get("scorer_identity") != R["run"]["scorer_identity"]["digest"]:
+                reasons.append(f"lần {side} được chấm bằng mã khác mã đã khóa lúc chuẩn bị")
     if reasons:
         raise ContractError("không so cặp được: " + "; ".join(reasons))
     metric = metric or A["score"]["primary_metric"]
+    declared = list(A["run"]["condition"].get("metrics") or [])
+    if metric not in declared:
+        raise ContractError(f"không so cặp được: chỉ số {metric!r} không thuộc danh sách của điều kiện "
+                            f"({', '.join(declared)})")
+    if metric not in A["score"]["metrics"] or metric not in B["score"]["metrics"]:
+        raise ContractError(f"không so cặp được: chỉ số {metric!r} thiếu trong kết quả chấm")
     lower = metric in (A["run"]["condition"].get("lower_is_better") or [])
     higher = metric in (A["run"]["condition"].get("higher_is_better") or [])
     pa = {p["item_id"]: p["scores"].get(metric) for p in A["score"]["per_item"]}
@@ -78,6 +94,7 @@ def compare(a: Run, b: Run, metric: str | None = None) -> dict:
 
     return {
         "a": a.path.name, "b": b.path.name, "fingerprint": A["run"]["fingerprint"], "metric": metric, "n": n,
+        "scorer_identity": ia["digest"],
         "value": {"a": A["score"]["metrics"].get(metric, {}).get("value"),
                   "b": B["score"]["metrics"].get(metric, {}).get("value")},
         "direction": "lower_is_better" if lower else "higher_is_better" if higher else "undeclared",
