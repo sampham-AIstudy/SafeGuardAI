@@ -1,0 +1,320 @@
+"""Integration checks of the eval-suite/1 runner with fixture benchmarks and fake systems.
+
+Minimal technical tests: no model, no Core, no benchmark data.
+Run from the project root: python -m unittest discover -s evaluation/suite/tests -t .
+"""
+
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from evaluation.suite import compare, data, replay, report, runner, sampling
+from evaluation.suite.cli import main as cli
+from evaluation.suite.contract import ContractError, leaked_keys, validate_output
+from evaluation.suite.registry import Registry
+from evaluation.suite.runs import Run, history
+from evaluation.suite.tests.toybench import toy
+
+HERE = Path(__file__).resolve().parent
+PKG = "evaluation.suite.tests.toybench"
+
+
+def fake(mode):
+    return [sys.executable, str(HERE / "fake_system.py"), mode]
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "data"
+        self.runs = Path(self.tmp.name) / "runs"
+        toy.write_data(self.root)
+        self.reg = Registry(PKG)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def prepare(self, **kw):
+        kw.setdefault("seed", "s1")
+        kw.setdefault("deadline_ms", 5000)
+        return runner.prepare(self.reg, kw.pop("bench", "toy"), "add", data_root=self.root, runs_root=self.runs, **kw)
+
+
+class Sampling(unittest.TestCase):
+    def test_deterministic_prefix_and_order_free(self):
+        pop = [f"x{i}" for i in range(100)]
+        a = sampling.sample(pop, 10, "seed", benchmark="b", benchmark_version="1", condition="c")
+        b = sampling.sample(list(reversed(pop)), 20, "seed", benchmark="b", benchmark_version="1", condition="c")
+        self.assertEqual(a["item_ids"], b["item_ids"][:10])
+        c = sampling.sample(pop, 10, "other", benchmark="b", benchmark_version="1", condition="c")
+        self.assertNotEqual(a["item_ids"], c["item_ids"])
+        with self.assertRaises(ContractError):
+            sampling.sample(pop + ["x1"], 5, "s", benchmark="b", benchmark_version="1", condition="c")
+
+
+class Contract(unittest.TestCase):
+    def test_leak_paths_and_schema(self):
+        self.assertEqual(leaked_keys({"a": [{"answer": 1}]}, {"answer"}), ["payload.a[0].answer"])
+        schema = toy.OUTPUT
+        self.assertEqual(validate_output({"answer": 3}, schema), [])
+        self.assertTrue(validate_output({"answer": "3"}, schema))
+        self.assertTrue(validate_output({"answer": True}, schema))
+        self.assertTrue(validate_output({"answer": 3, "x": 1}, schema))
+
+
+class Verify(Base):
+    def test_ok_tamper_and_cache(self):
+        b = self.reg.get("toy")
+        cache = data.VerifyCache(self.root / "cache" / "verify.json")
+        r = data.verify(b.files, self.root, cache=cache)
+        self.assertTrue(r["ok"])
+        r2 = data.verify(b.files, self.root, cache=data.VerifyCache(self.root / "cache" / "verify.json"))
+        self.assertEqual({f["method"] for f in r2["files"]}, {"stat_cache"})
+        p = self.root / "toy/note.txt"
+        p.write_bytes(b"toy attachment bytes\r")  # same size, different content
+        r3 = data.verify(b.files, self.root, cache=data.VerifyCache(self.root / "cache" / "verify.json"))
+        self.assertFalse(r3["ok"])
+        self.assertEqual(r3["files"][1]["status"], "sha256_mismatch")
+        p.write_bytes(b"short")
+        self.assertEqual(data.verify(b.files, self.root)["files"][1]["status"], "size_mismatch")
+        p.unlink()
+        self.assertEqual(data.verify(b.files, self.root)["files"][1]["status"], "missing")
+
+    def test_prepare_refuses_bad_data_and_keeps_failed_run(self):
+        (self.root / "toy/items.jsonl").write_bytes(b"x")
+        with self.assertRaises(ContractError):
+            self.prepare()
+        self.assertEqual([h["state"] for h in history(self.runs)], ["failed"])
+
+
+class Prepare(Base):
+    def test_inputs_are_answer_free_and_keyed(self):
+        run = self.prepare(n=8)
+        lines = [json.loads(l) for l in (run.path / "inputs/tasks.jsonl").read_text().splitlines()]
+        self.assertEqual(len(lines), 8)
+        keys = run.read_json("keys.json")["keys"]
+        for line in lines:
+            self.assertNotIn("answer", json.dumps(line["payload"]))
+            self.assertTrue(line["task_key"].startswith("t-"))
+            self.assertNotIn(keys[line["task_key"]], json.dumps(line))
+        with_att = [l for l in lines if l["attachments"]]
+        for l in with_att:
+            self.assertEqual(Path(l["attachments"][0]["path"]).read_bytes(), toy.NOTE)
+        self.assertEqual(runner.state_of(run), "prepared")
+
+    def test_leak_is_rejected(self):
+        with self.assertRaises(ContractError) as e:
+            self.prepare(bench="leaky")
+        self.assertIn("payload.meta.answer", str(e.exception))
+
+    def test_sample_file_must_match_population(self):
+        b = self.reg.get("toy")
+        s = sampling.sample(b.population(runner.context(b, self.root), "add"), 5, "s",
+                            benchmark="toy", benchmark_version="1", condition="add")
+        f = Path(self.tmp.name) / "s.json"
+        f.write_text(json.dumps(s))
+        run = self.prepare(sample_file=f, seed=None)
+        self.assertEqual(run.read_json("run.json")["sample"]["sha256"], s["sha256"])
+        s["item_ids"] = s["item_ids"][::-1]
+        s["sha256"] = sampling.ids_sha256(s["item_ids"])
+        f.write_text(json.dumps(s))
+        with self.assertRaises(ContractError):
+            self.prepare(sample_file=f, seed=None)
+
+
+class Live(Base):
+    def test_good_system(self):
+        run = self.prepare()
+        runner.execute(run, fake("good"))
+        doc = runner.score(self.reg, run, data_root=self.root)
+        self.assertEqual(doc["metrics"]["accuracy"]["value"], 1.0)
+        self.assertEqual(doc["coverage"]["ok"], 12)
+        self.assertEqual(doc["measured"]["items_timed"], 12)
+        self.assertEqual(doc["reported_cost"]["totals"], {"USD": 0.0})
+        self.assertEqual(run.integrity(), [])
+        self.assertGreaterEqual(doc["references_loaded_at"], run.read_json("seal.json")["sealed_at"])
+        states = [h["state"] for h in history(self.runs)]
+        self.assertEqual(states, ["scored"])
+
+    def test_failures_stay_in_denominator(self):
+        cases = {"slow": "timeout", "crash": "error", "badschema": "invalid_output", "error": "error"}
+        for mode, status in cases.items():
+            with self.subTest(mode=mode):
+                run = self.prepare(n=4, deadline_ms=1500)
+                runner.execute(run, fake(mode))
+                doc = runner.score(self.reg, run, data_root=self.root)
+                self.assertEqual(doc["n"], 4)
+                self.assertEqual(doc["metrics"]["accuracy"]["denominator"], 4)
+                self.assertEqual(doc["coverage"][status], 1, doc["coverage"])
+                self.assertEqual(doc["coverage"]["ok"], 3)
+                self.assertEqual(doc["metrics"]["accuracy"]["numerator"], 3)
+
+    def test_noise_lines_are_logged_not_parsed(self):
+        run = self.prepare(n=3)
+        runner.execute(run, fake("noise"))
+        self.assertEqual(runner.score(self.reg, run, data_root=self.root)["coverage"]["ok"], 3)
+        self.assertIn("loading model", (run.path / "stdout-extra.log").read_text())
+
+    def test_tampered_outcomes_block_scoring_and_audit(self):
+        run = self.prepare(n=3)
+        runner.execute(run, fake("good"))  # execute seals at collection
+        with (run.path / "outcomes.jsonl").open("a") as f:
+            f.write("{}\n")
+        with self.assertRaises(ContractError):
+            runner.score(self.reg, run, data_root=self.root)
+        self.assertIn("integrity.changed", {f["code"] for f in run.integrity()})
+
+    def test_cannot_execute_twice(self):
+        run = self.prepare(n=2)
+        runner.execute(run, fake("good"))
+        with self.assertRaises(ContractError):
+            runner.execute(run, fake("good"))
+
+
+class FileMode(Base):
+    def _preds(self, run, rows):
+        p = Path(self.tmp.name) / f"{run.path.name}.jsonl"
+        p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        return p
+
+    def test_missing_stays_and_duplicates_reject(self):
+        run = self.prepare(n=5)
+        lines = [json.loads(l) for l in (run.path / "inputs/tasks.jsonl").read_text().splitlines()]
+        rows = [{"type": "prediction", "task_key": l["task_key"],
+                 "output": {"answer": l["payload"]["a"] + l["payload"]["b"]}} for l in lines[:4]]
+        dup = rows + [dict(rows[0], output={"answer": -1})]
+        with self.assertRaises(ContractError):
+            runner.ingest(run, self._preds(run, dup))
+        unknown = rows + [{"type": "prediction", "task_key": "t-unknown", "output": {"answer": 1}}]
+        with self.assertRaises(ContractError):
+            runner.ingest(run, self._preds(run, unknown))
+        runner.ingest(run, self._preds(run, rows), system_name="file-test")
+        doc = runner.score(self.reg, run, data_root=self.root)
+        self.assertEqual(doc["coverage"]["missing"], 1)
+        self.assertEqual(doc["metrics"]["accuracy"]["value"], 0.8)
+        self.assertIsNone(doc["measured"]["wall_ms_mean"])
+
+
+class Compare(Base):
+    def test_same_conditions_paired(self):
+        a, b = self.prepare(seed="cmp"), self.prepare(seed="cmp")
+        runner.execute(a, fake("good"))
+        runner.execute(b, fake("wrong"))
+        for r in (a, b):
+            runner.score(self.reg, r, data_root=self.root)
+        out = compare.compare(a, b)
+        self.assertEqual(out["paired"]["a_better"], 6)
+        self.assertEqual(out["paired"]["b_better"], 0)
+        self.assertEqual(out["paired"]["equal"], 6)
+        self.assertAlmostEqual(out["paired"]["sign_test_p_two_sided"], 2 / 64)
+
+    def test_different_conditions_refused(self):
+        a, b = self.prepare(seed="x", n=4), self.prepare(seed="y", n=4)
+        for r in (a, b):
+            runner.execute(r, fake("good"))
+            runner.score(self.reg, r, data_root=self.root)
+        with self.assertRaises(ContractError):
+            compare.compare(a, b)
+
+
+class Events(Base):
+    def test_generic_replay_in_order(self):
+        run = self.prepare(n=4, interface="events", pace="fixed:1")
+        m = run.read_json("run.json")
+        self.assertEqual(m["interface"], {"kind": "events", "adapter": "generic-single/1"})
+        for p in (run.path / "inputs/events").iterdir():
+            stream = json.loads(p.read_text())
+            self.assertEqual(replay.validate(stream), [])
+            self.assertEqual(stream["adaptation"]["label"], "bản chuyển thể")
+        runner.execute(run, fake("events"))
+        doc = runner.score(self.reg, run, data_root=self.root)
+        self.assertEqual(doc["metrics"]["accuracy"]["value"], 1.0)
+        log = run.jsonl("replay.jsonl")
+        by_key = {}
+        for e in log:
+            by_key.setdefault(e["task_key"], []).append(int(e["event"][1:]))
+        for seq in by_key.values():
+            self.assertEqual(seq, sorted(seq))
+        self.assertEqual(run.read_json("system.json")["worker_starts"], 4)
+
+    def test_task_and_events_runs_are_not_comparable(self):
+        a = self.prepare(seed="z", n=3)
+        b = self.prepare(seed="z", n=3, interface="events")
+        self.assertNotEqual(a.read_json("run.json")["fingerprint"], b.read_json("run.json")["fingerprint"])
+
+    def test_validator_catches_order(self):
+        task = {"task_key": "t-1", "payload": {"question": "q", "x": "y", "z": "w"}, "attachments": []}
+        s = replay.generic_single(task, "toy", "add")
+        self.assertEqual(replay.validate(s), [])
+        s["su_kien"][2]["gio_phat"] = s["su_kien"][2]["gio_giao"] = 0
+        self.assertTrue(any("nondecreasing" in p for p in replay.validate(s)))
+
+
+class FakeModel(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        body = json.dumps({"choices": [], "usage": {"prompt_tokens": 7, "completion_tokens": 2}}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class Trace(Base):
+    def test_proxy_records_model_boundary(self):
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), FakeModel)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            run = self.prepare(n=3)
+            runner.execute(run, fake("http"), trace_upstream=f"http://127.0.0.1:{srv.server_address[1]}")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        trace = run.jsonl("trace.jsonl")
+        keys = [o["task_key"] for o in run.jsonl("outcomes.jsonl")]
+        self.assertEqual([t["task_key"] for t in trace], keys)
+        t = trace[0]
+        self.assertEqual(t["usage"], {"prompt_tokens": 7, "completion_tokens": 2})
+        self.assertEqual(t["images"][0]["sha256"],
+                         "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824")
+        self.assertEqual(t["text_chars"], 3)
+
+    def test_remote_upstream_refused(self):
+        from evaluation.suite.trace import TraceProxy
+        with self.assertRaises(ValueError):
+            TraceProxy("http://192.0.2.1:8080", Path(self.tmp.name) / "t.jsonl")
+
+
+class Cli(Base):
+    def test_end_to_end_cli_and_report(self):
+        common = ["--data-root", str(self.root), "--runs-root", str(self.runs), "--benchmarks-package", PKG]
+        self.assertEqual(cli(common + ["verify", "toy", "--full"]), 0)
+        sample = Path(self.tmp.name) / "sample.json"
+        self.assertEqual(cli(common + ["sample", "toy", "--condition", "add", "--seed", "k", "-n", "6",
+                                       "--out", str(sample)]), 0)
+        self.assertEqual(cli(common + ["run", "toy", "--condition", "add", "--sample", str(sample), "--",
+                                       *fake("good")]), 0)
+        rid = history(self.runs)[-1]["run_id"]
+        out = Path(self.tmp.name) / "report"
+        self.assertEqual(cli(common + ["report", rid, "--out", str(out)]), 0)
+        files = list(out.iterdir())
+        self.assertTrue(files)
+        text = "".join(f.read_text() for f in files if f.suffix in (".md", ".html", ".json"))
+        self.assertIn("accuracy", text)
+        self.assertNotIn('"answer"', text)
+        self.assertEqual(cli(common + ["audit", rid]), 0)
+        self.assertEqual(cli(common + ["run", "nope", "--condition", "add", "--seed", "1", "--",
+                                       *fake("good")]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

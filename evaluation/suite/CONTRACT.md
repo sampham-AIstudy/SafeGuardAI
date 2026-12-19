@@ -1,0 +1,194 @@
+# Hợp đồng Evaluation `eval-suite/1`
+
+Tài liệu này chốt ranh giới giữa bộ chạy (Engineer), module benchmark (Researcher), báo cáo (Designer) và kiểm độc lập (Reviewer). Hợp đồng chỉ đổi theo phiên bản: thêm trường tùy chọn thì giữ `eval-suite/1`, đổi nghĩa hay bỏ trường thì lên `/2` và ghi lý do ở cuối tài liệu.
+
+Mã của hợp đồng nằm ở `evaluation/suite/contract.py`. Khi tài liệu và mã khác nhau, mã là chuẩn và tài liệu phải được sửa.
+
+## Phân quyền thư mục
+
+| Thư mục | Chủ | Nội dung |
+|---|---|---|
+| `evaluation/suite/*.py`, `tests/`, `CONTRACT.md`, `README.md` | Engineer | Bộ chạy, CLI, phát lại sự kiện, ghi vết, lịch sử, so cặp |
+| `evaluation/suite/benchmarks/` | Researcher | Bộ đọc, tách đầu vào khỏi đáp án, điều kiện, giao thức có phiên bản, bảng băm, bộ chấm |
+| `evaluation/suite/reports/` | Designer | Trình bày kết quả |
+| `evaluation/suite/audit/` | Reviewer | Kiểm độc lập trên thư mục lần chạy |
+
+Dữ liệu ở `.local/evaluation/<bộ>/`, kết quả ở `.local/evaluation/runs/`, bộ đệm dẫn xuất ở `.local/evaluation/cache/<bộ>/`. Cả ba nằm ngoài Git.
+
+## 1. Module benchmark (Researcher)
+
+Mỗi tệp `evaluation/suite/benchmarks/<tên>.py` xuất một đối tượng `BENCHMARK`. Bộ chạy tự tìm mọi module có thuộc tính này. Module chỉ được dùng thư viện chuẩn của Python và `pyarrow` (có trong môi trường pixi của suite).
+
+```python
+from evaluation.suite.contract import LockedFile, Condition, Task, Attachment, DataContext
+
+class Benchmark:                          # Protocol, không cần kế thừa
+    id: str                               # "hotpotqa"; chữ thường, số, gạch ngang
+    version: str                          # phiên bản giao thức của bộ, ví dụ "1"
+    files: tuple[LockedFile, ...]         # bảng băm đã khóa, đường dẫn tương đối với gốc dữ liệu
+    conditions: dict[str, Condition]
+    reference_fields: frozenset[str]      # khóa không bao giờ được có trong Task.payload, ở mọi độ sâu
+
+    def population(self, ctx: DataContext, condition: str) -> list[str]: ...
+    def tasks(self, ctx, condition: str, item_ids: list[str]) -> Iterable[Task]: ...
+    def references(self, ctx, condition: str, item_ids: list[str]) -> dict[str, dict]: ...
+    def score(self, ctx, condition: str, records: list[dict]) -> dict: ...
+
+    # Tùy chọn
+    def attachment(self, ctx, condition: str, item_id: str, name: str) -> bytes: ...
+    def events(self, ctx, condition: str, task: Task) -> dict: ...      # luồng eval-events/1, mục 5
+```
+
+**Kiểu dữ liệu** (dataclass bất biến trong `contract.py`):
+
+| Kiểu | Trường | Ghi chú |
+|---|---|---|
+| `LockedFile` | `path`, `sha256`, `size` | `path` dạng POSIX, tương đối với `.local/evaluation/` |
+| `Condition` | `id`, `split`, `description`, `inputs`, `output_schema`, `metrics`, `scorer`, `scorer_status`, `files`, `notes`, `lower_is_better`, `higher_is_better` | `metrics[0]` là thước chính. `scorer_status` ∈ `original`, `diagnostic`, `needs_approval`, `unavailable`. `files` liệt kê đường dẫn đã khóa mà điều kiện này đọc. Thước không khai chiều thì phép so cặp chỉ nói "cao hơn/thấp hơn", không nói "tốt hơn" |
+| `Task` | `item_id`, `payload`, `attachments` | `payload` là JSON thuần, không có đáp án |
+| `Attachment` | `name`, `media_type`, `sha256`, `size` | Byte lấy qua `attachment()` |
+| `DataContext` | `root`, `cache`, `path(rel)` | `path()` chỉ trả đường dẫn đã khóa; đường khác báo lỗi |
+
+**Quy tắc:**
+
+1. `population()` trả toàn bộ mã mục của điều kiện, theo thứ tự ổn định, không trùng. Bộ chạy tự chọn mẫu, module không chọn mẫu.
+2. `tasks()` trả đúng thứ tự `item_ids`. Đầu vào phải đủ để làm bài theo điều kiện, và chỉ có thế. Bộ chạy kiểm `reference_fields` theo khóa ở mọi độ sâu và cảnh báo nếu `item_id` gốc xuất hiện trong payload.
+3. `references()` chỉ được gọi sau khi dự đoán đã niêm phong (mục 3). Module không giữ đáp án trong biến toàn cục mà `tasks()` có thể đọc.
+4. `score()` nhận mỗi mục mẫu đúng một bản ghi:
+   ```json
+   {"item_id": "…", "status": "ok|invalid_output|error|timeout|missing", "output": {…} | null, "reference": {…}}
+   ```
+   `output` là `null` khi `status` khác `ok`. Module quyết định cách tính mục không có kết quả theo thước gốc. Không được bỏ mục khỏi mẫu số, không được điền thay câu trả lời.
+5. `score()` trả:
+   ```json
+   {"scorer": "hotpot_evaluate_v1@d35fc91a",
+    "metrics": {"em": {"value": 0.41, "numerator": 41, "denominator": 100}},
+    "per_item": [{"item_id": "…", "scores": {"em": 0, "f1": 0.33}}],
+    "notes": ["…"]}
+   ```
+   `per_item` phủ đúng mọi mục mẫu. `denominator` bằng cỡ mẫu, trừ khi `notes` nêu lý do của thước gốc. `scorer` phải trùng `Condition.scorer`.
+6. Byte tệp đính kèm có thể lấy từ gói nén. Bản giải nén đặt trong `ctx.cache` và phải kiểm lại băm.
+
+## 2. Giao diện hệ được đo (`eval-io/1`)
+
+Hệ được đo không import mã Evaluation. Có hai đường, cùng một định dạng dòng JSON.
+
+**Đầu vào mỗi mục** (`tasks.jsonl` khi xuất tệp, hoặc một dòng trên stdin khi chạy trực tiếp):
+
+```json
+{"schema": "eval-io/1", "type": "task", "run_id": "…", "task_key": "t-3f9a1c0d2b7e4a51",
+ "benchmark": "hotpotqa", "condition": "distractor",
+ "payload": {…}, "output_schema": {…},
+ "attachments": [{"name": "page", "media_type": "image/png", "sha256": "…", "size": 123, "path": "/abs/…"}],
+ "deadline_ms": 60000}
+```
+
+- `task_key` là mã mờ do bộ chạy cấp theo lần chạy. Hệ không thấy `item_id` gốc, để không tra ngược được đáp án công khai.
+- Hệ chạy trực tiếp nhận thêm biến môi trường `EVAL_RUN_ID`, và `EVAL_MODEL_BASE_URL` khi bật ghi vết (mục 6).
+- Thứ tự mục là thứ tự xếp theo băm của mẫu, không phải thứ tự trong tệp gốc.
+- Tệp đính kèm là bản sao chỉ đọc trong `inputs/files/` của lần chạy. `path` là đường dẫn tuyệt đối tới bản sao đó, không bao giờ trỏ về kho dữ liệu gốc.
+- Thời hạn tính cả lúc ghi đầu vào: hệ không đọc stdin thì mục vẫn quá hạn đúng giờ.
+
+**Dự đoán** (một dòng stdout cho mỗi dòng đầu vào, hoặc một dòng trong tệp dự đoán):
+
+```json
+{"schema": "eval-io/1", "type": "prediction", "task_key": "t-…",
+ "output": {…} | null, "error": null | "mô tả",
+ "usage": {"input_tokens": 0, "output_tokens": 0, "calls": 0},
+ "cost": {"amount": 0.0, "currency": "USD"},
+ "system": {"name": "…", "version": "…", "model": "…"}}
+```
+
+- `usage`, `cost`, `system` là tùy chọn và được ghi là **hệ tự khai**. Bộ chạy không tự ước tính chi phí.
+- Dòng dự đoán được đọc chặt: khóa trùng, `NaN`/`Infinity` hoặc `schema` khác `eval-io/1` thì mục thành `invalid_output` (trực tiếp) hoặc cả tệp bị từ chối (đường tệp).
+- Dòng stdout không phải JSON được ghi vào nhật ký và bỏ qua. Lỗi của hệ được ghi vào `stderr.log`.
+
+**Trạng thái do bộ chạy gán:**
+
+| Trạng thái | Khi nào |
+|---|---|
+| `ok` | Có `output` đúng `output_schema` |
+| `invalid_output` | Có dòng nhưng `output` sai lược đồ hoặc thiếu |
+| `error` | Hệ báo `error`, hoặc tiến trình thoát giữa chừng |
+| `timeout` | Quá `deadline_ms`; bộ chạy dừng tiến trình rồi khởi động lại cho mục sau |
+| `missing` | Không có dự đoán cho mục mẫu (chủ yếu ở đường tệp) |
+
+Dự đoán trùng `task_key` hoặc `task_key` lạ làm lần nhập tệp thất bại toàn bộ, không chọn bản nào.
+
+## 3. Lần chạy và lịch sử
+
+Mỗi lần chạy là một thư mục bất biến `.local/evaluation/runs/<run_id>/`:
+
+| Tệp | Nội dung |
+|---|---|
+| `run.json` | Bản kê: phiên bản hợp đồng, bộ, điều kiện, giao thức, bộ chấm, mẫu, kết quả kiểm băm dữ liệu, commit và trạng thái sạch của mã, hệ được đo, máy, chế độ (`live`/`file`), thời hạn, dấu vân tay điều kiện |
+| `keys.json` | Ánh xạ `task_key` → `item_id` |
+| `tasks.jsonl` | Mỗi mục: `task_key`, băm và cỡ payload, băm tệp đính kèm |
+| `predictions.jsonl` | Dòng dự đoán đúng như nhận, kèm giờ nhận |
+| `outcomes.jsonl` | Trạng thái, thời gian đo bởi bộ chạy, tài nguyên, chi phí tự khai |
+| `seal.json` | SHA-256 của bản kê, đầu vào, ánh xạ mã, dự đoán, kết quả từng mục và nhật ký phát lại. Ghi ngay khi thu xong, **trước** khi đọc đáp án |
+| `score.json` | Kết quả `score()` cùng độ bao phủ theo trạng thái |
+| `score.seal.json` | SHA-256 của `score.json` ngay sau khi chấm |
+| `state.jsonl` | Nhật ký trạng thái: `preparing`, `prepared`, `running`, `collected`, `scored`, `failed`, `ingest_rejected`, `score_failed` |
+| `inputs/events/` | Luồng `eval-events/1` của từng mục, khi chọn giao diện sự kiện |
+| `trace.jsonl` | Vết ở cổng gọi mô hình, nếu có (mục 6) |
+
+Chỉ mục lịch sử là `.local/evaluation/runs/index.jsonl`, chỉ ghi thêm. Lần chạy lỗi vẫn được giữ với `state: failed`.
+
+**Niêm phong lúc chuẩn bị** (`prepare.seal.json`) ghi băm của `run.json`, `inputs/tasks.jsonl`, `tasks.jsonl` và `keys.json` trước khi hệ nhận gì. Sửa một trong bốn tệp sau đó thì bộ chạy không giao, không nhận, không chấm, không so và không lập báo cáo.
+
+Trước khi đọc đáp án, bộ chạy kiểm lại niêm phong và băm lại các tệp dữ liệu điều kiện dùng. Dữ liệu đổi sau lúc chuẩn bị thì không chấm.
+
+**Dấu vân tay điều kiện** là SHA-256 của JSON chuẩn hóa gồm: phiên bản hợp đồng, `benchmark.id`, `benchmark.version`, điều kiện và định nghĩa của nó, bảng băm các tệp điều kiện dùng, băm và hạt giống của mẫu, thời hạn mỗi mục, giao diện (`task` hoặc `events:<bộ chuyển thể>`), chế độ nhịp, và **băm nội dung đầu vào** (payload, tệp đính kèm, luồng sự kiện theo từng `item_id`, không phụ thuộc mã mờ). Hai lần chạy chỉ được so cặp khi dấu vân tay bằng nhau, cùng chế độ đo (`live`/`file`), cùng bộ chấm và cả hai qua kiểm toàn vẹn. Hệ được đo không nằm trong dấu vân tay.
+
+## 4. Chọn mẫu
+
+`sample(population, n, seed)` xếp mã theo `sha256(f"{seed}\0{item_id}")` rồi lấy `n` mã đầu. Kết quả không phụ thuộc thứ tự trong tệp hay phiên bản Python, và mẫu nhỏ là tiền tố của mẫu lớn cùng hạt giống. Tệp mẫu:
+
+```json
+{"schema": "eval-sample/1", "benchmark": "…", "benchmark_version": "…", "condition": "…",
+ "population": 7405, "population_sha256": "…", "seed": "…", "n": 200, "item_ids": ["…"], "sha256": "…"}
+```
+
+`sha256` là băm của danh sách `item_ids` nối bằng `\n`. Researcher quyết định cỡ mẫu và hạt giống trong giao thức.
+
+## 5. Luồng sự kiện `eval-events/1`
+
+Dùng để phát lại theo thứ tự cho hệ nhận sự kiện nền tảng. Sự kiện theo đúng tên trường của `lab-messaging/3` (xem `docs/project/lab-messaging-protocol.md`).
+
+```json
+{"schema": "eval-events/1", "platform_schema": "lab-messaging/3",
+ "adaptation": {"benchmark": "…", "condition": "…", "adapter": "…", "version": "1", "label": "bản chuyển thể"},
+ "hu_cau": false, "ket_thuc": 12,
+ "su_kien": [{"id": "p1", "loai": "mo_hoi_thoai", "hoi_thoai": "h1", "gio_phat": 0, "gio_giao": 0, …}],
+ "tai_san": {"<sha256>": {"kich_thuoc": 0, "kieu": "image/png", "attachment": "page"}},
+ "checkpoints": [{"id": "q1", "after": "p7", "task_key": "t-…", "payload": {…}}]}
+```
+
+- `hu_cau` là `false`: dữ liệu benchmark không phải hội thoại hư cấu của Lab, nên luồng không được nạp vào Messaging Platform.
+- Mốc hỏi `checkpoints` không phải sự kiện nền tảng. Đó là lúc Evaluation yêu cầu hệ trả lời.
+- Bộ chuyển thể chung `generic-single/1` của Engineer chỉ dùng khi module không có `events()`. Kết quả qua chuyển thể luôn được ghi là "bản chuyển thể", không phải điểm theo thước gốc.
+
+Trên stdin, hệ nhận `{"type": "event", "event": {…}}` và không trả lời, rồi nhận `{"type": "checkpoint", …}` và trả đúng một dòng `prediction`. Chế độ nhịp: `sync` (giao ngay) hoặc `fixed:<ms>` (giãn theo `gio_phat`).
+
+- Giao diện chọn lúc `prepare --interface events`; luồng được ghi và băm trước khi hệ nhận gì.
+- Mỗi mục phát vào một tiến trình mới, nên trạng thái không đi từ mục này sang mục khác.
+- Mỗi luồng hiện có đúng một mốc được chấm. Luồng nhiều mốc theo thời gian cần hợp đồng `/2`.
+- Bộ kiểm luồng gọi `simulator.messaging.protocol.validate` ở chế độ chỉ đọc, thay `hu_cau` bằng `true` chỉ trong bản sao kiểm. Mã nền tảng đóng băng không đổi.
+
+## 6. Ghi vết ở cổng gọi mô hình
+
+`python -m evaluation.suite trace-proxy` là proxy HTTP do Evaluation sở hữu, đặt giữa hệ và máy chủ mô hình tương thích OpenAI. Mỗi lời gọi ghi một dòng: thời gian, đường dẫn, băm và cỡ thân yêu cầu, mô hình, số tin, băm ảnh nhúng `data:`, mã trạng thái, băm phản hồi, `usage` máy chủ trả, độ trễ, `task_key` của mục đang chạy. Mặc định chỉ cho đích loopback; đích ngoài máy cần cờ riêng và phải có phê duyệt của người dùng trước. Mã mục trong vết là mục bộ chạy đang giao. Tiêu đề `X-Eval-Task` do hệ gửi chỉ được ghi riêng ở `claimed_task_key`.
+
+Vết này là bằng chứng độc lập về những gì đã đến mô hình. Hệ gọi mô hình không qua proxy thì phần đó được ghi "không quan sát được", không suy từ lời tự khai.
+
+## 7. Báo cáo (Designer) và kiểm độc lập (Reviewer)
+
+- `evaluation/suite/reports/__init__.py` có thể xuất `render(runs: list[dict], out_dir: Path) -> list[Path]`. Mỗi phần tử `runs` là `{"dir": Path, "run": run.json, "score": score.json | None, "outcomes": list[dict]}`. Không có module này thì bộ chạy ghi `summary.md` tối giản.
+- `evaluation/suite/audit/__init__.py` có thể xuất `check(run_dir: Path) -> list[dict]`, mỗi phát hiện `{"level": "error|warning|info", "code": "…", "message": "…"}`. Bộ chạy có sẵn `integrity` kiểm băm niêm phong và thứ tự niêm phong trước khi chấm.
+- Cả hai chỉ đọc thư mục lần chạy, không ghi vào đó.
+- Bộ chạy không gọi `render()` cho lần chạy có lỗi toàn vẹn hoặc lỗi kiểm độc lập mức `error`.
+
+## Nhật ký thay đổi
+
+- `eval-suite/1` (19/12/2026): bản đầu. Cùng ngày, trước khi có lần chạy thật, bổ sung theo bộ kiểm đối kháng của Reviewer: niêm phong lúc thu, băm `keys.json` lúc chuẩn bị, băm nội dung đầu vào trong dấu vân tay, kiểm lại dữ liệu trước khi đọc đáp án, niêm phong điểm, đọc dự đoán chặt, thời hạn gồm cả lúc ghi, chiều thước đo khai báo, mã mục trong vết do bộ chạy gán.
