@@ -131,10 +131,11 @@ Kiểm của bộ chạy dùng bộ benchmark giả `tests/toybench/` (12 phép 
 
 ## Giới hạn hiện có
 
-- Bộ chạy chưa đo được gì trên 7 bộ thật cho tới khi có module trong `benchmarks/`. Xem mục "Trạng thái tích hợp".
+- Đã kiểm kỹ thuật trên 7 bộ thật (11 điều kiện) bằng hệ không có mô hình. Chưa có số đo năng lực nào của hệ thật.
+- LongMemEval `m` nạp tệp lớn: dựng tổng thể khoảng 36 giây, chuẩn bị 3 mục khoảng 63 giây. FLEURS `test` dùng khoảng 2,2 GB RAM khi chuẩn bị. Đây là chi phí đọc trong module, không phải giới hạn của bộ chạy.
 - Một mục, một mốc chấm. Đánh giá theo nhiều mốc thời gian trong một hội thoại cần hợp đồng `/2`.
 - Chạy tuần tự một hệ một mục. Chưa có chạy song song hay tiếp tục lần chạy dở; lần chạy dở được giữ ở trạng thái `failed`, chạy lại là lần chạy mới.
-- Bộ chuyển thể chung `generic-single/1` chỉ là đường kỹ thuật. Luồng sự kiện có ý nghĩa cho LoCoMo và LongMemEval cần `events()` của Researcher.
+- Bộ chuyển thể chung `generic-single/1` chỉ là đường kỹ thuật. Chưa module nào có `events()`, nên luồng sự kiện của LoCoMo và LongMemEval hiện là bản chuyển thể chung, chưa phải trình bày theo thời gian thật của bộ gốc.
 - Proxy đệm toàn bộ phản hồi, nên hệ dùng stream nhận một khối. Nội dung không đổi, thời gian từng token phía hệ thì đổi.
 - Proxy chỉ thấy lời gọi HTTP đi qua nó. Mô hình nạp trong tiến trình của hệ thì không có vết độc lập.
 - Kiểm dấu trong `compare` chỉ là chẩn đoán. Phép thống kê chính thức thuộc giao thức của Researcher.
@@ -146,7 +147,36 @@ Cập nhật lần cuối: 19/12/2026.
 
 | Phần | Trạng thái |
 |---|---|
-| Bộ chạy, CLI, phát lại sự kiện, ghi vết, lịch sử, so cặp | Có, đã kiểm bằng bộ giả |
-| Module 7 bộ (`benchmarks/`, Researcher) | Chưa có tại thời điểm cập nhật |
+| Bộ chạy, CLI, phát lại sự kiện, ghi vết, lịch sử, so cặp | Có; kiểm bằng bộ giả và trên 7 bộ thật |
+| Module 7 bộ (`benchmarks/`, Researcher) | Có 7 module, 11 điều kiện; cả 11 qua `verify`, `population`, `prepare`, `ingest`, `score` |
 | Bộ trình bày (`reports/`, Designer) | Chưa có; bộ chạy dùng `summary.md` tối giản |
-| Kiểm độc lập (`audit/`, Reviewer) | Có; các ca nhắm vào bộ chạy đều qua |
+| Kiểm độc lập (`audit/`, Reviewer) | Có; 46 ca qua, 1 ca chờ `reports/` |
+
+### Kiểm tích hợp với dữ liệu thật
+
+Chỉ kiểm kỹ thuật: hệ `null_system` không gọi mô hình, trả lỗi cho mọi mục. Điểm số thu được không mang ý nghĩa năng lực.
+
+| Bộ | Điều kiện | Tổng thể | Đính kèm | Đường đã chạy |
+|---|---|---:|---|---|
+| AVeriTeC | dev | 500 | — | tệp |
+| FEVER | dev | 19.998 | — | tệp |
+| FLEURS-vi | test / validation | 857 / 361 | âm thanh WAV | tệp; validation thêm sự kiện |
+| HotpotQA | distractor / fullwiki | 7.405 / 7.405 | — | tệp; distractor thêm trực tiếp |
+| LoCoMo | text-qa | 1.986 | — | tệp, sự kiện |
+| LongMemEval | m / oracle / s | 500 mỗi điều kiện | — | tệp; oracle thêm sự kiện |
+| SP-DocVQA | val-image | 5.349 | ảnh PNG | tệp, trực tiếp |
+
+Lệnh tái lập, chạy từ gốc dự án:
+
+```bash
+PY=evaluation/suite/.pixi/envs/default/bin/python
+R=.local/evaluation/suite-dev/integ   # thư mục lượt chạy riêng cho kiểm tích hợp
+$PY -m evaluation.suite verify --full
+$PY -m evaluation.suite --runs-root $R population hotpotqa --condition distractor
+$PY -m evaluation.suite --runs-root $R prepare hotpotqa --condition distractor -n 3 --seed integ-1
+$PY -m evaluation.suite --runs-root $R ingest <run_id> --predictions <tệp rỗng> --system-name empty-file
+$PY -m evaluation.suite --runs-root $R score <run_id>
+$PY -m evaluation.suite --runs-root $R audit <run_id>
+```
+
+Cùng mẫu `-n 3 --seed integ-1` cho cùng dấu vân tay ở hai lượt chạy riêng. `compare` từ chối so một lượt trực tiếp với một lượt nhận tệp, đúng như hợp đồng.
