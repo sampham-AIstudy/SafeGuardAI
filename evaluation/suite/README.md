@@ -118,16 +118,19 @@ Ví dụ đủ các trường hợp lỗi nằm ở `tests/fake_system.py`. Đó
 | RAM đỉnh | Bộ chạy lấy mẫu mỗi 0,2 giây | Đỉnh ngắn hơn chu kỳ có thể bị bỏ sót |
 | GPU | `nvidia-smi`, nếu có và bật `--gpu` | Bộ nhớ toàn thiết bị, gồm cả tiến trình khác. Máy WSL hiện không có `nvidia-smi` trong PATH; bộ chạy thử thêm `/usr/lib/wsl/lib/nvidia-smi` |
 | Lời gọi mô hình, token | Proxy ghi vết | Chỉ những lời gọi đi qua proxy. Gọi thẳng thì ghi "không quan sát được" |
-| Chi phí | Hệ tự khai | Bộ chạy không ước tính. Đường tệp không có số đo của bộ chạy |
+| Chi phí | Hệ tự khai | Bộ chạy không ước tính. Chỉ cộng `amount` hữu hạn với mã tiền tệ ba chữ in hoa; mục sai dạng được đếm ở `items_with_invalid_cost`. Đường tệp không có số đo của bộ chạy |
 
 ## Kiểm thử
 
 ```bash
 $PY -m unittest discover -s evaluation/suite/tests -t .   # bộ chạy, Engineer
+$PY -m unittest discover -s evaluation/suite/benchmarks -t .   # module benchmark, Researcher
 $PY -m unittest discover -s evaluation/suite/audit -t .   # kiểm độc lập, Reviewer
 ```
 
-Kiểm của bộ chạy dùng bộ benchmark giả `tests/toybench/` (12 phép cộng) và hệ giả `tests/fake_system.py`. Đây là dữ liệu kỹ thuật tối thiểu, không phải dữ liệu đánh giá. Các ca gồm: chọn mẫu, kiểm băm và bộ đệm, lộ đáp án, mẫu lệch tập mục, hệ đúng, quá hạn, sập, sai lược đồ, báo lỗi, dòng rác, sửa sau niêm phong, chạy lại lần hai, thiếu mục và dự đoán trùng ở đường tệp, so cặp và từ chối so khác điều kiện, phát lại sự kiện đúng thứ tự, proxy ghi vết, CLI đầu cuối.
+Kiểm của bộ chạy dùng bộ benchmark giả `tests/toybench/` (12 phép cộng) và hệ giả `tests/fake_system.py`. Đây là dữ liệu kỹ thuật tối thiểu, không phải dữ liệu đánh giá. Các ca gồm: chọn mẫu, kiểm băm và bộ đệm, lộ đáp án, mẫu lệch tập mục, hệ đúng, quá hạn, sập, sai lược đồ, báo lỗi, dòng rác, sửa sau niêm phong, chạy lại lần hai, thiếu mục và dự đoán trùng ở đường tệp, chi phí tự khai sai dạng, so cặp và từ chối so khác điều kiện, phát lại sự kiện đúng thứ tự, proxy ghi vết, CLI đầu cuối.
+
+Kiểm tích hợp yêu cầu toàn bộ cây dự án (bộ kiểm luồng sự kiện của Platform) và `.local/evaluation/`. Ngày 20/12/2026, trên bản xuất sạch của commit kèm `.local/evaluation/` nối vào: bộ chạy 24/24, module 9/9, kiểm độc lập 45 đạt và 1 bỏ qua chờ `reports/`.
 
 ## Giới hạn hiện có
 
@@ -143,14 +146,14 @@ Kiểm của bộ chạy dùng bộ benchmark giả `tests/toybench/` (12 phép 
 
 ## Trạng thái tích hợp
 
-Cập nhật lần cuối: 19/12/2026.
+Cập nhật lần cuối: 20/12/2026.
 
 | Phần | Trạng thái |
 |---|---|
 | Bộ chạy, CLI, phát lại sự kiện, ghi vết, lịch sử, so cặp | Có; kiểm bằng bộ giả và trên 7 bộ thật |
 | Module 7 bộ (`benchmarks/`, Researcher) | Có 7 module, 11 điều kiện; cả 11 qua `verify`, `population`, `prepare`, `ingest`, `score` |
 | Bộ trình bày (`reports/`, Designer) | Chưa có; bộ chạy dùng `summary.md` tối giản |
-| Kiểm độc lập (`audit/`, Reviewer) | Có; 46 ca qua, 1 ca chờ `reports/` |
+| Kiểm độc lập (`audit/`, Reviewer) | Có; 45 ca qua, 1 ca chờ `reports/` |
 
 ### Kiểm tích hợp với dữ liệu thật
 
