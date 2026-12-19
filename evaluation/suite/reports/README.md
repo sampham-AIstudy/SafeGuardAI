@@ -12,6 +12,8 @@ Mở tệp HTML trong thư mục đích bằng trình duyệt. Mỗi trang tự 
 
 ## Cách diễn giải
 
+- **Phiên bản.** Phân biệt hợp đồng dùng chung `eval-suite/1`, giao thức bài và bộ chấm. LongMemEval dùng giao thức v2 cho cả S, M và Oracle. S và M dùng bộ xếp hạng phiên `longmemeval-session-rank/2`. Oracle vẫn dùng `longmemeval-oracle-qa/1`. Cả ba chưa đo điểm hỏi đáp. Báo cáo từ chối lượt có phiên bản hoặc điều kiện khác bản đăng ký hiện tại. Không sửa nhãn lượt cũ để so với lượt mới. So cặp còn yêu cầu cùng khóa mã chấm.
+
 - **Phạm vi.** Kiểm kỹ thuật chỉ xác nhận đường chạy. Điểm thành phần chỉ có nghĩa trong điều kiện đã ghi. Với 7 bộ, hợp đồng v1 chưa phân loại mục đích từng lượt nên trang ghi rõ khi chưa biết. Chưa nghiệm thu Core, chưa đo khả năng tự phát hiện theo thời gian. Không cộng các chỉ số thành điểm chung.
 - **Mẫu.** Đầu trang ghi số mục chọn trên tổng thể. Mỗi dòng kết quả có mẫu số riêng. CER dùng số ký tự chuẩn. Tử số F1 có thể là tổng điểm lẻ. Số hiển thị làm tròn tới 8 chữ số có nghĩa. Phân biệt chưa chấm cả lượt, chưa đo từng chỉ số và điểm 0.
 - **Căn cứ.** Đọc riêng các dòng đáp án, căn cứ và kết hợp khi có. HotpotQA cấp sẵn đoạn văn ở cả hai điều kiện. Đúng định dạng chưa xác nhận đáp án đúng. Xem [giao thức từng bộ](../benchmarks/README.md) để kiểm các ngoại lệ.

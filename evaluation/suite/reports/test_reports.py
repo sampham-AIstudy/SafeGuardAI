@@ -3,6 +3,7 @@
 import unittest
 
 from ..contract import ContractError, STATUSES
+from ..identity import SCHEME
 from ..registry import Registry
 from . import render_run, render_compare
 
@@ -11,12 +12,14 @@ PRIVATE = 'private-marker<script src="https://invalid.example"></script>'
 
 
 def fixture(benchmark, cid, side="a"):
-    spec = Registry().get(benchmark).conditions[cid]
-    manifest = dict(benchmark=dict(id=benchmark, version="1"), condition=spec.as_dict(),
+    bench = Registry().get(benchmark)
+    spec = bench.conditions[cid]
+    manifest = dict(benchmark=dict(id=benchmark, version=bench.version), condition=spec.as_dict(),
+                    scorer_identity=dict(scheme=SCHEME, python_magic="test", digest="b"*64),
                     sample=dict(n=4, population=5, seed=PRIVATE), contract="eval-suite/1",
                     run_id=f"20261220T120000Z-{benchmark}-{cid}-" + side * 6,
                     deadline_ms=60000, interface={"kind": "task"}, fingerprint="a"*64, note=PRIVATE)
-    score = dict(scorer=spec.scorer, primary_metric=spec.metrics[0],
+    score = dict(scorer=spec.scorer, scorer_identity="b"*64, primary_metric=spec.metrics[0],
                  coverage=dict(zip(STATUSES, (1, 1, 0, 1, 1))),
                  metrics={k: dict(value=None, reason=PRIVATE) for k in spec.metrics},
                  measured=None, reported_cost=dict(totals={PRIVATE: 1, "USD": 0}, items_with_cost=1),
@@ -27,7 +30,7 @@ def fixture(benchmark, cid, side="a"):
 
 def pair(a, b):
     return dict(a=a["run"]["run_id"], b=b["run"]["run_id"], n=4, fingerprint="a"*64,
-                metric="cer", direction="lower_is_better", status_pairs={"ok|ok": 1, "timeout|timeout": 1,
+                scorer_identity="b"*64, metric="cer", direction="lower_is_better", status_pairs={"ok|ok": 1, "timeout|timeout": 1,
                 "invalid_output|invalid_output": 1, "missing|missing": 1},
                 paired=dict(a_higher=1, b_higher=0, equal=3, unscored=0,
                             mean_diff_b_minus_a=-0.25, sign_test_p_two_sided=1))
@@ -52,6 +55,43 @@ class Reports(unittest.TestCase):
                     for name in bench.conditions[cid].metrics:
                         self.assertIn(name, page)
         self.assertEqual(count, 11)
+
+    def test_longmem_protocol_and_scorer_are_separate(self):
+        for cid in ("s", "m", "oracle"):
+            with self.subTest(cid=cid):
+                a, b = [fixture("longmemeval", cid, side) for side in "ab"]
+                result = pair(a, b)
+                result.update(metric="qa_accuracy", direction="undeclared",
+                              paired=dict(a_higher=0, b_higher=0, equal=0, unscored=4,
+                                          mean_diff_b_minus_a=None, sign_test_p_two_sided=None))
+                for html in (render_run(a), render_compare(result, a, b)):
+                    self.assertIn("eval-suite/1 · Giao thức bài v2", html)
+                    self.assertIn("longmemeval-oracle-qa/1" if cid == "oracle"
+                                  else "longmemeval-session-rank/2", html)
+                    self.assertIn("Chưa đo", html)
+                b["run"]["benchmark"]["version"] = "1"
+                with self.assertRaises(ContractError):
+                    render_run(b)
+                with self.assertRaises(ContractError):
+                    render_compare(result, a, b)
+
+    def test_reject_mixed_history_even_with_same_fingerprint(self):
+        a = fixture("fleurs-vi", "test")
+        for field, key, wrong in (("benchmark", "version", "2"), ("condition", "split", PRIVATE),
+                                  ("run", "contract", "eval-suite/2"), ("score", "scorer", PRIVATE),
+                                  ("score", "scorer_identity", "c"*64), ("run", "scorer_identity", None)):
+            with self.subTest(field=field, key=key):
+                b = fixture("fleurs-vi", "test", "b")
+                target = b["run"][field] if field in ("benchmark", "condition") else b[field]
+                target[key] = wrong
+                if key != "scorer_identity":
+                    with self.assertRaises(ContractError):
+                        render_run(b)
+                with self.assertRaises(ContractError):
+                    render_compare(pair(a, b), a, b)
+        b = fixture("fleurs-vi", "validation", "b")
+        with self.assertRaises(ContractError):
+            render_compare(pair(a, b), a, b)
 
     def test_unscored(self):
         a = fixture("longmemeval", "oracle")

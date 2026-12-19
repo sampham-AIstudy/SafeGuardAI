@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 
 from ..contract import ContractError, STATUSES
+from ..identity import same
 from ..registry import Registry
 
 BENCH = {"hotpotqa": "HotpotQA", "averitec": "AVeriTeC", "fever": "FEVER",
@@ -89,23 +90,29 @@ def mode(bundle):
                 "Chưa rõ cách thu")
 
 
-def scope(run):
+def scope(bundle):
+    run = bundle["run"]
     bid, cond = run["benchmark"]["id"], run["condition"]
     cid = cond["id"]
-    if run["contract"] != "eval-suite/1" or bid not in BENCH or run["benchmark"]["version"] != "1":
+    if run["contract"] != "eval-suite/1" or bid not in BENCH:
         raise ContractError("Chưa hỗ trợ giao thức báo cáo này.")
     if bid in ("toy", "audit"):
-        if cid not in ("plain", "aided", "add"):
+        if run["benchmark"].get("version") != "1" or cid not in ("plain", "aided", "add"):
             raise ContractError("Điều kiện kiểm chưa hỗ trợ.")
-        return cid, "Mẫu kiểm", "Các số dưới đây chỉ minh họa cách đọc báo cáo.", "Bộ chấm kỹ thuật"
+        return "1", cid, "Mẫu kiểm", "Các số dưới đây chỉ minh họa cách đọc báo cáo.", "Bộ chấm kỹ thuật"
     # Trust shipped protocol constants, not similarly named fields in the bundle.
-    spec = Registry().get(bid).conditions.get(cid)
+    benchmark = Registry().get(bid)
+    if benchmark.version != run["benchmark"].get("version"):
+        raise ContractError("Phiên bản bài khác giao thức đã đăng ký.")
+    spec = benchmark.conditions.get(cid)
     if spec is None or spec.as_dict() != cond:
         raise ContractError("Điều kiện khác giao thức đã đăng ký.")
+    if bundle["score"] is not None and bundle["score"].get("scorer") != spec.scorer:
+        raise ContractError("Bộ chấm không khớp với điều kiện đã đăng ký.")
     limit = LIMITS[bid]
     if bid == "longmemeval" and cid == "oracle":
         limit = "Phiên liên quan được cấp sẵn. Không đo tự tìm."
-    return cid, spec.split, limit, spec.scorer
+    return benchmark.version, cid, spec.split, limit, spec.scorer
 
 
 def value(key, score):
@@ -197,7 +204,11 @@ def paired(result):
 def page(bundles, result=None):
     run = bundles[0]["run"]
     bid, cond, sample = run["benchmark"]["id"], run["condition"], run["sample"]
-    cid, split, limit, scorer = scope(run)
+    version, cid, split, limit, scorer = scope(bundles[0])
+    for other in bundles[1:]:
+        scope(other)
+        if run["benchmark"] != other["run"]["benchmark"] or cond != other["run"]["condition"]:
+            raise ContractError("Cặp khác bài, phiên bản hoặc điều kiện.")
     scores = [b["score"] for b in bundles]
     technical = bid in ("toy", "audit")
     title = "So sánh hai lượt" if result else "Báo cáo một lượt"
@@ -210,7 +221,7 @@ def page(bundles, result=None):
     origin = "".join(f'<div><b>Lượt {"AB"[i]}</b> · {ident(b["run"])} · {mode(b)}</div>'
                      for i, b in enumerate(bundles))
     meta = (f'<p>{escape(cid)} · Tập {escape(split)} · {interface[run["interface"]["kind"]]} · '
-            f'Hạn {num(run["deadline_ms"])} ms</p><p>eval-suite/1 · Giao thức bài v1 · {escape(scorer)}'
+            f'Hạn {num(run["deadline_ms"])} ms</p><p>eval-suite/1 · Giao thức bài v{escape(version)} · {escape(scorer)}'
             f' · {kind} · Mã điều kiện {token}</p>{origin}')
     if scores[0]:
         key = result["metric"] if result else scores[0]["primary_metric"]
@@ -245,6 +256,10 @@ def render_compare(result: dict, a: dict, b: dict) -> str:
                 or result[side] != m["run_id"] or result["n"] != m["sample"]["n"]
                 or result["metric"] not in bundle["score"]["metrics"]):
             raise ContractError("Kết quả không khớp cặp đã chọn.")
+    lock = a["run"].get("scorer_identity")
+    if (not same(lock, b["run"].get("scorer_identity")) or not lock.get("digest")
+            or any(item.get("scorer_identity") != lock["digest"] for item in (result, a["score"], b["score"]))):
+        raise ContractError("Cặp thiếu khóa hoặc khác mã chấm.")
     if mode(a) != mode(b) or a["score"]["scorer"] != b["score"]["scorer"]:
         raise ContractError("Cặp khác cách thu hoặc bộ chấm.")
     return page([a, b], result)
