@@ -13,7 +13,8 @@ FILES = {key: f"longmemeval-cleaned/longmemeval_{name}.json"
 RANK_METRICS = ("recall_all@5", "ndcg_any@5", "recall_all@10", "ndcg_any@10")
 JUDGE_REASON = "Chưa cấu hình và duyệt giám khảo theo giao thức LongMemEval gốc."
 NOTES = ("Giữ thứ tự phiên và lượt. Mã phiên nguồn và cờ đáp án được giữ riêng.",
-         "Mẫu số truy hồi loại các câu _abs như bản gốc. Điểm hỏi đáp cần giám khảo.")
+         "Theo công thức gốc chỉ áp dụng Recall-all và nDCG-any theo phiên tại 5 và 10. "
+         "Mẫu số truy hồi loại các câu _abs. Điểm hỏi đáp cần giám khảo.")
 ANSWER_SCHEMA = {"type": "string", "maxLength": 4096}
 
 
@@ -97,6 +98,11 @@ def _reference(row):
                 original_gold - {raw for raw, _, _ in session_map.values()})}
 
 
+def _dcg(relevant_ranks):
+    # LongMemEval gives both the first and second rank full weight.
+    return math.fsum(1 / math.log2(max(2, rank)) for rank in relevant_ranks)
+
+
 def _ranking(row):
     ref = row["reference"]
     if ref["abstention"]:
@@ -112,15 +118,15 @@ def _ranking(row):
     for k in (5, 10):
         top = ranked[:k]
         scores[f"recall_all@{k}"] = int(bool(gold) and not ref["absent_gold"] and gold <= set(top))
-        ideal = sum(1 / math.log2(i + 2) for i in range(min(k, len(gold))))
-        actual = sum(1 / math.log2(i + 2) for i, session in enumerate(top) if session in gold)
+        ideal = _dcg(range(1, min(k, len(gold)) + 1))
+        actual = _dcg(rank for rank, session in enumerate(top, start=1) if session in gold)
         scores[f"ndcg_any@{k}"] = actual / ideal if ideal else 0.0
     return scores
 
 
 class LongMemEval:
     id = "longmemeval"
-    version = "1"
+    version = "2"
     files = locked("longmemeval-cleaned")
     reference_fields = frozenset({"answer", "answer_session_ids", "haystack_session_ids",
                                   "question_type", "question_id", "has_answer", "abstention"})
@@ -130,7 +136,7 @@ class LongMemEval:
                        object_schema(answer=ANSWER_SCHEMA, ranked_sessions=array(STRING)) if key != "oracle"
                        else object_schema(answer=ANSWER_SCHEMA),
                        (*RANK_METRICS, "qa_accuracy") if key != "oracle" else ("qa_accuracy",),
-                       "longmemeval-session-rank/1" if key != "oracle" else "longmemeval-oracle-qa/1",
+                       "longmemeval-session-rank/2" if key != "oracle" else "longmemeval-oracle-qa/1",
                        "original" if key != "oracle" else "needs_approval", (path,),
                        notes=NOTES if key != "oracle" else (
                            "Điều kiện Oracle cấp sẵn các phiên liên quan theo bản phát hành. "
