@@ -243,10 +243,22 @@ class Adversarial(flow.FlowCase):
         r = self.prepare()
         row = flow.prediction(r.jsonl("tasks.jsonl")[0]["task_key"])
         row["cost"] = {"amount": 3, "currency": MARK}
-        try:
-            self.ingest(r, [row])
-            self.score(r)
-            _, pages = report.render([r], self.root / "page")
-        except ContractError:
-            return
+        self.ingest(r, [row])
+        cost = self.score(r)["reported_cost"]
+        self.assertEqual(cost["items_with_invalid_cost"], 1)
+        self.assertEqual(cost["totals"], {})
+        self.assertFalse(flow.errors(r))
+        _, pages = report.render([r], self.root / "page")
         self.assertFalse(any(MARK in p.read_text() for p in pages))
+
+    def test_invalid_cost_total_rechecked(self):
+        from .history import _costs
+
+        declared = [dict(reported=dict(cost=dict(currency=MARK, amount=1)))]
+        summary = dict(source="system-reported", items_with_cost=0, items_with_invalid_cost=1, totals={})
+        for change in (dict(items_with_invalid_cost=0), dict(totals={MARK: 1}), dict(extra=MARK)):
+            with self.subTest(change=change):
+                flags = []
+                _costs(declared, dict(reported_cost={**summary, **change}), lambda *f: flags.append(f))
+                self.assertEqual(flags[0][0], "audit.cost")
+                self.assertNotIn(MARK, str(flags))

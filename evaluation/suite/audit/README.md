@@ -2,6 +2,30 @@
 
 Phạm vi là tính đúng của phép đo và khả năng truy lại kết quả. Các ca dưới đây là kiểm kỹ thuật tối thiểu. Không có điểm mô hình, Core hay mốc so sánh năng lực.
 
+## Kết luận trên bản tích hợp `fdf71fb`
+
+**Tám ca từng chờ đều đạt. Còn chặn nhãn chấm gốc của LongMemEval S và M.** Trên bản xuất riêng gồm `evaluation/suite` và bộ kiểm sự kiện có sẵn ở `simulator/messaging`, 46/46 ca ban đầu đạt. Khi thêm các đối chứng trong thư mục này, 49/50 phương thức kiểm đạt, không bỏ qua. Một phương thức trượt ở bốn tổ hợp S/M với k = 5/10. Cây tích hợp `5e990d0` cũng cho kết quả đó. Đây là kết quả tại hai mốc trên, cần chạy lại khi sửa.
+
+### Sai trọng số thứ hạng
+
+Một phiên đúng trong ba phiên. Từng lần đặt nó ở một hạng. Vì điểm lý tưởng là 1, giá trị nDCG bằng đúng trọng số của hạng đó.
+
+| Hạng phiên đúng | [Mã tác giả, hàm dcg và ndcg](https://github.com/xiaowu0162/LongMemEval/blob/main/src/retrieval/eval_utils.py#L4-L20) | `longmemeval-session-rank/1` |
+|---|---|---|
+| 1 | 1 | 1 |
+| 2 | 1 | 0,63093 |
+| 3 | 0,63093 | 0,5 |
+
+Mã tác giả cho hạng 1 trọng số 1 và chia các hạng tiếp theo cho log cơ số 2 của hạng. Bản tích hợp dùng log của hạng cộng 1. Cả tử số và mẫu số lý tưởng đều cần đối chiếu. Đường báo cáo lấy nhãn “Theo phép chấm gốc” từ điều kiện đã đăng ký. **Researcher** cần sửa theo nguồn hoặc ghi rõ là chẩn đoán riêng, đổi mã bộ chấm cùng tài liệu và giữ lịch sử riêng. Khi hai phiên đúng ở hạng 2 và 3, bản tích hợp cho 0,69343 so với 0,81546 theo nguồn. Ba mục có thứ hạng, một mục quá hạn và một mục giữ ngỏ cho Recall-all 3/4 đúng như dự kiến. Câu giữ ngỏ nằm ngoài mẫu số truy hồi. Chưa đo hỏi đáp.
+
+### Những gì được kiểm trực tiếp
+
+- Bảy ca cũ ở `Readers` và `Arithmetic` kiểm gói đề, tệp kèm, thiếu đầu ra, khai báo dữ liệu và bốn phép tính. Ca thứ tám kiểm HTML. Đối chiếu khai báo 18 tệp dùng kích thước và danh mục băm cục bộ. Lượt độc lập này không băm lại toàn kho.
+- `test_integrated` dùng mô-đun thật với tệp giả lập tối thiểu, chỉ thay khóa tệp trên bản sao bộ đọc. Chạy từ chuẩn bị đến nhập tệp trống, chấm và xuất 11 trang đơn, hai trang cặp. Kiểm cả mã phiên gợi đáp án, cờ `has_answer`, trường giữ riêng, đường dẫn và chuỗi tự khai. Chưa thấy chuỗi đánh dấu riêng bị lộ trong gói đã kiểm hay HTML. Hai mục thiếu cùng được 0 trên FEVER, còn cặp Oracle được ghi chưa chấm được. FLEURS dùng mẫu số ký tự. Chặn so khác điều kiện ở HotpotQA, LongMemEval và FLEURS. Chỉ đọc HTML xuất thật, chưa kiểm lại bố cục trên trình duyệt.
+- Đã chạy đối chiếu bộ chấm gốc HotpotQA cho sáu chỉ số trên ba mục kỹ thuật. FEVER đối chiếu quy tắc theo mã nguồn, có ca 4/5 đúng nhãn nhưng 2/5 strict. DocVQA kiểm ca tính ANLS cục bộ. LoCoMo, AVeriTeC và FLEURS kiểm đúng giới hạn của phép chẩn đoán. Chưa xác nhận tương đương mọi thước gốc, bộ chuẩn hóa FST, dịch vụ chấm hoặc giám khảo. Chưa xác nhận tiến trình độc lập không thể truy cập kho đáp án.
+- `probe_identity` quan sát giới hạn của phép so. Hai tệp dự đoán cùng một từ có dấu cách cuối. Chỉ thay cách xử lý khoảng trắng trong bộ chấm kỹ thuật trong bộ nhớ và giữ tên `technical/1`. Hệ thống vẫn xuất HTML so 0 với 1. **Engineer** cần phân biệt nhận dạng theo tên với khóa phần mã thực thi. Trước khi dùng cho so phiên bản, giữ riêng mã và băm bộ chấm cùng phần chuẩn hóa ở lúc chuẩn bị và lúc chấm, chặn khác biệt hoặc xác minh độc lập. Tên chỉ số lạ cũng được API nhận và trả một cặp chưa chấm. Nên bác tên ngoài danh sách. Lệnh dò in hành vi thực tế, không tự xác nhận đạt.
+- Bản cũ `67e8881` từng in nguyên chuỗi mã tiền tệ. Sau cập nhật của bộ chạy, lớp kiểm trong `audit/history.py` đối chiếu số mục khai sai bị loại, số mục hợp lệ và tổng từng loại. Cảnh báo nếu đã loại đúng. Chặn số âm, lệch đếm, sai tổng hoặc chuỗi thừa ở phần chi phí. Kiểm dạng ba chữ in hoa, chưa xác nhận đó là loại tiền có thật. Lead cần chạy lại độc lập phần thay đổi trong `audit/`.
+
 ## Đối chiếu với Engineer, Researcher và Designer
 
 ### Bộ chạy
@@ -28,7 +52,8 @@ export PYTHONDONTWRITEBYTECODE=1
 export TMPDIR="$PWD/evaluation/suite/audit"
 PY=evaluation/suite/.pixi/envs/default/bin/python
 "$PY" -B -m unittest discover -v -s evaluation/suite/audit -t .
-"$PY" -B -m unittest evaluation.suite.tests.test_suite.Cli
+"$PY" -B -m unittest evaluation.suite.audit.test_integrated
+"$PY" -B -m evaluation.suite.audit.probe_identity
 ```
 
 Khi chỉ cần kiểm một hồ sơ đã có, gọi `evaluation.suite.audit.check(Path(...))` từ Python, hoặc dùng lệnh `audit` của suite. Phần này chỉ đọc thư mục được chỉ định. Không tra đáp án hay gọi lại bộ chấm. Việc tách mẫu và rò đáp án cần đối chứng ở bộ đọc. Không thể chứng minh hoàn toàn bằng cách đọc lịch sử sau chấm.
@@ -57,15 +82,3 @@ Khi chỉ cần kiểm một hồ sơ đã có, gọi `evaluation.suite.audit.ch
 | [SP-DocVQA](https://site.docvqa.org/challenges/2020) | Câu hỏi và trang tương ứng, kiểm riêng có hay không cấp văn bản nhận dạng, đáp án thay thế và khoảng cách chuỗi | Điểm gần đúng cao vẫn có thể sai một chữ số. Điểm validation không phải điểm test ẩn. |
 
 Ca HotpotQA `hotpot_records` cố ý làm độ chính xác và độ bao phủ trái chiều giữa đáp án và căn cứ. Bộ chấm gốc cho F1 kết hợp 1/2 ở mục đầu, thay vì tích hai F1 là 4/9. Mục thứ hai có “no way” so với “no”, mục thứ ba thiếu. Tổng là 1/6, giữ cả ba trong mẫu số.
-
-### Rủi ro còn lại khi xuất chi phí
-
-Trên `67e8881` chưa có kiểm trường tiền tệ, `test_cost_cannot_disclose_raw_strings` đặt ký hiệu giữ riêng vào `cost.currency` của một dòng dự đoán hợp lệ. Báo cáo Markdown đã in nguyên chuỗi do hệ tự khai. Bộ kiểm độc lập nay chặn báo cáo qua `report.render` khi mã tiền tệ là văn bản tự do, số tiền âm hoặc tổng không khớp. Kiểm định dạng tạm theo mã ba chữ cái viết hoa như USD, VND, không xác nhận tên tiền tệ có thật. Cần **Engineer** thống nhất định dạng ở bước nhập, **Designer** không đưa chuỗi tự khai lên trang và **Lead** chạy lại độc lập. Gọi trực tiếp bộ trình bày ngoài đường kiểm, tệp điểm thô và các lệnh in thông tin thô chưa được bảo đảm bởi lớp kiểm này.
-
-## Điều kiện đóng kiểm tích hợp
-
-Lượt kiểm bộ chạy `67e8881` có 38 ca đạt, 8 ca chưa chạy do thiếu module. Bài kiểm dòng lệnh kỹ thuật riêng `Cli` chạy được. Chưa xác nhận module benchmark hoặc giao diện HTML qua bằng chứng đó.
-
-- **Researcher** · Khi bàn giao, kiểm tên điều kiện, mã chỉ số, cấu trúc tham chiếu và quy ước mẫu số. `test_benchmarks.py` có 7 ca chờ đối chiếu với mã thật, dùng định dạng tệp kỹ thuật tối thiểu. Nếu khác định dạng dự kiến, cần chỉnh phần nối ca kiểm theo hợp đồng đã công bố và ghi lý do. Giữ riêng giá trị kỳ vọng có căn cứ. Đối chiếu đủ cả 7 bộ, các nhánh hỗ trợ, đường dẫn và cờ lộ đáp án, cả khi một mục không được trả lời. Chưa đối chiếu trực tiếp mã chấm ngoài HotpotQA.
-- **Designer** · Kiểm hai trang đơn và trang cặp qua `render_run`, `render_compare`. Chưa xác minh trực tiếp HTML, hiển thị nhỏ, nội dung ẩn hay khi chỉ số chưa đo. Phải phân biệt không có số liệu với 0, nhập tệp với chạy trực tiếp, kiểm kỹ thuật với điểm thành phần và nghiệm thu Core.
-- **Lead** · Chạy lại hai lệnh trên sau khi gộp. Kiểm kỹ các dòng `skipped` và lỗi từng điều kiện, không lấy riêng mã thoát 0. Cần đối chiếu độc lập phần kiểm do Reviewer viết. Chưa xác nhận ràng buộc mã nguồn bộ chấm nếu thay nội dung mã nhưng giữ tên và phiên bản cũ. Chú thích một phía và công thức hai phía của kiểm dấu cần thống nhất trước diễn giải.

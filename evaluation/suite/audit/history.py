@@ -78,21 +78,33 @@ def _numbers(metric, flag):
 def _costs(outcomes, score, flag):
     """Currency keys reach reports. Reject free text instead of echoing it."""
     amounts = {}
+    rejected = 0
     for row in outcomes:
         cost = (row.get("reported") or {}).get("cost")
         if cost is None:
             continue
+        if not isinstance(cost, dict):
+            flag("audit.cost_format", "Chi phí tự khai sai cấu trúc.")
+            return
         cur, value = cost.get("currency"), cost.get("amount")
         if (not isinstance(cur, str) or not re.fullmatch("[A-Z]{3}", cur)
-                or type(value) not in (int, float) or not math.isfinite(value) or value < 0):
-            flag("audit.cost_format", "Chi phí tự khai sai số tiền hoặc mã tiền tệ, không xuất chuỗi thô.")
+                or type(value) not in (int, float) or not math.isfinite(value)):
+            rejected += 1
+            continue
+        if value < 0:
+            flag("audit.cost_format", "Chi phí tự khai âm.")
             return
         amounts.setdefault(cur, []).append(value)
     report = score["reported_cost"]
     if (report["source"] != "system-reported" or set(report["totals"]) != set(amounts)
+            or set(report) - {"source", "totals", "items_with_cost", "items_with_invalid_cost"}
+            or type(report.get("items_with_invalid_cost", 0)) is not int
+            or report.get("items_with_invalid_cost", 0) != rejected
             or report["items_with_cost"] != sum(map(len, amounts.values()))
             or any(not math.isclose(report["totals"][k], math.fsum(vals)) for k, vals in amounts.items())):
         flag("audit.cost", "Tổng tiền hoặc số mục có chi phí tự khai không khớp.")
+    elif rejected:
+        flag("audit.cost_excluded", "Chi phí sai định dạng đã bị loại khỏi tổng.", "warning")
 
 
 def _sample(sample, keys, flag):
