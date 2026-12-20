@@ -64,6 +64,7 @@ if (observeV2) {
       const row = sources.get(id);
       if (!row) return el("span", { class: "mono" }, "Thiếu nguồn");
       return el("button", { class: "mono", onclick: () => {
+        row.closest("details").open = true;
         row.focus();
         row.scrollIntoView({ block: "center" });
       } }, id);
@@ -99,7 +100,7 @@ if (observeV2) {
         a && finalInputs(),
         el("h3", {}, "Liên kết · ", edges.length), edges.length ? edges : "Chưa có liên kết."),
       panel("Nguồn · " + rows.length, rows)));
-    return article;
+    return foldEvidence(article);
   }
 
   // Read session metadata once. Never use the platform transcript for V2.
@@ -146,7 +147,7 @@ if (observeV2) {
       next.forEach((node, i) => {
         const old = content.children[i];
         if (!old) content.append(node);
-        else if (!old.isEqualNode(node)) old.replaceWith(node);
+        else updateAssessment(old, node);
       });
       while (content.children.length > next.length) content.lastElementChild.remove();
       statusLine.textContent = next.length ? "" : "Chưa có hội thoại.";

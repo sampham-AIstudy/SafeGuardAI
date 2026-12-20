@@ -92,8 +92,14 @@
     const targets = new Map();
     const jump = id => el("button", {class:"ref", onclick:() => {
       const row = targets.get(id);
-      if (row) { row.focus(); row.scrollIntoView({block:"center"}); }
-      else notice.textContent = "Thiếu đích đối chiếu.";
+      if (!row) {
+        notice.textContent = "Thiếu đích đối chiếu.";
+        return;
+      }
+      const parent = row.closest("details");
+      if (parent) parent.open = true;
+      row.focus();
+      row.scrollIntoView({block:"center"});
     }}, id);
     function anchor(id, ...items) {
       const row = el("article", {tabindex:"-1"}, items);
@@ -135,11 +141,11 @@
       c.status.reason && p(c.status.reason) || "",
       changes(c.revision_check, jump),
       el("div", {class:"split"},
-        div(el("h3", {}, "Nhận định · ", c.claims.length),
+        fold("Nhận định · " + c.claims.length,
           c.claims.length ? c.claims.map(claim) : p("Sổ trống. Không có nhận định để kiểm."),
           fold("Tóm tắt trước kiểm và cách hiểu khác", p(c.summary),
             c.hypotheses.length ? c.hypotheses.map(p) : "Không nêu cách hiểu khác.")),
-        el("aside", {}, el("h3", {}, "Nguồn được phép xét · ", c.sources.length),
+        fold("Nguồn được phép xét · " + c.sources.length,
           note("Mã gồm tin, phiên bản và thành phần. Chỉ xét chữ và ảnh."),
           c.sources.map(s => {
             const row = anchor(s.id, label(s.id, " · ", s.sender, s.forwarded && " · Chuyển tiếp",

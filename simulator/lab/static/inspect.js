@@ -77,6 +77,7 @@ function renderHeader() {
         `Mở cửa sổ ${person.ten}`), " ");
     }
   }
+  document.querySelector('nav a[href="#settings"]').textContent = p.tam_loi ? "Công cụ (!)" : "Công cụ";
   document.getElementById("outage").classList.toggle("on", p.tam_loi);
   document.getElementById("revocable").classList.toggle("okon", p.cho_go);
   document.getElementById("outage").setAttribute("aria-pressed", String(!!p.tam_loi));
@@ -116,6 +117,134 @@ function renderConvFilter() {
     ...data.hoi_thoai.map((c) => el("option", { value: c.hoi_thoai }, `${c.hoi_thoai}: ${convName(c.hoi_thoai)}`)));
 }
 
+// V2 and V3 share the assessment layout. Keep disclosures open across polling.
+function foldEvidence(article, withLinks = false) {
+  const grid = article.querySelector(".v2-grid");
+  for (const section of Array.from(grid.children).slice(1)) {
+    const title = section.firstElementChild;
+    const suffix = withLinks && section === grid.lastElementChild ? " và nguồn" : "";
+    const fold = el("details", {}, el("summary", {}, title.textContent + suffix));
+    title.remove();
+    section.replaceWith(fold);
+    fold.append(section);
+  }
+  return article;
+}
+
+function updateAssessment(old, node) {
+  const folds = old.querySelectorAll(".v2-grid > details");
+  node.querySelectorAll(".v2-grid > details").forEach((fold, j) => {
+    fold.open = !!folds[j]?.open;
+  });
+  if (!old.isEqualNode(node)) old.replaceWith(node);
+}
+
+// Views share a single trace, filter and selection.
+function switchView(focus) {
+  const hash = location.hash.slice(1);
+  const view = hash === "selection" ? "turns" :
+    ["conversation", "turns", "settings"].includes(hash) ? hash : "overview";
+  document.querySelectorAll(".insp [data-view]").forEach(node => {
+    node.hidden = node.dataset.view !== view;
+  });
+  document.getElementById("workspace").hidden = !["conversation", "turns"].includes(view);
+  for (const link of document.querySelectorAll(".insp nav a")) {
+    if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (view === "turns") revealTurn();
+  if (focus) {
+    document.getElementById(hash === "selection" ? hash : view).focus({ preventScroll: true });
+    if (hash === "selection") document.getElementById("selection").scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
+  }
+}
+
+// One strand per turn. These are recorded decisions, not delivered alerts.
+function renderStream() {
+  const stream = document.getElementById("stream");
+  const recent = rows.slice(-8);
+  if (!recent.length) {
+    stream.replaceChildren(el("p", {}, "Chưa có lượt xử lý. Mở Nhắn tin để bắt đầu."));
+    return;
+  }
+  const groups = [
+    { label: "Có quyết định cảnh báo", color: "#ad4708", items: [] },
+    { label: "Lỗi xử lý", color: "#be1943", items: [] },
+    { label: "Các lượt khác", color: "#3159eb", items: [] },
+  ];
+  recent.forEach(({dong}, i) => {
+    const warn = dong.quyet_dinh?.some(d => d.muon === "hien");
+    groups[dong.loi ? 1 : warn ? 0 : 2].items.push(i);
+  });
+  const result = groups.filter(g => g.items.length);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 380 280");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  const labels = el("div", { class: "outcomes" });
+  result.forEach(({items, label, color}, index) => {
+    const center = (index + .5) * 280 / result.length;
+    labels.append(el("div", { style: "color:" + color }, el("b", {}, items.length), label));
+    items.forEach((i, j) => {
+      const y = (i + .5) * 280 / recent.length;
+      const end = center + (j - (items.length - 1) / 2) * 9;
+      const path = document.createElementNS(svg.namespaceURI, "path");
+      path.setAttribute("d", `M0 ${y} H28 C175 ${y} 180 ${end} 352 ${end} H380`);
+      path.setAttribute("stroke", color);
+      path.setAttribute("class", "strand-" + i);
+      svg.append(path);
+    });
+  });
+  const picks = recent.map((r, i) => {
+    const group = groups.find(g => g.items.includes(i));
+    const button = el("button", { type: "button", dataset: { traceFocus: "path:" + r.i },
+      style: "color:" + group.color,
+      "aria-label": "Xem lượt #" + r.i + " · " + group.label,
+      title: "Xem lượt #" + r.i + " · nhịp " + r.dong.gio_giao,
+      onclick: () => {
+        // The overview covers the whole session, even after filtering the list.
+        messageFilter = convFilter = null;
+        document.getElementById("convFilter").value = "";
+        document.getElementById("onlyAction").checked = false;
+        location.hash = matchMedia("(max-width: 900px)").matches ? "selection" : "turns";
+        selectTurn(r);
+      } }, "#" + r.i);
+    const path = svg.querySelector(".strand-" + i);
+    for (const event of ["mouseenter", "focus", "mouseleave", "blur"]) {
+      button.addEventListener(event, () => path.classList.toggle("active", button.matches(":hover,:focus")));
+    }
+    return button;
+  });
+  stream.replaceChildren(el("div", { class: "eyebrow" }, rows.length > 8 ? "Chọn lượt · 8 lượt gần nhất" : "Chọn lượt"),
+    el("div", { class: "ribbons" }, el("div", { class: "picks" }, picks), svg, labels));
+}
+
+function revealTurn() {
+  const list = document.getElementById("timeline");
+  const row = list.querySelector(".sel");
+  if (!row || !list.clientHeight) return;
+  const offset = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  if (offset < 0 || offset + row.offsetHeight > list.clientHeight) {
+    list.scrollTop += offset - Math.max(0, (list.clientHeight - row.offsetHeight) / 2);
+  }
+}
+
+async function selectTurn(r) {
+  selected = r.i;
+  document.getElementById("follow").checked = false;
+  lastRender = "";
+  await poll();
+  if (selected !== r.i || document.querySelector(".trace").hidden) return;
+  revealTurn();
+  const heading = document.getElementById("selection");
+  document.getElementById("detail").parentElement.scrollTop = 0;
+  if (matchMedia("(max-width: 900px)").matches) {
+    heading.focus();
+    heading.scrollIntoView({ block: "start" });
+  }
+}
+
 // Flow diagram
 function renderFlow() {
   const flow = document.getElementById("flow");
@@ -149,6 +278,15 @@ function renderFlow() {
       el("h4", {}, `Thẻ máy chủ giữ cho ${person.ten}`, person.bao_ve ? "" : " · không bảo vệ"),
       el("div", { class: `mini${card ? " on" : ""}` }, card ? `⚠ ${card.noi_dung}` : "Không có thẻ")));
   }
+  document.getElementById("total").replaceChildren(el("b", {}, rows.length), " lượt xử lý");
+  document.getElementById("volume").textContent =
+    data.tin.length + " tin nhắn · " + (data.hoi_thoai?.length || 1) + " hội thoại";
+  renderStream();
+  const cards = document.getElementById("active-cards");
+  cards.replaceChildren(...Array.from(screens.querySelectorAll(".mini.on"), card =>
+    el("div", {}, el("b", {}, card.previousElementSibling.textContent), el("p", {}, card.textContent))));
+  if (convFilter) cards.prepend(el("p", {}, "Đang lọc thẻ theo hội thoại " + convName(convFilter),
+    " · ", el("a", { href: "#conversation" }, "Đổi bộ lọc")));
   flow.replaceChildren(
     node("user", data.phien.nguoi.length === 3 ? `Ba người dùng · ${data.hoi_thoai.length} hội thoại` : "Hai người dùng",
       `${ops.filter((o) => o.loai === "gui" || o.loai === "chuyen_tiep").length} tin`,
@@ -382,7 +520,7 @@ function renderTimeline() {
   document.getElementById("rowcount").textContent = `${list.length}/${rows.length} lượt`;
   document.getElementById("filterNote").textContent = [messageFilter ? `đang lọc theo ${messageFilter}` : "", convFilter ? `hội thoại ${convName(convFilter)}` : ""].filter(Boolean).join(" · ");
   list = list.slice(-400).reverse();
-  box.replaceChildren(...list.map((r) => el("button", { type: "button", "aria-pressed": String(r.i === shown.i), dataset: { traceFocus: "turn:" + r.i }, class: `trow${r.i === shown.i ? " sel" : ""}`, onclick: () => { selected = r.i; document.getElementById("follow").checked = false; lastRender = ""; poll(); } },
+  box.replaceChildren(...list.map((r) => el("button", { type: "button", "aria-pressed": String(r.i === shown.i), dataset: { traceFocus: "turn:" + r.i }, class: `trow${r.i === shown.i ? " sel" : ""}`, onclick: () => selectTurn(r) },
     el("span", { class: "tick" }, `nhịp ${r.dong.gio_giao}`, el("span", { class: "muted" }, `#${r.i}`),
       multi() && convOfRow(r) ? el("span", { class: "muted", title: convOfRow(r) }, convName(convOfRow(r))) : null),
     el("span", { class: "stages" }, rowStages(r)))));
@@ -673,6 +811,18 @@ async function openReplay(id) {
 const observeV3 = new URLSearchParams(location.search).get("v3") === "1";
 const observeV2 = !observeV3 && new URLSearchParams(location.search).get("v2") === "1";
 if (!observeV2 && !observeV3) {
+  const launchers = document.querySelector(".launchers");
+  document.addEventListener("click", e => {
+    if (!launchers.contains(e.target)) launchers.open = false;
+  });
+  launchers.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      launchers.open = false;
+      launchers.querySelector("summary").focus();
+    }
+  });
+  switchView(false);
+  window.addEventListener("hashchange", () => switchView(true));
   poll();
   setInterval(poll, 600);
 }

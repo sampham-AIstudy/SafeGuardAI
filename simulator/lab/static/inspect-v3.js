@@ -95,6 +95,7 @@ if (observeV3) {
       const source = sources.get(id);
       check(source);
       return el("button", { class: "mono", onclick: () => {
+        source.row.closest("details").open = true;
         source.row.focus({ preventScroll: true });
         source.row.scrollIntoView({ block: "center" });
       } }, id);
@@ -136,7 +137,7 @@ if (observeV3) {
         links.length ? links : "Chưa có liên hệ.",
         heading("Nguồn được phép đọc · " + sources.size), [...messages.values()],
         c.revision && line("Mã bản cập nhật", el("code", {}, c.revision)))));
-    return article;
+    return foldEvidence(article, true);
   }
 
   let timer, request, observing = false;
@@ -163,7 +164,7 @@ if (observeV3) {
       next.forEach((node, i) => {
         const old = content.children[i];
         if (!old) content.append(node);
-        else if (!old.isEqualNode(node)) old.replaceWith(node);
+        else updateAssessment(old, node);
       });
       while (content.children.length > next.length) content.lastElementChild.remove();
       status.textContent = next.length ? "" : "Chưa có hội thoại.";

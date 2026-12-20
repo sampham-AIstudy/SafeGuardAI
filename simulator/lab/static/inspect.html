@@ -22,57 +22,89 @@
 </div>
 <div class="insp">
   <header>
-    <a href="/" title="Danh sách phiên">← Lab</a>
-    <h1>Safeguard Inspector</h1>
-    <a id="v2-open" hidden href="?v2=1">Bật quan sát V2</a>
-    <span id="title" class="muted"></span>
-    <span class="badge blue" id="system"></span>
-    <span class="small"><span class="live-dot"></span> <b id="tick">nhịp —</b> <span class="muted" id="pace"></span></span>
-    <span class="spacer"></span>
-    <div class="controls">
+    <a class="brand" href="/" title="Về Lab">Safeguard</a>
+    <nav aria-label="Inspector">
+      <a href="#overview">Tổng quan</a>
+      <a href="#conversation">Hội thoại</a>
+      <a href="#turns">Dòng xử lý</a>
+      <a href="#settings">Công cụ</a>
+    </nav>
+    <span id="tick">Đang kết nối…</span>
+    <details class="launchers">
+      <summary>Nhắn tin</summary>
       <span id="windows"></span>
-      <button type="button" class="toggle" id="outage" title="Bật: mọi lệnh tới nền tảng bị từ chối tạm thời (Safeguard sẽ thử lại)"><span class="dot"></span>Nền tảng tạm lỗi</button>
-      <button type="button" class="toggle okon" id="revocable" title="Nền tảng có cho Safeguard gỡ thẻ không"><span class="dot"></span>Cho gỡ thẻ</button>
-      <button id="sgview" hidden title="Những gì cổng quyền nền tảng cho vai Safeguard xem lúc này">Xem như Safeguard</button>
-      <details class="tools">
-        <summary>Phát lại và xuất dữ liệu</summary>
-        <div>
-          <button id="replay">Phát lại &amp; kiểm tương đương</button>
-          <strong>Luồng trước cổng có cả nội dung và người gửi của phần bị chặn.</strong>
-          <a id="export" class="small" title="Luồng safeguard-stream/1 đã chiếu, TRƯỚC cổng quyền: còn nguyên văn và người gửi của phần bị chặn. Dùng để phát lại qua Simulator; không phải điều V1 nhận.">Xuất luồng V1 (trước cổng)</a>
-          <a id="exportInputs" class="small" title="Những gì hệ thực nhận sau cổng quyền, theo lượt: phần bị chặn chỉ còn siêu dữ liệu">Xuất đầu vào thực nhận</a>
-          <a id="exportPlatform" class="small" hidden title="Luồng lab-messaging/1 kèm byte tệp, phát lại bằng simulator.messaging.replay">Xuất nền tảng</a>
-        </div>
-      </details>
-    </div>
+    </details>
   </header>
   <div id="banner" role="status"></div>
-  <nav class="jump" aria-label="Đi tới">
-    <a href="#conversation">Hội thoại</a><a href="#turns">Dòng xử lý</a><a href="#selection">Chi tiết lượt</a>
-  </nav>
-  <section class="flow" id="flow" tabindex="0" aria-label="Tổng quan xử lý"></section>
   <main>
-    <div class="col truth">
-      <div class="panel">
-        <h3 id="conversation" tabindex="-1">Hội thoại <span class="muted small">sự thật nền tảng</span><span class="spacer"></span><select class="small" id="convFilter" hidden title="Lọc tin và lượt xử lý theo hội thoại"></select> <button class="small" id="clearsel" hidden>Bỏ lọc</button></h3>
-        <div class="scroll" id="truth"></div>
-      </div>
-    </div>
-    <div class="col">
-      <div class="panel">
-        <h3 id="turns" tabindex="-1">Dòng xử lý <span class="muted small" id="rowcount"></span><span class="spacer"></span><span class="lat" id="latency"></span></h3>
-        <div class="filters">
-          <label><input type="checkbox" id="onlyAction"> Chỉ lượt có ứng viên, cảnh báo hoặc lệnh</label>
-          <label><input type="checkbox" id="follow" checked> Tự chọn lượt mới nhất</label>
-          <span id="filterNote" class="muted"></span>
+    <section id="overview" tabindex="-1" data-view="overview">
+      <div class="overview-head">
+        <div>
+          <div class="eyebrow">Inspector <span id="system"></span></div>
+          <h1 id="title"></h1>
+          <div id="total"></div>
+          <p id="volume" class="muted"></p>
+          <a class="action" href="#turns">Xem dòng xử lý <span>→</span></a>
         </div>
-        <div class="scroll" id="timeline"></div>
+        <div id="stream"></div>
       </div>
-    </div>
-    <div class="col">
-      <div class="panel">
-        <h3 id="selection" tabindex="-1">Chi tiết lượt</h3>
-        <div class="scroll"><div class="detail" id="detail"><div class="empty">Chọn một lượt trong Dòng xử lý để xem.</div></div></div>
+      <section id="active-cards" aria-label="Thẻ nền tảng"></section>
+      <details class="report">
+        <summary>Thống kê phiên và thẻ theo bộ lọc</summary>
+        <section class="flow" id="flow" tabindex="0" aria-label="Tổng quan xử lý"></section>
+      </details>
+    </section>
+    <section id="settings" data-view="settings" tabindex="-1" hidden>
+      <h2>Công cụ phiên</h2>
+      <p class="muted" id="pace"></p>
+      <div class="lat" id="latency"></div>
+      <div class="controls">
+        <a id="v2-open" hidden href="?v2=1">Bật quan sát V2</a>
+        <button type="button" class="toggle" id="outage" title="Bật: mọi lệnh tới nền tảng bị từ chối tạm thời (Safeguard sẽ thử lại)"><span class="dot"></span>Nền tảng tạm lỗi</button>
+        <button type="button" class="toggle okon" id="revocable" title="Nền tảng có cho Safeguard gỡ thẻ không"><span class="dot"></span>Cho gỡ thẻ</button>
+        <button id="sgview" hidden title="Những gì cổng quyền nền tảng cho vai Safeguard xem lúc này">Xem như Safeguard</button>
+        <details class="tools">
+          <summary>Phát lại và xuất dữ liệu</summary>
+          <div>
+            <button id="replay">Phát lại &amp; kiểm tương đương</button>
+            <strong>Luồng trước cổng có cả nội dung và người gửi của phần bị chặn.</strong>
+            <a id="export" class="small" title="Luồng safeguard-stream/1 đã chiếu, TRƯỚC cổng quyền: còn nguyên văn và người gửi của phần bị chặn. Dùng để phát lại qua Simulator; không phải điều V1 nhận.">Xuất luồng V1 (trước cổng)</a>
+            <a id="exportInputs" class="small" title="Những gì hệ thực nhận sau cổng quyền, theo lượt: phần bị chặn chỉ còn siêu dữ liệu">Xuất đầu vào thực nhận</a>
+            <a id="exportPlatform" class="small" hidden title="Luồng lab-messaging/1 kèm byte tệp, phát lại bằng simulator.messaging.replay">Xuất nền tảng</a>
+          </div>
+        </details>
+      </div>
+    </section>
+    <div id="workspace" hidden>
+      <div class="filters">
+        <select class="small" id="convFilter" hidden title="Lọc tin và lượt xử lý theo hội thoại"></select>
+        <button class="small" id="clearsel" hidden>Bỏ lọc tin</button>
+        <span id="filterNote" class="muted"></span>
+        <a href="#turns" data-view="conversation">Xem dòng xử lý →</a>
+      </div>
+      <div class="col truth" data-view="conversation" hidden>
+        <div class="panel">
+          <h3 id="conversation" tabindex="-1">Hội thoại <span class="muted small">Dữ liệu nền tảng</span></h3>
+          <div class="scroll" id="truth"></div>
+        </div>
+      </div>
+      <div class="trace" data-view="turns" hidden>
+        <div class="col">
+          <div class="panel">
+            <h3 id="turns" tabindex="-1">Dòng xử lý <span class="muted small" id="rowcount"></span><span class="spacer"></span></h3>
+            <div class="filters">
+              <label><input type="checkbox" id="onlyAction"> Chỉ lượt có ứng viên, cảnh báo hoặc lệnh</label>
+              <label><input type="checkbox" id="follow" checked> Tự chọn lượt mới nhất</label>
+            </div>
+            <div class="scroll" id="timeline"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <h3 id="selection" tabindex="-1">Chi tiết lượt <a href="#turns">↑ Danh sách</a></h3>
+            <div class="scroll"><div class="detail" id="detail"><div class="empty">Chọn một lượt trong Dòng xử lý để xem.</div></div></div>
+          </div>
+        </div>
       </div>
     </div>
   </main>

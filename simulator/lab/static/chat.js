@@ -199,13 +199,16 @@ function renderGuard(me) {
     guard.replaceChildren(me.bao_ve ? "Safeguard: hiện không có cảnh báo cho bạn." : "Safeguard không bảo vệ danh tính này trong phiên.");
   } else {
     const question = card.loai_the === "hoi";
+    const more = el("details", { dataset: { command: screen.so } },
+      el("summary", {}, card.muc_kiem.length ? "Cách kiểm tra và căn cứ" : "Căn cứ"),
+      card.muc_kiem.length ? el("ul", {}, card.muc_kiem.map(item => el("li", {}, item))) : null,
+      card.can_cu.map(ref => el("button", { type: "button", class: "chip ref", onclick: () => jump(ref.split("@")[0]) }, ref)));
+    more.open = guard.querySelector("details[open]")?.dataset.command === String(screen.so);
     guard.className = question ? "guard" : "guard on";
     guard.replaceChildren(
       el("div", { class: "title" }, question ? "Safeguard cần làm rõ" : "⚠ Cảnh báo từ Safeguard",
         el("span", { class: "badge amber" }, `phiên bản thẻ ${card.phien_ban}`)),
-      el("div", {}, card.noi_dung),
-      ...(card.muc_kiem.length ? [el("ul", {}, card.muc_kiem.map((item) => el("li", {}, item)))] : []),
-      el("div", { class: "small muted" }, "Căn cứ: ", card.can_cu.map((ref) => el("button", { type: "button", class: "chip ref", onclick: () => jump(ref.split("@")[0]) }, ref))));
+      el("div", {}, card.noi_dung), more);
   }
   if (screen && !acked.has(screen.so)) {
     const so = screen.so;

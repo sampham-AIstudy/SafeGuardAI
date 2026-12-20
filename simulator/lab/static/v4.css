@@ -3,7 +3,7 @@
 }
 .v4-launch {background:#e4edff; padding:18px; border-radius:var(--radius); gap:6px 18px; color:#163974}
 .v4-launch span {flex-basis:100%; font-size:13px}
-#ledger {max-width:1180px; margin:24px auto 80px; padding:0 20px; overflow-wrap:anywhere; font-size:15px}
+#ledger {max-width:980px; margin:24px auto 80px; padding:0 20px; overflow-wrap:anywhere; font-size:15px}
 #ledger header {justify-content:space-between; color:#254c90}
 #ledger h1 {font-size:clamp(24px,4vw,32px); letter-spacing:-.03em; margin:22px 0 4px}
 #ledger h2 {font-size:20px; margin:6px 0}
@@ -13,9 +13,8 @@
 #ledger button[aria-pressed=true] {background:var(--blue); color:white; border-color:var(--blue)}
 #ledger a,.v4-launch a {color:#164da3; text-underline-offset:3px}
 #ledger :focus, .v4-launch :focus-visible {outline:3px solid #2761ba; outline-offset:2px}
-#ledger section {background:white; border:1px solid var(--line); border-radius:var(--radius); margin:16px 0; padding:20px}
-#ledger .split {display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:28px; margin-top:18px}
-#ledger aside {border-left:1px solid #ced6e3; padding-left:22px}
+#ledger section {background:white; border-top:1px solid var(--line); margin:24px 0; padding:22px 0}
+#ledger .split {margin-top:18px}
 #ledger article, #ledger details {border-top:1px solid var(--line); padding:12px 0; scroll-margin:16px}
 #ledger summary {font-weight:650; color:#234b84; padding:9px 0}
 #ledger .note,#intro,#notice {color:#475771; font-size:14px; line-height:1.55}
@@ -28,8 +27,5 @@
 #ledger ::selection {background:#c2dbff}
 @media(max-width:780px) {
   #ledger {padding:0 12px; margin-top:16px}
-  #ledger section {padding:14px}
-  #ledger .split {display:block}
-  #ledger aside {border:0; padding:18px 0 0}
   #ledger :is(button,summary), .v4-launch button {min-height:44px}
 }
