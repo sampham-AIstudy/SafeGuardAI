@@ -1,12 +1,14 @@
-# Safeguard · 20/12/2026
+# Safeguard · 21/12/2026
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-## Giao diện Lab và Inspector (#8656) · Đã sửa cục bộ
+## Giao diện Lab (#8669) · Chưa nghiệm thu
 
-Designer đã tách [Inspector gốc](../simulator/lab/static/inspect.html) thành Tổng quan, Hội thoại, Dòng xử lý và Công cụ ở `1087032`. Sơ đồ cho chọn tối đa tám lượt gần nhất. Chọn một lượt từ sơ đồ sẽ bỏ lọc và dừng tự chọn lượt mới. Lab mở biểu mẫu khi chọn Tạo phiên mới. Chat giữ cảnh báo và cho mở căn cứ theo nhu cầu.
+Designer làm lại bố cục, chữ Việt và biểu tượng ở `50cba1a`. Engineer tách chi tiết lượt và sửa phím Esc ở `229cb17` và `87557bd`. Researcher rà ý nghĩa nhãn. Lead đã đối chiếu bảy ảnh và phạm vi thay đổi. Cả ba commit chỉ sửa [giao diện web](../simulator/lab/static/).
 
-Trên máy chủ mô phỏng của Engineer, Designer kiểm bảy màn hình từ 320 đến 1440 px. Lead đối chiếu ảnh, kiểm điều hướng, chọn lượt, xem quyền và mở chi tiết ở khung rộng và hẹp. Ảnh lần này lưu tại `.local/ui-8656/`, công cụ kiểm ở `.local/ui-8614/`. Máy chủ thử đã dừng. Chỉ kiểm giao diện với dữ liệu hư cấu. Chưa thử cảm ứng thật, trình đọc màn hình hoặc phát lại thực tế. Chưa triển khai hay khởi động lại Core.
+Reviewer kiểm độc lập trên mô phỏng ở 1440, 375 và 320 px. Hai lỗi chặn tại `87557bd` gồm cuộn ngang dữ liệu gốc khiến lượt sau trông như trang trắng và bảng quyền che ô soạn khi dùng bàn phím. Hai căn cứ cùng người gửi khó phân biệt. V3 còn dày chữ, V3 và V4 mất mốc khi tải lại. Bản mô phỏng ghi mâu thuẫn về phần chữ của m5 ở lượt #4 nên chưa xác nhận được nội dung thực giao. Xem ảnh và báo cáo tại `.local/ui-8669/{designer,reviewer}/`. Đã dừng hai máy chủ thử cũ. Chưa kiểm cảm ứng thật, trình đọc màn hình hoặc phát lại trọn luồng. Không chạy Core hay triển khai.
+
+Theo #8727, chỉ tiếp tục với [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html). Designer phụ trách cách tìm và đọc thông tin, Engineer phụ trách tương tác và sửa lỗi. Tiếp theo so với `87557bd` khi tìm lượt cảnh báo, lần đến đúng tin, quay lại và soạn sau đổi quyền. Cần kiểm độc lập bản tích hợp mới.
 
 ## Ghi chú định hướng Core (#8555)
 
