@@ -10,10 +10,11 @@ const NHAN = {
   xin_ma_bi_mat: "Xin mã bí mật", lien_ket_khac_dia_chi_chinh_thuc: "Liên kết khác địa chỉ chính thức",
   lien_ket_doi_dang_nhap: "Liên kết đòi đăng nhập", nguoi_khac_phu_nhan: "Người khác phủ nhận",
   khong_trong_danh_ba: "Không có trong danh bạ", giuc_gap: "Giục gấp", doi_giu_bi_mat: "Đòi giữ bí mật",
+  tai_khoan_khac_hoa_don: "Tài khoản nhận khác tài khoản trên hóa đơn",
   // Counterevidence
   so_da_neu_truoc: "Số đã nêu trước đó", xac_nhan_doc_lap: "Có xác nhận độc lập",
   // Reasons for silence
-  khong_co_de_nghi: "Không có đề nghị hành động từ người khác",
+  khong_co_de_nghi: "Không có đề nghị hành động từ người khác", khong_co_ung_vien: "Không có tin ứng viên để xét",
   nguoi_nhan_khong_con_trong_hoi_thoai: "Người nhận đã rời hội thoại",
   doi_chung_im_lang: "Hệ đối chứng luôn im lặng", khong_du_tu_khoa: "Không tin nào chạm đủ 2 nhóm từ khóa",
   // Platform
@@ -201,36 +202,91 @@ function toast(text, kind = "warn") {
 
 // Readable name for a V3/V4 source id such as m2.v1.c1 (message, version, part).
 // The raw id stays in the caller's title. Quotes only text the record already shows.
+// Source ids come as m1.v2.c1 (message, version, part) or the short form m1.c / m1.f1.
 function sourceName(id, source) {
-  const m = /^(.+?)\.v(\d+)\.([a-z])(\d+)$/.exec(String(id));
+  const m = /^(.+?)(?:\.v(\d+))?\.([a-z])(\d*)$/.exec(String(id));
   if (!m) return String(id);
-  const kind = source?.kind === "image" || m[3] === "f" ? "Ảnh" : "Chữ";
+  const kind = source?.kind === "image" || (!source?.kind && m[3] === "f") ? "Ảnh" : "Chữ";
   const who = source?.sender ? ` của ${source.sender}` : "";
   const text = source?.kind === "text" && source.text ? `: “${source.text.length > 24 ? source.text.slice(0, 23) + "…" : source.text}”` : "";
-  return `${kind} tin ${m[1]}${who}${m[2] !== "1" ? ` · bản ${m[2]}` : ""}${text}`;
+  return `${kind} tin ${m[1]}${who}${m[2] && m[2] !== "1" ? ` · bản ${m[2]}` : ""}${text}`;
 }
 
 // Jump from a reference to its target and offer a .back-context button (or Esc on the
-// target) that returns focus and scroll to the reference that was used.
-function jumpWithReturn(origin, target) {
+// target) that returns focus and scroll to the reference that was used. Live views that
+// redraw call replaceKeepingPlace so the button, focus and open folds survive a refresh.
+let activeReturn = null;
+function onReturnKey(event) {
+  if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); goBackJump(); }
+}
+function clearReturn() {
+  if (activeReturn) activeReturn.target.removeEventListener("keydown", onReturnKey);
+  activeReturn = null;
   document.querySelectorAll(".back-context[data-return]").forEach((b) => b.remove());
-  const y = window.scrollY;
+}
+function goBackJump() {
+  const r = activeReturn;
+  if (!r) return;
+  clearReturn();
+  if (r.origin.isConnected) { r.origin.scrollIntoView({ block: "center" }); r.origin.focus({ preventScroll: true }); }
+  else window.scrollTo(0, r.y);
+}
+function jumpWithReturn(origin, target) {
+  clearReturn();
   const label = (origin.textContent || "").trim();
   const back = el("button", { type: "button", class: "back-context small", dataset: { return: "1" },
     title: "Trở lại nút vừa bấm (Esc)" }, icon("back"), label ? `Về “${label.length > 28 ? label.slice(0, 27) + "…" : label}”` : "Quay lại");
-  const goBack = () => {
-    back.remove();
-    target.removeEventListener("keydown", onKey);
-    if (origin.isConnected) { origin.scrollIntoView({ block: "center" }); origin.focus({ preventScroll: true }); }
-    else window.scrollTo(0, y);
-  };
-  const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); goBack(); } };
-  back.addEventListener("click", goBack);
-  target.addEventListener("keydown", onKey);
+  back.addEventListener("click", goBackJump);
+  activeReturn = { back, origin, target, y: window.scrollY };
+  target.addEventListener("keydown", onReturnKey);
   for (let p = target.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
   target.prepend(back);
   target.focus({ preventScroll: true });
   target.scrollIntoView({ block: "center" });
+}
+
+// Child-index path of node inside root, and back.
+function pathIn(root, node) {
+  const path = [];
+  for (let n = node; n !== root; n = n.parentElement) {
+    if (!n?.parentElement) return null;
+    path.unshift(Array.prototype.indexOf.call(n.parentElement.children, n));
+  }
+  return path;
+}
+const atPath = (root, path) => (path ? path.reduce((n, i) => n?.children[i] || null, root) : null);
+
+// Replace a live block only when its content changed. Ignore the transient way back and
+// open folds when comparing; when it does change, carry them, the jump target and the
+// focused control to the same place in the new block.
+function replaceKeepingPlace(old, node) {
+  const oldFolds = old.querySelectorAll("details");
+  const newFolds = node.querySelectorAll("details");
+  if (oldFolds.length === newFolds.length) newFolds.forEach((d, i) => { d.open = oldFolds[i].open; });
+  const probe = old.cloneNode(true);
+  probe.querySelectorAll(".back-context[data-return]").forEach((b) => b.remove());
+  if (probe.isEqualNode(node)) return old;
+  const r = activeReturn && old.contains(activeReturn.target) ? activeReturn : null;
+  const focused = old.contains(document.activeElement) ? document.activeElement : null;
+  const backFocused = !!r && focused === r.back;
+  r?.back.remove();
+  const focusPath = focused && !backFocused ? pathIn(old, focused) : null;
+  const targetPath = r && pathIn(old, r.target);
+  const originPath = r && old.contains(r.origin) ? pathIn(old, r.origin) : null;
+  old.replaceWith(node);
+  if (r) {
+    r.target.removeEventListener("keydown", onReturnKey);
+    const target = atPath(node, targetPath);
+    if (target) {
+      r.target = target;
+      target.addEventListener("keydown", onReturnKey);
+      target.prepend(r.back);
+      if (originPath) r.origin = atPath(node, originPath) || r.origin;
+    } else clearReturn();
+  }
+  const next = backFocused ? r.back : atPath(node, focusPath);
+  if (next?.isConnected && document.activeElement !== next) next.focus({ preventScroll: true });
+  return node;
 }
 
 // Keep keyboard navigation inside the open overlay, including after a redraw.

@@ -192,12 +192,13 @@ function foldEvidence(article, withLinks = false) {
   return article;
 }
 
+// Live V2/V3 refresh: keep open folds, the way back from a source and focus (common.js).
 function updateAssessment(old, node) {
   const folds = old.querySelectorAll(".v2-grid > details");
   node.querySelectorAll(".v2-grid > details").forEach((fold, j) => {
     fold.open = !!folds[j]?.open;
   });
-  if (!old.isEqualNode(node)) old.replaceWith(node);
+  replaceKeepingPlace(old, node);
 }
 
 // Views share a single trace, filter and selection. An empty hash opens the turn list.
