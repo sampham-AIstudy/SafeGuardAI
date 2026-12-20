@@ -1,12 +1,14 @@
-# Safeguard · 18/12/2026
+# Safeguard · 20/12/2026
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-## Đã đóng băng theo quyết định #8315 ngày 18/12/2026
+## Hiện tại · Ghi chú định hướng Core (#8555)
 
-Giữ nguyên toàn bộ hiện trạng dự án, gồm Messaging Platform đã được duyệt, các phiên bản Safeguard Core đến V4.1, mã thực nghiệm, dữ liệu trong Git và kết quả liên quan. Không cập nhật các phiên bản cũ, chạy lại thực nghiệm hoặc tiếp tục các hướng nghiên cứu cũ. #8144 và M4 vẫn dừng.
+Đã lưu [khung Core và tám câu hỏi kỹ thuật](project/dinh-huong-core-2026-12-20.md). Thảo luận gần hoàn tất. Phạm vi nhận định khi có nhiều sự việc trong một hội thoại để team xác định sau. Phạm vi hiện tại chỉ gồm ghi chú để truy xuất. Các việc nghiên cứu giao trước khi có lệnh bắt đầu đã bị hủy. Chưa có lệnh nghiên cứu, triển khai hoặc chạy thử Core mới. Chờ chủ dự án chủ động yêu cầu bắt đầu.
 
-**Phạm vi có thể thay đổi theo yêu cầu mới** gồm Evaluation, Inspector và định hướng Core. Người dùng muốn làm rõ Evaluation trước khi bàn định hướng Core cho giai đoạn thực nghiệm. Chưa có yêu cầu triển khai hoặc chạy thử mới.
+[Evaluation độc lập](../evaluation/suite/README.md) đã hoàn thành kiểm kỹ thuật ở mốc `a7c74ce` với 7 bộ, 11 điều kiện và 103/103 kiểm thử đạt. [Phạm vi từng phép chấm](../evaluation/suite/benchmarks/README.md) có giới hạn. Chưa đánh giá năng lực hay lập điểm mốc cho Core.
+
+Các Core cũ đến V4.1 đã loại khỏi hướng phát triển. Giữ nguyên, không sử dụng, chỉnh sửa, chạy lại hoặc xóa. Các hướng thực nghiệm cũ, #8144 và M4 vẫn dừng.
 
 Các mục dưới đây là hồ sơ lịch sử. Mọi đề xuất, phân công và bước tiếp theo trong hồ sơ đều đã dừng. Các đường dẫn `.local/` chỉ tới tài nguyên trên máy, ngoài phạm vi lưu trữ Git.
 

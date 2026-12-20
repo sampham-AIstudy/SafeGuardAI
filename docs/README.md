@@ -8,6 +8,7 @@ Thư mục `docs/` là nơi hiểu biết về Safeguard được tích lũy, k�
 
 | Bạn cần | Mở |
 |---|---|
+| Tra cứu khung Core mới, mạng tin nhắn và các câu hỏi còn mở | [Định hướng Core](project/dinh-huong-core-2026-12-20.md) |
 | Xem ranh giới giữa lõi và nền tảng, các năng lực cần phát triển | [Tổng quan](system/overview.md) và [năng lực](system/capabilities.md) |
 | Đối chiếu V2 trong Inspector với thẻ V1 | [Hướng dẫn Lab](project/lab-guide.md) |
 | Hiểu vì sao cần nhận ra liên hệ trước khi nghi ngờ và Clef-omni đã giải được phần nào | [Mốc tri thức ngày 12/12](project/hieu-hoi-thoai-2026-12-12.md) |
