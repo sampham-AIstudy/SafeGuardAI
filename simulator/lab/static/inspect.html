@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/static/safeguard.svg">
+<link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
 <title>Safeguard Inspector</title>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <div id="v2" hidden>
   <header>
-    <a href="/">← Lab</a>
+    <a class="brand" href="/">Safeguard Lab</a>
     <h1>Inspector V2</h1>
     <div id="v2-windows"></div>
-    <a href="?v2=0">Tắt V2 và về Inspector gốc</a>
+    <a href="?v2=0">Về Inspector gốc</a>
   </header>
   <main>
     <p id="v2-note">V2 chỉ nhận định từ chữ và ảnh được phép đọc. Cảnh báo trong cửa sổ chat do hệ gốc xử lý độc lập.</p>
@@ -31,7 +33,7 @@
     </nav>
     <span id="tick">Đang kết nối…</span>
     <details class="launchers">
-      <summary>Nhắn tin</summary>
+      <summary><i data-icon="chat"></i> Nhắn tin</summary>
       <span id="windows"></span>
     </details>
   </header>
@@ -42,29 +44,38 @@
         <div>
           <div class="eyebrow">Inspector <span id="system"></span></div>
           <h1 id="title"></h1>
-          <div id="total"></div>
-          <p id="volume" class="muted"></p>
-          <a class="action" href="#turns">Xem dòng xử lý <span>→</span></a>
+          <a class="action" href="#turns">Xem từng lượt <i data-icon="next"></i></a>
         </div>
-        <div id="stream"></div>
       </div>
       <section id="active-cards" aria-label="Thẻ nền tảng"></section>
-      <details class="report">
-        <summary>Thống kê phiên và thẻ theo bộ lọc</summary>
+      <details class="report" name="reports">
+        <summary><i data-icon="activity"></i> Hoạt động của phiên</summary>
+        <div id="total"></div>
+        <p id="volume" class="muted"></p>
+        <div id="stream"></div>
+      </details>
+      <details class="report" name="reports">
+        <summary><i data-icon="layers"></i> Thống kê và thẻ theo bộ lọc</summary>
         <section class="flow" id="flow" tabindex="0" aria-label="Tổng quan xử lý"></section>
       </details>
     </section>
     <section id="settings" data-view="settings" tabindex="-1" hidden>
       <h2>Công cụ phiên</h2>
-      <p class="muted" id="pace"></p>
+      <details class="fold" name="setting"><summary><i data-icon="clock"></i> Thời gian xử lý</summary>
+        <p class="muted" id="pace"></p>
       <div class="lat" id="latency"></div>
+      </details>
       <div class="controls">
-        <a id="v2-open" hidden href="?v2=1">Bật quan sát V2</a>
+        <details class="fold" name="setting"><summary><i data-icon="settings"></i> Mô phỏng nền tảng</summary>
         <button type="button" class="toggle" id="outage" title="Bật: mọi lệnh tới nền tảng bị từ chối tạm thời (Safeguard sẽ thử lại)"><span class="dot"></span>Nền tảng tạm lỗi</button>
         <button type="button" class="toggle okon" id="revocable" title="Nền tảng có cho Safeguard gỡ thẻ không"><span class="dot"></span>Cho gỡ thẻ</button>
-        <button id="sgview" hidden title="Những gì cổng quyền nền tảng cho vai Safeguard xem lúc này">Xem như Safeguard</button>
-        <details class="tools">
-          <summary>Phát lại và xuất dữ liệu</summary>
+        </details>
+        <details class="fold" name="setting"><summary><i data-icon="eye"></i> Quyền đọc và quan sát</summary>
+        <a id="v2-open" hidden href="?v2=1">Bật quan sát V2</a>
+        <button id="sgview" hidden title="Những gì cổng quyền nền tảng cho vai Safeguard xem lúc này">Safeguard được đọc gì lúc này?</button>
+        </details>
+        <details class="tools fold" name="setting">
+          <summary><i data-icon="play"></i> Phát lại và xuất dữ liệu</summary>
           <div>
             <button id="replay">Phát lại &amp; kiểm tương đương</button>
             <strong>Luồng trước cổng có cả nội dung và người gửi của phần bị chặn.</strong>
@@ -80,7 +91,7 @@
         <select class="small" id="convFilter" hidden title="Lọc tin và lượt xử lý theo hội thoại"></select>
         <button class="small" id="clearsel" hidden>Bỏ lọc tin</button>
         <span id="filterNote" class="muted"></span>
-        <a href="#turns" data-view="conversation">Xem dòng xử lý →</a>
+        <a href="#turns" data-view="conversation">Xem lượt <i data-icon="next"></i></a>
       </div>
       <div class="col truth" data-view="conversation" hidden>
         <div class="panel">
@@ -92,16 +103,18 @@
         <div class="col">
           <div class="panel">
             <h3 id="turns" tabindex="-1">Dòng xử lý <span class="muted small" id="rowcount"></span><span class="spacer"></span></h3>
+            <details class="turn-options"><summary><i data-icon="filter"></i> Lọc và theo dõi</summary>
             <div class="filters">
               <label><input type="checkbox" id="onlyAction"> Chỉ lượt có ứng viên, cảnh báo hoặc lệnh</label>
               <label><input type="checkbox" id="follow" checked> Tự chọn lượt mới nhất</label>
             </div>
+            </details>
             <div class="scroll" id="timeline"></div>
           </div>
         </div>
         <div class="col">
           <div class="panel">
-            <h3 id="selection" tabindex="-1">Chi tiết lượt <a href="#turns">↑ Danh sách</a></h3>
+            <h3 id="selection" tabindex="-1">Chi tiết lượt <a href="#turns"><i data-icon="back"></i> Danh sách</a></h3>
             <div class="scroll"><div class="detail" id="detail"><div class="empty">Chọn một lượt trong Dòng xử lý để xem.</div></div></div>
           </div>
         </div>
@@ -109,6 +122,7 @@
     </div>
   </main>
 </div>
+<script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/inspect-core.js"></script>
 <script src="/static/inspect.js"></script>

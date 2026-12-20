@@ -4,26 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="/static/safeguard.svg">
+<link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
 <title>Trang đích mô phỏng · Safeguard Lab</title>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <main class="home link-page">
-  <div class="mast">
-    <svg class="mark" aria-hidden="true" viewBox="0 0 48 48">
-      <path d="M10 12h22v17H18l-8 6Z" fill="white"/>
-      <path d="M19 20h19v17l-6-4H19Z" fill="#5ee2cf" stroke="#1754bd" stroke-width="2"/>
-    </svg>Safeguard Lab</div>
-  <h1>Trang đích mô phỏng</h1>
-  <p class="muted">Đây là trang cục bộ của Lab, không phải trang của địa chỉ trong tin. Lab không tải, không gọi và không chuyển tới bất kỳ địa chỉ ngoài nào.</p>
-  <div class="panel link-box">
-    <div class="small muted">Địa chỉ trong tin (nguyên văn)</div>
-    <div class="mono" id="url">—</div>
-    <div class="small muted">Tên miền (dạng punycode như trình duyệt hiểu)</div>
-    <div class="mono" id="host">—</div>
+  <div class="mast"><span class="brand">Safeguard Lab</span></div>
+  <h1>Liên kết mô phỏng</h1>
+  <p>Lab chỉ hiển thị địa chỉ trong tin. Trang này không kết nối hay chuyển bạn tới trang bên ngoài.</p>
+  <div class="link-box">
+    <div class="muted">Tên miền theo trình duyệt (Punycode)</div>
+    <div id="host">—</div>
+    <details class="fold"><summary><i data-icon="link"></i> Địa chỉ nguyên văn</summary>
+      <div class="mono" id="url">—</div>
+    </details>
   </div>
   <p class="small muted">Dữ liệu hư cấu. Đóng tab này để quay lại cuộc trò chuyện.</p>
 </main>
+<script src="/static/icons.js"></script>
 <script src="/static/chat-core.js"></script>
 <script src="/static/lien-ket.js"></script>
 </body>

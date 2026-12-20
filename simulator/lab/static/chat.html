@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="/static/safeguard.svg">
+<link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
 <title>Nhắn tin</title>
 <link rel="stylesheet" href="/static/app.css">
 </head>
@@ -22,29 +24,28 @@
   <div class="guard" id="guard" role="status">Đang tải…</div>
   <div class="messages-wrap">
     <div class="messages" id="messages" tabindex="0" role="region" aria-label="Tin nhắn"></div>
-    <button type="button" class="new-pill" id="newpill" hidden>↓ Tin mới</button>
+    <button type="button" class="new-pill" id="newpill" hidden><i data-icon="down"></i> Tin mới</button>
   </div>
   <form class="composer" id="composer">
     <div class="reply-bar" id="replybar" hidden></div>
     <div class="attachment" id="attachment" hidden></div>
     <div class="recorder" id="recorder" hidden></div>
     <div class="line">
-      <button type="button" class="icon" id="attach" title="Đính kèm ảnh hoặc tệp" aria-label="Đính kèm ảnh hoặc tệp" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12 11 21a6 6 0 0 1-8-9l10-10a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9"/></svg></button>
+      <button type="button" class="icon" id="attach" title="Đính kèm ảnh hoặc tệp" aria-label="Đính kèm ảnh hoặc tệp" hidden><i data-icon="attach"></i></button>
       <input type="file" id="file" hidden>
-      <textarea id="text" aria-label="Tin nhắn hư cấu" placeholder="Tin hư cấu…" maxlength="2000" rows="1"></textarea>
-      <button type="button" class="icon" id="mic" title="Thu tin thoại" aria-label="Thu tin thoại" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg></button>
-      <button class="primary" type="submit" id="send">Gửi</button>
+      <textarea id="text" aria-label="Tin nhắn hư cấu" placeholder="Viết tin nhắn hư cấu…" maxlength="2000" rows="1"></textarea>
+      <button type="button" class="icon" id="mic" title="Thu tin thoại" aria-label="Thu tin thoại" hidden><i data-icon="mic"></i></button>
+      <button class="primary" type="submit" id="send" title="Gửi" aria-label="Gửi"><i data-icon="send"></i></button>
     </div>
     <div class="opts">
-      <span class="research-label" title="Điều khiển của nghiên cứu, không thuộc ứng dụng nhắn tin thật">Nghiên cứu</span>
       <div class="share-wrap">
-        <button type="button" class="share" id="share" aria-controls="share-menu" title="Phần nào của tin sắp gửi được giao cho Safeguard đọc">🛡 Safeguard đọc</button>
+        <button type="button" class="share" id="share" aria-controls="share-menu" title="Phần nào của tin sắp gửi được giao cho Safeguard đọc"><i data-icon="shield"></i> Safeguard được đọc</button>
         <div class="share-menu" id="share-menu" hidden>
           <div class="menu-title">Safeguard được đọc tin sắp gửi</div>
           <label class="menu-check"><input type="checkbox" id="share-chu" checked> chữ</label>
           <label class="menu-check" id="share-file" hidden><input type="checkbox" id="share-tep" checked> tệp đính kèm, tin thoại</label>
-          <div class="small muted" id="share-file-note" hidden>Ô “tệp” đặt cho mọi tệp trong khay và bản thu đang nghe lại; nút 🛡/🔒 ở từng tệp hoặc ở thanh nghe lại chỉ đổi mục đó.</div>
-          <div class="small muted">Phần bỏ chọn: nền tảng không cho Safeguard đọc. Có thể đổi sau trong menu ⋯ của tin.</div>
+          <div class="small muted" id="share-file-note" hidden>Ô “tệp” đặt cho mọi tệp trong khay và bản thu đang nghe lại; nút quyền đọc ở từng tệp hoặc ở thanh nghe lại chỉ đổi mục đó.</div>
+          <div class="small muted">Safeguard không được đọc phần bỏ chọn. Bạn có thể đổi quyền trong menu của tin.</div>
         </div>
       </div>
       <details class="help"><summary>Phím tắt</summary><span class="small muted" id="hint">Enter để gửi · Shift+Enter xuống dòng · kéo thả hoặc dán ảnh vào đây</span></details>
@@ -52,6 +53,7 @@
   </form>
 </main>
 </div>
+<script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/chat-core.js"></script>
 <script src="/static/chat.js"></script>

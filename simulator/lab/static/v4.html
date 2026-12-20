@@ -4,19 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="/static/safeguard.svg">
+<link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
 <title>Inspector V4 · Safeguard Lab</title>
 <link rel="stylesheet" href="/static/app.css">
 <link rel="stylesheet" href="/static/v4.css">
 </head>
 <body>
 <main id="ledger">
-  <header><a href="/">← Safeguard Lab</a><b id="mode"></b></header>
+  <header><a class="brand" href="/">Safeguard Lab</a><b id="mode"></b></header>
   <h1>Kiểm từng nhận định</h1>
   <div id="intro"></div>
   <nav aria-label="Chọn mốc hoặc mở chat"></nav>
   <div id="notice" role="status"></div>
   <div id="report"></div>
 </main>
+<script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/inspect-v4.js"></script>
 </body>
