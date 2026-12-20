@@ -23,15 +23,43 @@ function saveFilters() {
 const fold = (key, summary, ...body) => makeFold(ui, key, summary, ...body);
 // Folds written in inspect.html (reports, settings groups, list options) also reopen after a reload.
 // The header launcher menu is a transient menu and stays closed.
-document.querySelectorAll("details.report, #settings details, details.turn-options").forEach((d) => {
+document.querySelectorAll("details.report, #settings details").forEach((d) => {
   keepOpen(ui, "page:" + (d.id || d.querySelector("summary")?.textContent.trim() || ""), d);
 });
+// Wide screens keep the list and the turn side by side; narrow screens show one at a time.
+const wide = matchMedia("(min-width: 960px)");
 // Human label for a message reference such as m2@2. The code stays in the tooltip.
 function refLabel(ref) {
   const [tin, ban] = String(ref).split("@");
   const m = data && truthOf(tin);
   if (!m) return "tin " + tin;
   return `tin của ${who(m.nguoi_gui)}` + (m.ban.length > 1 && ban ? ` (bản ${ban})` : "");
+}
+// Evidence names must tell two messages from the same sender apart. Quote the cited
+// version only when Safeguard may read the whole message now; otherwise name the
+// file kind or the send tick, never text the platform hides from Safeguard.
+function refHint(ref) {
+  const [tin, ban] = String(ref).split("@");
+  const m = data && truthOf(tin);
+  if (!m) return null;
+  const b = m.ban.find((x) => String(x.ban) === ban) || m.ban[m.ban.length - 1];
+  const version = m.ban.length > 1 && ban ? ` · bản ${ban}` : "";
+  if (m.thu_hoi) return `đã thu hồi${version}`;
+  // Per-part permission when the platform records one, else the whole-message flag.
+  const readable = (part) => (m.quyen_phan && part && part.ma in m.quyen_phan ? m.quyen_phan[part.ma] !== false : !!m.doc_duoc);
+  const parts = (b && b.phan) || [];
+  const textPart = parts.find((x) => x.loai === "chu");
+  const file = parts.find((x) => x.loai === "tep" && readable(x));
+  if (b && b.noi_dung && readable(textPart)) return `“${short(b.noi_dung, 26)}”${version}`;
+  if (file) return partName(file) + version;
+  return `nhịp ${m.gio_phat}${version}`;
+}
+function refName(ref) {
+  const [tin] = String(ref).split("@");
+  const m = data && truthOf(tin);
+  if (!m) return "Tin " + tin;
+  const hint = refHint(ref);
+  return [`Tin của ${who(m.nguoi_gui)}`, hint].filter(Boolean).join(": ");
 }
 
 const who = (id) => {
@@ -172,31 +200,82 @@ function updateAssessment(old, node) {
   if (!old.isEqualNode(node)) old.replaceWith(node);
 }
 
-// Views share a single trace, filter and selection.
-// #turns lists turns; #selection is a separate page for one turn on every screen size.
+// Views share a single trace, filter and selection. An empty hash opens the turn list.
+// Wide: list and turn side by side for #turns and #selection, filters and cards stay.
+// Narrow: #turns is the list and #selection a separate page for one turn.
 function switchView(focus) {
   const hash = location.hash.slice(1);
   const detailPage = hash === "selection";
-  const view = detailPage ? "turns" :
-    ["conversation", "turns", "settings"].includes(hash) ? hash : "overview";
+  const view = detailPage || !hash ? "turns" :
+    ["conversation", "turns", "settings", "overview"].includes(hash) ? hash : "turns";
+  const single = detailPage && !wide.matches;
   document.querySelectorAll(".insp [data-view]").forEach(node => {
     node.hidden = node.dataset.view !== view;
   });
   document.getElementById("workspace").hidden = !["conversation", "turns"].includes(view);
   const [listCol, detailCol] = document.querySelectorAll(".trace > .col");
-  if (listCol && detailCol) { listCol.hidden = detailPage; detailCol.hidden = !detailPage; }
-  document.querySelector(".trace")?.classList.toggle("reading", detailPage);
-  // Filters belong to the list and the conversation, not to the single-turn page.
-  document.querySelector("#workspace > .filters")?.toggleAttribute("hidden", detailPage);
+  if (listCol && detailCol) { listCol.hidden = single; detailCol.hidden = !wide.matches && !detailPage; }
+  document.querySelector(".trace")?.classList.toggle("reading", single);
+  // Filters and cards belong to the list and the conversation, not to the narrow single-turn page.
+  document.querySelector("#workspace > .filters")?.toggleAttribute("hidden", single);
+  if (single) document.getElementById("active-cards").hidden = true;
   for (const link of document.querySelectorAll(".insp nav a")) {
     if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  if (view === "turns" && !detailPage) restoreList(focus);
-  else if (focus) {
+  // A way back only makes sense on the page reached from evidence.
+  if (view !== "conversation") ui.set("back", null);
+  renderBack();
+  if (view === "turns" && !single) {
+    restoreList(focus && !detailPage);
+    if (focus && detailPage) document.getElementById("selection").focus({ preventScroll: true });
+  } else if (focus) {
     document.getElementById(detailPage ? "selection" : view).focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
+}
+wide.addEventListener("change", () => switchView(false));
+
+// "Back" button shown in the conversation after following evidence. It restores the
+// hash, filters, selected turn, scroll and the control that was used.
+function renderBack() {
+  const bar = document.querySelector("#workspace > .filters");
+  if (!bar) return;
+  const back = ui.get("back", null);
+  let button = bar.querySelector(".back-context");
+  if (!back || location.hash !== "#conversation") { button?.remove(); return; }
+  const label = back.from === "detail" && back.sel !== null ? `Về lượt #${back.sel}`
+    : back.from === "card" ? "Về thẻ đang hiển thị" : "Về danh sách lượt";
+  if (!button) {
+    button = el("button", { type: "button", class: "back-context small", onclick: goBack });
+    bar.prepend(button);
+  }
+  button.replaceChildren(icon("back"), label);
+  button.title = "Trở lại đúng chỗ trước khi mở căn cứ (Esc)";
+}
+
+async function goBack() {
+  const back = ui.get("back", null);
+  if (!back) return;
+  ui.set("back", null);
+  messageFilter = back.tin;
+  convFilter = back.conv;
+  selected = back.sel;
+  document.getElementById("convFilter").value = convFilter || "";
+  document.getElementById("follow").checked = back.follow;
+  saveFilters();
+  ui.set("list", back.list);
+  lastRender = "";
+  location.hash = back.hash || "#turns";
+  await poll();
+  requestAnimationFrame(() => {
+    const scroller = document.getElementById("detail").parentElement;
+    if (back.detailTop !== null) scroller.scrollTop = back.detailTop;
+    if (back.cardsTop !== null) document.getElementById("active-cards").scrollTop = back.cardsTop;
+    window.scrollTo(0, back.y);
+    const target = back.focus && Array.from(document.querySelectorAll("[data-trace-focus]")).find((n) => n.dataset.traceFocus === back.focus);
+    target?.focus({ preventScroll: true });
+  });
 }
 
 // Remember where the list was before opening a turn, then return to the same place.
@@ -288,24 +367,45 @@ function revealTurn() {
   }
 }
 
+// Wide screens change the detail in place and keep focus and list scroll.
+// Narrow screens open the turn page; hashchange focuses its heading.
 async function selectTurn(r) {
   rememberList();
   selected = r.i;
   document.getElementById("follow").checked = false;
   saveFilters();
   lastRender = "";
-  if (location.hash !== "#selection") location.hash = "selection";   // hashchange focuses the heading.
+  if (!wide.matches && location.hash !== "#selection") location.hash = "selection";
   await poll();
-  if (selected !== r.i) return;
-  document.getElementById("detail").parentElement.scrollTop = 0;
 }
 
-// Escape anywhere on the turn page (heading, "Danh sách" link, detail) returns to the list,
-// unless a dialog is open or another handler already used the key.
-document.getElementById("selection").parentElement.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || event.defaultPrevented || location.hash !== "#selection" || document.querySelector(".modal-bg")) return;
+// Escape returns from a turn to the list on every focus, also after a reload leaves
+// focus on the page body. On wide screens it moves focus from the detail to the selected
+// row. In the conversation reached from evidence it goes back. Dialogs and other
+// handlers that used the key win.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(".modal-bg")) return;
+  if (event.target.closest?.(".launchers, input, textarea, select")) return;
+  if (location.hash === "#conversation" && ui.get("back", null)) { event.preventDefault(); goBack(); return; }
+  if (location.hash === "#selection") { event.preventDefault(); location.hash = "turns"; return; }
+  const detailCol = document.getElementById("selection").closest(".col");
+  if (wide.matches && detailCol?.contains(document.activeElement)) {
+    const row = document.querySelector("#timeline .trow.sel");
+    if (row) { event.preventDefault(); row.focus(); }
+  }
+});
+
+// Arrow keys move between rows like a list; Enter or Space opens the row.
+document.getElementById("timeline").addEventListener("keydown", (event) => {
+  const row = event.target.closest?.(".trow");
+  if (!row || !["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  const all = Array.from(document.querySelectorAll("#timeline .trow"));
+  const at = all.indexOf(row);
+  const next = { ArrowDown: all[at + 1], ArrowUp: all[at - 1], Home: all[0], End: all[all.length - 1] }[event.key];
+  if (!next) return;
   event.preventDefault();
-  location.hash = "turns";
+  next.focus();
+  next.scrollIntoView({ block: "nearest" });
 });
 
 // Flow diagram
@@ -361,8 +461,31 @@ function renderFlow() {
     arrow(), screens);
 }
 
-// Cards currently held on each recipient's screen. The warning text stays visible;
-// checks and evidence open on demand. Recorded proposals live in the turn page.
+// The turn whose platform command created a held card, matched by command number
+// (screen.so). Never guessed from order: no match means no jump button.
+function cardTurn(screen) {
+  if (!screen || screen.so === null || screen.so === undefined) return null;
+  return rows.find((r) => (r.dong.gui || []).some((s) => s.so === screen.so)) || null;
+}
+
+// Open a turn from a card even when the current message filter would hide it.
+function jumpToTurn(r) {
+  if (!visibleRows(rows, currentFilter()).some((x) => x.i === r.i)) {
+    messageFilter = null;
+    document.getElementById("onlyAction").checked = false;
+    if (convFilter && convOfRow(r) !== convFilter) { convFilter = null; document.getElementById("convFilter").value = ""; }
+  }
+  ui.set("list", null);   // Center the chosen row instead of the old list position.
+  selectTurn(r).then(() => {
+    if (!wide.matches) return;
+    revealTurn();
+    document.querySelector("#timeline .trow.sel")?.focus({ preventScroll: true });
+  });
+}
+
+// Cards currently held on each recipient's screen: who, the warning, distinct evidence
+// and the turn that created it stay visible; only the checklist folds. Recorded
+// proposals live in the turn detail. Beyond two cards the rest fold so the list stays in view.
 function renderActiveCards() {
   const box = document.getElementById("active-cards");
   const items = [];
@@ -373,18 +496,24 @@ function renderActiveCards() {
       const card = screen && screen.the;
       if (!card) continue;
       const key = `card:${person.id}:${c ? c.hoi_thoai : ""}`;
+      const origin = cardTurn(screen);
       items.push(el("article", { class: "active-card" },
         el("div", { class: "card-who" }, icon("alert"), el("b", {}, person.ten), c ? el("span", { class: "muted" }, " · " + convName(c.hoi_thoai)) : null),
         el("p", {}, card.noi_dung),
-        fold(key, "Cách kiểm tra và căn cứ",
-          card.muc_kiem && card.muc_kiem.length ? el("ul", {}, card.muc_kiem.map((x) => el("li", {}, x))) : null,
-          el("div", { class: "small" }, "Căn cứ: ", (card.can_cu || []).map((ref) => refChip(ref, true))),
-          card.phien_ban ? el("div", { class: "small muted" }, `Thẻ bản ${card.phien_ban}`) : null)));
+        el("div", { class: "small card-refs" }, (card.can_cu || []).length ? ["Căn cứ: ", card.can_cu.map((ref) => refChip(ref, key))] : el("span", { class: "muted" }, "Thẻ không ghi căn cứ")),
+        el("div", { class: "small card-actions" },
+          origin ? el("button", { type: "button", class: "jump-turn small", dataset: { traceFocus: "jump:" + key },
+            title: `Lượt đã gửi lệnh #${screen.so} tạo thẻ này`, onclick: () => jumpToTurn(origin) }, icon("next"), `Xem lượt #${origin.i}`)
+            : el("span", { class: "muted" }, "Chưa xác định được lượt tạo thẻ"),
+          card.phien_ban ? el("span", { class: "muted" }, ` · thẻ bản ${card.phien_ban}`) : null),
+        card.muc_kiem && card.muc_kiem.length ? fold(key, "Cách kiểm tra", el("ul", {}, card.muc_kiem.map((x) => el("li", {}, x)))) : null));
     }
   }
-  box.replaceChildren(...nodes(el("h2", { title: "Trạng thái màn hình phía máy chủ theo người nhận" }, "Thẻ đang hiển thị"),
-    convFilter ? el("p", { class: "small muted" }, "Theo hội thoại " + convName(convFilter), " · ", el("a", { href: "#conversation" }, "Đổi bộ lọc")) : null,
-    items.length ? items : el("p", { class: "muted" }, "Chưa có thẻ nào đang hiện. Không có thẻ không có nghĩa là an toàn.")));
+  const head = el("h2", { title: "Trạng thái màn hình phía máy chủ theo người nhận" }, "Thẻ đang hiển thị", items.length > 1 ? ` (${items.length})` : "");
+  box.replaceChildren(...nodes(head,
+    convFilter ? el("p", { class: "small muted" }, "Theo hội thoại " + convName(convFilter)) : null,
+    items.length ? items.slice(0, 2) : el("p", { class: "muted" }, "Chưa có thẻ nào đang hiện. Không có thẻ không có nghĩa là an toàn."),
+    items.length > 2 ? fold("cards:more", `${items.length - 2} thẻ khác`, items.slice(2)) : null));
 }
 
 function stagesOf(r) {
@@ -415,7 +544,8 @@ function renderTruth() {
       ? el("span", { class: "perm ok", title: "Nền tảng cho Safeguard đọc tin này. Được phép đọc chưa chứng minh đã đọc." }, icon("eye"), "Safeguard được đọc")
       : el("span", { class: "perm blocked", title: "Nền tảng hạn chế quyền đọc của Safeguard (không phải mã hóa)." }, icon("lock"), m.quyen_phan ? "Có phần Safeguard không được đọc" : "Safeguard không được đọc");
     const source = m.tra_loi ? truthOf(m.tra_loi.tin) : null;
-    const item = el("div", { class: `truth-msg${filtered ? " sel" : ""}${m.thu_hoi ? " withdrawn" : ""}`, dataset: { tin: m.tin },
+    const item = el("div", { class: `truth-msg${filtered ? " sel" : ""}${m.thu_hoi ? " withdrawn" : ""}${flashTin === m.tin ? " flash" : ""}`,
+      tabindex: "-1", dataset: { tin: m.tin, traceFocus: "msg:" + m.tin },
       onclick: (e) => { if (!e.target.closest("details, button, a")) toggleFilter(); } },
       el("div", { class: "head" }, el("b", {}, who(m.nguoi_gui)),
         multi() && m.hoi_thoai ? el("span", { class: "muted small", title: m.hoi_thoai }, convName(m.hoi_thoai)) : null,
@@ -612,7 +742,8 @@ function rowStages(r) {
       cls = "bad";
       text = `${nhan(s.lenh.hanh_dong)} ✗ ${nhan(s.nen_tang.ly_do)}${s.he_ghi.trang_thai === "se_thu_lai" ? " · sẽ thử lại" : s.he_ghi.trang_thai === "bi_tu_choi" ? " · hệ thôi gửi lại" : ""}`;
     } else {
-      text = `${nhan(s.lenh.hanh_dong)} ✓ ${cmd && cmd.da_ap_dung ? `hiện ở nhịp ${s.nen_tang.hien_tu}` : `chờ hiện ở nhịp ${s.nen_tang.hien_tu}`}`;
+      const verb = s.lenh.hanh_dong === "go" ? "gỡ" : "hiện";
+      text = `${nhan(s.lenh.hanh_dong)} ✓ ${cmd && cmd.da_ap_dung ? `${verb} ở nhịp ${s.nen_tang.hien_tu}` : `chờ ${verb} ở nhịp ${s.nen_tang.hien_tu}`}`;
       if (cmd && cmd.moc.trinh_duyet) text += " · đã vẽ";
     }
     parts.push(sep(), el("span", { class: `stage ${cls}` }, `${who(s.lenh.nguoi_nhan)}: ${text}`));
@@ -648,48 +779,86 @@ function turnResult(r) {
   const rejected = sends.filter((s) => !s.nen_tang.chap_nhan).length;
   const cmd = !sends.length ? null : rejected ? `${rejected}/${sends.length} lệnh bị từ chối` : `${sends.length} lệnh được nhận`;
   if (warn.length) return { cls: rejected ? "bad" : "warn", nodes: [icon("alert"), `Đề xuất cảnh báo: ${warn.join(", ")}`, cmd ? " · " + cmd : null] };
+  // Ordinary turns with nothing found stay one line; the full stages remain in the row title.
   const quiet = row.ung_vien === undefined ? (row.trung ? "Bản trùng, bỏ qua" : "Không đánh giá lại")
-    : row.ung_vien.length ? `${row.ung_vien.length} ứng viên, không cảnh báo` : "Không có ứng viên";
-  return { cls: rejected ? "bad" : "quiet", nodes: [quiet, cmd ? " · " + cmd : null] };
+    : row.ung_vien.length ? `${row.ung_vien.length} ứng viên, không cảnh báo` : null;
+  if (!quiet && !cmd) return { cls: "quiet", nodes: [] };
+  return { cls: rejected ? "bad" : "quiet", nodes: [quiet, quiet && cmd ? " · " : null, cmd] };
 }
 
 function renderTimeline() {
   const box = document.getElementById("timeline");
   let list = visibleRows(rows, currentFilter());
   document.getElementById("rowcount").textContent = `${list.length}/${rows.length} lượt`;
-  document.getElementById("filterNote").textContent = [messageFilter ? `chỉ ${refLabel(messageFilter)}` : "", convFilter ? convName(convFilter) : ""].filter(Boolean).join(" · ");
+  document.getElementById("filterNote").textContent = [messageFilter ? `chỉ ${refName(messageFilter)}` : "", convFilter ? convName(convFilter) : ""].filter(Boolean).join(" · ");
   list = list.slice(-400).reverse();
   box.replaceChildren(...list.map((r) => {
     const result = turnResult(r);
     const conv = multi() && convOfRow(r);
-    return el("button", { type: "button", "aria-pressed": String(r.i === shown.i), dataset: { traceFocus: "turn:" + r.i }, class: `trow${r.i === shown.i ? " sel" : ""}`,
+    const said = result.nodes.some(Boolean);
+    // data-result marks rows that need attention (warning or rejected/error), like failed rows in a network log.
+    return el("button", { type: "button", "aria-pressed": String(r.i === shown.i), dataset: { traceFocus: "turn:" + r.i, result: said ? result.cls : "none" },
+      class: `trow${r.i === shown.i ? " sel" : ""}`,
       title: `nhịp ${r.dong.gio_giao} · ` + rowStages(r).map((n) => plainText(n.textContent)).join(" "), onclick: () => selectTurn(r) },
     // Two cells to match the two-column .trow grid: number, then event and result on separate lines.
     el("span", { class: "tick t-num" }, `#${r.i}`),
     el("span", { class: "t-body" },
       el("span", { class: "t-event" }, turnEvent(r), conv ? el("span", { class: "muted small t-conv" }, " · " + convName(conv)) : null),
-      el("br"),
-      el("span", { class: `t-result ${result.cls}` }, result.nodes)));
+      said ? el("br") : null,
+      said ? el("span", { class: `t-result ${result.cls}` }, result.nodes) : null));
   }));
-  if (!list.length) box.append(el("div", { class: "empty", style: "padding:12px" }, rows.length ? "Không có lượt khớp bộ lọc." : "Chưa có lượt xử lý."));
+  if (!list.length) {
+    box.append(el("div", { class: "empty", style: "padding:12px" }, rows.length ? "Không có lượt khớp bộ lọc. " : "Chưa có lượt xử lý.",
+      rows.length ? el("button", { type: "button", class: "small", dataset: { traceFocus: "clear-all" }, onclick: () => {
+        messageFilter = convFilter = null;
+        document.getElementById("convFilter").value = "";
+        document.getElementById("onlyAction").checked = false;
+        refilter();
+      } }, "Bỏ mọi bộ lọc") : null));
+  }
 }
 
 // Details
 const notRecorded = (what) => el("div", { class: "notrec" }, `${what}: phiên bản ${data.phien.he} không ghi trường này`);
 
-// Evidence chips name the message; the code and V1 note stay in the tooltip.
-// Following one opens the conversation on that message.
-function refChip(ref) {
+// Evidence chips name the message distinctly; the code and V1 note stay in the tooltip.
+// Following one opens the conversation centred on that message, marked and focused,
+// with a .back-context button (or Esc) returning to the same turn, card, filters and scroll.
+let flashTin = null;
+let flashTimer = null;
+function refChip(ref, scope = "d") {
   if (!ref) return null;
-  return el("button", { type: "button", class: "chip ref", title: `${ref} · ${refNote(ref, data.ban_v1_nhan, who)}`, onclick: async () => {
-    const tin = ref.split("@")[0];
-    messageFilter = tin;
-    saveFilters();
-    lastRender = "";
-    location.hash = "conversation";
-    await poll();
-    document.querySelector(`.truth-msg[data-tin="${tin}"]`)?.scrollIntoView({ block: "center" });
-  } }, refLabel(ref));
+  const focusKey = `ref:${scope}:${ref}`;
+  return el("button", { type: "button", class: "chip ref", dataset: { traceFocus: focusKey },
+    title: `${ref} · ${refNote(ref, data.ban_v1_nhan, who)}`, onclick: async () => {
+      const tin = ref.split("@")[0];
+      const fromCard = scope.startsWith("card:");
+      rememberList();
+      ui.set("back", {
+        hash: location.hash || "#turns", from: fromCard ? "card" : "detail", sel: selected,
+        tin: messageFilter, conv: convFilter, follow: document.getElementById("follow").checked,
+        list: ui.get("list", null), focus: focusKey, y: window.scrollY,
+        detailTop: document.getElementById("detail").parentElement.scrollTop,
+        cardsTop: document.getElementById("active-cards").scrollTop,
+      });
+      // The cited message must be visible in the conversation, whatever filter was on.
+      const m = truthOf(tin);
+      if (convFilter && m && m.hoi_thoai !== convFilter) { convFilter = null; document.getElementById("convFilter").value = ""; }
+      messageFilter = tin;
+      flashTin = tin;
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => { flashTin = null; document.querySelector(".truth-msg.flash")?.classList.remove("flash"); }, 2400);
+      saveFilters();
+      lastRender = "";
+      location.hash = "conversation";
+      await poll();
+      requestAnimationFrame(() => {
+        const target = document.querySelector(`.truth-msg[data-tin="${tin}"]`);
+        target?.scrollIntoView({ block: "center" });
+        target?.focus({ preventScroll: true });
+        renderBack();
+      });
+    } }, scope === "plain" ? refLabel(ref) : refName(ref));
 }
 
 // Render only r.dau_vao. Never recover masked text from platform truth.
@@ -746,7 +915,7 @@ function decisionsBody(r) {
   if (!decisions.length) return [el("div", { class: "empty small" }, "Không có đề xuất ở lượt này.")];
   return decisions.map((d) => {
     const warn = d.muon === "hien";
-    const reasons = (d.ly_do || []).map((x) => el("span", { class: warn ? "chip reason" : "chip" }, warn ? nhan(x) : silentReason(x)));
+    const reasons = (d.ly_do || []).map((x) => el("span", { class: warn ? "chip reason" : "chip", title: x }, warn ? nhan(x) : silentReason(x)));
     let action = d.lenh ? `gửi lệnh ${nhan(d.lenh).toLowerCase()}` : "không gửi lệnh (màn hình đã đúng ý)";
     if (d.thu_lai_tu !== undefined) action = `chờ thử lại ở nhịp ${d.thu_lai_tu}`;
     if (d.giu_do_tu_choi) action = `không gửi lại: nền tảng đã từ chối (${nhan(d.giu_do_tu_choi)})`;
@@ -765,10 +934,14 @@ function commandsSummary(r) {
   return sends.map((s) => {
     const cmd = data.lenh[s.so];
     const ok = s.nen_tang.chap_nhan;
+    // A removal takes the card off the screen; it never "shows" anything.
+    const verb = s.lenh.hanh_dong === "go" ? "gỡ" : "hiện";
     const status = !ok ? `nền tảng từ chối: ${nhan(s.nen_tang.ly_do)}${s.he_ghi.trang_thai === "se_thu_lai" ? " · sẽ thử lại" : s.he_ghi.trang_thai === "bi_tu_choi" ? " · hệ thôi gửi lại" : ""}`
-      : `nền tảng nhận · ${cmd && cmd.da_ap_dung ? `hiện từ nhịp ${s.nen_tang.hien_tu}` : `chờ hiện ở nhịp ${s.nen_tang.hien_tu}`}${cmd && cmd.moc && cmd.moc.trinh_duyet ? " · tab đã vẽ" : ""}`;
+      : `nền tảng nhận · ${cmd && cmd.da_ap_dung ? `${verb} từ nhịp ${s.nen_tang.hien_tu}` : `chờ ${verb} ở nhịp ${s.nen_tang.hien_tu}`}${cmd && cmd.moc && cmd.moc.trinh_duyet ? " · tab đã vẽ" : ""}`;
+    const refs = s.lenh.hanh_dong === "go" ? [] : s.lenh.can_cu || [];
     return el("div", { class: `cmd-line ${ok ? "ok" : "bad"}` }, icon(ok ? "check" : "close"),
-      el("b", {}, `${nhan(s.lenh.hanh_dong)} cho ${who(s.lenh.nguoi_nhan)}`), " · ", status);
+      el("b", {}, `${nhan(s.lenh.hanh_dong)} cho ${who(s.lenh.nguoi_nhan)}`), " · ", status,
+      refs.length ? el("div", { class: "small" }, "Căn cứ trên thẻ: ", refs.map((ref) => refChip(ref, "cmd:" + s.so))) : null);
   });
 }
 
@@ -862,31 +1035,55 @@ const EMPTY_DETAIL = {
   chua_chon: "Chọn một lượt trong danh sách để xem.",
 };
 
+// Reset scroll when the displayed turn changes. Containers around the detail never keep a
+// sideways offset: only the JSON block scrolls sideways, so a wide JSON on one turn cannot
+// leave the next turn scrolled off screen.
+let detailTurn = null;
+function resetDetailScroll(r) {
+  const box = document.getElementById("detail");
+  const changed = (r ? r.i : null) !== detailTurn;
+  detailTurn = r ? r.i : null;
+  for (let node = box; node && node !== document.body; node = node.parentElement) {
+    node.scrollLeft = 0;
+    if (changed && node === box.parentElement) node.scrollTop = 0;
+  }
+  if (changed && !wide.matches && location.hash === "#selection") window.scrollTo(0, 0);
+  else window.scrollTo(0, window.scrollY);
+}
+
 function renderDetail() {
   const box = document.getElementById("detail");
   const r = shown.i === null ? null : rows[shown.i];
-  if (!r) { box.replaceChildren(el("div", { class: "empty" }, EMPTY_DETAIL[shown.ly_do] || EMPTY_DETAIL.chua_chon)); return; }
+  if (!r) {
+    box.replaceChildren(el("div", { class: "empty" }, EMPTY_DETAIL[shown.ly_do] || EMPTY_DETAIL.chua_chon));
+    resetDetailScroll(null);
+    return;
+  }
   const related = (r.dong.gui || []).map((s) => data.lenh[s.so]).filter(Boolean);
   const conv = multi() ? convOfRow(r) : null;
+  // Three questions in order: what Safeguard received, what it proposed, what the platform did.
   box.replaceChildren(...nodes(
     el("div", { class: "detail-head" }, el("h2", {}, `Lượt #${r.i}`),
       el("span", { class: "muted small" }, [conv ? convName(conv) : null, `nhịp ${r.dong.gio_giao}`, `Safeguard ${r.dong.he || data.phien.he}`].filter(Boolean).join(" · "))),
-    el("p", { class: "turn-input" }, turnEvent(r, true)),
-    limitsBody(r),
-    el("section", { class: "turn-main" }, el("h3", {}, "Đề xuất cảnh báo theo người nhận"), decisionsBody(r)),
-    el("section", { class: "turn-main" }, el("h3", {}, "Lệnh tới nền tảng"), commandsSummary(r)),
+    el("section", { class: "turn-main" }, el("h3", {}, "Safeguard nhận"),
+      el("p", { class: "turn-input" }, turnEvent(r, true)), limitsBody(r)),
+    el("section", { class: "turn-main" }, el("h3", {}, "Đề xuất"), decisionsBody(r)),
+    el("section", { class: "turn-main" }, el("h3", {}, "Nền tảng"), commandsSummary(r)),
     fold("d:in", "Nền tảng đã giao cho Safeguard", deliveredBody(r)),
     r.dong.tien_to || r.dong.ung_vien !== undefined ? fold("d:attn", "Điều Safeguard chú ý", attentionBody(r)) : null,
     fold("d:cmd", "Ý định, kết quả và thẻ máy chủ giữ", recipientBody(r)),
     r.dong.do ? fold("d:time", "Thời gian xử lý", el("div", { class: "small muted" }, `Quyết định trong ${fmtMs(r.dong.do.quyet_dinh_ms)}, chờ nhịp ${fmtMs(r.dong.do.cho_ms)}`)) : null,
     fold("d:raw", "Dữ liệu gốc của lượt (JSON)",
-      el("pre", {}, JSON.stringify({ dau_vao: r.dau_vao, vet: r.dong, lenh_lien_quan: related }, null, 2)))));
+      el("pre", { tabindex: "0", "aria-label": `Dữ liệu gốc lượt #${r.i}, cuộn ngang trong khung` },
+        JSON.stringify({ dau_vao: r.dau_vao, vet: r.dong, lenh_lien_quan: related }, null, 2)))));
+  resetDetailScroll(r);
 }
 
 // Replay and equivalence checks
 function modal(title, ...body) {
   const bg = el("div", { class: "modal-bg", role: "dialog", "aria-modal": "true", "aria-label": title,
-    onkeydown: event => { if (event.key === "Escape") bg.remove(); }, onclick: (e) => { if (e.target === bg) bg.remove(); } },
+    // Esc closes only the dialog; focusOverlay returns focus to the control that opened it.
+    onkeydown: event => { if (event.key === "Escape") { event.preventDefault(); bg.remove(); } }, onclick: (e) => { if (e.target === bg) bg.remove(); } },
     el("div", { class: "modal" }, el("header", {}, el("h2", {}, title), el("button", { onclick: () => bg.remove() }, "Đóng")),
       el("div", { class: "body" }, body)));
   document.body.append(bg);

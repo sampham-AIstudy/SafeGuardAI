@@ -60,14 +60,13 @@ if (observeV2) {
       sources.set(s.id, row);
       return row;
     });
+    // Readable source names with the raw id in the tooltip; jumping offers a way back.
+    const sourceData = new Map(c.sources.map(s => [s.id, { ...s, sender: who(s.sender) }]));
     function ref(id) {
       const row = sources.get(id);
       if (!row) return el("span", { class: "mono" }, "Thiếu nguồn");
-      return el("button", { class: "mono", onclick: () => {
-        row.closest("details").open = true;
-        row.focus();
-        row.scrollIntoView({ block: "center" });
-      } }, id);
+      return el("button", { type: "button", class: "ref", title: id,
+        onclick: event => jumpWithReturn(event.currentTarget, row) }, sourceName(id, sourceData.get(id)));
     }
     const refs = ids => ids.length ? ids.map(ref) : "Chưa có";
     function finalInputs() {

@@ -90,17 +90,18 @@
   function conversation(c) {
     if (c.variant !== "v4") throw Error();
     const targets = new Map();
-    const jump = id => el("button", {class:"ref", onclick:() => {
+    // Readable names; the raw id stays in the tooltip. Jumping offers a way back.
+    const sourceOf = new Map((c.sources || []).map(s => [s.id, s]));
+    const claimNo = new Map((c.claims || []).map((x, i) => [x.id, i + 1]));
+    const refName = id => claimNo.has(id) ? "Nhận định " + claimNo.get(id) : sourceName(id, sourceOf.get(id));
+    const jump = id => el("button", {class:"ref", title:id, onclick:event => {
       const row = targets.get(id);
       if (!row) {
         notice.textContent = "Thiếu đích đối chiếu.";
         return;
       }
-      const parent = row.closest("details");
-      if (parent) parent.open = true;
-      row.focus();
-      row.scrollIntoView({block:"center"});
-    }}, id);
+      jumpWithReturn(event.currentTarget, row);
+    }}, refName(id));
     function anchor(id, ...items) {
       const row = el("article", {tabindex:"-1"}, items);
       targets.set(id, row);
@@ -117,7 +118,7 @@
     function claim(x) {
       const k = x.check;
       const weak = x.based_on.filter(id => !c.claims.find(y => y.id === id)?.grounded);
-      return anchor(x.id, label(x.id, " · ", name(x.type), x.type === "inference" && " · " + name(x.bearing)),
+      return anchor(x.id, label(refName(x.id), " · ", name(x.type), x.type === "inference" && " · " + name(x.bearing)),
         p(x.text), x.sources.map(cue),
         x.based_on.length > 0 && div("Tiền đề ", x.based_on.map(jump)),
         x.type === "inference" && div("Phản chứng · ", x.against.length ? x.against.map(cue) : "Mô hình không nêu"),
@@ -148,7 +149,7 @@
         fold("Nguồn được phép xét · " + c.sources.length,
           note("Mã gồm tin, phiên bản và thành phần. Chỉ xét chữ và ảnh."),
           c.sources.map(s => {
-            const row = anchor(s.id, label(s.id, " · ", s.sender, s.forwarded && " · Chuyển tiếp",
+            const row = anchor(s.id, label(el("span", {title:s.id}, sourceName(s.id, {...s, text:""})), s.forwarded && " · Chuyển tiếp",
               s.reply && " · Trả lời " + s.reply),
               s.kind === "text" && p(s.text),
               note(c.reviewed.includes(s.id) ? "Có trong lượt kết luận" : "Vắng ở lượt kết luận"),
@@ -185,12 +186,26 @@
     try {
       const runs = await read("/static/v4-example.json");
       const phases = ["Hóa đơn", "Yêu cầu chuyển", "Sửa thành hủy", "Tắt quyền ảnh", "Thu hồi tin", "Cấp lại ảnh"];
-      function show(i) {
+      // The milestone lives in the address (?moc=N) so a reload or a shared tab returns to it.
+      // Focus stays on the milestone button; a status line names the milestone shown.
+      const current = el("p", {class:"note", role:"status", id:"moc-hien"});
+      function show(i, save) {
         report.replaceChildren(conversation(runs[i]));
-        Array.from(nav.children).forEach((b,j) => b.setAttribute("aria-pressed", String(j === i)));
+        Array.from(nav.children).forEach((b,j) => {
+          b.setAttribute("aria-pressed", String(j === i));
+          if (j === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+        });
+        current.textContent = `Đang xem mốc ${i + 1}/${phases.length} · ${phases[i]}`;
+        if (save) {
+          const url = new URL(location.href);
+          url.searchParams.set("moc", String(i + 1));
+          history.replaceState(history.state, "", url);
+        }
       }
-      phases.forEach((title,i) => nav.append(el("button", {onclick:() => show(i)}, i+1, " · ", title)));
-      show(1);
+      phases.forEach((title,i) => nav.append(el("button", {type:"button", onclick:() => show(i, true)}, i+1, " · ", title)));
+      nav.after(current);
+      const asked = Number(new URLSearchParams(location.search).get("moc"));
+      show(Number.isInteger(asked) && asked >= 1 && asked <= Math.min(phases.length, runs.length) ? asked - 1 : 1, false);
     } catch {
       notice.textContent = "Không đọc được bản ghi. Thử tải lại.";
     }

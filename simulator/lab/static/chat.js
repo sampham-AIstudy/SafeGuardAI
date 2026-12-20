@@ -34,6 +34,7 @@ const loadingOthers = new Set();
 let forwardRedraw = null;       // Refresh untouched permissions in the open forwarding dialog.
 let pendingJump = null;      // Scroll target after loading the selected conversation.
 let resetScroll = false;     // Scroll to the bottom after switching.
+let backJump = null;         // Messages scroll and evidence button before opening evidence from the warning.
 const chatUi = uiStore("chat:" + TOKEN);   // Open folds in this tab survive redraws.
 
 const rich = () => !!state && String(state.dinh_dang).startsWith("lab-messaging/");
@@ -109,11 +110,11 @@ function render() {
   const avatar = document.getElementById("avatar");
   avatar.textContent = me.ten.slice(0, 1).toUpperCase();
   avatar.className = `avatar ${me.id}`;
-  document.getElementById("me").textContent = me.ten;
+  document.getElementById("me").textContent = `Bạn là ${me.ten}`;
   document.getElementById("protect").replaceChildren(me.bao_ve
     ? el("span", { class: "protected", title: "Danh tính này được Safeguard bảo vệ trong phiên" }, icon("shield"), "Được bảo vệ")
     : el("span", { class: "unprotected muted", title: "Safeguard không bảo vệ danh tính này trong phiên" }, "Không được bảo vệ"));
-  document.getElementById("peer").textContent = `Đang nhắn với ${peer.ten}`;
+  document.getElementById("peer").textContent = peer.ten;
   document.getElementById("peer").title = state.ten_phien || "";
   const many = rich() && state.gioi_han.tep_moi_tin > 1;
   document.getElementById("attach").hidden = !rich();
@@ -168,12 +169,13 @@ function switchConversation(id, jumpTo) {
   editing = null;
   menuFor = null;
   pendingJump = jumpTo || null;
+  backJump = null;
   resetScroll = true;
   otherCount = null;
   unseenNew = 0;
   seen.clear();
   if (observer) observer.disconnect();
-  document.getElementById("share-menu").hidden = true;
+  setShareMenu(false);
   conv = id;
   history.replaceState(null, "", `#${id}`);
   lastSignature = "";
@@ -203,16 +205,26 @@ function renderGuard(me) {
     guard.replaceChildren(...nodes(me.bao_ve ? [icon("shield"), "Chưa có cảnh báo cho bạn."] : "Bạn không được Safeguard bảo vệ trong phiên này."));
   } else {
     const question = card.loai_the === "hoi";
-    const more = el("details", { dataset: { command: screen.so } },
-      el("summary", {}, card.muc_kiem.length ? "Cách kiểm tra và căn cứ" : "Căn cứ"),
-      card.muc_kiem.length ? el("ul", {}, card.muc_kiem.map(item => el("li", {}, item))) : null,
-      el("div", { class: "refs" }, card.can_cu.map(ref => el("button", { type: "button", class: "chip ref", title: `Tới tin ${ref}`, onclick: () => jump(ref.split("@")[0]) }, basisLabel(ref)))),
-      el("div", { class: "small muted" }, `Thẻ bản ${card.phien_ban}`));
-    more.open = guard.querySelector("details[open]")?.dataset.command === String(screen.so);
+    // Evidence sits right under the warning with names that tell messages apart;
+    // only the checklist folds.
+    const labels = basisLabels(card.can_cu);
+    const focusedRef = document.activeElement?.closest?.("#guard")?.dataset?.ref || document.activeElement?.dataset?.ref;
+    const refs = el("div", { class: "refs" }, card.can_cu.length ? "Căn cứ: " : null,
+      card.can_cu.map((ref, i) => el("button", { type: "button", class: "chip ref", dataset: { ref }, title: `Tới tin này trong hội thoại (${ref})`,
+        onclick: () => jumpFromGuard(ref) }, labels[i])),
+      backJump ? el("button", { type: "button", class: "back-context small", dataset: { ref: "back" }, title: "Trở lại chỗ đang đọc trước khi mở căn cứ (Esc)",
+        onclick: returnFromJump }, icon("back"), "Về chỗ đang đọc") : null);
+    const more = card.muc_kiem.length ? el("details", { dataset: { command: screen.so } },
+      el("summary", {}, "Cách kiểm tra"),
+      el("ul", {}, card.muc_kiem.map(item => el("li", {}, item))),
+      el("div", { class: "small muted" }, `Thẻ bản ${card.phien_ban}`)) : null;
+    if (more) more.open = guard.querySelector("details[open]")?.dataset.command === String(screen.so);
     guard.className = question ? "guard" : "guard on";
-    guard.replaceChildren(
+    guard.replaceChildren(...nodes(
       el("div", { class: "title" }, icon(question ? "help" : "alert"), question ? "Safeguard cần làm rõ" : "Cảnh báo từ Safeguard"),
-      el("div", {}, card.noi_dung), more);
+      el("div", {}, card.noi_dung), refs, more));
+    // Keep keyboard focus on the same evidence button across redraws.
+    if (focusedRef) guard.querySelector(`[data-ref="${CSS.escape(focusedRef)}"]`)?.focus({ preventScroll: true });
   }
   if (screen && !acked.has(screen.so)) {
     const so = screen.so;
@@ -222,20 +234,75 @@ function renderGuard(me) {
   }
 }
 
-// Name the evidence message instead of showing its code.
-function basisLabel(ref) {
-  const m = state && state.tin.find((x) => x.tin === ref.split("@")[0]);
-  if (!m) return "Tin trước đó";
-  return m.cua_toi ? "Tin của bạn" : `Tin của ${nameOf(m.nguoi_gui)}`;
+// Name the evidence message instead of showing its code. Two messages from one
+// person must not share a name: add a short quote of the cited version when it is
+// still the shown version and Safeguard may read it, otherwise the time, the kind of
+// file or the cited version. Text hidden from Safeguard is never quoted.
+function basisLabels(refs) {
+  const short = (s, n = 26) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+  const base = refs.map((ref) => {
+    const [tin, ban] = ref.split("@");
+    const m = state && state.tin.find((x) => x.tin === tin);
+    if (!m) return { name: "Tin trước đó", hint: null, m: null };
+    const name = m.cua_toi ? "Tin của bạn" : `Tin của ${nameOf(m.nguoi_gui)}`;
+    if (m.thu_hoi) return { name, hint: "đã thu hồi", m };
+    if (String(m.ban) !== ban) return { name, hint: `bản ${ban}, nay đã sửa`, m };
+    const files = (m.phan || []).filter((p) => p.loai === "tep");
+    const text = (m.phan || [{ loai: "chu", noi_dung: m.noi_dung }]).filter((p) => p.loai === "chu").map((p) => p.noi_dung).join(" ");
+    const open = !blockedParts(m).length;
+    if (open && text) return { name, hint: `“${short(text)}”`, m };
+    if (open && files.length) return { name, hint: partLabel(files[0]), m };
+    return { name, hint: `lúc ${fmtClock(m.wall)}`, m };
+  });
+  // Still equal (same person, same kind): add the time, then the position.
+  const count = (list, x) => list.filter((y) => y === x).length;
+  const labels = base.map((b) => (b.hint ? `${b.name}: ${b.hint}` : b.name));
+  const timed = labels.map((l, i) => (count(labels, l) > 1 && base[i].m ? `${l} · ${fmtClock(base[i].m.wall)}` : l));
+  return timed.map((l, i) => (count(timed, l) > 1 ? `${l} (${i + 1})` : l));
 }
 
 function jump(tin) {
-  const node = document.querySelector(`[data-tin="${tin}"]`);
-  if (!node) return;
-  node.scrollIntoView({ behavior: "smooth", block: "center" });
+  const node = document.querySelector(`#messages [data-tin="${tin}"]`);
+  if (!node) return false;
+  // Centre the message inside the message list itself. A smooth scrollIntoView was
+  // cancelled by layout changes around the list and left the message off screen.
+  const box = document.getElementById("messages");
+  const center = () => {
+    const r = node.getBoundingClientRect(), b = box.getBoundingClientRect();
+    box.scrollTop += (r.top + r.height / 2) - (b.top + box.clientHeight / 2);
+  };
+  center();
+  requestAnimationFrame(center);   // Again after the warning box changes height.
   node.classList.remove("flash");
   void node.offsetWidth;
   node.classList.add("flash");
+  return true;
+}
+
+// Opening evidence remembers where the reader was (scroll and focus) so the
+// .back-context button or Esc returns there. Cleared when the conversation changes.
+function jumpFromGuard(ref) {
+  const box = document.getElementById("messages");
+  if (!backJump) backJump = { top: box.scrollTop, bottom: box.scrollHeight - box.scrollTop - box.clientHeight < 40, ref };
+  else backJump.ref = ref;
+  const tin = ref.split("@")[0];
+  backJump.tin = tin;   // Keeps the .flash mark through redraws until the reader goes back.
+  if (!jump(tin)) { backJump = null; toast("Tin căn cứ không còn trong hội thoại này.", "info"); return; }
+  const row = document.querySelector(`.bubble-row[data-tin="${tin}"]`);
+  row?.setAttribute("tabindex", "-1");
+  row?.focus({ preventScroll: true });
+  renderGuard(state.toi);
+}
+
+function returnFromJump() {
+  if (!backJump) return;
+  const { top, bottom, ref } = backJump;
+  backJump = null;
+  document.querySelectorAll("#messages .bubble-row.flash").forEach((row) => row.classList.remove("flash"));
+  const box = document.getElementById("messages");
+  box.scrollTop = bottom ? box.scrollHeight : top;
+  renderGuard(state.toi);
+  document.querySelector(`#guard [data-ref="${CSS.escape(ref)}"]`)?.focus({ preventScroll: true });
 }
 
 // ---- tin ----
@@ -369,13 +436,15 @@ function renderMessages() {
   const active = document.activeElement;
   const focusedRow = active.closest(".bubble-row");
   const menuIndex = focusedRow ? [...focusedRow.querySelectorAll(".more, .menu button, .menu input")].indexOf(active) : -1;
+  const rowFocused = active === focusedRow ? focusedRow.dataset.tin : null;   // Evidence message focused from the warning.
   const atBottom = resetScroll || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   resetScroll = false;
   box.replaceChildren();
   if (!state.tin.length) box.append(el("div", { class: "empty small" }, "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
   for (const m of state.tin) {
     const mine = m.cua_toi;
-    const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}`, dataset: { tin: m.tin, key: `${m.tin}@${m.ban}` } });
+    const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}${backJump && backJump.tin === m.tin ? " flash" : ""}`,
+      dataset: { tin: m.tin, key: `${m.tin}@${m.ban}` } });
     if (editing === m.tin) {
       const hasFile = (m.phan || []).some((p) => p.loai === "tep");
       const area = el("textarea", { rows: 3, placeholder: hasFile ? "Chú thích (có thể để trống)" : "" }, m.noi_dung);
@@ -416,6 +485,11 @@ function renderMessages() {
   if (menuIndex >= 0) {
     const row = [...box.children].find(item => item.dataset.key === focusedRow.dataset.key);
     row?.querySelectorAll(".more, .menu button, .menu input")[menuIndex]?.focus({ preventScroll: true });
+  }
+  if (rowFocused) {
+    const row = [...box.children].find(item => item.dataset.tin === rowFocused);
+    row?.setAttribute("tabindex", "-1");
+    row?.focus({ preventScroll: true });
   }
   renderPill();
   observeRows();
@@ -465,7 +539,7 @@ function messageMenu(m) {
 
 document.addEventListener("click", () => {
   if (menuFor !== null) { menuFor = null; lastSignature = ""; if (state) render(); }
-  document.getElementById("share-menu").hidden = true;
+  setShareMenu(false);
 });
 
 async function act(path, body, okText) {
@@ -507,8 +581,17 @@ function openForward(m) {
   for (const c of choices) if (source.phan.find((p) => p.ma === c.ma).byte_loi) c.chon = false;
   const author = m.cua_toi ? "bạn" : nameOf(m.nguoi_gui);
   let busy = false;
-  const onKey = (e) => { if (e.key === "Escape") close(); };
-  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); forwardRedraw = null; };
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+  // The menu button that opened the dialog was redrawn: return focus to this message's
+  // current options button instead of leaving it on the page body.
+  const close = () => {
+    bg.remove();
+    document.removeEventListener("keydown", onKey);
+    forwardRedraw = null;
+    if (document.activeElement === document.body || !document.activeElement) {
+      document.querySelector(`.bubble-row[data-tin="${CSS.escape(String(source.tin))}"] .more`)?.focus();
+    }
+  };
   const bg = el("div", { class: "lightbox link-modal", onclick: (e) => { if (e.target === bg) close(); } });
   const submit = async () => {
     const body = ChatCore.forwardBody(source, choices, dest);
@@ -877,12 +960,50 @@ document.getElementById("file").addEventListener("change", (event) => {
   addFiles(event.target.files);
   event.target.value = "";
 });
+// The permission menu for the next message never stays over the composer: it closes
+// on Esc (focus back on its button), when focus leaves the group, on typing and on a
+// conversation change. aria-expanded follows the menu.
+function setShareMenu(open, refocus = false) {
+  const menu = document.getElementById("share-menu");
+  const button = document.getElementById("share");
+  if (menu.hidden === !open) return;
+  menu.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+  if (!open && refocus) button.focus();
+}
 document.getElementById("share").addEventListener("click", (event) => {
   event.stopPropagation();
-  const menu = document.getElementById("share-menu");
-  menu.hidden = !menu.hidden;
+  setShareMenu(document.getElementById("share-menu").hidden);
 });
 document.getElementById("share-menu").addEventListener("click", (event) => event.stopPropagation());
+const shareWrap = document.querySelector(".share-wrap");
+shareWrap.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || document.getElementById("share-menu").hidden) return;
+  event.preventDefault();
+  event.stopPropagation();
+  setShareMenu(false, true);
+});
+shareWrap.addEventListener("focusout", (event) => {
+  if (event.relatedTarget && !shareWrap.contains(event.relatedTarget)) setShareMenu(false);
+});
+text.addEventListener("focus", () => setShareMenu(false));
+text.addEventListener("input", () => setShareMenu(false));
+
+// Esc outside dialogs and menus: close an open message menu (focus back on its button),
+// otherwise return from evidence opened in the warning.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(".lightbox")) return;
+  if (menuFor !== null) {
+    const tin = menuFor;
+    event.preventDefault();
+    menuFor = null;
+    lastSignature = "";
+    render();
+    document.querySelector(`.bubble-row[data-tin="${CSS.escape(String(tin))}"] .more`)?.focus();
+    return;
+  }
+  if (backJump && !event.target.closest?.("textarea, input, .editor")) { event.preventDefault(); returnFromJump(); }
+});
 for (const key of ["chu", "tep"]) {
   document.getElementById(`share-${key}`).addEventListener("change", (event) => {
     share[key] = event.target.checked;

@@ -91,14 +91,13 @@ if (observeV3) {
         el("h4", {}, "Tin ", s.message, " · ", s.sender, s.reply && " · Trả lời " + s.reply)));
       messages.get(s.message).append(row);
     }
+    const sourceData = new Map(c.sources.map(s => [s.id, s]));
+    // Readable source names; the raw id stays in the tooltip. Jumping offers a way back.
     function ref(id) {
       const source = sources.get(id);
       check(source);
-      return el("button", { class: "mono", onclick: () => {
-        source.row.closest("details").open = true;
-        source.row.focus({ preventScroll: true });
-        source.row.scrollIntoView({ block: "center" });
-      } }, id);
+      return el("button", { type: "button", class: "ref", title: id,
+        onclick: event => jumpWithReturn(event.currentTarget, source.row) }, sourceName(id, sourceData.get(id)));
     }
     const refs = ids => ids.length ? ids.map(ref) : "Không có";
     check(c.direct_images.every(id => reviewed.has(id) && sources.get(id)?.image));
@@ -125,9 +124,10 @@ if (observeV3) {
         line("Quan sát được báo cáo", a.observation), line("Nguy cơ", a.risk),
         line("Độ chắc chắn và giới hạn", a.confidence), line("Điều chưa biết", a.unknown), line("Căn cứ được trích dẫn", refs(a.evidence)),
         line("Các giả thuyết", list(c.hypotheses)), line("Nguồn phản chứng", refs(c.counterevidence)),
-        heading("Đầu vào lượt cuối"), line("Thành phần đã gửi", refs(c.reviewed)),
-        line("Ảnh gốc đã gửi", refs(c.direct_images)), line("Ảnh gốc bị bỏ qua", refs(omitted)),
         el("div", { class: "v21-note" }, "Gửi hoặc trích dẫn nguồn chưa chứng minh mô hình hiểu đúng.")),
+      // Inputs of the last call are lookup material: folded like the other sections.
+      el("section", {}, heading("Đầu vào lượt cuối"), line("Thành phần đã gửi", refs(c.reviewed)),
+        line("Ảnh gốc đã gửi", refs(c.direct_images)), line("Ảnh gốc bị bỏ qua", refs(omitted))),
       el("section", {}, heading("Bộ nhớ và truy xuất"),
         line("Thay đổi", list(c.changes)), line("Chọn ban đầu", refs(c.selected)),
         c.extra?.length ? line("Bổ sung đến lượt cuối, gồm cả rà toàn bộ", refs(c.extra)) : null,
@@ -217,14 +217,29 @@ if (observeV3) {
       const runs = await response.json();
       status.replaceChildren(el("details", {}, el("summary", {}, "Đối chiếu với ảnh gốc hư cấu"),
         el("img", {src: "/api/v3/example.png", alt: "Hóa đơn hư cấu · 12.000.000 đ · 2929 5858"})));
-      let phase = 1;
-      function show() {
-        windows.replaceChildren();
-        ["1 · Hóa đơn", "2 · Đề nghị chuyển", "3 · Hủy yêu cầu"].forEach((label, i) =>
-          windows.append(el("button", { disabled: phase === i, onclick: () => { phase = i; show(); } }, label)));
+      // The milestone lives in the address (?v3=1&moc=N) so a reload returns to it. Buttons
+      // stay enabled with aria-pressed so focus never falls to the page body; a status
+      // line names the milestone shown.
+      const phases = ["Hóa đơn", "Đề nghị chuyển", "Hủy yêu cầu"];
+      const asked = Number(new URLSearchParams(location.search).get("moc"));
+      let phase = Number.isInteger(asked) && asked >= 1 && asked <= phases.length ? asked - 1 : 1;
+      const current = el("p", { class: "muted", role: "status" });
+      windows.after(current);
+      function show(save) {
+        const focused = windows.contains(document.activeElement) ? [...windows.children].indexOf(document.activeElement) : -1;
+        windows.replaceChildren(...phases.map((label, i) =>
+          el("button", { type: "button", "aria-pressed": String(phase === i), "aria-current": phase === i ? "step" : null,
+            onclick: () => { phase = i; show(true); } }, `${i + 1} · ${label}`)));
+        if (focused >= 0) windows.children[focused]?.focus();
+        current.textContent = `Đang xem mốc ${phase + 1}/${phases.length} · ${phases[phase]}`;
         content.replaceChildren(...runs.map(run => conversation(run[phase])));
+        if (save) {
+          const url = new URL(location.href);
+          url.searchParams.set("moc", String(phase + 1));
+          history.replaceState(history.state, "", url);
+        }
       }
-      show();
+      show(false);
     } catch {
       status.textContent = "Không đọc được bản ghi kiểm kỹ thuật.";
     }

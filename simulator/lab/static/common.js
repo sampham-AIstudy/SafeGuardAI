@@ -67,7 +67,9 @@ const NHAN = {
   vao: "Vào hội thoại", roi: "Rời hội thoại", kha_nang: "Khả năng gỡ thẻ", hen_gio: "Hẹn giờ thử lại",
   gui: "Gửi tin", thu_hoi: "Thu hồi", xem_the: "Xem thẻ", tam_loi: "Tạm lỗi", mo_phien: "Mở phiên",
 };
-const nhan = (code) => (code in NHAN ? NHAN[code] : code);
+// Unknown snake_case codes read as words; callers keep the raw code in a title where it matters.
+const nhan = (code) => (code in NHAN ? NHAN[code]
+  : typeof code === "string" && /^[a-z0-9]+(_[a-z0-9]+)+$/.test(code) ? code.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : code);
 
 // Render score, threshold and counterevidence for m3@1:1.5<2.0:co_phan_chung.
 function silentReason(text) {
@@ -195,6 +197,40 @@ function toast(text, kind = "warn") {
   const item = el("div", { class: `toast ${kind}` }, text);
   box.append(item);
   setTimeout(() => item.remove(), 4000);
+}
+
+// Readable name for a V3/V4 source id such as m2.v1.c1 (message, version, part).
+// The raw id stays in the caller's title. Quotes only text the record already shows.
+function sourceName(id, source) {
+  const m = /^(.+?)\.v(\d+)\.([a-z])(\d+)$/.exec(String(id));
+  if (!m) return String(id);
+  const kind = source?.kind === "image" || m[3] === "f" ? "Ảnh" : "Chữ";
+  const who = source?.sender ? ` của ${source.sender}` : "";
+  const text = source?.kind === "text" && source.text ? `: “${source.text.length > 24 ? source.text.slice(0, 23) + "…" : source.text}”` : "";
+  return `${kind} tin ${m[1]}${who}${m[2] !== "1" ? ` · bản ${m[2]}` : ""}${text}`;
+}
+
+// Jump from a reference to its target and offer a .back-context button (or Esc on the
+// target) that returns focus and scroll to the reference that was used.
+function jumpWithReturn(origin, target) {
+  document.querySelectorAll(".back-context[data-return]").forEach((b) => b.remove());
+  const y = window.scrollY;
+  const label = (origin.textContent || "").trim();
+  const back = el("button", { type: "button", class: "back-context small", dataset: { return: "1" },
+    title: "Trở lại nút vừa bấm (Esc)" }, icon("back"), label ? `Về “${label.length > 28 ? label.slice(0, 27) + "…" : label}”` : "Quay lại");
+  const goBack = () => {
+    back.remove();
+    target.removeEventListener("keydown", onKey);
+    if (origin.isConnected) { origin.scrollIntoView({ block: "center" }); origin.focus({ preventScroll: true }); }
+    else window.scrollTo(0, y);
+  };
+  const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); goBack(); } };
+  back.addEventListener("click", goBack);
+  target.addEventListener("keydown", onKey);
+  for (let p = target.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
+  target.prepend(back);
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center" });
 }
 
 // Keep keyboard navigation inside the open overlay, including after a redraw.
