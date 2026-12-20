@@ -2,7 +2,13 @@
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-## Hiện tại · Ghi chú định hướng Core (#8555)
+## Giao diện Lab và Inspector (#8614) · Đã sửa cục bộ
+
+Designer đã sắp xếp lại [giao diện web](../simulator/lab/static/) của Lab, nhắn tin, Inspector và trang liên kết mô phỏng trong `02f621a`. Bản `e49466f` tăng vùng bấm và sửa tràn ảnh khi mở đối chiếu. Engineer kiểm tra thao tác với máy chủ giả lập. Lead đối chiếu trước và sau, kiểm lại bảy màn hình ở khung hẹp, gồm ảnh mở trong Inspector V3 ở 375 px. Ảnh và công cụ kiểm tra nằm tại `.local/ui-8614/`. Máy chủ xem thử đã dừng.
+
+Chỉ kiểm giao diện bằng dữ liệu hư cấu. Chưa kiểm trên thiết bị cảm ứng thật hoặc với Core đang chạy. Chưa triển khai. Không có bước nghiên cứu nào được khởi động lại.
+
+## Ghi chú định hướng Core (#8555)
 
 Đã lưu [khung Core và tám câu hỏi kỹ thuật](project/dinh-huong-core-2026-12-20.md). Thảo luận gần hoàn tất. Phạm vi nhận định khi có nhiều sự việc trong một hội thoại để team xác định sau. Phạm vi hiện tại chỉ gồm ghi chú để truy xuất. Các việc nghiên cứu giao trước khi có lệnh bắt đầu đã bị hủy. Chưa có lệnh nghiên cứu, triển khai hoặc chạy thử Core mới. Chờ chủ dự án chủ động yêu cầu bắt đầu.
 
