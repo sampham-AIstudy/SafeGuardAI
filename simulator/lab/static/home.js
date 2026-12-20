@@ -7,6 +7,18 @@ async function loadSystems() {
   for (const name of systems) select.append(el("option", { value: name, selected: name === "v1" }, names[name] || name));
 }
 
+// Each past session is one quiet row: name and date. Entries and settings open on demand.
+const KIND = {
+  "lab-messaging/3": ["3 người · 2 hội thoại", "Ba danh tính, hai hội thoại, chuyển tiếp tin"],
+  "lab-messaging/2": ["2 người · 1 hội thoại", "Nhiều tệp, âm thanh/video, tin thoại, trả lời, biên nhận"],
+  "lab-messaging/1": ["2 người · một tệp mỗi tin", "Chưa có trả lời và biên nhận"],
+};
+const homeUi = uiStore("home");
+// The new-session form and its folds reopen after a reload in this tab.
+document.querySelectorAll("#create, #create details, details.hint").forEach((d, i) => {
+  keepOpen(homeUi, "page:" + (d.id || i + ":" + (d.querySelector("summary")?.textContent.trim() || "")), d);
+});
+
 async function loadSessions() {
   const list = document.getElementById("list");
   const sessions = await api("/api/phien");
@@ -15,19 +27,26 @@ async function loadSessions() {
     list.append(el("div", { class: "session-item empty" }, "Chưa có phiên nào."));
     return;
   }
+  const open = new Set(homeUi.get("open", []));
   for (const s of sessions) {
-    const created = new Date(s.tao_luc / 1e6).toLocaleString("vi-VN");
-    list.append(el("div", { class: "session-item" },
-      el("div", {},
-        el("b", {}, s.ten), " ", el("span", { class: "badge blue" }, s.he),
-        s.dinh_dang === "lab-messaging/3" ? [" ", el("span", { class: "badge green", title: "lab-messaging/3: ba danh tính, hai hội thoại, chuyển tiếp tin" }, "đợt 3 · 3 người")]
-          : s.dinh_dang === "lab-messaging/2" ? [" ", el("span", { class: "badge green", title: "lab-messaging/2: nhiều tệp, âm thanh/video, tin thoại, trả lời, biên nhận" }, "đợt 2")]
-          : s.dinh_dang === "lab-messaging/1" ? [" ", el("span", { class: "badge", title: "lab-messaging/1: một tệp mỗi tin, chưa có trả lời và biên nhận" }, "đợt 1")]
-            : [" ", el("span", { class: "badge", title: "Phiên tạo trước D38: mở và phát lại được, chỉ có tin chữ" }, "phiên cũ · chỉ chữ")],
-        el("div", { class: "small muted" },
-          `${created} · ${s.so_tin} tin · nhịp ${s.nhip} · ${s.tick_ms} ms/nhịp` + (s.so_phat_lai ? ` · ${s.so_phat_lai} lượt phát lại` : ""))),
-      el("div", { class: "links" }, s.dinh_dang?.startsWith("lab-messaging/") ? el("a", { href: `/inspect/${s.id}?v2=1` }, "Inspector V2") : null,
-        el("a", { href: `/inspect/${s.id}` }, "Inspector gốc"))));
+    const created = new Date(s.tao_luc / 1e6);
+    const [kind, kindNote] = KIND[s.dinh_dang] || ["Phiên cũ · chỉ chữ", "Phiên tạo trước D38: mở và phát lại được, chỉ có tin chữ"];
+    const item = el("details", { class: "session-item", dataset: { id: s.id } },
+      el("summary", {}, el("b", {}, s.ten),
+        el("time", { class: "muted small", datetime: created.toISOString() }, created.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }))),
+      el("div", { class: "links" },
+        s.dinh_dang?.startsWith("lab-messaging/") ? el("a", { href: `/inspect/${s.id}?v2=1` }, "Inspector V2") : null,
+        el("a", { href: `/inspect/${s.id}` }, "Inspector gốc")),
+      el("div", { class: "small muted" }, el("span", { title: kindNote }, kind),
+        ` · ${s.so_tin} tin · hệ ${s.he}`, s.so_phat_lai ? ` · ${s.so_phat_lai} lượt phát lại` : ""),
+      el("div", { class: "small muted" }, `Nhịp ${s.nhip} · ${s.tick_ms} ms/nhịp`));
+    item.open = open.has(s.id);
+    item.addEventListener("toggle", () => {
+      const now = new Set(homeUi.get("open", []));
+      if (item.open) now.add(s.id); else now.delete(s.id);
+      homeUi.set("open", [...now]);
+    });
+    list.append(item);
   }
 }
 
@@ -52,8 +71,8 @@ async function offerV3() {
     if (enabled !== true || typeof model !== "string" || !model.trim()) return;
     const entry = el("div", { class: "v3-entry" },
       el("b", {}, "V3 · ", model),
-      el("a", { href: "/static/inspect.html?v3=1" }, "Xem lại ba mốc kiểm kỹ thuật V3"),
-      el("div", {}, "Chỉ kiểm kỹ thuật bằng danh tính, tin và ảnh hư cấu. Không dùng dữ liệu riêng tư. Nội dung có thể được xử lý trên cloud."),
+      el("a", { href: "/static/inspect.html?v3=1" }, "Xem ba mốc kiểm V3"),
+      el("div", { class: "small muted" }, "Chỉ dùng dữ liệu hư cấu. Nội dung có thể được xử lý trên cloud."),
       el("button", { type: "submit", value: "v3" }, "Tạo phiên mới và mở Inspector V3"));
     document.querySelector('#new button:last-of-type').after(entry);
   } catch {

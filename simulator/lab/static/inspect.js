@@ -4,11 +4,35 @@ const SID = location.pathname.split("/").filter(Boolean)[1];
 const BASE = `/api/inspect/${SID}`;
 const rows = [];          // Loaded immutable trace rows.
 let data = null;          // Latest messages, commands and display state.
-let selected = null;      // Manual or most recent automatic selection.
+// Selection, filters and open folds survive redraws and reloads in this tab.
+const ui = uiStore("insp:" + SID);
+let selected = ui.get("sel", null);        // Manual or most recent automatic selection.
 let shown = { i: null, ly_do: "chua_chon" }; // Turn displayed in detailTarget.
-let messageFilter = null; // Message filter.
-let convFilter = null;    // Conversation filter for lab-messaging/3.
+let messageFilter = ui.get("tin", null);   // Message filter.
+let convFilter = ui.get("conv", null);     // Conversation filter for lab-messaging/3.
 let lastRender = "";
+document.getElementById("onlyAction").checked = ui.get("only", false);
+document.getElementById("follow").checked = ui.get("follow", true);
+function saveFilters() {
+  ui.set("tin", messageFilter);
+  ui.set("conv", convFilter);
+  ui.set("only", document.getElementById("onlyAction").checked);
+  ui.set("follow", document.getElementById("follow").checked);
+  ui.set("sel", selected);
+}
+const fold = (key, summary, ...body) => makeFold(ui, key, summary, ...body);
+// Folds written in inspect.html (reports, settings groups, list options) also reopen after a reload.
+// The header launcher menu is a transient menu and stays closed.
+document.querySelectorAll("details.report, #settings details, details.turn-options").forEach((d) => {
+  keepOpen(ui, "page:" + (d.id || d.querySelector("summary")?.textContent.trim() || ""), d);
+});
+// Human label for a message reference such as m2@2. The code stays in the tooltip.
+function refLabel(ref) {
+  const [tin, ban] = String(ref).split("@");
+  const m = data && truthOf(tin);
+  if (!m) return "tin " + tin;
+  return `tin của ${who(m.nguoi_gui)}` + (m.ban.length > 1 && ban ? ` (bản ${ban})` : "");
+}
 
 const who = (id) => {
   if (!data || id === null || id === undefined) return id ?? "—";
@@ -73,11 +97,16 @@ function renderHeader() {
   const windows = document.getElementById("windows");
   if (!windows.childElementCount) {
     for (const person of p.nguoi) {
-      windows.append(el("button", { class: "small", onclick: () => window.open(p.cua_so[person.id], `chat-${SID}-${person.id}`, "width=520,height=820") },
-        `Mở cửa sổ ${person.ten}`), " ");
+      windows.append(el("button", { class: "small", title: `Mở cửa sổ nhắn tin của ${person.ten}`,
+        onclick: () => window.open(p.cua_so[person.id], `chat-${SID}-${person.id}`, "width=520,height=820") },
+      icon("chat"), person.ten), " ");
     }
   }
-  document.querySelector('nav a[href="#settings"]').textContent = p.tam_loi ? "Công cụ (!)" : "Công cụ";
+  // Flag the outage without overwriting the link's icon or text.
+  const toolsLink = document.querySelector('nav a[href="#settings"]');
+  let flag = toolsLink.querySelector(".flag");
+  if (p.tam_loi && !flag) toolsLink.append(flag = el("span", { class: "flag", title: "Nền tảng đang giả lập tạm lỗi" }, icon("alert"), el("span", { class: "sr-only" }, " (nền tảng tạm lỗi)")));
+  if (!p.tam_loi && flag) flag.remove();
   document.getElementById("outage").classList.toggle("on", p.tam_loi);
   document.getElementById("revocable").classList.toggle("okon", p.cho_go);
   document.getElementById("outage").setAttribute("aria-pressed", String(!!p.tam_loi));
@@ -103,10 +132,11 @@ document.getElementById("outage").addEventListener("click", async () => {
 document.getElementById("revocable").addEventListener("click", async () => {
   try { await api(`${BASE}/cho_go`, { ma_yeu_cau: requestId(), cho_go: !data.phien.cho_go }); poll(); } catch (e) { toast(e.message); }
 });
-document.getElementById("onlyAction").addEventListener("change", () => { lastRender = ""; poll(); });
-document.getElementById("follow").addEventListener("change", () => { lastRender = ""; poll(); });
-document.getElementById("clearsel").addEventListener("click", () => { messageFilter = null; lastRender = ""; poll(); });
-document.getElementById("convFilter").addEventListener("change", (e) => { convFilter = e.target.value || null; messageFilter = null; lastRender = ""; poll(); });
+const refilter = () => { saveFilters(); lastRender = ""; poll(); };
+document.getElementById("onlyAction").addEventListener("change", refilter);
+document.getElementById("follow").addEventListener("change", refilter);
+document.getElementById("clearsel").addEventListener("click", () => { messageFilter = null; refilter(); });
+document.getElementById("convFilter").addEventListener("change", (e) => { convFilter = e.target.value || null; messageFilter = null; refilter(); });
 
 // Show the conversation filter only for multiple chats.
 function renderConvFilter() {
@@ -114,7 +144,10 @@ function renderConvFilter() {
   select.hidden = !multi();
   if (!multi() || select.options.length) return;
   select.append(el("option", { value: "" }, "Mọi hội thoại"),
-    ...data.hoi_thoai.map((c) => el("option", { value: c.hoi_thoai }, `${c.hoi_thoai}: ${convName(c.hoi_thoai)}`)));
+    ...data.hoi_thoai.map((c) => el("option", { value: c.hoi_thoai, title: c.hoi_thoai }, convName(c.hoi_thoai))));
+  // Restore a saved filter only when that conversation still exists.
+  if (convFilter && !data.hoi_thoai.some((c) => c.hoi_thoai === convFilter)) { convFilter = null; saveFilters(); }
+  select.value = convFilter || "";
 }
 
 // V2 and V3 share the assessment layout. Keep disclosures open across polling.
@@ -140,24 +173,49 @@ function updateAssessment(old, node) {
 }
 
 // Views share a single trace, filter and selection.
+// #turns lists turns; #selection is a separate page for one turn on every screen size.
 function switchView(focus) {
   const hash = location.hash.slice(1);
-  const view = hash === "selection" ? "turns" :
+  const detailPage = hash === "selection";
+  const view = detailPage ? "turns" :
     ["conversation", "turns", "settings"].includes(hash) ? hash : "overview";
   document.querySelectorAll(".insp [data-view]").forEach(node => {
     node.hidden = node.dataset.view !== view;
   });
   document.getElementById("workspace").hidden = !["conversation", "turns"].includes(view);
+  const [listCol, detailCol] = document.querySelectorAll(".trace > .col");
+  if (listCol && detailCol) { listCol.hidden = detailPage; detailCol.hidden = !detailPage; }
+  document.querySelector(".trace")?.classList.toggle("reading", detailPage);
+  // Filters belong to the list and the conversation, not to the single-turn page.
+  document.querySelector("#workspace > .filters")?.toggleAttribute("hidden", detailPage);
   for (const link of document.querySelectorAll(".insp nav a")) {
     if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  if (view === "turns") revealTurn();
-  if (focus) {
-    document.getElementById(hash === "selection" ? hash : view).focus({ preventScroll: true });
-    if (hash === "selection") document.getElementById("selection").scrollIntoView({ block: "start" });
-    else window.scrollTo(0, 0);
+  if (view === "turns" && !detailPage) restoreList(focus);
+  else if (focus) {
+    document.getElementById(detailPage ? "selection" : view).focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }
+}
+
+// Remember where the list was before opening a turn, then return to the same place.
+function rememberList() {
+  const list = document.getElementById("timeline");
+  if (!list || document.querySelector(".trace")?.hidden || document.querySelector(".trace > .col")?.hidden) return;
+  ui.set("list", { top: list.scrollTop, y: window.scrollY });
+}
+
+function restoreList(focus) {
+  const list = document.getElementById("timeline");
+  const saved = ui.get("list", null);
+  requestAnimationFrame(() => {
+    if (saved) { list.scrollTop = saved.top; window.scrollTo(0, saved.y); }
+    else revealTurn();
+    if (!focus) return;
+    const row = list.querySelector(".trow.sel");
+    (row || document.getElementById("turns")).focus({ preventScroll: true });
+  });
 }
 
 // One strand per turn. These are recorded decisions, not delivered alerts.
@@ -207,7 +265,7 @@ function renderStream() {
         messageFilter = convFilter = null;
         document.getElementById("convFilter").value = "";
         document.getElementById("onlyAction").checked = false;
-        location.hash = matchMedia("(max-width: 900px)").matches ? "selection" : "turns";
+        ui.set("list", null);
         selectTurn(r);
       } }, "#" + r.i);
     const path = svg.querySelector(".strand-" + i);
@@ -231,19 +289,21 @@ function revealTurn() {
 }
 
 async function selectTurn(r) {
+  rememberList();
   selected = r.i;
   document.getElementById("follow").checked = false;
+  saveFilters();
   lastRender = "";
+  if (location.hash !== "#selection") location.hash = "selection";   // hashchange focuses the heading.
   await poll();
-  if (selected !== r.i || document.querySelector(".trace").hidden) return;
-  revealTurn();
-  const heading = document.getElementById("selection");
+  if (selected !== r.i) return;
   document.getElementById("detail").parentElement.scrollTop = 0;
-  if (matchMedia("(max-width: 900px)").matches) {
-    heading.focus();
-    heading.scrollIntoView({ block: "start" });
-  }
 }
+
+// Escape on the turn page returns to the list, unless a dialog handles it first.
+document.getElementById("detail").addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && location.hash === "#selection" && !document.querySelector(".modal-bg")) location.hash = "turns";
+});
 
 // Flow diagram
 function renderFlow() {
@@ -268,7 +328,7 @@ function renderFlow() {
         const card = screen && screen.the;
         screens.append(el("div", { class: `node screen${hot["screen_" + person.id] ? " hot" : ""}` },
           el("h4", {}, `Thẻ cho ${person.ten} · ${convName(c.hoi_thoai)}`, person.bao_ve ? "" : " · không bảo vệ"),
-          el("div", { class: `mini${card ? " on" : ""}` }, card ? `⚠ ${card.noi_dung}` : "Không có thẻ")));
+          el("div", { class: `mini${card ? " on" : ""}` }, card ? [icon("alert"), card.noi_dung] : "Không có thẻ")));
       }
       continue;
     }
@@ -276,17 +336,13 @@ function renderFlow() {
     const card = screen && screen.the;
     screens.append(el("div", { class: `node screen${hot["screen_" + person.id] ? " hot" : ""}` },
       el("h4", {}, `Thẻ máy chủ giữ cho ${person.ten}`, person.bao_ve ? "" : " · không bảo vệ"),
-      el("div", { class: `mini${card ? " on" : ""}` }, card ? `⚠ ${card.noi_dung}` : "Không có thẻ")));
+      el("div", { class: `mini${card ? " on" : ""}` }, card ? [icon("alert"), card.noi_dung] : "Không có thẻ")));
   }
   document.getElementById("total").replaceChildren(el("b", {}, rows.length), " lượt xử lý");
   document.getElementById("volume").textContent =
     data.tin.length + " tin nhắn · " + (data.hoi_thoai?.length || 1) + " hội thoại";
   renderStream();
-  const cards = document.getElementById("active-cards");
-  cards.replaceChildren(...Array.from(screens.querySelectorAll(".mini.on"), card =>
-    el("div", {}, el("b", {}, card.previousElementSibling.textContent), el("p", {}, card.textContent))));
-  if (convFilter) cards.prepend(el("p", {}, "Đang lọc thẻ theo hội thoại " + convName(convFilter),
-    " · ", el("a", { href: "#conversation" }, "Đổi bộ lọc")));
+  renderActiveCards();
   flow.replaceChildren(
     node("user", data.phien.nguoi.length === 3 ? `Ba người dùng · ${data.hoi_thoai.length} hội thoại` : "Hai người dùng",
       `${ops.filter((o) => o.loai === "gui" || o.loai === "chuyen_tiep").length} tin`,
@@ -300,6 +356,32 @@ function renderFlow() {
     node("cmd", "Lệnh tới nền tảng", `${cmds.filter((c) => c.chap_nhan).length}/${cmds.length} được nhận`,
       `${cmds.filter((c) => !c.chap_nhan).length} bị từ chối · ${cmds.filter((c) => c.trang_thai === "cho_hien").length} chờ hiện`),
     arrow(), screens);
+}
+
+// Cards currently held on each recipient's screen. The warning text stays visible;
+// checks and evidence open on demand. Recorded proposals live in the turn page.
+function renderActiveCards() {
+  const box = document.getElementById("active-cards");
+  const items = [];
+  for (const person of data.phien.nguoi) {
+    const convs = multi() ? data.hoi_thoai.filter((c) => c.thanh_vien.includes(person.id) && (!convFilter || c.hoi_thoai === convFilter)) : [null];
+    for (const c of convs) {
+      const screen = c ? (data.man_hinh_hoi_thoai[person.id] || {})[c.hoi_thoai] : data.man_hinh[person.id];
+      const card = screen && screen.the;
+      if (!card) continue;
+      const key = `card:${person.id}:${c ? c.hoi_thoai : ""}`;
+      items.push(el("article", { class: "active-card" },
+        el("div", { class: "card-who" }, icon("alert"), el("b", {}, person.ten), c ? el("span", { class: "muted" }, " · " + convName(c.hoi_thoai)) : null),
+        el("p", {}, card.noi_dung),
+        fold(key, "Cách kiểm tra và căn cứ",
+          card.muc_kiem && card.muc_kiem.length ? el("ul", {}, card.muc_kiem.map((x) => el("li", {}, x))) : null,
+          el("div", { class: "small" }, "Căn cứ: ", (card.can_cu || []).map((ref) => refChip(ref, true))),
+          card.phien_ban ? el("div", { class: "small muted" }, `Thẻ bản ${card.phien_ban}`) : null)));
+    }
+  }
+  box.replaceChildren(...nodes(el("h2", { title: "Trạng thái màn hình phía máy chủ theo người nhận" }, "Thẻ đang hiển thị"),
+    convFilter ? el("p", { class: "small muted" }, "Theo hội thoại " + convName(convFilter), " · ", el("a", { href: "#conversation" }, "Đổi bộ lọc")) : null,
+    items.length ? items : el("p", { class: "muted" }, "Chưa có thẻ nào đang hiện. Không có thẻ không có nghĩa là an toàn.")));
 }
 
 function stagesOf(r) {
@@ -323,30 +405,46 @@ function renderTruth() {
     if (convFilter && m.hoi_thoai !== convFilter) continue;
     const last = m.ban[m.ban.length - 1];
     const files = (last.phan || []).filter((x) => x.loai === "tep");
-    const item = el("div", { class: `truth-msg${messageFilter === m.tin ? " sel" : ""}`, onclick: () => { messageFilter = messageFilter === m.tin ? null : m.tin; lastRender = ""; poll(); } },
-      el("div", { class: "head" }, el("b", {}, who(m.nguoi_gui)), el("button", {
-        type: "button", class: "mono filter-message", dataset: { traceFocus: "message:" + m.tin },
-        title: "Lọc theo tin này", "aria-pressed": String(messageFilter === m.tin),
-      }, `${m.tin}@${last.ban}`), `nhịp ${m.gio_phat}`,
-        m.doc_duoc ? el("span", { class: "badge green" }, "👁 được đọc") : el("span", { class: "badge red" }, m.quyen_phan ? "🔒 có phần bị chặn" : "🔒 bị che"),
-        m.thu_hoi ? el("span", { class: "badge" }, `thu hồi ở nhịp ${m.thu_hoi.nhip}`) : null,
-        multi() && m.hoi_thoai ? el("span", { class: "badge violet", title: m.hoi_thoai }, convName(m.hoi_thoai)) : null),
-      m.chuyen_tiep ? el("div", { class: "small muted" }, `↪ bản sao của ${m.chuyen_tiep.tin}@${m.chuyen_tiep.ban} (tin của ${who(m.chuyen_tiep.tac_gia)}, ${convName(m.chuyen_tiep.hoi_thoai)})${forwardSourceNote(m.chuyen_tiep)}`) : null,
-      m.ban.slice(0, -1).map((b) => el("div", { class: "old" }, `bản ${b.ban}: ${b.noi_dung || "(không có chữ)"}`)),
+    const filtered = messageFilter === m.tin;
+    const toggleFilter = () => { messageFilter = filtered ? null : m.tin; saveFilters(); lastRender = ""; poll(); };
+    // Permission first: allowed to read does not prove Safeguard read it.
+    const perm = m.thu_hoi ? null : m.doc_duoc
+      ? el("span", { class: "perm ok", title: "Nền tảng cho Safeguard đọc tin này. Được phép đọc chưa chứng minh đã đọc." }, icon("eye"), "Safeguard được đọc")
+      : el("span", { class: "perm blocked", title: "Nền tảng hạn chế quyền đọc của Safeguard (không phải mã hóa)." }, icon("lock"), m.quyen_phan ? "Có phần Safeguard không được đọc" : "Safeguard không được đọc");
+    const source = m.tra_loi ? truthOf(m.tra_loi.tin) : null;
+    const item = el("div", { class: `truth-msg${filtered ? " sel" : ""}${m.thu_hoi ? " withdrawn" : ""}`, dataset: { tin: m.tin },
+      onclick: (e) => { if (!e.target.closest("details, button, a")) toggleFilter(); } },
+      el("div", { class: "head" }, el("b", {}, who(m.nguoi_gui)),
+        multi() && m.hoi_thoai ? el("span", { class: "muted small", title: m.hoi_thoai }, convName(m.hoi_thoai)) : null,
+        m.ban.length > 1 ? el("span", { class: "muted small" }, "đã sửa") : null,
+        el("span", { class: "spacer" }),
+        el("button", { type: "button", class: "icon filter-message", dataset: { traceFocus: "message:" + m.tin },
+          title: filtered ? "Bỏ lọc theo tin này" : "Chỉ xem các lượt của tin này", "aria-label": filtered ? "Bỏ lọc theo tin này" : "Lọc lượt theo tin này",
+          "aria-pressed": String(filtered), onclick: toggleFilter }, icon("filter"))),
+      m.chuyen_tiep ? el("div", { class: "small muted relation" }, icon("forward"), `Chuyển tiếp tin của ${who(m.chuyen_tiep.tac_gia)}`) : null,
+      m.tra_loi ? el("div", { class: "small muted relation" }, icon("reply"), source ? `Trả lời tin của ${who(source.nguoi_gui)}` : "Trả lời một tin") : null,
       last.noi_dung ? el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, last.noi_dung) : null,
-      files.map((f) => el("div", { class: `txt${m.thu_hoi ? " gone" : ""}` }, `${f.nguon === "ghi_am" ? "🎤 tin thoại" : "📎"} ${f.ten} · ${f.dang} · ${fmtBytes(f.kich_thuoc)}`)),
-      m.tra_loi ? el("div", { class: "small muted" }, `↩ trả lời ${m.tra_loi.tin}@${m.tra_loi.ban}${replySourceNote(m.tra_loi)}`) : null,
-      (m.bien_nhan || []).length ? el("div", { class: "small muted" }, "Biên nhận: ", m.bien_nhan.map((r) => `${who(r.nguoi)} ${r.muc === "doc" ? "xem" : "nhận"} bản ${r.ban} ở nhịp ${r.nhip}${r.hien_thi === "hidden" ? " (tab nền)" : ""}`).join(", ")) : null,
-      layerLines(m.tin),
-      m.quyen.length ? el("div", { class: "small muted" }, "Quyền: ", m.quyen.map((q) => `${q.doc_duoc ? "cấp" : "thu"}${q.phan && m.quyen_phan ? " " + q.phan : ""} ở nhịp ${q.nhip}`).join(", ")) : null);
+      files.map((f) => el("div", { class: `txt file${m.thu_hoi ? " gone" : ""}` },
+        icon(f.nguon === "ghi_am" ? "mic" : f.dang === "anh" ? "image" : "file"), f.nguon === "ghi_am" ? "Tin thoại" : f.ten)),
+      m.thu_hoi ? el("div", { class: "small muted" }, "Đã thu hồi") : perm,
+      fold("t:" + m.tin, "Nguồn và lịch sử xử lý",
+        el("div", { class: "small muted mono" }, `${m.tin}@${last.ban} · gửi ở nhịp ${m.gio_phat}`, m.thu_hoi ? ` · thu hồi ở nhịp ${m.thu_hoi.nhip}` : ""),
+        m.chuyen_tiep ? el("div", { class: "small muted" }, `Bản sao của ${m.chuyen_tiep.tin}@${m.chuyen_tiep.ban} (tin của ${who(m.chuyen_tiep.tac_gia)}, ${convName(m.chuyen_tiep.hoi_thoai)})${forwardSourceNote(m.chuyen_tiep)}`) : null,
+        m.tra_loi ? el("div", { class: "small muted" }, `Trả lời ${m.tra_loi.tin}@${m.tra_loi.ban}${replySourceNote(m.tra_loi)}`) : null,
+        m.ban.slice(0, -1).map((b) => el("div", { class: "old" }, `Bản ${b.ban}: ${b.noi_dung || "(không có chữ)"}`)),
+        files.map((f) => el("div", { class: "small muted" }, `${f.ten} · ${f.dang} · ${fmtBytes(f.kich_thuoc)}`)),
+        (m.bien_nhan || []).length ? el("div", { class: "small muted" }, "Biên nhận: ", m.bien_nhan.map((r) => `${who(r.nguoi)} ${r.muc === "doc" ? "xem" : "nhận"} bản ${r.ban} ở nhịp ${r.nhip}${r.hien_thi === "hidden" ? " (tab nền)" : ""}`).join(", ")) : null,
+        m.quyen.length ? el("div", { class: "small muted" }, "Quyền: ", m.quyen.map((q) => `${q.doc_duoc ? "cấp" : "thu"}${q.phan && m.quyen_phan ? " " + q.phan : ""} ở nhịp ${q.nhip}`).join(", ")) : null,
+        layerLines(m.tin)));
     box.append(item);
   }
   if (!data.tin.length) box.append(el("div", { class: "empty", style: "padding:12px" }, "Chưa có tin. Mở một cửa sổ nhắn tin để bắt đầu."));
   const access = accessLines();
   if (access) box.append(access);
   if (data.tu_choi.length) {
-    box.append(el("div", { style: "padding:8px 12px", class: "small" }, el("b", {}, "Máy chủ từ chối (không thành sự kiện)"),
-      data.tu_choi.map((t) => el("div", { class: "muted" }, `${fmtWall(t.wall)} · ${who(t.nguoi)} · ${nhan(t.loai)}${t.tin ? " " + t.tin : ""}${t.nguoi_bi_hoi ? " của " + who(t.nguoi_bi_hoi) : ""}: ${nhan(t.tu_choi)}`))));
+    box.append(fold("rejected", `Máy chủ từ chối ${data.tu_choi.length} thao tác`,
+      el("div", { class: "small muted" }, "Không thành sự kiện, Safeguard không nhận."),
+      data.tu_choi.map((t) => el("div", { class: "small muted" }, `${fmtWall(t.wall)} · ${who(t.nguoi)} · ${nhan(t.loai)}${t.tin ? " " + t.tin : ""}${t.nguoi_bi_hoi ? " của " + who(t.nguoi_bi_hoi) : ""}: ${nhan(t.tu_choi)}`))));
   }
 }
 
@@ -404,7 +502,7 @@ function layerLines(tin) {
       ["ton_tai", "duoc_phep", "thuc_nhan", "xu_ly"].map((k) => [layerBadge(k, x[k]), k === "xu_ly" ? null : el("span", { class: "sep" }, "›")]))),
     (info.khac || []).map((x) => el("div", { class: "part-line" }, el("span", { class: "pname" }, EXTRA_NAME[x.loai] || x.loai),
       ["ton_tai", "duoc_phep", "thuc_nhan", "xu_ly"].map((k) => [layerBadge(k, x[k]), k === "xu_ly" ? null : el("span", { class: "sep" }, "›")]))),
-    el("a", { href: "#", class: "small", onclick: (e) => { e.preventDefault(); e.stopPropagation(); openLayers(tin); } }, "Bốn lớp chi tiết"));
+    el("button", { type: "button", class: "small layers-open", onclick: (e) => { e.stopPropagation(); openLayers(tin); } }, icon("layers"), "Xem bảng bốn lớp"));
 }
 
 function openLayers(tin) {
@@ -421,7 +519,8 @@ function openLayers(tin) {
   }
   const mapping = info.ban_v1 ? Object.entries(info.ban_v1).map(([b, v]) => `bản ${b} → ${v === null ? "không có bản V1 (chữ không đổi hoặc không có chữ)" : "bản V1 " + v}`).join("; ") : null;
   const text = info.phan.find((x) => x.loai === "chu");
-  modal(`Bốn lớp của ${tin} (${who(m.nguoi_gui)}${multi() && m.hoi_thoai ? `, ${convName(m.hoi_thoai)}` : ""})`,
+  modal(`Nguồn và lịch sử xử lý · tin của ${who(m.nguoi_gui)}${multi() && m.hoi_thoai ? `, ${convName(m.hoi_thoai)}` : ""}`,
+    el("div", { class: "small muted mono" }, tin),
     el("div", { class: "small" }, "Mỗi cột lấy từ một nguồn riêng: sự thật nền tảng (mọi phiên bản, byte đã kiểm), lịch sử quyền của phần, sự kiện nội dung bộ máy thực giao cho hệ sau cổng (và nhật ký truy cập vai Safeguard với tệp), vết của đúng lượt giao nội dung đó. Cột sau không suy ra từ cột trước."),
     table, mapping ? el("div", { class: "small muted" }, `Ánh xạ phiên bản nền tảng → V1: ${mapping}`) : null,
     text && text.xu_ly.su_kien_khac && text.xu_ly.su_kien_khac.length ? el("div", { class: "small muted" }, "Thực xử lý của phần chữ chỉ tính lượt giao nội dung chữ. Lượt hệ xử lý sự kiện quyền hoặc thu hồi được ghi riêng, không có nghĩa là hệ đã đọc chữ.") : null);
@@ -430,19 +529,23 @@ function openLayers(tin) {
 async function openSafeguardView() {
   let view;
   try { view = await api(`${BASE}/safeguard/xem`); } catch (e) { toast(e.message); return; }
+  // Render only what the permission gate returned. Never fill gaps from platform truth.
   const items = view.xem.map((m) => {
-    if (m.thu_hoi) return el("div", { class: "item" }, el("b", { class: "mono" }, m.tin), " ", el("span", { class: "badge" }, "đã thu hồi: không còn phần nào"));
-    return el("div", { class: "item" }, el("div", {}, el("b", { class: "mono" }, `${m.tin}@${m.ban}`), " ", m.nguoi_gui ? `của ${who(m.nguoi_gui)}` : el("span", { class: "muted" }, "người gửi bị che")),
+    if (m.thu_hoi) return el("div", { class: "item" }, el("b", { class: "mono", title: m.tin }, "Tin đã thu hồi"), " ", el("span", { class: "muted small" }, "không còn phần nào"));
+    return el("div", { class: "item" }, el("div", {}, m.nguoi_gui ? el("b", {}, who(m.nguoi_gui)) : el("span", { class: "muted" }, "Người gửi bị che"),
+      " ", el("span", { class: "muted small mono" }, `${m.tin}@${m.ban}`)),
       m.phan.map((x) => {
-        if (x.an) return el("div", { class: "redacted" }, `🔒 ${x.ma} (${x.loai === "chu" ? "chữ" : "tệp"}): không có quyền`);
+        if (x.an) return el("div", { class: "redacted", title: x.ma }, icon("lock"), `${x.loai === "chu" ? "Chữ" : "Tệp"}: không có quyền đọc`);
         if (x.loai === "chu") return el("div", { class: "quote" }, x.noi_dung);
-        const holder = el("div", { class: "small" }, `📎 ${x.ma} ${x.ten} · ${x.dang} · ${fmtBytes(x.kich_thuoc)} · sha256 ${x.tai_san.slice(0, 12)}… `);
-        holder.append(el("button", { class: "small", onclick: () => readAsSafeguard(m.tin, x, holder) }, "Đọc byte qua cổng quyền"));
+        const holder = el("div", { class: "small", title: `${x.ma} · sha256 ${x.tai_san}` }, icon(x.dang === "anh" ? "image" : "file"), `${x.ten} · ${fmtBytes(x.kich_thuoc)} `);
+        holder.append(el("button", { class: "small", onclick: () => readAsSafeguard(m.tin, x, holder) }, "Đọc tệp qua cổng quyền"));
         return holder;
       }));
   });
-  modal("Xem như Safeguard (cổng quyền nền tảng)",
-    el("div", { class: "small muted" }, view.ghi_chu, " Đọc byte ở đây được ghi vào nhật ký truy cập với nguồn “inspector”; V1 không đọc tệp."),
+  modal("Safeguard được đọc gì lúc này?",
+    el("div", { class: "small muted" }, "Được phép đọc chưa chứng minh Safeguard đã đọc."),
+    fold("sg:note", "Nguồn dữ liệu của bảng này",
+      el("div", { class: "small muted" }, view.ghi_chu, " Đọc tệp ở đây được ghi vào nhật ký truy cập với nguồn “inspector”; V1 không đọc tệp.")),
     items.length ? el("div", { class: "sg-view" }, items) : el("div", { class: "empty" }, "Chưa có tin."));
 }
 
@@ -465,8 +568,8 @@ document.getElementById("sgview").addEventListener("click", openSafeguardView);
 function accessLines() {
   const list = (data.truy_cap || []).filter((a) => a.vai === "safeguard").slice(-8).reverse();
   if (!list.length) return null;
-  return el("div", { style: "padding:8px 12px", class: "small" }, el("b", {}, "Truy cập tệp với vai Safeguard"),
-    list.map((a) => el("div", { class: "muted" }, `${fmtWall(a.wall)} · ${a.nguon} · ${a.tin}/${a.phan}: ${a.ket_qua === "cho_phep" ? "được" : nhan(a.ket_qua)}`)));
+  return fold("access", "Lần đọc tệp với vai Safeguard",
+    list.map((a) => el("div", { class: "small muted" }, `${fmtWall(a.wall)} · ${a.nguon} · ${a.tin}/${a.phan}: ${a.ket_qua === "cho_phep" ? "được" : nhan(a.ket_qua)}`)));
 }
 
 // Processing timeline and turn filters
@@ -514,88 +617,156 @@ function rowStages(r) {
   return parts;
 }
 
+const short = (text, n = 60) => (text.length > n ? text.slice(0, n - 1) + "…" : text);
+
+// The main event of a turn, from what the platform delivered only. Masked
+// content stays masked: no sender or text is recovered from platform truth.
+function turnEvent(r, full = false) {
+  const e = r.dau_vao;
+  if (!e) return [icon("clock"), "Thử lại lệnh bị từ chối tạm thời"];
+  if (e.loai === "tin" || e.loai === "sua") {
+    const what = e.loai === "sua" ? "Bản sửa" : "Tin";
+    if (e.an_noi_dung) return [icon("lock"), `${what} bị che`, full ? ` · ${nhan(e.an_noi_dung)}` : null];
+    const body = e.noi_dung ? `“${full ? e.noi_dung : short(e.noi_dung)}”` : el("span", { class: "muted" }, "không có chữ");
+    return [e.cap_lai ? icon("unlock") : null, el("b", {}, who(e.nguoi_gui)), e.loai === "sua" ? " sửa: " : ": ", body];
+  }
+  if (e.loai === "quyen") return [icon(e.doc_duoc ? "unlock" : "lock"), `${e.doc_duoc ? "Cấp" : "Thu"} quyền đọc`];
+  if (e.loai === "thu_hoi_tin") return [icon("trash"), "Thu hồi tin"];
+  if (e.loai === "kha_nang") return [icon("settings"), e.cho_go ? "Nền tảng cho gỡ thẻ" : "Nền tảng không cho gỡ thẻ"];
+  return [nhan(e.loai)];
+}
+
+// Short outcome: proposals, platform answer and errors stay distinct.
+function turnResult(r) {
+  const row = r.dong;
+  if (row.loi) return { cls: "bad", nodes: [icon("alert"), "Xử lý lỗi"] };
+  const warn = (row.quyet_dinh || []).filter((d) => d.muon === "hien").map((d) => who(d.nguoi_nhan));
+  const sends = row.gui || [];
+  const rejected = sends.filter((s) => !s.nen_tang.chap_nhan).length;
+  const cmd = !sends.length ? null : rejected ? `${rejected}/${sends.length} lệnh bị từ chối` : `${sends.length} lệnh được nhận`;
+  if (warn.length) return { cls: rejected ? "bad" : "warn", nodes: [icon("alert"), `Đề xuất cảnh báo: ${warn.join(", ")}`, cmd ? " · " + cmd : null] };
+  const quiet = row.ung_vien === undefined ? (row.trung ? "Bản trùng, bỏ qua" : "Không đánh giá lại")
+    : row.ung_vien.length ? `${row.ung_vien.length} ứng viên, không cảnh báo` : "Không có ứng viên";
+  return { cls: rejected ? "bad" : "quiet", nodes: [quiet, cmd ? " · " + cmd : null] };
+}
+
 function renderTimeline() {
   const box = document.getElementById("timeline");
   let list = visibleRows(rows, currentFilter());
   document.getElementById("rowcount").textContent = `${list.length}/${rows.length} lượt`;
-  document.getElementById("filterNote").textContent = [messageFilter ? `đang lọc theo ${messageFilter}` : "", convFilter ? `hội thoại ${convName(convFilter)}` : ""].filter(Boolean).join(" · ");
+  document.getElementById("filterNote").textContent = [messageFilter ? `chỉ ${refLabel(messageFilter)}` : "", convFilter ? convName(convFilter) : ""].filter(Boolean).join(" · ");
   list = list.slice(-400).reverse();
-  box.replaceChildren(...list.map((r) => el("button", { type: "button", "aria-pressed": String(r.i === shown.i), dataset: { traceFocus: "turn:" + r.i }, class: `trow${r.i === shown.i ? " sel" : ""}`, onclick: () => selectTurn(r) },
-    el("span", { class: "tick" }, `nhịp ${r.dong.gio_giao}`, el("span", { class: "muted" }, `#${r.i}`),
-      multi() && convOfRow(r) ? el("span", { class: "muted", title: convOfRow(r) }, convName(convOfRow(r))) : null),
-    el("span", { class: "stages" }, rowStages(r)))));
+  box.replaceChildren(...list.map((r) => {
+    const result = turnResult(r);
+    const conv = multi() && convOfRow(r);
+    return el("button", { type: "button", "aria-pressed": String(r.i === shown.i), dataset: { traceFocus: "turn:" + r.i }, class: `trow${r.i === shown.i ? " sel" : ""}`,
+      title: `nhịp ${r.dong.gio_giao} · ` + rowStages(r).map((n) => plainText(n.textContent)).join(" "), onclick: () => selectTurn(r) },
+    // Two cells to match the two-column .trow grid: number, then event and result on separate lines.
+    el("span", { class: "tick t-num" }, `#${r.i}`),
+    el("span", { class: "t-body" },
+      el("span", { class: "t-event" }, turnEvent(r), conv ? el("span", { class: "muted small t-conv" }, " · " + convName(conv)) : null),
+      el("br"),
+      el("span", { class: `t-result ${result.cls}` }, result.nodes)));
+  }));
   if (!list.length) box.append(el("div", { class: "empty", style: "padding:12px" }, rows.length ? "Không có lượt khớp bộ lọc." : "Chưa có lượt xử lý."));
 }
 
 // Details
 const notRecorded = (what) => el("div", { class: "notrec" }, `${what}: phiên bản ${data.phien.he} không ghi trường này`);
 
+// Evidence chips name the message; the code and V1 note stay in the tooltip.
+// Following one opens the conversation on that message.
 function refChip(ref) {
   if (!ref) return null;
-  return el("button", { type: "button", class: "chip ref", title: refNote(ref, data.ban_v1_nhan, who), onclick: () => { messageFilter = ref.split("@")[0]; lastRender = ""; poll(); } }, ref);
-}
-
-function box(num, title, ...body) {
-  return el("div", { class: "box" }, el("h4", {}, el("span", { class: "num" }, num), title), el("div", { class: "body" }, body));
+  return el("button", { type: "button", class: "chip ref", title: `${ref} · ${refNote(ref, data.ban_v1_nhan, who)}`, onclick: async () => {
+    const tin = ref.split("@")[0];
+    messageFilter = tin;
+    saveFilters();
+    lastRender = "";
+    location.hash = "conversation";
+    await poll();
+    document.querySelector(`.truth-msg[data-tin="${tin}"]`)?.scrollIntoView({ block: "center" });
+  } }, refLabel(ref));
 }
 
 // Render only r.dau_vao. Never recover masked text from platform truth.
-function deliveredBox(r) {
+function deliveredBody(r) {
   const e = r.dau_vao;
-  if (!e) return box("1", "Nền tảng đã giao", el("div", {}, "Không có sự kiện mới: Safeguard được đánh thức để thử lại lệnh bị từ chối tạm thời."));
+  if (!e) return [el("div", {}, "Không có sự kiện mới: Safeguard được đánh thức để thử lại lệnh bị từ chối tạm thời.")];
   const view = deliveredView(e, r.dong, who);
   const kv = el("div", { class: "kv" }, view.kv.map(([k, v]) => [el("div", {}, k), el("div", { class: k === "Người gửi" || k === "Nhịp giao" ? "" : "mono" }, v)]));
   const body = [kv];
   if (view.quote !== null) body.push(el("div", { class: "quote" }, view.quote));
-  for (const note of view.notes) body.push(el(note.cls.startsWith("badge") ? "span" : "div", { class: note.cls || null }, note.text));
+  for (const note of view.notes) body.push(el(note.cls.startsWith("badge") ? "span" : "div", { class: note.cls || null }, glyphText(note.text)));
   const origin = data.chieu && data.chieu[e.id];
   if (origin) {
     body.push(el("div", { class: "small muted" }, `Chiếu (chieu-v1/1) từ sự kiện nền tảng ${origin.nen_tang} · ${nhan(origin.loai_nen_tang)}`,
       origin.tin ? ` của ${origin.tin}, bản nền tảng ${origin.ban_nen_tang}` : "", ". Tên và byte tệp không vào luồng V1."));
   }
-  return box("1", "Nền tảng đã giao cho Safeguard", body);
+  return body;
 }
 
-function processingBox(r) {
+// Limits sit next to the result so silence is never read as safety.
+function limitsBody(r) {
+  const row = r.dong, out = [];
+  if (row.loi) out.push(el("div", { class: "redacted" }, icon("alert"), `Xử lý lỗi: ${row.loi}`));
+  if (!row.tien_to && !row.loi) out.push(el("div", { class: "notrec" }, row.trung ? "Bản trùng không đổi trạng thái: Safeguard không đánh giá lại." : "Không đánh giá lại ở lượt này."));
+  if (row.tien_to && row.tien_to.het_ngan_sach) out.push(el("div", { class: "notrec" }, "Hết ngân sách đọc: Safeguard không đọc lại hết các tin được phép."));
+  if (r.dau_vao && r.dau_vao.an_noi_dung) out.push(el("div", { class: "redacted" }, icon("lock"), `Bản giao bị che (${nhan(r.dau_vao.an_noi_dung)}): Safeguard chỉ nhận siêu dữ liệu.`));
+  return out;
+}
+
+function attentionBody(r) {
   const row = r.dong, body = [];
-  if (row.loi) body.push(el("div", { class: "redacted" }, `Xử lý lỗi: ${row.loi}`));
   if (row.tien_to) body.push(el("div", { class: "small" }, `Đọc lại ${row.tien_to.tin} tin hiện được phép đọc (${row.tien_to.ky_tu} ký tự)${row.tien_to.het_ngan_sach ? " · hết ngân sách đọc" : ""}.`));
-  else if (!row.loi) body.push(el("div", { class: "notrec" }, row.trung ? "Bản trùng không đổi trạng thái: Safeguard không đánh giá lại." : "Không đánh giá lại ở lượt này."));
-  if (row.tien_to || row.ung_vien !== undefined) {
-    body.push(el("b", { class: "small" }, "Điều Safeguard chú ý"));
-    if (row.ung_vien === undefined) body.push(notRecorded("Ứng viên"));
-    else if (!row.ung_vien.length) body.push(el("div", { class: "empty small" }, "Danh sách rỗng: không có đề nghị hành động nào được nhận ra."));
-    for (const c of row.ung_vien || []) {
-      body.push(el("div", { class: "cand" },
-        el("div", { class: "top" }, el("span", { class: "badge violet" }, nhan(c.loai)), refChip(c.tin), el("span", { class: "small" }, `của ${who(c.nguoi)}`)),
-        c.doi_tuong !== undefined ? el("div", { class: "small" }, "Đối tượng: ", c.doi_tuong.length ? c.doi_tuong.map((o) => el("span", { class: "chip object" }, o)) : el("span", { class: "empty" }, "rỗng")) : null,
-        c.ly_do !== undefined ? el("div", { class: "small" }, "Lý do: ", c.ly_do.length ? c.ly_do.map((x) => el("span", { class: "chip reason", title: x }, nhan(x))) : el("span", { class: "empty" }, "không có lý do nào")) : null,
-        c.phan_chung !== undefined ? el("div", { class: "small" }, "Phản chứng: ", c.phan_chung.length ? c.phan_chung.map((p) => el("span", { class: "chip counter" }, nhan(p.loai), " ", refChip(p.tin))) : el("span", { class: "empty" }, "không có")) : null,
-        c.nhom ? el("div", { class: "small" }, "Nhóm từ khóa: ", c.nhom.map((g) => el("span", { class: "chip" }, g))) : null));
-    }
-    if (row.theo_doi === undefined) body.push(notRecorded("Mục theo dõi"));
-    else if (row.theo_doi.length) {
-      body.push(el("div", { class: "small" }, el("b", {}, "Theo dõi (không tự cảnh báo): "),
-        row.theo_doi.map((w) => el("span", { class: "chip" }, `${nhan(w.loai)} “${w.cum_tu}” `, refChip(w.tin)))));
-    }
+  if (row.ung_vien === undefined) body.push(notRecorded("Ứng viên"));
+  else if (!row.ung_vien.length) body.push(el("div", { class: "empty small" }, "Danh sách rỗng: không có đề nghị hành động nào được nhận ra."));
+  for (const c of row.ung_vien || []) {
+    body.push(el("div", { class: "cand" },
+      el("div", { class: "top" }, el("span", { class: "badge violet" }, nhan(c.loai)), refChip(c.tin), el("span", { class: "small" }, `của ${who(c.nguoi)}`)),
+      c.doi_tuong !== undefined ? el("div", { class: "small" }, "Đối tượng: ", c.doi_tuong.length ? c.doi_tuong.map((o) => el("span", { class: "chip object" }, o)) : el("span", { class: "empty" }, "rỗng")) : null,
+      c.ly_do !== undefined ? el("div", { class: "small" }, "Lý do: ", c.ly_do.length ? c.ly_do.map((x) => el("span", { class: "chip reason", title: x }, nhan(x))) : el("span", { class: "empty" }, "không có lý do nào")) : null,
+      c.phan_chung !== undefined ? el("div", { class: "small" }, "Phản chứng: ", c.phan_chung.length ? c.phan_chung.map((p) => el("span", { class: "chip counter" }, nhan(p.loai), " ", refChip(p.tin))) : el("span", { class: "empty" }, "không có")) : null,
+      c.nhom ? el("div", { class: "small" }, "Nhóm từ khóa: ", c.nhom.map((g) => el("span", { class: "chip" }, g))) : null));
   }
-  const decisions = row.quyet_dinh || [];
-  body.push(el("b", { class: "small" }, "Quyết định theo người nhận"));
-  if (!decisions.length) body.push(el("div", { class: "empty small" }, "Không có quyết định ở lượt này."));
-  const list = el("div", {});
-  for (const d of decisions) {
-    const reasons = (d.ly_do || []).map((x) => el("span", { class: d.muon === "hien" ? "chip reason" : "chip" }, d.muon === "hien" ? nhan(x) : silentReason(x)));
+  if (row.theo_doi === undefined) body.push(notRecorded("Mục theo dõi"));
+  else if (row.theo_doi.length) {
+    body.push(el("div", { class: "small" }, el("b", {}, "Theo dõi (không tự cảnh báo): "),
+      row.theo_doi.map((w) => el("span", { class: "chip" }, `${nhan(w.loai)} “${w.cum_tu}” `, refChip(w.tin)))));
+  }
+  return body;
+}
+
+// One turn can hold several proposals, including when no card is shown yet.
+function decisionsBody(r) {
+  const decisions = r.dong.quyet_dinh || [];
+  if (!decisions.length) return [el("div", { class: "empty small" }, "Không có đề xuất ở lượt này.")];
+  return decisions.map((d) => {
+    const warn = d.muon === "hien";
+    const reasons = (d.ly_do || []).map((x) => el("span", { class: warn ? "chip reason" : "chip" }, warn ? nhan(x) : silentReason(x)));
     let action = d.lenh ? `gửi lệnh ${nhan(d.lenh).toLowerCase()}` : "không gửi lệnh (màn hình đã đúng ý)";
     if (d.thu_lai_tu !== undefined) action = `chờ thử lại ở nhịp ${d.thu_lai_tu}`;
     if (d.giu_do_tu_choi) action = `không gửi lại: nền tảng đã từ chối (${nhan(d.giu_do_tu_choi)})`;
-    list.append(el("div", { class: "decision" },
+    return el("div", { class: `decision${warn ? " warn" : ""}` },
       el("div", {}, el("b", {}, who(d.nguoi_nhan))),
-      el("div", {}, el("span", { class: `badge ${d.muon === "hien" ? "amber" : ""}` }, d.muon === "hien" ? "muốn hiện cảnh báo" : "im lặng"), " ",
+      el("div", {}, el("span", { class: `badge ${warn ? "amber" : ""}` }, warn ? "đề xuất cảnh báo" : "im lặng"), " ",
         el("span", { class: "small muted" }, action),
-        el("div", {}, reasons.length ? reasons : el("span", { class: "small notrec" }, d.muon === "hien" ? "không ghi lý do" : "không ghi lý do im lặng")))));
-  }
-  body.push(list);
-  return box("2", `Safeguard ${row.he || data.phien.he} xử lý`, body);
+        el("div", {}, reasons.length ? reasons : el("span", { class: "small notrec" }, warn ? "không ghi lý do" : "không ghi lý do im lặng"))));
+  });
+}
+
+// What the platform answered, separate from the proposal and from the screen.
+function commandsSummary(r) {
+  const sends = r.dong.gui || [];
+  if (!sends.length) return [el("div", { class: "empty small" }, "Lượt này không gửi lệnh nào tới nền tảng.")];
+  return sends.map((s) => {
+    const cmd = data.lenh[s.so];
+    const ok = s.nen_tang.chap_nhan;
+    const status = !ok ? `nền tảng từ chối: ${nhan(s.nen_tang.ly_do)}${s.he_ghi.trang_thai === "se_thu_lai" ? " · sẽ thử lại" : s.he_ghi.trang_thai === "bi_tu_choi" ? " · hệ thôi gửi lại" : ""}`
+      : `nền tảng nhận · ${cmd && cmd.da_ap_dung ? `hiện từ nhịp ${s.nen_tang.hien_tu}` : `chờ hiện ở nhịp ${s.nen_tang.hien_tu}`}${cmd && cmd.moc && cmd.moc.trinh_duyet ? " · tab đã vẽ" : ""}`;
+    return el("div", { class: `cmd-line ${ok ? "ok" : "bad"}` }, icon(ok ? "check" : "close"),
+      el("b", {}, `${nhan(s.lenh.hanh_dong)} cho ${who(s.lenh.nguoi_nhan)}`), " · ", status);
+  });
 }
 
 function cardContent(card) {
@@ -638,7 +809,7 @@ function stampLine(cmd) {
   return line;
 }
 
-function recipientBox(r) {
+function recipientBody(r) {
   const row = r.dong, body = [];
   const sends = row.gui || [];
   if (!sends.length) body.push(el("div", { class: "empty small" }, "Lượt này không gửi lệnh nào tới nền tảng."));
@@ -673,7 +844,7 @@ function recipientBox(r) {
   for (const c of history.cho) {
     body.push(el("div", { class: "small muted" }, `Lịch dự kiến: lệnh #${c.so} hẹn hiện cho ${who(c.nguoi)} ở nhịp ${c.nhip}. Máy chủ chưa xử lý nhịp này nên bảng chưa có hàng cho nó.`));
   }
-  return box("3", "Lệnh tới người nhận và thẻ máy chủ giữ", body);
+  return body;
 }
 
 // For phases 1 and 2 all commands share one conversation.
@@ -685,7 +856,7 @@ function twoPersonHistory(row) {
 const EMPTY_DETAIL = {
   rong: "Không có lượt khớp bộ lọc: không có chi tiết để trình bày.",
   ngoai_bo_loc: "Lượt đã chọn nằm ngoài bộ lọc hiện tại. Bỏ lọc để xem lại, hoặc chọn một lượt trong danh sách.",
-  chua_chon: "Chọn một lượt ở giữa để xem.",
+  chua_chon: "Chọn một lượt trong danh sách để xem.",
 };
 
 function renderDetail() {
@@ -693,11 +864,20 @@ function renderDetail() {
   const r = shown.i === null ? null : rows[shown.i];
   if (!r) { box.replaceChildren(el("div", { class: "empty" }, EMPTY_DETAIL[shown.ly_do] || EMPTY_DETAIL.chua_chon)); return; }
   const related = (r.dong.gui || []).map((s) => data.lenh[s.so]).filter(Boolean);
-  box.replaceChildren(
-    el("h2", {}, `Lượt #${r.i} · nhịp ${r.dong.gio_giao} `, el("span", { class: "muted small" }, r.dong.do ? `quyết định trong ${fmtMs(r.dong.do.quyet_dinh_ms)}, chờ nhịp ${fmtMs(r.dong.do.cho_ms)}` : "")),
-    deliveredBox(r), processingBox(r), recipientBox(r),
-    el("details", { class: "raw" }, el("summary", {}, "Dữ liệu gốc của lượt (JSON)"),
-      el("pre", {}, JSON.stringify({ dau_vao: r.dau_vao, vet: r.dong, lenh_lien_quan: related }, null, 2))));
+  const conv = multi() ? convOfRow(r) : null;
+  box.replaceChildren(...nodes(
+    el("div", { class: "detail-head" }, el("h2", {}, `Lượt #${r.i}`),
+      el("span", { class: "muted small" }, [conv ? convName(conv) : null, `nhịp ${r.dong.gio_giao}`, `Safeguard ${r.dong.he || data.phien.he}`].filter(Boolean).join(" · "))),
+    el("p", { class: "turn-input" }, turnEvent(r, true)),
+    limitsBody(r),
+    el("section", { class: "turn-main" }, el("h3", {}, "Đề xuất cảnh báo theo người nhận"), decisionsBody(r)),
+    el("section", { class: "turn-main" }, el("h3", {}, "Lệnh tới nền tảng"), commandsSummary(r)),
+    fold("d:in", "Nền tảng đã giao cho Safeguard", deliveredBody(r)),
+    r.dong.tien_to || r.dong.ung_vien !== undefined ? fold("d:attn", "Điều Safeguard chú ý", attentionBody(r)) : null,
+    fold("d:cmd", "Ý định, kết quả và thẻ máy chủ giữ", recipientBody(r)),
+    r.dong.do ? fold("d:time", "Thời gian xử lý", el("div", { class: "small muted" }, `Quyết định trong ${fmtMs(r.dong.do.quyet_dinh_ms)}, chờ nhịp ${fmtMs(r.dong.do.cho_ms)}`)) : null,
+    fold("d:raw", "Dữ liệu gốc của lượt (JSON)",
+      el("pre", {}, JSON.stringify({ dau_vao: r.dau_vao, vet: r.dong, lenh_lien_quan: related }, null, 2)))));
 }
 
 // Replay and equivalence checks
@@ -711,7 +891,7 @@ function modal(title, ...body) {
   return bg;
 }
 
-const tick = (ok) => el("span", { class: ok ? "ok" : "no" }, ok ? "✓" : "✗");
+const tick = (ok) => el("span", { class: ok ? "ok" : "no", title: ok ? "khớp" : "khác" }, icon(ok ? "check" : "close") || (ok ? "✓" : "✗"));
 const PARTS = {
   dau_vao_sau_cong_quyen: "Đầu vào sau cổng quyền", vet_va_quyet_dinh: "Vết và quyết định (kể cả im lặng)", lenh_gui: "Lệnh gửi nền tảng",
   ket_qua_nen_tang: "Kết quả nhận/từ chối của nền tảng", trang_thai_hien_thi: "Trạng thái hiển thị từng lệnh", lich_su_man_hinh: "Lịch sử thẻ trên màn hình",

@@ -32,7 +32,7 @@ if (observeV2) {
     if (!state) throw new Error("Invalid assessment");
     const heading = el("div", { class: "v2-heading" },
       v21 && el("b", {}, "V2.1"),
-      el("h2", {}, convName(c.id)), el("span", { class: "mono" }, c.id),
+      el("h2", { title: c.id }, convName(c.id)),
       labels.has(c.previous_status) && el("span", {}, "Trước đó · ", labels.get(c.previous_status), " →"),
       el("strong", { class: a?.status || c.state }, state));
     const article = el("article", { class: "panel" }, heading);
@@ -114,7 +114,8 @@ if (observeV2) {
       data = { phien, hoi_thoai };
       windows.replaceChildren(...phien.nguoi.map(p => el("button", {
         onclick: () => window.open(phien.cua_so[p.id], `chat-${SID}-${p.id}`, "width=520,height=820"),
-      }, "Nhắn tin · ", p.ten)));
+        title: "Mở cửa sổ nhắn tin của " + p.ten,
+      }, icon("chat"), p.ten)));
       document.getElementById("v2-note").textContent =
         `Chỉ đọc chữ và ảnh được cấp quyền. Hệ ${phien.he === "v1" ? "V1" : phien.he} xử lý cảnh báo trong cửa sổ chat độc lập với Inspector.`;
     } catch {

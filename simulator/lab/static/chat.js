@@ -34,6 +34,7 @@ const loadingOthers = new Set();
 let forwardRedraw = null;       // Refresh untouched permissions in the open forwarding dialog.
 let pendingJump = null;      // Scroll target after loading the selected conversation.
 let resetScroll = false;     // Scroll to the bottom after switching.
+const chatUi = uiStore("chat:" + TOKEN);   // Open folds in this tab survive redraws.
 
 const rich = () => !!state && String(state.dinh_dang).startsWith("lab-messaging/");
 const feature = (key) => !!(state && state.tinh_nang && state.tinh_nang[key]);
@@ -109,8 +110,11 @@ function render() {
   avatar.textContent = me.ten.slice(0, 1).toUpperCase();
   avatar.className = `avatar ${me.id}`;
   document.getElementById("me").textContent = me.ten;
-  document.getElementById("protect").replaceChildren(me.bao_ve ? el("span", { class: "badge green" }, "được Safeguard bảo vệ") : el("span", { class: "badge" }, "không được bảo vệ"));
-  document.getElementById("peer").textContent = state.cac_hoi_thoai ? `Đang nhắn với ${peer.ten}` : `Đang nhắn với ${peer.ten} · ${state.ten_phien}`;
+  document.getElementById("protect").replaceChildren(me.bao_ve
+    ? el("span", { class: "protected", title: "Danh tính này được Safeguard bảo vệ trong phiên" }, icon("shield"), "Được bảo vệ")
+    : el("span", { class: "unprotected muted", title: "Safeguard không bảo vệ danh tính này trong phiên" }, "Không được bảo vệ"));
+  document.getElementById("peer").textContent = `Đang nhắn với ${peer.ten}`;
+  document.getElementById("peer").title = state.ten_phien || "";
   const many = rich() && state.gioi_han.tep_moi_tin > 1;
   document.getElementById("attach").hidden = !rich();
   document.getElementById("attach").title = rich() ? `Đính kèm ${many ? `tối đa ${state.gioi_han.tep_moi_tin} tệp` : "ảnh hoặc tệp"}: ${quotaText()}` : "Phiên cũ chỉ có tin chữ";
@@ -140,11 +144,11 @@ function renderConversations() {
     el("span", { class: `avatar ${c.ban.id}` }, c.ban.ten.slice(0, 1).toUpperCase()),
     el("span", { class: "conv-text" },
       el("span", { class: "conv-name" }, el("b", {}, c.ban.ten)),
-      el("span", { class: "conv-preview" }, ChatCore.conversationPreview(c, state.toi.id))),
+      el("span", { class: "conv-preview" }, glyphText(ChatCore.conversationPreview(c, state.toi.id)))),
     el("span", { class: "conv-side" },
       el("span", { class: "time" }, c.tin_cuoi ? fmtClock(c.tin_cuoi.wall) : ""),
-      c.canh_bao ? el("span", { class: "warn", title: "Safeguard đang có cảnh báo cho bạn trong hội thoại này" }, "⚠") : null,
-      c.cau_hoi ? el("span", { title: "Safeguard cần làm rõ thông tin trong hội thoại này" }, "?") : null,
+      c.canh_bao ? el("span", { class: "warn", title: "Safeguard đang có cảnh báo cho bạn trong hội thoại này" }, icon("alert", "Có cảnh báo") || "!") : null,
+      c.cau_hoi ? el("span", { class: "ask", title: "Safeguard cần làm rõ thông tin trong hội thoại này" }, icon("help", "Cần làm rõ") || "?") : null,
       unread ? el("span", { class: "dot-count", title: `${c.chua_xem} tin chưa xem` }, String(c.chua_xem)) : null));
   }));
 }
@@ -196,18 +200,18 @@ function renderGuard(me) {
   highlight = new Set(card ? card.can_cu.map((ref) => ref.split("@")[0]) : []);
   if (!card) {
     guard.className = "guard";
-    guard.replaceChildren(me.bao_ve ? "Safeguard: hiện không có cảnh báo cho bạn." : "Safeguard không bảo vệ danh tính này trong phiên.");
+    guard.replaceChildren(...nodes(me.bao_ve ? [icon("shield"), "Chưa có cảnh báo cho bạn."] : "Bạn không được Safeguard bảo vệ trong phiên này."));
   } else {
     const question = card.loai_the === "hoi";
     const more = el("details", { dataset: { command: screen.so } },
       el("summary", {}, card.muc_kiem.length ? "Cách kiểm tra và căn cứ" : "Căn cứ"),
       card.muc_kiem.length ? el("ul", {}, card.muc_kiem.map(item => el("li", {}, item))) : null,
-      card.can_cu.map(ref => el("button", { type: "button", class: "chip ref", onclick: () => jump(ref.split("@")[0]) }, ref)));
+      el("div", { class: "refs" }, card.can_cu.map(ref => el("button", { type: "button", class: "chip ref", title: `Tới tin ${ref}`, onclick: () => jump(ref.split("@")[0]) }, basisLabel(ref)))),
+      el("div", { class: "small muted" }, `Thẻ bản ${card.phien_ban}`));
     more.open = guard.querySelector("details[open]")?.dataset.command === String(screen.so);
     guard.className = question ? "guard" : "guard on";
     guard.replaceChildren(
-      el("div", { class: "title" }, question ? "Safeguard cần làm rõ" : "⚠ Cảnh báo từ Safeguard",
-        el("span", { class: "badge amber" }, `phiên bản thẻ ${card.phien_ban}`)),
+      el("div", { class: "title" }, icon(question ? "help" : "alert"), question ? "Safeguard cần làm rõ" : "Cảnh báo từ Safeguard"),
       el("div", {}, card.noi_dung), more);
   }
   if (screen && !acked.has(screen.so)) {
@@ -216,6 +220,13 @@ function renderGuard(me) {
       api(`${BASE}/da_ve`, { lenh: so, tab: document.visibilityState }, { retries: 2 }).then(() => { acked.add(so); }).catch(() => {});
     }));
   }
+}
+
+// Name the evidence message instead of showing its code.
+function basisLabel(ref) {
+  const m = state && state.tin.find((x) => x.tin === ref.split("@")[0]);
+  if (!m) return "Tin trước đó";
+  return m.cua_toi ? "Tin của bạn" : `Tin của ${nameOf(m.nguoi_gui)}`;
 }
 
 function jump(tin) {
@@ -273,7 +284,7 @@ function mediaNode(part) {
     return card;
   }
   const box = el("div", { class: `media ${tag}${voice ? " voice" : ""}` },
-    voice ? el("div", { class: "media-head" }, "🎤 Tin thoại") : null,
+    voice ? el("div", { class: "media-head" }, icon("mic"), "Tin thoại") : null,
     player,
     el("div", { class: "media-meta small" }, voice ? null : el("span", { class: "file-name" }, part.ten),
       el("span", { class: "muted" }, ` ${fmtSize(part.kich_thuoc)} · `), el("a", { href: `${part.url}&tai=1`, download: part.ten }, "Tải về")));
@@ -300,7 +311,7 @@ function captionNode(textValue, links) {
     ChatCore.splitLinks(textValue, links).map((s) => (s.url
       ? el("a", { href: "#", class: "msg-link", title: `Liên kết tới ${s.mien || "?"} · bấm để xem trước khi mở`, onclick: (e) => { e.preventDefault(); e.stopPropagation(); openLink(s.url, s.mien); } }, s.url)
       : s.chu)),
-    el("div", { class: "link-hosts" }, hosts.map((h) => el("span", { class: "link-host", title: "Tên miền của liên kết (Lab không mở trang này)" }, "🔗 ", h))));
+    el("div", { class: "link-hosts" }, hosts.map((h) => el("span", { class: "link-host", title: "Tên miền của liên kết (Lab không mở trang này)" }, icon("link"), h))));
 }
 
 function quoteNode(m) {
@@ -310,8 +321,8 @@ function quoteNode(m) {
     type: q.dieu_huong ? "button" : null, class: `quote${q.mat ? " lost" : ""}`,
     title: q.dieu_huong ? "Tới tin gốc" : null,
     onclick: q.dieu_huong ? (e) => { e.stopPropagation(); jump(m.tra_loi.tin); } : null,
-  }, el("span", { class: "q-title" }, q.tieu_de, q.khoa ? el("span", { class: "lock", title: "Safeguard không được đọc tin gốc" }, " 🔒") : null),
-  el("span", { class: "q-text" }, q.chu), q.ghi_chu ? el("span", { class: "q-note" }, q.ghi_chu) : null);
+  }, el("span", { class: "q-title" }, glyphText(q.tieu_de), q.khoa ? el("span", { class: "lock", title: "Safeguard không được đọc tin gốc" }, icon("lock", "Safeguard không được đọc tin gốc") || " (Safeguard không được đọc)") : null),
+  el("span", { class: "q-text" }, glyphText(q.chu)), q.ghi_chu ? el("span", { class: "q-note" }, q.ghi_chu) : null);
 }
 
 // Show only author and version to destination-only readers.
@@ -319,7 +330,7 @@ function forwardNode(m) {
   const f = ChatCore.forwardLabel(m.chuyen_tiep, state.toi.id);
   if (!f) return null;
   const source = m.chuyen_tiep.nguon;
-  return el("div", { class: "fwd-label" }, el("span", {}, f.tieu_de), el("span", {}, `· ${f.ban}`),
+  return el("div", { class: "fwd-label", title: f.ban }, el("span", {}, glyphText(f.tieu_de)),
     !f.nguon ? null : f.dieu_huong
       ? el("button", { type: "button", class: "fwd-src", title: "Mở tin gốc trong hội thoại của nó",
         onclick: (e) => { e.stopPropagation(); switchConversation(source.hoi_thoai, source.tin); } }, f.nguon)
@@ -349,7 +360,7 @@ function receiptNode(m) {
   if (!m.bien_nhan) return null;
   const r = ChatCore.receiptText(m.bien_nhan, state.ban.ten, fmtClockSec);
   return el("button", { type: "button", class: `receipt ${r.muc}`, title: r.chi_tiet, onclick: () => toast(r.chi_tiet, "info") },
-    r.muc === "gui" ? "✓ " : "✓✓ ", r.nhan, r.ban_cu ? el("span", { class: "muted" }, ` · ${r.ban_cu}`) : null);
+    icon(r.muc === "gui" ? "check" : "doubleCheck") || (r.muc === "gui" ? "✓ " : "✓✓ "), r.nhan, r.ban_cu ? el("span", { class: "muted" }, ` · ${r.ban_cu}`) : null);
 }
 
 function renderMessages() {
@@ -374,7 +385,7 @@ function renderMessages() {
       setTimeout(() => area.focus(), 0);
     } else {
       row.append(el("div", { class: "bubble-line" }, bubbleBody(m),
-        m.thu_hoi ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", onclick: (e) => {
+        m.thu_hoi ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", "aria-label": "Tùy chọn cho tin này", onclick: (e) => {
           e.stopPropagation();
           menuFor = menuFor === m.tin ? null : m.tin;
           lastSignature = "";
@@ -383,19 +394,19 @@ function renderMessages() {
             const current = [...box.children].find(item => item.dataset.tin === String(m.tin));
             current?.querySelector(".menu button, .menu input, .more[aria-expanded=false]")?.focus();
           }
-        } }, "⋯")));
+        } }, icon("more") || "⋯")));
       if (menuFor === m.tin && !m.thu_hoi) row.append(messageMenu(m));
     }
     const blocked = blockedParts(m);
     row.append(el("div", { class: "meta" },
-      el("span", { title: m.tin }, fmtClock(m.wall)),
+      el("span", { title: `${m.tin} · bản ${m.ban}` }, fmtClock(m.wall)),
       m.da_sua ? el("span", {}, "đã sửa") : null,
       receiptNode(m),
       (m.da_chuyen_tiep || []).map((f) => el("button", { type: "button", class: "fwd-sent", disabled: f.thu_hoi,
         title: f.thu_hoi ? "Bản sao bạn chuyển tiếp đã được thu hồi riêng" : `Mở bản sao trong hội thoại với ${f.toi}`,
         onclick: (e) => { e.stopPropagation(); switchConversation(f.hoi_thoai, f.tin); } },
-      `↪ đã chuyển tiếp tới ${f.toi}${f.thu_hoi ? " · bản sao đã thu hồi" : ""}`)),
-      blocked.length ? el("span", { class: "lock", title: "Safeguard không được đọc: " + blocked.join(", ") }, "🔒 " + blocked.join(", ")) : null));
+      icon("forward"), f.toi, f.thu_hoi ? " · đã thu hồi" : null)),
+      blocked.length ? el("span", { class: "lock", title: "Nền tảng không cho Safeguard đọc: " + blocked.join(", ") + ". Đây là hạn chế quyền, không phải mã hóa." }, icon("lock"), "Safeguard không đọc " + blocked.join(", ")) : null));
     box.append(row);
   }
   const others = state.tin.filter((m) => !m.cua_toi).length;
@@ -418,7 +429,7 @@ function renderMessages() {
 function renderPill() {
   const pill = document.getElementById("newpill");
   pill.hidden = !unseenNew;
-  pill.textContent = unseenNew > 1 ? `↓ ${unseenNew} tin mới` : "↓ Tin mới";
+  pill.replaceChildren(...nodes(icon("down"), unseenNew > 1 ? `${unseenNew} tin mới` : "Tin mới"));
 }
 
 function partLabel(p) {
@@ -545,8 +556,9 @@ function openForward(m) {
           el("input", { type: "checkbox", dataset: { quyen: c.ma, chuDong: String(c.chu_dong) }, checked: c.doc, onchange: () => { c.doc = !c.doc; c.chu_dong = true; draw(); } }), label(c),
           el("span", { class: "muted" }, c.chu_dong ? " · bạn đã chọn" : " · theo tin gốc lúc gửi")))
           : el("span", { class: "muted" }, "Chưa chọn phần nào."),
-        el("span", { class: "muted" }, "Ô chưa chỉnh lấy quyền của tin gốc đúng lúc bấm Chuyển tiếp (tin gốc đổi quyền trong lúc hộp đang mở thì ô đổi theo); ô đã chỉnh giữ lựa chọn của bạn. Đây là quyền riêng của bản sao: đổi về sau ở bản sao không đổi tin gốc và ngược lại.")),
-      el("div", { class: "small muted" }, `Người nhận thấy nhãn “↪ Chuyển tiếp · tin của ${author === "bạn" ? state.toi.ten : author}” nhưng không mở được tin gốc hay hội thoại gốc. Tin gốc sửa hay thu hồi về sau không đổi bản sao.`),
+        makeFold(chatUi, "fwd:rights", "Quyền của bản sao được tính thế nào?",
+          el("span", { class: "muted" }, "Ô chưa chỉnh lấy quyền của tin gốc đúng lúc bấm Chuyển tiếp (tin gốc đổi quyền trong lúc hộp đang mở thì ô đổi theo); ô đã chỉnh giữ lựa chọn của bạn. Đây là quyền riêng của bản sao: đổi về sau ở bản sao không đổi tin gốc và ngược lại."))),
+      el("div", { class: "small muted" }, `Người nhận thấy “Chuyển tiếp · tin của ${author === "bạn" ? state.toi.ten : author}”, không mở được tin gốc. Tin gốc sửa hay thu hồi về sau không đổi bản sao.`),
       el("div", { class: "acts" },
         el("button", { type: "button", onclick: close }, "Hủy"),
         el("button", { type: "button", class: "primary", id: "fwd-send", disabled: busy || !ChatCore.forwardBody(source, choices, dest), onclick: submit }, busy ? "Đang chuyển…" : "Chuyển tiếp"))));
@@ -641,10 +653,10 @@ function renderReplyBar() {
   const edited = source && source.ban > replyTo.ban;
   bar.hidden = false;
   bar.replaceChildren(
-    el("div", { class: "rb-text" }, el("b", {}, `↩ Trả lời ${nameOf(replyTo.nguoi_gui)}`),
-      el("span", { class: "q-text" }, replyTo.chu.length > 100 ? replyTo.chu.slice(0, 99) + "…" : replyTo.chu),
+    el("div", { class: "rb-text" }, el("b", {}, icon("reply"), `Trả lời ${nameOf(replyTo.nguoi_gui)}`),
+      el("span", { class: "q-text" }, glyphText(replyTo.chu.length > 100 ? replyTo.chu.slice(0, 99) + "…" : replyTo.chu)),
       edited ? el("span", { class: "q-note" }, `tin gốc vừa được sửa; bạn đang trả lời bản ${replyTo.ban} bạn đã thấy`) : null),
-    el("button", { type: "button", class: "remove", title: "Bỏ trả lời", onclick: () => { replyTo = null; lastSignature = ""; render(); } }, "✕"));
+    el("button", { type: "button", class: "remove", title: "Bỏ trả lời", "aria-label": "Bỏ trả lời", onclick: () => { replyTo = null; lastSignature = ""; render(); } }, icon("close") || "✕"));
 }
 
 // Receipts
@@ -711,7 +723,7 @@ function renderShare() {
   // Each tray item and pending recording owns its doc flag.
   const flags = ChatCore.pendingFileFlags(tray, rec);
   const label = ChatCore.shareLabel(share.chu, flags);
-  button.textContent = label.text;
+  button.replaceChildren(...nodes(glyphText(label.text)));
   button.classList.toggle("off", label.off);
   document.getElementById("share-file").hidden = !flags.length;
   document.getElementById("share-chu").checked = share.chu;
@@ -748,8 +760,8 @@ function renderAttachment() {
           el("span", { class: `small${big || over ? " too-big" : ""}` }, status)),
         el("button", { type: "button", class: `file-share${item.doc ? "" : " off"}`, "aria-pressed": String(item.doc),
           title: `${item.doc ? "Safeguard được đọc" : "Safeguard không được đọc"} ${file.name}. Bấm để đổi (chỉ tệp này).`,
-          onclick: () => toggleFileShare(item) }, item.doc ? "🛡 đọc" : "🔒 không đọc"),
-        el("button", { type: "button", class: "remove", title: "Bỏ tệp", onclick: () => removeFile(index) }, "✕"));
+          onclick: () => toggleFileShare(item) }, icon(item.doc ? "shield" : "lock"), item.doc ? "Safeguard đọc" : "Safeguard không đọc"),
+        el("button", { type: "button", class: "remove", title: "Bỏ tệp", "aria-label": `Bỏ tệp ${file.name}`, onclick: () => removeFile(index) }, icon("close") || "✕"));
     })),
     el("div", { class: "tray-foot small" },
       tray.length > 1 ? el("span", {}, `${tray.length}/${g.tep_moi_tin} tệp · ${fmtSize(check.total)} · gửi đúng thứ tự trên`) : null,
@@ -1087,26 +1099,26 @@ function renderRecorder() {
   if (!rec) { box.hidden = true; box.replaceChildren(); renderShare(); return; }
   box.hidden = false;
   if (rec.stage === "xin_quyen") {
-    box.replaceChildren(el("span", {}, "🎤 Đang xin quyền dùng micro…"), el("button", { type: "button", class: "small", onclick: cancelRecording }, "Hủy"));
+    box.replaceChildren(el("span", {}, icon("mic"), "Đang xin quyền dùng micro…"), el("button", { type: "button", class: "small", onclick: cancelRecording }, "Hủy"));
   } else if (rec.stage === "dang_thu") {
     box.replaceChildren(el("span", { class: "rec-dot" }), el("span", {}, "Đang thu "), el("b", { class: "rec-clock" }, "0:00"),
       el("meter", { min: 0, max: 60, value: 0, "aria-label": "Mức tín hiệu micro" }),
       el("span", { class: "rec-level grow" }),
       el("button", { type: "button", class: "small", onclick: cancelRecording }, "Hủy"),
-      el("button", { type: "button", class: "small primary", onclick: stopRecording }, "■ Dừng"));
+      el("button", { type: "button", class: "small primary", onclick: stopRecording }, icon("stop"), "Dừng"));
     renderRecorderClock();
   } else if (rec.stage === "kiem_tra") {
     box.replaceChildren(el("span", {}, "Đang kiểm tra âm thanh trong tệp…"), el("button", { type: "button", onclick: cancelRecording }, "Hủy"));
   } else if (rec.stage === "nghe_lai") {
-    box.replaceChildren(el("span", {}, `🎤 ${ChatCore.fmtDuration(rec.seconds)}`),
+    box.replaceChildren(el("span", {}, icon("mic"), ChatCore.fmtDuration(rec.seconds)),
       rec.audio, el("span", {}, rec.diagnostic),
       el("button", { type: "button", class: `file-share${rec.doc ? "" : " off"}`, "aria-pressed": String(rec.doc), disabled: sending,
         title: `${rec.doc ? "Safeguard được đọc" : "Safeguard không được đọc"} bản thu này khi gửi. Bấm để đổi (chỉ bản thu này).`,
-        onclick: toggleVoiceShare }, rec.doc ? "🛡 Safeguard đọc bản thu" : "🔒 Safeguard không đọc bản thu"),
+        onclick: toggleVoiceShare }, icon(rec.doc ? "shield" : "lock"), rec.doc ? "Safeguard đọc bản thu" : "Safeguard không đọc bản thu"),
       el("button", { type: "button", class: "small", onclick: cancelRecording, disabled: sending }, "Hủy"),
       el("button", { type: "button", class: "small primary", onclick: sendVoice, disabled: sending }, sending ? "Đang gửi…" : "Gửi tin thoại"));
   } else {
-    box.replaceChildren(el("span", { class: "too-big" }, "⚠ ", rec.text), el("span", { class: "grow" }),
+    box.replaceChildren(el("span", { class: "too-big" }, icon("alert"), rec.text), el("span", { class: "grow" }),
       el("button", { type: "button", class: "small", onclick: () => { rec = null; renderRecorder(); } }, "Đóng"));
   }
   renderShare();

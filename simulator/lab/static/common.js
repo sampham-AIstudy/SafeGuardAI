@@ -92,6 +92,65 @@ function el(tag, attrs, ...children) {
   return node;
 }
 
+// Icons come from icons.js (Designer). Pages without it still render plain text.
+function icon(name, label) {
+  if (typeof globalThis.sgIcon !== "function") return null;
+  const svg = globalThis.sgIcon(name);
+  if (label) { svg.removeAttribute("aria-hidden"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", label); }
+  return svg;
+}
+
+// Pure helpers (chat-core.js, inspect-core.js) keep their tested text. Swap their
+// leading symbols for the icon set at render time only.
+const GLYPH_OF = { "🛡": "shield", "🔒": "lock", "🎤": "mic", "🖼": "image", "🎬": "file", "🎵": "file", "📄": "file",
+  "📎": "attach", "↪": "forward", "↩": "reply", "👁": "eye", "⚠": "alert", "↻": "activity", "🔗": "link", "⏰": "clock" };
+const GLYPH_RE = new RegExp("(" + Object.keys(GLYPH_OF).join("|") + ")\\uFE0F?\\s*", "gu");
+function glyphText(text) {
+  const out = [];
+  let last = 0;
+  for (const m of String(text).matchAll(GLYPH_RE)) {
+    if (m.index > last) out.push(String(text).slice(last, m.index));
+    out.push(icon(GLYPH_OF[m[1]]));
+    last = m.index + m[0].length;
+  }
+  if (last < String(text).length) out.push(String(text).slice(last));
+  return out;
+}
+const plainText = (text) => String(text).replace(GLYPH_RE, "");
+
+// UI state that survives polling redraws and page reloads in this tab only.
+function uiStore(scope) {
+  const key = "ui:" + scope;
+  let value = {};
+  try { value = JSON.parse(sessionStorage.getItem(key) || "{}") || {}; } catch { value = {}; }
+  return {
+    get: (name, fallback) => (name in value ? value[name] : fallback),
+    set: (name, next) => {
+      value[name] = next;
+      try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage off: keep in memory. */ }
+    },
+  };
+}
+
+// On-demand detail. `key` keeps the open state across redraws and reloads.
+function makeFold(store, key, summary, ...body) {
+  return keepOpen(store, key, el("details", { class: "fold", dataset: { fold: key } }, el("summary", {}, summary), body));
+}
+
+// Restore and remember the open state of any <details>, including ones written in the HTML.
+function keepOpen(store, key, node) {
+  node.open = new Set(store.get("folds", [])).has(key);
+  node.addEventListener("toggle", () => {
+    const now = new Set(store.get("folds", []));
+    if (node.open) now.add(key); else now.delete(key);
+    store.set("folds", [...now].slice(-200));
+  });
+  return node;
+}
+
+// Flatten children for native replaceChildren/append, which would print null and arrays as text.
+const nodes = (...items) => items.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false);
+
 function requestId() {
   return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 }
