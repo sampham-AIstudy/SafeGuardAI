@@ -13,7 +13,15 @@
 input, textarea, select { accent-color: var(--blue); caret-color: var(--blue); }
 input[type=checkbox] { width: 16px; height: 16px; margin: 0; flex: none; }
 textarea::placeholder { color: var(--muted); }
+/* Preserve native disclosure markers and the flow of URLs inside messages. */
+:where(button, summary, a[href]) { min-width: 24px; min-height: 24px; }
+:where(a[href]:not(.msg-link)) { display: inline-block; }
 summary { cursor: pointer; }
+@media (max-width: 900px), (pointer: coarse) {
+  input:is([type=checkbox], [type=radio]) { width: 24px; height: 24px; }
+  :where(button, summary, a[href]:not(.msg-link)) { min-height: 28px; }
+  :where(summary, a[href]:not(.msg-link, .file-card)) { padding-block: 4px; }
+}
 button.primary { font-weight: 650; }
 a { text-underline-offset: 3px; }
 body { overflow-wrap: anywhere; margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); font-variant-numeric: tabular-nums; }
@@ -458,6 +466,7 @@ button.quote:hover { background: #fff; }
 }
 .v3-entry a { display: block; margin: 6px 0; }
 .v3-entry button { margin-top: 8px; width: 100%; }
+#v2.v3 #v2-status details img { display: block; max-width: 100%; height: auto; margin-top: 8px; }
 #v2.v3 .v2-heading { gap: 8px 16px; }
 #v2.v3 .v2-heading strong { margin-left: auto; }
 #v2.v3 .v2-source { padding: 8px; border-left: 3px solid var(--line); }
@@ -473,8 +482,7 @@ button.quote:hover { background: #fff; }
 #v2.v3 a { text-underline-offset: 3px; }
 #v2.v3 ::selection { color: var(--ink); background: #c5dcff; }
 @media (pointer: coarse) {
-  #v2.v3 button, .v3-entry a { display: block; margin: 6px 0; }
-.v3-entry button { min-height: 44px; }
+  #v2.v3 button, .v3-entry button { min-height: 44px; }
 }
 
 /* Conversation workspace */
