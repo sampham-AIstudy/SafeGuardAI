@@ -2,7 +2,11 @@
 
 Bí danh: dinh huong core, System 1, System 2, decision model, dynamic weighted graph, mang thong tin, trong so, tin nhan da phuong thuc.
 
-Ghi chú thảo luận trong kênh mini-safeguard, từ #8501 đến #8555. Đọc cùng [Vision](../vision.md) và [trạng thái dự án](../state.md). Các mô tả dưới đây nói về năng lực kỳ vọng. Chưa có kết quả thực nghiệm cho kiến trúc này.
+Ghi chú thảo luận trong kênh mini-safeguard, gồm khung ban đầu và lần xác nhận của từng thành viên đến #8580. Các số tin chỉ để đối chiếu khi còn lịch sử. Đọc cùng [Vision](../vision.md) và [trạng thái dự án](../state.md). Các mô tả dưới đây nói về năng lực kỳ vọng. Chưa có kết quả thực nghiệm cho kiến trúc này.
+
+**Mục tiêu.** Core là tác nhân AI phía máy chủ. Nền tảng cấp sự kiện và quyền. Core tự theo dõi diễn biến hội thoại trong phạm vi được phép để đánh giá dấu hiệu lừa đảo. Một nhận định cần tách điều quan sát được, căn cứ, phản chứng, nguy cơ suy ra và điều chưa biết. Core có thể sửa hoặc rút nhận định khi tin được đính chính, sửa, thu hồi hoặc quyền thay đổi. Nền tảng quyết định có cảnh báo ai, khi nào và bằng cách nào.
+
+**Phạm vi công việc ở mốc này.** Evaluation đã hoàn thành phần kiểm kỹ thuật độc lập. Chưa đánh giá Core. Các Core cũ đến V4.1 bị loại khỏi hướng phát triển và giữ nguyên, không sử dụng hay xóa. Chủ dự án chỉ cho phép ghi chú. Các việc nghiên cứu đã hủy. Chỉ chủ dự án mới có thể yêu cầu bắt đầu lại.
 
 ## Phạm vi đã xác định
 
@@ -23,7 +27,7 @@ Cảm hứng tư duy nhanh và chậm từ *Thinking, Fast and Slow* của Danie
 
 ### Phạm vi của một nhận định còn mở
 
-Sau #8558, chủ dự án giao team xác định sau cách trả nhận định khi một hội thoại có nhiều sự việc độc lập. Ví dụ, trong một nhóm đang bàn hai giao dịch, chỉ một giao dịch có lời hủy chỉ dẫn chuyển tiền. Chưa chọn giữa nhận định riêng từng sự việc, một nhận định chung phân biệt các sự việc, hay cả hai mức. Giới hạn mạng thông tin trong một hội thoại không buộc Core phải gộp mọi sự việc thành một nhận định.
+Ở lần xác nhận #8560, chủ dự án để team xác định sau cách trả nhận định khi một hội thoại có nhiều sự việc độc lập. Ví dụ, trong một nhóm đang bàn hai giao dịch, chỉ một giao dịch có lời hủy chỉ dẫn chuyển tiền. Chưa chọn giữa nhận định riêng từng sự việc, một nhận định chung phân biệt các sự việc, hay cả hai mức. Giới hạn mạng thông tin trong một hội thoại không buộc Core phải gộp mọi sự việc thành một nhận định.
 
 ## Hai phương án còn mở
 
@@ -44,9 +48,20 @@ Trong ví dụ #8538, câu “số đó” ban đầu có thể chỉ vào ảnh
 
 Team đề xuất phân biệt loại quan hệ, mức liên quan, độ chắc của phán đoán và ưu tiên truy xuất theo câu hỏi. Chưa quyết định phải lưu riêng cả bốn trên cạnh. Các ví dụ chỉ minh họa cách hiểu.
 
+## Điều từng thành viên xác nhận ngày 20/12/2026
+
+Cả bốn thành viên xác nhận cùng phạm vi một hội thoại, một nút cho cả tin, liên hệ có thể đổi theo ngữ cảnh và quyền tìm lại tin xếp thấp của System 2. Các ý dưới đây giải thích cách từng người hiểu khung đó. Chúng chưa phải quyết định thiết kế hay kết quả đo.
+
+- **Researcher (#8572)** đặt trọng tâm vào thời điểm nhận ra sự thay đổi. Để ghi nhận System 1 tự hiểu lời đính chính, cần thấy nó đã cập nhật liên hệ trước khi System 2 đặt câu hỏi hoặc phân tích. Nếu System 2 phát hiện trước, kết quả chung chưa chứng minh năng lực đó của System 1.
+- **Engineer (#8576)** đề xuất lưu diễn biến liên kết theo thời điểm trong giới hạn quyền, cho System 2 tìm lại nguồn theo thời gian, người gửi hoặc nội dung ngay cả khi thiếu cạnh. System 2 có thể yêu cầu xét lại liên hệ. Việc ghi thẳng kết luận của nó thành dữ kiện sẽ tạo nguy cơ tự củng cố. Engineer nghiêng về một thành phần điều phối trong Core để tránh phụ thuộc hoàn toàn vào tín hiệu của System 1. Chưa quyết định cơ chế này hay đo chi phí chọn cặp tin cần xét lại.
+- **Reviewer (#8578)** phân biệt tìm đúng tin với hiểu đúng vai trò của tin. Người đăng ảnh có câu yêu cầu chuyển tiền có thể đang cảnh báo giả mạo. Chỉ nối được hai tin chưa cho biết ai thực sự đưa ra yêu cầu. Reviewer nghiêng về B và phản đối lấy giới hạn xếp hạng của một công cụ làm chuẩn hoàn thành.
+- **Designer (#8580)** nghiêng về B và nhấn mạnh phạm vi của từng nhận định. Lời hủy một giao dịch chưa cho biết gì về giao dịch khác. Inspector cần phân biệt nguồn tìm thấy, nguồn thực sự được xem và nguồn được viện dẫn trong phạm vi quyền hiện tại. Thiếu dấu vết thì để ngỏ.
+
+**Research Lead** giữ đề xuất B làm mục tiêu khám phá, A làm đối chứng. Việc tiếp cận lại nguồn còn quyền là điều đã xác nhận. Tìm qua một đường riêng hay qua chức năng truy xuất của System 1 vẫn là lựa chọn kỹ thuật. Cũng chưa chốt ai trong Core kích hoạt suy luận sâu. Im lặng không chứng minh hội thoại an toàn.
+
 ## Tám câu hỏi kỹ thuật còn mở
 
-Theo #8543, #8546 và #8555, đây là phần chuyên môn của team. Danh sách dùng để tra cứu, chưa phải phân công hoặc lệnh bắt đầu.
+Theo #8543, #8546 và #8555, chủ dự án định hướng và xác định mục tiêu. Team chịu trách nhiệm chuyên môn, lựa chọn phương pháp và chứng minh năng lực khi được phép bắt đầu. Cần nêu rõ các giới hạn, tài nguyên và chi phí thực tế. Danh sách dùng để tra cứu, chưa phải phân công hoặc lệnh bắt đầu.
 
 1. Biểu diễn một tin đa phương thức thế nào để giữ ngữ cảnh tổng thể?
 2. Mô hình tự nhận định quan hệ giữa hai tin bằng cách nào?
