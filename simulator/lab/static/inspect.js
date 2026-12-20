@@ -300,9 +300,12 @@ async function selectTurn(r) {
   document.getElementById("detail").parentElement.scrollTop = 0;
 }
 
-// Escape on the turn page returns to the list, unless a dialog handles it first.
-document.getElementById("detail").addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && location.hash === "#selection" && !document.querySelector(".modal-bg")) location.hash = "turns";
+// Escape anywhere on the turn page (heading, "Danh sách" link, detail) returns to the list,
+// unless a dialog is open or another handler already used the key.
+document.getElementById("selection").parentElement.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || event.defaultPrevented || location.hash !== "#selection" || document.querySelector(".modal-bg")) return;
+  event.preventDefault();
+  location.hash = "turns";
 });
 
 // Flow diagram
