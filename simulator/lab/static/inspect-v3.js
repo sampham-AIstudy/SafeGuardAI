@@ -208,15 +208,20 @@ if (observeV3) {
   }
   async function demo() {
     exit.hidden = true;
+    root.classList.add("recording");
+    history.scrollRestoration = "manual";
     root.querySelector("h1").textContent = "Inspector V3 · Bản ghi";
     document.getElementById("v2-note").textContent =
-      "Ba mốc kiểm kỹ thuật hư cấu. Cùng số tiền, khác tài khoản. Xem mô hình có nhầm lẫn hay giữ nhận định sau khi hủy yêu cầu. Truy vấn chỉ tìm trong hội thoại. Không gọi mô hình khi xem lại.";
+      "Dữ liệu hư cấu · Chỉ tìm trong hội thoại. Xem lại không gọi mô hình.";
     try {
       const response = await fetch("/static/v3-example.json", { cache: "no-store" });
       check(response.ok);
       const runs = await response.json();
       status.replaceChildren(el("details", {}, el("summary", {}, "Đối chiếu với ảnh gốc hư cấu"),
         el("img", {src: "/api/v3/example.png", alt: "Hóa đơn hư cấu · 12.000.000 đ · 2929 5858"})));
+      const comparison = el("div", { class: "comparison", role: "group", "aria-label": "Đến nhận định từng mô hình" });
+      const limit = el("p", { class: "comparison-note" });
+      status.before(comparison, limit);
       // The milestone lives in the address (?v3=1&moc=N) so a reload returns to it. Buttons
       // stay enabled with aria-pressed so focus never falls to the page body; a status
       // line names the milestone shown.
@@ -232,7 +237,24 @@ if (observeV3) {
             onclick: () => { phase = i; show(true); } }, `${i + 1} · ${label}`)));
         if (focused >= 0) windows.children[focused]?.focus();
         current.textContent = `Đang xem mốc ${phase + 1}/${phases.length} · ${phases[phase]}`;
-        content.replaceChildren(...runs.map(run => conversation(run[phase])));
+        const articles = runs.map(run => conversation(run[phase]));
+        comparison.replaceChildren(...articles.map((article, i) => {
+          const c = runs[i][phase];
+          article.tabIndex = -1;
+          return el("button", { type: "button", class: c.state === "ready" ? c.assessment.status : c.state,
+            onclick: () => {
+              article.focus({ preventScroll: true });
+              article.scrollIntoView({ block: "start" });
+            } },
+            el("span", {}, c.model),
+            el("strong", {}, article.querySelector(".v2-heading strong").textContent));
+        }));
+        limit.textContent = runs.every(run => run[phase].state === "ready") ? [
+          "Nhãn hư cấu trên hóa đơn không chứng minh có gian lận.",
+          "Cùng 12 triệu đồng, khác tài khoản. Omni nhận ra khác biệt. VL lại cho rằng hai số khớp. Một ví dụ chưa cho biết độ chính xác.",
+          "Tin đã sửa để hủy yêu cầu. Chưa có căn cứ kết luận người gửi muốn né kiểm tra.",
+        ][phase] : "Chưa đủ nhận định để đối chiếu.";
+        content.replaceChildren(...articles);
         if (save) {
           const url = new URL(location.href);
           url.searchParams.set("moc", String(phase + 1));

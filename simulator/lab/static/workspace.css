@@ -208,6 +208,7 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
 .bubble-row .meta { font-size: 13px; }
 .composer { position: relative; background: white; padding: 10px 22px; border-top: 1px solid var(--line); }
 .composer .line { border-radius: 14px; }
+.composer textarea { field-sizing: content; resize: none; line-height: 1.4; padding-block: 9px; }
 .composer .opts { position: static; }
 .composer .share-menu { bottom: calc(100% + 4px); left: 12px; width: min(360px,100% - 24px); max-height: 40dvh; overflow: auto; }
 .composer .share-menu label { min-height: 42px; }
@@ -229,8 +230,9 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
   .composer .share-menu { left: 8px; width: calc(100% - 16px); }
 }
 @media (max-height:600px) {
-  .chat .guard { max-height: 22dvh; }
-  .composer .tray,.composer textarea { max-height: 16dvh; }
+  .chat .guard { max-height: 27dvh; }
+  .composer .tray { max-height: 16dvh; }
+  .composer textarea { max-height: min(20dvh,calc(4lh + 18px)); }
 }
 
 /* Group the alert with its origin and keep the event list within reach. */
@@ -242,7 +244,11 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
 .active-card .card-actions { grid-area: 1 / 2 / 3 / 3; }
 .active-card .jump-turn { color: #fff; background: #125749; border-color: transparent; }
 .active-card .jump-turn:hover { background: #093e36; }
-.active-card .jump-turn:focus-visible { outline-color: white; }
+.guard .ref[aria-current=true] { background: #d5efe4; color: #084036; text-decoration-color: currentColor; }
+.insp .returned,.guard .returned { outline: 2px solid var(--blue); outline-offset: 1px; }
+.active-card .jump-turn:is(:focus-visible,.returned) {
+  outline: 2px solid #073e35; outline-offset: 2px; box-shadow: 0 0 0 2px white;
+}
 .active-card .fold { grid-area: 3 / 2; border: 0; }
 .active-card .fold[open] { grid-column: 1 / -1; grid-row: auto; }
 #active-cards .fold > summary { font-size: 14px; }
@@ -283,9 +289,9 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
 @media (max-width:600px) {
   .chat .guard { line-height: 1.36; }
   .guard .refs { gap: 0 8px; }
-  .guard .refs .chip.ref { min-height: 29px; }
+  .guard .refs .chip.ref { min-height: 36px; padding-block: 3px; overflow-wrap: anywhere; }
   .guard .refs .back-context { min-height: 32px; }
-  .guard:has(.back-context) { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+  .guard:has(.back-context) { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-auto-rows: max-content; column-gap: 12px; align-items: center; }
   .guard:has(.back-context) > :not(.refs,details) { grid-column: 1 / -1; }
   .guard:has(.back-context) .refs { display: contents; }
   .guard .refs .ref { grid-column: 1 / -1; }
@@ -310,5 +316,34 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
   #workspace > .filters:has(.back-context) { display: flex; position: static; }
   #active-cards .active-card { gap: 4px; }
   #active-cards .card-actions .muted { display: block; }
+  .insp > header { column-gap: 6px; }
+  .launchers summary { padding-inline: 6px; }
   .guard:has(.back-context) { column-gap: 4px; }
+}
+
+/* Recorded V3 only. Keep both assessments together before the source trails. */
+#v2.recording header { gap: 6px 18px; }
+#v2.recording #v2-windows { display: flex; flex-wrap: wrap; }
+#v2.recording #v2-note { margin: 0 0 10px; }
+#v2.recording #v2-status { padding: 0; background: transparent; }
+#v2.recording .comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.comparison button {
+  display: grid; gap: 6px; padding: 12px 16px; border: none; text-align: left; white-space: normal; background: var(--rail);
+  border-left: 3px solid var(--muted); text-decoration: none; color: var(--ink);
+}
+.comparison .concern { background: #fff7e9; border-color: #aa520c; }
+.comparison .concern strong { color: #893e07; }
+.comparison span { text-decoration: underline; text-underline-offset: 3px; font-size: 14px; overflow-wrap: anywhere; }
+.comparison strong { font-size: 19px; }
+.comparison button:hover strong,.comparison button:focus-visible strong { text-decoration: underline; }
+#v2.recording .comparison-note { font-size: 14px; margin: 10px 0 4px; }
+@media (max-width:760px) {
+  #v2.recording header { justify-content: space-between; gap: 6px; }
+  #v2.recording header h1 { margin: 0; }
+  #v2.recording .brand { font-size: 14px; }
+  #v2.recording #v2-windows { width: 100%; flex-wrap: nowrap; }
+  #v2.recording #v2-windows button { flex: 1; padding: 5px 2px; white-space: normal; line-height: 1.25; }
+  #v2.recording .comparison { grid-template-columns: 1fr; gap: 6px; }
+  .comparison button { padding: 9px 10px; }
+  .comparison strong { font-size: 17px; }
 }
