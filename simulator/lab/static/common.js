@@ -3,7 +3,7 @@
 
 const NHAN = {
   // Candidate and tracking categories
-  chuyen_tien: "Đề nghị chuyển tiền", xin_ma: "Xin mã bí mật", lien_ket: "Mời mở liên kết", tu_khoa: "Chạm từ khóa",
+  chuyen_tien: "Đề nghị chuyển tiền", yeu_cau_chuyen_tien: "Yêu cầu chuyển tiền", xin_ma: "Xin mã bí mật", lien_ket: "Mời mở liên kết", tu_khoa: "Chạm từ khóa",
   doi_tai_khoan_hoac_so: "Nói đổi tài khoản/số", xung_danh: "Tự xưng danh", phu_nhan: "Lời phủ nhận",
   // V1 warning reasons
   khac_so_da_neu: "Số khác số đã nêu trước", noi_doi_tai_khoan_hoac_so: "Người đề nghị nói đổi tài khoản/số",
@@ -28,7 +28,7 @@ const NHAN = {
   nap_lai: "Nạp lại từ bản truyền lại", ban_cu_den_muon: "Bản cũ đến muộn", chua_biet_hoi_thoai: "Chưa biết hội thoại",
   truyen_lai: "Bản truyền lại (trùng)", truyen_lai_mau_thuan: "Bản truyền lại mâu thuẫn",
   // Recorded system state
-  da_ap_dung: "Hệ ghi: đã áp dụng", se_thu_lai: "Hệ sẽ thử lại", bi_tu_choi: "Hệ ghi: bị từ chối", loi: "Lỗi gửi",
+  da_gui: "Hệ ghi: đã gửi", da_ap_dung: "Hệ ghi: đã áp dụng", se_thu_lai: "Hệ sẽ thử lại", bi_tu_choi: "Hệ ghi: bị từ chối", loi: "Lỗi gửi",
   // Server rejections
   khong_phai_tac_gia: "Không phải tác giả của tin", tin_khong_ton_tai: "Tin không tồn tại",
   tin_da_thu_hoi: "Tin đã thu hồi", chi_xem_the_cua_minh: "Chỉ được xem thẻ của chính mình",

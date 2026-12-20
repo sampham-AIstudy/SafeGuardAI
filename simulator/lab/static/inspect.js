@@ -150,8 +150,8 @@ function renderHeader() {
   const latency = document.getElementById("latency");
   latency.replaceChildren(
     el("span", { title: "Từ lúc nhịp đóng (sự kiện được giao) đến lúc thẻ áp lên màn hình phía máy chủ" }, "giao→màn hình ", el("b", {}, lat.giao_den_ap_dung ? fmtMs(lat.giao_den_ap_dung.p50) : "—")),
-    el("span", { title: "Từ lúc máy chủ áp thẻ đến lúc cửa sổ người nhận báo đã vẽ" }, "màn hình→trình duyệt ", el("b", {}, lat.ap_dung_den_trinh_duyet ? fmtMs(lat.ap_dung_den_trinh_duyet.p50) : "—")),
-    el("span", { title: "Từ lúc người dùng bấm gửi tới lúc cửa sổ người nhận vẽ thẻ (trung vị)" }, "bấm→thấy thẻ ", el("b", {}, lat.thao_tac_den_trinh_duyet ? fmtMs(lat.thao_tac_den_trinh_duyet.p50) : "—")));
+    el("span", { title: "Từ lúc máy chủ áp thẻ đến lúc trình duyệt người nhận báo đã hiện (không cho biết đã đọc)" }, "màn hình→trình duyệt ", el("b", {}, lat.ap_dung_den_trinh_duyet ? fmtMs(lat.ap_dung_den_trinh_duyet.p50) : "—")),
+    el("span", { title: "Từ lúc người dùng bấm gửi tới lúc trình duyệt người nhận báo đã hiện thẻ (trung vị)" }, "bấm→thấy thẻ ", el("b", {}, lat.thao_tac_den_trinh_duyet ? fmtMs(lat.thao_tac_den_trinh_duyet.p50) : "—")));
 }
 
 document.getElementById("outage").addEventListener("click", async () => {
@@ -227,10 +227,22 @@ function switchView(focus) {
   // A way back only makes sense on the page reached from evidence.
   if (view !== "conversation") ui.set("back", null);
   renderBack();
-  if (view === "turns" && !single) {
+  const from = view === "turns" && !detailPage ? ui.get("turnFrom", null) : null;
+  if (from && focus && !single) {
+    ui.set("turnFrom", null);
+    requestAnimationFrame(() => {
+      const opener = focusTarget(from);
+      if (opener) { revealTurn(); opener.scrollIntoView({ block: "center" }); markReturn(opener); }
+      else restoreList(true);
+    });
+  } else if (view === "turns" && !single) {
     restoreList(focus && !detailPage);
     if (focus && detailPage) document.getElementById("selection").focus({ preventScroll: true });
   } else if (focus) {
+    // Arriving from evidence: the cited message gets focus, not the section heading,
+    // whichever of the hash change and the redraw comes last.
+    const cited = view === "conversation" && flashTin && document.querySelector(`.truth-msg[data-tin="${flashTin}"]`);
+    if (cited) { cited.scrollIntoView({ block: "center" }); cited.focus({ preventScroll: true }); return; }
     document.getElementById(detailPage ? "selection" : view).focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -246,7 +258,7 @@ function renderBack() {
   let button = bar.querySelector(".back-context");
   if (!back || location.hash !== "#conversation") { button?.remove(); return; }
   const label = back.from === "detail" && back.sel !== null ? `Về lượt #${back.sel}`
-    : back.from === "card" ? "Về thẻ đang hiển thị" : "Về danh sách lượt";
+    : back.from === "card" ? "Về thẻ máy chủ đang giữ" : "Về danh sách lượt";
   if (!button) {
     button = el("button", { type: "button", class: "back-context small", onclick: goBack });
     bar.prepend(button);
@@ -255,9 +267,37 @@ function renderBack() {
   button.title = "Trở lại đúng chỗ trước khi mở căn cứ (Esc)";
 }
 
-async function goBack() {
+const focusTarget = (key) => key && Array.from(document.querySelectorAll("[data-trace-focus]")).find((n) => n.dataset.traceFocus === key && n.getClientRects().length) || null;
+
+// Focus the control a reader returns to and show the focus ring even after a mouse
+// click (focusVisible); .returned marks it briefly for the stylesheet.
+function markReturn(node) {
+  node.focus({ preventScroll: true, focusVisible: true });
+  node.classList.add("returned");
+  setTimeout(() => node.classList.remove("returned"), 2400);
+}
+
+// Bring a focused control fully into view if a restored scroll left it outside.
+function showFocused(node) {
+  const r = node.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight) node.scrollIntoView({ block: "center" });
+  const box = node.closest("#timeline, #active-cards");
+  if (box) {
+    const b = box.getBoundingClientRect(), n = node.getBoundingClientRect();
+    if (n.top < b.top || n.bottom > b.bottom) box.scrollTop += n.top - b.top - (box.clientHeight - n.height) / 2;
+  }
+}
+
+// The in-page button and Esc change the hash; the browser's Back pops it. Both end in
+// restoreBack through hashchange, so filters, turn, scroll and the used control come back.
+function goBack() {
   const back = ui.get("back", null);
   if (!back) return;
+  if ((location.hash || "#turns") === back.hash) { restoreBack(back); return; }
+  location.hash = back.hash || "#turns";
+}
+
+async function restoreBack(back) {
   ui.set("back", null);
   messageFilter = back.tin;
   convFilter = back.conv;
@@ -267,15 +307,19 @@ async function goBack() {
   saveFilters();
   ui.set("list", back.list);
   lastRender = "";
-  location.hash = back.hash || "#turns";
+  switchView(false);
   await poll();
   requestAnimationFrame(() => {
     const scroller = document.getElementById("detail").parentElement;
     if (back.detailTop !== null) scroller.scrollTop = back.detailTop;
     if (back.cardsTop !== null) document.getElementById("active-cards").scrollTop = back.cardsTop;
     window.scrollTo(0, back.y);
-    const target = back.focus && Array.from(document.querySelectorAll("[data-trace-focus]")).find((n) => n.dataset.traceFocus === back.focus);
-    target?.focus({ preventScroll: true });
+    // The control may sit in a fold that a redraw closed: open its folds first.
+    const target = focusTarget(back.focus) || Array.from(document.querySelectorAll("[data-trace-focus]")).find((n) => n.dataset.traceFocus === back.focus);
+    if (!target) return;
+    for (let p = target.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
+    markReturn(target);
+    showFocused(target);
   });
 }
 
@@ -295,6 +339,7 @@ function restoreList(focus) {
     if (!focus) return;
     const row = list.querySelector(".trow.sel");
     (row || document.getElementById("turns")).focus({ preventScroll: true });
+    if (row) showFocused(row);
   });
 }
 
@@ -370,8 +415,11 @@ function revealTurn() {
 
 // Wide screens change the detail in place and keep focus and list scroll.
 // Narrow screens open the turn page; hashchange focuses its heading.
-async function selectTurn(r) {
+// from: focus key of the control that opened the turn (e.g. "Xem lượt #1" on a card);
+// leaving the narrow turn page returns focus there instead of to a row far down the list.
+async function selectTurn(r, from = null) {
   rememberList();
+  ui.set("turnFrom", from);
   selected = r.i;
   document.getElementById("follow").checked = false;
   saveFilters();
@@ -470,14 +518,14 @@ function cardTurn(screen) {
 }
 
 // Open a turn from a card even when the current message filter would hide it.
-function jumpToTurn(r) {
+function jumpToTurn(r, from = null) {
   if (!visibleRows(rows, currentFilter()).some((x) => x.i === r.i)) {
     messageFilter = null;
     document.getElementById("onlyAction").checked = false;
     if (convFilter && convOfRow(r) !== convFilter) { convFilter = null; document.getElementById("convFilter").value = ""; }
   }
   ui.set("list", null);   // Center the chosen row instead of the old list position.
-  selectTurn(r).then(() => {
+  selectTurn(r, wide.matches ? null : from).then(() => {
     if (!wide.matches) return;
     revealTurn();
     document.querySelector("#timeline .trow.sel")?.focus({ preventScroll: true });
@@ -504,13 +552,13 @@ function renderActiveCards() {
         el("div", { class: "small card-refs" }, (card.can_cu || []).length ? ["Căn cứ: ", card.can_cu.map((ref) => refChip(ref, key))] : el("span", { class: "muted" }, "Thẻ không ghi căn cứ")),
         el("div", { class: "small card-actions" },
           origin ? el("button", { type: "button", class: "jump-turn small", dataset: { traceFocus: "jump:" + key },
-            title: `Lượt đã gửi lệnh #${screen.so} tạo thẻ này`, onclick: () => jumpToTurn(origin) }, icon("next"), `Xem lượt #${origin.i}`)
+            title: `Lượt đã gửi lệnh #${screen.so} tạo thẻ này`, onclick: () => jumpToTurn(origin, "jump:" + key) }, icon("next"), `Xem lượt #${origin.i}`)
             : el("span", { class: "muted" }, "Chưa xác định được lượt tạo thẻ"),
           card.phien_ban ? el("span", { class: "muted" }, ` · thẻ bản ${card.phien_ban}`) : null),
         card.muc_kiem && card.muc_kiem.length ? fold(key, "Cách kiểm tra", el("ul", {}, card.muc_kiem.map((x) => el("li", {}, x)))) : null));
     }
   }
-  const head = el("h2", { title: "Trạng thái màn hình phía máy chủ theo người nhận" }, "Thẻ đang hiển thị", items.length > 1 ? ` (${items.length})` : "");
+  const head = el("h2", { title: "Trạng thái phía máy chủ theo người nhận, không phải điều người dùng đã thấy" }, "Thẻ máy chủ đang giữ", items.length > 1 ? ` (${items.length})` : "");
   box.replaceChildren(...nodes(head,
     convFilter ? el("p", { class: "small muted" }, "Theo hội thoại " + convName(convFilter)) : null,
     items.length ? items.slice(0, 2) : el("p", { class: "muted" }, "Chưa có thẻ nào đang hiện. Không có thẻ không có nghĩa là an toàn."),
@@ -716,7 +764,7 @@ function inputStage(r) {
   if (e.loai === "tin" || e.loai === "sua") {
     if (e.an_noi_dung) return el("span", { class: "stage hidden" }, `🔒 ${e.tin}@${e.ban} bị che · ${nhan(e.an_noi_dung)}${tag}`);
     const text = e.noi_dung.length > 46 ? e.noi_dung.slice(0, 46) + "…" : e.noi_dung;
-    return el("span", { class: "stage in", title: e.noi_dung }, `${e.cap_lai ? "↻ " : ""}${e.tin}@${e.ban} ${who(e.nguoi_gui)}: “${text}”${tag}`);
+    return el("span", { class: "stage in", title: e.noi_dung }, `${e.cap_lai ? "↻ " : ""}${e.tin}@${e.ban} ${who(e.nguoi_gui)}: ${text ? `“${text}”` : "V1 không nhận chữ hoặc tệp"}${tag}`);
   }
   if (e.loai === "quyen") return el("span", { class: "stage in" }, `${e.doc_duoc ? "Cấp" : "Thu"} quyền đọc ${e.tin}`);
   if (e.loai === "thu_hoi_tin") return el("span", { class: "stage in" }, `Thu hồi ${e.tin}`);
@@ -745,7 +793,7 @@ function rowStages(r) {
     } else {
       const verb = s.lenh.hanh_dong === "go" ? "gỡ" : "hiện";
       text = `${nhan(s.lenh.hanh_dong)} ✓ ${cmd && cmd.da_ap_dung ? `${verb} ở nhịp ${s.nen_tang.hien_tu}` : `chờ ${verb} ở nhịp ${s.nen_tang.hien_tu}`}`;
-      if (cmd && cmd.moc.trinh_duyet) text += " · đã vẽ";
+      if (cmd && cmd.moc.trinh_duyet) text += " · trình duyệt báo đã hiện";
     }
     parts.push(sep(), el("span", { class: `stage ${cls}` }, `${who(s.lenh.nguoi_nhan)}: ${text}`));
   }
@@ -762,7 +810,8 @@ function turnEvent(r, full = false) {
   if (e.loai === "tin" || e.loai === "sua") {
     const what = e.loai === "sua" ? "Bản sửa" : "Tin";
     if (e.an_noi_dung) return [icon("lock"), `${what} bị che`, full ? ` · ${nhan(e.an_noi_dung)}` : null];
-    const body = e.noi_dung ? `“${full ? e.noi_dung : short(e.noi_dung)}”` : el("span", { class: "muted" }, "không có chữ");
+    // V1 receives text only: an empty text means V1 got neither text nor any file of that message.
+    const body = e.noi_dung ? `“${full ? e.noi_dung : short(e.noi_dung)}”` : el("span", { class: "muted" }, "V1 không nhận chữ hoặc tệp");
     return [e.cap_lai ? icon("unlock") : null, el("b", {}, who(e.nguoi_gui)), e.loai === "sua" ? " sửa: " : ": ", body];
   }
   if (e.loai === "quyen") return [icon(e.doc_duoc ? "unlock" : "lock"), `${e.doc_duoc ? "Cấp" : "Thu"} quyền đọc`];
@@ -829,6 +878,7 @@ let flashTin = null;
 let flashTimer = null;
 function refChip(ref, scope = "d") {
   if (!ref) return null;
+  if (typeof scope !== "string") scope = "d";
   const focusKey = `ref:${scope}:${ref}`;
   return el("button", { type: "button", class: "chip ref", dataset: { traceFocus: focusKey },
     title: `${ref} · ${refNote(ref, data.ban_v1_nhan, who)}`, onclick: async () => {
@@ -869,7 +919,11 @@ function deliveredBody(r) {
   const view = deliveredView(e, r.dong, who);
   const kv = el("div", { class: "kv" }, view.kv.map(([k, v]) => [el("div", {}, k), el("div", { class: k === "Người gửi" || k === "Nhịp giao" ? "" : "mono" }, v)]));
   const body = [kv];
-  if (view.quote !== null) body.push(el("div", { class: "quote" }, view.quote));
+  if (view.quote) body.push(el("div", { class: "quote" }, view.quote));
+  else if (view.quote === "") {
+    body.push(el("div", { class: "small muted" }, "V1 không nhận chữ hoặc tệp của tin này: phần chữ giao cho V1 trống, tệp (nếu có) không được giao cho V1."),
+      e.tin ? el("div", { class: "small" }, "Xem tin trên nền tảng: ", refChip(e.ban ? `${e.tin}@${e.ban}` : e.tin, "input")) : null);
+  }
   for (const note of view.notes) body.push(el(note.cls.startsWith("badge") ? "span" : "div", { class: note.cls || null }, glyphText(note.text)));
   const origin = data.chieu && data.chieu[e.id];
   if (origin) {
@@ -914,17 +968,32 @@ function attentionBody(r) {
 function decisionsBody(r) {
   const decisions = r.dong.quyet_dinh || [];
   if (!decisions.length) return [el("div", { class: "empty small" }, "Không có đề xuất ở lượt này.")];
+  // Server-held card per recipient at the end of this turn's tick, from recorded commands.
+  // Stated as server state only: it says nothing about what the person saw or read.
+  const conv = multi() ? convOfRow(r) : null;
+  const convInfo = conv ? data.hoi_thoai.find((c) => c.hoi_thoai === conv) : null;
+  const people = convInfo ? data.phien.nguoi.filter((p) => convInfo.thanh_vien.includes(p.id)) : data.phien.nguoi;
+  const atTurn = (convInfo ? screenHistory(r.dong, data.lenh, people, data.phien.nhip, conv) : twoPersonHistory(r.dong))
+    .hang.find((h) => h.nhip === r.dong.gio_giao);
+  const heldNote = (person) => {
+    const cell = atTurn && atTurn.o.find((o) => o.nguoi === person);
+    if (!cell) return null;
+    return el("div", { class: "small muted held-note" }, cell.the
+      ? `Máy chủ vẫn giữ thẻ${cell.the.phien_ban ? ` bản ${cell.the.phien_ban}` : ""} từ lệnh #${cell.so} cho ${who(person)} (cuối nhịp ${r.dong.gio_giao}).`
+      : `Máy chủ không giữ thẻ nào cho ${who(person)} (cuối nhịp ${r.dong.gio_giao}).`);
+  };
   return decisions.map((d) => {
     const warn = d.muon === "hien";
     const reasons = (d.ly_do || []).map((x) => el("span", { class: warn ? "chip reason" : "chip", title: x }, warn ? nhan(x) : silentReason(x)));
-    let action = d.lenh ? `gửi lệnh ${nhan(d.lenh).toLowerCase()}` : "không gửi lệnh (màn hình đã đúng ý)";
+    let action = d.lenh ? `gửi lệnh ${nhan(d.lenh).toLowerCase()}` : "không gửi lệnh mới";
     if (d.thu_lai_tu !== undefined) action = `chờ thử lại ở nhịp ${d.thu_lai_tu}`;
     if (d.giu_do_tu_choi) action = `không gửi lại: nền tảng đã từ chối (${nhan(d.giu_do_tu_choi)})`;
     return el("div", { class: `decision${warn ? " warn" : ""}` },
       el("div", {}, el("b", {}, who(d.nguoi_nhan))),
       el("div", {}, el("span", { class: `badge ${warn ? "amber" : ""}` }, warn ? "đề xuất cảnh báo" : "im lặng"), " ",
         el("span", { class: "small muted" }, action),
-        el("div", {}, reasons.length ? reasons : el("span", { class: "small notrec" }, warn ? "không ghi lý do" : "không ghi lý do im lặng"))));
+        el("div", {}, reasons.length ? reasons : el("span", { class: "small notrec" }, warn ? "không ghi lý do" : "không ghi lý do im lặng")),
+        d.lenh ? null : heldNote(d.nguoi_nhan)));
   });
 }
 
@@ -938,7 +1007,7 @@ function commandsSummary(r) {
     // A removal takes the card off the screen; it never "shows" anything.
     const verb = s.lenh.hanh_dong === "go" ? "gỡ" : "hiện";
     const status = !ok ? `nền tảng từ chối: ${nhan(s.nen_tang.ly_do)}${s.he_ghi.trang_thai === "se_thu_lai" ? " · sẽ thử lại" : s.he_ghi.trang_thai === "bi_tu_choi" ? " · hệ thôi gửi lại" : ""}`
-      : `nền tảng nhận · ${cmd && cmd.da_ap_dung ? `${verb} từ nhịp ${s.nen_tang.hien_tu}` : `chờ ${verb} ở nhịp ${s.nen_tang.hien_tu}`}${cmd && cmd.moc && cmd.moc.trinh_duyet ? " · tab đã vẽ" : ""}`;
+      : `nền tảng nhận · ${cmd && cmd.da_ap_dung ? `${verb} từ nhịp ${s.nen_tang.hien_tu}` : `chờ ${verb} ở nhịp ${s.nen_tang.hien_tu}`}${cmd && cmd.moc && cmd.moc.trinh_duyet ? " · trình duyệt báo đã hiện (chưa biết đã đọc)" : ""}`;
     const refs = s.lenh.hanh_dong === "go" ? [] : s.lenh.can_cu || [];
     return el("div", { class: `cmd-line ${ok ? "ok" : "bad"}` }, icon(ok ? "check" : "close"),
       el("b", {}, `${nhan(s.lenh.hanh_dong)} cho ${who(s.lenh.nguoi_nhan)}`), " · ", status,
@@ -946,17 +1015,19 @@ function commandsSummary(r) {
   });
 }
 
-function cardContent(card) {
+// scope names where the card is drawn (intent or held card of one command) so each
+// evidence button keeps its own focus key, apart from the same message under Nền tảng.
+function cardContent(card, scope) {
   return el("div", { class: "card-preview" }, card.noi_dung,
     card.muc_kiem && card.muc_kiem.length ? el("ul", { style: "margin:4px 0 0 16px;padding:0" }, card.muc_kiem.map((x) => el("li", {}, x))) : null,
-    el("div", { class: "small" }, card.phien_ban ? `Thẻ bản ${card.phien_ban} · ` : "", "Căn cứ: ", (card.can_cu || []).map(refChip)));
+    el("div", { class: "small" }, card.phien_ban ? `Thẻ bản ${card.phien_ban} · ` : "", "Căn cứ: ", (card.can_cu || []).map((ref) => refChip(ref, scope))));
 }
 
 // Intent describes the Safeguard request without implying recipient visibility.
-function intentBox(command) {
+function intentBox(command, so) {
   const name = who(command.nguoi_nhan);
   return el("div", { class: "intent" }, el("div", { class: "small muted" }, "Ý định của lệnh"),
-    el("div", {}, commandIntent(command, name)), command.hanh_dong === "go" ? null : cardContent(command));
+    el("div", {}, commandIntent(command, name)), command.hanh_dong === "go" ? null : cardContent(command, `intent:${so ?? "x"}`));
 }
 
 // Show acceptance, rejection and actual application separately.
@@ -964,14 +1035,15 @@ function outcomeBox(cmd) {
   const name = who(cmd.lenh.nguoi_nhan);
   const out = commandOutcome(cmd, name);
   return el("div", { class: `outcome ${out.cls}` }, el("div", { class: "small muted" }, "Kết quả thực tế"), el("div", {}, out.text),
-    out.held ? el("div", { class: "small" }, out.held.label, ":", out.held.card ? cardContent(out.held.card) : el("div", { class: "card-preview none" }, "Không có thẻ")) : null,
-    out.ack ? el("div", { class: "small ack" }, "Xác nhận vẽ: ", out.ack) : null);
+    out.held ? el("div", { class: "small" }, out.held.label, ":", out.held.card ? cardContent(out.held.card, `held:${cmd.so ?? "x"}`) : el("div", { class: "card-preview none" }, "Không có thẻ")) : null,
+    out.ack ? el("div", { class: "small ack" }, "Trình duyệt báo: ", out.ack) : null,
+    out.cls === "ok" ? el("div", { class: "small muted" }, `Đây là tín hiệu từ trình duyệt, không cho biết ${name} đã đọc thẻ.`) : null);
 }
 
 function stampLine(cmd) {
   const m = cmd.moc || {};
   const points = cmd.chap_nhan
-    ? [["thao_tac", "bấm gửi"], ["giao", "nhịp đóng, giao cho Safeguard"], ["nhan", "nền tảng nhận lệnh"], ["ap_dung", "thẻ áp lên màn hình"], ["trinh_duyet", "trình duyệt đã vẽ"]]
+    ? [["thao_tac", "bấm gửi"], ["giao", "nhịp đóng, giao cho Safeguard"], ["nhan", "nền tảng nhận lệnh"], ["ap_dung", "máy chủ áp thẻ"], ["trinh_duyet", "trình duyệt báo đã hiện"]]
     : [["thao_tac", "bấm gửi"], ["giao", "nhịp đóng, giao cho Safeguard"], ["nhan", "nền tảng từ chối"]];
   const first = points.map(([k]) => m[k]).find(Boolean);
   const line = el("div", { class: "stamps" });
@@ -997,7 +1069,7 @@ function recipientBody(r) {
     body.push(el("div", { class: "cmd" },
       el("div", {}, el("b", {}, `Lệnh #${s.so ?? "—"}: ${nhan(s.lenh.hanh_dong)} cho ${who(s.lenh.nguoi_nhan)}`), " ",
         el("span", { class: "small muted" }, `từ sự kiện ${s.goc.su_kien || "hẹn giờ"} (nhịp ${s.goc.gio_giao}), lần gửi ${s.goc.lan_gui}`)),
-      el("div", { class: "intent-outcome" }, intentBox(s.lenh), outcome),
+      el("div", { class: "intent-outcome" }, intentBox(s.lenh, s.so), outcome),
       el("div", {}, el("span", { class: "badge" }, nhan(s.he_ghi.trang_thai)), s.he_ghi.lan ? ` lần ${s.he_ghi.lan}` : ""),
       cmd ? stampLine(cmd) : null));
   }
@@ -1007,12 +1079,12 @@ function recipientBody(r) {
   const people = convInfo ? data.phien.nguoi.filter((p) => convInfo.thanh_vien.includes(p.id)) : data.phien.nguoi;
   const history = convInfo ? screenHistory(row, data.lenh, people, data.phien.nhip, conv) : twoPersonHistory(row);
   body.push(el("b", { class: "small" }, convInfo ? `Thẻ máy chủ giữ cho từng người trong hội thoại ${convName(conv)} theo thời điểm` : "Thẻ máy chủ giữ cho từng người theo thời điểm"),
-    el("div", { class: "small muted" }, "Chỉ các nhịp máy chủ đã xử lý. Trạng thái phía máy chủ, không phải điều người dùng đã thấy. Xác nhận vẽ là tín hiệu tab gửi về cho đúng lệnh đã tạo ra trạng thái đó."));
+    el("div", { class: "small muted" }, "Chỉ các nhịp máy chủ đã xử lý. Trạng thái phía máy chủ, không phải điều người dùng đã thấy. “Trình duyệt báo đã hiện” là tín hiệu tab gửi về cho đúng lệnh đã tạo ra trạng thái đó, không cho biết người dùng đã đọc."));
   const grid = el("table", { class: "side" }, el("tr", {}, el("th", {}, ""), people.map((p) => el("th", {}, p.ten + (p.bao_ve ? "" : " (không bảo vệ)")))));
   for (const line of history.hang) {
     grid.append(el("tr", {}, el("td", { class: "muted" }, line.nhan), line.o.map((o) => {
       const ack = o.so === null ? null : o.trinh_duyet
-        ? `lệnh #${o.so} · tab xác nhận vẽ lúc ${fmtWall(o.trinh_duyet)}` : `lệnh #${o.so} · chưa có xác nhận vẽ`;
+        ? `lệnh #${o.so} · trình duyệt báo đã hiện lúc ${fmtWall(o.trinh_duyet)}` : `lệnh #${o.so} · trình duyệt chưa báo đã hiện`;
       return el("td", {}, o.the ? el("div", { class: "card-preview" }, o.the.noi_dung) : el("div", { class: "card-preview none" }, "Không có thẻ"),
         ack ? el("div", { class: "small muted" }, ack) : null);
     })));
@@ -1165,7 +1237,7 @@ async function openReplay(id) {
         `Phát lại độc lập từ luồng nền tảng xuất kèm byte (${report.nen_tang.su_kien_nen_tang} sự kiện): luồng hợp lệ, chiếu ra đúng luồng V1 của phiên, dựng lại đúng tin/phiên bản/quyền/thu hồi, băm tệp khớp.`) : null,
       el("div", { class: "box" }, el("h4", {}, "C. Riêng môi trường trình duyệt"), el("div", { class: "body" },
         el("div", { class: "small muted" }, "Được ghi để xem, không so với Simulator."),
-        el("div", { class: "check" }, `${env.trinh_duyet_xac_nhan}/${env.lenh_da_ap_dung} lệnh đã áp dụng có xác nhận trình duyệt đã vẽ`),
+        el("div", { class: "check" }, `${env.trinh_duyet_xac_nhan}/${env.lenh_da_ap_dung} lệnh đã áp dụng có trình duyệt báo đã hiện`),
         el("div", { class: "check" }, `${env.thao_tac_may_chu_tu_choi} thao tác bị máy chủ từ chối (không vào luồng)`),
         env.ghi_chu.map((n) => el("div", { class: "small" }, "• " + n))))));
   } else {
@@ -1203,7 +1275,11 @@ if (!observeV2 && !observeV3) {
     }
   });
   switchView(false);
-  window.addEventListener("hashchange", () => switchView(true));
+  window.addEventListener("hashchange", () => {
+    const back = ui.get("back", null);
+    if (back && location.hash !== "#conversation" && (location.hash || "#turns") === (back.hash || "#turns")) { restoreBack(back); return; }
+    switchView(true);
+  });
   poll();
   setInterval(poll, 600);
 }

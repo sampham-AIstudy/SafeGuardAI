@@ -211,6 +211,7 @@ function renderGuard(me) {
     const focusedRef = document.activeElement?.closest?.("#guard")?.dataset?.ref || document.activeElement?.dataset?.ref;
     const refs = el("div", { class: "refs" }, card.can_cu.length ? "Căn cứ: " : null,
       card.can_cu.map((ref, i) => el("button", { type: "button", class: "chip ref", dataset: { ref }, title: `Tới tin này trong hội thoại (${ref})`,
+        "aria-current": backJump && backJump.ref === ref ? "true" : null,
         onclick: () => jumpFromGuard(ref) }, labels[i])),
       backJump ? el("button", { type: "button", class: "back-context small", dataset: { ref: "back" }, title: "Trở lại chỗ đang đọc trước khi mở căn cứ (Esc)",
         onclick: returnFromJump }, icon("back"), "Về chỗ đang đọc") : null);
@@ -273,9 +274,13 @@ function jump(tin) {
   };
   center();
   requestAnimationFrame(center);   // Again after the warning box changes height.
+  // Only one message is marked as the one being looked at.
+  document.querySelectorAll("#messages .flash").forEach((other) => { if (other !== node) other.classList.remove("flash"); });
+  document.querySelectorAll("#messages [aria-current]").forEach((other) => other.removeAttribute("aria-current"));
   node.classList.remove("flash");
   void node.offsetWidth;
   node.classList.add("flash");
+  node.setAttribute("aria-current", "true");
   return true;
 }
 
@@ -298,11 +303,17 @@ function returnFromJump() {
   if (!backJump) return;
   const { top, bottom, ref } = backJump;
   backJump = null;
-  document.querySelectorAll("#messages .bubble-row.flash").forEach((row) => row.classList.remove("flash"));
+  document.querySelectorAll("#messages .flash").forEach((row) => row.classList.remove("flash"));
+  document.querySelectorAll("#messages [aria-current]").forEach((row) => row.removeAttribute("aria-current"));
   const box = document.getElementById("messages");
   box.scrollTop = bottom ? box.scrollHeight : top;
   renderGuard(state.toi);
-  document.querySelector(`#guard [data-ref="${CSS.escape(ref)}"]`)?.focus({ preventScroll: true });
+  const used = document.querySelector(`#guard [data-ref="${CSS.escape(ref)}"]`);
+  if (used) {
+    used.focus({ preventScroll: true, focusVisible: true });   // Visible ring even after a mouse click.
+    used.classList.add("returned");
+    setTimeout(() => used.classList.remove("returned"), 2400);
+  }
 }
 
 // ---- tin ----
@@ -444,7 +455,7 @@ function renderMessages() {
   for (const m of state.tin) {
     const mine = m.cua_toi;
     const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}${backJump && backJump.tin === m.tin ? " flash" : ""}`,
-      dataset: { tin: m.tin, key: `${m.tin}@${m.ban}` } });
+      "aria-current": backJump && backJump.tin === m.tin ? "true" : null, dataset: { tin: m.tin, key: `${m.tin}@${m.ban}` } });
     if (editing === m.tin) {
       const hasFile = (m.phan || []).some((p) => p.loai === "tep");
       const area = el("textarea", { rows: 3, placeholder: hasFile ? "Chú thích (có thể để trống)" : "" }, m.noi_dung);
