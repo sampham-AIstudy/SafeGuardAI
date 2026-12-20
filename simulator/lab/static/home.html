@@ -8,56 +8,69 @@
 <link rel="stylesheet" href="/static/v4.css">
 </head>
 <body>
-<div class="home">
-  <h1>Safeguard Lab</h1>
-  <div class="muted">Nền tảng nhắn tin nghiên cứu cục bộ cùng Safeguard Inspector. Chỉ dùng danh tính và nội dung hư cấu.</div>
-  <section class="v4-launch">
-    <b>Inspector V4 · Kiểm từng nhận định</b>
-    <a href="/static/v4.html">Xem 6 mốc bản ghi hư cấu</a>
-    <span id="mode4">Đang kiểm tra cấu hình…</span>
-    <button type="button" hidden id="start4">Tạo phiên V4 theo mẫu bên dưới</button>
-  </section>
+<main class="home">
+  <header class="mast">
+    <svg class="mark" aria-hidden="true" viewBox="0 0 48 48">
+      <path d="M10 12h22v17H18l-8 6Z" fill="white"/>
+      <path d="M19 20h19v17l-6-4H19Z" fill="#5ee2cf" stroke="#1754bd" stroke-width="2"/>
+    </svg>
+    <h1>Safeguard Lab</h1>
+    <div class="muted">Nền tảng nhắn tin nghiên cứu cục bộ cùng Safeguard Inspector. Chỉ dùng danh tính và nội dung hư cấu.</div>
+  </header>
   <div class="grid">
     <form class="panel" id="new">
-      <b>Phiên mới</b>
-      <div class="small">Inspector V2 đọc chữ và ảnh được phép xem. V1 chạy độc lập và có thể hiện cảnh báo trong cửa sổ chat.</div>
+      <div class="form-head"><h2>Phiên mới</h2><a href="#sessions">Mở lại phiên ↓</a></div>
+      <div class="small">V2 đọc chữ và ảnh được cấp quyền. V1 chạy riêng và có thể cảnh báo trong chat.</div>
       <label>Kiểu phiên <select name="kieu" id="kind">
-        <option value="lab-messaging/3" selected>Ba người, hai hội thoại, chuyển tiếp tin (đợt 3)</option>
-        <option value="lab-messaging/2">Hai người, một hội thoại (đợt 2)</option>
+        <option value="lab-messaging/3" selected>Đợt 3 · 3 người, 2 hội thoại</option>
+        <option value="lab-messaging/2">Đợt 2 · 2 người, 1 hội thoại</option>
       </select></label>
       <div class="person">
         <label><span id="label0">Danh tính A · có trong cả hai hội thoại</span> <input type="text" name="ten0" value="Mây" maxlength="40" required></label>
-        <label class="inline"><input type="checkbox" name="bv0" checked> Được Safeguard bảo vệ</label>
-        <label class="inline"><input type="checkbox" name="db0"> <span class="contacts">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
+        <label class="inline"><input type="checkbox" aria-describedby="label0" name="bv0" checked> Được Safeguard bảo vệ</label>
+        <label class="inline"><input type="checkbox" aria-describedby="label0" name="db0"> <span class="contacts">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
       </div>
       <div class="person">
         <label><span id="label1">Danh tính B · nhắn với A</span> <input type="text" name="ten1" value="Sỏi" maxlength="40" required></label>
-        <label class="inline"><input type="checkbox" name="bv1"> Được Safeguard bảo vệ</label>
-        <label class="inline"><input type="checkbox" name="db1"> <span class="contacts">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
+        <label class="inline"><input type="checkbox" aria-describedby="label1" name="bv1"> Được Safeguard bảo vệ</label>
+        <label class="inline"><input type="checkbox" aria-describedby="label1" name="db1"> <span class="contacts">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
       </div>
       <div class="person" id="person2">
         <label><span id="label2">Danh tính C · nhắn với A</span> <input type="text" name="ten2" value="Bút" maxlength="40"></label>
-        <label class="inline"><input type="checkbox" name="bv2" checked> Được Safeguard bảo vệ</label>
-        <label class="inline"><input type="checkbox" name="db2"> <span class="contacts">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
+        <label class="inline"><input type="checkbox" aria-describedby="label2" name="bv2" checked> Được Safeguard bảo vệ</label>
+        <label class="inline"><input type="checkbox" aria-describedby="label2" name="db2"> <span class="contacts">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
       </div>
       <div class="small muted" id="kind-note">Hai hội thoại riêng: A – B và A – C. A chuyển tiếp được tin giữa hai hội thoại; B và C không thấy hội thoại của nhau. Mỗi hội thoại cần ít nhất một người được bảo vệ.</div>
       <label>Hệ chạy độc lập trong phiên <select name="he" id="systems"></select></label>
-      <div class="row2">
-        <label>Một nhịp (ms) <input type="number" name="tick_ms" value="500" min="50" max="10000" step="50"></label>
-        <label>Trễ hiển thị (nhịp) <input type="number" name="tre" value="1" min="0" max="20"></label>
+      <details class="timing">
+        <summary>Nhịp xử lý và độ trễ</summary>
+        <div class="row2">
+          <label>Một nhịp (ms) <input type="number" name="tick_ms" value="500" min="50" max="10000" step="50"></label>
+          <label>Trễ hiển thị (nhịp) <input type="number" name="tre" value="1" min="0" max="20"></label>
+        </div>
+        <div class="small muted">Thao tác trong một nhịp được xử lý khi nhịp đóng. Trễ hiển thị là số nhịp từ lúc nền tảng nhận lệnh đến lúc thẻ thực sự hiện.</div>
+      </details>
+      <div class="launch">
+        <button class="primary" type="submit" value="v2">Tạo phiên và mở Inspector V2</button>
+        <button type="submit">Tạo phiên và mở Inspector gốc</button>
       </div>
-      <button class="primary" type="submit" value="v2">Tạo phiên và mở Inspector V2</button>
-      <button type="submit">Tạo phiên và mở Inspector gốc</button>
-      <div class="small muted">Thao tác trong một nhịp được xử lý khi nhịp đóng. Trễ hiển thị là số nhịp từ lúc nền tảng nhận lệnh đến lúc thẻ thực sự hiện.</div>
       <div class="small muted">Cả hai kiểu phiên có nhiều tệp mỗi tin, âm thanh/video, tin thoại, trả lời và biên nhận. Phiên cũ vẫn mở lại được như lúc tạo.</div>
     </form>
-    <div class="panel sessions">
-      <h2>Mở lại phiên</h2>
-      <div id="list"><div class="session-item empty">Đang tải…</div></div>
-    </div>
+    <aside>
+      <section class="v4-launch">
+        <b>Inspector V4 · Kiểm từng nhận định</b>
+        <a href="/static/v4.html">Xem 6 mốc bản ghi hư cấu</a>
+        <span id="mode4">Đang kiểm tra cấu hình…</span>
+        <button type="button" hidden id="start4">Tạo phiên V4 theo mẫu phiên mới</button>
+      </section>
+      <section class="panel sessions" id="sessions">
+        <h2>Mở lại phiên</h2>
+        <div id="list"><div class="session-item empty">Đang tải…</div></div>
+      </section>
+      <div class="hint small">Mẹo: Inspector có nút mở cửa sổ nhắn tin của từng danh tính. Đặt các cửa sổ cạnh nhau để thấy cùng lúc người gửi, người nhận và điều Safeguard đang làm.</div>
+    </aside>
   </div>
-  <div class="hint small">Mẹo: Inspector có nút mở cửa sổ nhắn tin của từng danh tính. Đặt các cửa sổ cạnh nhau để thấy cùng lúc người gửi, người nhận và điều Safeguard đang làm.</div>
-</div>
+</main>
 <script src="/static/common.js"></script>
 <script src="/static/home.js"></script>
 <script src="/static/start-v4.js"></script>

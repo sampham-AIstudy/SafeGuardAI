@@ -1,19 +1,19 @@
 .v4-launch, #ledger header, #ledger nav {
   display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px;
 }
-.v4-launch {background:#e8f0ff; padding:16px; margin-top:18px; border-left:4px solid #2252ab}
-.v4-launch span {flex-basis:100%}
+.v4-launch {background:#e4edff; padding:18px; border-radius:var(--radius); gap:6px 18px; color:#163974}
+.v4-launch span {flex-basis:100%; font-size:13px}
 #ledger {max-width:1180px; margin:24px auto 80px; padding:0 20px; overflow-wrap:anywhere; font-size:15px}
 #ledger header {justify-content:space-between; color:#254c90}
-#ledger h1 {font-size:clamp(24px,4vw,32px); margin:22px 0 4px}
+#ledger h1 {font-size:clamp(24px,4vw,32px); letter-spacing:-.03em; margin:22px 0 4px}
 #ledger h2 {font-size:20px; margin:6px 0}
 #ledger h3 {font-size:17px; margin:0 0 10px}
 #ledger nav {margin:20px 0; gap:6px}
-#ledger :is(button,summary), .v4-launch button {min-height:40px; cursor:pointer; white-space:normal}
-#ledger button[aria-pressed=true] {background:#214f99; color:white; border-color:#214f99}
+#ledger :is(button,summary), .v4-launch button {min-height:40px; cursor:pointer; white-space:normal; max-width:100%}
+#ledger button[aria-pressed=true] {background:var(--blue); color:white; border-color:var(--blue)}
 #ledger a,.v4-launch a {color:#164da3; text-underline-offset:3px}
 #ledger :focus, .v4-launch :focus-visible {outline:3px solid #2761ba; outline-offset:2px}
-#ledger section {background:white; border-block:1px solid #ced6e3; margin:16px 0; padding:20px}
+#ledger section {background:white; border:1px solid var(--line); border-radius:var(--radius); margin:16px 0; padding:20px}
 #ledger .split {display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:28px; margin-top:18px}
 #ledger aside {border-left:1px solid #ced6e3; padding-left:22px}
 #ledger article, #ledger details {border-top:1px solid var(--line); padding:12px 0; scroll-margin:16px}

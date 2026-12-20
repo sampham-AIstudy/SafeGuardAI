@@ -205,7 +205,7 @@ function renderGuard(me) {
         el("span", { class: "badge amber" }, `phiên bản thẻ ${card.phien_ban}`)),
       el("div", {}, card.noi_dung),
       ...(card.muc_kiem.length ? [el("ul", {}, card.muc_kiem.map((item) => el("li", {}, item)))] : []),
-      el("div", { class: "small muted" }, "Căn cứ: ", card.can_cu.map((ref) => el("span", { class: "chip ref", onclick: () => jump(ref.split("@")[0]) }, ref))));
+      el("div", { class: "small muted" }, "Căn cứ: ", card.can_cu.map((ref) => el("button", { type: "button", class: "chip ref", onclick: () => jump(ref.split("@")[0]) }, ref))));
   }
   if (screen && !acked.has(screen.so)) {
     const so = screen.so;
@@ -345,12 +345,16 @@ function blockedParts(m) {
 function receiptNode(m) {
   if (!m.bien_nhan) return null;
   const r = ChatCore.receiptText(m.bien_nhan, state.ban.ten, fmtClockSec);
-  return el("span", { class: `receipt ${r.muc}`, title: r.chi_tiet, onclick: () => toast(r.chi_tiet, "info") },
+  return el("button", { type: "button", class: `receipt ${r.muc}`, title: r.chi_tiet, onclick: () => toast(r.chi_tiet, "info") },
     r.muc === "gui" ? "✓ " : "✓✓ ", r.nhan, r.ban_cu ? el("span", { class: "muted" }, ` · ${r.ban_cu}`) : null);
 }
 
 function renderMessages() {
   const box = document.getElementById("messages");
+  // A refresh replaces the menu, even while the keyboard is inside it.
+  const active = document.activeElement;
+  const focusedRow = active.closest(".bubble-row");
+  const menuIndex = focusedRow ? [...focusedRow.querySelectorAll(".more, .menu button, .menu input")].indexOf(active) : -1;
   const atBottom = resetScroll || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   resetScroll = false;
   box.replaceChildren();
@@ -367,7 +371,16 @@ function renderMessages() {
       setTimeout(() => area.focus(), 0);
     } else {
       row.append(el("div", { class: "bubble-line" }, bubbleBody(m),
-        m.thu_hoi ? null : el("button", { type: "button", class: "more", title: "Tùy chọn", onclick: (e) => { e.stopPropagation(); menuFor = menuFor === m.tin ? null : m.tin; lastSignature = ""; render(); } }, "⋯")));
+        m.thu_hoi ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", onclick: (e) => {
+          e.stopPropagation();
+          menuFor = menuFor === m.tin ? null : m.tin;
+          lastSignature = "";
+          render();
+          if (e.detail === 0) {
+            const current = [...box.children].find(item => item.dataset.tin === String(m.tin));
+            current?.querySelector(".menu button, .menu input, .more[aria-expanded=false]")?.focus();
+          }
+        } }, "⋯")));
       if (menuFor === m.tin && !m.thu_hoi) row.append(messageMenu(m));
     }
     const blocked = blockedParts(m);
@@ -386,6 +399,10 @@ function renderMessages() {
   if (otherCount !== null && others > otherCount && !atBottom) unseenNew += others - otherCount;
   otherCount = others;
   if (atBottom) { box.scrollTop = box.scrollHeight; unseenNew = 0; }
+  if (menuIndex >= 0) {
+    const row = [...box.children].find(item => item.dataset.key === focusedRow.dataset.key);
+    row?.querySelectorAll(".more, .menu button, .menu input")[menuIndex]?.focus({ preventScroll: true });
+  }
   renderPill();
   observeRows();
   if (pendingJump) {
@@ -498,6 +515,7 @@ function openForward(m) {
     await refresh();
   };
   const draw = () => {
+    const focused = document.activeElement;
     const picked = choices.filter((c) => c.chon);
     const target = others.find((c) => c.id === dest);
     const label = (c) => {
@@ -529,9 +547,15 @@ function openForward(m) {
       el("div", { class: "acts" },
         el("button", { type: "button", onclick: close }, "Hủy"),
         el("button", { type: "button", class: "primary", id: "fwd-send", disabled: busy || !ChatCore.forwardBody(source, choices, dest), onclick: submit }, busy ? "Đang chuyển…" : "Chuyển tiếp"))));
+    if (focused instanceof HTMLInputElement && !focused.isConnected) {
+      const same = [...bg.querySelectorAll("input")].find(input =>
+        input.type === focused.type && input.value === focused.value && input.dataset.quyen === focused.dataset.quyen);
+      same?.focus({ preventScroll: true });
+    }
   };
   draw();
   document.body.append(bg);
+  focusOverlay(bg, bg.querySelector("input"));
   document.addEventListener("keydown", onKey);
   forwardRedraw = () => {   // Refresh current permissions after polling while the source remains in the active chat.
     const now = state && state.tin.find((x) => x.tin === source.tin);
@@ -561,6 +585,7 @@ function openLightbox(src, part) {
       el("a", { href: `${part.url}&tai=1`, download: part.ten }, "Tải về"),
       el("button", { type: "button", onclick: () => bg.remove() }, "Đóng")));
   document.body.append(bg);
+  focusOverlay(bg, bg.querySelector("button"));
   const close = (e) => { if (e.key === "Escape") { bg.remove(); document.removeEventListener("keydown", close); } };
   document.addEventListener("keydown", close);
 }
@@ -585,6 +610,7 @@ function openLink(url, host) {
         el("button", { type: "button", onclick: () => window.open(`/lien-ket?u=${encodeURIComponent(url)}`, "_blank", "noopener") }, "Mở trang mô phỏng"),
         el("button", { type: "button", class: "primary", onclick: close }, "Đóng"))));
   document.body.append(bg);
+  focusOverlay(bg, bg.querySelector("button.primary"));
   document.addEventListener("keydown", onKey);
 }
 

@@ -44,7 +44,14 @@ async function poll() {
   renderConvFilter();
   if (signature !== lastRender) {
     lastRender = signature;
+    // Keep keyboard focus on the same control when the trace is refreshed.
+    const key = document.activeElement?.dataset.traceFocus;
     renderFlow(); renderTruth(); renderTimeline(); renderDetail();
+    if (key) {
+      const match = Array.from(document.querySelectorAll("[data-trace-focus]"))
+        .find(node => node.dataset.traceFocus === key);
+      match?.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -72,6 +79,8 @@ function renderHeader() {
   }
   document.getElementById("outage").classList.toggle("on", p.tam_loi);
   document.getElementById("revocable").classList.toggle("okon", p.cho_go);
+  document.getElementById("outage").setAttribute("aria-pressed", String(!!p.tam_loi));
+  document.getElementById("revocable").setAttribute("aria-pressed", String(!!p.cho_go));
   const banner = document.getElementById("banner");
   const notes = restoreNotes(p.khoi_phuc, data.byte);
   const text = notes.join(" ");
@@ -177,7 +186,10 @@ function renderTruth() {
     const last = m.ban[m.ban.length - 1];
     const files = (last.phan || []).filter((x) => x.loai === "tep");
     const item = el("div", { class: `truth-msg${messageFilter === m.tin ? " sel" : ""}`, onclick: () => { messageFilter = messageFilter === m.tin ? null : m.tin; lastRender = ""; poll(); } },
-      el("div", { class: "head" }, el("b", {}, who(m.nguoi_gui)), el("span", { class: "mono" }, `${m.tin}@${last.ban}`), `nhịp ${m.gio_phat}`,
+      el("div", { class: "head" }, el("b", {}, who(m.nguoi_gui)), el("button", {
+        type: "button", class: "mono filter-message", dataset: { traceFocus: "message:" + m.tin },
+        title: "Lọc theo tin này", "aria-pressed": String(messageFilter === m.tin),
+      }, `${m.tin}@${last.ban}`), `nhịp ${m.gio_phat}`,
         m.doc_duoc ? el("span", { class: "badge green" }, "👁 được đọc") : el("span", { class: "badge red" }, m.quyen_phan ? "🔒 có phần bị chặn" : "🔒 bị che"),
         m.thu_hoi ? el("span", { class: "badge" }, `thu hồi ở nhịp ${m.thu_hoi.nhip}`) : null,
         multi() && m.hoi_thoai ? el("span", { class: "badge violet", title: m.hoi_thoai }, convName(m.hoi_thoai)) : null),
@@ -370,10 +382,10 @@ function renderTimeline() {
   document.getElementById("rowcount").textContent = `${list.length}/${rows.length} lượt`;
   document.getElementById("filterNote").textContent = [messageFilter ? `đang lọc theo ${messageFilter}` : "", convFilter ? `hội thoại ${convName(convFilter)}` : ""].filter(Boolean).join(" · ");
   list = list.slice(-400).reverse();
-  box.replaceChildren(...list.map((r) => el("div", { class: `trow${r.i === shown.i ? " sel" : ""}`, onclick: () => { selected = r.i; document.getElementById("follow").checked = false; lastRender = ""; poll(); } },
-    el("div", { class: "tick" }, `nhịp ${r.dong.gio_giao}`, el("div", { class: "muted" }, `#${r.i}`),
-      multi() && convOfRow(r) ? el("div", { class: "muted", title: convOfRow(r) }, convName(convOfRow(r))) : null),
-    el("div", { class: "stages" }, rowStages(r)))));
+  box.replaceChildren(...list.map((r) => el("button", { type: "button", "aria-pressed": String(r.i === shown.i), dataset: { traceFocus: "turn:" + r.i }, class: `trow${r.i === shown.i ? " sel" : ""}`, onclick: () => { selected = r.i; document.getElementById("follow").checked = false; lastRender = ""; poll(); } },
+    el("span", { class: "tick" }, `nhịp ${r.dong.gio_giao}`, el("span", { class: "muted" }, `#${r.i}`),
+      multi() && convOfRow(r) ? el("span", { class: "muted", title: convOfRow(r) }, convName(convOfRow(r))) : null),
+    el("span", { class: "stages" }, rowStages(r)))));
   if (!list.length) box.append(el("div", { class: "empty", style: "padding:12px" }, rows.length ? "Không có lượt khớp bộ lọc." : "Chưa có lượt xử lý."));
 }
 
@@ -382,7 +394,7 @@ const notRecorded = (what) => el("div", { class: "notrec" }, `${what}: phiên b�
 
 function refChip(ref) {
   if (!ref) return null;
-  return el("span", { class: "chip ref", title: refNote(ref, data.ban_v1_nhan, who), onclick: () => { messageFilter = ref.split("@")[0]; lastRender = ""; poll(); } }, ref);
+  return el("button", { type: "button", class: "chip ref", title: refNote(ref, data.ban_v1_nhan, who), onclick: () => { messageFilter = ref.split("@")[0]; lastRender = ""; poll(); } }, ref);
 }
 
 function box(num, title, ...body) {
@@ -552,10 +564,12 @@ function renderDetail() {
 
 // Replay and equivalence checks
 function modal(title, ...body) {
-  const bg = el("div", { class: "modal-bg", onclick: (e) => { if (e.target === bg) bg.remove(); } },
+  const bg = el("div", { class: "modal-bg", role: "dialog", "aria-modal": "true", "aria-label": title,
+    onkeydown: event => { if (event.key === "Escape") bg.remove(); }, onclick: (e) => { if (e.target === bg) bg.remove(); } },
     el("div", { class: "modal" }, el("header", {}, el("h2", {}, title), el("button", { onclick: () => bg.remove() }, "Đóng")),
       el("div", { class: "body" }, body)));
   document.body.append(bg);
+  focusOverlay(bg, bg.querySelector("header button"));
   return bg;
 }
 

@@ -137,3 +137,25 @@ function toast(text, kind = "warn") {
   box.append(item);
   setTimeout(() => item.remove(), 4000);
 }
+
+// Keep keyboard navigation inside the open overlay, including after a redraw.
+function focusOverlay(container, initial) {
+  const previous = document.activeElement;
+  const observer = new MutationObserver(() => {
+    if (container.isConnected) return;
+    observer.disconnect();
+    if (document.activeElement === document.body && previous.isConnected) previous.focus();
+  });
+  observer.observe(document.body, { childList: true });
+  container.addEventListener("keydown", event => {
+    if (event.key !== "Tab") return;
+    const controls = [...container.querySelectorAll("button:enabled, a[href], input:enabled, select:enabled, summary")]
+      .filter(control => control.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if (event.shiftKey ? event.target === first : event.target === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  });
+  initial.focus();
+}
