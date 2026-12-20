@@ -2,11 +2,11 @@
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-## Giao diện Lab và Inspector (#8614) · Đã sửa cục bộ
+## Giao diện Lab và Inspector (#8656) · Đã sửa cục bộ
 
-Designer đã sắp xếp lại [giao diện web](../simulator/lab/static/) của Lab, nhắn tin, Inspector và trang liên kết mô phỏng trong `02f621a`. Bản `e49466f` tăng vùng bấm và sửa tràn ảnh khi mở đối chiếu. Engineer kiểm tra thao tác với máy chủ giả lập. Lead đối chiếu trước và sau, kiểm lại bảy màn hình ở khung hẹp, gồm ảnh mở trong Inspector V3 ở 375 px. Ảnh và công cụ kiểm tra nằm tại `.local/ui-8614/`. Máy chủ xem thử đã dừng.
+Designer đã tách [Inspector gốc](../simulator/lab/static/inspect.html) thành Tổng quan, Hội thoại, Dòng xử lý và Công cụ ở `1087032`. Sơ đồ cho chọn tối đa tám lượt gần nhất. Chọn một lượt từ sơ đồ sẽ bỏ lọc và dừng tự chọn lượt mới. Lab mở biểu mẫu khi chọn Tạo phiên mới. Chat giữ cảnh báo và cho mở căn cứ theo nhu cầu.
 
-Chỉ kiểm giao diện bằng dữ liệu hư cấu. Chưa kiểm trên thiết bị cảm ứng thật hoặc với Core đang chạy. Chưa triển khai. Không có bước nghiên cứu nào được khởi động lại.
+Trên máy chủ mô phỏng của Engineer, Designer kiểm bảy màn hình từ 320 đến 1440 px. Lead đối chiếu ảnh, kiểm điều hướng, chọn lượt, xem quyền và mở chi tiết ở khung rộng và hẹp. Ảnh lần này lưu tại `.local/ui-8656/`, công cụ kiểm ở `.local/ui-8614/`. Máy chủ thử đã dừng. Chỉ kiểm giao diện với dữ liệu hư cấu. Chưa thử cảm ứng thật, trình đọc màn hình hoặc phát lại thực tế. Chưa triển khai hay khởi động lại Core.
 
 ## Ghi chú định hướng Core (#8555)
 
