@@ -8,6 +8,7 @@
 <link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
 <title>Nhắn tin</title>
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/workspace.css">
 </head>
 <body>
 <div class="chat-shell">
@@ -17,8 +18,11 @@
 </aside>
 <main class="chat">
   <header>
-    <div class="avatar" id="avatar">?</div>
-    <div class="who"><b id="me">…</b> <span id="protect"></span><div class="small muted" id="peer"></div></div>
+    <h1 id="peer"></h1>
+    <div class="identity">
+      <div class="avatar" id="avatar" aria-hidden="true">?</div>
+      <div class="who"><b id="me">…</b><span id="protect"></span></div>
+    </div>
     <div class="small muted" id="clock"></div>
   </header>
   <div class="guard" id="guard" role="status">Đang tải…</div>
@@ -33,13 +37,13 @@
     <div class="line">
       <button type="button" class="icon" id="attach" title="Đính kèm ảnh hoặc tệp" aria-label="Đính kèm ảnh hoặc tệp" hidden><i data-icon="attach"></i></button>
       <input type="file" id="file" hidden>
-      <textarea id="text" aria-label="Tin nhắn hư cấu" placeholder="Viết tin nhắn hư cấu…" maxlength="2000" rows="1"></textarea>
+      <textarea id="text" aria-label="Tin nhắn hư cấu" placeholder="Nhập tin nhắn hư cấu…" maxlength="2000" rows="1"></textarea>
       <button type="button" class="icon" id="mic" title="Thu tin thoại" aria-label="Thu tin thoại" hidden><i data-icon="mic"></i></button>
       <button class="primary" type="submit" id="send" title="Gửi" aria-label="Gửi"><i data-icon="send"></i></button>
     </div>
     <div class="opts">
       <div class="share-wrap">
-        <button type="button" class="share" id="share" aria-controls="share-menu" title="Phần nào của tin sắp gửi được giao cho Safeguard đọc"><i data-icon="shield"></i> Safeguard được đọc</button>
+        <button type="button" class="share" id="share" aria-controls="share-menu" aria-expanded="false" title="Phần nào của tin sắp gửi được giao cho Safeguard đọc"><i data-icon="shield"></i> Safeguard được đọc</button>
         <div class="share-menu" id="share-menu" hidden>
           <div class="menu-title">Safeguard được đọc tin sắp gửi</div>
           <label class="menu-check"><input type="checkbox" id="share-chu" checked> chữ</label>

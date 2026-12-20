@@ -7,6 +7,7 @@
 <link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
 <title>Safeguard Inspector</title>
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/workspace.css">
 </head>
 <body>
 <div id="v2" hidden>
@@ -24,11 +25,12 @@
 </div>
 <div class="insp">
   <header>
-    <a class="brand" href="/" title="Về Lab">Safeguard</a>
+    <a class="brand" href="/" title="Về Lab">Inspector</a>
+    <div class="session-title"><h1 id="title"></h1><span id="system"></span></div>
     <nav aria-label="Inspector">
-      <a href="#overview">Tổng quan</a>
-      <a href="#conversation">Hội thoại</a>
       <a href="#turns">Dòng xử lý</a>
+      <a href="#conversation">Hội thoại</a>
+      <a href="#overview">Thống kê</a>
       <a href="#settings">Công cụ</a>
     </nav>
     <span id="tick">Đang kết nối…</span>
@@ -40,15 +42,8 @@
   <div id="banner" role="status"></div>
   <main>
     <section id="overview" tabindex="-1" data-view="overview">
-      <div class="overview-head">
-        <div>
-          <div class="eyebrow">Inspector <span id="system"></span></div>
-          <h1 id="title"></h1>
-          <a class="action" href="#turns">Xem từng lượt <i data-icon="next"></i></a>
-        </div>
-      </div>
-      <section id="active-cards" aria-label="Thẻ nền tảng"></section>
-      <details class="report" name="reports">
+      <h2>Thống kê phiên</h2>
+      <details class="report" name="reports" open>
         <summary><i data-icon="activity"></i> Hoạt động của phiên</summary>
         <div id="total"></div>
         <p id="volume" class="muted"></p>
@@ -88,11 +83,13 @@
     </section>
     <div id="workspace" hidden>
       <div class="filters">
-        <select class="small" id="convFilter" hidden title="Lọc tin và lượt xử lý theo hội thoại"></select>
+        <select class="small" id="convFilter" aria-label="Hội thoại" hidden title="Lọc tin và lượt xử lý theo hội thoại"></select>
+        <label data-view="turns" title="Chỉ lượt có ứng viên, cảnh báo hoặc lệnh"><input type="checkbox" id="onlyAction"> Có ứng viên hoặc lệnh</label>
         <button class="small" id="clearsel" hidden>Bỏ lọc tin</button>
         <span id="filterNote" class="muted"></span>
         <a href="#turns" data-view="conversation">Xem lượt <i data-icon="next"></i></a>
       </div>
+      <section data-view="turns" id="active-cards" aria-label="Thẻ nền tảng"></section>
       <div class="col truth" data-view="conversation" hidden>
         <div class="panel">
           <h3 id="conversation" tabindex="-1">Hội thoại <span class="muted small">Dữ liệu nền tảng</span></h3>
@@ -102,19 +99,16 @@
       <div class="trace" data-view="turns" hidden>
         <div class="col">
           <div class="panel">
-            <h3 id="turns" tabindex="-1">Dòng xử lý <span class="muted small" id="rowcount"></span><span class="spacer"></span></h3>
-            <details class="turn-options"><summary><i data-icon="filter"></i> Lọc và theo dõi</summary>
-            <div class="filters">
-              <label><input type="checkbox" id="onlyAction"> Chỉ lượt có ứng viên, cảnh báo hoặc lệnh</label>
-              <label><input type="checkbox" id="follow" checked> Tự chọn lượt mới nhất</label>
+            <div class="list-heading">
+              <h3 id="turns" tabindex="-1">Sự kiện <span class="muted small" id="rowcount"></span></h3>
+              <label><input type="checkbox" id="follow" checked> Theo lượt mới</label>
             </div>
-            </details>
             <div class="scroll" id="timeline"></div>
           </div>
         </div>
         <div class="col">
           <div class="panel">
-            <h3 id="selection" tabindex="-1">Chi tiết lượt <a href="#turns"><i data-icon="back"></i> Danh sách</a></h3>
+            <h3 id="selection" tabindex="-1">Chi tiết xử lý <a href="#turns"><i data-icon="back"></i> Danh sách</a></h3>
             <div class="scroll"><div class="detail" id="detail"><div class="empty">Chọn một lượt trong Dòng xử lý để xem.</div></div></div>
           </div>
         </div>
