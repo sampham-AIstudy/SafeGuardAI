@@ -10,7 +10,9 @@ Engineer làm phần máy chủ ở `fbe6e9b`, `b64d01b` và `ee5ce49`. Bản cu
 
 Còn hai lỗi không chặn. Mức trung bình: khi đường kiểm quyền treo, tin Chat mất khoảng 2,7 giây mới hiện, do yêu cầu cũ chưa được hủy. Mức nhẹ: khi riêng ảnh bị 403, trang vẫn hỏi lại ảnh đó một lần. Inspector hỏi quyền khoảng 10 lần mỗi giây. Khi mạng chậm thêm từ 350 ms, nguồn có thể chớp ẩn. Mẫu khung hình thưa. Chưa kiểm thiết bị thật, tab nền, nhiều máy, Core thật hay chất lượng nhận định. Máy chủ thử của chủ dự án ở cổng 8780 còn chạy mã trước `ee5ce49` và chỉ khởi động lại khi chủ dự án yêu cầu. Chưa push.
 
-Tiếp theo, chủ dự án chọn một trong [ba hướng giao diện](../.local/ui-redesign-9022/README.md). Designer đề xuất "Bàn làm việc", khoảng 3–4 ngày. Hai lỗi không chặn sẽ sửa cùng đợt làm lại giao diện.
+Chủ dự án đã thử Lab ở cổng 8780 sau khi khởi động lại bằng `c14d9d9` và thấy đa phần đầy đủ. Ở #9200, chủ dự án chốt bốn điểm. Khi dựng lại lịch sử, quyền của mỗi tin tính theo lúc tin đến. Kết quả dựng lại của từng bản Core được gửi về nền tảng để xem mỗi bản xử lý thế nào. Ngoài chế độ kiểm kỹ thuật, khi chưa có Core thì Lab không hiện gì. Bỏ các đường xem Inspector cũ V2–V4. Cách hiểu điểm thứ hai còn chờ chủ dự án xác nhận. Lead đề xuất nền tảng ghi riêng quyết định theo từng bản và hiện trong Inspector, không đẩy cảnh báo mới vào Chat cho tin cũ. Các điểm này chưa được triển khai.
+
+Tiếp theo, chủ dự án xem mẫu và chọn một trong [ba hướng giao diện](../.local/ui-redesign-9022/README.md). Designer đề xuất "Bàn làm việc", khoảng 3–4 ngày. Hai lỗi không chặn sẽ sửa cùng đợt làm lại giao diện.
 
 ## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Đã nghiệm thu giao diện trên mô phỏng
 
