@@ -34,7 +34,7 @@ python3 -m unittest simulator.lab.test_core_runs -v
 | **Sự kiện giao Core** | `mo_hoi_thoai`, `tin`, `sua`, `thu_hoi_tin`, `quyen`. `bien_nhan` và `kha_nang` có mốc nhưng `giao_core: false`; bước của chúng có trạng thái `khong_giao_core`. |
 | **Lượt chạy** | Một cặp (phiên, bản Core). Mỗi lượt có con trỏ `da_xu_ly_den`, kho nhớ và bản ghi từng mốc riêng. Không bản nào đọc dữ liệu của bản khác. |
 | **Cổng tại mốc k** | Đầu vào của mốc k chỉ gồm sự kiện ≤ k, dựng lại đúng phiên bản lúc k, rồi giao với **quyền hiện hành**. Phần bị rút quyền hoặc tin đã thu hồi chỉ còn `{"ma", "loai", "an": "khong_co_quyen"}`. Core không biết lúc nào phần đó bị rút. |
-| **Chế độ xử lý** | `truc_tiep`: mốc mới hơn lúc chọn bản. `dung_lai`: mốc cũ được xử lý bù sau khi chọn. Chỉ bước `truc_tiep` của bản **vẫn đang chọn lúc xong** mới đi tới chính sách nền tảng. Không có cảnh báo hồi tố. |
+| **Chế độ xử lý** | `truc_tiep` ghi nhận mốc mới hơn lúc chọn bản. `dung_lai` ghi nhận mốc xử lý bù. Nền tảng chỉ xét bước trực tiếp nếu từ lúc chuẩn bị tới khi ghi kết quả chưa từng chuyển sang bản khác. Chọn lại cùng bản để thử lại lỗi không tự cắt lượt. |
 | **Chính sách nền tảng** | Hiện luôn ghi `khong_canh_bao`. Lý do là `ket_qua_bo_thu_khong_phat_the` (bộ thử) hoặc `nen_tang_chua_co_chinh_sach`. Không tạo thẻ. |
 
 Ví dụ: với phiên ba người, `p1`, `p2` là hai sự kiện mở hội thoại, nên tin `m6` nằm ở **mốc 8**. Dưới đây, "mốc 6" theo cách nói trong kênh nghĩa là **tin m6**.
@@ -65,7 +65,8 @@ Mọi đường sau cần cookie điều khiển.
 | Phương thức, đường dẫn | Trả về |
 |---|---|
 | `POST /api/phien` `{nguoi:[{ten, bao_ve, danh_ba?}…], dinh_dang?, ten?, tick_ms?, tre_hien_thi?}` | 201 `{id, lab, inspector, cua_so, vai, core, hoi_thoai}`. `he` khác `khong_core` thì trả 410 `core_cu_da_tat`. Mặc định dùng định dạng mới nhất. |
-| `GET /api/phien` | Danh sách phiên; mỗi mục có thêm `phien_cu` (bool) và `core` (khối core). |
+| `GET /api/lab` | Trước khi tạo phiên, trả `{che_do_lab, nhan_che_do, ds, moi_nhat}`. Danh mục sắp theo bản mới trước. Ở chế độ thường, `ds=[]`, `moi_nhat=null`. |
+| `GET /api/phien` | Mỗi mục có `phien_cu`, `hoat_dong_cuoi` (nano giây Unix lớn nhất giữa lúc tạo, thao tác có nhịp và lần chọn bản gần nhất) và `core` (null nếu không có bản ghi lựa chọn, nếu có trả `{dang_chon, ten, ban, kha_dung}`). Tên và số bản là null khi thiếu trong danh mục. |
 | `GET /api/lab/{sid}` | `{phien:{id, ten, tao_luc, dinh_dang, phien_cu, lab_moi}, nguoi, vai, hoi_thoai:[{id, thanh_vien, bao_ve}], core}` |
 | `GET /api/lab/{sid}/core` | Khối core (mục 5.1) |
 | `POST /api/lab/{sid}/core` `{ma, ma_yeu_cau}` | `{so, dang_chon, tai_moc, trung_yeu_cau, core}`. Gửi lại cùng `ma_yeu_cau` và cùng `ma` thì không ghi thêm, trả `trung_yeu_cau: true`. |
@@ -73,6 +74,7 @@ Mọi đường sau cần cookie điều khiển.
 | `GET /api/lab/{sid}/core/{ma}/buoc` | `{phien, core, buoc:[{moc, loai, tin, trang_thai, che_do_xu_ly, can_xet_lai, xong_sau_bo_chon, lan}]}` (danh sách gọn) |
 | `GET /api/lab/{sid}/core/{ma}/moc/{k}` | Một bước (mục 5.2), không có `dau_vao` |
 | `GET /api/lab/{sid}/core/{ma}/moc/{k}/dau_vao` | Như trên, thêm `dau_vao` (đúng điều bộ xử lý đã nhận, đã che lại theo quyền hiện hành) |
+| `GET /api/lab/{sid}/core/{ma}/moc/{k}/tep?tin=m2&ban=1&phan=f1` | Ảnh xem trước, `Cache-Control: no-store`. Cần đúng tin, bản tin và phần trong `dau_vao.lich_su`, cùng tài sản và còn quyền hiện tại. Thiếu phần hoặc sai bản tin trả 404. Phần bị che trả 403 kèm `loi` như `thu_quyen`, `thu_hoi`, `khong_giao_core`. Đường `/api/inspect/{sid}/safeguard/tep` chỉ xét quyền hiện tại, không dùng cho mốc lịch sử. |
 | `GET /api/lab/{sid}/nen_tang` | `{phien, quyet_dinh:[{so, luc, core, moc, che_do_xu_ly, quyet_dinh, ly_do}]}` |
 
 **Đã tắt (410 `core_cu_da_tat`).** `GET /api/inspect/{sid}/v2|v3|v4` và `POST /api/inspect/{sid}/phat_lai`. `/api/v3/status` và `/api/v4/status` trả `{enabled:false, ly_do}`; `/api/he` trả `["khong_core"]`. `GET /api/inspect/{sid}/trang_thai` (khung nền tảng) vẫn mở.
@@ -136,7 +138,7 @@ Mọi đường sau cần cookie điều khiển.
 | `doc_nho` | Khóa nhớ đã đọc và mốc ghi khóa đó (luôn ≤ k) |
 | `doc_tep` | Tệp đã đọc byte |
 | `nen_tang` | Dòng quyết định nền tảng, hoặc `{quyet_dinh:null, ly_do}` với `ly_do` là `dung_lai_khong_xet_canh_bao` hay `bo_chon_truoc_khi_xong` |
-| `xong_sau_bo_chon` | Kết quả về sau khi đã bỏ chọn bản này. Kết quả đó ở lại với bản này, không thay bản đang chọn, không phát thẻ. |
+| `xong_sau_bo_chon` | Kết quả về sau khi đổi bản, kể cả A → B → A. A3 giữ nhãn xử lý lúc bắt đầu, có `xong_sau_bo_chon: true`, `quyet_dinh: null` và không phát thẻ. A4 bắt kịp B4 bằng xử lý bù. |
 | `an_sau_xu_ly`, `can_xet_lai` | Nguồn bị thu quyền hoặc thu hồi **sau khi** bước đã chạy; đã xóa khỏi `ket_qua`, `dau_vao` và kho nhớ. `can_xet_lai: true` nghĩa là kết quả dựa trên phần nay không còn được đọc. |
 | `dau_vao` | Chỉ có ở `/dau_vao`. Gồm `{moc, quyen_hien_hanh_den_moc, hoi_thoai, lich_su, su_kien}` |
 
@@ -179,7 +181,7 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 - Dấu băm, đoạn trích và khóa nhớ `dan_xuat:m2.v1.f1` đã bị xóa khỏi mọi bản.
 - Nếu mọi phần của một tin đều bị che, `nguoi_gui` cũng thành `null`.
 - Nếu rút quyền **trước khi** một bản dựng lại, bộ xử lý chỉ nhận `{ma, loai, an:"khong_co_quyen"}`. `khac_luc_dau` của bước ghi `ly_do: "thu_quyen_sau_moc"` và `can_xet_lai: false`.
-- Nếu rút quyền **trong lúc** bước đang chạy, kết quả về muộn bị che lúc ghi, ghi `an_sau` và đặt `can_xet_lai: true`.
+- Nếu rút quyền **trong lúc** bước đang chạy, máy chủ khóa chung thao tác rút và đọc bộ nhớ. Trước khi trả xác nhận, máy chủ xóa giá trị theo nguồn ở kho lưu, bản sao từng bước đang chạy và phần đang chờ ghi, kể cả bản vừa bỏ chọn. Bước cũ không thể đọc lại nguồn qua tệp hoặc ghi lại dẫn xuất đó, kể cả khi cấp lại quyền. Kết quả về muộn được che theo cả các lần rút trong bước và quyền lúc ghi. API ghi `an_sau_xu_ly` và đặt `can_xet_lai: true`.
 
 ## 7. Bảo đảm và cách kiểm
 
@@ -207,7 +209,9 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 
 - **Không có Core thật.** Chế độ thường có danh sách bản rỗng; bộ thử chỉ kiểm đường dữ liệu.
 - **Chưa có chính sách cảnh báo nền tảng.** Không có thẻ mới nào.
-- **Bước đang chạy không ngắt được.** Kết quả của nó bị che lúc ghi.
+- **Bước đã nhận dữ liệu trước khi thu quyền có thể vẫn chạy.** Máy chủ chặn các lần đọc tiếp theo qua bộ nhớ và tệp. Không thể thu lại dữ liệu đã giao vào biến riêng của bộ xử lý hoặc ảnh trình duyệt đã tải. Giao diện phải bỏ dữ liệu cũ và phản hồi muộn. Kiểm tra này dựa vào bộ thử ghi đúng nguồn dẫn xuất.
 - **Sự kiện giao ngay khi ghi**, không đợi nhịp đóng.
 - **Xuất "luồng V1 (trước cổng)" và khung nền tảng `/api/inspect/{sid}/trang_thai`** vẫn là góc nhìn của người điều khiển, như trước. Chúng không phải điều Core nhận.
-- **Test cũ phụ thuộc V1, phát lại hoặc V2 nay thất bại như dự kiến**, vì phần đó đã tắt: thẻ V1, Simulator, `replay("v1")`, `Engine("v1")` và `v2_agent`. Xem nhật ký kiểm trong bàn giao #8914.
+- **Chưa nối quyết định nền tảng tới thẻ và biên nhận đọc.** Chờ Core thật và chính sách phát thẻ. Xác nhận đã vẽ thẻ không chứng minh người dùng đã đọc.
+- **Giới hạn tái tạo ngoài Lab.** Công cụ phát lại kiểm dữ liệu nền tảng và xuất luồng trước cổng. `vet.jsonl` rỗng, số lượt, lệnh và màn hình là null. Các công cụ đánh giá phụ thuộc đầu ra Core cũ không thể dựng lại kết quả bằng đường này. Chỉ đối chiếu được bản ghi đã lưu mà người xem còn được phép đọc.
+- [Kiểm hồi quy và đối chiếu từng khẳng định cũ](lab-kiem-thu-8995.md).

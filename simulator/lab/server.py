@@ -591,13 +591,19 @@ class Handler(BaseHTTPRequestHandler):
             return 200, dict(enabled=False, ly_do=RETIRED), None
         if parts == ["he"] and method == "GET":
             return 200, [NO_CORE], None
+        if parts == ["lab"] and method == "GET":
+            return 200, lab.runs.catalog(), None
         if parts == ["phien"] and method == "GET":
             sessions = lab.store.sessions()
             for item in sessions:
                 item["phien_cu"] = item["he"] != NO_CORE
                 selected = lab.runs.selection(item["id"])
+                spec = lab.runs.specs.get(selected["core"]) if selected else None
+                if selected:
+                    item["hoat_dong_cuoi"] = max(item["hoat_dong_cuoi"], selected["luc"])
                 item["core"] = None if selected is None else {
                     "dang_chon": selected["core"],
+                    "ten": spec.ten if spec else None, "ban": spec.ban if spec else None,
                     "kha_dung": selected["core"] in lab.runs.specs if selected["core"] else None}
             return 200, sessions, None
         if parts == ["phien"] and method == "POST":
@@ -728,8 +734,12 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and len(rest) == 3 and rest[0] == "core" and rest[2] == "buoc":
             return 200, lab.runs.steps(session, rest[1]), None
         if method == "GET" and len(rest) in (4, 5) and rest[0] == "core" and rest[2] == "moc":
-            if not rest[3].isdigit() or rest[4:] not in ([], ["dau_vao"]):
+            if not rest[3].isdecimal() or len(rest[3]) > 18 or rest[4:] not in ([], ["dau_vao"], ["tep"]):
                 raise Refused("khong_tim_thay", 404)
+            if rest[4:] == ["tep"]:
+                part, data = lab.runs.preview(session, rest[1], int(rest[3]), query.get("tin"),
+                                              query.get("ban"), query.get("phan"))
+                return 200, FileBody(part, data, False), None
             return 200, lab.runs.step_view(session, rest[1], int(rest[3]), with_input=rest[4:] == ["dau_vao"]), None
         raise Refused("khong_tim_thay", 404)
 

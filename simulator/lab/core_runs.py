@@ -24,7 +24,7 @@ import time
 from dataclasses import dataclass
 
 from simulator.lab.lab_thu import LABEL as TEST_LABEL, TestProcessor
-from simulator.lab.session import Refused, _dumps
+from simulator.lab.session import SAFEGUARD, Refused, _dumps
 from simulator.messaging.state import PlatformState
 
 CORE_KINDS = ("mo_hoi_thoai", "tin", "sua", "thu_hoi_tin", "quyen")
@@ -239,25 +239,39 @@ def event_meta(event: dict, moc: int, hidden: dict | None = None) -> dict:
 class Memory:
     """One version's memory for one step. Reads come only from this version's rows written at earlier mốc."""
 
-    def __init__(self, rows: dict, moc: int):
-        self.rows, self.moc = rows, moc
+    def __init__(self, rows: dict, moc: int, lock):
+        self._rows, self.moc, self._lock = rows, moc, lock
+        self.denied = {}
         self.writes: dict[str, dict] = {}
         self.reads: dict[str, int] = {}
 
+    def revoke(self, hidden: dict) -> None:
+        """Called under the Lab lock. A regrant cannot revive a snapshot or pending write."""
+        self.denied.update(hidden)
+        for rows in (self._rows, self.writes):
+            for key, row in list(rows.items()):
+                if any(_source_reason(self.denied, s) for s in row["nguon"]):
+                    del rows[key]
+
     def get(self, key: str):
-        if key in self.writes:
-            return copy.deepcopy(self.writes[key]["gia_tri"])
-        row = self.rows.get(key)
-        if row is None:
-            return None
-        self.reads[key] = row["moc"]
-        return copy.deepcopy(row["gia_tri"])
+        with self._lock:
+            if key in self.writes:
+                return copy.deepcopy(self.writes[key]["gia_tri"])
+            row = self._rows.get(key)
+            if row is None:
+                return None
+            self.reads[key] = row["moc"]
+            return copy.deepcopy(row["gia_tri"])
 
     def put(self, key: str, value, nguon=()) -> None:
-        self.writes[key] = {"gia_tri": copy.deepcopy(value), "nguon": list(nguon), "moc": self.moc}
+        with self._lock:
+            sources = list(nguon)
+            if not any(_source_reason(self.denied, s) for s in sources):
+                self.writes[key] = {"gia_tri": copy.deepcopy(value), "nguon": sources, "moc": self.moc}
 
     def keys(self) -> set:
-        return set(self.rows) | set(self.writes)
+        with self._lock:
+            return set(self._rows) | set(self.writes)
 
 
 class StepContext:
@@ -282,6 +296,7 @@ class Runs:
         self.db, self.lock, self.stop = lab.store.db, lab.lock, lab.stop
         self.specs = registry(mode, hooks)
         self.threads: dict[tuple, threading.Thread] = {}
+        self.active: dict[tuple, Memory] = {}
         self.cache: dict[tuple, list] = {}
         self.hidden: dict[str, frozenset] = {}
         with self.lock:
@@ -364,6 +379,9 @@ class Runs:
         hidden = hidden_now(session.platform)
         key = frozenset(hidden.items())
         if self.hidden.get(sid) != key:
+            for (owner, _), memory in self.active.items():
+                if owner == sid:
+                    memory.revoke(hidden)
             self._scrub_store(sid, hidden)
             self.hidden[sid] = key
         selected = self.selection(sid)["core"]
@@ -452,6 +470,7 @@ class Runs:
                 if processor is None:
                     processor = self.specs[core].make(run["dau"])
                 ctx, prepared = self._prepare(session, core, moc, selected, run, events)
+                self.active[key] = ctx.nho
             try:
                 result, error = processor.step(ctx), None
                 if not isinstance(result, dict):
@@ -459,6 +478,7 @@ class Runs:
             except Exception as exc:   # Keep the failure visible on this version's step.
                 result, error = None, f"{type(exc).__name__}: {exc}"
             with self.lock:
+                self.active.pop(key)
                 if self.stop.is_set():
                     self.threads.pop(key, None)
                     return
@@ -477,7 +497,8 @@ class Runs:
                          for c in state.conversations.values()]
         rows = {k: {"gia_tri": json.loads(v), "nguon": json.loads(n), "moc": m} for k, v, n, m in self.db.execute(
             "SELECT khoa, gia_tri, nguon, moc FROM core_nho WHERE phien=? AND core=?", (sid, core))}
-        memory = Memory(rows, moc)
+        memory = Memory(rows, moc, self.lock)
+        memory.revoke(hidden_now(session.platform))
         mode = "truc_tiep" if moc > selected["tai_moc"] else "dung_lai"
         record = {"moc": moc, "su_kien": event, "hoi_thoai": conversations, "lich_su": view,
                   "quyen_hien_hanh_den_moc": len(events)}
@@ -497,7 +518,7 @@ class Runs:
                 part = next((p for p in (entry or {}).get("phan", []) if p["ma"] == code and "an" not in p), None)
                 log = {"tin": tin, "ban": ban, "phan": code}
                 if (part is None or "tai_san" not in part
-                        or _reason(hidden_now(session.platform), tin, code)):
+                        or _reason(memory.denied, tin, code) or _reason(hidden_now(session.platform), tin, code)):
                     reads.append({**log, "ket_qua": "khong_co_quyen"})
                     return None
                 data = session._blob(part["tai_san"])
@@ -505,7 +526,7 @@ class Runs:
                 return data
 
         ctx = StepContext(moc, copy.deepcopy(event), copy.deepcopy(view), conversations, memory, read_file)
-        return ctx, {"che_do": mode, "dau_vao": record, "doc_tep": reads}
+        return ctx, {"che_do": mode, "dau_vao": record, "doc_tep": reads, "lan_chon": selected["so"]}
 
     def _commit(self, session, core, moc, ctx, prepared, result, error) -> None:
         sid, now = session.id, time.time_ns()
@@ -517,14 +538,17 @@ class Runs:
                             "WHERE phien=? AND core=? AND moc=?",
                             (error, now, _dumps(prepared["doc_tep"]), sid, core, moc))
             return
-        hidden = hidden_now(session.platform)
+        hidden = ctx.nho.denied | hidden_now(session.platform)
         removed: set = set()
         result = scrub_tree(result, hidden, removed)
         record = scrub_input(prepared["dau_vao"], hidden, removed)
         writes = {k: v for k, v in ctx.nho.writes.items()
                   if not any(_source_reason(hidden, s) for s in v["nguon"])}
-        selected = (self.selection(sid) or {}).get("core") == core
         db = self.db
+        # A retry of the same version keeps its mandate. An intervening selection ends it,
+        # even if that version is selected again before the step finishes.
+        selected = db.execute("SELECT 1 FROM core_chon WHERE phien=? AND so>? AND core IS NOT ? LIMIT 1",
+                              (sid, prepared["lan_chon"], core)).fetchone() is None
         db.execute("BEGIN")
         try:
             for key, value in writes.items():
@@ -564,6 +588,29 @@ class Runs:
                 db.execute("DELETE FROM core_nho WHERE phien=? AND core=? AND khoa=?", (sid, core, key))
 
     # Read views for the UI
+    def catalog(self) -> dict:
+        available = sorted(self.specs.values(), key=lambda spec: -spec.ban)
+        return {"che_do_lab": self.mode, "nhan_che_do": MODE_LABEL[self.mode],
+                "ds": [spec.view() for spec in available], "moi_nhat": available[0].ma if available else None}
+
+    def preview(self, session, core, moc, tin, version, code):
+        """Only serve an image carried by this step, still available under the same asset ID."""
+        step = self.step_view(session, core, moc, with_input=True)
+        history = step.get("dau_vao", {}).get("lich_su", [])
+        part = next((p for m in history if m["tin"] == tin and str(m.get("ban")) == version
+                     for p in m.get("phan", []) if p["ma"] == code and p["loai"] == "tep"), None)
+        if part is None:
+            raise Refused("phan_khong_co_trong_dau_vao", 404)
+        if "an" in part:
+            reason = {"thu_quyen_sau_xu_ly": "thu_quyen", "thu_hoi_sau_xu_ly": "thu_hoi"}
+            raise Refused(reason.get(part["an"], "khong_giao_core"), 403)
+        if part.get("dang") != "anh":
+            raise Refused("khong_phai_anh", 404)
+        current, reason = session.platform.access(SAFEGUARD, tin, code)
+        if reason or current.get("tai_san") != part["tai_san"]:
+            raise Refused(reason or "khac_tai_san", 403)
+        return session.fetch(SAFEGUARD, None, tin, code, f"inspector:{core}:{moc}:v{version}")
+
     def _spec_view(self, core: str) -> dict:
         spec = self.specs.get(core)
         return spec.view() if spec else {"ma": core, "kha_dung": False, "ly_do": "khong_co_trong_lab_nay"}

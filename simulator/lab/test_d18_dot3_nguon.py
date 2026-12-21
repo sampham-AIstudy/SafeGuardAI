@@ -7,6 +7,7 @@ import json
 import subprocess
 import unittest
 
+from simulator.lab.fixtures.retired import check_platform
 from simulator.lab.layers import four_layers
 from simulator.lab.session import Session, Store
 from simulator.lab.test_d18_dot3 import H1, H2, HERE, NODE, TEXT, Base, b64
@@ -119,9 +120,9 @@ class SourcePartAfterEdit(Base):
 
         # Reopen SQLite and compare rows before and after caption changes.
         before = self.ok(f"{self.insp}/trang_thai")["bon_lop"]
-        replay = self.ok(f"{self.insp}/phat_lai", {})
-        self.assertTrue(replay["tuong_duong"]["khop"])
-        self.assertTrue(all(replay["tuong_duong"]["nen_tang"].values()))
+        self.assertEqual(self.call(f"{self.insp}/phat_lai", {}), (410, {"loi": "core_cu_da_tat"}))
+        with self.lab.lock:
+            self.assertTrue(all(check_platform(self, self.lab.session(self.sid))[0].values()))
         self.stop()
         self.httpd = None
         store = Store(self.path)

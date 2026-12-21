@@ -6,6 +6,7 @@ retired system or model runs. Run from the repository root:
     python3 -m unittest simulator.lab.test_core_runs -v
 """
 
+import base64
 import json
 import secrets
 import tempfile
@@ -17,7 +18,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from simulator.lab.core_runs import NORMAL, TEST, platform_events
+from simulator.lab.core_runs import Memory, NORMAL, TEST, platform_events
 from simulator.lab.server import Lab, serve
 from simulator.lab.session import FORMAT2, FORMAT3, Refused, Session
 
@@ -266,6 +267,31 @@ class SelectionTest(Base):
         self.assertNotIn(m9 + 1, self.rows(s, "thu-a"))
         self.assertIn(m9 + 1, self.rows(s, "thu-b"))
 
+    def test_reselect_a_does_not_admit_old_a3_after_live_b4(self):
+        s = self.create()
+        self.caught_up(s, "thu-a")
+        self.holds.hold("thu-a", 3)
+        self.send(s, "A", "OLD")
+        self.assertTrue(self.holds.reached["thu-a", 3].wait(5))
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        self.send(s, "A", "WHEN-B")
+        self.caught_up(s, "thu-b")
+        self.select(s, "thu-a")
+        self.holds.release("thu-a", 3)
+        self.caught_up(s, "thu-a")
+        self.send(s, "A", "NEW")
+        self.caught_up(s, "thu-a")
+        with self.lab.lock:
+            old = self.lab.runs.step_view(s, "thu-a", 3)
+            self.assertTrue(old["xong_sau_bo_chon"])
+            self.assertIsNone(old["nen_tang"]["quyet_dinh"])
+            self.assertEqual(self.lab.runs.step_view(s, "thu-a", 4)["che_do_xu_ly"], "dung_lai")
+            decisions = self.lab.runs.decisions(s)["quyet_dinh"]
+            self.assertEqual([(d["core"], d["moc"]) for d in decisions],
+                             [("thu-a", 1), ("thu-a", 2), ("thu-b", 4), ("thu-a", 5)])
+            self.assertEqual(s.engine.plat.log, [])
+
     def test_error_is_shown_for_that_version_and_retried_on_reselect(self):
         s = self.create()
         self.story(s)
@@ -306,6 +332,76 @@ class PermissionTest(Base):
                     except Refused:
                         pass
         return stored + json.dumps(served, ensure_ascii=False)
+
+    def test_revoke_scrubs_both_running_snapshots_and_pending_writes(self):
+        s = self.create()
+        versions = ("thu-a", "thu-b")
+        key = "dan_xuat:m2.v1.f1"
+        for core in versions:
+            self.holds.hold(core, 8)
+        self.story(s)
+        self.assertTrue(self.holds.reached["thu-a", 8].wait(5))
+        self.select(s, "thu-b")
+        self.assertTrue(self.holds.reached["thu-b", 8].wait(5))
+        observed = []
+        get = Memory.get
+        with self.lab.lock:
+            snapshots = {self.lab.runs.active[s.id, v]: v for v in versions}
+            for memory in snapshots:
+                self.assertIn(self.sha_marker(), get(memory, key)["tom"])
+                memory.put("pending", "private", ["m1.v1.c1", "m2.v1.f1"])
+
+        def observe(memory, name):
+            value = get(memory, name)
+            if memory in snapshots and name == key:
+                observed.append((snapshots[memory], value))
+            return value
+
+        self.revoke(s, "B", "m2", "f1")
+        for memory in snapshots:
+            self.assertIsNone(memory.get("pending"))
+            self.assertFalse({key, "pending"} & memory.keys())
+        self.assertNotIn(self.sha_marker(), self.all_text(s))
+        with mock.patch.object(Memory, "get", observe):
+            for core in versions:
+                self.holds.release(core, 8)
+            self.wait(lambda: not self.lab.runs.busy(s.id))
+        self.assertCountEqual(observed, [(v, None) for v in versions for _ in range(2)])
+        for core in versions:
+            stored = self.rows(s, core)[8]
+            self.assertEqual(stored["trang_thai"], "xong")
+            self.assertNotIn(self.sha_marker(), stored["ket_qua"])
+            self.assertFalse(any(k in (key, "pending") for k, *_ in self.memory(s, core)))
+            with self.lab.lock:
+                shown = self.lab.runs.step_view(s, core, 8, with_input=True)
+            self.assertTrue(shown["can_xet_lai"])
+            self.assertNotIn(self.sha_marker(), json.dumps(shown, ensure_ascii=False))
+        self.assertNotIn(self.sha_marker(), self.all_text(s))
+
+    def test_regrant_only_allows_a_fresh_step_to_read_the_image(self):
+        s = self.create()
+        self.story(s, upto=6)
+        self.caught_up(s, "thu-a")
+        self.holds.hold("thu-b", 8)
+        self.select(s, "thu-b")
+        self.assertTrue(self.holds.reached["thu-b", 8].wait(5))
+        self.revoke(s, "B", "m2", "f1")
+        with self.lab.lock:
+            s.permission("B", "m2", True, "grant", phan="f1")
+            self.lab.runs.after_change(s)
+            memory = self.lab.runs.active[s.id, "thu-b"]
+            self.assertIsNone(memory.get("dan_xuat:m2.v1.f1"))
+        self.holds.release("thu-b", 8)
+        self.caught_up(s, "thu-b")
+        rows = self.rows(s, "thu-b")
+        for k in (8, 9):
+            self.assertNotIn(self.sha_marker(), rows[k]["ket_qua"])
+        self.assertIn(self.sha_marker(), rows[10]["ket_qua"])
+        with self.lab.lock:
+            old = self.lab.runs.step_view(s, "thu-b", 8, with_input=True)
+            self.assertIn("m2.v1.f1", old["an_sau_xu_ly"])
+            self.assertEqual(old["doc_tep"][0]["ket_qua"], "khong_co_quyen")
+            self.assertNotIn(self.sha_marker(), json.dumps(old, ensure_ascii=False))
 
     def test_revoked_before_rebuild_is_missing_without_revealing_when(self):
         s = self.create()
@@ -412,6 +508,8 @@ class NormalModeTest(Base):
         s = self.create()
         self.send(s, "B", "Chào chị")
         with self.lab.lock:
+            self.assertEqual(self.lab.runs.catalog()["ds"], [])
+            self.assertIsNone(self.lab.runs.catalog()["moi_nhat"])
             block = self.lab.runs.core_block(s)
             self.assertRaises(Refused, self.lab.runs.select, s, "thu-a", "x1")
         self.assertEqual((block["dang_chon"], block["tinh_trang"], block["ds"]), (None, "chua_co_core", []))
@@ -505,6 +603,49 @@ class HttpTest(unittest.TestCase):
             with error:
                 return error.code, json.loads(error.read() or b"null")
 
+    def test_catalog_activity_and_preview_require_delivered_image_and_current_access(self):
+        self.assertEqual(self.call("GET", "/api/lab", operator=False)[0], 403)
+        catalog = self.call("GET", "/api/lab")[1]
+        self.assertEqual((catalog["che_do_lab"], catalog["moi_nhat"]), (TEST, "thu-a"))
+        self.assertEqual([v["ban"] for v in catalog["ds"]], [2, 1])
+        created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
+        base = "/api/lab/" + created["id"]
+        chat = created["vai"]["A"]["api"]
+        first = self.call("GET", "/api/phien")[1][0]
+        self.assertEqual((first["core"]["ten"], first["core"]["ban"]), ("Bộ thử A", 2))
+        self.assertEqual(self.call("POST", chat + "/gui", {
+            "ma_yeu_cau": "1", "hoi_thoai": H1, "quyen": {"f1": False},
+            "tep": [{"ten": "a.png", "base64": base64.b64encode(PNG).decode()}]})[0], 200)
+        self.assertGreater(self.call("GET", "/api/phien")[1][0]["hoat_dong_cuoi"], first["hoat_dong_cuoi"])
+
+        def permission(allowed, request):
+            self.assertEqual(self.call("POST", chat + "/quyen", {
+                "ma_yeu_cau": request, "tin": "m1", "phan": "f1", "doc_duoc": allowed})[0], 200)
+
+        def preview(core, point):
+            return f"{base}/core/{core}/moc/{point}/tep?tin=m1&ban=1&phan=f1"
+
+        permission(True, "2")
+        for core in ("thu-a", "thu-b"):
+            if core == "thu-b":
+                self.assertEqual(self.call("POST", base + "/core", {"ma": core, "ma_yeu_cau": "b"})[0], 200)
+            for _ in range(300):
+                if self.call("GET", base + f"/core/{core}/moc/5")[1]["trang_thai"] == "xong":
+                    break
+                time.sleep(.01)
+            url = preview(core, 5)
+            self.assertEqual(self.call("GET", url, operator=False)[0], 403)
+            self.assertEqual(self.call("GET", url.replace("ban=1", "ban=2"))[0], 404)
+            self.assertEqual(self.call("GET", preview(core, 4)), (403, {"loi": "khong_giao_core"}))
+            req = urllib.request.Request(self.base + url, headers={"Cookie": f"lab_dk={self.key}"})
+            with urllib.request.urlopen(req) as response:
+                self.assertEqual(response.headers["Cache-Control"], "no-store")
+                self.assertEqual(response.read(), PNG)
+        for allowed in (False, True):
+            permission(allowed, "3" if not allowed else "4")
+            for core in ("thu-a", "thu-b"):
+                self.assertEqual(self.call("GET", preview(core, 5)), (403, {"loi": "thu_quyen"}))
+
     def test_operator_routes_roles_selection_and_retired_routes(self):
         self.assertEqual(self.call("GET", "/api/phien", operator=False)[0], 403)
         status, created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3, "dinh_dang": FORMAT3})
@@ -533,7 +674,8 @@ class HttpTest(unittest.TestCase):
         again = self.call("POST", f"/api/lab/{sid}/core", {"ma": "thu-b", "ma_yeu_cau": "c1"})[1]
         self.assertTrue(again["trung_yeu_cau"])
         self.assertEqual(self.call("GET", f"/api/lab/{sid}")[1]["core"]["dang_chon"], "thu-b")
-        self.assertEqual(self.call("GET", f"/api/inspect/{sid}/v2")[0], 410)
+        for version in ("v2", "v3", "v4"):
+            self.assertEqual(self.call("GET", f"/api/inspect/{sid}/{version}"), (410, {"loi": "core_cu_da_tat"}))
         self.assertEqual(self.call("POST", f"/api/inspect/{sid}/phat_lai", {"he": "v1"})[0], 410)
         self.assertEqual(self.call("POST", "/api/phien", {"nguoi": PEOPLE3, "he": "v1"})[0], 410)
         status, plain = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})   # Newest format by default.

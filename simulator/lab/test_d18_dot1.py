@@ -11,14 +11,17 @@ import sqlite3
 import subprocess
 import threading
 import unittest
+import urllib.error
 import urllib.request
+from contextlib import closing
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from simulator import feed
+from simulator.lab.fixtures.retired import use_recording
 from simulator.lab.layers import four_layers, v1_versions
 from simulator.lab.server import RECEIVED_SCHEMA, Handler, Lab, chat_state, inspect_state
-from simulator.lab.session import SAFEGUARD, Refused, Session
+from simulator.lab.session import NEW_FORMAT, SAFEGUARD, Refused, Session
 from simulator.lab.test_media import PDF, PNG, ZIP, Base
 from simulator.messaging import protocol
 
@@ -103,15 +106,22 @@ class TextProcessingEvidence(D18Base):
 class CitationVersions(D18Base):
     """Case 2. Add and edit a PDF caption. m1@1 and m1@2 refer to V1 versions."""
 
+    def saved_citation(self, session, ref):
+        event = session.engine.events[-1]
+        use_recording(session, [{"su_kien": event["id"], "gio_giao": session.open_tick, "loai": event["loai"],
+                                 "hoi_thoai": event["hoi_thoai"], "ung_vien": [{"tin": ref}]}])
+
     def test_citation_note_uses_v1_version_received(self):
         session = self.new()
         session.send("B", "", "1", files=[{"ten": "de-nghi.pdf", "du_lieu": PDF}])
         self.ticks(session, 1)
         session.edit("B", "m1", OTP_1, "2")
+        self.saved_citation(session, "m1@1")
         self.ticks(session, 1)
         notes = self.views(inspect_state(session, 0))["can_cu"]
         self.assertTrue(notes["m1@1"].startswith(f"Lan: {OTP_1} · bản V1 1 ← bản nền tảng 2"), notes)
         session.edit("B", "m1", OTP_2, "3")
+        self.saved_citation(session, "m1@2")
         self.ticks(session, 1)
         rows = [r for r in session.engine.rows if r.get("ung_vien")]
         self.assertEqual([c["tin"] for c in rows[-1]["ung_vien"]], ["m1@2"])
@@ -161,7 +171,7 @@ class MissingBytes(D18Base):
         sid = session.id
         self.store.close()
         target = os.path.join(self.dir.name, name)
-        with sqlite3.connect(self.path) as src, sqlite3.connect(target) as dst:
+        with closing(sqlite3.connect(self.path)) as src, closing(sqlite3.connect(target)) as dst, dst:
             src.backup(dst)
             mutate(dst)
         self.path = target
@@ -223,7 +233,12 @@ class ExportScopeAndQuota(unittest.TestCase):
             return dict(response.headers), json.loads(response.read())
 
     def test_export_scope_and_session_quota(self):
-        _, created = self.call("/api/phien", {"nguoi": PEOPLE, "he": "v1", "tick_ms": 100, "tre_hien_thi": 1})
+        with self.assertRaises(urllib.error.HTTPError) as blocked:
+            self.call("/api/phien", {"nguoi": PEOPLE, "he": "v1"})
+        with blocked.exception:
+            self.assertEqual(blocked.exception.code, 410)
+        _, created = self.call("/api/phien", {"nguoi": PEOPLE, "dinh_dang": NEW_FORMAT,
+                                              "tick_ms": 100, "tre_hien_thi": 1})
         sid, lan = created["id"], "/api" + created["cua_so"]["B"]
         _, state = self.call(f"{lan}/trang_thai")
         self.assertEqual((state["gioi_han"]["da_dung"], state["gioi_han"]["con_lai"]), (0, protocol.MAX_SESSION))
@@ -245,10 +260,12 @@ class ExportScopeAndQuota(unittest.TestCase):
         self.assertFalse({"noi_dung", "nguoi_gui"} & set(got))
         self.assertNotIn("kim tuyến", json.dumps(after, ensure_ascii=False))
         page = (HERE / "static" / "inspect.html").read_text(encoding="utf-8")
-        self.assertIn("Xuất luồng V1 (trước cổng)", page)
-        self.assertIn("TRƯỚC cổng quyền", page)
+        self.assertIn('/static/inspect-redirect.js', page)
         self.assertNotIn("mà V1 nhận", page)
-        self.assertIn("Xuất đầu vào thực nhận", page)
+        self.assertIn('id="moclist"', (HERE / "static" / "lab.html").read_text(encoding="utf-8"))
+        redirect = (HERE / "static" / "inspect-redirect.js").read_text(encoding="utf-8")
+        self.assertIn('/lab/${encodeURIComponent(decodeURIComponent(parts[1]))}?i=1', redirect)
+        self.assertIn("location.replace(target)", redirect)
         chat = (HERE / "static" / "chat.js").read_text(encoding="utf-8")
         attachment = chat[chat.index("function renderAttachment"):chat.index("function setAttachment")]
         self.assertIn("quotaText()", attachment)

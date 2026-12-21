@@ -15,6 +15,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+from simulator.lab.fixtures.retired import check_platform
 from simulator.lab.server import Handler, Lab, chat_state, inspect_state
 from simulator.lab.session import FORMAT2, MAX_BIEN_NHAN_MOI_LO, NEW_FORMAT, SAFEGUARD, Refused, Session, Store
 from simulator.messaging.protocol import links_of
@@ -73,7 +74,7 @@ class ReceiptBatches(Base):
         self.assertEqual(self.session.receipts("B", views, "tab-minh-2", True, True)["ghi"], 200)
         self.assertEqual(self.session.receipts("B", [{"tin": "m201", "ban": 1, "muc": "doc"}], "tab-minh-2", True)["ghi"], 1)
         self.session.tick()
-        self.assertTrue(self.session.replay("v1")["tuong_duong"]["khop"])
+        check_platform(self, self.session)
 
     def test_phase1_limits_unchanged(self):
         store = Store(":memory:")
@@ -183,7 +184,7 @@ class PerFilePermission(Base):
         s.permission("A", "m1", False, "3", phan="f2")
         self.assertEqual(chat_state(s, "A", "t")["tin"][0]["quyen_phan"], {"c1": True, "f1": True, "f2": False})
         s.tick()
-        self.assertTrue(s.replay("v1")["tuong_duong"]["khop"])
+        check_platform(self, s)
 
 
 def url_turns(session, url, tin="m1"):

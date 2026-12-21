@@ -38,10 +38,13 @@ class TestProcessor:
                         summary = ("tệp không đọc được" if data is None
                                    else "đọc tệp " + hashlib.sha256(data).hexdigest()[:16])
                     ctx.nho.put(key, {"dau": self.dau, "tom": summary, "nguon": source}, nguon=[source])
-                used.append(key)
+                used.append((key, source))
         excerpts = []
-        for key in used:
+        for key, source in used:
             item = ctx.nho.get(key)
+            if item is None:  # Access ended during this step. Only the source ID survives.
+                excerpts.append({"nguon": source})
+                continue
             excerpts.append({"nguon": item["nguon"], "doan": item["tom"], "dau": item["dau"]})
         return {"nhan": LABEL, "loai": "bo_thu", "danh_gia": None, "ghi_chu": NOTE, "dau": self.dau,
                 "su_kien": ctx.su_kien.get("id"), "nguon_thay": seen, "trich": excerpts,

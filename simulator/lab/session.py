@@ -82,11 +82,13 @@ class Store:
                                "ORDER BY tao_luc DESC").fetchall()
         out = []
         for sid, created, system, tick_ms, people, next_tick, name, config in rows:
-            count = self.db.execute("SELECT COUNT(*) FROM thao_tac WHERE phien=? AND loai IN ('gui', 'chuyen_tiep') "
-                                   "AND tick IS NOT NULL", (sid,)).fetchone()[0]
+            count, last = self.db.execute(
+                "SELECT COUNT(CASE WHEN loai IN ('gui','chuyen_tiep') THEN 1 END), MAX(wall_ns) "
+                "FROM thao_tac WHERE phien=? AND tick IS NOT NULL", (sid,)).fetchone()
             replays = self.db.execute("SELECT COUNT(*) FROM phat_lai WHERE phien=?", (sid,)).fetchone()[0]
             out.append({"id": sid, "tao_luc": created, "he": system, "tick_ms": tick_ms, "nguoi": json.loads(people),
                         "nhip": next_tick, "ten": name, "so_tin": count, "so_phat_lai": replays,
+                        "hoat_dong_cuoi": max(created, last or 0),
                         "dinh_dang": json.loads(config).get("dinh_dang", OLD_FORMAT)})
         return out
 

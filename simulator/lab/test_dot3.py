@@ -19,6 +19,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from simulator import feed
+from simulator.lab.fixtures.retired import check_platform, recorded_command
 from simulator.lab.layers import four_layers
 from simulator.lab.server import Handler, Lab, chat_state, inspect_state
 from simulator.lab.session import FORMAT2, FORMAT3, NEW_FORMAT, OLD_FORMAT, SAFEGUARD, Refused, Session, Store
@@ -225,8 +226,10 @@ class V1Isolation(Base):
         session.send("B", ACCOUNT_OLD, "1")
         session.tick()
         session.send("B", REQUEST_NEW, "2")
+        recorded_command(session, "tao")
         self.ticks(session, 4)
         session.forward("A", "m2", H2, ["c1"], "ct1")
+        recorded_command(session, "tao", recipient="C")
         self.ticks(session, 4)
         log = [(e["lenh"]["hoi_thoai"], e["lenh"]["nguoi_nhan"], e["chap_nhan"]) for e in session.engine.plat.log]
         self.assertEqual(log, [(H1, "A", True), (H2, "C", True)])
@@ -265,9 +268,8 @@ class ReplayReopen(Base):
 
     def test_replay_equivalent_with_forward_relations(self):
         session, _, _ = self.scenario()
-        result = session.replay("v1")
-        self.assertTrue(result["tuong_duong"]["khop"], result)
-        self.assertEqual({k: v for k, v in result["nen_tang"].items()},
+        checks, _ = check_platform(self, session)
+        self.assertEqual(checks,
                          {"luong_hop_le": True, "chieu_v1": True, "su_that_nen_tang": True, "byte_tep": True,
                           "cac_hoi_thoai": True, "quan_he_tra_loi": True, "bien_nhan": True,
                           "hoi_thoai_cua_tin": True, "quan_he_chuyen_tiep": True})
@@ -300,7 +302,7 @@ class ReplayReopen(Base):
         self.assertEqual(reopened.fetch("C", "C", copy_tin, "f1", "chat")[1], sample("hoa-don-hu-cau.pdf"))
         self.refused("khong_trong_hoi_thoai", reopened.fetch, "C", "C", tin, "f1", "chat")
         self.assertEqual(reopened.forward("A", "m2", H2, ["c1"], "ct2").get("trung_yeu_cau"), True)
-        self.assertTrue(reopened.replay("v1")["tuong_duong"]["khop"])
+        check_platform(self, reopened)
 
 
 class Layers(Base):
@@ -402,7 +404,7 @@ class OldSessions(Base):
                 self.assertNotIn("chuyen_tiep", state["tinh_nang"])
                 if fmt != OLD_FORMAT:
                     self.refused("phien_khong_ho_tro_chuyen_tiep", session.forward, "A", "m1", "x", ["c1"], "f")
-                self.assertTrue(session.replay("v1")["tuong_duong"]["khop"])
+                check_platform(self, session)
                 again = self.reopen(session.id)
                 self.assertTrue(again.restore["khop"])
                 self.assertEqual(again.engine.events, session.engine.events)
@@ -471,9 +473,10 @@ class Http(unittest.TestCase):
         self.assertIn("khong_trong_hoi_thoai", [r["tu_choi"] for r in inspect["tu_choi"]])
         exported = self.call(f"/api/inspect/{sid}/nen_tang")[1]
         self.assertEqual((exported["schema"], protocol.validate(exported)), (FORMAT3, []))
-        replay = self.call(f"/api/inspect/{sid}/phat_lai", {"ma_yeu_cau": "p1"})[1]
-        self.assertTrue(replay["tuong_duong"]["khop"])
-        self.assertTrue(replay["nen_tang"]["quan_he_chuyen_tiep"])
+        status, replay = self.call(f"/api/inspect/{sid}/phat_lai", {"ma_yeu_cau": "p1"})
+        self.assertEqual((status, replay), (410, {"loi": "core_cu_da_tat"}))
+        with self.lab.lock:
+            self.assertTrue(check_platform(self, self.lab.session(sid))[0]["quan_he_chuyen_tiep"])
         self.assertEqual(self.call("/api/phien")[1][0]["so_tin"], 3)
 
 

@@ -12,10 +12,12 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import closing
 from http.server import ThreadingHTTPServer
 
+from simulator.lab.fixtures.retired import check_platform
 from simulator.lab.server import Handler, Lab
-from simulator.lab.session import OLD_FORMAT, Session
+from simulator.lab.session import NEW_FORMAT, OLD_FORMAT, Session
 from simulator.lab.test_media import PDF
 from simulator.messaging import protocol
 
@@ -68,7 +70,7 @@ class ResendBase(unittest.TestCase):
     def restart(self, mutate=None):
         self.stop()
         if mutate:
-            with sqlite3.connect(self.path) as db:
+            with closing(sqlite3.connect(self.path)) as db, db:
                 mutate(db)
         self.start()
 
@@ -87,7 +89,9 @@ class ResendBase(unittest.TestCase):
         return status, json.loads(data)
 
     def new_session(self):
-        status, created = self.call("/api/phien", {"nguoi": PEOPLE, "he": "v1", "tick_ms": 100, "tre_hien_thi": 1})
+        self.assertEqual(self.call("/api/phien", {"nguoi": PEOPLE, "he": "v1"}),
+                         (410, {"loi": "core_cu_da_tat"}))
+        status, created = self.call("/api/phien", {"nguoi": PEOPLE, "dinh_dang": NEW_FORMAT, "tick_ms": 100, "tre_hien_thi": 1})
         self.assertEqual(status, 201)
         return created["id"], {pid: "/api" + path for pid, path in created["cua_so"].items()}
 
@@ -113,7 +117,7 @@ class ResendBase(unittest.TestCase):
         return self.call(f"/api/inspect/{sid}/trang_thai")[1]
 
     def stored(self):
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db:
             return db.execute("SELECT kich_thuoc, du_lieu FROM tep WHERE sha256=?", (SHA,)).fetchall()
 
     def open_file(self, window, tin):
@@ -131,7 +135,7 @@ class ResendBase(unittest.TestCase):
         elif problem == "hong":
             self.restart(lambda db: db.execute("UPDATE tep SET du_lieu=? WHERE sha256=?", (BROKEN, SHA)))
         else:   # Overwrite through a second connection while running and detect on first access.
-            with sqlite3.connect(self.path) as db:
+            with closing(sqlite3.connect(self.path)) as db, db:
                 db.execute("UPDATE tep SET du_lieu=? WHERE sha256=?", (BROKEN, SHA))
             self.assertEqual(self.open_file(win["A"], sent["tin"]), (500, "tep_hong"))
             problem = "hong"
@@ -205,11 +209,11 @@ class ResendRepairsBytes(ResendBase):
         # Compare replay including bytes and the legacy session in the same store.
         for each in {sid, target_sid}:
             status, replay = self.call(f"/api/inspect/{each}/phat_lai", {"ma_yeu_cau": "pl", "he": "v1"})
-            self.assertEqual(status, 200)
-            self.assertTrue(replay["tuong_duong"]["khop"], replay["tuong_duong"])
-            self.assertTrue(replay["tuong_duong"]["nen_tang"]["byte_tep"])
+            self.assertEqual((status, replay), (410, {"loi": "core_cu_da_tat"}))
+            with self.lab.lock:
+                self.assertTrue(check_platform(self, self.lab.session(each))[0]["byte_tep"])
         status, replay = self.call(f"/api/inspect/{legacy_id}/phat_lai", {"ma_yeu_cau": "pl", "he": "v1"})
-        self.assertTrue(replay["tuong_duong"]["khop"])
+        self.assertEqual((status, replay), (410, {"loi": "core_cu_da_tat"}))
 
         # After restart all sessions restore and bytes are intact.
         self.restart()
@@ -249,7 +253,7 @@ class FailedResendRollsBack(ResendBase):
         self.assertEqual(self.stored(), [(len(PDF), PDF)])
         self.assertEqual(self.open_file(win["B"], first), (200, SHA))
         status, replay = self.call(f"/api/inspect/{sid}/phat_lai", {"ma_yeu_cau": "pl", "he": "v1"})
-        self.assertTrue(replay["tuong_duong"]["khop"], replay["tuong_duong"])
+        self.assertEqual((status, replay), (410, {"loi": "core_cu_da_tat"}))
         self.restart()
         self.assertTrue(self.inspect(sid)["phien"]["khoi_phuc"]["khop"])
 

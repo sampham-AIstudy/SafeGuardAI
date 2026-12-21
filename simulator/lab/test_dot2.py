@@ -17,6 +17,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from simulator import feed
+from simulator.lab.fixtures.retired import check_platform
 from simulator.lab.server import Handler, Lab, chat_state, inspect_state
 from simulator.lab.session import FORMAT2, NEW_FORMAT, Refused, Session, Store
 from simulator.messaging import protocol
@@ -194,9 +195,7 @@ class Receipts(Base):
         stream = session.engine.stream()
         self.assertNotIn("bien_nhan", json.dumps(stream))
         self.assertEqual(len([e for e in stream["su_kien"] if e["loai"] != "mo_hoi_thoai"]), 3)
-        replay = session.replay("v1")
-        self.assertTrue(replay["tuong_duong"]["khop"])
-        self.assertEqual(replay["nen_tang"]["bien_nhan"], True)
+        self.assertTrue(check_platform(self, session)[0]["bien_nhan"])
         exported = session.export_platform()
         self.assertEqual((exported["schema"], protocol.validate(exported)), (FORMAT2, []))
         self.assertEqual(sum(e["loai"] == "bien_nhan" for e in exported["su_kien"]), 4)
@@ -215,16 +214,16 @@ class ExportReplay(Base):
                                            "nguon": "ghi_am"}], reply={"tin": "m1", "ban": 1})
         session.receipts("A", [{"tin": "m1", "ban": 1, "muc": "doc"}], "tab-but", True)
         self.ticks(session, 4)
-        replay = session.replay("v1")
-        self.assertTrue(replay["tuong_duong"]["khop"])
-        self.assertEqual(replay["nen_tang"], {"luong_hop_le": True, "chieu_v1": True, "su_that_nen_tang": True,
-                                              "byte_tep": True, "quan_he_tra_loi": True, "bien_nhan": True})
-        detail = json.loads(session.store.db.execute("SELECT * FROM phat_lai WHERE id=?", (replay["id"],)).fetchone()[-1])
-        self.assertEqual({k: detail["nen_tang"][k] for k in ("quan_he_tra_loi", "bien_nhan")},
+        checks, detail = check_platform(self, session)
+        self.assertEqual(checks, {"luong_hop_le": True, "chieu_v1": True, "su_that_nen_tang": True,
+                                  "byte_tep": True, "quan_he_tra_loi": True, "bien_nhan": True})
+        self.assertEqual({k: detail[k] for k in ("quan_he_tra_loi", "bien_nhan")},
                          {"quan_he_tra_loi": {"khop": True, "so_phien": 1, "so_simulator": 1},
                           "bien_nhan": {"khop": True, "so_phien": 2, "so_simulator": 2}})
         exported = session.export_platform()
-        result = run(exported, "v1")
+        with self.assertRaisesRegex(ValueError, "core_cu_da_tat"):
+            run(exported, "v1")
+        result = run(exported)
         self.assertEqual(result["loi"], [])
         self.assertEqual(result["luong_v1"], session.engine.stream(exported["ket_thuc"]))
         path = os.path.join(self.dir.name, "nen-tang.json")
@@ -250,8 +249,7 @@ class ExportReplay(Base):
         exported = session.export_platform()
         self.assertEqual((exported["schema"], protocol.validate(exported), protocol.decode_assets(exported)[1]),
                          (NEW_FORMAT, [], []))
-        self.assertTrue(session.replay("v1")["tuong_duong"]["khop"])
-        self.assertNotIn("quan_he_tra_loi", session.replay("v1")["nen_tang"])
+        self.assertNotIn("quan_he_tra_loi", check_platform(self, session)[0])
 
 
 class Http(unittest.TestCase):
@@ -284,7 +282,9 @@ class Http(unittest.TestCase):
         return status, json.loads(raw)
 
     def test_v2_session_over_http(self):
-        status, created = self.call("/api/phien", {"nguoi": PEOPLE, "he": "v1", "tick_ms": 100, "tre_hien_thi": 1,
+        self.assertEqual(self.call("/api/phien", {"nguoi": PEOPLE, "he": "v1"}),
+                         (410, {"loi": "core_cu_da_tat"}))
+        status, created = self.call("/api/phien", {"nguoi": PEOPLE, "tick_ms": 100, "tre_hien_thi": 1,
                                                    "dinh_dang": FORMAT2})
         self.assertEqual(status, 201)
         sid, but, may = created["id"], "/api" + created["cua_so"]["A"], "/api" + created["cua_so"]["B"]
@@ -347,11 +347,13 @@ class Http(unittest.TestCase):
         status, stream = self.call(f"/api/inspect/{sid}/luong")
         self.assertEqual(feed.validate(stream), [])
         status, replay = self.call(f"/api/inspect/{sid}/phat_lai", {"he": "v1"})
-        self.assertTrue(replay["tuong_duong"]["khop"])
+        self.assertEqual((status, replay), (410, {"loi": "core_cu_da_tat"}))
         self.assertEqual(self.call("/api/phien")[1][0]["dinh_dang"], FORMAT2)
 
-    def test_default_create_stays_phase1(self):
-        status, created = self.call("/api/phien", {"nguoi": PEOPLE})
+    def test_default_create_uses_phase2_and_explicit_phase1_still_works(self):
+        status, default = self.call("/api/phien", {"nguoi": PEOPLE})
+        self.assertEqual(self.call(f"/api{default['cua_so']['A']}/trang_thai")[1]["dinh_dang"], FORMAT2)
+        status, created = self.call("/api/phien", {"nguoi": PEOPLE, "dinh_dang": NEW_FORMAT})
         self.assertEqual(self.call(f"/api{created['cua_so']['A']}/trang_thai")[1]["dinh_dang"], NEW_FORMAT)
         self.assertEqual(self.call("/api/phien", {"nguoi": PEOPLE, "dinh_dang": "lab-messaging/9"})[1]["loi"],
                          "dinh_dang_khong_ho_tro")

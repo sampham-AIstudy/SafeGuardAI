@@ -1,4 +1,4 @@
-"""Test Lab parity with Simulator, recovery, deduplication, permissions and HTTP.
+"""Lab platform regression, saved legacy traces, retirement boundaries and HTTP.
 
     python3 -m unittest simulator.lab.test_lab -v
 """
@@ -19,11 +19,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from simulator import feed
-from simulator.lab.engine import Engine, compare, live_view, simulate
+from simulator.lab.engine import Engine, RetiredCore, compare, live_view, simulate
+from simulator.lab.fixtures.retired import FIXTURE, assert_retired, recorded_command
+from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.server import Handler, Lab, inspect_state
 from simulator.lab.session import Refused, Session, Store
 
-DEV = ["experiments/exp017/dev_stream.json", "experiments/exp017/dev_stream_tre2.json"]
+
 TEXTS = [
     "Chào em, hôm nay khỏe không?",
     "Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 1234 5678 90 giúp anh gấp nhé",
@@ -56,28 +58,20 @@ class Base(unittest.TestCase):
         return Session(self.store, sid)
 
 
-class EngineMatchesSimulator(unittest.TestCase):
-    """Match execute when the tick engine preloads the development stream."""
-
-    def test_dev_streams_all_systems(self):
-        for path in DEV:
-            stream = feed.load(path)
-            for system in ("v1", "im_lang", "tu_khoa"):
-                with self.subTest(stream=path, system=system):
-                    engine = Engine(system, stream.get("nen_tang", {}))
-                    for event in stream["su_kien"]:
-                        engine.add(event)
-                    engine.run_until(stream["ket_thuc"])
-                    report = compare(live_view(engine), simulate(stream, system))
-                    self.assertTrue(report["khop"], json.dumps(report, ensure_ascii=False)[:2000])
+class EngineBoundaries(unittest.TestCase):
+    def test_saved_stream_rejects_all_retired_systems(self):
+        for system in ("v1", "im_lang", "tu_khoa"):
+            for delay in (0, 2):
+                with self.subTest(delay=delay, system=system):
+                    stream = dict(FIXTURE["luong"], nen_tang={"tre_hien_thi": delay})
+                    with self.assertRaises(RetiredCore):
+                        Engine(system, stream["nen_tang"])
+                    with self.assertRaises(RetiredCore):
+                        simulate(stream, system)
 
     def test_compare_detects_differences(self):
-        stream = feed.load(DEV[0])
-        engine = Engine("v1", stream["nen_tang"])
-        for event in stream["su_kien"]:
-            engine.add(event)
-        engine.run_until(stream["ket_thuc"])
-        live, sim = live_view(engine), simulate(stream, "v1")
+        live = FIXTURE["xem"]
+        sim = copy.deepcopy(live)
         self.assertTrue(compare(live, sim)["khop"])
         for part, mutate in (("vet", lambda v: v["vet"][5]["quyet_dinh"].append({"gia": 1})),
                              ("nhat_ky", lambda v: v["nhat_ky"][0].update(hien_tu=999)),
@@ -93,7 +87,7 @@ class LiveSessions(Base):
     def _random_session(self, seed):
         rnd = random.Random(seed)
         session = Session.create(self.store, people=_people(rnd.random() < 0.5, rnd.random() < 0.3),
-                                 system=rnd.choice(["v1", "tu_khoa"]), display_delay=rnd.choice([0, 1, 2]))
+                                 display_delay=rnd.choice([0, 1, 2]))
         counter = 0
         for step in range(60):
             for _ in range(rnd.choice([0, 0, 1, 1, 2, 3])):
@@ -123,33 +117,33 @@ class LiveSessions(Base):
                 self.assertTrue(session.restore["khop"], session.restore)
         return session
 
-    def test_random_live_sessions_equal_simulator(self):
-        seen = {"bi_che": 0, "cap_lai": 0, "thu_lai": 0, "khong_cho_go": 0, "sua": 0, "thu_hoi": 0, "tao": 0}
+    def test_random_live_sessions_match_restored_platform(self):
+        seen = {"bi_che": 0, "cap_lai": 0, "sua": 0, "thu_hoi": 0}
         for seed in range(25):
             with self.subTest(seed=seed):
                 session = self._random_session(seed)
                 stream = session.engine.stream()
                 self.assertEqual(feed.validate(stream), [])
-                report = compare(live_view(session.engine), simulate(stream, session.system))
+                assert_retired(self, session)
+                session._persist()
+                report = compare(live_view(session.engine), live_view(self.reopen(session.id).engine))
                 self.assertTrue(report["khop"], json.dumps(report, ensure_ascii=False)[:1500])
                 inputs = [e for e in session.engine.inputs if e]
                 seen["bi_che"] += sum("an_noi_dung" in e for e in inputs)
                 seen["cap_lai"] += sum(bool(e.get("cap_lai")) for e in inputs)
                 seen["sua"] += sum(e["loai"] == "sua" for e in inputs)
                 seen["thu_hoi"] += sum(e["loai"] == "thu_hoi_tin" for e in inputs)
-                for entry in session.engine.plat.log:
-                    seen["thu_lai"] += entry["ly_do"] == "nen_tang_tam_loi"
-                    seen["khong_cho_go"] += entry["ly_do"] == "nen_tang_khong_cho_go"
-                    seen["tao"] += entry["chap_nhan"] and entry["lenh"]["hanh_dong"] == "tao"
+                self.assertEqual(session.engine.plat.log, [])
         for key, count in seen.items():   # Confirm randomized cases cover lifecycle branches.
             self.assertGreater(count, 0, key)
 
-    def test_known_pair_creates_updates_and_removes_card(self):
+    def test_saved_commands_create_update_and_remove_card(self):
         session = Session.create(self.store, people=_people(), display_delay=1)
         session.tick()
         session.send("B", "Số tài khoản của anh là 9988 7766 55", "a")
         session.tick()
         session.send("B", "Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 1234 5678 90 giúp anh gấp nhé", "b")
+        recorded_command(session, "tao", text="Saved card 1234567890")
         session.tick()
         self.assertIsNone(session.engine.screen_entry("A"))      # Delay display by one tick.
         session.tick()
@@ -157,11 +151,13 @@ class LiveSessions(Base):
         self.assertIn("1234567890", card["noi_dung"])
         self.assertIsNone(session.engine.screen_entry("B"))      # Do not show cards to senders.
         session.edit("B", "m2", "Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 5555 6666 77 giúp anh gấp nhé", "c")
+        recorded_command(session, "cap_nhat", text="Saved card 5555666677")
         session.tick(), session.tick()
         card = session.engine.screen_entry("A")["the"]
         self.assertIn("5555666677", card["noi_dung"])
         self.assertEqual(card["phien_ban"], 2)
         session.withdraw("B", "m2", "d")
+        recorded_command(session, "go")
         session.tick(), session.tick()
         self.assertIsNone(session.engine.screen_entry("A")["the"])
 
@@ -178,7 +174,8 @@ class LiveSessions(Base):
         session.permission("A", "m1", True, "b")          # Deliver cap_lai after renewed permission.
         session.tick(), session.tick()
         self.assertTrue(any(e and e.get("cap_lai") for e in session.engine.inputs))
-        self.assertIsNotNone(session.engine.screen_entry("A")["the"])
+        self.assertIsNone(session.engine.screen_entry("A"))
+        assert_retired(self, session)
 
     def test_idempotent_requests_and_author_checks(self):
         session = Session.create(self.store, people=_people())
@@ -212,7 +209,9 @@ class LiveSessions(Base):
         self.assertTrue(restored.restore["khop"], restored.restore)
         self.assertEqual(restored.engine.rows[:len(before)], before)      # Keep original measurements.
         restored.tick(), restored.tick()
-        self.assertIsNotNone(restored.engine.screen_entry("A")["the"])
+        self.assertIsNone(restored.engine.screen_entry("A"))
+        self.assertTrue(any(e and e.get("tin") == "m2" for e in restored.engine.inputs))
+        assert_retired(self, restored)
         again = self.reopen(session.id)
         self.assertTrue(again.restore["khop"])
         self.assertEqual(len(again.engine.rows), len(restored.engine.rows))
@@ -226,22 +225,23 @@ class LiveSessions(Base):
             session.tick()
         ops_before = list(self.store.db.execute("SELECT * FROM thao_tac ORDER BY so"))
         rows_before = list(self.store.db.execute("SELECT * FROM vet ORDER BY so"))
-        same = session.replay("v1")
-        self.assertTrue(same["tuong_duong"]["khop"])
-        other = session.replay("im_lang")
-        self.assertIsNone(other["tuong_duong"])
-        self.assertTrue(other["so_sanh_he"]["dau_vao_giong_nhau"])
-        self.assertEqual(other["so_sanh_he"]["phat_lai"]["lenh"], 0)
+        assert_retired(self, session)
+        assert_retired(self, session, "im_lang")
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM phat_lai").fetchone()[0], 0)
         self.assertEqual(list(self.store.db.execute("SELECT * FROM thao_tac ORDER BY so")), ops_before)
         self.assertEqual(list(self.store.db.execute("SELECT * FROM vet ORDER BY so")), rows_before)
 
-    def test_silent_system_swaps_without_ui_change(self):
-        session = Session.create(self.store, people=_people(), system="im_lang")
+    def test_silent_system_is_retired_and_no_core_does_not_emit_cards(self):
+        with self.assertRaises(Refused) as blocked:
+            Session.create(self.store, people=_people(), system="im_lang")
+        self.assertEqual(blocked.exception.status, 410)
+        session = Session.create(self.store, people=_people())
         session.send("B", "Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 1234 5678 90 giúp anh gấp nhé", "a")
         session.tick(), session.tick()
         self.assertEqual(session.engine.plat.log, [])
-        self.assertTrue(all(d["muon"] == "khong" for r in session.engine.rows for d in r["quyet_dinh"]))
-        self.assertTrue(compare(live_view(session.engine), simulate(session.engine.stream(), "im_lang"))["khop"])
+        self.assertTrue(all(r["he"] == NO_CORE and r["quyet_dinh"] == [] for r in session.engine.rows))
+        with self.assertRaises(RetiredCore):
+            simulate(session.engine.stream(), "im_lang")
 
 
 class RetryOriginAfterRestore(Base):
@@ -256,12 +256,14 @@ class RetryOriginAfterRestore(Base):
             session.tick()
             session.outage(True, "tam-loi")
             session.send("B", "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.", "tin2")
+            recorded_command(session, "tao", state="se_thu_lai")
             session.tick()
             clock.return_value = 101_000_000_000
             if reopen:
                 session = self.reopen(session.id)
                 self.assertTrue(session.restore["khop"])
             session.outage(False, "het-loi")
+            recorded_command(session, "tao", timer=True)
             session.tick(), session.tick()
         sends = [s for r in session.engine.rows for s in r["gui"]]
         self.assertEqual([s["nen_tang"]["chap_nhan"] for s in sends], [False, True])
@@ -365,6 +367,7 @@ class InspectorBase(Base):
         session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "1")
         session.tick()
         session.send("B", "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5858 gấp nhé.", "2")
+        recorded_command(session, "tao")
         session.tick()
         pending = inspect_state(session, 0)["lenh"][0]
         session.tick()
@@ -372,10 +375,12 @@ class InspectorBase(Base):
         session.ack("A", 0, "visible")
         confirmed = inspect_state(session, 0)["lenh"][0]
         session.edit("B", "m2", "Tài khoản cũ đang đối soát, chuyển giúp 12 triệu vào tk 2929 5757 gấp nhé.", "3")
+        recorded_command(session, "cap_nhat")
         session.tick(), session.tick()
         session.revocable(False, "4")
         session.tick()
         session.permission("B", "m2", False, "5")
+        recorded_command(session, "go", state="tu_choi")
         session.tick(), session.tick()
         session.send("B", self.SECRET, "6", readable=False)
         session.tick()
@@ -432,7 +437,7 @@ class InspectorViews(InspectorBase):
         self.assertNotIn("Mây", view)
         self.assertIn("🔒", view)
         source = INSPECT_JS.read_text(encoding="utf-8")
-        box = source[source.index("function deliveredBox"):source.index("function processingBox")]
+        box = source[source.index("function deliveredBody"):source.index("function limitsBody")]
         self.assertNotIn("truthOf", box)
         self.assertIn("deliveredView(e, r.dong, who)", box)
 
@@ -451,7 +456,10 @@ class InspectorViews(InspectorBase):
         source = INSPECT_JS.read_text(encoding="utf-8")       # Use the tested function with the displayed filter.
         self.assertIn("shown = detailTarget(rows, currentFilter(), selected, follow);", source)
         self.assertIn("let list = visibleRows(rows, currentFilter());", source)
-        self.assertIn('onclick: () => { selected = r.i; document.getElementById("follow").checked = false;', source)
+        self.assertIn("onclick: () => selectTurn(r)", source)
+        handler = source.split("async function selectTurn(", 1)[1].split("\n}", 1)[0]
+        self.assertIn("selected = r.i;", handler)
+        self.assertIn('document.getElementById("follow").checked = false;', handler)
 
 
 class ClosedTabAndEmptyFilter(InspectorBase):
@@ -471,9 +479,11 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "b1")
         session.tick()
         session.send("B", self.UPDATE.format("5858"), "b2")
+        recorded_command(session, "tao")
         for _ in range(4):
             session.tick()
         session.edit("B", "m3", self.UPDATE.format("5757"), "b3")
+        recorded_command(session, "cap_nhat")
         session.tick()
         # Pending update. Server holds v1 and the tab has confirmed neither version.
         pending, view = self._outcomes(session, 1)
@@ -487,6 +497,7 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         session.revocable(False, "b4")
         session.tick()
         session.permission("B", "m3", False, "b5")
+        recorded_command(session, "go", state="tu_choi")
         session.tick(), session.tick()
         rejected, view = self._outcomes(session, 2)
         self.assertEqual((rejected["lenh"]["hanh_dong"], rejected["chap_nhan"]), ("go", False))
@@ -503,6 +514,7 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         session.edit("B", "m3", self.UPDATE.format("5656"), "b6")
         session.tick()
         session.permission("B", "m3", True, "b7")
+        recorded_command(session, "cap_nhat")
         session.tick()
         so = len(session.engine.plat.log) - 1
         pending, view = self._outcomes(session, so)
@@ -558,9 +570,11 @@ class ScreenHistoryClock(InspectorBase):
         session.send("B", "Sổ câu lạc bộ ghi tài khoản 4141 9090 cho buổi vẽ.", "1")
         session.tick()
         session.send("B", self.UPDATE.format("5858"), "2")
+        recorded_command(session, "tao")
         for _ in range(5):
             session.tick()
         session.edit("B", "m2", self.UPDATE.format("5757"), "3")
+        recorded_command(session, "cap_nhat")
         session.tick()                                   # At tick 7 accept update 1 for display at tick 10.
         state, _ = self._history(session)
         update = state["lenh"][1]
@@ -634,7 +648,9 @@ class Http(unittest.TestCase):
                 return error.code, json.loads(error.read())
 
     def test_end_to_end(self):
-        status, created = self.call("/api/phien", {"nguoi": _people(), "he": "v1", "tick_ms": 100, "tre_hien_thi": 1})
+        self.assertEqual(self.call("/api/phien", {"nguoi": _people(), "he": "v1"}),
+                         (410, {"loi": "core_cu_da_tat"}))
+        status, created = self.call("/api/phien", {"nguoi": _people(), "tick_ms": 100, "tre_hien_thi": 1})
         self.assertEqual(status, 201)
         sid, lan, minh = created["id"], created["cua_so"]["A"], created["cua_so"]["B"]
         for page in ("/", lan, minh, created["inspector"], "/static/inspect.js"):
@@ -646,6 +662,8 @@ class Http(unittest.TestCase):
         self.call(f"{api_minh}/gui", {"ma_yeu_cau": "2", "noi_dung":
                                       "Anh đổi số tài khoản rồi, em chuyển 5 triệu vào stk 1234 5678 90 giúp anh gấp nhé"})
         self.call(f"{api_minh}/gui", {"ma_yeu_cau": "2", "noi_dung": "bản gửi lại"})
+        with self.lab.lock:
+            recorded_command(self.lab.session(sid), "tao", text="Saved card 1234567890")
         self.lab.tick_now(sid, 2)
         status, state = self.call(f"{api_lan}/trang_thai")
         self.assertEqual([m["tin"] for m in state["tin"]], ["m1", "m2"])
@@ -667,7 +685,7 @@ class Http(unittest.TestCase):
         command = view["lenh"][0]
         self.assertTrue({"giao", "nhan", "ap_dung", "trinh_duyet"} <= set(command["moc"]))
         status, replay = self.call(f"/api/inspect/{sid}/phat_lai", {"he": "v1"})
-        self.assertTrue(replay["tuong_duong"]["khop"])
+        self.assertEqual((status, replay), (410, {"loi": "core_cu_da_tat"}))
         status, stream = self.call(f"/api/inspect/{sid}/luong")
         self.assertEqual(feed.validate(stream), [])
 

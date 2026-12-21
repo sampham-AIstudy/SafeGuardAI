@@ -5,6 +5,7 @@ replay, Inspector and HTTP transfers.
 """
 
 import base64
+import io
 import json
 import os
 import subprocess
@@ -19,15 +20,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 from simulator import feed
+from simulator.lab.fixtures.retired import FIXTURE, assert_retired, check_platform, use_recording
 from simulator.lab.fixtures.kich_ban_van_ban import play, snapshot
 from simulator.lab.layers import four_layers
 from simulator.lab.server import Handler, Lab, chat_state, inspect_state
 from simulator.lab.session import NEW_FORMAT, OLD_FORMAT, SAFEGUARD, Refused, Session, Store
-from simulator.messaging import protocol
+from simulator.messaging import protocol, replay
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-FIXTURE = json.loads((HERE / "fixtures" / "van-ban-f00ce18.json").read_text(encoding="utf-8"))
 SAMPLES = ROOT / "simulator" / "messaging" / "mau"
 PNG = (SAMPLES / "hoa-don-hu-cau.png").read_bytes()
 PDF = (SAMPLES / "hoa-don-hu-cau.pdf").read_bytes()
@@ -65,14 +66,20 @@ class OldTextFlow(Base):
     """Match the f00ce18 text baseline through lab-messaging/1 and the V1 projection."""
 
     def test_text_scenario_matches_f00ce18_baseline(self):
-        session = play(self.store)
+        create = Session.create
+
+        def with_saved_trace(*args, **kwargs):
+            return use_recording(create(*args, **kwargs), FIXTURE["xem"]["vet"])
+
+        with patch.object(Session, "create", with_saved_trace):
+            session = play(self.store)
         self.assertEqual(session.format, NEW_FORMAT)
         self.assertTrue(all("nen_tang" in op["du_lieu"] for op in session.ops if op["loai"] != "tam_loi"))
         now = snapshot(session)
         self.assertEqual(FIXTURE["commit_git"], "f00ce18")
         self.assertEqual(now["luong"], FIXTURE["luong"])
         self.assertEqual(now["xem"], FIXTURE["xem"])
-        self.assertTrue(session.replay("v1")["tuong_duong"]["khop"])
+        check_platform(self, session)
         reopened = self.reopen(session.id)
         self.assertTrue(reopened.restore["khop"] and reopened.restore["chieu_khop"])
 
@@ -86,9 +93,7 @@ class OldTextFlow(Base):
         self.assertEqual((session.format, session.rich), (OLD_FORMAT, False))
         self.assertTrue(session.restore["khop"])
         self.assertEqual(session.engine.stream(FIXTURE["luong"]["ket_thuc"]), FIXTURE["luong"])
-        replay = session.replay("v1")
-        self.assertTrue(replay["tuong_duong"]["khop"])
-        self.assertNotIn("nen_tang", replay)
+        self.assertIsNone(check_platform(self, session))
         stored = [list(r) for r in self.store.db.execute("SELECT * FROM thao_tac WHERE phien=? ORDER BY so", (sid,))]
         self.assertEqual(stored, tables["thao_tac"])
         self.assertEqual(self.store.sessions()[0]["dinh_dang"], OLD_FORMAT)
@@ -223,18 +228,16 @@ class PlatformReplay(Base):
 
     def test_replay_matches_including_platform_group(self):
         session = self.build()
-        result = session.replay("v1")
-        self.assertTrue(result["tuong_duong"]["khop"])
-        self.assertEqual(result["nen_tang"], {"luong_hop_le": True, "chieu_v1": True, "su_that_nen_tang": True,
-                                              "byte_tep": True})
-        other = session.replay("tu_khoa")
-        self.assertIsNone(other["tuong_duong"])
-        self.assertTrue(all(other["nen_tang"].values()))
+        checks, _ = check_platform(self, session)
+        self.assertEqual(checks, {"luong_hop_le": True, "chieu_v1": True, "su_that_nen_tang": True,
+                                  "byte_tep": True})
+        assert_retired(self, session, "tu_khoa")
+        self.assertTrue(all(checks.values()))
         stream = json.dumps(session.engine.stream(), ensure_ascii=False)
         for secret in ("hoa-don.png", "lich clb.pdf", protocol.sha256(PNG), "goi.zip"):
             self.assertNotIn(secret, stream)
-        saved = json.loads(self.store.db.execute("SELECT luong FROM phat_lai WHERE id=?", (result["id"],)).fetchone()[0])
-        self.assertNotIn("base64", json.dumps(saved["nen_tang"]["tai_san"]))
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM phat_lai").fetchone()[0], 0)
+        self.assertNotIn("base64", json.dumps(session.export_platform(with_bytes=False)["tai_san"]))
 
     def test_exported_platform_stream_replays_from_cli(self):
         session = self.build()
@@ -245,10 +248,18 @@ class PlatformReplay(Base):
             with open(path, "w", encoding="utf-8") as handle:
                 json.dump(exported, handle, ensure_ascii=False)
             out = os.path.join(folder, "ra")
+            with patch("sys.stderr", new_callable=io.StringIO) as errors, self.assertRaises(SystemExit) as blocked:
+                replay.main([path, "--he", "v1", "--out", out])
+            self.assertEqual(blocked.exception.code, 2)
+            self.assertIn("core_cu_da_tat", errors.getvalue())
+            self.assertFalse(Path(out).exists())
             done = subprocess.run([sys.executable, "-m", "simulator.messaging.replay", path, "--out", out],
                                   capture_output=True, text=True, cwd=ROOT)
             self.assertEqual(done.returncode, 0, done.stderr)
             summary = json.loads(done.stdout)
+            for key in ("he", "luot_xu_ly", "lenh", "man_hinh"):
+                self.assertIsNone(summary[key])
+            self.assertEqual(Path(out, "vet.jsonl").read_bytes(), b"")
             self.assertEqual((summary["loi"], summary["tep"]["thieu"], summary["tep"]["tong"]), ([], [], 3))
             self.assertEqual(json.loads(Path(out, "luong_v1.json").read_text(encoding="utf-8")), session.engine.stream())
 
@@ -318,7 +329,9 @@ class Http(unittest.TestCase):
         return status, json.loads(raw)
 
     def test_upload_download_permissions_and_limits(self):
-        status, created = self.call("/api/phien", {"nguoi": PEOPLE, "he": "v1", "tick_ms": 100, "tre_hien_thi": 1})
+        self.assertEqual(self.call("/api/phien", {"nguoi": PEOPLE, "he": "v1"}),
+                         (410, {"loi": "core_cu_da_tat"}))
+        status, created = self.call("/api/phien", {"nguoi": PEOPLE, "dinh_dang": NEW_FORMAT, "tick_ms": 100, "tre_hien_thi": 1})
         self.assertEqual(status, 201)
         sid, but, may = created["id"], "/api" + created["cua_so"]["A"], "/api" + created["cua_so"]["B"]
         b64 = base64.b64encode(PNG).decode()
@@ -380,7 +393,9 @@ class Http(unittest.TestCase):
         status, stream = self.call(f"/api/inspect/{sid}/luong")
         self.assertEqual(feed.validate(stream), [])
         status, replay = self.call(f"/api/inspect/{sid}/phat_lai", {"he": "v1"})
-        self.assertTrue(replay["tuong_duong"]["khop"] and replay["tuong_duong"]["nen_tang"]["byte_tep"])
+        self.assertEqual((status, replay), (410, {"loi": "core_cu_da_tat"}))
+        with self.lab.lock:
+            self.assertTrue(check_platform(self, self.lab.session(sid))[0]["byte_tep"])
 
 
 if __name__ == "__main__":

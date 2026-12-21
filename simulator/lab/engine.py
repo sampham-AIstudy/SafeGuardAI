@@ -57,6 +57,8 @@ class Engine:
         """Build only Lab platform systems. A retired system name needs an injected system
         (RecordedSystem); the engine never constructs a retired Core."""
         if system is None:
+            if system_name in ("v1", "im_lang", "tu_khoa"):
+                raise RetiredCore(f"core_cu_da_tat: {system_name}")
             if system_name not in LAB_SYSTEMS:
                 raise ValueError(f"unknown system: {system_name}")
             system = LAB_SYSTEMS[system_name]()
