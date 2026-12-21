@@ -7,84 +7,56 @@
 <link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
 <title>Safeguard Lab</title>
 <link rel="stylesheet" href="/static/app.css">
-<link rel="stylesheet" href="/static/v4.css">
+<link rel="stylesheet" href="/static/tone.css">
+<link rel="stylesheet" href="/static/lab.css">
 </head>
 <body>
-<main class="home">
+<main class="home2">
   <header class="mast">
-    <h1 class="brand">Safeguard Lab</h1>
-    <span class="muted">Chỉ dùng dữ liệu hư cấu</span>
+    <h1>Safeguard Lab</h1>
+    <span class="muted small">Phiên mô phỏng · chỉ dùng dữ liệu hư cấu</span>
   </header>
-  <div class="welcome">
-    <h2>Phiên mô phỏng</h2>
-  </div>
-  <details id="create">
-    <summary class="action"><span class="begin"><i data-icon="plus"></i> Tạo phiên</span><span class="return"><i data-icon="back"></i> Danh sách phiên</span></summary>
-    <form class="panel" id="new">
-      <h2>Tạo phiên</h2>
-      <label>Hội thoại <select name="kieu" id="kind">
-        <option value="lab-messaging/3" selected>3 người, 2 hội thoại</option>
-        <option value="lab-messaging/2">2 người, 1 hội thoại</option>
-      </select></label>
-      <div class="people">
-      <div class="person-head" aria-hidden="true"><span>Tên hư cấu</span><span>Bảo vệ</span><span>Danh bạ</span></div>
-      <div class="person">
-        <label><span class="slot" aria-hidden="true">A</span><span class="sr-only" id="label0">Danh tính A · có trong cả hai hội thoại</span> <input type="text" name="ten0" value="Mây" maxlength="40" required></label>
-        <label class="inline"><input type="checkbox" aria-describedby="label0" name="bv0" checked><span class="sr-only">Được Safeguard bảo vệ</span></label>
-        <label class="inline"><input type="checkbox" aria-describedby="label0" name="db0"> <span class="contacts sr-only">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
-      </div>
-      <div class="person">
-        <label><span class="slot" aria-hidden="true">B</span><span class="sr-only" id="label1">Danh tính B · nhắn với A</span> <input type="text" name="ten1" value="Sỏi" maxlength="40" required></label>
-        <label class="inline"><input type="checkbox" aria-describedby="label1" name="bv1"><span class="sr-only">Được Safeguard bảo vệ</span></label>
-        <label class="inline"><input type="checkbox" aria-describedby="label1" name="db1"> <span class="contacts sr-only">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
-      </div>
-      <div class="person" id="person2">
-        <label><span class="slot" aria-hidden="true">C</span><span class="sr-only" id="label2">Danh tính C · nhắn với A</span> <input type="text" name="ten2" value="Bút" maxlength="40"></label>
-        <label class="inline"><input type="checkbox" aria-describedby="label2" name="bv2" checked><span class="sr-only">Được Safeguard bảo vệ</span></label>
-        <label class="inline"><input type="checkbox" aria-describedby="label2" name="db2"> <span class="contacts sr-only">Đã lưu những người cùng hội thoại trong danh bạ</span></label>
-      </div>
-      </div>
-      <div class="small muted">
-        <div id="kind-note">A nhắn riêng với B và C, có thể chuyển tiếp giữa hai bên.</div>
-        Mỗi hội thoại cần ít nhất một người được bảo vệ.
-        <details><summary>Chọn “Danh bạ” nghĩa là gì?</summary>Người này đã lưu những người cùng trò chuyện vào danh bạ.</details>
-      </div>
-      <details class="fold">
-        <summary><i data-icon="settings"></i> Hệ xử lý và thời gian</summary>
-        <label>Hệ chạy độc lập <select name="he" id="systems"></select></label>
-      <details class="timing">
-        <summary>Nhịp xử lý và độ trễ</summary>
-        <div class="row2">
-          <label>Một nhịp (ms) <input type="number" name="tick_ms" value="500" min="50" max="10000" step="50"></label>
-          <label>Trễ hiển thị (nhịp) <input type="number" name="tre" value="1" min="0" max="20"></label>
+  <div class="grid">
+    <section class="card" aria-labelledby="list-title">
+      <h2 id="list-title">Phiên</h2>
+      <ul class="slist" id="list"><li class="empty small">Đang tải…</li></ul>
+    </section>
+    <section class="card" aria-labelledby="new-title">
+      <h2 id="new-title">Tạo phiên</h2>
+      <form class="new-form" id="new">
+        <label class="field">Tên phiên <input type="text" name="ten" maxlength="80" placeholder="Không bắt buộc"></label>
+        <label class="field">Hội thoại <select name="kieu" id="kind">
+          <option value="3" selected>3 người · A nhắn riêng với B và C</option>
+          <option value="2">2 người · 1 hội thoại</option>
+        </select></label>
+        <div class="who" role="group" aria-label="Người tham gia hư cấu">
+          <span aria-hidden="true"></span><span class="head" aria-hidden="true">Tên hư cấu</span><span class="head" aria-hidden="true">Bảo vệ</span><span class="head" aria-hidden="true">Danh bạ</span>
+          <span class="slot" aria-hidden="true">A</span><input type="text" name="ten0" value="Mây" maxlength="40" required aria-label="Tên người A">
+          <label><input type="checkbox" name="bv0" checked><span class="sr-only">A được Safeguard bảo vệ</span></label>
+          <label><input type="checkbox" name="db0"><span class="sr-only">A đã lưu người cùng hội thoại vào danh bạ</span></label>
+          <span class="slot" aria-hidden="true">B</span><input type="text" name="ten1" value="Sỏi" maxlength="40" required aria-label="Tên người B">
+          <label><input type="checkbox" name="bv1"><span class="sr-only">B được Safeguard bảo vệ</span></label>
+          <label><input type="checkbox" name="db1"><span class="sr-only">B đã lưu người cùng hội thoại vào danh bạ</span></label>
+          <span class="slot c3" aria-hidden="true">C</span><input class="c3" type="text" name="ten2" value="Bút" maxlength="40" aria-label="Tên người C">
+          <label class="c3"><input type="checkbox" name="bv2" checked><span class="sr-only">C được Safeguard bảo vệ</span></label>
+          <label class="c3"><input type="checkbox" name="db2"><span class="sr-only">C đã lưu người cùng hội thoại vào danh bạ</span></label>
         </div>
-        <div class="small muted">Thao tác trong một nhịp được xử lý khi nhịp đóng. Trễ hiển thị là số nhịp từ lúc nền tảng nhận lệnh đến lúc thẻ thực sự hiện.</div>
-      </details>
-      </details>
-      <div class="small muted">V1 có thể cảnh báo trong chat. V2 đánh giá riêng từ chữ và ảnh được phép đọc.</div>
-      <div class="launch">
-        <button class="primary" type="submit" value="v2">Tạo và mở Inspector V2</button>
-        <button type="submit">Tạo và mở Inspector gốc</button>
-      </div>
-    </form>
-      <details class="v4-launch fold">
-        <summary>Inspector V4</summary>
-        <a href="/static/v4.html">Xem 6 mốc bản ghi hư cấu</a>
-        <span id="mode4">Đang kiểm tra cấu hình…</span>
-        <button type="button" hidden id="start4">Tạo phiên V4 theo mẫu phiên mới</button>
-      </details>
-  </details>
-  <aside>
-      <section class="panel sessions" id="sessions">
-        <h2>Gần đây</h2>
-        <div id="list"><div class="session-item empty">Đang tải…</div></div>
-      </section>
-      <details class="hint small"><summary>Cách xem tin nhắn trong phiên</summary> Inspector có nút mở cửa sổ nhắn tin của từng danh tính. Đặt các cửa sổ cạnh nhau để thấy cùng lúc người gửi, người nhận và điều Safeguard đang làm.</details>
-    </aside>
+        <p class="note">Mỗi hội thoại cần ít nhất một người được bảo vệ.</p>
+        <details id="timing">
+          <summary>Nhịp xử lý và độ trễ hiển thị</summary>
+          <div class="row2">
+            <label>Một nhịp (ms) <input type="number" name="tick_ms" value="500" min="50" max="10000" step="50"></label>
+            <label>Trễ hiển thị (nhịp) <input type="number" name="tre" value="1" min="0" max="20"></label>
+          </div>
+        </details>
+        <button class="primary go" type="submit">Tạo và vào Chat</button>
+        <p class="note">Lab tự chọn bản Core mới nhất ngay khi tạo. Nếu Lab chưa có Core, phiên vẫn vào Chat và ghi rõ chưa có Core xử lý.</p>
+      </form>
+    </section>
+  </div>
 </main>
 <script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/home.js"></script>
-<script src="/static/start-v4.js"></script>
 </body>
 </html>

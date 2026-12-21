@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/static/safeguard.svg">
+<link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
+<title>Phiên · Safeguard Lab</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/tone.css">
+<link rel="stylesheet" href="/static/lab.css">
+</head>
+<body class="lab-page">
+<header class="lab-bar" id="bar">
+  <div class="bar-row">
+    <a class="bar-back" href="/" title="Danh sách phiên"><i data-icon="back"></i><span class="sr-only">Danh sách phiên</span></a>
+    <div class="bar-title"><b id="sname">Đang tải…</b><span class="muted small" id="smeta"></span></div>
+    <button type="button" class="bar-return" id="return" hidden></button>
+    <button type="button" class="bar-insp" id="toggle" aria-pressed="false" aria-controls="insp"><i data-icon="layers"></i><span>Inspector</span></button>
+  </div>
+  <div class="bar-row controls">
+    <div class="roles" role="group" aria-labelledby="roles-label">
+      <span class="ctl-label" id="roles-label">Đang đóng vai</span>
+      <div class="role-list" id="roles"></div>
+    </div>
+    <div class="core-ctl">
+      <span class="ctl-label" id="core-label">Core xử lý</span>
+      <button type="button" class="core-chip" id="corechip" aria-haspopup="dialog" aria-expanded="false" aria-controls="corepop" aria-describedby="core-label">Đang tải…</button>
+      <div class="core-pop" id="corepop" role="dialog" aria-label="Chọn Core xử lý" hidden></div>
+    </div>
+  </div>
+  <div class="mode-strip" id="mode" role="status" hidden></div>
+</header>
+<div class="lab-body" id="body">
+  <section class="chat-area" id="chatarea" aria-label="Chat">
+    <div class="frames" id="frames"></div>
+  </section>
+  <section class="insp" id="insp" aria-labelledby="insp-title" hidden>
+    <header class="insp-head">
+      <button type="button" class="insp-close" id="close" title="Về Chat"><i data-icon="back"></i><span>Chat</span></button>
+      <h2 id="insp-title">Inspector</h2>
+      <div class="insp-core" id="icore"></div>
+    </header>
+    <div class="insp-status" id="istatus"></div>
+    <div class="insp-main">
+      <nav class="moc-nav" aria-label="Mốc sự kiện">
+        <div class="moc-step">
+          <button type="button" id="prev" title="Mốc trước"><i data-icon="up"></i><span class="sr-only">Mốc trước</span></button>
+          <label class="sr-only" for="mocsel">Mốc đang xem</label>
+          <select id="mocsel"></select>
+          <button type="button" id="next" title="Mốc sau"><i data-icon="down"></i><span class="sr-only">Mốc sau</span></button>
+          <button type="button" id="latest" class="small">Mới nhất</button>
+        </div>
+        <label class="small muted all-ev"><input type="checkbox" id="allev"> Cả sự kiện không giao Core</label>
+        <ol class="moc-list" id="moclist"></ol>
+      </nav>
+      <article class="step" id="step" tabindex="-1" aria-live="polite"></article>
+    </div>
+  </section>
+</div>
+<script src="/static/icons.js"></script>
+<script src="/static/common.js"></script>
+<script src="/static/lab-core.js"></script>
+<script src="/static/lab.js"></script>
+</body>
+</html>

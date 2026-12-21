@@ -4,123 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="/static/safeguard.svg">
-<link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
-<title>Safeguard Inspector</title>
+<title>Inspector đã chuyển · Safeguard Lab</title>
 <link rel="stylesheet" href="/static/app.css">
-<link rel="stylesheet" href="/static/workspace.css">
+<link rel="stylesheet" href="/static/tone.css">
+<link rel="stylesheet" href="/static/lab.css">
 </head>
 <body>
-<div id="v2" hidden>
-  <header>
-    <a class="brand" href="/">Safeguard Lab</a>
-    <h1>Inspector V2</h1>
-    <div id="v2-windows"></div>
-    <a href="?v2=0">Về Inspector gốc</a>
-  </header>
-  <main>
-    <p id="v2-note">V2 chỉ nhận định từ chữ và ảnh được phép đọc. Cảnh báo trong cửa sổ chat do hệ gốc xử lý độc lập.</p>
-    <div id="v2-status" role="status">Đang kết nối V2…</div>
-    <div id="v2-content"></div>
-  </main>
-</div>
-<div class="insp">
-  <header>
-    <a class="brand" href="/" title="Về Lab">Inspector</a>
-    <div class="session-title"><h1 id="title"></h1><span id="system"></span></div>
-    <nav aria-label="Inspector">
-      <a href="#turns">Dòng xử lý</a>
-      <a href="#conversation">Hội thoại</a>
-      <a href="#overview">Thống kê</a>
-      <a href="#settings">Công cụ</a>
-    </nav>
-    <span id="tick">Đang kết nối…</span>
-    <details class="launchers">
-      <summary><i data-icon="chat"></i> Nhắn tin</summary>
-      <span id="windows"></span>
-    </details>
-  </header>
-  <div id="banner" role="status"></div>
-  <main>
-    <section id="overview" tabindex="-1" data-view="overview">
-      <h2>Thống kê phiên</h2>
-      <details class="report" name="reports" open>
-        <summary><i data-icon="activity"></i> Hoạt động của phiên</summary>
-        <div id="total"></div>
-        <p id="volume" class="muted"></p>
-        <div id="stream"></div>
-      </details>
-      <details class="report" name="reports">
-        <summary><i data-icon="layers"></i> Thống kê và thẻ theo bộ lọc</summary>
-        <section class="flow" id="flow" tabindex="0" aria-label="Tổng quan xử lý"></section>
-      </details>
-    </section>
-    <section id="settings" data-view="settings" tabindex="-1" hidden>
-      <h2>Công cụ phiên</h2>
-      <details class="fold" name="setting"><summary><i data-icon="clock"></i> Thời gian xử lý</summary>
-        <p class="muted" id="pace"></p>
-      <div class="lat" id="latency"></div>
-      </details>
-      <div class="controls">
-        <details class="fold" name="setting"><summary><i data-icon="settings"></i> Mô phỏng nền tảng</summary>
-        <button type="button" class="toggle" id="outage" title="Bật: mọi lệnh tới nền tảng bị từ chối tạm thời (Safeguard sẽ thử lại)"><span class="dot"></span>Nền tảng tạm lỗi</button>
-        <button type="button" class="toggle okon" id="revocable" title="Nền tảng có cho Safeguard gỡ thẻ không"><span class="dot"></span>Cho gỡ thẻ</button>
-        </details>
-        <details class="fold" name="setting"><summary><i data-icon="eye"></i> Quyền đọc và quan sát</summary>
-        <a id="v2-open" hidden href="?v2=1">Bật quan sát V2</a>
-        <button id="sgview" hidden title="Những gì cổng quyền nền tảng cho vai Safeguard xem lúc này">Safeguard được đọc gì lúc này?</button>
-        </details>
-        <details class="tools fold" name="setting">
-          <summary><i data-icon="play"></i> Phát lại và xuất dữ liệu</summary>
-          <div>
-            <button id="replay">Phát lại &amp; kiểm tương đương</button>
-            <strong>Luồng trước cổng có cả nội dung và người gửi của phần bị chặn.</strong>
-            <a id="export" class="small" title="Luồng safeguard-stream/1 đã chiếu, TRƯỚC cổng quyền: còn nguyên văn và người gửi của phần bị chặn. Dùng để phát lại qua Simulator; không phải điều V1 nhận.">Xuất luồng V1 (trước cổng)</a>
-            <a id="exportInputs" class="small" title="Những gì hệ thực nhận sau cổng quyền, theo lượt: phần bị chặn chỉ còn siêu dữ liệu">Xuất đầu vào thực nhận</a>
-            <a id="exportPlatform" class="small" hidden title="Luồng lab-messaging/1 kèm byte tệp, phát lại bằng simulator.messaging.replay">Xuất nền tảng</a>
-          </div>
-        </details>
-      </div>
-    </section>
-    <div id="workspace" hidden>
-      <div class="filters">
-        <select class="small" id="convFilter" aria-label="Hội thoại" hidden title="Lọc tin và lượt xử lý theo hội thoại"></select>
-        <label data-view="turns" title="Chỉ lượt có ứng viên, cảnh báo hoặc lệnh"><input type="checkbox" id="onlyAction"> Có ứng viên hoặc lệnh</label>
-        <button class="small" id="clearsel" hidden>Bỏ lọc tin</button>
-        <span id="filterNote" class="muted"></span>
-        <a href="#turns" data-view="conversation">Xem lượt <i data-icon="next"></i></a>
-      </div>
-      <section data-view="turns" id="active-cards" aria-label="Thẻ nền tảng"></section>
-      <div class="col truth" data-view="conversation" hidden>
-        <div class="panel">
-          <h3 id="conversation" tabindex="-1">Hội thoại <span class="muted small">Dữ liệu nền tảng</span></h3>
-          <div class="scroll" id="truth"></div>
-        </div>
-      </div>
-      <div class="trace" data-view="turns" hidden>
-        <div class="col">
-          <div class="panel">
-            <div class="list-heading">
-              <h3 id="turns" tabindex="-1">Sự kiện <span class="muted small" id="rowcount"></span></h3>
-              <label><input type="checkbox" id="follow" checked> Theo lượt mới</label>
-            </div>
-            <div class="scroll" id="timeline"></div>
-          </div>
-        </div>
-        <div class="col">
-          <div class="panel">
-            <h3 id="selection" tabindex="-1">Chi tiết xử lý <a href="#turns"><i data-icon="back"></i> Danh sách</a></h3>
-            <div class="scroll"><div class="detail" id="detail"><div class="empty">Chọn một lượt trong Dòng xử lý để xem.</div></div></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-</div>
-<script src="/static/icons.js"></script>
-<script src="/static/common.js"></script>
-<script src="/static/inspect-core.js"></script>
-<script src="/static/inspect.js"></script>
-<script src="/static/inspect-v2.js"></script>
-<script src="/static/inspect-v3.js"></script>
+<main class="home2">
+  <h1>Inspector đã chuyển vào trang phiên</h1>
+  <p>Mỗi phiên có một Inspector đi theo Core đang chọn. Inspector cũ không còn mở để tránh chạy lại hệ đã tắt.</p>
+  <p><a id="go" href="/">Mở danh sách phiên</a></p>
+</main>
+<script src="/static/inspect-redirect.js"></script>
 </body>
 </html>

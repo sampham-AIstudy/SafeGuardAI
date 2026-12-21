@@ -36,6 +36,17 @@ let pendingJump = null;      // Scroll target after loading the selected convers
 let resetScroll = false;     // Scroll to the bottom after switching.
 let backJump = null;         // Messages scroll and evidence button before opening evidence from the warning.
 const chatUi = uiStore("chat:" + TOKEN);   // Open folds in this tab survive redraws.
+// Inside the Lab session page each role has its own frame. Only the frame the operator is looking at
+// reports receipts and rendered cards; a hidden role never reads or acknowledges anything.
+const EMBED = window.parent !== window && new URLSearchParams(location.search).has("nhung");
+let embedActive = !EMBED;
+let embedConv = null;
+let embedJump = null;          // Jump asked by the Lab page before the first state arrived.
+const onScreen = () => document.visibilityState === "visible" && embedActive;
+if (EMBED) document.documentElement.classList.add("embedded");
+function toLab(message) {
+  if (EMBED) window.parent.postMessage(message, location.origin);
+}
 
 const rich = () => !!state && String(state.dinh_dang).startsWith("lab-messaging/");
 const feature = (key) => !!(state && state.tinh_nang && state.tinh_nang[key]);
@@ -86,9 +97,39 @@ async function refresh() {
     else render();
   }
   if (forwardRedraw) forwardRedraw();
+  if (EMBED && state.hoi_thoai && state.hoi_thoai !== embedConv) {
+    embedConv = state.hoi_thoai;
+    toLab({ type: "lab-chat", hoi_thoai: embedConv });
+  }
+  if (embedJump) { const wanted = embedJump; embedJump = null; labJump(wanted); }
   loadOthers();
   flushReceipts();
 }
+
+// The Lab page opens a message from the Inspector: switch to its conversation and mark it.
+function labJump({ hoi_thoai: target, tin }) {
+  if (!state) { embedJump = { hoi_thoai: target, tin }; return; }
+  if (target && state.cac_hoi_thoai && !state.cac_hoi_thoai.some((c) => c.id === target)) {
+    toLab({ type: "lab-den-xong", ok: false, tin });
+    return;
+  }
+  if (target && state.cac_hoi_thoai && target !== state.hoi_thoai) { switchConversation(target, tin); return; }
+  const ok = jump(tin);
+  if (ok) document.querySelector(`.bubble-row[data-tin="${CSS.escape(tin)}"]`)?.setAttribute("tabindex", "-1");
+  toLab({ type: "lab-den-xong", ok, tin });
+}
+
+window.addEventListener("message", (event) => {
+  if (!EMBED || event.source !== window.parent || event.origin !== location.origin) return;
+  const data = event.data || {};
+  if (data.type === "lab-hien") {
+    const was = embedActive;
+    embedActive = data.active === true;
+    if (embedActive && !was && state) { lastSignature = ""; render(); refresh(); }
+  } else if (data.type === "lab-den" && typeof data.tin === "string") {
+    labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
+  }
+});
 
 // Load inactive conversations with outstanding receipts without writing server state.
 // Acknowledge only returned versions. Allow one in-flight fetch per conversation.
@@ -227,7 +268,7 @@ function renderGuard(me) {
     // Keep keyboard focus on the same evidence button across redraws.
     if (focusedRef) guard.querySelector(`[data-ref="${CSS.escape(focusedRef)}"]`)?.focus({ preventScroll: true });
   }
-  if (screen && !acked.has(screen.so)) {
+  if (screen && !acked.has(screen.so) && onScreen()) {
     const so = screen.so;
     requestAnimationFrame(() => requestAnimationFrame(() => {   // After browser paint.
       api(`${BASE}/da_ve`, { lenh: so, tab: document.visibilityState }, { retries: 2 }).then(() => { acked.add(so); }).catch(() => {});
@@ -552,6 +593,7 @@ function messageMenu(m) {
     if (!m.chuyen_tiep) items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
     items.push(el("button", { type: "button", onclick: () => { menuFor = null; withdraw(m.tin); } }, "Thu hồi"));
   }
+  if (EMBED) items.push(el("button", { type: "button", onclick: () => { menuFor = null; lastSignature = ""; render(); toLab({ type: "lab-inspector", tin: m.tin }); } }, "Xem trong Inspector"));
   items.push(el("div", { class: "menu-title research" }, "Nghiên cứu · Safeguard được đọc"));
   if (m.quyen_phan) {
     for (const p of m.phan) {
@@ -796,13 +838,14 @@ function observeRows() {
 // Multiple tabs are safe because the server deduplicates by message, version, person and level.
 let receiptRetryAt = 0, receiptBackoff = 500;
 async function flushReceipts() {
-  if (!state || !feature("bien_nhan") || flushing || Date.now() < receiptRetryAt) return;
+  if (!state || !feature("bien_nhan") || flushing || Date.now() < receiptRetryAt || !embedActive) return;
   // Inactive phase 3 chats acknowledge only versions in their loaded responses.
   const items = ChatCore.windowReceipts(state, seen, document.visibilityState === "visible", pending, otherViews);
   if (!items.length) return;
   flushing = true;
   try {
     for (const planned of ChatCore.receiptBatches(items, (state.gioi_han && state.gioi_han.bien_nhan_moi_lo) || 200)) {
+      if (!embedActive) break;   // The operator switched role while this batch was planned.
       const visible = document.visibilityState === "visible";
       const batch = planned.filter((i) => (visible || i.muc !== "doc") && !pending.has(`${i.tin}@${i.ban}:${i.muc}`));
       if (!batch.length) continue;
@@ -1032,7 +1075,8 @@ document.addEventListener("keydown", (event) => {
     document.querySelector(`.bubble-row[data-tin="${CSS.escape(String(tin))}"] .more`)?.focus();
     return;
   }
-  if (backJump && !event.target.closest?.("textarea, input, .editor")) { event.preventDefault(); returnFromJump(); }
+  if (backJump && !event.target.closest?.("textarea, input, .editor")) { event.preventDefault(); returnFromJump(); return; }
+  if (EMBED && !event.target.closest?.("textarea, input, .editor")) { event.preventDefault(); toLab({ type: "lab-esc" }); }
 });
 for (const key of ["chu", "tep"]) {
   document.getElementById(`share-${key}`).addEventListener("change", (event) => {
@@ -1282,4 +1326,10 @@ document.getElementById("mic").addEventListener("click", () => {
 window.addEventListener("pagehide", cancelRecording);
 
 refresh();
-setInterval(refresh, 400);
+// A hidden role in the Lab page polls slowly; it still keeps its drafts and conversation.
+let lastPoll = 0;
+setInterval(() => {
+  if (!embedActive && Date.now() - lastPoll < 2000) return;
+  lastPoll = Date.now();
+  refresh();
+}, 400);
