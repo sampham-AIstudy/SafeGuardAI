@@ -64,6 +64,12 @@ const LabCore = (() => {
     }
   }
 
+  // A normal Lab with no Core answers core: {} (only phien_ban_quyen on /core). Then the page shows Chat only:
+  // no Core control, strip, timeline view, Inspector or prompt (#9200).
+  function hasCore(block) {
+    return !!block && (!!block.che_do_lab || !!block.core_cu);
+  }
+
   function selectionState(block) {
     if (!block) return { code: "dang_tai", text: "Đang tải Core…" };
     if (block.core_cu) return { code: "phien_cu", text: `Phiên cũ · hệ ${block.core_cu.ma} đã tắt, không chạy lại` };
@@ -308,8 +314,8 @@ const LabCore = (() => {
         const rebuilt = s.che_do_xu_ly === "dung_lai";
         const title = rebuilt ? "Dựng lại" : "Trực tiếp";
         const text = rebuilt
-          ? `${name} xử lý mốc này sau khi được chọn, chỉ với sự kiện đến mốc ${s.moc}. Đây không phải điều ${name} làm lúc sự kiện diễn ra.`
-          : `${name} xử lý mốc này khi sự kiện đến, lúc đang được chọn.`;
+          ? `Xử lý sau khi chọn bản, chỉ với sự kiện đến mốc ${s.moc}. Không phải lúc sự kiện diễn ra.`
+          : "Xử lý lúc sự kiện đến, khi bản này đang được chọn.";
         return { tone: "ok", title, text };
       }
       default: return { tone: "neutral", title: s.trang_thai || "Không rõ", text: "" };
@@ -328,27 +334,112 @@ const LabCore = (() => {
     return { moc: top, ok: top <= step.moc };
   }
 
-  function platformLines(step) {
-    const n = step && step.nen_tang;
-    if (!step || step.trang_thai !== "xong") return [{ k: "Quyết định", v: "Chưa có: bước chưa xong." }];
-    if (!n || n.quyet_dinh === null || n.quyet_dinh === undefined) {
-      const why = n && n.ly_do === "dung_lai_khong_xet_canh_bao" ? "Kết quả dựng lại không được xét cảnh báo, không có cảnh báo hồi tố."
-        : n && n.ly_do === "bo_chon_truoc_khi_xong" ? "Bản này bị bỏ chọn trước khi xong, kết quả không đi tới nền tảng."
-          : "Không có quyết định của nền tảng.";
-      return [{ k: "Quyết định", v: why }, { k: "Hiển thị", v: "Không có thẻ." }, { k: "Đã đọc", v: "Không áp dụng vì không có thẻ." }];
+  // ---- Platform decision for the selected version, as two separate rows (#9200, #9217) ----
+  // The platform records at most one decision per (version, mốc), made either while the version rebuilt history
+  // (dung_lai: recorded only, never sent into Chat) or when the event arrived (truc_tiep). Both rows are always
+  // shown so the reader sees which one is empty and why.
+  const DECISION_WHY = { ket_qua_bo_thu_khong_phat_the: "bộ thử không phát thẻ", nen_tang_chua_co_chinh_sach: "nền tảng chưa có chính sách phát thẻ" };
+  function decisionText(n) {
+    if (!n || n.quyet_dinh === null || n.quyet_dinh === undefined) return null;
+    const what = n.quyet_dinh === "khong_canh_bao" ? "Không cảnh báo" : n.quyet_dinh === "canh_bao" ? "Cảnh báo" : String(n.quyet_dinh);
+    return { v: what, why: DECISION_WHY[n.ly_do] || n.ly_do || "" };
+  }
+  function platformRows(step) {
+    if (!step || step.trang_thai !== "xong") return { pending: "Chưa có: bước chưa xong.", rows: [] };
+    const n = step.nen_tang;
+    const d = decisionText(n);
+    const mode = (n && n.che_do_xu_ly) || step.che_do_xu_ly;
+    const sent = n && n.phat_vao_chat ? "Có gửi vào Chat." : "Chỉ ghi lại, không gửi vào Chat, không có cảnh báo hồi tố.";
+    const none = step.ly_do_chua_xet === "bo_chon_truoc_khi_xong" ? "Không có · bản này bị bỏ chọn trước khi xong"
+      : step.ly_do_chua_xet === "dung_lai_khong_xet_canh_bao" ? "Không có · kết quả dựng lại không được xét cảnh báo, không có cảnh báo hồi tố"
+        : "Không có quyết định";
+    const rebuilt = mode === "dung_lai";
+    const row = (k, mine) => {
+      if (mine && d) return { k, v: d.v, note: [d.why, k === "Dựng lại" ? sent : n && n.phat_vao_chat === false ? "Không gửi vào Chat." : ""].filter(Boolean).join(" · ") };
+      if (mine) return { k, v: none, note: "" };
+      return { k, v: k === "Trực tiếp" ? "Không có · lúc sự kiện đến chưa chọn bản này" : "Không có · mốc này xử lý trực tiếp", note: "", empty: true };
+    };
+    return { pending: null, rows: [row("Dựng lại", rebuilt), row("Trực tiếp", !rebuilt)] };
+  }
+
+  // ---- Strip and timeline cells (content-free) ----
+  // From one platform event of the index and the selected version's /buoc row: no text, no snippet, only kinds,
+  // flags and statuses. inp: "ok" | "part" (some part hidden or removed) | "none" (not processed) | "dang" | "loi" | "na";
+  // as: "co" | "khong" | "xet" (needs re-review: the value is not shown) | "none"; pf: "canh_bao" | "khong" | "none".
+  function cells(ev, item) {
+    const kinds = ev && ev.giao_core;
+    if (!kinds) return { inp: "na", as: "none", pf: "none", re: false, rv: false, st: "khong_giao_core" };
+    const st = item ? item.trang_thai : "chua_xu_ly";
+    const hiddenPart = Array.isArray(ev.phan) && ev.phan.some((p) => p && p.an);
+    const removed = !!(item && item.an_sau_xu_ly && item.an_sau_xu_ly.length);
+    const inp = st === "xong" ? (hiddenPart || removed ? "part" : "ok") : st === "dang_xu_ly" ? "dang" : st === "loi" ? "loi" : "none";
+    const rv = !!(item && item.can_xet_lai);
+    const as = st !== "xong" ? "none" : rv ? "xet" : item.nhan_dinh && item.nhan_dinh.co ? "co" : item.nhan_dinh ? "khong" : "none";
+    const n = item && item.nen_tang;
+    const pf = !n || n.quyet_dinh === null || n.quyet_dinh === undefined ? "none" : n.quyet_dinh === "khong_canh_bao" ? "khong" : "canh_bao";
+    return { inp, as, pf, re: !!(item && item.che_do_xu_ly === "dung_lai"), rv, st };
+  }
+
+  // Words for the same cells (tooltips, timeline rows and screen readers).
+  const CELL_WORDS = {
+    inp: { ok: "đủ phần", part: "có phần ẩn/gỡ", none: "chưa xử lý", dang: "đang xử lý", loi: "lỗi", na: "không giao Core" },
+    as: { co: "có nhận định", khong: "không có nhận định", xet: "cần xét lại", none: "—" },
+    pf: { canh_bao: "cảnh báo", khong: "không cảnh báo", none: "không có quyết định" },
+  };
+  const cellWord = (lane, code) => (CELL_WORDS[lane] && CELL_WORDS[lane][code]) || code;
+
+  // Where the selected version switched from rebuilding to live: last mốc it rebuilt (lan_chon.tai_moc).
+  function cutAt(block) {
+    const at = block && block.lan_chon && block.lan_chon.tai_moc;
+    return Number.isInteger(at) && block.dang_chon ? at : null;
+  }
+
+  // One line for a platform event shown in Chat or the strip. Content-free.
+  function systemLine(ev, people) {
+    const who = ev.nguoi ? personName(people, ev.nguoi) : "";
+    const part = typeof ev.phan === "string" ? (ev.phan.startsWith("c") ? "chữ" : "tệp") : "";
+    switch (ev.loai) {
+      case "mo_hoi_thoai": return `${who || "Nền tảng"} mở hội thoại`;
+      case "quyen": return `${who ? who + " " : ""}${ev.doc_duoc ? "cấp lại" : "rút"} quyền đọc ${part} ${ev.tin}`.replace(/\s+/g, " ").trim();
+      case "thu_hoi_tin": return `${who ? who + " " : ""}thu hồi ${ev.tin}`;
+      default: return eventLabel(ev, people, []).title;
     }
-    const reason = { ket_qua_bo_thu_khong_phat_the: "bộ thử không phát thẻ", nen_tang_chua_co_chinh_sach: "nền tảng chưa có chính sách phát thẻ" }[n.ly_do] || n.ly_do;
-    if (n.quyet_dinh === "khong_canh_bao") {
-      return [{ k: "Quyết định", v: `Không cảnh báo · ${reason}` }, { k: "Hiển thị", v: "Không có thẻ." }, { k: "Đã đọc", v: "Không áp dụng vì không có thẻ." }];
-    }
-    return [{ k: "Quyết định", v: `${n.quyet_dinh} · ${reason}` },
-      { k: "Hiển thị", v: "Chưa có dữ liệu nối quyết định này với thẻ đã hiện." },
-      { k: "Đã đọc", v: "Chưa có dữ liệu biên nhận đọc cho quyết định này." }];
+  }
+
+  // Mốc whose record lost a source because of this withdrawal or recall (from /buoc an_sau_xu_ly).
+  function affectedBy(ev, steps) {
+    if (!ev || !ev.tin || (ev.loai !== "quyen" && ev.loai !== "thu_hoi_tin")) return [];
+    const hit = (src) => {
+      const s = parseSource(src);
+      return !!s && s.tin === ev.tin && (ev.loai === "thu_hoi_tin" || typeof ev.phan !== "string" || s.phan === ev.phan);
+    };
+    return ((steps && steps.buoc) || []).filter((b) => (b.an_sau_xu_ly || []).some(hit)).map((b) => b.moc);
+  }
+
+  // The three fact cells at the top of a record. Each states one part; none of them is a verdict.
+  function facts(step) {
+    const input = step && step.dau_vao;
+    const msgs = input ? (input.lich_su || []).length + (input.su_kien && input.su_kien.tin && (input.su_kien.loai === "tin" || input.su_kien.loai === "sua") ? 1 : 0) : 0;
+    const other = input && input.su_kien && !(input.su_kien.loai === "tin" || input.su_kien.loai === "sua");
+    const removed = (step && step.an_sau_xu_ly) || [];
+    const missing = (step && step.thieu_nguon) || [];
+    const done = step && step.trang_thai === "xong";
+    const r = step && step.ket_qua;
+    const d = step ? decisionText(step.nen_tang) : null;
+    return [
+      { k: "Đầu vào", v: input ? `${msgs} tin${other ? " + 1 sự kiện" : ""}` : "Chưa có",
+        s: removed.length ? `${removed.length} phần đã gỡ` : missing.length ? `${missing.length} phần thiếu` : input ? "không thiếu nguồn" : "" },
+      { k: "Nhận định", v: !done ? "Chưa có" : r && r.loai === "bo_thu" ? "Không có" : r && r.danh_gia !== undefined && r.danh_gia !== null ? "Có (dạng thô)" : "Không có",
+        s: !done ? "" : r && r.loai === "bo_thu" ? "bộ thử không đánh giá" : "" },
+      { k: "Nền tảng", v: !done ? "Chưa có" : d ? d.v : "Không có",
+        s: !done ? "" : step.che_do_xu_ly === "dung_lai" ? "dựng lại · chỉ ghi lại" : "trực tiếp" },
+    ];
   }
 
   // Plain words for a failed request: HTTP status when the server answered, otherwise a lost connection.
   function failText(error) {
     if (error && error.code === "khong_co_phien_ban_quyen") return "phản hồi thiếu hoặc mâu thuẫn số phiên bản quyền";
+    if (error && error.name === "TimeoutError") return "máy chủ không trả lời kịp";
     if (error && error.status) return `máy chủ trả lỗi HTTP ${error.status}${error.code ? ` (${error.code})` : ""}`;
     return "mất kết nối tới máy chủ";
   }
@@ -365,6 +456,7 @@ const LabCore = (() => {
   return { CORE_KINDS, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
     selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
-    missingText, hiddenText, listState, stepHeadline, inputHorizon, platformLines };
+    missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, cells, cellWord, cutAt,
+    systemLine, affectedBy, facts };
 })();
 if (typeof module !== "undefined") module.exports = LabCore;

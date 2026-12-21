@@ -22,6 +22,97 @@ assert.equal(C.stepMatches({ phien: "p1", core: { ma: "thu-a" }, moc: 10 }, want
 assert.equal(C.stepMatches({ phien: "p2", core: { ma: "thu-a" }, moc: 8 }, want), false);
 assert.equal(C.stepMatches(null, want), false);
 
+// #9235: nothing about Core is shown unless the session has a Lab Core mode or a legacy Core.
+assert.equal(C.hasCore({}), false, "empty /core block: no Core outside the technical test mode");
+assert.equal(C.hasCore(null), false);
+assert.equal(C.hasCore({ che_do_lab: "kiem_thu", tinh_trang: "ok" }), true);
+assert.equal(C.hasCore({ core_cu: { ma: "cu" } }), true);
+
+// Platform decision as two rows: the rebuild row is recorded only; the live row explains why it is empty.
+{
+  const decided = (mode) => ({ trang_thai: "xong", che_do_xu_ly: mode, nen_tang: { che_do_xu_ly: mode, quyet_dinh: "khong_canh_bao", ly_do: "ket_qua_bo_thu_khong_phat_the", phat_vao_chat: false } });
+  const re = C.platformRows(decided("dung_lai"));
+  assert.equal(re.pending, null);
+  assert.deepEqual(re.rows.map((r) => r.k), ["Dựng lại", "Trực tiếp"]);
+  assert.equal(re.rows[0].v, "Không cảnh báo");
+  assert.match(re.rows[0].note, /bộ thử không phát thẻ/);
+  assert.match(re.rows[0].note, /không gửi vào Chat/);
+  assert.match(re.rows[0].note, /hồi tố/, "a rebuilt decision never becomes a retroactive warning");
+  assert.equal(re.rows[1].empty, true);
+  assert.match(re.rows[1].v, /chưa chọn bản này/);
+  const live = C.platformRows(decided("truc_tiep"));
+  assert.equal(live.rows[1].v, "Không cảnh báo");
+  assert.equal(live.rows[0].empty, true);
+  assert.doesNotMatch(live.rows[1].note, /hồi tố/);
+  const dropped = C.platformRows({ trang_thai: "xong", che_do_xu_ly: "dung_lai", nen_tang: null, ly_do_chua_xet: "dung_lai_khong_xet_canh_bao" });
+  assert.match(dropped.rows[0].v, /không có cảnh báo hồi tố/);
+  assert.match(C.platformRows({ trang_thai: "xong", che_do_xu_ly: "truc_tiep", nen_tang: null, ly_do_chua_xet: "bo_chon_truoc_khi_xong" }).rows[1].v, /bị bỏ chọn/);
+  assert.ok(C.platformRows({ trang_thai: "dang_xu_ly" }).pending);
+}
+
+// Strip cells are content-free codes from the event kinds and the /buoc row.
+{
+  const ev = { moc: 4, loai: "tin", tin: "m2", giao_core: ["chu", "tep"], phan: [{ ma: "c1", loai: "chu" }, { ma: "f1", loai: "tep", an: true }] };
+  const done = { moc: 4, trang_thai: "xong", che_do_xu_ly: "dung_lai", can_xet_lai: false, an_sau_xu_ly: [], nhan_dinh: { co: false }, nen_tang: { quyet_dinh: "khong_canh_bao" } };
+  assert.deepEqual(C.cells(ev, done), { inp: "part", as: "khong", pf: "khong", re: true, rv: false, st: "xong" });
+  const revoked = { ...done, can_xet_lai: true, an_sau_xu_ly: ["m2.v1.f1"] };
+  assert.equal(C.cells({ ...ev, phan: [{ ma: "c1", loai: "chu" }] }, revoked).inp, "part", "removed after processing counts as partial");
+  assert.equal(C.cells(ev, revoked).as, "xet", "needs re-review hides the assessment value");
+  assert.equal(C.cells(ev, { ...done, nhan_dinh: { co: true }, nen_tang: { quyet_dinh: "canh_bao" }, che_do_xu_ly: "truc_tiep" }).pf, "canh_bao");
+  assert.deepEqual(C.cells(ev, null), { inp: "none", as: "none", pf: "none", re: false, rv: false, st: "chua_xu_ly" });
+  assert.equal(C.cells(ev, { moc: 4, trang_thai: "dang_xu_ly" }).inp, "dang");
+  assert.equal(C.cells({ moc: 5, loai: "bien_nhan" }, null).inp, "na");
+  for (const value of Object.values(C.cells(ev, done))) assert.notEqual(typeof value, "object", "cells carry no nested data");
+  assert.equal(C.cellWord("as", "xet"), "cần xét lại");
+  assert.equal(C.cellWord("pf", "none"), "không có quyết định");
+}
+
+// Cut between rebuilt and live mốc: only for the version currently selected.
+assert.equal(C.cutAt({ dang_chon: "thu-b", lan_chon: { tai_moc: 9 } }), 9);
+assert.equal(C.cutAt({ dang_chon: null, lan_chon: { tai_moc: 9 } }), null);
+assert.equal(C.cutAt({ dang_chon: "thu-b" }), null);
+assert.equal(C.cutAt(null), null);
+
+// Platform lines in Chat carry no message text.
+{
+  const people = [{ id: "A", ten: "Mây" }, { id: "B", ten: "Sỏi" }];
+  assert.equal(C.systemLine({ loai: "mo_hoi_thoai" }, people), "Nền tảng mở hội thoại");
+  assert.equal(C.systemLine({ loai: "quyen", nguoi: "B", tin: "m2", phan: "f1", doc_duoc: false }, people), "Sỏi rút quyền đọc tệp m2");
+  assert.equal(C.systemLine({ loai: "quyen", nguoi: "B", tin: "m2", phan: "c1", doc_duoc: true }, people), "Sỏi cấp lại quyền đọc chữ m2");
+  assert.equal(C.systemLine({ loai: "thu_hoi_tin", nguoi: "B", tin: "m5" }, people), "Sỏi thu hồi m5");
+}
+
+// Mốc that lost a source because of a withdrawal or a recall.
+{
+  const steps = { buoc: [{ moc: 4, an_sau_xu_ly: ["m2.v1.f1"] }, { moc: 5, an_sau_xu_ly: ["m2.v1.f1", "m3.v1.c1"] }, { moc: 6, an_sau_xu_ly: ["m2.v1.c1"] }, { moc: 7 }] };
+  assert.deepEqual(C.affectedBy({ loai: "quyen", tin: "m2", phan: "f1" }, steps), [4, 5]);
+  assert.deepEqual(C.affectedBy({ loai: "thu_hoi_tin", tin: "m2" }, steps), [4, 5, 6]);
+  assert.deepEqual(C.affectedBy({ loai: "tin", tin: "m2" }, steps), []);
+  assert.deepEqual(C.affectedBy({ loai: "quyen", tin: "m2", phan: "f1" }, null), []);
+}
+
+// The three fact cells state parts, never a verdict.
+{
+  const step = { trang_thai: "xong", che_do_xu_ly: "dung_lai", an_sau_xu_ly: ["m2.v1.f1"], thieu_nguon: [],
+    dau_vao: { lich_su: [{ tin: "m1" }, { tin: "m0" }], su_kien: { loai: "tin", tin: "m2" } },
+    ket_qua: { loai: "bo_thu" }, nen_tang: { quyet_dinh: "khong_canh_bao" } };
+  const f = C.facts(step);
+  assert.deepEqual(f.map((x) => x.k), ["Đầu vào", "Nhận định", "Nền tảng"]);
+  assert.equal(f[0].v, "3 tin");
+  assert.equal(f[0].s, "1 phần đã gỡ");
+  assert.equal(f[1].v, "Không có");
+  assert.equal(f[1].s, "bộ thử không đánh giá");
+  assert.equal(f[2].v, "Không cảnh báo");
+  assert.match(f[2].s, /chỉ ghi lại/);
+  const pending = C.facts({ trang_thai: "dang_xu_ly" });
+  assert.deepEqual(pending.map((x) => x.v), ["Chưa có", "Chưa có", "Chưa có"]);
+  assert.equal(C.facts({ ...step, dau_vao: { lich_su: [], su_kien: { loai: "quyen", tin: "m2" } } })[0].v, "0 tin + 1 sự kiện");
+}
+
+// A bounded request that ran out of time is reported as such, not as a lost connection.
+assert.equal(C.failText(Object.assign(new Error("t"), { name: "TimeoutError" })), "máy chủ không trả lời kịp");
+assert.equal(C.failText(new TypeError("Failed to fetch")), "mất kết nối tới máy chủ");
+
 // Mốc of a message is the latest send or edit event, not the message number.
 const index = {
   moc: [

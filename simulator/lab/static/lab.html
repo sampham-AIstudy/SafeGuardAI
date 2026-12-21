@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/static/safeguard.svg">
-<link rel="preload" as="font" href="/static/lato-normal.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="/static/inconsolata-regular.ttf" type="font/ttf" crossorigin>
 <title>Phiên · Safeguard Lab</title>
 <link rel="stylesheet" href="/static/app.css">
 <link rel="stylesheet" href="/static/tone.css">
@@ -13,50 +13,58 @@
 </head>
 <body class="lab-page">
 <header class="lab-bar" id="bar">
-  <div class="bar-row">
-    <a class="bar-back" href="/" title="Danh sách phiên"><i data-icon="back"></i><span class="sr-only">Danh sách phiên</span></a>
-    <div class="bar-title"><b id="sname">Đang tải…</b><span class="muted small" id="smeta"></span></div>
-    <button type="button" class="bar-return" id="return" hidden></button>
-    <button type="button" class="bar-insp" id="toggle" aria-pressed="false" aria-controls="insp"><i data-icon="layers"></i><span>Inspector</span></button>
+  <a class="bar-back" href="/" title="Danh sách phiên"><i data-icon="back"></i><span class="sr-only">Danh sách phiên</span></a>
+  <div class="bar-title"><b id="sname">Đang tải…</b><span class="muted small" id="smeta"></span></div>
+  <div class="roles" role="group" aria-label="Đang đóng vai"><div class="role-list" id="roles"></div></div>
+  <button type="button" class="bar-return" id="return" hidden></button>
+  <div class="seg" id="seg" role="group" aria-label="Cách xem" hidden>
+    <button type="button" id="v-chat" aria-pressed="true">Chat</button>
+    <button type="button" id="v-dong" aria-pressed="false" title="Dòng mốc: mọi mốc của phiên">Dòng mốc</button>
   </div>
-  <div class="bar-row controls">
-    <div class="roles" role="group" aria-labelledby="roles-label">
-      <span class="ctl-label" id="roles-label">Đang đóng vai</span>
-      <div class="role-list" id="roles"></div>
-    </div>
-    <div class="core-ctl">
-      <span class="ctl-label" id="core-label">Core xử lý</span>
-      <button type="button" class="core-chip" id="corechip" aria-haspopup="dialog" aria-expanded="false" aria-controls="corepop" aria-describedby="core-label">Đang tải…</button>
-      <div class="core-pop" id="corepop" role="dialog" aria-label="Chọn Core xử lý" hidden></div>
-    </div>
+  <div class="core-ctl" id="corectl" hidden>
+    <button type="button" class="core-chip" id="corechip" aria-haspopup="dialog" aria-expanded="false" aria-controls="corepop" title="Core xử lý phiên">Đang tải…</button>
+    <div class="core-pop" id="corepop" role="dialog" aria-label="Chọn Core xử lý" hidden></div>
   </div>
+  <button type="button" class="bar-insp" id="toggle" aria-pressed="false" aria-controls="insp" title="Inspector" hidden><i data-icon="layers"></i><span>Inspector</span></button>
   <div class="mode-strip" id="mode" role="status" hidden></div>
 </header>
+<nav class="dai" id="dai" aria-label="Dải mốc" hidden>
+  <div class="dai-lbl" aria-hidden="true"><span>Mốc</span><span title="Đầu vào">Vào</span><span title="Nhận định">Định</span><span title="Nền tảng">Nền</span></div>
+  <div class="dai-scroll" id="daiscroll"><div class="dai-grid" id="daigrid"></div></div>
+  <div class="dai-side" id="daiside"></div>
+</nav>
 <div class="lab-body" id="body">
   <section class="chat-area" id="chatarea" aria-label="Chat">
     <div class="frames" id="frames"></div>
   </section>
-  <section class="insp" id="insp" aria-labelledby="insp-title" hidden>
-    <header class="insp-head">
-      <button type="button" class="insp-close" id="close" title="Về Chat"><i data-icon="back"></i><span>Chat</span></button>
-      <h2 id="insp-title">Inspector</h2>
-      <div class="insp-core" id="icore"></div>
-    </header>
-    <div class="insp-status" id="istatus"></div>
-    <div class="insp-main">
-      <nav class="moc-nav" aria-label="Mốc sự kiện">
-        <div class="moc-step">
-          <button type="button" id="prev" title="Mốc trước"><i data-icon="up"></i><span class="sr-only">Mốc trước</span></button>
-          <label class="sr-only" for="mocsel">Mốc đang xem</label>
-          <select id="mocsel"></select>
-          <button type="button" id="next" title="Mốc sau"><i data-icon="down"></i><span class="sr-only">Mốc sau</span></button>
-          <button type="button" id="latest" class="small">Mới nhất</button>
-        </div>
-        <label class="small muted all-ev"><input type="checkbox" id="allev"> Cả sự kiện không giao Core</label>
-        <ol class="moc-list" id="moclist"></ol>
-      </nav>
-      <article class="step" id="step" tabindex="-1" aria-live="polite"></article>
+  <section class="dong" id="dong" aria-label="Dòng mốc" hidden>
+    <div class="dong-bar" id="dongbar">
+      <div class="filt" id="filt" role="group" aria-label="Lọc mốc">
+        <button type="button" data-loc="all" aria-pressed="true">Mọi mốc</button>
+        <button type="button" data-loc="conv" aria-pressed="false" title="Chỉ mốc của hội thoại đang mở trong Chat">Hội thoại này</button>
+        <button type="button" data-loc="xet" aria-pressed="false" title="Chỉ mốc có nguồn đã gỡ sau khi xử lý">▲ Cần xét lại</button>
+      </div>
+      <label class="small muted all-ev" title="Biên nhận và khả năng nền tảng có mốc nhưng không đi vào Core"><input type="checkbox" id="allev"> Cả sự kiện không giao Core</label>
+      <span class="dong-sum small muted" id="dongsum"></span>
     </div>
+    <div class="dong-head" aria-hidden="true"><span>Mốc</span><span>Sự kiện</span><span>Đầu vào</span><span>Nhận định</span><span>Nền tảng</span></div>
+    <ol class="moc-list" id="moclist"></ol>
+  </section>
+  <section class="dock" id="insp" aria-labelledby="insp-title" hidden>
+    <header class="insp-head">
+      <h2 id="insp-title" class="sr-only">Inspector</h2>
+      <div class="insp-core" id="icore"></div>
+      <button type="button" class="insp-close" id="close" title="Đóng Inspector, về Chat"><i data-icon="close"></i><span class="sr-only">Đóng Inspector</span></button>
+      <div class="insp-status" id="istatus"></div>
+      <nav class="moc-step" aria-label="Mốc sự kiện">
+        <button type="button" id="prev" title="Mốc trước"><i data-icon="up"></i><span class="sr-only">Mốc trước</span></button>
+        <label class="sr-only" for="mocsel">Mốc đang xem</label>
+        <select id="mocsel"></select>
+        <button type="button" id="next" title="Mốc sau"><i data-icon="down"></i><span class="sr-only">Mốc sau</span></button>
+        <button type="button" id="latest" class="small">Mới nhất</button>
+      </nav>
+    </header>
+    <article class="step" id="step" tabindex="-1" aria-live="polite"></article>
   </section>
 </div>
 <script src="/static/icons.js"></script>

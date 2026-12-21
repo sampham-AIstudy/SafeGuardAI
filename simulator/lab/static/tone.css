@@ -1,7 +1,15 @@
 /* Grayscale tone for the Lab (home, session page, chat). Loaded last so it overrides the older teal and green.
    One restrained accent (slate) marks focus and the current item. Amber stays for platform warnings only,
    red for errors. State is always written in words as well. */
+/* Type (#9235): Inconsolata 3.000, a monospaced face in the spirit of Consolas, bundled under the SIL OFL 1.1
+   (Inconsolata-OFL.txt) and served from /static: no CDN at run time. It covers Vietnamese. Its glyphs are 0.5 em
+   wide (Consolas 0.55, Source Code Pro 0.6), so text grows less than with other monospaced faces.
+   To prefer Consolas where Windows has it, put Consolas first in --ui. */
+@font-face { font-family: "Inconsolata Lab"; src: url("inconsolata-regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inconsolata Lab"; src: url("inconsolata-bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 :root {
+  --ui: "Inconsolata Lab", Consolas, ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --mono: var(--ui);
   --bg: #f4f4f5; --panel: #fff; --ink: #1d1d20; --muted: #5d5d64; --line: #e2e2e6;
   --blue: #27272b; --blue-soft: #ececef; --green: #3a3a3f; --green-soft: #efeff1;
   --grey-soft: #ececef; --rail: #f6f6f7; --hover: #ebebee;
@@ -10,7 +18,10 @@
   --red: #a3321f; --red-soft: #fbecea;
   --violet: #4c4c55; --violet-soft: #f0f0f2;
 }
-body { scrollbar-color: #c4c4ca transparent; }
+body { scrollbar-color: #c4c4ca transparent; font-family: var(--ui); font-size: 16px; line-height: 1.5; letter-spacing: 0; }
+:is(button, input, select, textarea) { font-family: var(--ui); }
+code, .mono { font-family: var(--ui); }
+.brand { font-family: var(--ui); letter-spacing: 0; }
 ::selection { background: #d6d6db; color: var(--ink); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 input, textarea, select { accent-color: var(--ink); caret-color: var(--ink); border-color: #b9b9c0; }
@@ -53,3 +64,18 @@ a { color: var(--ink); }
 
 /* Embedded in the Lab page: the page header already names the session and role. */
 .embedded .chat-shell { height: 100vh; height: 100dvh; min-height: 0; }
+
+/* Lab marks in the embedded chat (#9235): mốc numbers, platform lines and the live/replay divider. No warning card. */
+.embedded .moc-badge { font: inherit; font-size: 12px; line-height: 1.4; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); cursor: pointer; }
+.embedded .moc-badge:hover { border-color: #9d9da5; color: var(--ink); }
+.embedded .moc-badge.rv { color: var(--amber); border-color: #ead7b6; background: var(--amber-soft); }
+.embedded .moc-badge.stale, .embedded .sys-line.stale { opacity: .55; }
+.embedded .bubble-row.moc-on .bubble { box-shadow: 0 0 0 2px var(--accent); }
+.embedded .bubble-row.moc-on .moc-badge { background: var(--accent); border-color: var(--accent); color: #fff; }
+.embedded .sys-line { align-self: center; display: flex; gap: 8px; align-items: baseline; max-width: 92%; margin: 6px auto; padding: 2px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; text-align: center; cursor: pointer; }
+.embedded .sys-line:hover { background: var(--hover); color: var(--ink); }
+.embedded .sys-line.moc-on { background: var(--accent-soft); color: var(--ink); }
+.embedded .sys-line .moc-no { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.embedded .moc-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0; color: var(--accent); font-size: 12px; }
+.embedded .moc-divider::before, .embedded .moc-divider::after { content: ""; flex: 1; border-top: 1px dashed #9aa3b5; }
+.embedded .moc-divider span { max-width: 80%; text-align: center; }

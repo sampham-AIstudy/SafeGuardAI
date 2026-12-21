@@ -43,6 +43,10 @@ let embedActive = !EMBED;
 let embedConv = null;
 let embedJump = null;          // Jump asked by the Lab page before the first state arrived.
 let embedReport = null;        // Jump asked by the Lab page that waits for its conversation to load.
+// Mốc marks sent by the Lab page when a Core is selected (#9235): mốc numbers, platform events and the line where
+// the selected version went live. They carry no message text and never add a warning card to an old message.
+let labMoc = null;
+let labCore = false;   // The Lab page has a Core (test mode or legacy). Without one, Chat shows no Inspector entry.
 let switchError = null;        // Why the chosen conversation has not loaded yet (shown instead of old messages).
 let refreshSeq = 0;            // Order of state requests; an answer older than one already applied is dropped.
 let appliedSeq = 0;
@@ -151,8 +155,36 @@ window.addEventListener("message", (event) => {
     if (embedActive && !was && state) { lastSignature = ""; render(); refresh(); }
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
+  } else if (data.type === "lab-moc" && Array.isArray(data.items)) {
+    const was = labMoc ? labMoc.chon : null;
+    labCore = data.core === true;
+    labMoc = data.items.length ? data : null;
+    // Not while another conversation loads: the box then shows the switching state, never the old messages.
+    if (state && editing === null && ChatCore.sendTarget(state, conv)) {
+      renderMessages();
+      // A mốc picked in the Lab page: bring its message or platform line into view once.
+      if (labMoc && labMoc.chon !== null && labMoc.chon !== was) document.querySelector("#messages .moc-on")?.scrollIntoView({ block: "nearest" });
+    }
   }
 });
+
+// Marks for the conversation on screen, from the Lab page's content-free list (ordered by mốc).
+function labMarks() {
+  if (!EMBED || !labMoc || !state) return null;
+  const here = state.hoi_thoai;
+  const items = labMoc.items.filter((i) => !here || i.hoi_thoai === here);
+  const byTin = new Map(), first = new Map();
+  for (const i of items) {
+    if (!i.tin || (i.loai !== "tin" && i.loai !== "sua")) continue;
+    byTin.set(i.tin, i);                       // Latest version of the message.
+    if (!first.has(i.tin)) first.set(i.tin, i.moc);   // Its place in time: when it was sent.
+  }
+  return { byTin, first, sys: items.filter((i) => i.dong), cut: Number.isInteger(labMoc.cut) ? labMoc.cut : null, chon: labMoc.chon, ten: labMoc.ten, stale: !!labMoc.mo };
+}
+
+function pickMoc(moc) {
+  return (e) => { e.stopPropagation(); toLab({ type: "lab-moc-chon", moc }); };
+}
 
 // Load inactive conversations with outstanding receipts without writing server state.
 // Acknowledge only returned versions. Allow one in-flight fetch per conversation.
@@ -566,9 +598,23 @@ function renderMessages() {
   box.removeAttribute("aria-busy");
   box.replaceChildren();
   if (!state.tin.length) box.append(el("div", { class: "empty small" }, "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
+  // Lab marks: platform lines and the live/replay divider go in mốc order between messages. They carry no keys, so
+  // focus and receipt code that scans rows by data-tin skips them.
+  const marks = labMarks();
+  const queue = marks ? [...marks.sys.map((i) => ({ at: i.moc, i })), ...(marks.cut !== null ? [{ at: marks.cut + 0.5, cut: true }] : [])].sort((a, b) => a.at - b.at) : [];
+  const flush = (upTo) => {
+    while (queue.length && queue[0].at < upTo) {
+      const q = queue.shift();
+      if (q.cut) box.append(el("div", { class: "moc-divider", role: "separator" }, el("span", {}, `${marks.ten || "Core"} xử lý trực tiếp từ đây · trên là dựng lại`)));
+      else box.append(el("button", { type: "button", class: `sys-line${q.i.moc === marks.chon ? " moc-on" : ""}${marks.stale ? " stale" : ""}`,
+        title: `Mở mốc ${q.i.moc} trong Inspector`, onclick: pickMoc(q.i.moc) }, el("span", { class: "moc-no" }, `${q.i.rv ? "▲ " : ""}mốc ${q.i.moc}`), q.i.dong));
+    }
+  };
   for (const m of state.tin) {
+    const mark = marks?.byTin.get(m.tin) || null;
+    if (marks && marks.first.has(m.tin)) flush(marks.first.get(m.tin));
     const mine = m.cua_toi;
-    const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}${backJump && backJump.tin === m.tin ? " flash" : ""}`,
+    const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}${backJump && backJump.tin === m.tin ? " flash" : ""}${mark && marks.chon !== null && (mark.moc === marks.chon || marks.first.get(m.tin) === marks.chon) ? " moc-on" : ""}`,
       "aria-current": backJump && backJump.tin === m.tin ? "true" : null, dataset: { tin: m.tin, key: `${m.tin}@${m.ban}` } });
     if (editing === m.tin) {
       const hasFile = (m.phan || []).some((p) => p.loai === "tep");
@@ -594,6 +640,8 @@ function renderMessages() {
     const blocked = blockedParts(m);
     row.append(el("div", { class: "meta" },
       el("span", { title: `${m.tin} · bản ${m.ban}` }, fmtClock(m.wall)),
+      mark ? el("button", { type: "button", class: `moc-badge${mark.rv ? " rv" : ""}${marks.stale ? " stale" : ""}`, title: `Mở mốc ${mark.moc} trong Inspector${mark.rv ? " · cần xét lại" : ""}`,
+        onclick: pickMoc(mark.moc) }, `${mark.rv ? "▲ " : ""}mốc ${mark.moc}`) : null,
       m.da_sua ? el("span", {}, "đã sửa") : null,
       receiptNode(m),
       (m.da_chuyen_tiep || []).map((f) => el("button", { type: "button", class: "fwd-sent", disabled: f.thu_hoi,
@@ -603,6 +651,7 @@ function renderMessages() {
       blocked.length ? el("span", { class: "lock", title: "Nền tảng không cho Safeguard đọc: " + blocked.join(", ") + ". Đây là hạn chế quyền, không phải mã hóa." }, icon("lock"), "Safeguard không đọc " + blocked.join(", ")) : null));
     box.append(row);
   }
+  flush(Infinity);
   const others = state.tin.filter((m) => !m.cua_toi).length;
   if (otherCount !== null && others > otherCount && !atBottom) unseenNew += others - otherCount;
   otherCount = others;
@@ -647,7 +696,7 @@ function messageMenu(m) {
     if (!m.chuyen_tiep) items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
     items.push(el("button", { type: "button", onclick: () => { menuFor = null; withdraw(m.tin); } }, "Thu hồi"));
   }
-  if (EMBED) items.push(el("button", { type: "button", onclick: () => { menuFor = null; lastSignature = ""; render(); toLab({ type: "lab-inspector", tin: m.tin, ban: m.ban }); } }, "Xem trong Inspector"));
+  if (EMBED && labCore) items.push(el("button", { type: "button", onclick: () => { menuFor = null; lastSignature = ""; render(); toLab({ type: "lab-inspector", tin: m.tin, ban: m.ban }); } }, "Xem trong Inspector"));
   items.push(el("div", { class: "menu-title research" }, "Nghiên cứu · Safeguard được đọc"));
   if (m.quyen_phan) {
     for (const p of m.phan) {
