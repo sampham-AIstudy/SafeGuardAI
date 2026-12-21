@@ -105,69 +105,63 @@ assert.equal(C.missingText("thu_quyen_tai_moc"), "Đã có quyền rồi bị r�
 assert.equal(C.missingText("khong_co_quyen_tai_moc"), "Chưa được cấp quyền đọc từ lúc gửi đến mốc này");
 assert.equal(C.hiddenText("khong_co_quyen").includes("không biết"), false);
 
-// A tiny model of lab.js: request(start) -> response {rev, at}; check() = /quyen sent now.
+// A tiny model of lab.js: request(start) -> response {rev, at}; check() = /quyen sent now (or at "sent").
 function page() {
-  const R = C.revisions(3000);
+  const R = C.revisions();          // 500 ms from the send of the confirming check (#9131)
   let now = 0;
   const net = {
     R,
     at: (ms) => { now = ms; },
     now: () => now,
     start: () => R.tick(),
-    // The answer to a request started at "start" arrives carrying revision "rev".
-    arrive(start, rev) { R.see(rev, start, now); return { rev, at: R.tick() }; },
-    check(rev) { const s = R.tick(); return R.see(rev, s, now); },
+    // The answer to a request started at "start" (sent at wall "sent") arrives now carrying revision "rev".
+    arrive(start, rev, sent = now) { R.see(rev, start, sent); return { rev, at: R.tick() }; },
+    // A /quyen check sent at "sent" answered now (default: sent and answered now).
+    check(rev, sent = now, start = R.tick()) { return R.see(rev, start, sent); },
     shown: (m) => R.ok(m, now),
   };
   return net;
 }
 
 async function main() {
+  assert.equal(C.revisions().validMs, 500);
   // (a) Second Lab window withdraws image m2 at p11 while this page's image request (prepared at p10) is held.
   //     The 200 arrives after the server's 403 for a newer request; it must never be drawn.
   {
     const p = page();
     p.check(10);                                   // Page knows 10 events, confirmed.
     const s = p.start();                           // Image request m2.v1.f1 at mốc 8.
-    // ... other window revokes, server now at 11; the held 200 (rev 10) arrives:
     const img = p.arrive(s, 10);
     assert.equal(p.shown(img), false, "late 200 is not drawn before a check sent after it arrived");
     assert.equal(p.R.why(img, p.now()), "cho");
-    const grew = p.check(11);                      // /quyen sent after arrival answers 11.
-    assert.equal(grew, "grew");
-    assert.equal(p.shown(img), false, "revision 10 < 11: dropped, never drawn (6/6 case in delayed.json)");
+    assert.equal(p.check(11), "grew");             // /quyen sent after arrival answers 11.
+    assert.equal(p.shown(img), false, "revision 10 < 11: dropped, never drawn");
     assert.equal(p.R.why(img, p.now()), "cu");
-    // Same request when nothing changed: drawn right after the check.
-    const s2 = p.start();
-    const img2 = p.arrive(s2, 11);
+    const img2 = p.arrive(p.start(), 11);
     assert.equal(p.shown(img2), false);
     p.check(11);
     assert.equal(p.shown(img2), true);
     // A check that was already in flight before the bytes arrived does not count.
     const q = p.start();
-    const s3 = p.start();
-    const img3 = p.arrive(s3, 11);
-    p.R.see(11, q, p.now());
+    const img3 = p.arrive(p.start(), 11);
+    p.check(11, p.now(), q);
     assert.equal(p.shown(img3), false, "a /quyen sent before arrival does not confirm it");
   }
   // (b) The Inspector itself gets 403 (rev 11) for the image while /core answers 503 (no number):
   //     the record (rev 10) with its file-read mark is hidden at once, without waiting for /core.
   {
     const p = page();
-    const s = p.start();
-    const step = p.arrive(s, 10);
+    const step = p.arrive(p.start(), 10);
     p.check(10);
     assert.equal(p.shown(step), true, "record with f1 read mark shown");
-    p.at(300);
+    p.at(100);
     assert.equal(p.R.see(null, p.start(), p.now()), "none", "/core 503 carries no number and changes nothing");
-    const denied = p.arrive(p.start(), 11);         // 403 thu_quyen, X-Lab-Revision: 11.
+    p.arrive(p.start(), 11);                       // 403 thu_quyen, X-Lab-Revision: 11.
     assert.equal(p.shown(step), false, "403 with a newer number hides the record and file-read marks now");
-    assert.ok(denied.rev === 11);
-    // Even a 403 at the same number invalidates everything read before it.
     const p2 = page();
     const st2 = p2.arrive(p2.start(), 10); p2.check(10);
     assert.equal(p2.shown(st2), true);
-    p2.arrive(p2.start(), 10);                      // 403 at 10.
+    p2.arrive(p2.start(), 10);                      // 403 at 10: labFetch invalidates.
     p2.R.invalidate();
     assert.equal(p2.shown(st2), false, "any 403 invalidates every source-derived item read before it");
     const again = p2.arrive(p2.start(), 10); p2.check(10);
@@ -176,20 +170,18 @@ async function main() {
   // (c) A late list (rev 10, still with text m2) next to a detail at rev 11 (masked): the list is not drawn.
   {
     const p = page();
-    const listReq = p.start();                     // /moc held at p10.
-    const detail = p.arrive(p.start(), 11);        // Detail after the text was revoked.
+    const listReq = p.start();
+    const detail = p.arrive(p.start(), 11);
     const list = p.arrive(listReq, 10);
     p.check(11);
     assert.equal(p.shown(detail), true);
     assert.equal(p.shown(list), false, "list and detail are only drawn at the same, newest revision");
-    const list2 = p.arrive(p.start(), 11); p.check(11);
-    assert.equal(p.shown(list2), true);
   }
   // (d) Reopening the Inspector, or a chat frame changing access: nothing read before is drawn again.
   {
     const p = page();
     const st = p.arrive(p.start(), 8); p.check(8);
-    p.R.invalidate();                              // setOpen(true)
+    p.R.invalidate();
     assert.equal(p.shown(st), false, "hidden right after reopening even if the number did not change");
     const p2 = page();
     const s2 = p2.arrive(p2.start(), 9); p2.check(9);
@@ -201,19 +193,51 @@ async function main() {
     const fresh = p2.arrive(p2.start(), 10); p2.check(10);
     assert.equal(p2.shown(fresh), true);
   }
-  // (e) No confirmation for more than 3 s (503 or lost connection on /quyen): stop showing what was shown.
+  // (e) #9131: confirmation 320 ms late. Check sent at t=0 (server at 10), withdrawal recorded at t=10,
+  //     answer "10" arrives at t=320. It may show only until t=500 (send + 500), i.e. < 500 ms after the withdrawal.
   {
     const p = page();
-    const st = p.arrive(p.start(), 5); p.check(5);
-    p.at(2900);
+    p.check(10);
+    const img = p.arrive(p.start(), 10);           // bytes at t=0
+    const q = p.start();                            // check sent at t=0 (after arrival)
+    p.at(320); p.check(10, 0, q);                   // its late answer
+    assert.equal(p.shown(img), true, "shown on a confirmation sent 320 ms ago");
+    p.at(500); assert.equal(p.shown(img), true);
+    p.at(501); assert.equal(p.shown(img), false, "a late answer does not extend validity past send + 500 ms");
+    assert.equal(p.R.why(img, p.now()), "mat");
+    assert.equal(p.R.until(), 500);
+    // The next check (sent at 150, after the withdrawal) answers 11 at 470: hidden even earlier.
+    const p2 = page();
+    p2.check(10);
+    const im2 = p2.arrive(p2.start(), 10);
+    const q1 = p2.start(); const q2 = p2.start();
+    p2.at(320); p2.check(10, 0, q1);
+    assert.equal(p2.shown(im2), true);
+    p2.at(470); assert.equal(p2.check(11, 150, q2), "grew");
+    assert.equal(p2.shown(im2), false);
+  }
+  // (f) Confirmation later than 500 ms: never drawn on it.
+  {
+    const p = page();
+    p.check(10);
+    const img = p.arrive(p.start(), 10);
+    const q = p.start();
+    p.at(650); p.check(10, 0, q);
+    assert.equal(p.shown(img), false, "an answer arriving 650 ms after its send never shows anything");
+    assert.equal(p.R.why(img, p.now()), "mat");
+  }
+  // (g) Network stalled: no answer at all. What was shown leaves at last send + 500 (the page's timer re-renders).
+  {
+    const p = page();
+    const st = p.arrive(p.start(), 5);
+    p.at(40); p.check(5, 40);
     assert.equal(p.shown(st), true);
-    p.at(3100);
-    assert.equal(p.shown(st), false, "no check answered for 3.1 s: hidden");
-    assert.equal(p.R.why(st, p.now()), "mat");
-    p.check(5);
+    p.at(540); assert.equal(p.shown(st), true);
+    p.at(541); assert.equal(p.shown(st), false, "stalled: hidden 500 ms after the last confirmed send");
+    p.at(900); p.check(5);
     assert.equal(p.shown(st), true, "a new confirmation of the same number shows it again");
   }
-  // (f) An old response arriving late never lowers the number or confirms anything.
+  // (h) An old response arriving late never lowers the number or confirms anything.
   {
     const p = page();
     const old = p.start();
@@ -222,6 +246,25 @@ async function main() {
     assert.equal(p.R.see(11, old, p.now()), "old");
     assert.equal(p.R.v.max, 12);
     assert.equal(p.shown(item), false, "an old answer is not a confirmation");
+  }
+  // (i) The Lab page refused (403 without a number, operator access lost): nothing shown, even data confirmed
+  //     a moment ago; after access returns, only data read and confirmed again is shown.
+  {
+    const p = page();
+    const st = p.arrive(p.start(), 7); p.check(7);
+    assert.equal(p.shown(st), true);
+    p.R.block(true);
+    assert.equal(p.shown(st), false);
+    assert.equal(p.R.why(st, p.now()), "chan");
+    p.check(7);
+    assert.equal(p.shown(st), false, "a 200 in flight from before the refusal does not lift it");
+    p.R.block(false);
+    assert.equal(p.shown(st), false, "access back: old data stays hidden");
+    const again = p.arrive(p.start(), 7); p.check(7);
+    assert.equal(p.shown(again), true);
+    // Bounded probing while refused: 2, 4, 8, 16, then 30 s.
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 9].map(C.denyWait), [2000, 4000, 8000, 16000, 30000, 30000, 30000]);
+    assert.equal(C.denyWait(-1), 2000);
   }
   // One request in flight per key; a request started before the last invalidation is not reused.
   {

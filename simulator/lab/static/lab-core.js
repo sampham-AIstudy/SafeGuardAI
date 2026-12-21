@@ -144,45 +144,58 @@ const LabCore = (() => {
     return okH ? h : okB ? b : null;
   }
 
-  // Page-side gate. "clock" orders request starts and data arrivals in this page. A piece of data
+  // Page-side gate (#9131). "clock" orders request starts and data arrivals in this page. A piece of data
   // {rev, at} (at = clock when it arrived) may be drawn only when:
   //  - rev is the largest N seen in any response (a newer event may have taken access away);
-  //  - a response to a request started after the data arrived reported that same N, so a late answer is
-  //    checked again before it is drawn and a withdrawal from another window is found by that check;
+  //  - a response to a request started after the data arrived reported that same N (the confirmation);
+  //  - the newest such confirmation was SENT less than validMs ago (wall clock). Validity counts from the send,
+  //    so a confirmation that comes back late does not extend it, and content leaves the page at most validMs
+  //    after any withdrawal the server recorded after that send, even with no answer at all (the page runs a timer);
   //  - it arrived after the last forced invalidation (a 403, reopening the Inspector, a chat frame changing access);
-  //  - no access change is in flight in a chat frame;
-  //  - the newest N was confirmed less than staleMs ago: a page that cannot reach the server stops showing data.
-  function revisions(staleMs = 3000) {
-    const v = { max: -1, seenAt: 0, okAt: -Infinity, floor: 0, clock: 0, hold: 0 };
-    const fresh = (now) => now - v.okAt <= staleMs;
+  //  - no access change is in flight in a chat frame, and the Lab itself is not refused (blocked).
+  function revisions(validMs = 500) {
+    const v = { max: -1, confAt: 0, confSent: -Infinity, floor: 0, clock: 0, hold: 0, blocked: false };
+    const fresh = (now) => now <= v.confSent + validMs;
     return {
       v,
+      validMs,
       tick() { v.clock += 1; return v.clock; },
-      // Any response with a number. Returns "grew", "same", "old" or "none".
-      see(rev, startedAt, now) {
+      // A response with a number to a request started at page clock startedAt, sent at wall time sentAt.
+      // Returns "grew", "same", "old" or "none".
+      see(rev, startedAt, sentAt) {
         if (!Number.isInteger(rev)) return "none";
-        if (rev > v.max) { v.max = rev; v.seenAt = startedAt; v.okAt = now; return "grew"; }
+        if (rev > v.max) { v.max = rev; v.confAt = startedAt; v.confSent = sentAt; return "grew"; }
         if (rev < v.max) return "old";
-        if (startedAt > v.seenAt) v.seenAt = startedAt;
-        v.okAt = Math.max(v.okAt, now);
+        if (startedAt > v.confAt) v.confAt = startedAt;
+        if (sentAt > v.confSent) v.confSent = sentAt;
         return "same";
       },
+      // Wall time at which what is drawn now must leave the page if no newer confirmation was sent.
+      until() { return v.confSent + validMs; },
       invalidate() { v.clock += 1; v.floor = v.clock; },
       before() { v.hold += 1; this.invalidate(); },
       after() { v.hold = Math.max(0, v.hold - 1); this.invalidate(); },
+      block(on) { v.blocked = !!on; this.invalidate(); },
       stale: (m) => !m || m.rev !== v.max || m.at <= v.floor,
-      ok(m, now) { return !!m && v.hold === 0 && m.rev === v.max && v.seenAt > m.at && m.at > v.floor && fresh(now); },
-      // Why data is not drawn, for the message shown instead: "giu" (access change in flight), "cu" (older N or
-      // invalidated: read again), "cho" (waiting for the check after arrival), "mat" (no recent confirmation).
+      ok(m, now) { return !!m && !v.blocked && v.hold === 0 && m.rev === v.max && v.confAt > m.at && m.at > v.floor && fresh(now); },
+      // Why data is not drawn, for the message shown instead: "chan" (Lab access refused), "giu" (access change in
+      // flight), "cu" (older N or invalidated: read again), "cho" (waiting for a check sent after arrival),
+      // "mat" (the last check was sent more than validMs ago).
       why(m, now) {
+        if (v.blocked) return "chan";
         if (v.hold > 0) return "giu";
         if (!m || m.rev !== v.max || m.at <= v.floor) return "cu";
+        if (!(v.confAt > m.at)) return "cho";
         if (!fresh(now)) return "mat";
-        if (!(v.seenAt > m.at)) return "cho";
         return null;
       },
     };
   }
+
+  // A 403 without a permission number refuses the whole Lab page (operator access lost, wrong host): nothing can
+  // be read, so the page stops asking and probes again with a growing, bounded wait (ms).
+  const DENY_WAITS = [2000, 4000, 8000, 16000, 30000];
+  function denyWait(tries) { return DENY_WAITS[Math.min(Math.max(0, tries), DENY_WAITS.length - 1)]; }
 
   // One request at a time per kind. Polling reuses the request in flight when it is for the same key and was
   // started with at least the stamp now needed, so a slow answer is never cancelled by the next poll.
@@ -347,7 +360,7 @@ const LabCore = (() => {
   const previewBlocked = (code) => PREVIEW_BLOCKED[code] || code || "không rõ lý do";
 
   return { CORE_KINDS, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
-    selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, missingFor,
+    selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
     missingText, hiddenText, listState, stepHeadline, inputHorizon, platformLines };
 })();

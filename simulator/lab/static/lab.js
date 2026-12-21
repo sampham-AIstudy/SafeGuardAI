@@ -20,6 +20,10 @@ const query = new URLSearchParams(location.search);
 const S = {
   lab: null, core: null, index: null, indexMeta: null, indexError: null, steps: null, step: null, stepKey: null, stepMeta: null, stepError: null,
   revError: null,
+  // Answers waiting for their confirmation; promoted to index/step once a check sent after them confirms N.
+  indexNext: null, stepNext: null,
+  // The Lab page itself was refused (403 without a permission number, e.g. operator access lost).
+  denied: null,
   vai: query.get("vai") || ui.get("vai", null),
   open: query.get("i") === "1",
   moc: query.has("moc") && /^\d+$/.test(query.get("moc")) ? Number(query.get("moc")) : null,
@@ -144,41 +148,102 @@ function accessNotice(phase) {
 // ---------------- Permission revision ----------------
 // Every Lab read goes through here. The revision is recorded before the caller sees the answer, also for
 // errors (403/404), so a newer number hides older data at once even when the status poll is failing.
+// Any 403 hides every source-derived item synchronously, before the next frame: with a number it is a source
+// refused (read the record again later); without one the whole Lab page is refused (deny()).
 async function labFetch(path, { body, start, blob = false } = {}) {
   const t = start || R.tick();
+  const sent = Date.now();
   const init = { cache: "no-store" };
   if (body !== undefined) Object.assign(init, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const response = await fetch(path, init);
   const header = response.headers.get("X-Lab-Revision");
   const data = blob && response.ok ? await response.blob() : await response.json().catch(() => null);
   const rev = C.revisionOf(header, blob && response.ok ? null : data);
-  noteRevision(rev, t);
+  noteRevision(rev, t, sent);
   const at = R.tick();
+  if (response.status === 403) {
+    if (rev === null) deny((data && data.loi) || "loi");
+    else { R.invalidate(); invalidateSources({ reload: false }); }
+  }
   if (!response.ok) throw Object.assign(new ApiError((data && data.loi) || "loi", response.status), { rev, at });
   if (rev === null) throw Object.assign(new ApiError("khong_co_phien_ban_quyen", response.status), { rev, at });
   return { data, rev, at };
 }
 
-let resyncQueued = false;
-function noteRevision(rev, t) {
-  if (R.see(rev, t, Date.now()) !== "grew") return;
+let resyncQueued = false, resyncAt = 0;
+function noteRevision(rev, t, sent) {
+  if (R.see(rev, t, sent) !== "grew") return;
   // A newer event: everything read under an older number is hidden now and read again.
   R.invalidate();
   invalidateSources();
 }
 
-// Hide every record, snippet, quote, file-read mark and image read before now, and read them again.
-function invalidateSources() {
+// Hide every record, snippet, quote, file-read mark and image read before now (synchronously), and read them
+// again. Reads are repeated at most every RESYNC_MS; after a 403 (reload: false) only the regular poll reads
+// again, so a refusal can never start a loop of requests.
+const RESYNC_MS = 300;
+function invalidateSources({ reload = true } = {}) {
   const again = dropStale();
   renderInspector();
-  if (!S.open || resyncQueued) return;
+  if (!reload || !S.open || resyncQueued || S.denied) return;
   resyncQueued = true;
   setTimeout(() => {
     resyncQueued = false;
-    if (!S.open) return;
+    resyncAt = Date.now();
+    if (!S.open || S.denied) return;
     syncInspector();
     for (const p of again) if (p.view === `${selected()}@${S.moc}`) loadPreview(p.tin, p.ban, p.phan, p.id);
-  }, 0);
+  }, Math.max(0, resyncAt + RESYNC_MS - Date.now()));
+}
+
+// ---------------- Lab page refused ----------------
+// A 403 without a permission number (operator access lost): drop everything read, stop every poll and probe
+// /quyen again after 2, 4, 8, 16, then every 30 s, or when the person presses "Kiểm lại ngay".
+function deny(code) {
+  const first = !S.denied;
+  if (first) S.denied = { code, tries: 0, timer: null, next: 0, checking: false };
+  else S.denied.code = code;
+  R.block(true);
+  S.step = null; S.stepKey = null; S.stepMeta = null; S.stepNext = null;
+  S.index = null; S.indexMeta = null; S.indexNext = null; S.steps = null;
+  clearPreviews();
+  renderCore();
+  renderInspector();
+  if (first) {
+    toast(code === "can_quyen_dieu_khien" ? "Mất quyền điều khiển Lab. Inspector đã che toàn bộ nội dung nguồn và tạm dừng hỏi máy chủ." : `Máy chủ từ chối trang Lab (403 · ${code}). Inspector đã che toàn bộ nội dung nguồn.`);
+  }
+  if (!S.denied.timer && !S.denied.checking) planProbe();
+}
+
+function planProbe() {
+  const d = S.denied;
+  if (!d) return;
+  const wait = C.denyWait(d.tries);
+  d.next = Date.now() + wait;
+  d.timer = setTimeout(() => probeAccess(false), wait);
+  renderInspector();
+}
+
+async function probeAccess(manual) {
+  const d = S.denied;
+  if (!d || d.checking) return;
+  clearTimeout(d.timer);
+  d.timer = null;
+  d.checking = true;
+  if (!manual) d.tries += 1;
+  renderInspector();
+  let okay = false;
+  try { await labFetch(`${LAB}/quyen`); okay = true; } catch { okay = false; }
+  d.checking = false;
+  if (S.denied !== d) return;
+  if (!okay) { planProbe(); renderCore(); return; }
+  // Access is back: read everything again from nothing.
+  S.denied = null;
+  R.block(false);
+  renderCore();
+  renderInspector();
+  pollCore();
+  if (S.open) syncInspector();
 }
 
 // Drop what may no longer be drawn. Returns the previews to ask for again.
@@ -192,25 +257,29 @@ function dropStale() {
   return again;
 }
 
-// One /quyen check at a time. A caller that received data at clock "at" waits for a check sent after "at".
-// A check stuck for more than STUCK_MS no longer blocks: the next caller starts a fresh one.
-const STUCK_MS = 3000;
-let quyenRun = null, quyenStart = 0, quyenBorn = 0, quyenAgain = false;
+// /quyen checks. What is drawn stays valid for R.validMs (500 ms) from the moment the confirming check was SENT,
+// so while the Inspector is open a check is sent every CHECK_EVERY ms, without waiting for the previous one
+// (a 320 ms answer still keeps content on screen), with at most CHECK_MAX checks in flight. A check stuck for
+// more than STUCK_MS no longer counts. A caller that received data at clock "at" gets a check sent after "at".
+const STUCK_MS = 3000, CHECK_EVERY = 150, CHECK_MAX = 3;
+let checks = [], lastCheck = 0;
+function liveChecks() { const now = Date.now(); checks = checks.filter((c) => now - c.born <= STUCK_MS); return checks; }
 function checkRevision(at = R.v.clock) {
-  if (quyenRun && Date.now() - quyenBorn > STUCK_MS) quyenRun = null;
-  if (quyenRun && quyenStart > at) return quyenRun;
-  if (quyenRun) { quyenAgain = true; return quyenRun; }
-  quyenBorn = Date.now();
-  const run = (async () => {
-    do {
-      quyenAgain = false;
-      quyenStart = R.tick();
-      try { await labFetch(`${LAB}/quyen`, { start: quyenStart }); S.revError = null; }
-      catch (error) { S.revError = C.failText(error); }
-    } while (quyenAgain && quyenRun === run);
-  })().finally(() => { if (quyenRun === run) quyenRun = null; });
-  quyenRun = run;
-  return run;
+  if (S.denied) return Promise.resolve();
+  const live = liveChecks();
+  const after = live.find((c) => c.start > at);
+  if (after) return after.promise;
+  if (live.length >= CHECK_MAX) return live.at(-1).promise;   // Saturated: the next tick sends one when a slot frees.
+  return sendCheck();
+}
+function sendCheck() {
+  const c = { start: R.tick(), born: Date.now() };
+  lastCheck = c.born;
+  c.promise = labFetch(`${LAB}/quyen`, { start: c.start })
+    .then(() => { S.revError = null; }, (error) => { S.revError = C.failText(error); })
+    .finally(() => { checks = checks.filter((x) => x !== c); renderInspector(); });
+  checks.push(c);
+  return c.promise;
 }
 
 // Periodic work runs once at a time per kind, but a stuck run (held or very slow answer) never stops the
@@ -254,6 +323,9 @@ function renderCore() {
     legacy() ? null : icon("down")));
   const strip = $("mode");
   const lines = [];
+  if (S.denied) lines.push(["none", S.denied.code === "can_quyen_dieu_khien"
+    ? "Mất quyền điều khiển Lab (HTTP 403). Inspector đã che nội dung nguồn và ngừng tự hỏi máy chủ. Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab."
+    : `Máy chủ từ chối trang Lab (HTTP 403 · ${S.denied.code}). Inspector đã che nội dung nguồn và ngừng tự hỏi máy chủ.`]);
   if (legacy()) lines.push(["old", `Phiên cũ: ${block && block.core_cu ? `hệ ${block.core_cu.ma}` : "hệ cũ"} đã tắt và không chạy lại. Chat, quyền, biên nhận và thẻ đã lưu vẫn mở.`]);
   else if (state.code === "chua_co_core") lines.push(["none", "Chưa có Core xử lý. Chat vẫn dùng được, nhưng không có phân tích Core và không có cảnh báo mới."]);
   else if (state.code === "khong_kha_dung") lines.push(["none", `Bản đã chọn lần cuối (${block.dang_chon}) không có trong Lab này. Lab không tự đổi sang bản khác. Bản ghi đã lưu vẫn đọc được.`]);
@@ -323,7 +395,7 @@ async function choose(entry) {
 }
 
 async function pollCore() {
-  if (S.selecting) return;
+  if (S.selecting || S.denied) return;
   const seq = G.begin("core");
   let block;
   try { block = (await labFetch(`${LAB}/core`)).data; } catch { return; }
@@ -334,7 +406,7 @@ async function pollCore() {
 
 // ---------------- Inspector data ----------------
 async function syncInspector() {
-  if (!S.core || legacy() || !S.lab.phien.lab_moi && !S.core.dang_chon) { renderInspector(); return; }
+  if (S.denied || !S.core || legacy() || !S.lab.phien.lab_moi && !S.core.dang_chon) { renderInspector(); return; }
   const jobs = [];
   const core = selected();
   // The record is read in parallel with the list (when a mốc is known), so the time data stays hidden after a
@@ -352,31 +424,50 @@ async function syncInspector() {
 const dropPreview = (id) => { const p = previews.get(id); if (p && p.url) URL.revokeObjectURL(p.url); previews.delete(id); };
 function clearPreviews() { for (const id of [...previews.keys()]) dropPreview(id); }
 
-// Resolves to the index read, or null when it failed. It replaces the one on screen only after a /quyen check
-// sent after it arrived confirms its revision; navigation (openAtTin) may use it before that.
+// Resolves to the index read, or null when it failed. It waits in S.indexNext and replaces the one on screen
+// only once a /quyen check sent after it arrived confirms its revision (promote()); navigation (openAtTin) may
+// use it before that.
 function loadIndex({ fresh = false } = {}) {
   return indexReq.run("moc", fresh ? Infinity : R.v.floor + 1, () => R.tick(), async (start) => {
     let got;
     try { got = await labFetch(`${LAB}/moc`, { start }); }
     catch (error) { S.indexError = C.failText(error); return null; }
     const index = got.data;
-    if (!index || index.phien !== SID) return null;
+    if (!index || index.phien !== SID || S.denied) return null;
     S.indexError = null;
-    await checkRevision(got.at);
     const meta = { rev: got.rev, at: got.at };
-    if (!shown(meta)) return index;
-    if (!S.index || !S.indexMeta || meta.at > S.indexMeta.at) {
-      S.index = index;
-      S.indexMeta = meta;
-      S.indexError = null;
+    if (!S.indexNext || meta.at > S.indexNext.meta.at) S.indexNext = { index, meta };
+    await checkRevision(got.at);
+    promote();
+    return index;
+  }).promise;
+}
+
+// Answers whose revision a later-sent check confirmed replace what is on screen; answers made stale by an
+// invalidation are dropped. Runs before every render.
+function promote() {
+  const now = Date.now();
+  const ix = S.indexNext;
+  if (ix && R.stale(ix.meta)) S.indexNext = null;
+  else if (ix && R.ok(ix.meta, now)) {
+    S.indexNext = null;
+    if (!S.index || !S.indexMeta || ix.meta.at > S.indexMeta.at || R.stale(S.indexMeta)) {
+      S.index = ix.index; S.indexMeta = ix.meta; S.indexError = null;
       if (!S.moc) {
-        const core = index.moc.filter((e) => e.giao_core);
-        S.moc = (core.at(-1) || index.moc.at(-1) || {}).moc || null;
+        const core = ix.index.moc.filter((e) => e.giao_core);
+        S.moc = (core.at(-1) || ix.index.moc.at(-1) || {}).moc || null;
         writeUrl();
       }
     }
-    return index;
-  }).promise;
+  }
+  const st = S.stepNext;
+  if (st && (R.stale(st.meta) || st.key !== `${selected()}@${S.moc}`)) S.stepNext = null;
+  else if (st && R.ok(st.meta, now)) {
+    S.stepNext = null;
+    if (!(S.stepKey === st.key && S.stepMeta && S.stepMeta.at > st.meta.at && !R.stale(S.stepMeta))) {
+      S.step = st.step; S.stepKey = st.key; S.stepMeta = st.meta; S.stepError = null;
+    }
+  }
 }
 
 async function loadSteps(core) {
@@ -388,8 +479,9 @@ async function loadSteps(core) {
 }
 
 // One record request in flight. Each poll reuses it unless it started before the last invalidation.
-// The answer replaces the record on screen only once a /quyen check sent after it arrived confirms its revision,
-// so a late answer from before a withdrawal elsewhere is never drawn, and a confirmed record stays until then.
+// The answer waits in S.stepNext and replaces the record on screen only once a /quyen check sent after it
+// arrived confirms its revision (promote()), so a late answer from before a withdrawal elsewhere is never drawn
+// on an expired confirmation, and a confirmed record stays (while its confirmation is valid) until then.
 function loadStep(core, moc) {
   const want = { phien: SID, core, moc };
   const key = `${core}@${moc}`;
@@ -397,14 +489,13 @@ function loadStep(core, moc) {
     try {
       const got = await labFetch(`${LAB}/core/${encodeURIComponent(core)}/moc/${moc}/dau_vao`, { start });
       const step = got.data;
-      if (!C.stepMatches(step, want) || selected() !== core || S.moc !== moc) return;
-      await checkRevision(got.at);
+      if (!C.stepMatches(step, want) || selected() !== core || S.moc !== moc || S.denied) return;
       const meta = { rev: got.rev, at: got.at };
-      if (!shown(meta) || selected() !== core || S.moc !== moc) return;   // Older revision: dropped and read again.
-      if (S.stepKey === key && S.stepMeta && S.stepMeta.at > meta.at) return;   // A newer answer is already in place.
-      S.step = step; S.stepKey = key; S.stepMeta = meta; S.stepError = null;
+      if (!S.stepNext || S.stepNext.key !== key || meta.at > S.stepNext.meta.at) S.stepNext = { step, key, meta };
+      await checkRevision(got.at);
+      promote();
     } catch (error) {
-      if (error.status === 403) { R.invalidate(); invalidateSources(); }
+      // A 403 already hid everything in labFetch; the regular poll reads again (no loop on refusals).
       if (selected() !== core || S.moc !== moc) return;
       S.stepError = { key, text: C.failText(error), at: Date.now() };
     }
@@ -460,8 +551,8 @@ function renderTimeline() {
     el("span", { class: `st ${st.code}` }, st.text)));
   });
   replaceKeepingPlace($("moclist"), el("ol", { class: "moc-list", id: "moclist" },
-    items.length ? items : el("li", { class: `empty small${S.indexError ? " bad" : ""}` },
-      S.index ? "Chưa có sự kiện." : S.indexError ? `Không tải được danh sách mốc: ${S.indexError}. Đang thử lại.` : "Đang tải mốc…")));
+    items.length ? items : el("li", { class: `empty small${S.indexError || S.denied ? " bad" : ""}` },
+      S.denied ? "Danh sách mốc bị che: máy chủ từ chối trang Lab (403)." : S.index ? "Chưa có sự kiện." : S.indexError ? `Không tải được danh sách mốc: ${S.indexError}. Đang thử lại.` : "Đang tải mốc…")));
   const select = el("select", { id: "mocsel" }, events.map((ev) => {
     const label = C.eventLabel(ev, people(), convs());
     return el("option", { value: String(ev.moc), selected: ev.moc === S.moc }, `Mốc ${ev.moc} · ${label.title}`);
@@ -562,21 +653,21 @@ async function loadPreview(tin, ban, phan, id) {
   try {
     const got = await labFetch(`${LAB}/core/${encodeURIComponent(core)}/moc/${moc}/tep?${q}`, { start, blob: true });
     if (!still()) return;
-    await checkRevision(got.at);
-    if (!still() || !shown({ rev: got.rev, at: got.at })) {   // Older than a check sent after it: never drawn.
-      if (previews.get(id) === entry) { dropPreview(id); renderInspector(); }
-      return;
-    }
+    if (R.stale(got)) { dropPreview(id); renderInspector(); return; }   // Older than what the page knows: never drawn.
+    // Kept, but drawn only while a check sent after it confirms its revision (partRow uses shown()).
     const url = URL.createObjectURL(got.data);
-    if (!put({ state: "ok", url, rev: got.rev, at: got.at })) URL.revokeObjectURL(url);
+    if (!put({ state: "ok", url, rev: got.rev, at: got.at })) { URL.revokeObjectURL(url); return; }
+    await checkRevision(got.at);
+    renderInspector();
   } catch (error) {
     const code = error instanceof ApiError ? error.code : null;
     if (error.status === 403) {
-      put({ state: "che", text: C.previewBlocked(code), rev: error.rev, at: error.at });
-      // Access to this source is gone: nothing read before this answer may stay (record, quotes, file-read marks,
-      // other images), whatever the status poll is doing.
-      R.invalidate();
-      invalidateSources();
+      // labFetch has already hidden every source-derived item on the page (record, quotes, file-read marks,
+      // other images) before this line. Say which image was refused, unless the whole Lab was refused.
+      if (!S.denied && selected() === core && S.moc === moc && (!previews.has(id) || previews.get(id) === entry)) {
+        previews.set(id, { ...entry, state: "che", text: C.previewBlocked(code), rev: error.rev, at: error.at });
+        renderInspector();
+      }
     } else if (error.status === 404) put({ state: "thieu", text: code === "phan_khong_co_trong_dau_vao" ? "phần này không có trong đầu vào đã giao" : C.failText({ status: 404, code }) });
     else put({ state: "loi", text: C.failText(error) });
   }
@@ -601,6 +692,7 @@ function renderStep() {
   const entry = C.selectedEntry(block);
   const name = entry ? entry.ten || entry.ma : "";
   if (!block) { out.append(el("p", { class: "muted" }, "Đang tải…")); return replaceKeepingPlace(box, out); }
+  if (S.denied) { out.append(deniedNote()); return replaceKeepingPlace(box, out); }
   if (legacy()) {
     out.append(section("note", "Phiên cũ", el("p", {}, `Hệ ${block.core_cu ? block.core_cu.ma : "cũ"} của phiên này đã tắt. Lab mới không chạy lại hệ cũ, kể cả khi mở lại hay xem bản ghi.`),
       el("p", { class: "muted" }, "Chat, quyền, biên nhận, tệp và thẻ đã lưu vẫn mở trong Chat. Bản ghi phân tích của hệ cũ chưa có cách đọc an toàn trong Lab mới.")));
@@ -631,12 +723,16 @@ function renderStep() {
     // Nothing kept from an earlier answer is drawn until access is checked again: no record, quote,
     // file-read mark, derived key or image.
     const fail = err ? err.text : S.revError;
-    const title = err ? "Không tải được bản ghi" : S.revError ? "Không kiểm được quyền đọc" : R.v.hold ? "Đang đổi quyền đọc" : "Đang kiểm lại quyền đọc";
+    const expired = !err && !S.revError && S.stepKey === key && R.why(S.stepMeta, Date.now()) === "mat";
+    const title = err ? "Không tải được bản ghi" : S.revError ? "Không kiểm được quyền đọc" : R.v.hold ? "Đang đổi quyền đọc"
+      : expired ? "Quá hạn xác nhận quyền đọc" : "Đang kiểm lại quyền đọc";
     const text = err
       ? `${name} tại mốc ${S.moc}: ${err.text}. Lab không hiện bản ghi cũ khi chưa kiểm lại quyền đọc. Đang thử lại mỗi giây.`
       : S.revError
-        ? `Hỏi phiên bản quyền đọc của phiên: ${S.revError}. Lab che bản ghi, trích đoạn, dấu đọc tệp và ảnh cho tới khi kiểm lại được. Đang thử lại mỗi giây.`
-        : `Bản ghi của ${name} tại mốc ${S.moc} chỉ hiện khi máy chủ trả bản theo quyền hiện tại và lần kiểm sau đó xác nhận.`;
+        ? `Hỏi phiên bản quyền đọc của phiên: ${S.revError}. Lab che bản ghi, trích đoạn, dấu đọc tệp và ảnh cho tới khi kiểm lại được. Đang thử lại.`
+        : expired
+          ? `Lần xác nhận quyền gần nhất được gửi hơn ${R.validMs / 1000} giây trước và máy chủ chưa xác nhận lần nào mới hơn. Lab che bản ghi, trích đoạn, dấu đọc tệp và ảnh cho tới khi có xác nhận mới.`
+          : `Bản ghi của ${name} tại mốc ${S.moc} chỉ hiện khi máy chủ trả bản theo quyền hiện tại và một lần kiểm gửi sau đó xác nhận, trong vòng ${R.validMs / 1000} giây.`;
     const denied = [...previews.values()].find((p) => p.state === "che" && p.view === key);
     out.append(el("div", { class: `head ${fail ? "bad" : "wait"}`, role: fail ? "alert" : null, "aria-busy": fail ? null : "true" },
       el("b", {}, title), el("p", {}, text),
@@ -659,6 +755,20 @@ function renderStep() {
     out.append(fold(`tech-${core}`, "Bản ghi kỹ thuật", techBody(step)));
   } else if (ev) out.append(eventSection(ev));
   replaceKeepingPlace(box, out);
+}
+
+// The Lab page was refused (403 without a permission number). Nothing derived from sources is kept; polling has
+// stopped. Say why, when the page checks again on its own, and let the person check now.
+function deniedNote() {
+  const d = S.denied;
+  const operator = d.code === "can_quyen_dieu_khien";
+  const when = d.checking ? "Đang kiểm lại…" : d.timer ? `Tự kiểm lại lúc ${new Date(d.next).toLocaleTimeString("vi-VN")} (giãn dần tới 30 giây một lần).` : "";
+  return el("div", { class: "head bad", role: "alert" },
+    el("b", {}, operator ? "Mất quyền điều khiển Lab" : "Máy chủ từ chối trang Lab"),
+    el("p", {}, `Máy chủ trả HTTP 403 (${d.code}). Inspector đã che toàn bộ bản ghi, danh sách mốc, trích đoạn, dấu đọc tệp và ảnh, và ngừng tự hỏi máy chủ.`),
+    operator ? el("p", {}, "Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab, rồi bấm Kiểm lại ngay.") : null,
+    el("p", { class: "small muted" }, when),
+    el("button", { type: "button", class: "small", disabled: d.checking, onclick: () => probeAccess(true) }, "Kiểm lại ngay"));
 }
 
 function eventSection(ev) {
@@ -762,15 +872,22 @@ function techBody(step) {
     row("Dấu kết quả", step.ket_qua && step.ket_qua.dau), row("Xong sau bỏ chọn", step.xong_sau_bo_chon ? "có" : "không"));
 }
 
+// Every render first promotes confirmed answers, then arms a timer for the moment the current confirmation
+// expires, so content leaves the page on time even when no response ever comes back (network stalled).
+let expiryTimer = null;
 function renderInspector() {
   document.body.classList.toggle("insp-open", S.open);
   $("insp").hidden = !S.open;
   $("toggle").setAttribute("aria-pressed", String(S.open));
+  clearTimeout(expiryTimer);
   if (!S.open || !S.lab) return;
+  promote();
   renderHead();
   renderTimeline();
   renderStep();
   renderReturn();
+  const left = R.until() - Date.now();
+  if (left >= 0 && !S.denied) expiryTimer = setTimeout(renderInspector, left + 1);
 }
 
 function setOpen(open) {
@@ -899,18 +1016,22 @@ async function start() {
   if (S.open) syncInspector().then(scrollMocIntoView);
   // Status every 1 s while the Inspector is open (2 s closed). The records do not wait for /core: a failing
   // status poll must not keep data on screen.
+  // While the page is refused (S.denied) none of these run; only the bounded probe in deny() does.
   const tick = () => {
-    once("core", pollCore);
-    if (S.open) once("sync", syncInspector);
+    if (!S.denied) {
+      once("core", pollCore);
+      if (S.open) once("sync", syncInspector);
+    }
     setTimeout(tick, S.open ? 1000 : 2000);
   };
-  // The cheap /quyen check runs every 0.5 s while the Inspector is open: a withdrawal made elsewhere hides what
-  // is on screen within about half a second (it cannot be known sooner without a push channel).
+  // The cheap /quyen check is sent every CHECK_EVERY ms while the Inspector is open, without waiting for the
+  // previous answer (at most CHECK_MAX in flight). What is drawn needs a check sent less than 0.5 s ago, so a
+  // withdrawal made elsewhere leaves the page within 0.5 s of being recorded, whatever the network does.
   const quyenTick = () => {
-    if (S.open) once("quyen", () => checkRevision().then(renderInspector));
-    setTimeout(quyenTick, 500);
+    if (S.open && !S.denied && Date.now() - lastCheck >= CHECK_EVERY && liveChecks().length < CHECK_MAX) sendCheck();
+    setTimeout(quyenTick, 50);
   };
-  setTimeout(quyenTick, 500);
+  setTimeout(quyenTick, 50);
   setTimeout(tick, 1000);
 }
 start();
