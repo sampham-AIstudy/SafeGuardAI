@@ -2,6 +2,16 @@
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
+## [Lab theo phiên](project/lab-phien-core.md) (#8902, #9019) · Đã nghiệm thu bản sửa lỗi, chờ chọn hướng giao diện
+
+Chủ dự án duyệt cải tạo Lab. Mỗi phiên vào thẳng Chat, đổi vai trong phiên và có một Inspector. Khi tạo phiên, Lab tự chọn Core mới nhất. Chọn bản nào thì bản đó dựng lại toàn bộ lịch sử được phép, lưu riêng theo phiên và phiên bản. Ngoài chế độ kiểm kỹ thuật, Lab báo chưa có Core. Hai bộ xử lý thử A và B chỉ kiểm luồng dữ liệu. Đường chạy Core cũ trong Lab và phát lại đã bị chặn.
+
+Engineer làm phần máy chủ ở `fbe6e9b`, `b64d01b` và `ee5ce49`. Bản cuối gắn phiên bản quyền vào phản hồi và thêm mã lý do thiếu nguồn. Designer làm giao diện ở `779e023`, `c3612d4`, `da47ee9`, `4e6071c`, `a4e7014` và `c14d9d9`. Reviewer từ chối bốn lần rồi [nghiệm thu `c14d9d9`](../.local/reviewer-9179/README.md) theo tiêu chí #9131. Nguồn chỉ hiện khi có xác nhận quyền gửi sau lúc nhận dữ liệu và còn hạn 500 ms. Khi biết quyền đổi hoặc nhận 403, trang che nguồn trong tối đa 2,9 ms. Từ lúc rút quyền đến khi nguồn biến mất tối đa 439,67 ms, ở 375 và 1440 px, cả hai chế độ. Hồi quy đạt 82/82 lượt trình duyệt, 113/113 bài Python và 3 bộ JS.
+
+Còn hai lỗi không chặn. Mức trung bình: khi đường kiểm quyền treo, tin Chat mất khoảng 2,7 giây mới hiện, do yêu cầu cũ chưa được hủy. Mức nhẹ: khi riêng ảnh bị 403, trang vẫn hỏi lại ảnh đó một lần. Inspector hỏi quyền khoảng 10 lần mỗi giây. Khi mạng chậm thêm từ 350 ms, nguồn có thể chớp ẩn. Mẫu khung hình thưa. Chưa kiểm thiết bị thật, tab nền, nhiều máy, Core thật hay chất lượng nhận định. Máy chủ thử của chủ dự án ở cổng 8780 còn chạy mã trước `ee5ce49` và chỉ khởi động lại khi chủ dự án yêu cầu. Chưa push.
+
+Tiếp theo, chủ dự án chọn một trong [ba hướng giao diện](../.local/ui-redesign-9022/README.md). Designer đề xuất "Bàn làm việc", khoảng 3–4 ngày. Hai lỗi không chặn sẽ sửa cùng đợt làm lại giao diện.
+
 ## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Đã nghiệm thu giao diện trên mô phỏng
 
 Designer làm lại bố cục và đối chiếu V3 ở `a593191`, `2bfbcf4`. Engineer sửa tương tác và nhãn ở `4b1ae50`, `32a78bf`, `f83e8b2`. Lead đối chiếu phạm vi, ảnh và bảng kiểm. So với `87557bd`, mở Inspector qua lượt #1 đến tin thứ hai giảm từ bốn xuống hai lần bấm, chưa tính cuộn. Đi bằng bàn phím đến lượt #1 vẫn cần 12 lần nhấn. Trong chat, trích đoạn dẫn thẳng đến từng tin.
