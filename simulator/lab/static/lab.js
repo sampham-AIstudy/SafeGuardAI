@@ -1,31 +1,33 @@
 // Lab session page: one session, one role at a time, one selected Core, one Inspector.
 // Each role keeps its own chat frame (token, drafts, files, replies, receipts). The Inspector always shows the
 // version the server reports as selected and drops any response that does not name the version and mốc asked for.
-// Read access can change at any platform event. Records, quotes, previews and derived data are drawn only when
-// they were requested after the last known loss of access and no newer event is still unclassified (lab-core freshness).
+// Read access can change at any platform event. Every Lab response carries the permission revision N the server
+// checked against (#9076). Records, list snippets, quotes, file-read marks and images are drawn only when their N
+// is the newest the page knows and a /quyen check sent after they arrived confirmed it (LabCore.revisions).
 "use strict";
 
 const SID = decodeURIComponent(location.pathname.split("/").filter(Boolean)[1] || "");
 const LAB = `/api/lab/${encodeURIComponent(SID)}`;
 const C = LabCore;
 const G = C.gate();
-const F = C.freshness();
-const stepReq = C.single();
-const indexReq = C.single();
+const R = C.revisions();
+const stepReq = C.single(3000);    // A slow answer (1.8 s) is never cancelled by polling; a stuck one stops blocking after 3 s.
+const indexReq = C.single(3000);
 const ui = uiStore("lab:" + SID);
 const WIDE = matchMedia("(min-width: 1100px)");
 const query = new URLSearchParams(location.search);
 
 const S = {
-  lab: null, core: null, index: null, indexError: null, steps: null, step: null, stepKey: null, stepKnown: -1, stepError: null,
+  lab: null, core: null, index: null, indexMeta: null, indexError: null, steps: null, step: null, stepKey: null, stepMeta: null, stepError: null,
+  revError: null,
   vai: query.get("vai") || ui.get("vai", null),
   open: query.get("i") === "1",
   moc: query.has("moc") && /^\d+$/.test(query.get("moc")) ? Number(query.get("moc")) : null,
   selecting: null, ret: null, all: ui.get("all", false), popOpen: false,
 };
 const frames = new Map();   // role id -> iframe
-// Inspector image previews: tin.vN.part -> {state, view: "core@moc", stamp, url?, text?}. Cleared on any change of
-// version, mốc or open state, and dropped when a later loss of access is known.
+// Inspector image previews: tin.vN.part -> {state, view: "core@moc", tin, ban, phan, start, rev?, at?, url?, text?}.
+// Cleared on any change of version, mốc or open state; an image is drawn only under the same rule as records.
 const previews = new Map();
 const $ = (id) => document.getElementById(id);
 
@@ -48,6 +50,7 @@ const nameOf = (id) => C.personName(people(), id);
 const legacy = () => !!(S.lab && S.lab.phien.phien_cu) || !!(S.core && S.core.core_cu);
 const selected = () => (S.core ? S.core.dang_chon : null);
 const chatVisible = () => !S.open || WIDE.matches;
+const shown = (meta) => R.ok(meta, Date.now());
 
 // ---------------- Roles and chat frames ----------------
 function post(frame, message) {
@@ -130,19 +133,102 @@ window.addEventListener("message", (event) => {
 // A role changes read access (permission or withdrawal). Hide everything derived from sources at once and keep it
 // hidden until an index read after the change says which access was lost.
 function accessNotice(phase) {
-  if (phase === "truoc") F.before();
-  else if (phase === "sau") F.after();
+  if (phase === "truoc") R.before();
+  else if (phase === "sau") R.after();
   else return;
-  dropUntrusted();
+  dropStale();
   renderInspector();
   if (phase === "sau") { if (S.open) syncInspector(); pollCore(); }
+}
+
+// ---------------- Permission revision ----------------
+// Every Lab read goes through here. The revision is recorded before the caller sees the answer, also for
+// errors (403/404), so a newer number hides older data at once even when the status poll is failing.
+async function labFetch(path, { body, start, blob = false } = {}) {
+  const t = start || R.tick();
+  const init = { cache: "no-store" };
+  if (body !== undefined) Object.assign(init, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const response = await fetch(path, init);
+  const header = response.headers.get("X-Lab-Revision");
+  const data = blob && response.ok ? await response.blob() : await response.json().catch(() => null);
+  const rev = C.revisionOf(header, blob && response.ok ? null : data);
+  noteRevision(rev, t);
+  const at = R.tick();
+  if (!response.ok) throw Object.assign(new ApiError((data && data.loi) || "loi", response.status), { rev, at });
+  if (rev === null) throw Object.assign(new ApiError("khong_co_phien_ban_quyen", response.status), { rev, at });
+  return { data, rev, at };
+}
+
+let resyncQueued = false;
+function noteRevision(rev, t) {
+  if (R.see(rev, t, Date.now()) !== "grew") return;
+  // A newer event: everything read under an older number is hidden now and read again.
+  R.invalidate();
+  invalidateSources();
+}
+
+// Hide every record, snippet, quote, file-read mark and image read before now, and read them again.
+function invalidateSources() {
+  const again = dropStale();
+  renderInspector();
+  if (!S.open || resyncQueued) return;
+  resyncQueued = true;
+  setTimeout(() => {
+    resyncQueued = false;
+    if (!S.open) return;
+    syncInspector();
+    for (const p of again) if (p.view === `${selected()}@${S.moc}`) loadPreview(p.tin, p.ban, p.phan, p.id);
+  }, 0);
+}
+
+// Drop what may no longer be drawn. Returns the previews to ask for again.
+function dropStale() {
+  if (S.step && R.stale(S.stepMeta)) { S.step = null; S.stepKey = null; S.stepMeta = null; }
+  const again = [];
+  for (const [id, p] of [...previews]) {
+    const old = p.state === "dang" ? p.start <= R.v.floor : p.state === "ok" ? R.stale(p) : p.state === "che" && p.rev < R.v.max;
+    if (old) { again.push({ ...p, id }); dropPreview(id); }
+  }
+  return again;
+}
+
+// One /quyen check at a time. A caller that received data at clock "at" waits for a check sent after "at".
+// A check stuck for more than STUCK_MS no longer blocks: the next caller starts a fresh one.
+const STUCK_MS = 3000;
+let quyenRun = null, quyenStart = 0, quyenBorn = 0, quyenAgain = false;
+function checkRevision(at = R.v.clock) {
+  if (quyenRun && Date.now() - quyenBorn > STUCK_MS) quyenRun = null;
+  if (quyenRun && quyenStart > at) return quyenRun;
+  if (quyenRun) { quyenAgain = true; return quyenRun; }
+  quyenBorn = Date.now();
+  const run = (async () => {
+    do {
+      quyenAgain = false;
+      quyenStart = R.tick();
+      try { await labFetch(`${LAB}/quyen`, { start: quyenStart }); S.revError = null; }
+      catch (error) { S.revError = C.failText(error); }
+    } while (quyenAgain && quyenRun === run);
+  })().finally(() => { if (quyenRun === run) quyenRun = null; });
+  quyenRun = run;
+  return run;
+}
+
+// Periodic work runs once at a time per kind, but a stuck run (held or very slow answer) never stops the
+// polling: after STUCK_MS the next tick starts another.
+const running = new Map();
+function once(name, fn) {
+  const cur = running.get(name);
+  if (cur && Date.now() - cur.born <= STUCK_MS) return cur.promise;
+  const entry = { born: Date.now() };
+  entry.promise = Promise.resolve().then(fn).catch(() => {}).finally(() => { if (running.get(name) === entry) running.delete(name); });
+  running.set(name, entry);
+  return entry.promise;
 }
 
 // ---------------- Core selection ----------------
 function applyCore(block) {
   const before = selected();
   S.core = block;
-  F.seeEvents(block.moc_moi_nhat);   // Newer events stay unclassified (nothing derived is drawn) until the index has them.
   if (before !== block.dang_chon) {
     // Never keep or show the previous version's records under the new selection.
     S.steps = null; S.step = null; S.stepKey = null; S.stepError = null;
@@ -219,7 +305,11 @@ async function choose(entry) {
   G.bump("core");   // A status poll that started before the choice must not overwrite it.
   renderCore(); renderInspector();
   try {
-    const out = await api(`${LAB}/core`, { ma: entry.ma, ma_yeu_cau: S.selecting.id }, { retries: 2 });
+    let out;
+    for (let attempt = 0; ; attempt++) {   // Network failures retry with the same request ID; the server deduplicates.
+      try { out = (await labFetch(`${LAB}/core`, { body: { ma: entry.ma, ma_yeu_cau: S.selecting.id } })).data; break; }
+      catch (error) { if (error instanceof ApiError || attempt >= 2) throw error; await new Promise((r) => setTimeout(r, 300 * (attempt + 1))); }
+    }
     G.bump("core");
     applyCore(out.core);
   } catch (error) {
@@ -236,51 +326,49 @@ async function pollCore() {
   if (S.selecting) return;
   const seq = G.begin("core");
   let block;
-  try { block = await api(`${LAB}/core`, undefined, { retries: 0 }); } catch { return; }
+  try { block = (await labFetch(`${LAB}/core`)).data; } catch { return; }
   if (!G.current("core", seq) || S.selecting) return;
-  const wasPending = F.pending();
   applyCore(block);
   renderCore();
-  if (!S.open) return;
-  if (F.pending() && !wasPending) renderInspector();   // New events: hide derived data now, not after the index.
-  syncInspector();
 }
 
 // ---------------- Inspector data ----------------
 async function syncInspector() {
   if (!S.core || legacy() || !S.lab.phien.lab_moi && !S.core.dang_chon) { renderInspector(); return; }
   const jobs = [];
-  if (!S.index || F.pending()) jobs.push(loadIndex());
   const core = selected();
+  // The record is read in parallel with the list (when a mốc is known), so the time data stays hidden after a
+  // new event is one round trip plus one /quyen check.
+  const record = core && S.moc ? loadStep(core, S.moc).then(renderInspector) : null;
+  if (!S.index || R.stale(S.indexMeta) || S.indexError) jobs.push(loadIndex().then(renderInspector));
   if (core) jobs.push(loadSteps(core));
   await Promise.all(jobs);
-  renderInspector();   // The index decides at once whether a kept record may be drawn again.
-  if (core && S.moc && selected() === core) await loadStep(core, S.moc);
+  renderInspector();
+  if (record) await record;
+  else if (core && S.moc && selected() === core) await loadStep(core, S.moc);
   renderInspector();
 }
 
 const dropPreview = (id) => { const p = previews.get(id); if (p && p.url) URL.revokeObjectURL(p.url); previews.delete(id); };
 function clearPreviews() { for (const id of [...previews.keys()]) dropPreview(id); }
 
-// Forget whatever was requested before the last known loss of access.
-function dropUntrusted() {
-  const limit = F.v.lastReduce;
-  if (S.step && S.stepKnown < limit) { S.step = null; S.stepKey = null; S.stepKnown = -1; }
-  for (const [id, p] of previews) if (p.stamp < limit) dropPreview(id);
-}
-
-// Resolves to the index read (applied when it is the newest), or null when it failed.
+// Resolves to the index read, or null when it failed. It replaces the one on screen only after a /quyen check
+// sent after it arrived confirms its revision; navigation (openAtTin) may use it before that.
 function loadIndex({ fresh = false } = {}) {
-  const need = fresh ? Infinity : F.v.holdNeed;
-  return indexReq.run("moc", need, () => F.startIndex(), async (gen) => {
-    let index;
-    try { index = await api(`${LAB}/moc`, undefined, { retries: 0 }); }
+  return indexReq.run("moc", fresh ? Infinity : R.v.floor + 1, () => R.tick(), async (start) => {
+    let got;
+    try { got = await labFetch(`${LAB}/moc`, { start }); }
     catch (error) { S.indexError = C.failText(error); return null; }
+    const index = got.data;
     if (!index || index.phien !== SID) return null;
-    if (F.applyIndex(index, gen)) {
+    S.indexError = null;
+    await checkRevision(got.at);
+    const meta = { rev: got.rev, at: got.at };
+    if (!shown(meta)) return index;
+    if (!S.index || !S.indexMeta || meta.at > S.indexMeta.at) {
       S.index = index;
+      S.indexMeta = meta;
       S.indexError = null;
-      dropUntrusted();
       if (!S.moc) {
         const core = index.moc.filter((e) => e.giao_core);
         S.moc = (core.at(-1) || index.moc.at(-1) || {}).moc || null;
@@ -294,23 +382,29 @@ function loadIndex({ fresh = false } = {}) {
 async function loadSteps(core) {
   const seq = G.begin("buoc");
   let steps;
-  try { steps = await api(`${LAB}/core/${encodeURIComponent(core)}/buoc`, undefined, { retries: 0 }); } catch { return; }
+  try { steps = (await labFetch(`${LAB}/core/${encodeURIComponent(core)}/buoc`)).data; } catch { return; }
   if (!G.current("buoc", seq) || !steps.core || steps.core.ma !== core || selected() !== core) return;
   S.steps = steps;
 }
 
-// One record request in flight. Each poll reuses it unless it started before a known loss of access.
+// One record request in flight. Each poll reuses it unless it started before the last invalidation.
+// The answer replaces the record on screen only once a /quyen check sent after it arrived confirms its revision,
+// so a late answer from before a withdrawal elsewhere is never drawn, and a confirmed record stays until then.
 function loadStep(core, moc) {
   const want = { phien: SID, core, moc };
   const key = `${core}@${moc}`;
-  return stepReq.run(key, F.v.lastReduce, () => F.stamp(), async (stamp) => {
+  return stepReq.run(key, R.v.floor + 1, () => R.tick(), async (start) => {
     try {
-      const step = await api(`${LAB}/core/${encodeURIComponent(core)}/moc/${moc}/dau_vao`, undefined, { retries: 0 });
+      const got = await labFetch(`${LAB}/core/${encodeURIComponent(core)}/moc/${moc}/dau_vao`, { start });
+      const step = got.data;
       if (!C.stepMatches(step, want) || selected() !== core || S.moc !== moc) return;
-      if (stamp < F.v.lastReduce) return;                      // Asked before access was taken away.
-      if (S.stepKey === key && S.stepKnown > stamp) return;    // A newer answer is already in place.
-      S.step = step; S.stepKey = key; S.stepKnown = stamp; S.stepError = null;
+      await checkRevision(got.at);
+      const meta = { rev: got.rev, at: got.at };
+      if (!shown(meta) || selected() !== core || S.moc !== moc) return;   // Older revision: dropped and read again.
+      if (S.stepKey === key && S.stepMeta && S.stepMeta.at > meta.at) return;   // A newer answer is already in place.
+      S.step = step; S.stepKey = key; S.stepMeta = meta; S.stepError = null;
     } catch (error) {
+      if (error.status === 403) { R.invalidate(); invalidateSources(); }
       if (selected() !== core || S.moc !== moc) return;
       S.stepError = { key, text: C.failText(error), at: Date.now() };
     }
@@ -321,7 +415,9 @@ function loadStep(core, moc) {
 function viewStep() {
   const core = selected();
   if (!core || !S.moc || !S.step || S.stepKey !== `${core}@${S.moc}`) return null;
-  return F.trusted(S.stepKnown) ? S.step : null;
+  // The record and the list are drawn together, both at the newest confirmed revision, so they cannot disagree
+  // (#9074 c). If the list cannot be read, the record waits with it and the list error is shown.
+  return shown(S.stepMeta) && indexShown() ? S.step : null;
 }
 
 function setMoc(moc, { focusStep = false } = {}) {
@@ -337,6 +433,8 @@ function setMoc(moc, { focusStep = false } = {}) {
   if (core && !legacy()) loadStep(core, moc).then(renderInspector);
 }
 
+const indexShown = () => !!S.index && shown(S.indexMeta);
+
 // ---------------- Inspector rendering ----------------
 function eventsShown() {
   const list = (S.index && S.index.moc) || [];
@@ -350,7 +448,7 @@ function stepItem(moc) {
 function renderTimeline() {
   const events = eventsShown();
   const core = selected();
-  const hideQuotes = F.pending();   // Snippets come from the index; newer events may have taken access away.
+  const hideQuotes = !indexShown();   // Snippets come from the index: only from the confirmed newest revision.
   const items = events.map((ev) => {
     const label = C.eventLabel(ev, people(), convs());
     const st = ev.giao_core ? (core ? C.listState(stepItem(ev.moc)) : { code: "none", text: "không có Core" }) : { code: "khong_giao_core", text: "không giao Core" };
@@ -362,7 +460,8 @@ function renderTimeline() {
     el("span", { class: `st ${st.code}` }, st.text)));
   });
   replaceKeepingPlace($("moclist"), el("ol", { class: "moc-list", id: "moclist" },
-    items.length ? items : el("li", { class: "empty small" }, S.index ? "Chưa có sự kiện." : "Đang tải mốc…")));
+    items.length ? items : el("li", { class: `empty small${S.indexError ? " bad" : ""}` },
+      S.index ? "Chưa có sự kiện." : S.indexError ? `Không tải được danh sách mốc: ${S.indexError}. Đang thử lại.` : "Đang tải mốc…")));
   const select = el("select", { id: "mocsel" }, events.map((ev) => {
     const label = C.eventLabel(ev, people(), convs());
     return el("option", { value: String(ev.moc), selected: ev.moc === S.moc }, `Mốc ${ev.moc} · ${label.title}`);
@@ -417,14 +516,24 @@ function goButton(tin, key, text = "Tới tin trong Chat", ban = null) {
 
 function partRow(message, part, owner) {
   const id = `${message.tin}.v${message.ban}.${part.ma}`;
-  if (part.an) return el("li", { class: "part hidden" }, el("span", { class: "pk" }, C.partWord(part)), el("span", { class: "muted" }, C.hiddenText(part.an)));
+  if (part.an) {
+    // What the processor got was "no access"; the step's own thieu_nguon says why (§5.3), matched on tin, ban, phan.
+    const why = part.an === "khong_co_quyen" && owner === "input" ? C.missingFor(viewStep(), message.tin, message.ban, part.ma) : null;
+    const pv = previews.get(id);
+    const denied = pv && pv.state === "che" && pv.view === `${selected()}@${S.moc}` ? ` · Ảnh đã bị che: ${pv.text}.` : "";
+    return el("li", { class: "part hidden" }, el("span", { class: "pk" }, C.partWord(part)),
+      el("span", { class: "muted" }, (why ? `Core nhận: không có quyền · ${C.missingText(why)}` : C.hiddenText(part.an)) + denied));
+  }
   if (part.loai === "chu") return el("li", { class: "part" }, el("span", { class: "pk" }, "chữ"), el("span", { class: "quote-text" }, part.noi_dung));
   const canPreview = part.dang === "anh" && owner === "input";
   const pv = canPreview ? previews.get(id) : null;
-  const live = pv && pv.view === `${selected()}@${S.moc}` && F.trusted(pv.stamp) ? pv : null;
+  const live = pv && pv.view === `${selected()}@${S.moc}` ? pv : null;
   const pvKey = { dataset: { key: `pv-${id}` } };
   let preview = null;
-  if (canPreview && (!live || live.state === "loi")) {
+  if (live && live.state === "ok" && !shown(live)) {
+    // Bytes arrived but their revision is not confirmed by a check sent afterwards (or is already older).
+    preview = el("span", { class: "small muted", ...pvKey }, "Đang kiểm lại quyền đọc ảnh…");
+  } else if (canPreview && (!live || live.state === "loi")) {
     preview = [live ? el("span", { class: "small bad" }, `Không tải được ảnh: ${live.text}.`) : null,
       el("button", { type: "button", class: "small", ...pvKey, onclick: () => loadPreview(message.tin, message.ban, part.ma, id) },
         icon("image"), live ? "Thử lại" : "Xem ảnh")];
@@ -437,31 +546,40 @@ function partRow(message, part, owner) {
 }
 
 // Image of exactly the version this step received, checked by the server against current access.
-// The answer is kept only for the same version, mốc and access horizon it was asked under.
+// Bytes come through fetch so their revision header can be read; they are drawn only after a /quyen check
+// sent after they arrived confirms that revision. A 403 hides every source-derived item on the page at once.
 async function loadPreview(tin, ban, phan, id) {
   const core = selected(), moc = S.moc;
   if (!core || !moc) return;
-  const entry = { state: "dang", view: `${core}@${moc}`, stamp: F.stamp() };
+  const start = R.tick();
+  const entry = { state: "dang", view: `${core}@${moc}`, tin, ban, phan, start };
   dropPreview(id);
   previews.set(id, entry);
   renderInspector();
-  const still = () => previews.get(id) === entry && selected() === core && S.moc === moc && F.v.lastReduce <= entry.stamp;
+  const still = () => previews.get(id) === entry && selected() === core && S.moc === moc;
   const put = (next) => { if (still()) { previews.set(id, { ...entry, ...next }); renderInspector(); return true; } return false; };
   const q = new URLSearchParams({ tin, ban: String(ban), phan });
   try {
-    const response = await fetch(`${LAB}/core/${encodeURIComponent(core)}/moc/${moc}/tep?${q}`, { cache: "no-store" });
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      if (response.status === 403) put({ state: "che", text: C.previewBlocked(body.loi) });
-      else if (response.status === 404) put({ state: "thieu", text: body.loi === "phan_khong_co_trong_dau_vao" ? "phần này không có trong đầu vào đã giao" : C.failText({ status: 404, code: body.loi }) });
-      else put({ state: "loi", text: C.failText({ status: response.status, code: body.loi }) });
+    const got = await labFetch(`${LAB}/core/${encodeURIComponent(core)}/moc/${moc}/tep?${q}`, { start, blob: true });
+    if (!still()) return;
+    await checkRevision(got.at);
+    if (!still() || !shown({ rev: got.rev, at: got.at })) {   // Older than a check sent after it: never drawn.
+      if (previews.get(id) === entry) { dropPreview(id); renderInspector(); }
       return;
     }
-    const blob = await response.blob();
-    if (!still()) return;
-    const url = URL.createObjectURL(blob);
-    if (!put({ state: "ok", url })) URL.revokeObjectURL(url);
-  } catch (error) { put({ state: "loi", text: C.failText(error) }); }
+    const url = URL.createObjectURL(got.data);
+    if (!put({ state: "ok", url, rev: got.rev, at: got.at })) URL.revokeObjectURL(url);
+  } catch (error) {
+    const code = error instanceof ApiError ? error.code : null;
+    if (error.status === 403) {
+      put({ state: "che", text: C.previewBlocked(code), rev: error.rev, at: error.at });
+      // Access to this source is gone: nothing read before this answer may stay (record, quotes, file-read marks,
+      // other images), whatever the status poll is doing.
+      R.invalidate();
+      invalidateSources();
+    } else if (error.status === 404) put({ state: "thieu", text: code === "phan_khong_co_trong_dau_vao" ? "phần này không có trong đầu vào đã giao" : C.failText({ status: 404, code }) });
+    else put({ state: "loi", text: C.failText(error) });
+  }
 }
 
 function messageBlock(message, owner, i) {
@@ -496,7 +614,13 @@ function renderStep() {
   if (!core) {
     out.append(el("div", { class: "head none" }, el("b", {}, "Không có Core xử lý"),
       el("p", {}, block.tinh_trang === "chua_co_core" ? "Lab này chưa có bản Core khả dụng nên không có bản ghi phân tích. Sự kiện nền tảng vẫn được ghi." : "Phiên chưa chọn Core.")));
-    if (ev) out.append(eventSection(ev));
+    // No Core: the event content follows the same rule; say why it is hidden (HTTP code, lost connection).
+    const fail = S.indexError || S.revError;
+    if (ev && indexShown()) out.append(eventSection(ev));
+    else if (fail || S.index) out.append(el("div", { class: `head ${fail ? "bad" : "wait"}`, role: fail ? "alert" : null },
+      el("b", {}, fail ? "Không tải được sự kiện" : "Đang kiểm lại quyền đọc"),
+      el("p", {}, fail ? `${S.indexError ? `Danh sách mốc: ${S.indexError}` : `Phiên bản quyền đọc: ${S.revError}`}. Nội dung sự kiện tạm ẩn. Đang thử lại mỗi giây.`
+        : "Nội dung sự kiện chỉ hiện khi danh sách mốc theo quyền hiện tại được xác nhận.")));
     return replaceKeepingPlace(box, out);
   }
   if (!S.moc) { out.append(el("p", { class: "muted" }, "Chọn một mốc để xem.")); return replaceKeepingPlace(box, out); }
@@ -506,21 +630,24 @@ function renderStep() {
   if (!step) {
     // Nothing kept from an earlier answer is drawn until access is checked again: no record, quote,
     // file-read mark, derived key or image.
-    const checking = F.pending();
-    const title = err ? "Không tải được bản ghi" : checking ? "Đang kiểm lại quyền đọc" : "Đang tải bản ghi";
+    const fail = err ? err.text : S.revError;
+    const title = err ? "Không tải được bản ghi" : S.revError ? "Không kiểm được quyền đọc" : R.v.hold ? "Đang đổi quyền đọc" : "Đang kiểm lại quyền đọc";
     const text = err
       ? `${name} tại mốc ${S.moc}: ${err.text}. Lab không hiện bản ghi cũ khi chưa kiểm lại quyền đọc. Đang thử lại mỗi giây.`
-      : checking
-        ? `Có sự kiện mới hoặc thay đổi quyền chưa kiểm. Bản ghi của ${name} tại mốc ${S.moc} chỉ hiện lại khi máy chủ trả bản theo quyền hiện tại.${S.indexError ? ` Danh sách mốc: ${S.indexError}, đang thử lại.` : ""}`
-        : `${name} tại mốc ${S.moc}…`;
-    out.append(el("div", { class: `head ${err ? "bad" : "wait"}`, role: err ? "alert" : null, "aria-busy": err ? null : "true" },
-      el("b", {}, title), el("p", {}, text)));
+      : S.revError
+        ? `Hỏi phiên bản quyền đọc của phiên: ${S.revError}. Lab che bản ghi, trích đoạn, dấu đọc tệp và ảnh cho tới khi kiểm lại được. Đang thử lại mỗi giây.`
+        : `Bản ghi của ${name} tại mốc ${S.moc} chỉ hiện khi máy chủ trả bản theo quyền hiện tại và lần kiểm sau đó xác nhận.`;
+    const denied = [...previews.values()].find((p) => p.state === "che" && p.view === key);
+    out.append(el("div", { class: `head ${fail ? "bad" : "wait"}`, role: fail ? "alert" : null, "aria-busy": fail ? null : "true" },
+      el("b", {}, title), el("p", {}, text),
+      denied ? el("p", { class: "small" }, `Ảnh ${denied.tin} bản ${denied.ban} đã bị che: ${denied.text}. Lab che toàn bộ bản ghi đã đọc trước đó và tải lại theo quyền hiện tại.`) : null,
+      S.indexError ? el("p", { class: "small bad" }, `Danh sách mốc: ${S.indexError}. Đang thử lại.`) : null));
     if (ev) out.append(eventSection(ev));
     return replaceKeepingPlace(box, out);
   }
   const head = C.stepHeadline(step, name, entry);
   out.append(el("div", { class: `head ${head.tone}` },
-    err ? el("p", { class: "small bad" }, `Lần tải lại gần nhất lỗi: ${err.text}. Bản đang hiện đã kiểm quyền với ${S.stepKnown} sự kiện và chưa có sự kiện nào sau đó.`) : null,
+    err ? el("p", { class: "small bad" }, `Lần tải lại gần nhất lỗi: ${err.text}. Bản đang hiện đã kiểm quyền với ${S.stepMeta.rev} sự kiện và chưa có sự kiện nào sau đó.`) : null,
     el("div", { class: "head-line" }, el("b", {}, head.title), el("span", { class: "muted" }, ` · ${name} · mốc ${step.moc}`), step.lan > 1 ? el("span", { class: "muted" }, ` · lần ${step.lan}`) : null),
     el("p", {}, head.text),
     step.loi ? el("p", { class: "mono small bad" }, step.loi) : null,
@@ -538,7 +665,7 @@ function eventSection(ev) {
   const label = C.eventLabel(ev, people(), convs());
   return section("event", "Sự kiện nền tảng tại mốc",
     el("p", {}, el("b", {}, label.title), el("span", { class: "mono small muted" }, ` · ${ev.id}${ev.nhip !== undefined ? ` · nhịp ${ev.nhip}` : ""}`)),
-    Array.isArray(ev.phan) && F.pending() ? el("p", { class: "small muted" }, "Nội dung tạm ẩn trong lúc kiểm lại quyền đọc.")
+    Array.isArray(ev.phan) && !indexShown() ? el("p", { class: "small muted" }, "Nội dung tạm ẩn trong lúc kiểm lại quyền đọc.")
       : Array.isArray(ev.phan) ? el("ul", { class: "parts" }, ev.phan.map((p) => partRow({ tin: ev.tin, ban: ev.ban }, p, "event"))) : null,
     ev.tin ? goButton(ev.tin, `ev-${ev.moc}`, undefined, ev.ban) : null);
 }
@@ -650,7 +777,7 @@ function setOpen(open) {
   if (open === S.open) return;
   S.open = open;
   // Closing forgets every image; opening again draws nothing derived until an index read after this moment.
-  if (open) F.recheck(); else clearPreviews();
+  if (open) R.invalidate(); else clearPreviews();
   writeUrl();
   syncActive();
   renderInspector();
@@ -751,7 +878,7 @@ document.addEventListener("visibilitychange", syncActive);
 
 async function start() {
   try {
-    S.lab = await api(LAB, undefined, { retries: 2 });
+    S.lab = (await labFetch(LAB)).data;
   } catch (error) {
     $("sname").textContent = error.status === 403 ? "Cần quyền điều khiển Lab" : "Không mở được phiên";
     $("smeta").textContent = error.status === 403 ? "Mở đường dẫn điều khiển in trong cửa sổ máy chủ một lần." : error.message;
@@ -770,7 +897,20 @@ async function start() {
   showRole(S.vai, { quiet: true });
   renderInspector();
   if (S.open) syncInspector().then(scrollMocIntoView);
-  const tick = async () => { await pollCore(); setTimeout(tick, S.open ? 1000 : 2000); };
+  // Status every 1 s while the Inspector is open (2 s closed). The records do not wait for /core: a failing
+  // status poll must not keep data on screen.
+  const tick = () => {
+    once("core", pollCore);
+    if (S.open) once("sync", syncInspector);
+    setTimeout(tick, S.open ? 1000 : 2000);
+  };
+  // The cheap /quyen check runs every 0.5 s while the Inspector is open: a withdrawal made elsewhere hides what
+  // is on screen within about half a second (it cannot be known sooner without a push channel).
+  const quyenTick = () => {
+    if (S.open) once("quyen", () => checkRevision().then(renderInspector));
+    setTimeout(quyenTick, 500);
+  };
+  setTimeout(quyenTick, 500);
   setTimeout(tick, 1000);
 }
 start();

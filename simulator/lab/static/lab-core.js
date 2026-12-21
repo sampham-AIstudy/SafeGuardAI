@@ -130,68 +130,72 @@ const LabCore = (() => {
     return { moc: last.moc, ban: last.ban, exact: false };
   }
 
-  // ---- Permission freshness ----
-  // A platform event can take read access away: a permission set to "not readable" or a withdrawn message.
-  // The last such mốc in the index is the horizon every shown record, quote or preview must have been
-  // requested after. A request started when the page already knew of k events reflects events ≤ k.
-  function lastReduce(index) {
-    let top = 0;
-    for (const e of (index && index.moc) || []) {
-      if ((e.loai === "quyen" && e.doc_duoc === false) || e.loai === "thu_hoi_tin") top = Math.max(top, e.moc);
-    }
-    return top;
+  // ---- Permission revision (#9076 contract, docs/project/lab-phien-core.md §4) ----
+  // Every response under /api/lab/{sid}/ carries N, the number of platform events the server had recorded when
+  // it checked read access: header X-Lab-Revision and top-level phien_ban_quyen (also on 403/404). A missing or
+  // contradictory number counts as no number.
+  function revisionOf(header, body) {
+    const h = header === null || header === undefined || String(header).trim() === "" ? null : Number(header);
+    const b = body && typeof body === "object" && "phien_ban_quyen" in body ? Number(body.phien_ban_quyen) : null;
+    const okH = Number.isInteger(h) && h >= 0, okB = Number.isInteger(b) && b >= 0;
+    if (h !== null && !okH) return null;
+    if (b !== null && !okB) return null;
+    if (okH && okB) return h === b ? h : null;
+    return okH ? h : okB ? b : null;
   }
 
-  // Unverified while: a permission change is in flight in a chat frame, no index was read after it, or the
-  // page knows of events the index has not classified yet. Nothing derived from sources is drawn then.
-  function permsPending(v) {
-    // indexLen is -1 before any index arrived.
-    return !v || v.holdOpen > 0 || v.indexDone < v.holdNeed || v.indexLen < 0 || v.known > v.indexLen;
-  }
-
-  function trusted(v, stamp) {
-    return !permsPending(v) && typeof stamp === "number" && stamp >= v.lastReduce;
-  }
-
-  // State behind permsPending/trusted. A stamp is the number of platform events the page knew of when a
-  // request started; the server had recorded at least those events when it answered.
-  function freshness() {
-    const v = { known: 0, lastReduce: 0, holdOpen: 0, holdNeed: 0, indexStarted: 0, indexDone: 0, indexLen: -1 };
+  // Page-side gate. "clock" orders request starts and data arrivals in this page. A piece of data
+  // {rev, at} (at = clock when it arrived) may be drawn only when:
+  //  - rev is the largest N seen in any response (a newer event may have taken access away);
+  //  - a response to a request started after the data arrived reported that same N, so a late answer is
+  //    checked again before it is drawn and a withdrawal from another window is found by that check;
+  //  - it arrived after the last forced invalidation (a 403, reopening the Inspector, a chat frame changing access);
+  //  - no access change is in flight in a chat frame;
+  //  - the newest N was confirmed less than staleMs ago: a page that cannot reach the server stops showing data.
+  function revisions(staleMs = 3000) {
+    const v = { max: -1, seenAt: 0, okAt: -Infinity, floor: 0, clock: 0, hold: 0 };
+    const fresh = (now) => now - v.okAt <= staleMs;
     return {
       v,
-      pending: () => permsPending(v),
-      trusted: (stamp) => trusted(v, stamp),
-      stamp: () => v.known,
-      seeEvents(n) { if (Number.isFinite(n)) v.known = Math.max(v.known, n); },
-      startIndex() { v.indexStarted += 1; return v.indexStarted; },
-      // A newer index (by start order) replaces an older one; an older one arriving late is ignored.
-      applyIndex(index, gen) {
-        if (gen <= v.indexDone || !index || !Array.isArray(index.moc)) return false;
-        v.indexDone = gen;
-        v.indexLen = index.moc.length;
-        v.known = Math.max(v.known, v.indexLen);
-        v.lastReduce = Math.max(v.lastReduce, lastReduce(index));
-        return true;
+      tick() { v.clock += 1; return v.clock; },
+      // Any response with a number. Returns "grew", "same", "old" or "none".
+      see(rev, startedAt, now) {
+        if (!Number.isInteger(rev)) return "none";
+        if (rev > v.max) { v.max = rev; v.seenAt = startedAt; v.okAt = now; return "grew"; }
+        if (rev < v.max) return "old";
+        if (startedAt > v.seenAt) v.seenAt = startedAt;
+        v.okAt = Math.max(v.okAt, now);
+        return "same";
       },
-      // A chat frame is about to change read access; then it finished (whatever the outcome).
-      before() { v.holdOpen += 1; },
-      after() { v.holdOpen = Math.max(0, v.holdOpen - 1); v.holdNeed = v.indexStarted + 1; },
-      // Reopening the Inspector: nothing is drawn again until an index read after this moment.
-      recheck() { v.holdNeed = v.indexStarted + 1; },
+      invalidate() { v.clock += 1; v.floor = v.clock; },
+      before() { v.hold += 1; this.invalidate(); },
+      after() { v.hold = Math.max(0, v.hold - 1); this.invalidate(); },
+      stale: (m) => !m || m.rev !== v.max || m.at <= v.floor,
+      ok(m, now) { return !!m && v.hold === 0 && m.rev === v.max && v.seenAt > m.at && m.at > v.floor && fresh(now); },
+      // Why data is not drawn, for the message shown instead: "giu" (access change in flight), "cu" (older N or
+      // invalidated: read again), "cho" (waiting for the check after arrival), "mat" (no recent confirmation).
+      why(m, now) {
+        if (v.hold > 0) return "giu";
+        if (!m || m.rev !== v.max || m.at <= v.floor) return "cu";
+        if (!fresh(now)) return "mat";
+        if (!(v.seenAt > m.at)) return "cho";
+        return null;
+      },
     };
   }
 
   // One request at a time per kind. Polling reuses the request in flight when it is for the same key and was
   // started with at least the stamp now needed, so a slow answer is never cancelled by the next poll.
-  // makeStamp runs only when a new request really starts; fn receives that stamp.
-  function single() {
+  // makeStamp runs only when a new request really starts; fn receives that stamp. A request older than maxAge ms
+  // is no longer reused (a stuck answer must not block fresh reads), but it may still complete.
+  function single(maxAge = Infinity, clock = () => Date.now()) {
     let cur = null;
     return {
       get current() { return cur; },
       run(key, minStamp, makeStamp, fn) {
-        if (cur && cur.key === key && cur.stamp >= minStamp) return cur;
+        if (cur && cur.key === key && cur.stamp >= minStamp && clock() - cur.born <= maxAge) return cur;
         const stamp = makeStamp();
-        const req = { key, stamp };
+        const req = { key, stamp, born: clock() };
         req.promise = Promise.resolve().then(() => fn(stamp)).finally(() => { if (cur === req) cur = null; });
         cur = req;
         return req;
@@ -229,13 +233,14 @@ const LabCore = (() => {
 
   // ---- Step records ----
   const MISSING = {
-    khong_co_quyen_tai_moc: "Không có quyền ngay tại mốc này",
+    khong_co_quyen_tai_moc: "Chưa được cấp quyền đọc từ lúc gửi đến mốc này",
+    thu_quyen_tai_moc: "Đã có quyền rồi bị rút, đến mốc này chưa được cấp lại",
     thu_quyen_sau_moc: "Bị thu quyền sau mốc này; ẩn theo quyền hiện hành",
     thu_hoi_sau_moc: "Tin bị thu hồi sau mốc này",
     da_sua_sau_moc: "Tin đã sửa sau mốc này",
   };
   const HIDDEN = {
-    khong_co_quyen: "Core nhận: không có quyền (không biết lý do)",
+    khong_co_quyen: "Core nhận: không có quyền",
     thu_quyen: "Đã thu quyền đọc",
     thu_hoi: "Tin đã thu hồi",
     thu_quyen_sau_xu_ly: "Thu quyền sau khi xử lý; đã gỡ khỏi bản ghi",
@@ -243,6 +248,13 @@ const LabCore = (() => {
   };
   const missingText = (code) => MISSING[code] || code;
   const hiddenText = (code) => HIDDEN[code] || code;
+
+  // Why a part the processor received as an:"khong_co_quyen" was unreadable: match tin, ban and phan exactly in
+  // the step's own thieu_nguon (§5.3). Returns the reason code or null when the step does not say.
+  function missingFor(step, tin, ban, phan) {
+    const hit = ((step && step.thieu_nguon) || []).find((m) => m.tin === tin && Number(m.ban) === Number(ban) && m.phan === phan);
+    return hit ? hit.ly_do : null;
+  }
 
   function listState(item) {
     if (!item) return { code: "khong_giao_core", text: "không giao Core" };
@@ -320,6 +332,7 @@ const LabCore = (() => {
 
   // Plain words for a failed request: HTTP status when the server answered, otherwise a lost connection.
   function failText(error) {
+    if (error && error.code === "khong_co_phien_ban_quyen") return "phản hồi thiếu hoặc mâu thuẫn số phiên bản quyền";
     if (error && error.status) return `máy chủ trả lỗi HTTP ${error.status}${error.code ? ` (${error.code})` : ""}`;
     return "mất kết nối tới máy chủ";
   }
@@ -334,7 +347,7 @@ const LabCore = (() => {
   const previewBlocked = (code) => PREVIEW_BLOCKED[code] || code || "không rõ lý do";
 
   return { CORE_KINDS, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
-    selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, lastReduce, permsPending, trusted, freshness,
+    selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
     missingText, hiddenText, listState, stepHeadline, inputHorizon, platformLines };
 })();

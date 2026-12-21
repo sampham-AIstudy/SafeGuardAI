@@ -311,6 +311,17 @@ var ChatCore = (function () {
     return asked === conv && seq >= appliedSeq;
   }
 
-  return { sendTarget, freshAnswer, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
+  // Whether the message a draft replies to still exists. It can only be judged against the state of the
+  // conversation the draft belongs to: while another conversation's state is on screen (switching back and
+  // forth, slow or failed load) the answer is "cho" and the reply link is kept as is.
+  // Returns "cho" (not loaded yet), "con" (still there, possibly edited) or "mat" (withdrawn or gone).
+  function replyStatus(state, conv, replyTo) {
+    if (!replyTo) return null;
+    if (!sendTarget(state, conv)) return "cho";
+    const source = (state.tin || []).find((m) => m.tin === replyTo.tin);
+    return !source || source.thu_hoi ? "mat" : "con";
+  }
+
+  return { sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
     micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardLive, forwardBody };
 })();

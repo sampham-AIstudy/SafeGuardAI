@@ -86,104 +86,180 @@ assert.equal(C.failText({ status: 503, code: "test-unavailable" }), "máy chủ 
 assert.equal(C.failText(new TypeError("Failed to fetch")), "mất kết nối tới máy chủ");
 assert.equal(C.previewBlocked("thu_quyen"), "đã thu quyền đọc");
 
-// ---- #8993 finding 1: nothing derived is drawn before access is checked again ----
-const ev = (moc, loai, extra = {}) => ({ moc, loai, ...extra });
-const idx = (n, extra = []) => ({ moc: [...Array.from({ length: n }, (_, i) => ev(i + 1, "tin")), ...extra].sort((a, b) => a.moc - b.moc).filter((e, i, l) => l.findIndex((x) => x.moc === e.moc) === i) });
-const withRevoke = (n, at) => ({ moc: Array.from({ length: n }, (_, i) => (i + 1 === at ? ev(at, "quyen", { doc_duoc: false }) : ev(i + 1, "tin"))) });
-assert.equal(C.lastReduce(withRevoke(14, 12)), 12);
-assert.equal(C.lastReduce({ moc: [ev(3, "thu_hoi_tin"), ev(5, "quyen", { doc_duoc: true })] }), 3, "granting access is not a loss");
+// ---- #9074/#9076: permission revision carried by every Lab response ----
+assert.equal(C.revisionOf("11", { phien_ban_quyen: 11 }), 11);
+assert.equal(C.revisionOf("10", null), 10, "image bytes: header only");
+assert.equal(C.revisionOf(null, { phien_ban_quyen: 7 }), 7);
+assert.equal(C.revisionOf("11", { phien_ban_quyen: 10 }), null, "contradiction counts as no number");
+assert.equal(C.revisionOf(null, { loi: "x" }), null, "missing number");
+assert.equal(C.revisionOf("abc", null), null);
+assert.equal(C.revisionOf("", { phien_ban_quyen: -1 }), null);
+assert.equal(C.failText({ status: 200, code: "khong_co_phien_ban_quyen" }), "phản hồi thiếu hoặc mâu thuẫn số phiên bản quyền");
+
+// Missing-source reason matched on tin, ban and phan of the step itself (#9051: no more "không biết lý do").
+const gapStep = { thieu_nguon: [{ tin: "m2", ban: 1, phan: "f1", loai: "tep", ly_do: "thu_quyen_tai_moc" }, { tin: "m5", ban: 2, phan: "f1", loai: "tep", ly_do: "khong_co_quyen_tai_moc" }] };
+assert.equal(C.missingFor(gapStep, "m2", 1, "f1"), "thu_quyen_tai_moc");
+assert.equal(C.missingFor(gapStep, "m5", 1, "f1"), null, "another version of the message does not count");
+assert.equal(C.missingFor(gapStep, "m2", 1, "c1"), null);
+assert.equal(C.missingText("thu_quyen_tai_moc"), "Đã có quyền rồi bị rút, đến mốc này chưa được cấp lại");
+assert.equal(C.missingText("khong_co_quyen_tai_moc"), "Chưa được cấp quyền đọc từ lúc gửi đến mốc này");
+assert.equal(C.hiddenText("khong_co_quyen").includes("không biết"), false);
+
+// A tiny model of lab.js: request(start) -> response {rev, at}; check() = /quyen sent now.
+function page() {
+  const R = C.revisions(3000);
+  let now = 0;
+  const net = {
+    R,
+    at: (ms) => { now = ms; },
+    now: () => now,
+    start: () => R.tick(),
+    // The answer to a request started at "start" arrives carrying revision "rev".
+    arrive(start, rev) { R.see(rev, start, now); return { rev, at: R.tick() }; },
+    check(rev) { const s = R.tick(); return R.see(rev, s, now); },
+    shown: (m) => R.ok(m, now),
+  };
+  return net;
+}
 
 async function main() {
-  // 503 on reopen: record of B at mốc 8 was read with 11 events known. Inspector closed, image m2 revoked at p12.
+  // (a) Second Lab window withdraws image m2 at p11 while this page's image request (prepared at p10) is held.
+  //     The 200 arrives after the server's 403 for a newer request; it must never be drawn.
   {
-    const F = C.freshness();
-    F.seeEvents(11); F.applyIndex(idx(11), F.startIndex());
-    const stamp = F.stamp();
-    assert.equal(F.trusted(stamp), true, "record read with current access is shown");
-    F.seeEvents(12);                        // Poll learns of p12 while closed.
-    assert.equal(F.trusted(stamp), false, "an unclassified event hides the record at once");
-    F.recheck();                            // Reopen.
-    F.applyIndex(withRevoke(12, 12), F.startIndex());
-    assert.equal(F.pending(), false);
-    assert.equal(F.trusted(stamp), false, "read before the revocation: never drawn again");
-    // The detail request fails with 503: no new stamp, so nothing derived can be drawn; the page shows the error.
-    assert.equal(F.trusted(-1), false);
+    const p = page();
+    p.check(10);                                   // Page knows 10 events, confirmed.
+    const s = p.start();                           // Image request m2.v1.f1 at mốc 8.
+    // ... other window revokes, server now at 11; the held 200 (rev 10) arrives:
+    const img = p.arrive(s, 10);
+    assert.equal(p.shown(img), false, "late 200 is not drawn before a check sent after it arrived");
+    assert.equal(p.R.why(img, p.now()), "cho");
+    const grew = p.check(11);                      // /quyen sent after arrival answers 11.
+    assert.equal(grew, "grew");
+    assert.equal(p.shown(img), false, "revision 10 < 11: dropped, never drawn (6/6 case in delayed.json)");
+    assert.equal(p.R.why(img, p.now()), "cu");
+    // Same request when nothing changed: drawn right after the check.
+    const s2 = p.start();
+    const img2 = p.arrive(s2, 11);
+    assert.equal(p.shown(img2), false);
+    p.check(11);
+    assert.equal(p.shown(img2), true);
+    // A check that was already in flight before the bytes arrived does not count.
+    const q = p.start();
+    const s3 = p.start();
+    const img3 = p.arrive(s3, 11);
+    p.R.see(11, q, p.now());
+    assert.equal(p.shown(img3), false, "a /quyen sent before arrival does not confirm it");
   }
-  // Reopen with nothing new: hidden only until an index read after reopening, then the same record is fine.
+  // (b) The Inspector itself gets 403 (rev 11) for the image while /core answers 503 (no number):
+  //     the record (rev 10) with its file-read mark is hidden at once, without waiting for /core.
   {
-    const F = C.freshness();
-    F.seeEvents(8); F.applyIndex(idx(8), F.startIndex());
-    const stamp = F.stamp();
-    const early = F.startIndex();           // Index request already in flight before reopening.
-    F.recheck();
-    assert.equal(F.trusted(stamp), false, "hidden right after reopening, even for one frame");
-    F.applyIndex(idx(8), early);
-    assert.equal(F.trusted(stamp), false, "an index asked before reopening does not count");
-    F.applyIndex(idx(8), F.startIndex());
-    assert.equal(F.trusted(stamp), true);
+    const p = page();
+    const s = p.start();
+    const step = p.arrive(s, 10);
+    p.check(10);
+    assert.equal(p.shown(step), true, "record with f1 read mark shown");
+    p.at(300);
+    assert.equal(p.R.see(null, p.start(), p.now()), "none", "/core 503 carries no number and changes nothing");
+    const denied = p.arrive(p.start(), 11);         // 403 thu_quyen, X-Lab-Revision: 11.
+    assert.equal(p.shown(step), false, "403 with a newer number hides the record and file-read marks now");
+    assert.ok(denied.rev === 11);
+    // Even a 403 at the same number invalidates everything read before it.
+    const p2 = page();
+    const st2 = p2.arrive(p2.start(), 10); p2.check(10);
+    assert.equal(p2.shown(st2), true);
+    p2.arrive(p2.start(), 10);                      // 403 at 10.
+    p2.R.invalidate();
+    assert.equal(p2.shown(st2), false, "any 403 invalidates every source-derived item read before it");
+    const again = p2.arrive(p2.start(), 10); p2.check(10);
+    assert.equal(p2.shown(again), true, "the record read after the 403 is drawn");
   }
-  // Slow detail (1.8 s) with a poll every second: one request, never cancelled; the masked answer replaces the old one.
+  // (c) A late list (rev 10, still with text m2) next to a detail at rev 11 (masked): the list is not drawn.
   {
-    const F = C.freshness();
-    F.seeEvents(13); F.applyIndex(idx(13), F.startIndex());
-    const oldStamp = F.stamp();             // Image m5 opened at p13.
-    F.seeEvents(14);                        // Revoked at p14, known before reopening.
-    F.recheck();
-    F.applyIndex(withRevoke(14, 14), F.startIndex());
-    assert.equal(F.trusted(oldStamp), false, "old image and its file-read mark are gone before the slow answer");
-    const single = C.single();
-    let calls = 0, release;
-    const slow = new Promise((r) => { release = r; });
-    const ask = () => single.run("thu-a@13", F.v.lastReduce, () => F.stamp(), async (stamp) => { calls += 1; await slow; return stamp; });
-    const first = ask();
-    for (let tick = 0; tick < 3; tick++) assert.equal(ask(), first, `poll ${tick + 1} reuses the request in flight`);
-    await Promise.resolve();
-    release();
-    const got = await first.promise;
-    assert.equal(calls, 1, "a slow answer is not dropped by polling");
-    assert.equal(F.trusted(got), true, "the answer asked after p14 is drawn");
+    const p = page();
+    const listReq = p.start();                     // /moc held at p10.
+    const detail = p.arrive(p.start(), 11);        // Detail after the text was revoked.
+    const list = p.arrive(listReq, 10);
+    p.check(11);
+    assert.equal(p.shown(detail), true);
+    assert.equal(p.shown(list), false, "list and detail are only drawn at the same, newest revision");
+    const list2 = p.arrive(p.start(), 11); p.check(11);
+    assert.equal(p.shown(list2), true);
   }
-  // Old answer arriving after the revocation is known: never drawn, and polling starts a new request.
+  // (d) Reopening the Inspector, or a chat frame changing access: nothing read before is drawn again.
   {
-    const F = C.freshness();
-    F.seeEvents(10); F.applyIndex(idx(10), F.startIndex());
+    const p = page();
+    const st = p.arrive(p.start(), 8); p.check(8);
+    p.R.invalidate();                              // setOpen(true)
+    assert.equal(p.shown(st), false, "hidden right after reopening even if the number did not change");
+    const p2 = page();
+    const s2 = p2.arrive(p2.start(), 9); p2.check(9);
+    p2.R.before();
+    const during = p2.arrive(p2.start(), 9); p2.check(9);
+    assert.equal(p2.shown(during), false, "hidden while the chat frame's permission request is in flight");
+    p2.R.after();
+    assert.equal(p2.shown(s2) || p2.shown(during), false);
+    const fresh = p2.arrive(p2.start(), 10); p2.check(10);
+    assert.equal(p2.shown(fresh), true);
+  }
+  // (e) No confirmation for more than 3 s (503 or lost connection on /quyen): stop showing what was shown.
+  {
+    const p = page();
+    const st = p.arrive(p.start(), 5); p.check(5);
+    p.at(2900);
+    assert.equal(p.shown(st), true);
+    p.at(3100);
+    assert.equal(p.shown(st), false, "no check answered for 3.1 s: hidden");
+    assert.equal(p.R.why(st, p.now()), "mat");
+    p.check(5);
+    assert.equal(p.shown(st), true, "a new confirmation of the same number shows it again");
+  }
+  // (f) An old response arriving late never lowers the number or confirms anything.
+  {
+    const p = page();
+    const old = p.start();
+    p.check(12);
+    const item = p.arrive(p.start(), 12);
+    assert.equal(p.R.see(11, old, p.now()), "old");
+    assert.equal(p.R.v.max, 12);
+    assert.equal(p.shown(item), false, "an old answer is not a confirmation");
+  }
+  // One request in flight per key; a request started before the last invalidation is not reused.
+  {
+    const R = C.revisions();
     const single = C.single();
     let release;
     const slow = new Promise((r) => { release = r; });
-    const old = single.run("thu-b@8", F.v.lastReduce, () => F.stamp(), async (stamp) => { await slow; return stamp; });
-    F.seeEvents(11); F.applyIndex(withRevoke(11, 11), F.startIndex());
-    const next = single.run("thu-b@8", F.v.lastReduce, () => F.stamp(), async (stamp) => stamp);
-    assert.notEqual(next, old, "a request from before the revocation is not reused");
+    const first = single.run("thu-a@13", R.v.floor + 1, () => R.tick(), async (s) => { await slow; return s; });
+    assert.equal(single.run("thu-a@13", R.v.floor + 1, () => R.tick(), async (s) => s), first, "poll reuses the request in flight");
+    R.invalidate();
+    const next = single.run("thu-a@13", R.v.floor + 1, () => R.tick(), async (s) => s);
+    assert.notEqual(next, first, "after an invalidation a new request starts");
     release();
-    assert.equal(F.trusted(await old.promise), false, "late answer from before the revocation is dropped");
-    assert.equal(F.trusted(await next.promise), true);
+    await first.promise;
+    let t = 0;
+    const timed = C.single(3000, () => t);
+    let hang;
+    const stuck = timed.run("k", 1, () => 5, () => new Promise((r) => { hang = r; }));
+    t = 2900;
+    assert.equal(timed.run("k", 1, () => 6, async () => 6), stuck, "a 1.8–2.9 s answer is still reused");
+    t = 3100;
+    assert.notEqual(timed.run("k", 1, () => 7, async () => 7), stuck, "a stuck request no longer blocks a fresh read");
+    await Promise.resolve(); hang();
   }
-  // A chat frame changes access: hidden from the click until an index read after the change.
+
+  // ---- #9074 finding 3: reply draft keeps its link across Sỏi → Bút → Sỏi ----
   {
-    const F = C.freshness();
-    F.seeEvents(9); F.applyIndex(idx(9), F.startIndex());
-    const stamp = F.stamp();
-    F.before();
-    assert.equal(F.trusted(stamp), false, "hidden while the permission request is in flight");
-    const during = F.startIndex();
-    F.after();
-    F.applyIndex(idx(9), during);
-    assert.equal(F.pending(), true, "an index asked during the change does not release");
-    F.seeEvents(10);
-    F.applyIndex(withRevoke(10, 10), F.startIndex());
-    assert.equal(F.trusted(stamp), false, "the revocation is now known: the earlier record stays hidden");
-  }
-  // A plain new message hides derived data only until the index shows it took no access away.
-  {
-    const F = C.freshness();
-    F.seeEvents(5); F.applyIndex(idx(5), F.startIndex());
-    const stamp = F.stamp();
-    F.seeEvents(6);
-    assert.equal(F.trusted(stamp), false);
-    const a = F.startIndex(), b = F.startIndex();
-    assert.equal(F.applyIndex(idx(6), b), true);
-    assert.equal(F.applyIndex(idx(5), a), false, "an older index arriving late is ignored");
-    assert.equal(F.trusted(stamp), true, "no access lost: the record is shown again without a new request");
+    const RS = chatCtx.ChatCore.replyStatus;
+    const reply = { tin: "m1", ban: 1, nguoi_gui: "soi", chu: "hi" };
+    const soi = { hoi_thoai: "h-soi", cac_hoi_thoai: [{ id: "h-soi" }, { id: "h-but" }], tin: [{ tin: "m1", ban: 1 }, { tin: "m2", ban: 1 }] };
+    const but = { hoi_thoai: "h-but", cac_hoi_thoai: soi.cac_hoi_thoai, tin: [{ tin: "m3", ban: 1 }] };
+    assert.equal(RS(but, "h-soi", reply), "cho", "back on Sỏi while Bút's state is still shown: not judged, link kept");
+    assert.equal(RS(soi, "h-soi", reply), "con", "Sỏi loaded: source still there");
+    assert.equal(RS({ ...soi, tin: [{ tin: "m1", ban: 1, thu_hoi: true }] }, "h-soi", reply), "mat", "really withdrawn: dropped");
+    assert.equal(RS({ ...soi, tin: [] }, "h-soi", reply), "mat");
+    assert.equal(RS(null, "h-soi", reply), "cho");
+    assert.equal(RS(soi, "h-soi", null), null);
+    assert.equal(RS({ hoi_thoai: null, tin: [{ tin: "m1", ban: 1 }] }, null, reply), "con", "single chat");
   }
   console.log("lab-core: OK");
 }

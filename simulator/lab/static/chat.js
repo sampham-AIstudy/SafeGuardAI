@@ -857,15 +857,15 @@ function startReply(m) {
 
 function renderReplyBar() {
   const bar = document.getElementById("replybar");
-  if (replyTo && state) {
-    const source = state.tin.find((m) => m.tin === replyTo.tin);
-    if (!source || source.thu_hoi) {
-      toast("Tin bạn đang trả lời vừa bị thu hồi; tin của bạn sẽ gửi như tin thường.");
-      replyTo = null;
-    }
+  // Judge the source only once this draft's own conversation is loaded; another conversation's messages
+  // say nothing about it (#9074: Sỏi → Bút → Sỏi dropped the link while Bút's state was still shown).
+  if (replyTo && state && ChatCore.replyStatus(state, conv, replyTo) === "mat") {
+    toast("Tin bạn đang trả lời vừa bị thu hồi; tin của bạn sẽ gửi như tin thường.");
+    replyTo = null;
   }
   if (!replyTo) { bar.hidden = true; bar.replaceChildren(); return; }
-  const source = state.tin.find((m) => m.tin === replyTo.tin);
+  const loaded = ChatCore.replyStatus(state, conv, replyTo) === "con";
+  const source = loaded ? state.tin.find((m) => m.tin === replyTo.tin) : null;
   const edited = source && source.ban > replyTo.ban;
   bar.hidden = false;
   bar.replaceChildren(
