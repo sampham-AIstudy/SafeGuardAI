@@ -7,8 +7,7 @@ session-wide view.
 
 Operator routes (session list and creation, /lab, /inspect and their APIs) require the operator cookie when the
 server has an operator key. Chat routes only need the participant token and never return another role's token.
-Retired systems and analysers (v1, im_lang, tu_khoa, Inspector V2/V3/V4, replay) are never run: their routes
-answer 410. Core versions run through core_runs.
+Retired system activation and replay answer 410. Legacy Inspector V2/V3/V4 views have no routes.
 """
 
 import base64
@@ -32,6 +31,8 @@ from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session,
 from simulator.messaging import protocol
 
 STATIC = Path(__file__).with_name("static")
+RETIRED_VIEWS = {"inspect-v2.js", "inspect-v3.js", "inspect-v4.js", "start-v4.js",
+                 "v4.html", "v4.css", "v3-example.json", "v4-example.json"}
 PAGES = {"/": "home.html", "/lien-ket": "lien-ket.html"}
 COOKIE = "lab_dk"
 RETIRED = "core_cu_da_tat"
@@ -471,7 +472,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _static(self, name: str):
         path = (STATIC / name).resolve()
-        if STATIC.resolve() not in path.parents or not path.is_file():
+        if STATIC.resolve() not in path.parents or path.name in RETIRED_VIEWS or not path.is_file():
             return self._json(404, {"loi": "khong_tim_thay"})
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype == "application/javascript":
@@ -523,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
         """Routes that a participant token or a public asset authorizes by itself."""
         if parts[:1] == ["static"] or (len(parts) == 2 and parts[0] == "chat"):
             return True
-        return parts[:2] == ["api", "chat"] or parts == ["api", "v3", "example.png"]
+        return parts[:2] == ["api", "chat"]
 
     def _dispatch(self, method: str):
         if not self._host_ok():
@@ -541,9 +542,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {"loi": "can_quyen_dieu_khien",
                                     "chi_tiet": "Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab."})
         try:
-            if method == "GET" and url.path == "/api/v3/example.png":
-                sample = STATIC.parent.parent / "messaging" / "mau" / "hoa-don-hu-cau.png"
-                return self._send(200, sample.read_bytes(), "image/png")
             if method == "GET" and url.path in PAGES:
                 return self._static(PAGES[url.path])
             if method == "GET" and parts[:1] == ["static"] and len(parts) == 2:
@@ -587,8 +585,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def _api(self, method, parts, query, body):
         lab = self.lab
-        if parts in (["v3", "status"], ["v4", "status"]) and method == "GET":
-            return 200, dict(enabled=False, ly_do=RETIRED), None
         if parts == ["he"] and method == "GET":
             return 200, [NO_CORE], None
         if parts == ["lab"] and method == "GET":
@@ -601,6 +597,9 @@ class Handler(BaseHTTPRequestHandler):
                 spec = lab.runs.specs.get(selected["core"]) if selected else None
                 if selected:
                     item["hoat_dong_cuoi"] = max(item["hoat_dong_cuoi"], selected["luc"])
+                if not lab.runs.specs and not item["phien_cu"] and not (selected and selected["core"]):
+                    item["core"] = {}
+                    continue
                 item["core"] = None if selected is None else {
                     "dang_chon": selected["core"],
                     "ten": spec.ten if spec else None, "ban": spec.ban if spec else None,
@@ -684,8 +683,6 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused("khong_tim_thay", 404)
         if len(parts) >= 2 and parts[0] == "inspect":
             session = lab.session(parts[1])
-            if parts[2:] in (["v2"], ["v3"], ["v4"]):   # Retired analysers never run again.
-                raise Refused(RETIRED, 410)
             action = parts[2] if len(parts) > 2 else None
             if method == "GET" and action == "trang_thai":
                 return 200, inspect_state(session, max(0, int(query.get("tu", 0)))), None
@@ -740,7 +737,7 @@ class Handler(BaseHTTPRequestHandler):
         if rest == ["moc"] and method == "GET":
             return 200, lab.runs.moc_index(session), None
         if rest == ["nen_tang"] and method == "GET":
-            return 200, lab.runs.decisions(session), None
+            return 200, lab.runs.decisions(session, query.get("core")), None
         if method == "GET" and len(rest) == 3 and rest[0] == "core" and rest[2] == "buoc":
             return 200, lab.runs.steps(session, rest[1]), None
         if method == "GET" and len(rest) in (4, 5) and rest[0] == "core" and rest[2] == "moc":

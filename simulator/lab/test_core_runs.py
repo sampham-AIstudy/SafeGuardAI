@@ -21,6 +21,7 @@ from pathlib import Path
 from unittest import mock
 
 from simulator.lab.core_runs import Memory, NORMAL, TEST, platform_events
+from simulator.lab.lab_thu import TestProcessor
 from simulator.lab.server import Lab, serve
 from simulator.lab.session import FORMAT2, FORMAT3, Refused, Session
 
@@ -188,7 +189,8 @@ class SelectionTest(Base):
         with self.lab.lock:
             view6 = self.lab.runs.step_view(s, "thu-b", m6)
         self.assertEqual((view6["trang_thai"], view6["che_do_xu_ly"]), ("xong", "dung_lai"))
-        self.assertEqual(view6["nen_tang"]["ly_do"], "dung_lai_khong_xet_canh_bao")
+        self.assertEqual(view6["nen_tang"]["che_do_xu_ly"], "dung_lai")
+        self.assertFalse(view6["nen_tang"]["phat_vao_chat"])
         tin9 = "TUONGLAI-" + secrets.token_hex(4)
         self.send(s, "B", "Tin chín " + tin9)
         m9 = self.moc_of(s, "m9")
@@ -200,15 +202,41 @@ class SelectionTest(Base):
         with self.lab.lock:
             decided = {(d["core"], d["moc"]) for d in self.lab.runs.decisions(s)["quyet_dinh"]}
         self.assertIn(("thu-b", m9), decided)
-        self.assertFalse(any(core == "thu-b" and moc <= m8 for core, moc in decided))   # No retroactive warning.
+        self.assertTrue({("thu-b", k) for k in a_before} <= decided)
+        self.assertEqual(s.engine.plat.log, [])
         self.select(s, "thu-a")
         self.caught_up(s, "thu-a")
         a = self.rows(s, "thu-a")
         self.assertEqual((a[m9]["trang_thai"], a[m9]["che_do"]), ("xong", "dung_lai"))
         self.assertIn(tin9, a[m9]["dau_vao"])
         self.assertEqual({k: v["ket_qua"] for k, v in a.items() if k < m9}, a_before)
-        self.assertNotIn(("thu-a", m9), {(d["core"], d["moc"]) for d in self.lab.runs.decisions(s)["quyet_dinh"]})
+        self.assertEqual(self.lab.runs.decisions(s, "thu-a")["quyet_dinh"][-1]["che_do_xu_ly"], "dung_lai")
         self.assert_isolated(s)
+
+    def test_reconstructed_intervention_is_recorded_once_but_never_dispatched(self):
+        s = self.create()
+        self.story(s, upto=2)
+        self.caught_up(s, "thu-a")
+        before = self.lab.runs.decisions(s, "thu-a")
+        with mock.patch("simulator.lab.core_runs._policy", return_value=("canh_bao", True, "test")) as policy:
+            self.select(s, "thu-b")
+            self.caught_up(s, "thu-b")
+            self.select(s, "thu-b")
+            self.wait(lambda: not self.lab.runs.busy(s.id))
+        records = self.lab.runs.decisions(s, "thu-b")["quyet_dinh"]
+        self.assertEqual([d["moc"] for d in records], [1, 2, 3, 4])
+        self.assertEqual([call.args[1]["su_kien"] for call in policy.call_args_list], ["p1", "p2", "p3", "p4"])
+        for d in records:
+            self.assertEqual((d["che_do_xu_ly"], d["quyet_dinh"], d["can_thiep"], d["phat_vao_chat"]),
+                             ("dung_lai", "canh_bao", True, False))
+        self.assertEqual(before, self.lab.runs.decisions(s, "thu-a"))
+        self.assertEqual(s.engine.plat.log, [])
+        self.lab.close()
+        self.lab = self.open_lab()
+        with self.lab.lock:
+            restored = self.lab.session(s.id)
+            self.assertEqual(records, self.lab.runs.decisions(restored, "thu-b")["quyet_dinh"])
+            self.assertEqual(restored.engine.plat.log, [])
 
     def assert_isolated(self, s):
         """No step, result or memory row of one version contains the other version's marker."""
@@ -261,7 +289,7 @@ class SelectionTest(Base):
         with self.lab.lock:
             self.assertEqual(self.lab.runs.selection(s.id)["core"], "thu-b")
             decided = {(d["core"], d["moc"]) for d in self.lab.runs.decisions(s)["quyet_dinh"]}
-            self.assertEqual(self.lab.runs.step_view(s, "thu-a", m9)["nen_tang"]["ly_do"], "bo_chon_truoc_khi_xong")
+            self.assertEqual(self.lab.runs.step_view(s, "thu-a", m9)["ly_do_chua_xet"], "bo_chon_truoc_khi_xong")
         self.assertNotIn(("thu-a", m9), decided)
         self.send(s, "B", "Tin mười")
         self.caught_up(s, "thu-b")
@@ -287,11 +315,13 @@ class SelectionTest(Base):
         with self.lab.lock:
             old = self.lab.runs.step_view(s, "thu-a", 3)
             self.assertTrue(old["xong_sau_bo_chon"])
-            self.assertIsNone(old["nen_tang"]["quyet_dinh"])
+            self.assertIsNone(old["nen_tang"])
             self.assertEqual(self.lab.runs.step_view(s, "thu-a", 4)["che_do_xu_ly"], "dung_lai")
             decisions = self.lab.runs.decisions(s)["quyet_dinh"]
-            self.assertEqual([(d["core"], d["moc"]) for d in decisions],
+            self.assertEqual([(d["core"], d["moc"]) for d in decisions if d["che_do_xu_ly"] == "truc_tiep"],
                              [("thu-a", 1), ("thu-a", 2), ("thu-b", 4), ("thu-a", 5)])
+            self.assertNotIn(("thu-a", 3), [(d["core"], d["moc"]) for d in decisions])
+            self.assertIn(("thu-a", 4, "dung_lai"), [(d["core"], d["moc"], d["che_do_xu_ly"]) for d in decisions])
             self.assertEqual(s.engine.plat.log, [])
 
     def test_error_is_shown_for_that_version_and_retried_on_reselect(self):
@@ -306,6 +336,11 @@ class SelectionTest(Base):
         with self.lab.lock:
             later = self.lab.runs.step_view(s, "thu-b", self.moc_of(s, "m6"))
             item = next(i for i in self.lab.runs.core_block(s)["ds"] if i["ma"] == "thu-b")
+            steps = self.lab.runs.steps(s, "thu-b")["buoc"]
+            for row in steps:
+                if row["moc"] >= m5:
+                    self.assertIsNone(row["nen_tang"])
+                    self.assertIsNone(row["nhan_dinh"])
         self.assertEqual((later["trang_thai"], later["ly_do"]), ("chua_xu_ly", "dung_do_loi"))
         self.assertNotIn("ket_qua", later)
         self.assertEqual((item["trang_thai"], item["loi"]["moc"]), ("loi", m5))
@@ -313,6 +348,8 @@ class SelectionTest(Base):
         self.select(s, "thu-b")
         self.caught_up(s, "thu-b")
         self.assertEqual(self.rows(s, "thu-b")[m5]["lan"], 2)
+        self.assertEqual([d["moc"] for d in self.lab.runs.decisions(s, "thu-b")["quyet_dinh"]],
+                         list(range(1, 11)))
 
 
 class PermissionTest(Base):
@@ -377,6 +414,8 @@ class PermissionTest(Base):
             with self.lab.lock:
                 shown = self.lab.runs.step_view(s, core, 8, with_input=True)
             self.assertTrue(shown["can_xet_lai"])
+            self.assertNotIn(key, shown["doc_nho"])
+            self.assertEqual(shown["doc_tep"], [])
             self.assertNotIn(self.sha_marker(), json.dumps(shown, ensure_ascii=False))
         self.assertNotIn(self.sha_marker(), self.all_text(s))
 
@@ -402,8 +441,60 @@ class PermissionTest(Base):
         with self.lab.lock:
             old = self.lab.runs.step_view(s, "thu-b", 8, with_input=True)
             self.assertIn("m2.v1.f1", old["an_sau_xu_ly"])
-            self.assertEqual(old["doc_tep"][0]["ket_qua"], "khong_co_quyen")
+            self.assertEqual(old["doc_tep"], [])
+            self.assertNotIn("dan_xuat:m2.v1.f1", old["doc_nho"])
             self.assertNotIn(self.sha_marker(), json.dumps(old, ensure_ascii=False))
+
+    def test_replayed_revocation_purges_memory_even_if_already_regranted(self):
+        s = self.create()
+        self.story(s, upto=2)
+        self.caught_up(s, "thu-a")
+        self.revoke(s, "B", "m2", "f1")
+        with self.lab.lock:
+            s.permission("B", "m2", True, "grant", phan="f1")
+            self.lab.runs.after_change(s)
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        with self.lab.lock:
+            sent, denied, granted = [self.lab.runs.step_view(s, "thu-b", k, True) for k in (4, 5, 6)]
+        self.assertEqual(sent["su_kien"]["quyen_khi_den"], {"f1": True})
+        self.assertEqual(denied["doc_tep"], [])
+        self.assertNotIn(self.sha_marker(), json.dumps(denied, ensure_ascii=False))
+        self.assertEqual(granted["doc_tep"][0]["ket_qua"], "ok")
+        self.assertNotIn("dan_xuat:m2.v1.f1", granted["doc_nho"])
+        self.assertIn(self.sha_marker(), json.dumps(granted, ensure_ascii=False))
+
+    def test_revoke_after_file_read_before_failure_does_not_restore_log(self):
+        s = self.create()
+        self.story(s, upto=2)
+        self.caught_up(s, "thu-a")
+        read = threading.Event()
+        resume = threading.Event()
+        step = TestProcessor.step
+
+        def fail_after_read(processor, ctx):
+            result = step(processor, ctx)
+            if processor.ma == "thu-b" and ctx.moc == 4:
+                read.set()
+                resume.wait(5)
+                raise RuntimeError("test failure after read")
+            return result
+
+        with mock.patch.object(TestProcessor, "step", fail_after_read):
+            self.select(s, "thu-b")
+            try:
+                self.assertTrue(read.wait(5))
+                with self.lab.lock:
+                    memory = self.lab.runs.active[s.id, "thu-b"]
+                    self.assertEqual(memory.files[0]["ket_qua"], "ok")
+                self.revoke(s, "B", "m2", "f1")
+                self.assertEqual(memory.files, [])
+            finally:
+                resume.set()
+            self.wait(lambda: not self.lab.runs.busy(s.id))
+        self.assertEqual(self.lab.store.db.execute(
+            "SELECT trang_thai, doc_tep FROM core_buoc WHERE phien=? AND core='thu-b' AND moc=4",
+            (s.id,)).fetchone(), ("loi", "[]"))
 
     def test_revoked_before_rebuild_is_missing_without_revealing_when(self):
         s = self.create()
@@ -478,9 +569,52 @@ class EventViewTest(Base):
         self.assertNotIn(secret, text)
         self.assertEqual(index["theo_tin"]["m2"][0]["phan"][0]["an"], "thu_quyen")
         self.assertEqual(index["theo_tin"]["m7"][0]["phan"][0]["an"], "thu_hoi")
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        for tin, code, reason in (("m2", "f1", "thu_quyen_sau_moc"), ("m7", "c1", "thu_hoi_sau_moc")):
+            original = index["theo_tin"][tin][0]
+            self.assertTrue(original["quyen_khi_den"][code])
+            step = self.lab.runs.step_view(s, "thu-b", original["moc"], True)
+            self.assertEqual(step["su_kien"], index["moc"][original["moc"] - 1])
+            self.assertIn(reason, [item["ly_do"] for item in step["thieu_nguon"]])
+            self.assertEqual(step["dau_vao"]["su_kien"]["phan"][0]["an"], "khong_co_quyen")
+            self.assertNotIn(secret, json.dumps(step))
+            self.assertNotIn(sha, json.dumps(step))
 
 
 class RestartTest(Base):
+    def test_upgrade_preserves_live_decisions_without_inventing_historical_ones(self):
+        s = self.create()
+        self.story(s, upto=3)
+        self.caught_up(s, "thu-a")
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        self.revoke(s, "B", "m2", "f1")
+        self.caught_up(s, "thu-b")
+        self.wait(lambda: not self.lab.runs.busy(s.id))
+        with self.lab.lock:
+            live = self.lab.runs.decisions(s, "thu-a")
+            # Recreate the previous schema and stale read logs in this disposable store.
+            db = self.lab.store.db
+            db.execute("DELETE FROM nen_tang_quyet_dinh WHERE che_do_xu_ly='dung_lai'")
+            db.execute("ALTER TABLE nen_tang_quyet_dinh DROP COLUMN can_thiep")
+            db.execute("UPDATE core_buoc SET doc_nho=?, doc_tep=? WHERE moc=5",
+                       (json.dumps({"dan_xuat:m2.v1.f1": 4}),
+                        json.dumps([{"tin": "m2", "ban": 1, "phan": "f1", "ket_qua": "ok"}])))
+        self.lab.close()
+        self.lab = self.open_lab()
+        with self.lab.lock:
+            restored = self.lab.session(s.id)
+            self.assertEqual(live, self.lab.runs.decisions(restored, "thu-a"))
+            old = self.lab.runs.step_view(restored, "thu-b", 5)
+            self.assertIsNone(old["nen_tang"])
+            self.assertEqual(old["ly_do_chua_xet"], "dung_lai_khong_xet_canh_bao")
+            self.assertEqual(self.lab.store.db.execute(
+                "SELECT doc_nho, doc_tep FROM core_buoc WHERE moc=5").fetchall(), [("{}", "[]")] * 2)
+        self.send(restored, "A", "after upgrade")
+        self.caught_up(restored, "thu-b")
+        self.assertEqual([d["moc"] for d in self.lab.runs.decisions(restored, "thu-b")["quyet_dinh"]], [6, 7])
+
     def test_resumes_after_restart_without_any_request(self):
         s = self.create()
         self.story(s)
@@ -516,7 +650,7 @@ class NormalModeTest(Base):
             self.assertIsNone(self.lab.runs.catalog()["moi_nhat"])
             block = self.lab.runs.core_block(s)
             self.assertRaises(Refused, self.lab.runs.select, s, "thu-a", "x1")
-        self.assertEqual((block["dang_chon"], block["tinh_trang"], block["ds"]), (None, "chua_co_core", []))
+        self.assertEqual(block, {})
         self.assertFalse(self.lab.runs.busy(s.id))
         self.assertEqual(self.lab.store.db.execute("SELECT COUNT(*) FROM core_buoc").fetchone()[0], 0)
 
@@ -578,11 +712,13 @@ class RetiredSystemTest(Base):
             self.assertRaises(Refused, Session.create, self.lab.store, people=PEOPLE3[:2], system="v1")
 
 
-class HttpTest(unittest.TestCase):
+class HttpBase(unittest.TestCase):
+    mode = TEST
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.key = secrets.token_urlsafe(12)
-        self.lab, self.httpd = serve(str(Path(self.tmp.name) / "lab.sqlite3"), port=0, run_clock=False, mode=TEST,
+        self.lab, self.httpd = serve(str(Path(self.tmp.name) / "lab.sqlite3"), port=0, run_clock=False, mode=self.mode,
                                      operator_key=self.key)
         threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
         self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
@@ -621,6 +757,23 @@ class HttpTest(unittest.TestCase):
             self.assertEqual(value["phien_ban_quyen"], revision)
         return value
 
+
+class NormalHttpTest(HttpBase):
+    mode = NORMAL
+
+    def test_normal_empty_core_surfaces(self):
+        created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
+        base = "/api/lab/" + created["id"]
+        self.assertEqual(created["core"], {})
+        self.assertEqual(self.call("GET", "/api/phien")[1][0]["core"], {})
+        self.assertEqual(self.call("GET", base)[1]["core"], {})
+        self.assertEqual(self.checked(self.request("GET", base + "/core"), 2), {"phien_ban_quyen": 2})
+        self.assertIsNone(self.call("GET", "/api/lab")[1]["nhan_che_do"])
+        self.assertEqual(self.call("GET", base + "/nen_tang")[1]["quyet_dinh"], [])
+        self.assertEqual(self.call("GET", base + "/core/thu-a/buoc")[0], 404)
+
+
+class HttpTest(HttpBase):
     @contextmanager
     def delayed(self, path):
         """Hold the first prepared response outside the lock, before even its headers go out."""
@@ -670,6 +823,37 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertNotIn("X-Lab-Revision", headers)
         self.assertNotIn("phien_ban_quyen", value)
+
+    def test_platform_by_version_and_scrubbed_timeline(self):
+        base, chat = self.story()
+        ledger = base + "/nen_tang?core=thu-b"
+        self.assertEqual(self.call("GET", ledger, operator=False)[0], 403)
+        self.checked(self.request("GET", base + "/nen_tang?core=unknown"), 10, 404)
+        rows = self.checked(self.request("GET", ledger), 10)["quyet_dinh"]
+        self.assertEqual([d["moc"] for d in rows], list(range(1, 11)))
+        self.assertTrue(all(d["core"] == "thu-b" and d["che_do_xu_ly"] == "dung_lai" for d in rows))
+        self.assertTrue(all(not d["can_thiep"] and not d["phat_vao_chat"] for d in rows))
+        self.assertEqual(self.finished(base, 4)["doc_tep"][0]["ket_qua"], "ok")
+        self.assertIn("dan_xuat:m2.v1.f1", self.finished(base, 8)["doc_nho"])
+        self.change(chat, "f1")
+        self.finished(base, 11)
+        rows = self.checked(self.request("GET", ledger), 11)["quyet_dinh"]
+        self.assertEqual(rows[-1]["che_do_xu_ly"], "truc_tiep")
+        steps = self.checked(self.request("GET", base + "/core/thu-b/buoc"), 11)["buoc"]
+        self.assertEqual([step["nen_tang"] for step in steps], rows)
+        for step in steps:
+            detail = self.finished(base, step["moc"])
+            self.assertEqual(step["nhan_dinh"], {"co": False})
+            for key in ("an_sau_xu_ly", "can_xet_lai", "nen_tang"):
+                self.assertEqual(step[key], detail[key])
+            self.assertEqual(detail["doc_tep"], [])
+            self.assertNotIn("dan_xuat:m2.v1.f1", detail["doc_nho"])
+        self.assertEqual([s["moc"] for s in steps if "m2.v1.f1" in s["an_sau_xu_ly"]], list(range(4, 11)))
+        self.assertIn("dan_xuat:m2.v1.c1", self.finished(base, 8)["doc_nho"])
+        with self.lab.lock:
+            for reads, files in self.lab.store.db.execute("SELECT doc_nho, doc_tep FROM core_buoc"):
+                self.assertNotIn("dan_xuat:m2.v1.f1", reads)
+                self.assertEqual(json.loads(files), [])
 
     def test_second_window_revokes_before_old_image_arrives(self):
         base, chat = self.story()
@@ -776,6 +960,8 @@ class HttpTest(unittest.TestCase):
             self.assertEqual(self.call("GET", preview(core, 4)),
                              (403, {"loi": "khong_giao_core", "phien_ban_quyen": 5}))
             original = self.call("GET", base + f"/core/{core}/moc/4")[1]
+            self.assertFalse(original["su_kien"]["quyen_khi_den"]["f1"])
+            self.assertNotIn("tai_san", json.dumps(original["su_kien"]))
             self.assertEqual(original["thieu_nguon"][0]["ly_do"], "khong_co_quyen_tai_moc")
             req = urllib.request.Request(self.base + url, headers={"Cookie": f"lab_dk={self.key}"})
             with urllib.request.urlopen(req) as response:
@@ -816,7 +1002,12 @@ class HttpTest(unittest.TestCase):
         self.assertTrue(again["trung_yeu_cau"])
         self.assertEqual(self.call("GET", f"/api/lab/{sid}")[1]["core"]["dang_chon"], "thu-b")
         for version in ("v2", "v3", "v4"):
-            self.assertEqual(self.call("GET", f"/api/inspect/{sid}/{version}"), (410, {"loi": "core_cu_da_tat"}))
+            self.assertEqual(self.call("GET", f"/api/inspect/{sid}/{version}"), (404, {"loi": "khong_tim_thay"}))
+            self.assertEqual(self.call("GET", f"/api/{version}/status")[0], 404)
+        self.assertEqual(self.call("GET", "/api/v3/example.png")[0], 404)
+        for name in ("inspect-v2.js", "inspect-v3.js", "inspect-v4.js", "start-v4.js", "v4.html",
+                     "v4.css", "v3-example.json", "v4-example.json"):
+            self.assertEqual(self.call("GET", "/static/" + name, operator=False)[0], 404)
         self.assertEqual(self.call("POST", f"/api/inspect/{sid}/phat_lai", {"he": "v1"})[0], 410)
         self.assertEqual(self.call("POST", "/api/phien", {"nguoi": PEOPLE3, "he": "v1"})[0], 410)
         status, plain = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})   # Newest format by default.
