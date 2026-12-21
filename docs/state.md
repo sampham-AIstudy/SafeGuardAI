@@ -2,11 +2,13 @@
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Chưa nghiệm thu
+## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Đạt luồng chính trên mô phỏng
 
-Designer làm lại bố cục ở `a593191`, Engineer sửa tương tác ở `4b1ae50` và `32a78bf`. Lead xác nhận ba commit chỉ đổi giao diện. Reviewer so với `87557bd` trên mô phỏng ở 320, 375 và 1440 px. Đã hết lỗi trắng lượt sau khi cuộn dữ liệu gốc và bảng quyền che ô soạn. Đường ngắn nhất từ khi mở Inspector qua lượt #1 đến tin thứ hai giảm từ bốn xuống hai lần bấm. Đi bằng bàn phím tới lượt #1 vẫn cần 12 lần nhấn.
+Designer làm lại bố cục và đối chiếu V3 ở `a593191`, `2bfbcf4`. Engineer sửa tương tác và nhãn ở `4b1ae50`, `32a78bf`, `f83e8b2`. Lead đối chiếu phạm vi, ảnh và bảng kiểm. So với `87557bd`, mở Inspector qua lượt #1 đến tin thứ hai giảm từ bốn xuống hai lần bấm, chưa tính cuộn. Đi bằng bàn phím đến lượt #1 vẫn cần 12 lần nhấn. Trong chat, trích đoạn dẫn thẳng đến từng tin.
 
-Reviewer chưa chấp nhận `32a78bf`. Cả hai trích dẫn trong phần Ý định đều không mở được ở ba cỡ. Trong chat 320 px, hai nút chồng nhau khiến chọn hóa đơn có thể mở yêu cầu chuyển tiền. Tiếp theo Engineer sửa đường dẫn, bộ lọc khi quay lại, tiêu điểm và nhãn trạng thái. Designer sửa vùng bấm và cách đặt hai kết luận V3 để dễ đối chiếu. Cần kiểm độc lập lại bản ghép. Xem [báo cáo và ảnh kiểm tra](../.local/ui-8727/reviewer/README.md) ngoài Git.
+Reviewer xác nhận ở 320, 375 và 1440 px trên `2bfbcf4` đã hết hai lỗi chặn của [lần kiểm trước](../.local/ui-8727/reviewer/README.md). Mở nguồn rồi về trực tiếp giữ đúng nút và bộ lọc trong 72/72 trường hợp. Chat mở đúng tin trong 33/33 lần bấm. Hai kết luận V3 ở mốc 2 hiện ngay trên màn đầu. Xem [ảnh và số đo kiểm lại](../.local/ui-8727/reviewer/recheck/README.md) ngoài Git.
+
+Còn hai lỗi không chặn (#8806). Trong Inspector, Quay lại rồi Tiến làm mất dấu nguồn và nút về lượt. Trong chat 320 px, cuộn cảnh báo lên đầu rồi nhấn Esc có thể làm khuất chữ của nút nguồn vừa trở về. Tiếp theo Engineer sửa hai đường điều hướng này và Reviewer kiểm lại trên mô phỏng.
 
 Mẫu ghi mâu thuẫn về phần chữ thực giao của m5 và lý do cảnh báo khác tài khoản. Không dùng mẫu để xác nhận cảnh báo đúng hoặc người nhận đã đọc. Chưa kiểm cảm ứng thật, trình đọc màn hình hoặc phát lại trọn phiên. Không chạy Core hay triển khai.
 
