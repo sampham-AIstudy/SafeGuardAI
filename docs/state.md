@@ -2,13 +2,15 @@
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Đạt luồng chính trên mô phỏng
+## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Đã nghiệm thu giao diện trên mô phỏng
 
 Designer làm lại bố cục và đối chiếu V3 ở `a593191`, `2bfbcf4`. Engineer sửa tương tác và nhãn ở `4b1ae50`, `32a78bf`, `f83e8b2`. Lead đối chiếu phạm vi, ảnh và bảng kiểm. So với `87557bd`, mở Inspector qua lượt #1 đến tin thứ hai giảm từ bốn xuống hai lần bấm, chưa tính cuộn. Đi bằng bàn phím đến lượt #1 vẫn cần 12 lần nhấn. Trong chat, trích đoạn dẫn thẳng đến từng tin.
 
 Reviewer xác nhận ở 320, 375 và 1440 px trên `2bfbcf4` đã hết hai lỗi chặn của [lần kiểm trước](../.local/ui-8727/reviewer/README.md). Mở nguồn rồi về trực tiếp giữ đúng nút và bộ lọc trong 72/72 trường hợp. Chat mở đúng tin trong 33/33 lần bấm. Hai kết luận V3 ở mốc 2 hiện ngay trên màn đầu. Xem [ảnh và số đo kiểm lại](../.local/ui-8727/reviewer/recheck/README.md) ngoài Git.
 
-Còn hai lỗi không chặn (#8806). Trong Inspector, Quay lại rồi Tiến làm mất dấu nguồn và nút về lượt. Trong chat 320 px, cuộn cảnh báo lên đầu rồi nhấn Esc có thể làm khuất chữ của nút nguồn vừa trở về. Tiếp theo Engineer sửa hai đường điều hướng này và Reviewer kiểm lại trên mô phỏng.
+Engineer sửa hai lỗi điều hướng ở `17be101`. [Reviewer kiểm lại](../.local/ui-8727/reviewer/nav-8806/README.md) và không thấy lỗi chặn. Quay lại rồi Tiến trong Inspector vẫn đánh dấu đúng tin, khi về lượt giữ đúng trích dẫn và bộ lọc. Chat 320 px hiện đủ chữ của nút nguồn khi nhấn Esc sau khi cuộn cảnh báo. Lead đối chiếu 19 tệp và hai trang trên mô phỏng với Git. Lần kiểm cuối dùng lại bằng chứng trước cho phần không đổi.
+
+Ở 320 px, mép trên nút Về lượt có thể khuất 9 px nhưng chữ vẫn hiện đủ. Khi đang cách cuối danh sách dưới 40 px, chat có thể trở về cuối. Chưa đo thời gian tìm tin với người dùng. Không còn việc đang chạy về thiết kế hoặc kiểm thử. Chưa chọn bước tiếp theo.
 
 Mẫu ghi mâu thuẫn về phần chữ thực giao của m5 và lý do cảnh báo khác tài khoản. Không dùng mẫu để xác nhận cảnh báo đúng hoặc người nhận đã đọc. Chưa kiểm cảm ứng thật, trình đọc màn hình hoặc phát lại trọn phiên. Không chạy Core hay triển khai.
 
