@@ -313,6 +313,25 @@ function returnFromJump() {
     used.focus({ preventScroll: true, focusVisible: true });   // Visible ring even after a mouse click.
     used.classList.add("returned");
     setTimeout(() => used.classList.remove("returned"), 2400);
+    revealInGuard(used);
+    requestAnimationFrame(() => revealInGuard(used));   // Again after the back button left.
+  }
+}
+
+// The warning box scrolls on its own on small screens. If the reader scrolled it away
+// from the evidence buttons, scroll only that box, and only as far as needed, so the
+// focused button's text shows. The message list keeps its reading position.
+function revealInGuard(node) {
+  const guard = document.getElementById("guard");
+  if (!node.isConnected || !guard.contains(node)) return;
+  for (let box = node.parentElement; box; box = box.parentElement) {
+    const scrolls = /(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight;
+    if (scrolls) {
+      const b = box.getBoundingClientRect(), n = node.getBoundingClientRect();
+      if (n.top < b.top) box.scrollTop -= b.top - n.top + 4;
+      else if (n.bottom > b.bottom) box.scrollTop += n.bottom - b.bottom + 4;
+    }
+    if (box === guard) break;
   }
 }
 

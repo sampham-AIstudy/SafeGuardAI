@@ -424,7 +424,10 @@ async function selectTurn(r, from = null) {
   document.getElementById("follow").checked = false;
   saveFilters();
   lastRender = "";
-  if (!wide.matches && location.hash !== "#selection") location.hash = "selection";
+  if (!wide.matches && location.hash !== "#selection") {
+    location.hash = "selection";
+    stampEntry({ turnFrom: from, sel: r.i });
+  }
   await poll();
 }
 
@@ -896,20 +899,42 @@ function refChip(ref, scope = "d") {
       const m = truthOf(tin);
       if (convFilter && m && m.hoi_thoai !== convFilter) { convFilter = null; document.getElementById("convFilter").value = ""; }
       messageFilter = tin;
-      flashTin = tin;
-      clearTimeout(flashTimer);
-      flashTimer = setTimeout(() => { flashTin = null; document.querySelector(".truth-msg.flash")?.classList.remove("flash"); }, 2400);
-      saveFilters();
-      lastRender = "";
       location.hash = "conversation";
-      await poll();
-      requestAnimationFrame(() => {
-        const target = document.querySelector(`.truth-msg[data-tin="${tin}"]`);
-        target?.scrollIntoView({ block: "center" });
-        target?.focus({ preventScroll: true });
-        renderBack();
-      });
+      stampEntry({ back: ui.get("back", null), cited: tin, citedConv: convFilter });
+      await showCited(tin);
     } }, scope === "plain" ? refLabel(ref) : refName(ref));
+}
+
+// Mark and focus the cited message in the conversation, with the way back.
+async function showCited(tin) {
+  flashTin = tin;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { flashTin = null; document.querySelector(".truth-msg.flash")?.classList.remove("flash"); }, 2400);
+  saveFilters();
+  lastRender = "";
+  await poll();
+  requestAnimationFrame(() => {
+    const target = document.querySelector(`.truth-msg[data-tin="${tin}"]`);
+    target?.scrollIntoView({ block: "center" });
+    target?.focus({ preventScroll: true });
+    renderBack();
+  });
+}
+
+// Each history entry keeps its own way back, so Back, Forward, Back again behaves like
+// the first visit. Only ids, filters, focus keys and scroll offsets, never message content.
+function stampEntry(extra) {
+  history.replaceState({ ...(history.state || {}), ...extra }, "");
+}
+
+// Forward (or Back after Esc) onto a conversation entry opened from evidence.
+async function reopenCited(state) {
+  ui.set("back", state.back);
+  messageFilter = state.cited;
+  convFilter = state.citedConv ?? null;
+  document.getElementById("convFilter").value = convFilter || "";
+  switchView(false);
+  await showCited(state.cited);
 }
 
 // Render only r.dau_vao. Never recover masked text from platform truth.
@@ -1277,7 +1302,11 @@ if (!observeV2 && !observeV3) {
   switchView(false);
   window.addEventListener("hashchange", () => {
     const back = ui.get("back", null);
+    const entry = history.state || {};
     if (back && location.hash !== "#conversation" && (location.hash || "#turns") === (back.hash || "#turns")) { restoreBack(back); return; }
+    if (!back && location.hash === "#conversation" && entry.back && entry.cited) { reopenCited(entry); return; }
+    // Forward onto the narrow turn page opened from a card: leaving it again returns there.
+    if (location.hash === "#selection" && "turnFrom" in entry && entry.sel === selected) ui.set("turnFrom", entry.turnFrom);
     switchView(true);
   });
   poll();
