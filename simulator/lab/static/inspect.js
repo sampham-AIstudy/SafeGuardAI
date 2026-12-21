@@ -1163,10 +1163,10 @@ function renderDetail() {
   box.replaceChildren(...nodes(
     el("div", { class: "detail-head" }, el("h2", {}, `Lượt #${r.i}`),
       el("span", { class: "muted small" }, [conv ? convName(conv) : null, `nhịp ${r.dong.gio_giao}`, `Safeguard ${r.dong.he || data.phien.he}`].filter(Boolean).join(" · "))),
-    el("section", { class: "turn-main" }, el("h3", {}, "Safeguard nhận"),
+    el("section", { class: "turn-main" }, el("h3", {}, icon("chat"), "Safeguard nhận"),
       el("p", { class: "turn-input" }, turnEvent(r, true)), limitsBody(r)),
-    el("section", { class: "turn-main" }, el("h3", {}, "Đề xuất"), decisionsBody(r)),
-    el("section", { class: "turn-main" }, el("h3", {}, "Nền tảng"), commandsSummary(r)),
+    el("section", { class: "turn-main" }, el("h3", {}, icon("activity"), "Đề xuất"), decisionsBody(r)),
+    el("section", { class: "turn-main" }, el("h3", {}, icon("layers"), "Nền tảng"), commandsSummary(r)),
     fold("d:in", "Nền tảng đã giao cho Safeguard", deliveredBody(r)),
     r.dong.tien_to || r.dong.ung_vien !== undefined ? fold("d:attn", "Điều Safeguard chú ý", attentionBody(r)) : null,
     fold("d:cmd", "Ý định, kết quả và thẻ máy chủ giữ", recipientBody(r)),
