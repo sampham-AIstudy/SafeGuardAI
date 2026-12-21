@@ -54,7 +54,9 @@ const nameOf = (id) => C.personName(people(), id);
 const legacy = () => !!(S.lab && S.lab.phien.phien_cu) || !!(S.core && S.core.core_cu);
 const selected = () => (S.core ? S.core.dang_chon : null);
 const chatVisible = () => !S.open || WIDE.matches;
-const shown = (meta) => R.ok(meta, Date.now());
+// The permission gate runs on the page's monotonic clock: a wall-clock change can neither extend nor cut validity.
+const clock = () => performance.now();
+const shown = (meta) => R.ok(meta, clock());
 
 // ---------------- Roles and chat frames ----------------
 function post(frame, message) {
@@ -150,21 +152,27 @@ function accessNotice(phase) {
 // errors (403/404), so a newer number hides older data at once even when the status poll is failing.
 // Any 403 hides every source-derived item synchronously, before the next frame: with a number it is a source
 // refused (read the record again later); without one the whole Lab page is refused (deny()).
+// Status and X-Lab-Revision are acted on as soon as the HTTP head arrives, before the body is read (#9155): the
+// body may come much later, and nothing already known to be stale may stay on screen meanwhile. A 403 head with
+// no number blocks the page at once and stops every poll; its reason is filled in when the body arrives.
 async function labFetch(path, { body, start, blob = false } = {}) {
   const t = start || R.tick();
-  const sent = Date.now();
+  const sent = clock();
   const init = { cache: "no-store" };
   if (body !== undefined) Object.assign(init, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const response = await fetch(path, init);
   const header = response.headers.get("X-Lab-Revision");
-  const data = blob && response.ok ? await response.blob() : await response.json().catch(() => null);
-  const rev = C.revisionOf(header, blob && response.ok ? null : data);
-  noteRevision(rev, t, sent);
-  const at = R.tick();
+  const early = C.revisionOf(header, null);
+  if (early !== null) noteRevision(early, t, sent);
   if (response.status === 403) {
-    if (rev === null) deny((data && data.loi) || "loi");
+    if (early === null) deny(null);
     else { R.invalidate(); invalidateSources({ reload: false }); }
   }
+  const data = blob && response.ok ? await response.blob() : await response.json().catch(() => null);
+  const rev = C.revisionOf(header, blob && response.ok ? null : data);
+  if (early === null) noteRevision(rev, t, sent);   // Number only in the body (or a mismatch: rev is null).
+  const at = R.tick();
+  if (response.status === 403 && early === null) deny((data && data.loi) || "loi");
   if (!response.ok) throw Object.assign(new ApiError((data && data.loi) || "loi", response.status), { rev, at });
   if (rev === null) throw Object.assign(new ApiError("khong_co_phien_ban_quyen", response.status), { rev, at });
   return { data, rev, at };
@@ -199,27 +207,30 @@ function invalidateSources({ reload = true } = {}) {
 // ---------------- Lab page refused ----------------
 // A 403 without a permission number (operator access lost): drop everything read, stop every poll and probe
 // /quyen again after 2, 4, 8, 16, then every 30 s, or when the person presses "Kiểm lại ngay".
+// code is null when only the HTTP head has arrived: the page is blocked and every poll stops at once, and the
+// reason (and the one toast) follow when the body does.
 function deny(code) {
-  const first = !S.denied;
-  if (first) S.denied = { code, tries: 0, timer: null, next: 0, checking: false };
-  else S.denied.code = code;
+  if (!S.denied) S.denied = { code: null, tries: 0, timer: null, next: 0, checking: false, told: false };
+  const d = S.denied;
+  if (code) d.code = code;
   R.block(true);
   S.step = null; S.stepKey = null; S.stepMeta = null; S.stepNext = null;
   S.index = null; S.indexMeta = null; S.indexNext = null; S.steps = null;
   clearPreviews();
   renderCore();
   renderInspector();
-  if (first) {
+  if (code && !d.told) {
+    d.told = true;
     toast(code === "can_quyen_dieu_khien" ? "Mất quyền điều khiển Lab. Inspector đã che toàn bộ nội dung nguồn và tạm dừng hỏi máy chủ." : `Máy chủ từ chối trang Lab (403 · ${code}). Inspector đã che toàn bộ nội dung nguồn.`);
   }
-  if (!S.denied.timer && !S.denied.checking) planProbe();
+  if (!d.timer && !d.checking) planProbe();
 }
 
 function planProbe() {
   const d = S.denied;
   if (!d) return;
   const wait = C.denyWait(d.tries);
-  d.next = Date.now() + wait;
+  d.next = Date.now() + wait;   // Wall time: shown to the person.
   d.timer = setTimeout(() => probeAccess(false), wait);
   renderInspector();
 }
@@ -257,13 +268,14 @@ function dropStale() {
   return again;
 }
 
-// /quyen checks. What is drawn stays valid for R.validMs (500 ms) from the moment the confirming check was SENT,
-// so while the Inspector is open a check is sent every CHECK_EVERY ms, without waiting for the previous one
-// (a 320 ms answer still keeps content on screen), with at most CHECK_MAX checks in flight. A check stuck for
-// more than STUCK_MS no longer counts. A caller that received data at clock "at" gets a check sent after "at".
-const STUCK_MS = 3000, CHECK_EVERY = 150, CHECK_MAX = 3;
-let checks = [], lastCheck = 0;
-function liveChecks() { const now = Date.now(); checks = checks.filter((c) => now - c.born <= STUCK_MS); return checks; }
+// /quyen checks. What is drawn stays valid for 450 ms (R.validMs minus the safety margin R.marginMs) from the
+// moment the confirming check was SENT, so while the Inspector is open a check is sent every CHECK_EVERY ms,
+// without waiting for the previous one, with at most CHECK_MAX checks in flight: answers up to 350 ms late still
+// keep content on screen without gaps. A check stuck for more than STUCK_MS no longer counts. A caller that
+// received data at clock "at" gets a check sent after "at".
+const STUCK_MS = 3000, CHECK_EVERY = 100, CHECK_MAX = 5;
+let checks = [], lastCheck = -Infinity;
+function liveChecks() { const now = clock(); checks = checks.filter((c) => now - c.born <= STUCK_MS); return checks; }
 function checkRevision(at = R.v.clock) {
   if (S.denied) return Promise.resolve();
   const live = liveChecks();
@@ -273,7 +285,7 @@ function checkRevision(at = R.v.clock) {
   return sendCheck();
 }
 function sendCheck() {
-  const c = { start: R.tick(), born: Date.now() };
+  const c = { start: R.tick(), born: clock() };
   lastCheck = c.born;
   c.promise = labFetch(`${LAB}/quyen`, { start: c.start })
     .then(() => { S.revError = null; }, (error) => { S.revError = C.failText(error); })
@@ -325,7 +337,7 @@ function renderCore() {
   const lines = [];
   if (S.denied) lines.push(["none", S.denied.code === "can_quyen_dieu_khien"
     ? "Mất quyền điều khiển Lab (HTTP 403). Inspector đã che nội dung nguồn và ngừng tự hỏi máy chủ. Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab."
-    : `Máy chủ từ chối trang Lab (HTTP 403 · ${S.denied.code}). Inspector đã che nội dung nguồn và ngừng tự hỏi máy chủ.`]);
+    : `Máy chủ từ chối trang Lab (HTTP 403${S.denied.code ? ` · ${S.denied.code}` : ", đang đọc lý do"}). Inspector đã che nội dung nguồn và ngừng tự hỏi máy chủ.`]);
   if (legacy()) lines.push(["old", `Phiên cũ: ${block && block.core_cu ? `hệ ${block.core_cu.ma}` : "hệ cũ"} đã tắt và không chạy lại. Chat, quyền, biên nhận và thẻ đã lưu vẫn mở.`]);
   else if (state.code === "chua_co_core") lines.push(["none", "Chưa có Core xử lý. Chat vẫn dùng được, nhưng không có phân tích Core và không có cảnh báo mới."]);
   else if (state.code === "khong_kha_dung") lines.push(["none", `Bản đã chọn lần cuối (${block.dang_chon}) không có trong Lab này. Lab không tự đổi sang bản khác. Bản ghi đã lưu vẫn đọc được.`]);
@@ -446,7 +458,7 @@ function loadIndex({ fresh = false } = {}) {
 // Answers whose revision a later-sent check confirmed replace what is on screen; answers made stale by an
 // invalidation are dropped. Runs before every render.
 function promote() {
-  const now = Date.now();
+  const now = clock();
   const ix = S.indexNext;
   if (ix && R.stale(ix.meta)) S.indexNext = null;
   else if (ix && R.ok(ix.meta, now)) {
@@ -723,7 +735,7 @@ function renderStep() {
     // Nothing kept from an earlier answer is drawn until access is checked again: no record, quote,
     // file-read mark, derived key or image.
     const fail = err ? err.text : S.revError;
-    const expired = !err && !S.revError && S.stepKey === key && R.why(S.stepMeta, Date.now()) === "mat";
+    const expired = !err && !S.revError && S.stepKey === key && R.why(S.stepMeta, clock()) === "mat";
     const title = err ? "Không tải được bản ghi" : S.revError ? "Không kiểm được quyền đọc" : R.v.hold ? "Đang đổi quyền đọc"
       : expired ? "Quá hạn xác nhận quyền đọc" : "Đang kiểm lại quyền đọc";
     const text = err
@@ -765,7 +777,7 @@ function deniedNote() {
   const when = d.checking ? "Đang kiểm lại…" : d.timer ? `Tự kiểm lại lúc ${new Date(d.next).toLocaleTimeString("vi-VN")} (giãn dần tới 30 giây một lần).` : "";
   return el("div", { class: "head bad", role: "alert" },
     el("b", {}, operator ? "Mất quyền điều khiển Lab" : "Máy chủ từ chối trang Lab"),
-    el("p", {}, `Máy chủ trả HTTP 403 (${d.code}). Inspector đã che toàn bộ bản ghi, danh sách mốc, trích đoạn, dấu đọc tệp và ảnh, và ngừng tự hỏi máy chủ.`),
+    el("p", {}, `Máy chủ trả HTTP 403 (${d.code || "đang đọc lý do"}). Inspector đã che toàn bộ bản ghi, danh sách mốc, trích đoạn, dấu đọc tệp và ảnh, và ngừng tự hỏi máy chủ.`),
     operator ? el("p", {}, "Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab, rồi bấm Kiểm lại ngay.") : null,
     el("p", { class: "small muted" }, when),
     el("button", { type: "button", class: "small", disabled: d.checking, onclick: () => probeAccess(true) }, "Kiểm lại ngay"));
@@ -873,8 +885,10 @@ function techBody(step) {
 }
 
 // Every render first promotes confirmed answers, then arms a timer for the moment the current confirmation
-// expires, so content leaves the page on time even when no response ever comes back (network stalled).
-let expiryTimer = null;
+// expires (send + 450 ms), so content leaves the page on time even when no response ever comes back (network
+// stalled). The timer may fire late, so until then every frame also checks the deadline before it is painted;
+// the 50 ms margin covers the frame that follows, and content is gone from every frame before send + 500 ms.
+let expiryTimer = null, expiryFrame = 0;
 function renderInspector() {
   document.body.classList.toggle("insp-open", S.open);
   $("insp").hidden = !S.open;
@@ -886,8 +900,17 @@ function renderInspector() {
   renderTimeline();
   renderStep();
   renderReturn();
-  const left = R.until() - Date.now();
-  if (left >= 0 && !S.denied) expiryTimer = setTimeout(renderInspector, left + 1);
+  const left = R.until() - clock();
+  if (left >= 0 && !S.denied) {
+    expiryTimer = setTimeout(renderInspector, left);
+    if (!expiryFrame) expiryFrame = requestAnimationFrame(expiryCheck);
+  }
+}
+function expiryCheck() {
+  expiryFrame = 0;
+  if (!S.open || S.denied) return;
+  if (clock() >= R.until()) renderInspector();
+  else expiryFrame = requestAnimationFrame(expiryCheck);
 }
 
 function setOpen(open) {
@@ -1028,8 +1051,8 @@ async function start() {
   // previous answer (at most CHECK_MAX in flight). What is drawn needs a check sent less than 0.5 s ago, so a
   // withdrawal made elsewhere leaves the page within 0.5 s of being recorded, whatever the network does.
   const quyenTick = () => {
-    if (S.open && !S.denied && Date.now() - lastCheck >= CHECK_EVERY && liveChecks().length < CHECK_MAX) sendCheck();
-    setTimeout(quyenTick, 50);
+    if (S.open && !S.denied && clock() - lastCheck >= CHECK_EVERY && liveChecks().length < CHECK_MAX) sendCheck();
+    setTimeout(quyenTick, Math.min(50, Math.max(10, lastCheck + CHECK_EVERY - clock())));
   };
   setTimeout(quyenTick, 50);
   setTimeout(tick, 1000);

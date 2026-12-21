@@ -107,7 +107,7 @@ assert.equal(C.hiddenText("khong_co_quyen").includes("không biết"), false);
 
 // A tiny model of lab.js: request(start) -> response {rev, at}; check() = /quyen sent now (or at "sent").
 function page() {
-  const R = C.revisions();          // 500 ms from the send of the confirming check (#9131)
+  const R = C.revisions();          // 500 ms from the send of the confirming check (#9131), hidden at 450 (#9155)
   let now = 0;
   const net = {
     R,
@@ -125,6 +125,7 @@ function page() {
 
 async function main() {
   assert.equal(C.revisions().validMs, 500);
+  assert.equal(C.revisions().marginMs, 50, "content leaves at send + 450 ms so it is gone from every frame before 500");
   // (a) Second Lab window withdraws image m2 at p11 while this page's image request (prepared at p10) is held.
   //     The 200 arrives after the server's 403 for a newer request; it must never be drawn.
   {
@@ -194,7 +195,8 @@ async function main() {
     assert.equal(p2.shown(fresh), true);
   }
   // (e) #9131: confirmation 320 ms late. Check sent at t=0 (server at 10), withdrawal recorded at t=10,
-  //     answer "10" arrives at t=320. It may show only until t=500 (send + 500), i.e. < 500 ms after the withdrawal.
+  //     answer "10" arrives at t=320. It may show only until t=450 (send + 500 minus the 50 ms margin), so it has
+  //     left the page, timer and next frame included, before send + 500.
   {
     const p = page();
     p.check(10);
@@ -202,10 +204,10 @@ async function main() {
     const q = p.start();                            // check sent at t=0 (after arrival)
     p.at(320); p.check(10, 0, q);                   // its late answer
     assert.equal(p.shown(img), true, "shown on a confirmation sent 320 ms ago");
-    p.at(500); assert.equal(p.shown(img), true);
-    p.at(501); assert.equal(p.shown(img), false, "a late answer does not extend validity past send + 500 ms");
+    p.at(449.9); assert.equal(p.shown(img), true);
+    p.at(450); assert.equal(p.shown(img), false, "a late answer does not extend validity past send + 450 ms");
     assert.equal(p.R.why(img, p.now()), "mat");
-    assert.equal(p.R.until(), 500);
+    assert.equal(p.R.until(), 450);
     // The next check (sent at 150, after the withdrawal) answers 11 at 470: hidden even earlier.
     const p2 = page();
     p2.check(10);
@@ -216,7 +218,7 @@ async function main() {
     p2.at(470); assert.equal(p2.check(11, 150, q2), "grew");
     assert.equal(p2.shown(im2), false);
   }
-  // (f) Confirmation later than 500 ms: never drawn on it.
+  // (f) Confirmation later than 450 ms (here 650, and 460): never drawn on it.
   {
     const p = page();
     p.check(10);
@@ -225,15 +227,21 @@ async function main() {
     p.at(650); p.check(10, 0, q);
     assert.equal(p.shown(img), false, "an answer arriving 650 ms after its send never shows anything");
     assert.equal(p.R.why(img, p.now()), "mat");
+    const p2 = page();
+    p2.check(10);
+    const im2 = p2.arrive(p2.start(), 10);
+    const q2 = p2.start();
+    p2.at(460); p2.check(10, 0, q2);
+    assert.equal(p2.shown(im2), false, "cost of the margin: an answer 460 ms late no longer shows anything");
   }
-  // (g) Network stalled: no answer at all. What was shown leaves at last send + 500 (the page's timer re-renders).
+  // (g) Network stalled: no answer at all. What was shown leaves at last send + 450 (the page's timer re-renders).
   {
     const p = page();
     const st = p.arrive(p.start(), 5);
     p.at(40); p.check(5, 40);
     assert.equal(p.shown(st), true);
-    p.at(540); assert.equal(p.shown(st), true);
-    p.at(541); assert.equal(p.shown(st), false, "stalled: hidden 500 ms after the last confirmed send");
+    p.at(489.9); assert.equal(p.shown(st), true);
+    p.at(490); assert.equal(p.shown(st), false, "stalled: hidden 450 ms after the last confirmed send");
     p.at(900); p.check(5);
     assert.equal(p.shown(st), true, "a new confirmation of the same number shows it again");
   }
@@ -265,6 +273,24 @@ async function main() {
     // Bounded probing while refused: 2, 4, 8, 16, then 30 s.
     assert.deepEqual([0, 1, 2, 3, 4, 5, 9].map(C.denyWait), [2000, 4000, 8000, 16000, 30000, 30000, 30000]);
     assert.equal(C.denyWait(-1), 2000);
+  }
+  // (j) Cadence vs margin: checks every 100 ms (lab.js CHECK_EVERY), every answer L ms late. Content stays on
+  //     screen without a gap while L <= 350 (as before the margin, with checks every 150 ms); at 400 it blinks.
+  for (const [lag, gapless] of [[0, true], [320, true], [350, true], [400, false]]) {
+    const p = page();
+    p.check(10);
+    const img = p.arrive(p.start(), 10);
+    const sends = [];
+    for (let t = 0; t <= 3000; t += 100) sends.push({ t, start: p.start() });
+    let gap = false, seen = false;
+    for (let now = 0; now <= 3000; now += 1) {
+      p.at(now);
+      for (const q of sends) if (q.t + lag === now) p.check(10, q.t, q.start);
+      const on = p.shown(img);
+      if (on) seen = true; else if (seen) gap = true;
+    }
+    assert.equal(seen, true, `lag ${lag}: shown`);
+    assert.equal(!gap, gapless, `lag ${lag}: ${gapless ? "no gap" : "gaps"}`);
   }
   // One request in flight per key; a request started before the last invalidation is not reused.
   {

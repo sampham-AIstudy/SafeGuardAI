@@ -148,17 +148,20 @@ const LabCore = (() => {
   // {rev, at} (at = clock when it arrived) may be drawn only when:
   //  - rev is the largest N seen in any response (a newer event may have taken access away);
   //  - a response to a request started after the data arrived reported that same N (the confirmation);
-  //  - the newest such confirmation was SENT less than validMs ago (wall clock). Validity counts from the send,
-  //    so a confirmation that comes back late does not extend it, and content leaves the page at most validMs
-  //    after any withdrawal the server recorded after that send, even with no answer at all (the page runs a timer);
+  //  - the newest such confirmation was SENT less than validMs - marginMs ago (monotonic clock). Validity counts
+  //    from the send, so a confirmation that comes back late does not extend it. The margin (#9155) leaves room for
+  //    a late timer and the frame that follows it: the page hides content at send + 450 ms so that it is gone from
+  //    every frame before send + 500 ms, even with no answer at all (the page runs a timer and checks each frame);
   //  - it arrived after the last forced invalidation (a 403, reopening the Inspector, a chat frame changing access);
   //  - no access change is in flight in a chat frame, and the Lab itself is not refused (blocked).
-  function revisions(validMs = 500) {
+  function revisions(validMs = 500, marginMs = 50) {
     const v = { max: -1, confAt: 0, confSent: -Infinity, floor: 0, clock: 0, hold: 0, blocked: false };
-    const fresh = (now) => now <= v.confSent + validMs;
+    const limit = validMs - marginMs;
+    const fresh = (now) => now < v.confSent + limit;
     return {
       v,
       validMs,
+      marginMs,
       tick() { v.clock += 1; return v.clock; },
       // A response with a number to a request started at page clock startedAt, sent at wall time sentAt.
       // Returns "grew", "same", "old" or "none".
@@ -170,8 +173,8 @@ const LabCore = (() => {
         if (sentAt > v.confSent) v.confSent = sentAt;
         return "same";
       },
-      // Wall time at which what is drawn now must leave the page if no newer confirmation was sent.
-      until() { return v.confSent + validMs; },
+      // Clock time at which what is drawn now leaves the page if no newer confirmation was sent (send + 450 ms).
+      until() { return v.confSent + limit; },
       invalidate() { v.clock += 1; v.floor = v.clock; },
       before() { v.hold += 1; this.invalidate(); },
       after() { v.hold = Math.max(0, v.hold - 1); this.invalidate(); },
@@ -180,7 +183,7 @@ const LabCore = (() => {
       ok(m, now) { return !!m && !v.blocked && v.hold === 0 && m.rev === v.max && v.confAt > m.at && m.at > v.floor && fresh(now); },
       // Why data is not drawn, for the message shown instead: "chan" (Lab access refused), "giu" (access change in
       // flight), "cu" (older N or invalidated: read again), "cho" (waiting for a check sent after arrival),
-      // "mat" (the last check was sent more than validMs ago).
+      // "mat" (the last check was sent more than validMs - marginMs ago).
       why(m, now) {
         if (v.blocked) return "chan";
         if (v.hold > 0) return "giu";
