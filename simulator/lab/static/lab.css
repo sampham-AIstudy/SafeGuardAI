@@ -192,3 +192,5 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
   .new-form .who { grid-template-columns: 18px minmax(0, 1fr) auto auto; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; animation: none !important; } }
+/* Lab page: notices sit above the Chat composer (draft and send button stay visible). */
+body.lab-page #toast { bottom: 120px; }

@@ -118,6 +118,87 @@ const LabCore = (() => {
     return versions.length ? versions[versions.length - 1].moc : null;
   }
 
+  // The mốc of one exact version of a message (the one the person clicked). When that version is not
+  // in the index, fall back to the latest known version and say it is a different one (exact: false).
+  function mocForVersion(index, tin, ban) {
+    const list = ((index && index.theo_tin && index.theo_tin[tin]) || []).filter((e) => e.loai === "tin" || e.loai === "sua");
+    if (!list.length) return null;
+    if (ban === undefined || ban === null) { const last = list[list.length - 1]; return { moc: last.moc, ban: last.ban, exact: true }; }
+    const hit = list.filter((e) => Number(e.ban) === Number(ban)).pop();
+    if (hit) return { moc: hit.moc, ban: hit.ban, exact: true };
+    const last = list[list.length - 1];
+    return { moc: last.moc, ban: last.ban, exact: false };
+  }
+
+  // ---- Permission freshness ----
+  // A platform event can take read access away: a permission set to "not readable" or a withdrawn message.
+  // The last such mốc in the index is the horizon every shown record, quote or preview must have been
+  // requested after. A request started when the page already knew of k events reflects events ≤ k.
+  function lastReduce(index) {
+    let top = 0;
+    for (const e of (index && index.moc) || []) {
+      if ((e.loai === "quyen" && e.doc_duoc === false) || e.loai === "thu_hoi_tin") top = Math.max(top, e.moc);
+    }
+    return top;
+  }
+
+  // Unverified while: a permission change is in flight in a chat frame, no index was read after it, or the
+  // page knows of events the index has not classified yet. Nothing derived from sources is drawn then.
+  function permsPending(v) {
+    // indexLen is -1 before any index arrived.
+    return !v || v.holdOpen > 0 || v.indexDone < v.holdNeed || v.indexLen < 0 || v.known > v.indexLen;
+  }
+
+  function trusted(v, stamp) {
+    return !permsPending(v) && typeof stamp === "number" && stamp >= v.lastReduce;
+  }
+
+  // State behind permsPending/trusted. A stamp is the number of platform events the page knew of when a
+  // request started; the server had recorded at least those events when it answered.
+  function freshness() {
+    const v = { known: 0, lastReduce: 0, holdOpen: 0, holdNeed: 0, indexStarted: 0, indexDone: 0, indexLen: -1 };
+    return {
+      v,
+      pending: () => permsPending(v),
+      trusted: (stamp) => trusted(v, stamp),
+      stamp: () => v.known,
+      seeEvents(n) { if (Number.isFinite(n)) v.known = Math.max(v.known, n); },
+      startIndex() { v.indexStarted += 1; return v.indexStarted; },
+      // A newer index (by start order) replaces an older one; an older one arriving late is ignored.
+      applyIndex(index, gen) {
+        if (gen <= v.indexDone || !index || !Array.isArray(index.moc)) return false;
+        v.indexDone = gen;
+        v.indexLen = index.moc.length;
+        v.known = Math.max(v.known, v.indexLen);
+        v.lastReduce = Math.max(v.lastReduce, lastReduce(index));
+        return true;
+      },
+      // A chat frame is about to change read access; then it finished (whatever the outcome).
+      before() { v.holdOpen += 1; },
+      after() { v.holdOpen = Math.max(0, v.holdOpen - 1); v.holdNeed = v.indexStarted + 1; },
+      // Reopening the Inspector: nothing is drawn again until an index read after this moment.
+      recheck() { v.holdNeed = v.indexStarted + 1; },
+    };
+  }
+
+  // One request at a time per kind. Polling reuses the request in flight when it is for the same key and was
+  // started with at least the stamp now needed, so a slow answer is never cancelled by the next poll.
+  // makeStamp runs only when a new request really starts; fn receives that stamp.
+  function single() {
+    let cur = null;
+    return {
+      get current() { return cur; },
+      run(key, minStamp, makeStamp, fn) {
+        if (cur && cur.key === key && cur.stamp >= minStamp) return cur;
+        const stamp = makeStamp();
+        const req = { key, stamp };
+        req.promise = Promise.resolve().then(() => fn(stamp)).finally(() => { if (cur === req) cur = null; });
+        cur = req;
+        return req;
+      },
+    };
+  }
+
   function convOfTin(index, tin) {
     const ev = ((index && index.moc) || []).find((e) => e.tin === tin && e.hoi_thoai);
     return ev ? ev.hoi_thoai : null;
@@ -237,8 +318,24 @@ const LabCore = (() => {
       { k: "Đã đọc", v: "Chưa có dữ liệu biên nhận đọc cho quyết định này." }];
   }
 
+  // Plain words for a failed request: HTTP status when the server answered, otherwise a lost connection.
+  function failText(error) {
+    if (error && error.status) return `máy chủ trả lỗi HTTP ${error.status}${error.code ? ` (${error.code})` : ""}`;
+    return "mất kết nối tới máy chủ";
+  }
+
+  const PREVIEW_BLOCKED = {
+    thu_quyen: "đã thu quyền đọc",
+    thu_hoi: "tin đã thu hồi",
+    khong_giao_core: "phần này không được giao cho Core",
+    khong_co_quyen: "không có quyền đọc",
+    khac_tai_san: "tệp đã đổi so với lúc giao",
+  };
+  const previewBlocked = (code) => PREVIEW_BLOCKED[code] || code || "không rõ lý do";
+
   return { CORE_KINDS, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
-    selectionState, partWord, snippet, eventLabel, mocForTin, convOfTin, roleForConv, parseSource, sourceLabel,
+    selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, lastReduce, permsPending, trusted, freshness,
+    single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
     missingText, hiddenText, listState, stepHeadline, inputHorizon, platformLines };
 })();
 if (typeof module !== "undefined") module.exports = LabCore;

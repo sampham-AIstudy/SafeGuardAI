@@ -380,7 +380,8 @@ class Scripts(unittest.TestCase):
                 done = subprocess.run([NODE, "--check", str(HERE / "static" / name)], capture_output=True, text=True)
                 self.assertEqual(done.returncode, 0, done.stderr)
         chat = (HERE / "static" / "chat.js").read_text(encoding="utf-8")
-        for needle in ("`${BASE}/chuyen_tiep`", "?hoi_thoai=", "body.hoi_thoai = conv || state.hoi_thoai",
+        # #8993: send only into the conversation whose state is on screen (ChatCore.sendTarget), never one still loading.
+        for needle in ("`${BASE}/chuyen_tiep`", "?hoi_thoai=", "body.hoi_thoai = target.hoi_thoai",
                        "ChatCore.conversationsToLoad(state.cac_hoi_thoai, state.hoi_thoai, pending)", "if (!m.chuyen_tiep) items.push"):
             self.assertIn(needle, chat)
         self.assertIn('id="convs"', (HERE / "static" / "chat.html").read_text(encoding="utf-8"))

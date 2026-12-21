@@ -63,8 +63,10 @@ code, .mono { font-family: var(--mono); font-size: 13px; }
 .chip.object { background: var(--violet-soft); color: var(--violet); font-family: var(--mono); }
 .panel { min-width: 0; }
 .empty { color: var(--muted); font-style: italic; }
+.empty.bad { color: var(--red); font-style: normal; }
 .notrec { color: #596b80; font-style: italic; }
-#toast { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+#toast { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; pointer-events: none; }   /* Text only: never block the composer below. */
+body:has(> .chat-shell) #toast { bottom: 120px; }   /* Chat: keep the draft and the send button visible. */
 .toast { padding: 10px 14px; border-radius: 8px; background: var(--ink); color: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 360px; }
 .toast.ok { background: var(--green); }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 1.6s infinite; }

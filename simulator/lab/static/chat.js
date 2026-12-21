@@ -42,6 +42,11 @@ const EMBED = window.parent !== window && new URLSearchParams(location.search).h
 let embedActive = !EMBED;
 let embedConv = null;
 let embedJump = null;          // Jump asked by the Lab page before the first state arrived.
+let embedReport = null;        // Jump asked by the Lab page that waits for its conversation to load.
+let switchError = null;        // Why the chosen conversation has not loaded yet (shown instead of old messages).
+let refreshSeq = 0;            // Order of state requests; an answer older than one already applied is dropped.
+let appliedSeq = 0;
+let pollingConv;               // Conversation whose timed poll is still in flight (slow network: no pile-up).
 const onScreen = () => document.visibilityState === "visible" && embedActive;
 if (EMBED) document.documentElement.classList.add("embedded");
 function toLab(message) {
@@ -70,20 +75,33 @@ function fmtClockSec(ns) {
 
 async function refresh() {
   const asked = conv;
+  const seq = ++refreshSeq;
   let next;
   try {
     next = await api(`${BASE}/trang_thai${asked ? `?hoi_thoai=${encodeURIComponent(asked)}` : ""}`, undefined, { retries: 0 });
   } catch (error) {
+    if (!ChatCore.freshAnswer(asked, conv, seq, appliedSeq)) return;   // A failure for a conversation no longer selected, or already superseded, changes nothing.
     if (asked && error instanceof ApiError && (error.status === 403 || error.status === 404)) {
-      conv = null;   // Use the default chat for missing or inaccessible targets.
-      history.replaceState(null, "", location.pathname);
       toast("Không mở được hội thoại này: " + error.message);
+      // Go back to the conversation whose state is loaded, with its own draft; otherwise the default chat.
+      const back = state && state.hoi_thoai && state.hoi_thoai !== asked ? state.hoi_thoai : null;
+      if (back) { applyDraft(ChatCore.switchDraft(drafts, asked, back, { text: text.value, replyTo, tray, share })); }
+      conv = back;
+      switchError = null;
+      history.replaceState(null, "", back ? `#${back}` : location.pathname);
+      lastSignature = "";
+      if (state) render();
       return;
     }
     document.getElementById("clock").textContent = "mất kết nối máy chủ…";
+    if (!ChatCore.sendTarget(state, conv)) { switchError = error instanceof ApiError ? `${error.message} (HTTP ${error.status})` : "mất kết nối máy chủ"; renderSwitching(); }
     return;
   }
-  if (asked !== conv) return;   // Discard responses for previously selected conversations.
+  // Discard responses for previously selected conversations, and answers to requests sent before one
+  // already applied (e.g. a request from before the user left this conversation and came back).
+  if (!ChatCore.freshAnswer(asked, conv, seq, appliedSeq)) return;
+  appliedSeq = seq;
+  switchError = null;
   state = next;
   if (state.hoi_thoai && conv !== state.hoi_thoai) {
     conv = state.hoi_thoai;
@@ -113,10 +131,15 @@ function labJump({ hoi_thoai: target, tin }) {
     toLab({ type: "lab-den-xong", ok: false, tin });
     return;
   }
-  if (target && state.cac_hoi_thoai && target !== state.hoi_thoai) { switchConversation(target, tin); return; }
-  const ok = jump(tin);
+  if (target && state.cac_hoi_thoai && target !== state.hoi_thoai) { embedReport = tin; switchConversation(target, tin); return; }
+  reportJump(tin, jump(tin));
+}
+
+// Tell the Lab page which version Chat shows: Chat only has the current version of a message.
+function reportJump(tin, ok) {
+  const m = ok && state ? state.tin.find((x) => x.tin === tin) : null;
   if (ok) document.querySelector(`.bubble-row[data-tin="${CSS.escape(tin)}"]`)?.setAttribute("tabindex", "-1");
-  toLab({ type: "lab-den-xong", ok, tin });
+  toLab({ type: "lab-den-xong", ok, tin, ban: m ? m.ban : null });
 }
 
 window.addEventListener("message", (event) => {
@@ -146,6 +169,7 @@ function loadOthers() {
 }
 
 function render() {
+  if (!ChatCore.sendTarget(state, conv)) { renderSwitching(); return; }
   const me = state.toi, peer = state.ban;
   document.title = `${me.ten} · nhắn tin`;
   const avatar = document.getElementById("avatar");
@@ -178,8 +202,9 @@ function renderConversations() {
   const list = state.cac_hoi_thoai || [];
   aside.hidden = list.length < 2;   // Keep the original layout for single-chat users.
   if (aside.hidden) return;
+  const current = conv || state.hoi_thoai;   // The chosen conversation, also while its state is loading.
   document.getElementById("convlist").replaceChildren(...list.map((c) => {
-    const active = c.id === state.hoi_thoai;
+    const active = c.id === current;
     const unread = !active && c.chua_xem > 0;
     return el("button", { type: "button", class: `conv${active ? " active" : ""}${unread ? " unread" : ""}`, dataset: { hoiThoai: c.id },
       "aria-current": active ? "true" : null, title: `Nhắn với ${c.ban.ten}`, onclick: () => switchConversation(c.id) },
@@ -202,11 +227,7 @@ function switchConversation(id, jumpTo) {
   if (id === state.hoi_thoai && id === conv) { if (jumpTo) jump(jumpTo); return; }
   if (rec) { toast("Đang có tin thoại chưa gửi: gửi hoặc hủy trước khi đổi hội thoại."); return; }
   if (sending) return;
-  const next = ChatCore.switchDraft(drafts, conv || state.hoi_thoai, id, { text: text.value, replyTo, tray, share });
-  text.value = next.text;
-  replyTo = next.replyTo;
-  tray = next.tray;
-  Object.assign(share, next.share);   // Restore only the new conversation's draft permissions.
+  applyDraft(ChatCore.switchDraft(drafts, conv || state.hoi_thoai, id, { text: text.value, replyTo, tray, share }));
   editing = null;
   menuFor = null;
   pendingJump = jumpTo || null;
@@ -218,10 +239,42 @@ function switchConversation(id, jumpTo) {
   if (observer) observer.disconnect();
   setShareMenu(false);
   conv = id;
+  switchError = null;
   history.replaceState(null, "", `#${id}`);
   lastSignature = "";
-  renderAttachment();
+  render();   // Header, list, messages, draft and send button follow the new choice at once.
   refresh();
+}
+
+function applyDraft(next) {
+  text.value = next.text;
+  replyTo = next.replyTo;
+  tray = next.tray;
+  Object.assign(share, next.share);   // Restore only the new conversation's draft permissions.
+}
+
+// The chosen conversation is not loaded yet: show its name and draft, nothing from the previous one,
+// and keep sending closed until its state arrives.
+function renderSwitching() {
+  if (!state) return;
+  const target = (state.cac_hoi_thoai || []).find((c) => c.id === conv);
+  const name = target ? target.ban.ten : "hội thoại khác";
+  const peer = document.getElementById("peer");
+  peer.textContent = name;
+  peer.title = "Đang mở hội thoại";
+  renderConversations();
+  const guard = document.getElementById("guard");
+  guard.className = "guard";
+  guard.replaceChildren();
+  if (observer) observer.disconnect();
+  const box = document.getElementById("messages");
+  box.setAttribute("aria-busy", "true");
+  box.replaceChildren(el("div", { class: `empty small${switchError ? " bad" : ""}`, role: switchError ? "alert" : "status" },
+    switchError ? `Không tải được hội thoại với ${name}: ${switchError}. Đang thử lại. Chưa gửi được tin.` : `Đang mở hội thoại với ${name}…`));
+  document.getElementById("newpill").hidden = true;
+  renderAttachment();
+  renderReplyBar();
+  updateSend();
 }
 
 window.addEventListener("hashchange", () => {
@@ -510,6 +563,7 @@ function renderMessages() {
   const rowFocused = active === focusedRow ? focusedRow.dataset.tin : null;   // Evidence message focused from the warning.
   const atBottom = resetScroll || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   resetScroll = false;
+  box.removeAttribute("aria-busy");
   box.replaceChildren();
   if (!state.tin.length) box.append(el("div", { class: "empty small" }, "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
   for (const m of state.tin) {
@@ -567,7 +621,7 @@ function renderMessages() {
   if (pendingJump) {
     const target = pendingJump;
     pendingJump = null;
-    requestAnimationFrame(() => jump(target));
+    requestAnimationFrame(() => { const ok = jump(target); if (embedReport === target) { embedReport = null; reportJump(target, ok); } });
   }
 }
 
@@ -593,7 +647,7 @@ function messageMenu(m) {
     if (!m.chuyen_tiep) items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
     items.push(el("button", { type: "button", onclick: () => { menuFor = null; withdraw(m.tin); } }, "Thu hồi"));
   }
-  if (EMBED) items.push(el("button", { type: "button", onclick: () => { menuFor = null; lastSignature = ""; render(); toLab({ type: "lab-inspector", tin: m.tin }); } }, "Xem trong Inspector"));
+  if (EMBED) items.push(el("button", { type: "button", onclick: () => { menuFor = null; lastSignature = ""; render(); toLab({ type: "lab-inspector", tin: m.tin, ban: m.ban }); } }, "Xem trong Inspector"));
   items.push(el("div", { class: "menu-title research" }, "Nghiên cứu · Safeguard được đọc"));
   if (m.quyen_phan) {
     for (const p of m.phan) {
@@ -615,6 +669,13 @@ document.addEventListener("click", () => {
 });
 
 async function act(path, body, okText) {
+  // The Lab page hides Inspector data derived from sources while read access changes.
+  const access = path === "quyen" || path === "thu_hoi";
+  if (access) toLab({ type: "lab-quyen", pha: "truoc" });
+  try { return await actNow(path, body, okText); } finally { if (access) toLab({ type: "lab-quyen", pha: "sau" }); }
+}
+
+async function actNow(path, body, okText) {
   try {
     const result = await api(`${BASE}/${path}`, { ma_yeu_cau: requestId(), ...body });
     if (okText) toast(okText, "ok");
@@ -962,7 +1023,9 @@ function updateSend() {
   const button = document.getElementById("send");
   if (sending) return;
   const bad = tray.length && state && !ChatCore.trayCheck(tray.map((t) => t.file), state.gioi_han).ok;
-  button.disabled = !!bad;
+  const waiting = !ChatCore.sendTarget(state, conv);
+  button.disabled = !!bad || waiting;
+  button.title = !waiting ? "Gửi" : switchError ? "Chưa tải được hội thoại, chưa gửi được" : "Đang mở hội thoại, chưa gửi được";
 }
 
 function readBase64(blob) {
@@ -978,6 +1041,13 @@ const text = document.getElementById("text");
 document.getElementById("composer").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (sending) return;
+  // Enter and the button both land here: send only to the conversation the screen shows.
+  const target = ChatCore.sendTarget(state, conv);
+  if (!target) {
+    toast(switchError ? "Chưa gửi: chưa tải được hội thoại vừa chọn. Tin vẫn nằm trong nháp." : "Chưa gửi: hội thoại vừa chọn đang tải. Tin vẫn nằm trong nháp.", "info");
+    updateSend();
+    return;
+  }
   const value = text.value.trim();
   if (!value && !tray.length) return;
   const body = { noi_dung: value };
@@ -1002,7 +1072,7 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
       body.doc_duoc = share.chu;
     }
     if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
-    if (state.cac_hoi_thoai) body.hoi_thoai = conv || state.hoi_thoai;   // Send into the active phase 3 chat.
+    if (target.hoi_thoai) body.hoi_thoai = target.hoi_thoai;   // The conversation on screen, never one still loading.
     text.value = "";
     const result = await act("gui", body);
     if (!result) text.value = value;
@@ -1237,13 +1307,15 @@ function cancelRecording() {
 
 async function sendVoice() {
   if (!rec || rec.stage !== "nghe_lai" || sending) return;
+  const target = ChatCore.sendTarget(state, conv);
+  if (!target) { toast(switchError ? "Chưa gửi: chưa tải được hội thoại vừa chọn." : "Chưa gửi: hội thoại vừa chọn đang tải.", "info"); return; }
   const current = rec;
   const quyen = ChatCore.voicePermissions(current);   // Snapshot the preview permission before awaiting file reads.
   const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
   const body = { noi_dung: "", tep: [{ ten: `tin-thoai-${stamp}.${ChatCore.extensionOf(current.blob.type)}`, base64: await readBase64(current.blob), nguon: "ghi_am" }],
     quyen };
   if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
-  if (state.cac_hoi_thoai) body.hoi_thoai = conv || state.hoi_thoai;
+  if (target.hoi_thoai) body.hoi_thoai = target.hoi_thoai;
   sending = true;
   renderRecorder();
   const result = await act("gui", body);
@@ -1330,6 +1402,9 @@ refresh();
 let lastPoll = 0;
 setInterval(() => {
   if (!embedActive && Date.now() - lastPoll < 2000) return;
+  const key = conv || "";
+  if (pollingConv === key) return;   // The previous poll for this conversation has not answered yet.
   lastPoll = Date.now();
-  refresh();
+  pollingConv = key;
+  refresh().finally(() => { if (pollingConv === key) pollingConv = undefined; });
 }, 400);

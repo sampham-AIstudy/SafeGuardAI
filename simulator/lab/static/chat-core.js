@@ -295,6 +295,22 @@ var ChatCore = (function () {
     return body;
   }
 
-  return { linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
+  // Where a message may go right now. With several conversations, only to the one whose state is on screen:
+  // the header, the selected item, the messages and the draft all come from that state. While another
+  // conversation is still loading (slow, failed or switched again), nothing may be sent.
+  function sendTarget(state, conv) {
+    if (!state) return null;
+    if (!state.cac_hoi_thoai) return { hoi_thoai: null };
+    if (!state.hoi_thoai || (conv && conv !== state.hoi_thoai)) return null;
+    return { hoi_thoai: state.hoi_thoai };
+  }
+
+  // A state answer may be applied only for the conversation still chosen, and only if no answer to a
+  // later request was applied already (slow polls, or leaving a conversation and coming back).
+  function freshAnswer(asked, conv, seq, appliedSeq) {
+    return asked === conv && seq >= appliedSeq;
+  }
+
+  return { sendTarget, freshAnswer, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
     micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardLive, forwardBody };
 })();
