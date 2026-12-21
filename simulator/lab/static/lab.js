@@ -55,8 +55,12 @@ const legacy = () => !!(S.lab && S.lab.phien.phien_cu) || !!(S.core && S.core.co
 const selected = () => (S.core ? S.core.dang_chon : null);
 const chatVisible = () => !S.open || WIDE.matches;
 // The permission gate runs on the page's monotonic clock: a wall-clock change can neither extend nor cut validity.
+// One render reads the clock once (renderAt), so list, detail and images never disagree about expiry when a
+// render straddles the deadline, and the timer is re-armed from that same instant.
 const clock = () => performance.now();
-const shown = (meta) => R.ok(meta, clock());
+let renderAt = null;
+const gateNow = () => renderAt ?? clock();
+const shown = (meta) => R.ok(meta, gateNow());
 
 // ---------------- Roles and chat frames ----------------
 function post(frame, message) {
@@ -458,7 +462,7 @@ function loadIndex({ fresh = false } = {}) {
 // Answers whose revision a later-sent check confirmed replace what is on screen; answers made stale by an
 // invalidation are dropped. Runs before every render.
 function promote() {
-  const now = clock();
+  const now = gateNow();
   const ix = S.indexNext;
   if (ix && R.stale(ix.meta)) S.indexNext = null;
   else if (ix && R.ok(ix.meta, now)) {
@@ -735,7 +739,7 @@ function renderStep() {
     // Nothing kept from an earlier answer is drawn until access is checked again: no record, quote,
     // file-read mark, derived key or image.
     const fail = err ? err.text : S.revError;
-    const expired = !err && !S.revError && S.stepKey === key && R.why(S.stepMeta, clock()) === "mat";
+    const expired = !err && !S.revError && S.stepKey === key && R.why(S.stepMeta, gateNow()) === "mat";
     const title = err ? "Không tải được bản ghi" : S.revError ? "Không kiểm được quyền đọc" : R.v.hold ? "Đang đổi quyền đọc"
       : expired ? "Quá hạn xác nhận quyền đọc" : "Đang kiểm lại quyền đọc";
     const text = err
@@ -895,14 +899,18 @@ function renderInspector() {
   $("toggle").setAttribute("aria-pressed", String(S.open));
   clearTimeout(expiryTimer);
   if (!S.open || !S.lab) return;
-  promote();
-  renderHead();
-  renderTimeline();
-  renderStep();
-  renderReturn();
-  const left = R.until() - clock();
-  if (left >= 0 && !S.denied) {
-    expiryTimer = setTimeout(renderInspector, left);
+  const now = renderAt = clock();
+  try {
+    promote();
+    renderHead();
+    renderTimeline();
+    renderStep();
+    renderReturn();
+  } finally { renderAt = null; }
+  // Content was drawn only if now < until, so it is always followed by a timer (rounded up: never early).
+  const left = R.until() - now;
+  if (left > 0 && !S.denied) {
+    expiryTimer = setTimeout(renderInspector, Math.ceil(left));
     if (!expiryFrame) expiryFrame = requestAnimationFrame(expiryCheck);
   }
 }
