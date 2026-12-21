@@ -4,29 +4,37 @@ Each chat URL identifies one fictional participant. Check authorship for edits
 and withdrawals and membership for phase 3 threads. Return only messages and
 cards for the caller's conversations. Inspector uses a separate route with a
 session-wide view.
+
+Operator routes (session list and creation, /lab, /inspect and their APIs) require the operator cookie when the
+server has an operator key. Chat routes only need the participant token and never return another role's token.
+Retired systems and analysers (v1, im_lang, tu_khoa, Inspector V2/V3/V4, replay) are never run: their routes
+answer 410. Core versions run through core_runs.
 """
 
 import base64
 import binascii
 import json
 import mimetypes
+import secrets
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
 import time
+from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, quote, urlparse
 
-from experiments.integrated.run import SYSTEMS, percentiles
-from simulator.lab.v2_agent import Agent
-from simulator.lab.v3_agent import Candidate
-from simulator.lab.v4_agent import CandidateV4
+from experiments.integrated.run import percentiles
+from simulator.lab.core_runs import NORMAL, Runs
+from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions
-from simulator.lab.session import NEW_FORMAT, SAFEGUARD, Refused, Session, Store, _brief
+from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief
 from simulator.messaging import protocol
 
 STATIC = Path(__file__).with_name("static")
 PAGES = {"/": "home.html", "/lien-ket": "lien-ket.html"}
+COOKIE = "lab_dk"
+RETIRED = "core_cu_da_tat"
 SMALL_BODY = 64_000
 UPLOAD_BODY = 15_000_000     # Allow one 10 MiB file after base64 encoding plus text and JSON overhead.
 UPLOAD_BODY_2 = 36_000_000   # lab-messaging/2 allows 25 MiB of files per message before base64 and framing.
@@ -38,18 +46,19 @@ INLINE = ("anh", "am_thanh", "video")    # Inline formats only. Download other t
 class Lab:
     """Guard all live sessions and tick state with store.lock."""
 
-    def __init__(self, db_path: str, run_clock: bool = True):
+    def __init__(self, db_path: str, run_clock: bool = True, mode: str = NORMAL, hooks: dict | None = None,
+                 operator_key: str | None = None):
         self.store = Store(db_path)
         self.lock = self.store.lock
         self.sessions: dict[str, Session] = {}
         self.schedule: dict[str, tuple[int, int]] = {}   # ID to anchor time in ns and anchor tick.
         self.stop = threading.Event()
-        self.agent = Agent(self.lock, self.stop)
-        self.candidate = Candidate(self.lock, self.stop)
-        self.candidate4 = CandidateV4(self.lock, self.stop)
+        self.operator_key = operator_key
+        self.runs = Runs(self, mode, hooks)
         self.clock = threading.Thread(target=self._run_clock, daemon=True) if run_clock else None
         if self.clock:
             self.clock.start()
+        self.runs.resume_all()
 
     def close(self):
         self.stop.set()
@@ -101,6 +110,13 @@ def _person(session: Session, pid: str) -> dict:
 
 def _windows(session: Session) -> dict:
     return {pid: f"/chat/{token}" for token, pid in session.windows.items()}
+
+
+def _roles(session: Session) -> dict:
+    """Operator view only: every role with its own chat token. Chat APIs keep each role's permissions."""
+    names = {p["id"]: p for p in session.people}
+    return {pid: {"ten": names[pid]["ten"], "bao_ve": names[pid]["bao_ve"], "token": token, "chat": f"/chat/{token}",
+                  "api": f"/api/chat/{token}"} for token, pid in session.windows.items()}
 
 
 def _chat_parts(token: str, item: dict, byte_state: dict | None = None) -> list[dict]:
@@ -490,12 +506,40 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self._dispatch("POST")
 
+    def _operator_ok(self) -> bool:
+        key = self.lab.operator_key
+        if key is None:
+            return True
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie") or "")
+        except Exception:
+            return False
+        value = cookie[COOKIE].value if COOKIE in cookie else ""
+        return secrets.compare_digest(value.encode(), key.encode())
+
+    @staticmethod
+    def _participant_route(method: str, parts: list) -> bool:
+        """Routes that a participant token or a public asset authorizes by itself."""
+        if parts[:1] == ["static"] or (len(parts) == 2 and parts[0] == "chat"):
+            return True
+        return parts[:2] == ["api", "chat"] or parts == ["api", "v3", "example.png"]
+
     def _dispatch(self, method: str):
         if not self._host_ok():
             return self._json(403, {"loi": "host_khong_hop_le"})
         url = urlparse(self.path)
         parts = [p for p in url.path.split("/") if p]
         query = {k: v[-1] for k, v in parse_qs(url.query).items()}
+        key = self.lab.operator_key
+        if method == "GET" and url.path == "/" and key is not None and "dk" in query:
+            if not secrets.compare_digest(query["dk"].encode(), key.encode()):
+                return self._json(403, {"loi": "khoa_dieu_khien_sai"})
+            return self._send(303, b"", "text/plain; charset=utf-8", {
+                "Location": "/", "Set-Cookie": f"{COOKIE}={key}; HttpOnly; SameSite=Strict; Path=/"})
+        if not self._participant_route(method, parts) and not self._operator_ok():
+            return self._json(403, {"loi": "can_quyen_dieu_khien",
+                                    "chi_tiet": "Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab."})
         try:
             if method == "GET" and url.path == "/api/v3/example.png":
                 sample = STATIC.parent.parent / "messaging" / "mau" / "hoa-don-hu-cau.png"
@@ -512,6 +556,12 @@ class Handler(BaseHTTPRequestHandler):
                 with self.lab.lock:
                     self.lab.session(parts[1])
                 return self._static("inspect.html")
+            if method == "GET" and len(parts) == 2 and parts[0] == "lab":
+                with self.lab.lock:
+                    self.lab.session(parts[1])
+                if not (STATIC / "lab.html").is_file():
+                    return self._json(404, {"loi": "trang_lab_chua_co", "chi_tiet": "Designer cung cấp static/lab.html."})
+                return self._static("lab.html")
             if parts[:1] == ["api"]:
                 upload = len(parts) == 4 and parts[1] == "chat" and parts[3] == "gui"
                 limit = SMALL_BODY
@@ -524,10 +574,8 @@ class Handler(BaseHTTPRequestHandler):
                     status, value, extra = self._api(method, parts[1:], query, body)
                     if method == "POST" and parts[1:2] == ["chat"] and parts[-1] in {
                             "gui", "sua", "thu_hoi", "quyen", "chuyen_tiep"}:
-                        session = self.lab.by_token(parts[2])[0]
-                        self.lab.agent.invalidate(session)
-                        self.lab.candidate.invalidate(session)
-                        self.lab.candidate4.invalidate(session)
+                        # The selected version picks up new events whether or not anyone watches.
+                        self.lab.runs.after_change(self.lab.by_token(parts[2])[0])
                 if isinstance(value, FileBody):
                     return self._file(value)
                 return self._json(status, value, extra)
@@ -539,31 +587,38 @@ class Handler(BaseHTTPRequestHandler):
 
     def _api(self, method, parts, query, body):
         lab = self.lab
-        if parts == ["v3", "status"] and method == "GET":
-            return 200, dict(enabled=bool(lab.candidate.model), model=lab.candidate.model), None
-        if parts == ["v4", "status"] and method == "GET":
-            c = lab.candidate4
-            return 200, dict(enabled=bool(c.model), model=c.model, inference=getattr(c.transport, "kind", "live"),
-                             rounds=c.rounds, audit=c.audit, association=c.use_association), None
+        if parts in (["v3", "status"], ["v4", "status"]) and method == "GET":
+            return 200, dict(enabled=False, ly_do=RETIRED), None
         if parts == ["he"] and method == "GET":
-            return 200, sorted(SYSTEMS), None
+            return 200, [NO_CORE], None
         if parts == ["phien"] and method == "GET":
-            return 200, lab.store.sessions(), None
+            sessions = lab.store.sessions()
+            for item in sessions:
+                item["phien_cu"] = item["he"] != NO_CORE
+                selected = lab.runs.selection(item["id"])
+                item["core"] = None if selected is None else {
+                    "dang_chon": selected["core"],
+                    "kha_dung": selected["core"] in lab.runs.specs if selected["core"] else None}
+            return 200, sessions, None
         if parts == ["phien"] and method == "POST":
-            session = Session.create(lab.store, people=body.get("nguoi") or [], system=body.get("he", "v1"),
+            if body.get("he") not in (None, NO_CORE):
+                raise Refused(RETIRED, 410)
+            people = body.get("nguoi") or []
+            default = FORMAT3 if isinstance(people, list) and len(people) == 3 else FORMAT2   # Newest for the count.
+            session = Session.create(lab.store, people=people, system=NO_CORE,
                                      tick_ms=int(body.get("tick_ms", 500)), display_delay=int(body.get("tre_hien_thi", 1)),
-                                     name=str(body.get("ten", "")), dinh_dang=str(body.get("dinh_dang", NEW_FORMAT)))
-            if body.get("inspector_v3") is True and session.rich and lab.candidate.model:
-                lab.candidate.allowed.add(session.id)
-            if body.get("inspector_v4") is True and session.rich and lab.candidate4.model:
-                lab.candidate4.allowed.add(session.id)
+                                     name=str(body.get("ten", "")), dinh_dang=str(body.get("dinh_dang") or default))
             lab.sessions[session.id] = session
             lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
-            out = {"id": session.id, "inspector": f"/inspect/{session.id}", "cua_so": _windows(session)}
+            core = lab.runs.on_create(session)
+            out = {"id": session.id, "lab": f"/lab/{session.id}", "inspector": f"/inspect/{session.id}",
+                   "cua_so": _windows(session), "vai": _roles(session), "core": core}
             if session.v3:
                 out["hoi_thoai"] = [{"id": c["hoi_thoai"], "thanh_vien": c["thanh_vien"]}
                                     for c in session.platform.conversations.values()]
             return 201, out, None
+        if len(parts) >= 2 and parts[0] == "lab":
+            return self._lab_api(method, parts[1:], query, body)
         if len(parts) == 3 and parts[0] == "chat":
             session, me = lab.by_token(parts[1])
             action = parts[2] if len(parts) > 2 else None
@@ -613,18 +668,8 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused("khong_tim_thay", 404)
         if len(parts) >= 2 and parts[0] == "inspect":
             session = lab.session(parts[1])
-            if method == "GET" and parts[2:] == ["v3"]:
-                if session.id not in lab.candidate.allowed:
-                    raise Refused("can_phien_v3_moi", 403)
-                return 200, lab.candidate.inspect(session), None
-            if method == "GET" and parts[2:] == ["v4"]:
-                if session.id not in lab.candidate4.allowed:
-                    raise Refused("can_phien_v4_moi", 403)
-                return 200, lab.candidate4.inspect(session), None
-            if method == "GET" and parts[2:] == ["v2"]:
-                if not session.rich:
-                    raise Refused("phien_cu_chi_van_ban", 404)
-                return 200, lab.agent.inspect(session), None
+            if parts[2:] in (["v2"], ["v3"], ["v4"]):   # Retired analysers never run again.
+                raise Refused(RETIRED, 410)
             action = parts[2] if len(parts) > 2 else None
             if method == "GET" and action == "trang_thai":
                 return 200, inspect_state(session, max(0, int(query.get("tu", 0)))), None
@@ -655,11 +700,37 @@ class Handler(BaseHTTPRequestHandler):
                 return 200, session.outage(bool(body.get("bat")), body.get("ma_yeu_cau")), None
             if action == "cho_go":
                 return 200, session.revocable(bool(body.get("cho_go")), body.get("ma_yeu_cau")), None
-            if action == "phat_lai":
-                system = body.get("he", session.system)
-                if system not in SYSTEMS:
-                    raise Refused("he_khong_co")
-                return 200, session.replay(system), None
+            if action == "phat_lai":   # Replay ran a retired system on the pre-gate stream.
+                raise Refused(RETIRED, 410)
+        raise Refused("khong_tim_thay", 404)
+
+    def _lab_api(self, method, parts, query, body):
+        """Session page, Core selection and per-version records. parts starts with the session ID."""
+        lab = self.lab
+        session = lab.session(parts[0])
+        rest = parts[1:]
+        if method == "GET" and rest == []:
+            return 200, {"phien": {"id": session.id, "ten": session.name, "tao_luc": session.created,
+                                   "dinh_dang": session.format, "phien_cu": session.legacy,
+                                   "lab_moi": lab.runs.is_lab_session(session.id)},
+                         "nguoi": session.people, "vai": _roles(session),
+                         "hoi_thoai": [{"id": c["hoi_thoai"], "thanh_vien": c["thanh_vien"], "bao_ve": c["bao_ve"]}
+                                       for c in session.platform.conversations.values()] if session.rich else [],
+                         "core": lab.runs.core_block(session)}, None
+        if rest == ["core"] and method == "GET":
+            return 200, lab.runs.core_block(session), None
+        if rest == ["core"] and method == "POST":
+            return 200, lab.runs.select(session, body.get("ma"), body.get("ma_yeu_cau")), None
+        if rest == ["moc"] and method == "GET":
+            return 200, lab.runs.moc_index(session), None
+        if rest == ["nen_tang"] and method == "GET":
+            return 200, lab.runs.decisions(session), None
+        if method == "GET" and len(rest) == 3 and rest[0] == "core" and rest[2] == "buoc":
+            return 200, lab.runs.steps(session, rest[1]), None
+        if method == "GET" and len(rest) in (4, 5) and rest[0] == "core" and rest[2] == "moc":
+            if not rest[3].isdigit() or rest[4:] not in ([], ["dau_vao"]):
+                raise Refused("khong_tim_thay", 404)
+            return 200, lab.runs.step_view(session, rest[1], int(rest[3]), with_input=rest[4:] == ["dau_vao"]), None
         raise Refused("khong_tim_thay", 404)
 
 
@@ -714,10 +785,11 @@ def _decode_files(value, max_files: int = protocol.MAX_FILES_PER_MESSAGE) -> lis
     return out
 
 
-def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765, *, run_clock: bool = True):
+def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765, *, run_clock: bool = True, mode: str = NORMAL,
+          operator_key: str | None = None, hooks: dict | None = None):
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise SystemExit("Listen on loopback only (127.0.0.1).")
-    lab = Lab(db_path, run_clock=run_clock)
+    lab = Lab(db_path, run_clock=run_clock, mode=mode, hooks=hooks, operator_key=operator_key)
     handler = type("BoundHandler", (Handler,), {"lab": lab})
     try:
         httpd = ThreadingHTTPServer((host, port), handler)

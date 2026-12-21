@@ -1,0 +1,698 @@
+"""Core selection and isolated per-version runs for Lab sessions.
+
+A session keeps one platform history. Each Core version that is ever selected in the session owns one run:
+its own cursor, memory (core_nho), step inputs and results (core_buoc). Every storage key includes the
+session and the version; the runner binds them, so a processor never names another version's data.
+
+Selecting a version makes it process every Core-relevant platform event (mốc) in order, from its own cursor
+to the latest event, then each new event, whether or not anyone opens the Inspector. A deselected version
+accepts no new mốc. A step already running may finish and is stored for that version only; it does not
+change the selection and never reaches the platform.
+
+Each step sees the platform history up to its mốc through the permission gate at that mốc intersected with
+current permissions. Content withdrawn or revoked later is hidden from the processor (it only sees
+khong_co_quyen, never when or why), and is scrubbed from stored inputs, results and memory of every version as
+soon as access changes. Only results of live steps (mốc that arrived while the version was selected) are
+offered to the platform policy, which decides about warnings. Reconstructed steps never produce warnings.
+"""
+
+import copy
+import json
+import secrets
+import threading
+import time
+from dataclasses import dataclass
+
+from simulator.lab.lab_thu import LABEL as TEST_LABEL, TestProcessor
+from simulator.lab.session import Refused, _dumps
+from simulator.messaging.state import PlatformState
+
+CORE_KINDS = ("mo_hoi_thoai", "tin", "sua", "thu_hoi_tin", "quyen")
+NORMAL, TEST = "thuong", "kiem_thu"
+MODE_LABEL = {NORMAL: "Lab thường", TEST: "Kiểm kỹ thuật · bộ thử có nhãn, không phải Core"}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS lab_phien(phien TEXT PRIMARY KEY, che_do TEXT, tao_luc INTEGER);
+CREATE TABLE IF NOT EXISTS core_chon(phien TEXT, so INTEGER, luc INTEGER, core TEXT, ma_yeu_cau TEXT,
+    tai_moc INTEGER, ly_do TEXT, PRIMARY KEY(phien, so), UNIQUE(phien, ma_yeu_cau));
+CREATE TABLE IF NOT EXISTS core_luot(phien TEXT, core TEXT, luot TEXT, dau TEXT, tao_luc INTEGER,
+    da_xu_ly_den INTEGER, khoi_phuc INTEGER, PRIMARY KEY(phien, core));
+CREATE TABLE IF NOT EXISTS core_buoc(phien TEXT, core TEXT, moc INTEGER, luot TEXT, lan INTEGER,
+    trang_thai TEXT, che_do_xu_ly TEXT, bat_dau INTEGER, xong INTEGER, dau_vao TEXT, ket_qua TEXT,
+    thieu TEXT, khac TEXT, an_sau TEXT, doc_nho TEXT, doc_tep TEXT, loi TEXT, xong_sau_bo_chon INTEGER,
+    PRIMARY KEY(phien, core, moc));
+CREATE TABLE IF NOT EXISTS core_nho(phien TEXT, core TEXT, khoa TEXT, gia_tri TEXT, nguon TEXT, moc INTEGER,
+    PRIMARY KEY(phien, core, khoa));
+CREATE TABLE IF NOT EXISTS nen_tang_quyet_dinh(phien TEXT, so INTEGER, luc INTEGER, core TEXT, moc INTEGER,
+    che_do_xu_ly TEXT, quyet_dinh TEXT, ly_do TEXT, PRIMARY KEY(phien, so));
+"""
+
+
+@dataclass(frozen=True)
+class CoreSpec:
+    ma: str
+    ten: str
+    ban: int          # Higher is newer. Creation selects the highest available.
+    loai: str         # "that" for a real Core, "thu" for a labelled test processor.
+    nhan: str
+    make: object      # make(dau) -> processor with step(ctx) -> dict
+
+    def view(self) -> dict:
+        return {"ma": self.ma, "ten": self.ten, "ban": self.ban, "loai": self.loai, "nhan": self.nhan,
+                "kha_dung": True}
+
+
+def registry(mode: str, hooks: dict | None = None) -> dict[str, CoreSpec]:
+    """No real Core is available to the Lab yet. Test mode registers two labelled test processors."""
+    if mode == TEST:
+        def maker(ma):
+            return lambda dau: TestProcessor(ma, dau, hooks)
+        return {"thu-b": CoreSpec("thu-b", "Bộ thử B", 1, "thu", TEST_LABEL, maker("thu-b")),
+                "thu-a": CoreSpec("thu-a", "Bộ thử A", 2, "thu", TEST_LABEL, maker("thu-a"))}
+    if mode != NORMAL:
+        raise ValueError(f"unknown Lab mode: {mode}")
+    return {}
+
+
+# ---- Platform history and the point-in-time gate ----
+def platform_events(session) -> list[dict]:
+    """All committed platform events in order. Event pN is mốc N."""
+    events = [e for op in session.ops if op["tick"] is not None for e in op["du_lieu"].get("nen_tang", [])]
+    for number, event in enumerate(events, 1):
+        if event["id"] != f"p{number}":
+            raise RuntimeError(f"platform event order broken at {event['id']}")
+    return events
+
+
+def _num(tin: str) -> int:
+    return int(tin[1:]) if tin[1:].isdigit() else 0
+
+
+def hidden_now(platform: PlatformState) -> dict:
+    """(tin, None) for withdrawn messages and (tin, ma) for parts Safeguard may no longer read."""
+    out = {}
+    for tin, message in platform.messages.items():
+        if message["thu_hoi"]:
+            out[(tin, None)] = "thu_hoi"
+            continue
+        for code, history in message["quyen"].items():
+            if history and not history[-1]["doc_duoc"]:
+                out[(tin, code)] = "thu_quyen"
+    return out
+
+
+def _reason(hidden: dict, tin: str, code: str | None) -> str | None:
+    return hidden.get((tin, None)) or hidden.get((tin, code))
+
+
+def _source_reason(hidden: dict, source: str) -> str | None:
+    tin, _, rest = source.partition(".")
+    code = rest.partition(".")[2]
+    return _reason(hidden, tin, code)
+
+
+def gate_view(state: PlatformState, now: PlatformState, moc: int) -> tuple[list, list, list]:
+    """Return (what the processor may see at moc, missing sources with reasons, differences from that moc).
+
+    The processor view hides every part not readable both at moc and now as khong_co_quyen, without saying
+    when access ended. The two other lists are for the Inspector only.
+    """
+    view, missing, changed = [], [], []
+    for tin in sorted(state.messages, key=_num):
+        message = state.messages[tin]
+        if not message["ban"]:
+            continue
+        current = now.messages.get(tin) or {}
+        if message["thu_hoi"]:
+            view.append({"tin": tin, "hoi_thoai": message.get("hoi_thoai"), "thu_hoi": True})
+            continue
+        version = message["ban"][-1]
+        withdrawn_now = bool(current.get("thu_hoi"))
+        parts = []
+        for part in version["phan"]:
+            at_moc = state.allowed(tin, part["ma"])
+            still = now.allowed(tin, part["ma"]) and not withdrawn_now
+            if at_moc and still:
+                parts.append(copy.deepcopy(part))
+                continue
+            parts.append({"ma": part["ma"], "loai": part["loai"], "an": "khong_co_quyen"})
+            reason = ("khong_co_quyen_tai_moc" if not at_moc
+                      else "thu_hoi_sau_moc" if withdrawn_now else "thu_quyen_sau_moc")
+            item = {"tin": tin, "ban": version["ban"], "phan": part["ma"], "loai": part["loai"], "ly_do": reason}
+            missing.append(item)
+            if at_moc:
+                changed.append(item)
+        entry = {"tin": tin, "ban": version["ban"], "su_kien": version["id"], "hoi_thoai": message.get("hoi_thoai"),
+                 "nguoi_gui": message["nguoi_gui"] if any("an" not in p for p in parts) else None, "phan": parts}
+        if "tra_loi" in message:
+            entry["tra_loi"] = {"tin": message["tra_loi"].get("tin"), "ban": message["tra_loi"].get("ban")}
+        if "chuyen_tiep" in message:
+            entry["chuyen_tiep"] = {k: message["chuyen_tiep"].get(k) for k in ("tin", "ban", "tac_gia")}
+        view.append(entry)
+        if current.get("ban") and current["ban"][-1]["ban"] != version["ban"]:
+            changed.append({"tin": tin, "ban_tai_moc": version["ban"], "ban_hien_hanh": current["ban"][-1]["ban"],
+                            "ly_do": "da_sua_sau_moc"})
+        if withdrawn_now:
+            changed.append({"tin": tin, "ly_do": "thu_hoi_sau_moc"})
+    return view, missing, changed
+
+
+def gate_event(event: dict, moc: int, view: list) -> dict:
+    """The event at moc as delivered to the processor, with parts gated like the history view."""
+    kind = event["loai"]
+    out = {"id": event["id"], "moc": moc, "loai": kind, "hoi_thoai": event.get("hoi_thoai")}
+    if kind == "mo_hoi_thoai":
+        out.update(thanh_vien=list(event["thanh_vien"]), bao_ve=list(event["bao_ve"]))
+    elif kind in ("tin", "sua"):
+        entry = next((m for m in view if m["tin"] == event["tin"]), {})
+        out.update({k: copy.deepcopy(entry[k]) for k in ("tin", "ban", "nguoi_gui", "phan", "tra_loi", "chuyen_tiep")
+                    if k in entry})
+    elif kind == "thu_hoi_tin":
+        out["tin"] = event["tin"]
+    elif kind == "quyen":
+        out.update(tin=event["tin"], phan=event.get("phan"), doc_duoc=event["doc_duoc"])
+    return out
+
+
+def assert_no_future(view: list, event: dict, moc: int) -> None:
+    ids = [m["su_kien"] for m in view if m.get("su_kien")] + [event["id"]]
+    late = [i for i in ids if int(i[1:]) > moc]
+    if late:
+        raise AssertionError(f"input for moc {moc} contains later events {late}")
+
+
+def scrub_tree(value, hidden: dict, removed: set):
+    """Hide every result item whose nguon is no longer readable."""
+    if isinstance(value, dict):
+        source = value.get("nguon")
+        if isinstance(source, str) and "an" not in value:
+            reason = _source_reason(hidden, source)
+            if reason:
+                removed.add(source)
+                return {"nguon": source, "an": reason + "_sau_xu_ly"}
+        return {k: scrub_tree(v, hidden, removed) for k, v in value.items()}
+    if isinstance(value, list):
+        return [scrub_tree(v, hidden, removed) for v in value]
+    return value
+
+
+def scrub_input(record: dict, hidden: dict, removed: set) -> dict:
+    """Hide parts of a stored step input that are no longer readable."""
+    record = copy.deepcopy(record)
+    messages = list(record.get("lich_su", []))
+    if isinstance(record.get("su_kien", {}).get("phan"), list):   # A quyen event names one part as a string.
+        messages.append(record["su_kien"])
+    for message in messages:
+        tin = message.get("tin")
+        parts = message.get("phan")
+        if not isinstance(parts, list) or not parts:
+            continue
+        for index, part in enumerate(parts):
+            if "an" in part:
+                continue
+            reason = _reason(hidden, tin, part["ma"])
+            if reason:
+                removed.add(f"{tin}.v{message.get('ban')}.{part['ma']}")
+                parts[index] = {"ma": part["ma"], "loai": part["loai"], "an": reason + "_sau_xu_ly"}
+        if all("an" in p for p in parts):
+            message["nguoi_gui"] = None
+    return record
+
+
+def event_meta(event: dict, moc: int, hidden: dict | None = None) -> dict:
+    """Describe one platform event. Parts Safeguard may no longer read (current access) show only code and
+    kind, so no Lab view repeats withdrawn or revoked content."""
+    out = {"moc": moc, "id": event["id"], "loai": event["loai"], "hoi_thoai": event.get("hoi_thoai"),
+           "nhip": event.get("gio_phat"), "nguoi": event.get("nguoi"), "giao_core": event["loai"] in CORE_KINDS}
+    for key in ("tin", "ban", "phan", "doc_duoc"):
+        if key in event:
+            out[key] = copy.deepcopy(event[key])
+    if hidden and isinstance(out.get("phan"), list):
+        for index, part in enumerate(out["phan"]):
+            reason = _reason(hidden, out.get("tin"), part.get("ma"))
+            if reason:
+                out["phan"][index] = {"ma": part.get("ma"), "loai": part.get("loai"), "an": reason}
+    return out
+
+
+# ---- Processor side ----
+class Memory:
+    """One version's memory for one step. Reads come only from this version's rows written at earlier mốc."""
+
+    def __init__(self, rows: dict, moc: int):
+        self.rows, self.moc = rows, moc
+        self.writes: dict[str, dict] = {}
+        self.reads: dict[str, int] = {}
+
+    def get(self, key: str):
+        if key in self.writes:
+            return copy.deepcopy(self.writes[key]["gia_tri"])
+        row = self.rows.get(key)
+        if row is None:
+            return None
+        self.reads[key] = row["moc"]
+        return copy.deepcopy(row["gia_tri"])
+
+    def put(self, key: str, value, nguon=()) -> None:
+        self.writes[key] = {"gia_tri": copy.deepcopy(value), "nguon": list(nguon), "moc": self.moc}
+
+    def keys(self) -> set:
+        return set(self.rows) | set(self.writes)
+
+
+class StepContext:
+    def __init__(self, moc, su_kien, lich_su, hoi_thoai, nho, doc_tep):
+        self.moc, self.su_kien, self.lich_su, self.hoi_thoai = moc, su_kien, lich_su, hoi_thoai
+        self.nho, self.doc_tep = nho, doc_tep
+
+
+def _policy(spec: CoreSpec | None, result: dict) -> tuple[str, str]:
+    """Platform policy. The Lab has no card policy for Core results yet, so no card is ever produced."""
+    if spec is not None and spec.loai == "thu":
+        return "khong_canh_bao", "ket_qua_bo_thu_khong_phat_the"
+    return "khong_canh_bao", "nen_tang_chua_co_chinh_sach"
+
+
+# ---- Runs ----
+class Runs:
+    """All public methods expect the caller to hold lab.lock, except those that take it themselves."""
+
+    def __init__(self, lab, mode: str = NORMAL, hooks: dict | None = None):
+        self.lab, self.mode = lab, mode
+        self.db, self.lock, self.stop = lab.store.db, lab.lock, lab.stop
+        self.specs = registry(mode, hooks)
+        self.threads: dict[tuple, threading.Thread] = {}
+        self.cache: dict[tuple, list] = {}
+        self.hidden: dict[str, frozenset] = {}
+        with self.lock:
+            self.db.executescript(SCHEMA)
+
+    # Selection
+    def is_lab_session(self, sid: str) -> bool:
+        return self.db.execute("SELECT 1 FROM lab_phien WHERE phien=?", (sid,)).fetchone() is not None
+
+    def selection(self, sid: str) -> dict | None:
+        row = self.db.execute("SELECT so, luc, core, ma_yeu_cau, tai_moc, ly_do FROM core_chon WHERE phien=? "
+                              "ORDER BY so DESC LIMIT 1", (sid,)).fetchone()
+        if row is None:
+            return None
+        return dict(zip(("so", "luc", "core", "ma_yeu_cau", "tai_moc", "ly_do"), row))
+
+    def _choose(self, sid: str, core: str | None, request: str, at: int, reason: str) -> int:
+        number = 1 + self.db.execute("SELECT COUNT(*) FROM core_chon WHERE phien=?", (sid,)).fetchone()[0]
+        self.db.execute("INSERT INTO core_chon VALUES (?,?,?,?,?,?,?)",
+                        (sid, number, time.time_ns(), core, request, at, reason))
+        return number
+
+    def _run(self, sid: str, core: str) -> dict | None:
+        row = self.db.execute("SELECT luot, dau, tao_luc, da_xu_ly_den, khoi_phuc FROM core_luot "
+                              "WHERE phien=? AND core=?", (sid, core)).fetchone()
+        return None if row is None else dict(zip(("luot", "dau", "tao_luc", "da_xu_ly_den", "khoi_phuc"), row))
+
+    def _ensure_run(self, sid: str, core: str) -> dict:
+        if self._run(sid, core) is None:
+            self.db.execute("INSERT INTO core_luot VALUES (?,?,?,?,?,?,?)",
+                            (sid, core, f"{core}-{secrets.token_hex(4)}", secrets.token_hex(8), time.time_ns(), 0, 0))
+        return self._run(sid, core)
+
+    def on_create(self, session) -> dict:
+        """Select the newest available version for a new session, or record that none is available."""
+        self.db.execute("INSERT OR IGNORE INTO lab_phien VALUES (?,?,?)", (session.id, self.mode, time.time_ns()))
+        newest = max(self.specs.values(), key=lambda s: s.ban, default=None)
+        if newest is None:
+            self._choose(session.id, None, "tao-phien", 0, "khong_co_core")
+        else:
+            self._ensure_run(session.id, newest.ma)
+            self._choose(session.id, newest.ma, "tao-phien", 0, "tu_chon_moi_nhat")
+            self.after_change(session)
+        return self.core_block(session)
+
+    def select(self, session, core, request) -> dict:
+        if not isinstance(request, str) or not request or len(request) > 80:
+            raise Refused("thieu_ma_yeu_cau")
+        row = self.db.execute("SELECT so, core, tai_moc FROM core_chon WHERE phien=? AND ma_yeu_cau=?",
+                              (session.id, request)).fetchone()
+        if row is not None:
+            if row[1] != core:
+                raise Refused("ma_yeu_cau_da_dung", 409)
+            return {"so": row[0], "dang_chon": row[1], "tai_moc": row[2], "trung_yeu_cau": True,
+                    "core": self.core_block(session)}
+        if not session.rich:
+            raise Refused("phien_cu_chi_van_ban", 409)
+        if core not in self.specs:
+            raise Refused("core_khong_kha_dung", 404)
+        self.db.execute("INSERT OR IGNORE INTO lab_phien VALUES (?,?,?)", (session.id, self.mode, time.time_ns()))
+        current = self.selection(session.id)
+        at = len(platform_events(session))
+        self._ensure_run(session.id, core)
+        # Selecting a version again retries a step that failed; nothing else is reset.
+        self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? AND trang_thai='loi'",
+                        (session.id, core))
+        same = current is not None and current["core"] == core
+        number = self._choose(session.id, core, request, current["tai_moc"] if same else at,
+                              "chon_lai_thu_lai" if same else "nguoi_dung_chon")
+        self.after_change(session)
+        return {"so": number, "dang_chon": core, "tai_moc": at, "trung_yeu_cau": False,
+                "core": self.core_block(session)}
+
+    # Processing
+    def after_change(self, session) -> None:
+        """Scrub stored data after access changes and wake the selected version. Call after every platform change."""
+        sid = session.id
+        if self.selection(sid) is None:
+            return
+        hidden = hidden_now(session.platform)
+        key = frozenset(hidden.items())
+        if self.hidden.get(sid) != key:
+            self._scrub_store(sid, hidden)
+            self.hidden[sid] = key
+        selected = self.selection(sid)["core"]
+        if selected in self.specs:
+            self._ensure_thread(sid, selected)
+
+    def _ensure_thread(self, sid: str, core: str) -> None:
+        key = (sid, core)
+        thread = self.threads.get(key)
+        if (thread is not None and thread.is_alive()) or self.stop.is_set():
+            return
+        thread = threading.Thread(target=self._loop, args=(sid, core), daemon=True, name=f"core-{sid}-{core}")
+        self.threads[key] = thread
+        thread.start()
+
+    def busy(self, sid: str) -> bool:
+        return any(t.is_alive() for (s, _), t in list(self.threads.items()) if s == sid)
+
+    def resume_all(self) -> None:
+        """After a restart, redo steps that were running and continue every selected available version."""
+        with self.lock:
+            for (sid,) in self.db.execute("SELECT phien FROM lab_phien").fetchall():
+                for (core, count) in self.db.execute(
+                        "SELECT core, COUNT(*) FROM core_buoc WHERE phien=? AND trang_thai='dang' GROUP BY core",
+                        (sid,)).fetchall():
+                    self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? "
+                                    "AND trang_thai='dang'", (sid, core))
+                    self.db.execute("UPDATE core_luot SET khoi_phuc=khoi_phuc+? WHERE phien=? AND core=?",
+                                    (count, sid, core))
+                selected = self.selection(sid)
+                if selected is None or selected["core"] not in self.specs:
+                    continue
+                try:
+                    session = self.lab.session(sid)
+                except Refused:
+                    continue
+                self.after_change(session)
+
+    def _next(self, session, core: str, events: list) -> int | None:
+        run = self._run(session.id, core)
+        cursor = run["da_xu_ly_den"]
+        for number in range(cursor + 1, len(events) + 1):
+            if events[number - 1]["loai"] in CORE_KINDS:
+                if number - 1 > cursor:
+                    self._advance(session.id, core, number - 1)
+                return number
+        if len(events) > cursor:
+            self._advance(session.id, core, len(events))
+        return None
+
+    def _advance(self, sid: str, core: str, moc: int) -> None:
+        self.db.execute("UPDATE core_luot SET da_xu_ly_den=? WHERE phien=? AND core=?", (moc, sid, core))
+
+    def _status(self, sid: str, core: str, moc: int) -> str | None:
+        row = self.db.execute("SELECT trang_thai FROM core_buoc WHERE phien=? AND core=? AND moc=?",
+                              (sid, core, moc)).fetchone()
+        return row and row[0]
+
+    def _state_at(self, sid: str, core: str, moc: int, events: list) -> PlatformState:
+        cached = self.cache.get((sid, core))
+        if cached is None or cached[0] > moc:
+            cached = [0, PlatformState()]
+        while cached[0] < moc:
+            cached[1].apply(events[cached[0]])
+            cached[0] += 1
+        self.cache[(sid, core)] = cached
+        return cached[1]
+
+    def _loop(self, sid: str, core: str) -> None:
+        key, processor = (sid, core), None
+        while True:
+            with self.lock:
+                if self.stop.is_set():
+                    self.threads.pop(key, None)
+                    return
+                session = self.lab.session(sid)
+                selected = self.selection(sid)
+                events = platform_events(session)
+                moc = None
+                if selected and selected["core"] == core and core in self.specs:
+                    moc = self._next(session, core, events)
+                if moc is None or self._status(sid, core, moc) == "loi":
+                    self.threads.pop(key, None)
+                    return
+                run = self._run(sid, core)
+                if processor is None:
+                    processor = self.specs[core].make(run["dau"])
+                ctx, prepared = self._prepare(session, core, moc, selected, run, events)
+            try:
+                result, error = processor.step(ctx), None
+                if not isinstance(result, dict):
+                    raise TypeError("processor result must be an object")
+            except Exception as exc:   # Keep the failure visible on this version's step.
+                result, error = None, f"{type(exc).__name__}: {exc}"
+            with self.lock:
+                if self.stop.is_set():
+                    self.threads.pop(key, None)
+                    return
+                self._commit(session, core, moc, ctx, prepared, result, error)
+                if error:
+                    self.threads.pop(key, None)
+                    return
+
+    def _prepare(self, session, core, moc, selected, run, events):
+        sid = session.id
+        state = self._state_at(sid, core, moc, events)
+        view, missing, changed = gate_view(state, session.platform, moc)
+        event = gate_event(events[moc - 1], moc, view)
+        assert_no_future(view, event, moc)
+        conversations = [{"hoi_thoai": c["hoi_thoai"], "thanh_vien": list(c["thanh_vien"]), "bao_ve": list(c["bao_ve"])}
+                         for c in state.conversations.values()]
+        rows = {k: {"gia_tri": json.loads(v), "nguon": json.loads(n), "moc": m} for k, v, n, m in self.db.execute(
+            "SELECT khoa, gia_tri, nguon, moc FROM core_nho WHERE phien=? AND core=?", (sid, core))}
+        memory = Memory(rows, moc)
+        mode = "truc_tiep" if moc > selected["tai_moc"] else "dung_lai"
+        record = {"moc": moc, "su_kien": event, "hoi_thoai": conversations, "lich_su": view,
+                  "quyen_hien_hanh_den_moc": len(events)}
+        previous = self.db.execute("SELECT lan FROM core_buoc WHERE phien=? AND core=? AND moc=?",
+                                   (sid, core, moc)).fetchone()
+        attempt = 1 + (previous[0] if previous else 0)
+        self.db.execute("INSERT OR REPLACE INTO core_buoc VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (sid, core, moc, run["luot"], attempt, "dang", mode, time.time_ns(), None, _dumps(record),
+                         None, _dumps(missing), _dumps(changed), "[]", "{}", "[]", None, 0))
+        reads = []
+
+        def read_file(tin, ban, code):
+            with self.lock:
+                if self.stop.is_set():
+                    raise RuntimeError("Lab đang dừng")
+                entry = next((m for m in view if m["tin"] == tin and m.get("ban") == ban), None)
+                part = next((p for p in (entry or {}).get("phan", []) if p["ma"] == code and "an" not in p), None)
+                log = {"tin": tin, "ban": ban, "phan": code}
+                if (part is None or "tai_san" not in part
+                        or _reason(hidden_now(session.platform), tin, code)):
+                    reads.append({**log, "ket_qua": "khong_co_quyen"})
+                    return None
+                data = session._blob(part["tai_san"])
+                reads.append({**log, "ket_qua": "ok" if data is not None else "thieu_byte"})
+                return data
+
+        ctx = StepContext(moc, copy.deepcopy(event), copy.deepcopy(view), conversations, memory, read_file)
+        return ctx, {"che_do": mode, "dau_vao": record, "doc_tep": reads}
+
+    def _commit(self, session, core, moc, ctx, prepared, result, error) -> None:
+        sid, now = session.id, time.time_ns()
+        late_reads = {k: m for k, m in ctx.nho.reads.items() if m > moc}
+        if error is None and late_reads:
+            error = f"vi_pham_bat_bien: đọc bộ nhớ ghi ở mốc sau {late_reads}"
+        if error is not None:
+            self.db.execute("UPDATE core_buoc SET trang_thai='loi', loi=?, xong=?, doc_tep=? "
+                            "WHERE phien=? AND core=? AND moc=?",
+                            (error, now, _dumps(prepared["doc_tep"]), sid, core, moc))
+            return
+        hidden = hidden_now(session.platform)
+        removed: set = set()
+        result = scrub_tree(result, hidden, removed)
+        record = scrub_input(prepared["dau_vao"], hidden, removed)
+        writes = {k: v for k, v in ctx.nho.writes.items()
+                  if not any(_source_reason(hidden, s) for s in v["nguon"])}
+        selected = (self.selection(sid) or {}).get("core") == core
+        db = self.db
+        db.execute("BEGIN")
+        try:
+            for key, value in writes.items():
+                db.execute("INSERT OR REPLACE INTO core_nho VALUES (?,?,?,?,?,?)",
+                           (sid, core, key, _dumps(value["gia_tri"]), _dumps(value["nguon"]), value["moc"]))
+            db.execute("UPDATE core_buoc SET trang_thai='xong', xong=?, ket_qua=?, dau_vao=?, an_sau=?, doc_nho=?, "
+                       "doc_tep=?, xong_sau_bo_chon=? WHERE phien=? AND core=? AND moc=?",
+                       (now, _dumps(result), _dumps(record), _dumps(sorted(removed)), _dumps(ctx.nho.reads),
+                        _dumps(prepared["doc_tep"]), int(not selected), sid, core, moc))
+            self._advance(sid, core, moc)
+            if prepared["che_do"] == "truc_tiep" and selected:
+                decision, reason = _policy(self.specs.get(core), result)
+                number = 1 + db.execute("SELECT COUNT(*) FROM nen_tang_quyet_dinh WHERE phien=?",
+                                        (sid,)).fetchone()[0]
+                db.execute("INSERT INTO nen_tang_quyet_dinh VALUES (?,?,?,?,?,?,?,?)",
+                           (sid, number, now, core, moc, prepared["che_do"], decision, reason))
+            db.execute("COMMIT")
+        except Exception:
+            db.execute("ROLLBACK")
+            raise
+
+    def _scrub_store(self, sid: str, hidden: dict) -> None:
+        """Remove content that is no longer readable from every version's stored inputs, results and memory."""
+        db = self.db
+        rows = db.execute("SELECT core, moc, dau_vao, ket_qua, an_sau FROM core_buoc WHERE phien=?", (sid,)).fetchall()
+        for core, moc, record, result, gone in rows:
+            removed: set = set()
+            new_record = scrub_input(json.loads(record), hidden, removed) if record else None
+            new_result = scrub_tree(json.loads(result), hidden, removed) if result else None
+            if removed:
+                db.execute("UPDATE core_buoc SET dau_vao=?, ket_qua=?, an_sau=? WHERE phien=? AND core=? AND moc=?",
+                           (_dumps(new_record) if new_record is not None else None,
+                            _dumps(new_result) if new_result is not None else None,
+                            _dumps(sorted(set(json.loads(gone or "[]")) | removed)), sid, core, moc))
+        for core, key, sources in db.execute("SELECT core, khoa, nguon FROM core_nho WHERE phien=?", (sid,)).fetchall():
+            if any(_source_reason(hidden, s) for s in json.loads(sources)):
+                db.execute("DELETE FROM core_nho WHERE phien=? AND core=? AND khoa=?", (sid, core, key))
+
+    # Read views for the UI
+    def _spec_view(self, core: str) -> dict:
+        spec = self.specs.get(core)
+        return spec.view() if spec else {"ma": core, "kha_dung": False, "ly_do": "khong_co_trong_lab_nay"}
+
+    def core_block(self, session) -> dict:
+        sid = session.id
+        selected = self.selection(sid)
+        events = platform_events(session) if session.rich else []
+        last_core = max((n for n, e in enumerate(events, 1) if e["loai"] in CORE_KINDS), default=0)
+        names = set(self.specs) | {r[0] for r in self.db.execute("SELECT core FROM core_luot WHERE phien=?", (sid,))}
+        listed = []
+        for core in sorted(names, key=lambda c: (-(self.specs[c].ban if c in self.specs else -1), c)):
+            run = self._run(sid, core)
+            failed = self.db.execute("SELECT moc, loi FROM core_buoc WHERE phien=? AND core=? AND trang_thai='loi' "
+                                     "ORDER BY moc LIMIT 1", (sid, core)).fetchone()
+            running = self.db.execute("SELECT moc FROM core_buoc WHERE phien=? AND core=? AND trang_thai='dang' "
+                                      "ORDER BY moc LIMIT 1", (sid, core)).fetchone()
+            thread = self.threads.get((sid, core))
+            if run is None:
+                status = "chua_chay"
+            elif failed:
+                status = "loi"
+            elif run["da_xu_ly_den"] >= last_core and not running:
+                status = "theo_kip"
+            elif thread is not None and thread.is_alive():
+                status = "dang_xu_ly"
+            else:
+                status = "dung"
+            listed.append({**self._spec_view(core), "dang_chon": bool(selected and selected["core"] == core),
+                           "luot": run and run["luot"], "da_xu_ly_den": run["da_xu_ly_den"] if run else 0,
+                           "moc_dich": last_core, "trang_thai": status, "dang_xu_ly_moc": running and running[0],
+                           "loi": failed and {"moc": failed[0], "chi_tiet": failed[1]},
+                           "khoi_phuc_sau_khoi_dong": run["khoi_phuc"] if run else 0})
+        core = selected and selected["core"]
+        block = {"che_do_lab": self.mode, "nhan_che_do": MODE_LABEL[self.mode], "dang_chon": core,
+                 "lan_chon": selected, "moc_moi_nhat": len(events), "moc_core_moi_nhat": last_core, "ds": listed,
+                 "tinh_trang": ("chua_co_core" if selected is not None and core is None
+                                else "khong_kha_dung" if core is not None and core not in self.specs
+                                else "ok" if core is not None else "chua_chon")}
+        if session.legacy:
+            block["core_cu"] = {"ma": session.system, "kha_dung": False, "ly_do": "core_cu_da_tat"}
+        return block
+
+    def moc_index(self, session) -> dict:
+        events = platform_events(session) if session.rich else []
+        hidden = hidden_now(session.platform) if events else {}
+        index = [event_meta(e, n, hidden) for n, e in enumerate(events, 1)]
+        by_message: dict[str, list] = {}
+        for item in index:
+            if item["loai"] in ("tin", "sua", "thu_hoi_tin", "quyen") and "tin" in item:
+                by_message.setdefault(item["tin"], []).append(
+                    {k: item.get(k) for k in ("moc", "loai", "ban", "phan", "doc_duoc") if k in item})
+        return {"phien": session.id, "moc": index, "theo_tin": by_message}
+
+    def _decision(self, sid: str, core: str, moc: int) -> dict | None:
+        row = self.db.execute("SELECT so, luc, che_do_xu_ly, quyet_dinh, ly_do FROM nen_tang_quyet_dinh "
+                              "WHERE phien=? AND core=? AND moc=?", (sid, core, moc)).fetchone()
+        return None if row is None else dict(zip(("so", "luc", "che_do_xu_ly", "quyet_dinh", "ly_do"), row))
+
+    def step_view(self, session, core: str, moc: int, with_input: bool = False) -> dict:
+        sid = session.id
+        events = platform_events(session) if session.rich else []
+        if not 1 <= moc <= len(events):
+            raise Refused("moc_khong_ton_tai", 404)
+        run = self._run(sid, core)
+        if core not in self.specs and run is None:
+            raise Refused("core_khong_ton_tai", 404)
+        event = events[moc - 1]
+        out = {"phien": sid, "core": self._spec_view(core), "luot": run and run["luot"], "moc": moc,
+               "su_kien": event_meta(event, moc, hidden_now(session.platform))}
+        if event["loai"] not in CORE_KINDS:
+            return {**out, "trang_thai": "khong_giao_core"}
+        row = self.db.execute("SELECT lan, trang_thai, che_do_xu_ly, bat_dau, xong, dau_vao, ket_qua, thieu, khac, "
+                              "an_sau, doc_nho, doc_tep, loi, xong_sau_bo_chon FROM core_buoc "
+                              "WHERE phien=? AND core=? AND moc=?", (sid, core, moc)).fetchone()
+        selected = (self.selection(sid) or {}).get("core")
+        if row is None or row[1] == "bo_do":
+            failed = self.db.execute("SELECT moc FROM core_buoc WHERE phien=? AND core=? AND trang_thai='loi'",
+                                     (sid, core)).fetchone()
+            reason = ("core_khong_kha_dung" if core not in self.specs
+                      else "dung_do_loi" if failed
+                      else "dang_bat_kip" if selected == core
+                      else "core_khong_duoc_chon")
+            return {**out, "trang_thai": "chua_xu_ly", "ly_do": reason,
+                    "da_xu_ly_den": run["da_xu_ly_den"] if run else 0}
+        (attempt, status, mode, start, end, record, result, missing, changed, gone, reads, files, error,
+         after_deselect) = row
+        hidden = hidden_now(session.platform)
+        removed = set(json.loads(gone or "[]"))
+        out.update(trang_thai={"dang": "dang_xu_ly", "loi": "loi", "xong": "xong"}.get(status, status),
+                   che_do_xu_ly=mode, lan=attempt, bat_dau=start, xong=end,
+                   thieu_nguon=json.loads(missing or "[]"), khac_luc_dau=json.loads(changed or "[]"),
+                   doc_nho=json.loads(reads or "{}"), doc_tep=json.loads(files or "[]"),
+                   xong_sau_bo_chon=bool(after_deselect))
+        if status == "loi":
+            out["loi"] = error
+        if status == "xong":
+            out["ket_qua"] = scrub_tree(json.loads(result), hidden, removed)
+            decision = self._decision(sid, core, moc)
+            out["nen_tang"] = decision or {
+                "quyet_dinh": None, "ly_do": ("dung_lai_khong_xet_canh_bao" if mode == "dung_lai"
+                                              else "bo_chon_truoc_khi_xong")}
+        if with_input and record:
+            out["dau_vao"] = scrub_input(json.loads(record), hidden, removed)
+        out["an_sau_xu_ly"] = sorted(removed)
+        out["can_xet_lai"] = bool(removed)
+        return out
+
+    def steps(self, session, core: str) -> dict:
+        events = platform_events(session) if session.rich else []
+        rows = {r[0]: r[1:] for r in self.db.execute(
+            "SELECT moc, trang_thai, che_do_xu_ly, an_sau, xong_sau_bo_chon, lan FROM core_buoc "
+            "WHERE phien=? AND core=?", (session.id, core))}
+        items = []
+        for number, event in enumerate(events, 1):
+            if event["loai"] not in CORE_KINDS:
+                continue
+            row = rows.get(number)
+            items.append({"moc": number, "loai": event["loai"], "tin": event.get("tin"),
+                          "trang_thai": "chua_xu_ly" if row is None or row[0] == "bo_do"
+                          else {"dang": "dang_xu_ly"}.get(row[0], row[0]),
+                          "che_do_xu_ly": row and row[1], "can_xet_lai": bool(row and json.loads(row[2] or "[]")),
+                          "xong_sau_bo_chon": bool(row and row[3]), "lan": row and row[4]})
+        return {"phien": session.id, "core": self._spec_view(core), "buoc": items}
+
+    def decisions(self, session) -> dict:
+        rows = self.db.execute("SELECT so, luc, core, moc, che_do_xu_ly, quyet_dinh, ly_do FROM nen_tang_quyet_dinh "
+                               "WHERE phien=? ORDER BY so", (session.id,)).fetchall()
+        return {"phien": session.id, "quyet_dinh": [dict(zip(("so", "luc", "core", "moc", "che_do_xu_ly",
+                                                               "quyet_dinh", "ly_do"), r)) for r in rows],
+                "ghi_chu": "Nền tảng quyết định cảnh báo. Chỉ kết quả trực tiếp của bản đang chọn được xét. "
+                           "Kết quả dựng lại không tạo cảnh báo hồi tố. Lab chưa có chính sách phát thẻ từ kết quả Core."}

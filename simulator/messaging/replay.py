@@ -1,7 +1,7 @@
-"""Replay platform exports outside Lab. Rebuild state, verify bytes, project to V1 and run
-Simulator.
+"""Check platform exports outside Lab. Rebuild state, verify bytes and project to the V1 stream
+format. Old Cores are retired (#8914): this tool no longer runs any Core.
 
-    PYTHONPATH=. python3 -m simulator.messaging.replay LUONG.json [--he v1] [--out THU_MUC]
+    PYTHONPATH=. python3 -m simulator.messaging.replay LUONG.json [--out THU_MUC]
 """
 
 import argparse
@@ -31,16 +31,17 @@ def v1_stream(stream: dict) -> tuple[dict, object, object]:
     return projected, state, projection
 
 
-def run(stream: dict, system: str = "v1") -> dict:
-    """Return deterministic replay results without wall-clock data."""
-    from simulator.lab.engine import simulate   # Import lazily to avoid a Lab import cycle.
+def run(stream: dict, system: str | None = None) -> dict:
+    """Return deterministic export checks without wall-clock data. No Core runs."""
+    if system is not None:
+        raise ValueError(f"core_cu_da_tat: không chạy lại Core cũ ({system})")
     problems = protocol.validate(stream)
     data, asset_problems = protocol.decode_assets(stream)
     projected, state, projection = v1_stream(stream)
     problems += [f"V1 stream: {p}" for p in feed.validate(projected)]
     needed = state.assets()
     missing = sorted(k for k in needed if k not in data)
-    sim = simulate(projected, system) if not problems else None
+    sim = None
     return {"loi": problems + asset_problems, "nen_tang": state.summary(), "luong_v1": projected,
             "tep": {"tong": len(needed), "thieu": missing,
                     "bam": {k: protocol.sha256(data[k]) for k in sorted(needed) if k in data}},
@@ -52,13 +53,15 @@ def run(stream: dict, system: str = "v1") -> dict:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("stream")
-    parser.add_argument("--he", default="v1")
+    parser.add_argument("--he", default=None, help="đã tắt: Core cũ không chạy lại")
     parser.add_argument("--out")
     args = parser.parse_args(argv)
+    if args.he is not None:
+        parser.error("core_cu_da_tat: --he đã tắt, công cụ chỉ kiểm luồng và tệp")
     stream = load(args.stream)
-    result = run(stream, args.he)
+    result = run(stream)
     sim = result.pop("mo_phong")
-    summary = {"he": args.he, "loi": result["loi"], "tep": result["tep"], "anh_xa": result["anh_xa"],
+    summary = {"he": None, "loi": result["loi"], "tep": result["tep"], "anh_xa": result["anh_xa"],
                "so_tin": len(result["nen_tang"]["tin"]), "su_kien_v1": len(result["luong_v1"]["su_kien"]),
                "luot_xu_ly": len(sim["vet"]) if sim else None,
                "lenh": [s["lenh"] for s in sim["lenh"]] if sim else None,

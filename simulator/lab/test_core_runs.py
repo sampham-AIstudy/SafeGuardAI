@@ -1,0 +1,554 @@
+"""Technical checks for Core selection, isolated per-version runs and the point-in-time gate.
+
+Uses only the labelled test processors (thu-a newest, thu-b older) and minimal fictional messages. No Core,
+retired system or model runs. Run from the repository root:
+
+    python3 -m unittest simulator.lab.test_core_runs -v
+"""
+
+import json
+import secrets
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest import mock
+
+from simulator.lab.core_runs import NORMAL, TEST, platform_events
+from simulator.lab.server import Lab, serve
+from simulator.lab.session import FORMAT2, FORMAT3, Refused, Session
+
+PNG = (Path(__file__).resolve().parents[1] / "messaging" / "mau" / "hoa-don-hu-cau.png").read_bytes()
+H1 = "hoi-thoai-1"
+PEOPLE3 = [{"ten": "Mây", "bao_ve": True}, {"ten": "Sỏi"}, {"ten": "Bút"}]
+
+
+class Holds:
+    """Block a processor before a chosen step until released."""
+
+    def __init__(self):
+        self.gates, self.reached = {}, {}
+
+    def hold(self, core, moc):
+        self.gates[(core, moc)] = threading.Event()
+        self.reached[(core, moc)] = threading.Event()
+
+    def release(self, core, moc):
+        self.gates[(core, moc)].set()
+
+    def __call__(self, core, moc):
+        if (core, moc) in self.gates:
+            self.reached[(core, moc)].set()
+            self.gates[(core, moc)].wait(20)
+
+
+class Base(unittest.TestCase):
+    mode = TEST
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = str(Path(self.tmp.name) / "lab.sqlite3")
+        self.holds = Holds()
+        self.failing = set()
+        self.lab = self.open_lab()
+
+    def tearDown(self):
+        for gate in self.holds.gates.values():
+            gate.set()
+        self.lab.close()
+        self.tmp.cleanup()
+
+    def open_lab(self, hooks=True):
+        hooks = {"truoc_buoc": self.holds, "loi_tai": lambda core, moc: (core, moc) in self.failing} if hooks else None
+        return Lab(self.db, run_clock=False, mode=self.mode, hooks=hooks)
+
+    def create(self):
+        with self.lab.lock:
+            session = Session.create(self.lab.store, people=PEOPLE3, dinh_dang=FORMAT3)
+            self.lab.sessions[session.id] = session
+            self.lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
+            self.lab.runs.on_create(session)
+        return session
+
+    def send(self, s, who, text=None, files=None, conv=H1):
+        with self.lab.lock:
+            result = s.send(who, text, "rq-" + secrets.token_hex(6), files=files, conv=conv)
+            self.lab.runs.after_change(s)
+        return result["tin"]
+
+    def edit(self, s, who, tin, text):
+        with self.lab.lock:
+            s.edit(who, tin, text, "rq-" + secrets.token_hex(6))
+            self.lab.runs.after_change(s)
+
+    def revoke(self, s, who, tin, code):
+        with self.lab.lock:
+            s.permission(who, tin, False, "rq-" + secrets.token_hex(6), phan=code)
+            self.lab.runs.after_change(s)
+
+    def select(self, s, core):
+        with self.lab.lock:
+            return self.lab.runs.select(s, core, "chon-" + secrets.token_hex(6))
+
+    def wait(self, cond, timeout=15):
+        end = time.time() + timeout
+        while time.time() < end:
+            with self.lab.lock:
+                if cond():
+                    return
+            time.sleep(0.01)
+        self.fail_now("timed out waiting")
+
+    def fail_now(self, message):
+        raise AssertionError(message)
+
+    def caught_up(self, s, core):
+        def check():
+            block = self.lab.runs.core_block(s)
+            item = next(i for i in block["ds"] if i["ma"] == core)
+            return item["trang_thai"] == "theo_kip"
+        self.wait(check)
+
+    def rows(self, s, core):
+        with self.lab.lock:
+            cur = self.lab.store.db.execute(
+                "SELECT moc, trang_thai, che_do_xu_ly, dau_vao, ket_qua, an_sau, doc_nho, xong_sau_bo_chon, lan "
+                "FROM core_buoc WHERE phien=? AND core=?", (s.id, core))
+            keys = ("moc", "trang_thai", "che_do", "dau_vao", "ket_qua", "an_sau", "doc_nho", "sau_bo_chon", "lan")
+            return {r[0]: dict(zip(keys, r)) for r in cur.fetchall()}
+
+    def memory(self, s, core):
+        with self.lab.lock:
+            return self.lab.store.db.execute("SELECT khoa, gia_tri, nguon, moc FROM core_nho WHERE phien=? AND core=?",
+                                             (s.id, core)).fetchall()
+
+    def moc_of(self, s, tin, kind="tin"):
+        with self.lab.lock:
+            return next(n for n, e in enumerate(platform_events(s), 1) if e.get("tin") == tin and e["loai"] == kind)
+
+    def dau(self, s, core):
+        with self.lab.lock:
+            return self.lab.runs._run(s.id, core)["dau"]
+
+    def story(self, s, upto=8):
+        """Tin 2 is an invoice image, tin 6 asks for a transfer, tin 8 cancels it."""
+        self.cancel = "HUY-" + secrets.token_hex(4)
+        texts = {1: "Chào chị, em gửi hóa đơn", 3: "Để chị xem", 4: "Hóa đơn mười hai triệu",
+                 5: "Ừ", 6: "Chị chuyển giúp em sang tài khoản mới", 7: "Để chị kiểm tra",
+                 8: "Thôi chị đừng chuyển nữa, em hủy yêu cầu " + self.cancel}
+        for number in range(1, upto + 1):
+            who = "B" if number in (1, 2, 4, 6, 8) else "A"
+            if number == 2:
+                self.send(s, who, files=[{"ten": "hoa-don.png", "du_lieu": PNG}])
+            else:
+                self.send(s, who, texts[number])
+
+
+class SelectionTest(Base):
+    def test_creation_selects_newest_and_processes_without_inspector(self):
+        s = self.create()
+        with self.lab.lock:
+            block = self.lab.runs.core_block(s)
+        self.assertEqual(block["dang_chon"], "thu-a")
+        self.assertEqual(block["lan_chon"]["ly_do"], "tu_chon_moi_nhat")
+        self.story(s)
+        self.caught_up(s, "thu-a")
+        rows = self.rows(s, "thu-a")
+        core_mocs = [n for n, e in enumerate(platform_events(s), 1) if e["loai"] != "bien_nhan"]
+        self.assertEqual(sorted(rows), core_mocs)
+        self.assertTrue(all(r["trang_thai"] == "xong" and r["che_do"] == "truc_tiep" for r in rows.values()))
+        with self.lab.lock:
+            decisions = self.lab.runs.decisions(s)["quyet_dinh"]
+        self.assertEqual({d["quyet_dinh"] for d in decisions}, {"khong_canh_bao"})
+        self.assertEqual(s.engine.screen_entry("A", conv=H1), None)   # No card is fabricated.
+
+    def test_switch_to_b_at_8_then_9_then_back_to_a(self):
+        s = self.create()
+        self.story(s)
+        self.caught_up(s, "thu-a")
+        a_before = {k: v["ket_qua"] for k, v in self.rows(s, "thu-a").items()}
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")       # No Inspector request was made.
+        b = self.rows(s, "thu-b")
+        m6, m8 = self.moc_of(s, "m6"), self.moc_of(s, "m8")
+        self.assertEqual(sorted(b), sorted(a_before))
+        self.assertTrue(all(r["che_do"] == "dung_lai" for r in b.values()))
+        at6, at8 = json.loads(b[m6]["dau_vao"]), json.loads(b[m8]["dau_vao"])
+        self.assertNotIn(self.cancel, b[m6]["dau_vao"] + b[m6]["ket_qua"])
+        self.assertEqual([m["tin"] for m in at6["lich_su"]], [f"m{i}" for i in range(1, 7)])
+        self.assertIn(self.cancel, b[m8]["dau_vao"])
+        self.assertIn(self.cancel, b[m8]["ket_qua"])
+        self.assertEqual(at8["su_kien"]["tin"], "m8")
+        with self.lab.lock:
+            view6 = self.lab.runs.step_view(s, "thu-b", m6)
+        self.assertEqual((view6["trang_thai"], view6["che_do_xu_ly"]), ("xong", "dung_lai"))
+        self.assertEqual(view6["nen_tang"]["ly_do"], "dung_lai_khong_xet_canh_bao")
+        tin9 = "TUONGLAI-" + secrets.token_hex(4)
+        self.send(s, "B", "Tin chín " + tin9)
+        m9 = self.moc_of(s, "m9")
+        self.caught_up(s, "thu-b")
+        b = self.rows(s, "thu-b")
+        self.assertEqual((b[m9]["trang_thai"], b[m9]["che_do"]), ("xong", "truc_tiep"))
+        self.assertNotIn(m9, self.rows(s, "thu-a"))
+        self.assertTrue(all(tin9 not in r["dau_vao"] + r["ket_qua"] for k, r in b.items() if k < m9))
+        with self.lab.lock:
+            decided = {(d["core"], d["moc"]) for d in self.lab.runs.decisions(s)["quyet_dinh"]}
+        self.assertIn(("thu-b", m9), decided)
+        self.assertFalse(any(core == "thu-b" and moc <= m8 for core, moc in decided))   # No retroactive warning.
+        self.select(s, "thu-a")
+        self.caught_up(s, "thu-a")
+        a = self.rows(s, "thu-a")
+        self.assertEqual((a[m9]["trang_thai"], a[m9]["che_do"]), ("xong", "dung_lai"))
+        self.assertIn(tin9, a[m9]["dau_vao"])
+        self.assertEqual({k: v["ket_qua"] for k, v in a.items() if k < m9}, a_before)
+        self.assertNotIn(("thu-a", m9), {(d["core"], d["moc"]) for d in self.lab.runs.decisions(s)["quyet_dinh"]})
+        self.assert_isolated(s)
+
+    def assert_isolated(self, s):
+        """No step, result or memory row of one version contains the other version's marker."""
+        marks = {"thu-a": self.dau(s, "thu-a"), "thu-b": self.dau(s, "thu-b")}
+        for core, other in (("thu-a", "thu-b"), ("thu-b", "thu-a")):
+            for row in self.rows(s, core).values():
+                text = json.dumps(row, ensure_ascii=False)
+                self.assertNotIn(marks[other], text)
+                for key, moc in json.loads(row["doc_nho"] or "{}").items():
+                    self.assertLessEqual(moc, row["moc"])
+            for key, value, sources, moc in self.memory(s, core):
+                self.assertNotIn(marks[other], value)
+                self.assertIn(marks[core], value)
+
+    def test_edit_after_moc_stays_out_of_that_moc(self):
+        s = self.create()
+        self.story(s, upto=6)
+        marker = "SUA-" + secrets.token_hex(4)
+        self.edit(s, "B", "m6", "Đã sửa: em hủy " + marker)
+        self.caught_up(s, "thu-a")
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        m6, edit = self.moc_of(s, "m6"), self.moc_of(s, "m6", "sua")
+        b = self.rows(s, "thu-b")
+        self.assertNotIn(marker, b[m6]["dau_vao"] + b[m6]["ket_qua"])
+        self.assertIn(marker, b[edit]["dau_vao"])
+        with self.lab.lock:
+            view = self.lab.runs.step_view(s, "thu-b", m6)
+        self.assertIn({"tin": "m6", "ban_tai_moc": 1, "ban_hien_hanh": 2, "ly_do": "da_sua_sau_moc"},
+                      view["khac_luc_dau"])
+
+    def test_late_result_of_deselected_version_stays_with_it(self):
+        s = self.create()
+        self.story(s)
+        self.caught_up(s, "thu-a")
+        m9 = len(platform_events(s)) + 1
+        self.holds.hold("thu-a", m9)
+        self.send(s, "B", "Tin chín")
+        self.assertTrue(self.holds.reached[("thu-a", m9)].wait(10))
+        self.select(s, "thu-b")
+        self.wait(lambda: self.rows(s, "thu-b").get(m9, {}).get("trang_thai") == "xong")
+        with self.lab.lock:
+            self.assertEqual(self.lab.runs.step_view(s, "thu-a", m9)["trang_thai"], "dang_xu_ly")
+            b9 = self.lab.runs.step_view(s, "thu-b", m9)
+        self.assertNotIn(self.dau(s, "thu-a"), json.dumps(b9, ensure_ascii=False))
+        self.holds.release("thu-a", m9)
+        self.wait(lambda: self.rows(s, "thu-a")[m9]["trang_thai"] == "xong")
+        a9 = self.rows(s, "thu-a")[m9]
+        self.assertEqual((a9["sau_bo_chon"], a9["che_do"]), (1, "truc_tiep"))
+        with self.lab.lock:
+            self.assertEqual(self.lab.runs.selection(s.id)["core"], "thu-b")
+            decided = {(d["core"], d["moc"]) for d in self.lab.runs.decisions(s)["quyet_dinh"]}
+            self.assertEqual(self.lab.runs.step_view(s, "thu-a", m9)["nen_tang"]["ly_do"], "bo_chon_truoc_khi_xong")
+        self.assertNotIn(("thu-a", m9), decided)
+        self.send(s, "B", "Tin mười")
+        self.caught_up(s, "thu-b")
+        self.wait(lambda: not any(t.is_alive() for (sid, c), t in self.lab.runs.threads.items() if c == "thu-a"))
+        self.assertNotIn(m9 + 1, self.rows(s, "thu-a"))
+        self.assertIn(m9 + 1, self.rows(s, "thu-b"))
+
+    def test_error_is_shown_for_that_version_and_retried_on_reselect(self):
+        s = self.create()
+        self.story(s)
+        self.caught_up(s, "thu-a")
+        m5 = self.moc_of(s, "m5")
+        self.failing.add(("thu-b", m5))
+        self.select(s, "thu-b")
+        self.wait(lambda: self.rows(s, "thu-b").get(m5, {}).get("trang_thai") == "loi")
+        self.wait(lambda: not self.lab.runs.busy(s.id))
+        with self.lab.lock:
+            later = self.lab.runs.step_view(s, "thu-b", self.moc_of(s, "m6"))
+            item = next(i for i in self.lab.runs.core_block(s)["ds"] if i["ma"] == "thu-b")
+        self.assertEqual((later["trang_thai"], later["ly_do"]), ("chua_xu_ly", "dung_do_loi"))
+        self.assertNotIn("ket_qua", later)
+        self.assertEqual((item["trang_thai"], item["loi"]["moc"]), ("loi", m5))
+        self.failing.clear()
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        self.assertEqual(self.rows(s, "thu-b")[m5]["lan"], 2)
+
+
+class PermissionTest(Base):
+    def sha_marker(self):
+        import hashlib
+        return "đọc tệp " + hashlib.sha256(PNG).hexdigest()[:16]
+
+    def all_text(self, s):
+        with self.lab.lock:
+            db = self.lab.store.db
+            stored = json.dumps(db.execute("SELECT dau_vao, ket_qua FROM core_buoc WHERE phien=?", (s.id,)).fetchall()
+                                + db.execute("SELECT gia_tri FROM core_nho WHERE phien=?", (s.id,)).fetchall(),
+                                ensure_ascii=False)
+            served = []
+            for core in ("thu-a", "thu-b"):
+                for n in range(1, len(platform_events(s)) + 1):
+                    try:
+                        served.append(self.lab.runs.step_view(s, core, n, with_input=True))
+                    except Refused:
+                        pass
+        return stored + json.dumps(served, ensure_ascii=False)
+
+    def test_revoked_before_rebuild_is_missing_without_revealing_when(self):
+        s = self.create()
+        self.story(s)
+        self.caught_up(s, "thu-a")
+        self.assertIn(self.sha_marker(), self.all_text(s))
+        self.revoke(s, "B", "m2", "f1")
+        self.assertNotIn(self.sha_marker(), self.all_text(s))
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        m6 = self.moc_of(s, "m6")
+        with self.lab.lock:
+            b6 = self.lab.runs.step_view(s, "thu-b", m6, with_input=True)
+            a6 = self.lab.runs.step_view(s, "thu-a", m6, with_input=True)
+        image = next(m for m in b6["dau_vao"]["lich_su"] if m["tin"] == "m2")["phan"][0]
+        self.assertEqual(image, {"ma": "f1", "loai": image["loai"], "an": "khong_co_quyen"})
+        self.assertIn({"tin": "m2", "ban": 1, "phan": "f1", "loai": image["loai"], "ly_do": "thu_quyen_sau_moc"},
+                      b6["khac_luc_dau"])
+        self.assertFalse(b6["can_xet_lai"])
+        self.assertTrue(a6["can_xet_lai"])
+        self.assertIn("m2.v1.f1", a6["an_sau_xu_ly"])
+        self.assertNotIn(self.sha_marker(), self.all_text(s))
+        self.assertFalse(any("m2.v1.f1" in k for k, *_ in self.memory(s, "thu-a") + self.memory(s, "thu-b")))
+
+    def test_revoked_while_step_runs_is_scrubbed_from_late_result(self):
+        s = self.create()
+        self.story(s)
+        self.caught_up(s, "thu-a")
+        m6 = self.moc_of(s, "m6")
+        self.holds.hold("thu-b", m6)
+        self.select(s, "thu-b")
+        self.assertTrue(self.holds.reached[("thu-b", m6)].wait(10))
+        with self.lab.lock:
+            row = self.lab.store.db.execute("SELECT dau_vao FROM core_buoc WHERE phien=? AND core='thu-b' AND moc=?",
+                                            (s.id, m6)).fetchone()[0]
+        self.assertNotIn('"an"', json.dumps(json.loads(row)["lich_su"][1]))   # Image readable when the step began.
+        self.revoke(s, "B", "m2", "f1")
+        self.holds.release("thu-b", m6)
+        self.caught_up(s, "thu-b")
+        with self.lab.lock:
+            b6 = self.lab.runs.step_view(s, "thu-b", m6, with_input=True)
+        self.assertTrue(b6["can_xet_lai"])
+        self.assertIn("m2.v1.f1", b6["an_sau_xu_ly"])
+        image = next(m for m in b6["dau_vao"]["lich_su"] if m["tin"] == "m2")["phan"][0]
+        self.assertEqual(image["an"], "thu_quyen_sau_xu_ly")
+        self.assertIn({"nguon": "m2.v1.f1", "an": "thu_quyen_sau_xu_ly"}, b6["ket_qua"]["trich"])
+        self.assertNotIn(self.sha_marker(), self.all_text(s))
+        revoke = self.moc_of(s, "m2", "quyen")
+        self.assertEqual(self.rows(s, "thu-b")[revoke]["trang_thai"], "xong")
+
+
+class EventViewTest(Base):
+    def test_moc_index_and_step_event_hide_revoked_and_withdrawn_parts(self):
+        s = self.create()
+        self.story(s, upto=6)
+        secret = "RUT-" + secrets.token_hex(4)
+        self.send(s, "B", "Tin sẽ thu hồi " + secret)
+        self.caught_up(s, "thu-a")
+        sha = __import__("hashlib").sha256(PNG).hexdigest()
+        with self.lab.lock:
+            self.assertIn(sha, json.dumps(self.lab.runs.moc_index(s)))
+            s.withdraw("B", "m7", "rq-" + secrets.token_hex(6))
+            self.lab.runs.after_change(s)
+        self.revoke(s, "B", "m2", "f1")
+        self.caught_up(s, "thu-a")
+        with self.lab.lock:
+            index = self.lab.runs.moc_index(s)
+            views = [self.lab.runs.step_view(s, "thu-a", n, with_input=True)
+                     for n in range(1, len(platform_events(s)) + 1)]
+        text = json.dumps([index, views], ensure_ascii=False)
+        self.assertNotIn(sha, text)
+        self.assertNotIn(secret, text)
+        self.assertEqual(index["theo_tin"]["m2"][0]["phan"][0]["an"], "thu_quyen")
+        self.assertEqual(index["theo_tin"]["m7"][0]["phan"][0]["an"], "thu_hoi")
+
+
+class RestartTest(Base):
+    def test_resumes_after_restart_without_any_request(self):
+        s = self.create()
+        self.story(s)
+        self.caught_up(s, "thu-a")
+        m4 = self.moc_of(s, "m4")
+        self.holds.hold("thu-b", m4)
+        self.select(s, "thu-b")
+        self.assertTrue(self.holds.reached[("thu-b", m4)].wait(10))
+        self.lab.close()
+        self.holds.release("thu-b", m4)
+        self.lab = self.open_lab(hooks=False)
+        with self.lab.lock:
+            s = self.lab.session(s.id)
+        self.caught_up(s, "thu-b")
+        rows = self.rows(s, "thu-b")
+        self.assertEqual((rows[m4]["trang_thai"], rows[m4]["lan"]), ("xong", 2))
+        with self.lab.lock:
+            block = self.lab.runs.core_block(s)
+        self.assertEqual(block["dang_chon"], "thu-b")
+        self.assertEqual(next(i for i in block["ds"] if i["ma"] == "thu-b")["khoi_phuc_sau_khoi_dong"], 1)
+
+
+class NormalModeTest(Base):
+    mode = NORMAL
+
+    def test_no_core_available_still_chats_and_never_substitutes(self):
+        s = self.create()
+        self.send(s, "B", "Chào chị")
+        with self.lab.lock:
+            block = self.lab.runs.core_block(s)
+            self.assertRaises(Refused, self.lab.runs.select, s, "thu-a", "x1")
+        self.assertEqual((block["dang_chon"], block["tinh_trang"], block["ds"]), (None, "chua_co_core", []))
+        self.assertFalse(self.lab.runs.busy(s.id))
+        self.assertEqual(self.lab.store.db.execute("SELECT COUNT(*) FROM core_buoc").fetchone()[0], 0)
+
+    def test_test_mode_session_reopened_in_normal_mode_reports_unavailable(self):
+        self.lab.close()
+        self.mode = TEST
+        self.lab = self.open_lab()
+        s = self.create()
+        self.lab.close()
+        self.mode = NORMAL
+        self.lab = self.open_lab()
+        with self.lab.lock:
+            s = self.lab.session(s.id)
+            block = self.lab.runs.core_block(s)
+        self.assertEqual((block["dang_chon"], block["tinh_trang"]), ("thu-a", "khong_kha_dung"))
+        self.send(s, "B", "Chào")
+        self.assertFalse(self.lab.runs.busy(s.id))
+
+
+class RetiredSystemTest(Base):
+    def test_old_session_keeps_saved_cards_without_running_the_old_system(self):
+        with self.lab.lock:
+            s = Session.create(self.lab.store, people=[{"ten": "Mây", "bao_ve": True}, {"ten": "Sỏi"}],
+                               display_delay=0, dinh_dang=FORMAT2)
+            self.lab.sessions[s.id] = s
+            self.lab.schedule[s.id] = (time.monotonic_ns(), s.open_tick)
+            s.send("B", "Chào chị", "rq-1")
+        self.lab.tick_now(s.id, 2)
+        with self.lab.lock:
+            db = self.lab.store.db
+            so, raw = db.execute("SELECT so, du_lieu FROM vet WHERE phien=? AND du_lieu LIKE '%\"loai\": \"tin\"%'",
+                                 (s.id,)).fetchone()
+            row = json.loads(raw)
+            row["he"] = "v1"
+            row["gui"] = [{"lenh": {"hanh_dong": "tao", "hoi_thoai": row["hoi_thoai"], "nguoi_nhan": "A", "he": "v1",
+                                    "noi_dung": "Thẻ đã lưu (kiểm kỹ thuật)", "muc_kiem": [], "can_cu": []},
+                           "he_ghi": {"trang_thai": "da_ap_dung"}, "so": 0,
+                           "goc": {"su_kien": row["su_kien"], "gio_giao": row["gio_giao"], "lan_gui": 1},
+                           "thuc": {"giao": None, "thao_tac": None}}]
+            db.execute("UPDATE vet SET du_lieu=? WHERE phien=? AND so=?", (json.dumps(row, ensure_ascii=False), s.id, so))
+            db.execute("UPDATE phien SET he='v1' WHERE id=?", (s.id,))
+        self.lab.close()
+        with mock.patch("experiments.integrated.v1.V1.__init__", side_effect=AssertionError("V1 ran")), \
+                mock.patch("experiments.integrated.baselines.Silent.__init__", side_effect=AssertionError("ran")):
+            self.lab = self.open_lab()
+            with self.lab.lock:
+                s = self.lab.session(s.id)
+                card = s.engine.screen_entry("A")
+                s.send("B", "Tin mới sau khi mở lại", "rq-2")
+            self.lab.tick_now(s.id, 2)
+            with self.lab.lock:
+                block = self.lab.runs.core_block(s)
+        self.assertTrue(s.legacy)
+        self.assertEqual(card["the"]["noi_dung"], "Thẻ đã lưu (kiểm kỹ thuật)")
+        self.assertEqual(block["core_cu"], {"ma": "v1", "kha_dung": False, "ly_do": "core_cu_da_tat"})
+        self.assertEqual(s.engine.rows[-1]["he"], "core_cu_da_tat")
+        with self.lab.lock:
+            self.assertRaises(Refused, s.replay, "v1")
+            self.assertRaises(Refused, Session.create, self.lab.store, people=PEOPLE3[:2], system="v1")
+
+
+class HttpTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.key = secrets.token_urlsafe(12)
+        self.lab, self.httpd = serve(str(Path(self.tmp.name) / "lab.sqlite3"), port=0, run_clock=False, mode=TEST,
+                                     operator_key=self.key)
+        threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.lab.close()
+        self.tmp.cleanup()
+
+    def call(self, method, path, body=None, operator=True):
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(self.base + path, data=data, method=method)
+        if body is not None:
+            request.add_header("Content-Type", "application/json")
+        if operator:
+            request.add_header("Cookie", f"lab_dk={self.key}")
+        try:
+            with urllib.request.urlopen(request) as response:
+                return response.status, json.loads(response.read() or b"null")
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, json.loads(error.read() or b"null")
+
+    def test_operator_routes_roles_selection_and_retired_routes(self):
+        self.assertEqual(self.call("GET", "/api/phien", operator=False)[0], 403)
+        status, created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3, "dinh_dang": FORMAT3})
+        self.assertEqual(status, 201)
+        sid = created["id"]
+        self.assertEqual(created["core"]["dang_chon"], "thu-a")
+        tokens = {r: v["token"] for r, v in created["vai"].items()}
+        self.assertEqual(self.call("GET", f"/api/lab/{sid}", operator=False)[0], 403)
+        status, chat = self.call("GET", f"/api/chat/{tokens['B']}/trang_thai?hoi_thoai={H1}", operator=False)
+        self.assertEqual(status, 200)
+        text = json.dumps(chat)
+        self.assertFalse(any(t in text for r, t in tokens.items() if r != "B"))
+        status, _ = self.call("POST", f"/api/chat/{tokens['B']}/gui",
+                              {"noi_dung": "Chào chị", "ma_yeu_cau": "g1", "hoi_thoai": H1}, operator=False)
+        self.assertEqual(status, 200)
+        status, index = self.call("GET", f"/api/lab/{sid}/moc")
+        moc = index["theo_tin"]["m1"][0]["moc"]
+        for _ in range(500):
+            status, view = self.call("GET", f"/api/lab/{sid}/core/thu-a/moc/{moc}")
+            if view["trang_thai"] == "xong":
+                break
+            time.sleep(0.01)
+        self.assertEqual((view["trang_thai"], view["core"]["loai"]), ("xong", "thu"))
+        status, chosen = self.call("POST", f"/api/lab/{sid}/core", {"ma": "thu-b", "ma_yeu_cau": "c1"})
+        self.assertEqual((status, chosen["dang_chon"]), (200, "thu-b"))
+        again = self.call("POST", f"/api/lab/{sid}/core", {"ma": "thu-b", "ma_yeu_cau": "c1"})[1]
+        self.assertTrue(again["trung_yeu_cau"])
+        self.assertEqual(self.call("GET", f"/api/lab/{sid}")[1]["core"]["dang_chon"], "thu-b")
+        self.assertEqual(self.call("GET", f"/api/inspect/{sid}/v2")[0], 410)
+        self.assertEqual(self.call("POST", f"/api/inspect/{sid}/phat_lai", {"he": "v1"})[0], 410)
+        self.assertEqual(self.call("POST", "/api/phien", {"nguoi": PEOPLE3, "he": "v1"})[0], 410)
+        status, plain = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})   # Newest format by default.
+        self.assertEqual((status, self.call("GET", f"/api/lab/{plain['id']}")[1]["phien"]["dinh_dang"]), (201, FORMAT3))
+        request = urllib.request.Request(self.base + f"/?dk={self.key}")
+        opener = urllib.request.build_opener(type("NoRedirect", (urllib.request.HTTPRedirectHandler,),
+                                                  {"redirect_request": lambda *a, **k: None}))
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            opener.open(request)
+        with caught.exception:
+            self.assertEqual(caught.exception.code, 303)
+            self.assertIn("HttpOnly", caught.exception.headers["Set-Cookie"])
+        status, state = self.call("GET", f"/api/inspect/{sid}/trang_thai")   # Platform view still opens.
+        self.assertEqual((status, state["phien"]["he"]), (200, "khong_core"))
+
+
+if __name__ == "__main__":
+    unittest.main()

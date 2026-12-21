@@ -16,6 +16,7 @@ import time
 
 from simulator import feed
 from simulator.lab.engine import CONV, Engine, _clean_config, compare, live_view, normalize_row, simulate
+from simulator.lab.lab_systems import NO_CORE, RecordedSystem
 from simulator.messaging import protocol
 from simulator.messaging import replay as platform_replay
 from simulator.messaging.project import V1Projection
@@ -105,7 +106,13 @@ class Session:
         self.windows = json.loads(row[4])           # Token to participant.
         self.name, self.created = row[6], row[7]
         self.format = self.base_config.get("dinh_dang", OLD_FORMAT)
-        self.engine = Engine(self.system, self.base_config)
+        # A session created with a retired system replays its saved commands; the system itself never runs.
+        self.legacy = self.system != NO_CORE
+        recorded = None
+        if self.legacy:
+            recorded = RecordedSystem(self.system, [json.loads(r[0]) for r in store.db.execute(
+                "SELECT du_lieu FROM vet WHERE phien=? ORDER BY so", (sid,))])
+        self.engine = Engine(self.system, self.base_config, system=recorded)
         self.rejections: list[dict] = []
         self.platform = PlatformState()          # Platform truth for lab-messaging/1.
         self.projection = V1Projection()         # chieu-v1/1 projection into the engine stream.
@@ -168,7 +175,7 @@ class Session:
 
     # Creation and recovery
     @staticmethod
-    def create(store: Store, *, people: list[dict], system: str = "v1", tick_ms: int = 500,
+    def create(store: Store, *, people: list[dict], system: str = NO_CORE, tick_ms: int = 500,
                display_delay: int = 1, name: str = "", dinh_dang: str = NEW_FORMAT) -> "Session":
         if dinh_dang == FORMAT3:
             if len(people) != 3 or not all(str(p.get("ten", "")).strip() for p in people):
@@ -182,7 +189,8 @@ class Session:
             raise Refused("can_it_nhat_mot_nguoi_duoc_bao_ve")
         if not 50 <= int(tick_ms) <= 10_000 or not 0 <= int(display_delay) <= 20:
             raise Refused("tham_so_nhip_khong_hop_le")
-        Engine(system, {})   # Validate the system name.
+        if system != NO_CORE:   # Retired systems are never created or run again.
+            raise Refused("core_cu_da_tat", 410)
         if dinh_dang not in (OLD_FORMAT, *RICH_FORMATS):
             raise Refused("dinh_dang_khong_ho_tro")
         groups = CONVERSATIONS_3 if dinh_dang == FORMAT3 else ((CONV, tuple(p["id"] for p in people)),)
@@ -979,7 +987,11 @@ class Session:
 
     # Replay and parity checks
     def replay(self, system: str) -> dict:
-        """Replay processed ticks. For platform streams rebuild from exported events and bytes, project to V1 and compare platform results separately.
+        """Retired. Replay ran a retired system over the pre-gate stream; saved replays stay readable."""
+        raise Refused("core_cu_da_tat", 410)
+
+    def _retired_replay(self, system: str) -> dict:
+        """Former replay, kept unchanged for reference and never called by the Lab.
         """
         stream = self.engine.stream()
         platform = None

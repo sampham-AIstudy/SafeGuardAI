@@ -15,8 +15,9 @@ are nanoseconds and excluded from the comparison.
 import copy
 import time
 
-from experiments.integrated.run import SYSTEMS, _origin, _rss_kb, execute, make, screens
+from experiments.integrated.run import _origin, _rss_kb, execute, screens
 from simulator import feed
+from simulator.lab.lab_systems import NO_CORE, NoCore
 from simulator.platform import Platform
 
 CONV = "hoi-thoai"
@@ -48,12 +49,19 @@ def _clean_config(config: dict, end: int) -> dict:
     return result
 
 
+LAB_SYSTEMS = {NO_CORE: NoCore}
+
+
 class Engine:
-    def __init__(self, system_name: str, config: dict):
-        if system_name not in SYSTEMS:
-            raise ValueError(f"unknown system: {system_name}")
+    def __init__(self, system_name: str, config: dict, system=None):
+        """Build only Lab platform systems. A retired system name needs an injected system
+        (RecordedSystem); the engine never constructs a retired Core."""
+        if system is None:
+            if system_name not in LAB_SYSTEMS:
+                raise ValueError(f"unknown system: {system_name}")
+            system = LAB_SYSTEMS[system_name]()
         self.system_name = system_name
-        self.system = make(system_name)
+        self.system = system
         self.config = {"tre_hien_thi": int(config.get("tre_hien_thi", 0)),
                        "tu_choi": [dict(w) for w in config.get("tu_choi", [])]}
         self.events: list[dict] = []
@@ -294,7 +302,16 @@ def live_view(engine: Engine) -> dict:
             "nhat_ky": [normalize_log(e) for e in engine.plat.log], "man_hinh": screens(engine.plat)}
 
 
+class RetiredCore(RuntimeError):
+    """Raised instead of running an old Core from any Lab path (#8914 point 8)."""
+
+
 def simulate(stream: dict, system_name: str) -> dict:
+    # Old Cores (v1, im_lang, tu_khoa) must not run from Lab code, replay or export tools.
+    raise RetiredCore(f"core_cu_da_tat: Lab không chạy lại Core cũ ({system_name})")
+
+
+def _retired_simulate(stream: dict, system_name: str) -> dict:  # Kept for reference, never called.
     rows, plat = execute(stream, system_name)
     rows = [normalize_row(r) for r in rows]
     return {"dau_vao": [[t, e] for t, e in plat.feed if t < stream["ket_thuc"]], "vet": rows,

@@ -1,5 +1,7 @@
 # Safeguard Lab: hướng dẫn khởi chạy và trải nghiệm
 
+> **Cập nhật #8914.** Lab không còn chạy V1, V2, V3, V4, Im lặng hay Từ khóa. Tạo phiên, phát lại và Inspector cũ trả 410 `core_cu_da_tat`; phiên cũ chỉ đọc thẻ đã lưu. Cách chạy, chọn Core theo phiên và API mới: [lab-phien-core.md](lab-phien-core.md). Các mục V1–V4 dưới đây là lịch sử.
+
 **Safeguard Lab là nền tảng nhắn tin nghiên cứu cục bộ cùng Safeguard Inspector, xây theo [phương án đã duyệt](interactive-messaging.md) và mở rộng đợt 1, 2 và 3 D38 ([đề xuất](messaging-platform-proposal.md), [giao thức `lab-messaging/1`, `/2` và `/3`](lab-messaging-protocol.md)).** Các danh tính hư cấu nhắn cho nhau trong các cửa sổ riêng; từ đợt 3, một phiên có ba người và hai hội thoại hai người, và tin chuyển tiếp được giữa hai hội thoại. Tin có thể là chữ, ảnh, PDF, âm thanh, video, tin thoại hoặc tệp thông thường. Một tin có thể mang tới 10 tệp, có hay không có chú thích. Người dùng trả lời một tin cụ thể, thấy liên kết an toàn và biên nhận đã gửi, đã nhận, đã xem. Safeguard V1 xử lý từng sự kiện phía máy chủ, giữ nguyên năng lực phát hiện. Inspector cho thấy nền tảng đã giao gì, Safeguard đã chú ý và quyết định gì, và mỗi người thực sự thấy gì vào lúc nào. Chỉ dùng nội dung hư cấu; máy chủ chỉ nghe trên `127.0.0.1`, không gọi dịch vụ ngoài.
 
 Trong [ranh giới hiện hành](../vision.md), Lab mô phỏng nền tảng quản lý hội thoại, quyền và can thiệp. Inspector hiển thị nhận định của V2 để nghiên cứu. Thẻ người dùng thấy trong luồng V1 thuộc phép thử tích hợp riêng.
@@ -136,7 +138,7 @@ Phiên mới ghi sự kiện nền tảng `lab-messaging/1` và bản chiếu V1
 python3 -m simulator.messaging.replay nen-tang-<phiên>.json --out <thư mục mới>
 ```
 
-`--out` phải là thư mục chưa có; lệnh ghi `luong_v1.json` (phải trùng “Xuất luồng V1” của phiên), `vet.jsonl` và `tom_tat.json`.
+`--out` phải là thư mục chưa có; lệnh ghi `luong_v1.json` (phải trùng “Xuất luồng V1” của phiên), `vet.jsonl` (nay luôn rỗng vì Core cũ không chạy lại) và `tom_tat.json`.
 
 ## Cấu trúc và lưu trữ
 
