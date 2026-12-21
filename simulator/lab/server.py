@@ -446,7 +446,7 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status: int, value, extra=None):
         self._send(status, json.dumps(value, ensure_ascii=False).encode(), "application/json; charset=utf-8", extra)
 
-    def _file(self, body: FileBody):
+    def _file(self, body: FileBody, headers: dict | None = None):
         """Serve recognized image, audio and video bytes inline. Download other types or requests with tai=1.
         """
         part = body.part
@@ -456,7 +456,7 @@ class Handler(BaseHTTPRequestHandler):
         disposition = (f'{"inline" if inline else "attachment"}; filename="{ascii_name}"; '
                        f"filename*=UTF-8''{quote(name, safe='')}")
         ctype = part["kieu"] if inline or part["dang"] == "pdf" else "application/octet-stream"
-        extra = {"Content-Disposition": disposition, "Content-Security-Policy": FILE_CSP}
+        extra = {**(headers or {}), "Content-Disposition": disposition, "Content-Security-Policy": FILE_CSP}
         data, status = body.data, 200
         if inline and part["dang"] in ("am_thanh", "video"):
             extra["Accept-Ranges"] = "bytes"
@@ -577,7 +577,7 @@ class Handler(BaseHTTPRequestHandler):
                         # The selected version picks up new events whether or not anyone watches.
                         self.lab.runs.after_change(self.lab.by_token(parts[2])[0])
                 if isinstance(value, FileBody):
-                    return self._file(value)
+                    return self._file(value, extra)
                 return self._json(status, value, extra)
             return self._json(404, {"loi": "khong_tim_thay"})
         except Refused as refusal:
@@ -624,7 +624,17 @@ class Handler(BaseHTTPRequestHandler):
                                     for c in session.platform.conversations.values()]
             return 201, out, None
         if len(parts) >= 2 and parts[0] == "lab":
-            return self._lab_api(method, parts[1:], query, body)
+            session = lab.session(parts[1])
+            # Capture the committed horizon under the same lock as the gate. A delayed
+            # response must never inherit a newer revision when it reaches the socket.
+            revision = session.platform_count
+            try:
+                status, value, extra = self._lab_api(session, method, parts[2:], query, body)
+            except Refused as refusal:
+                status, value, extra = refusal.status, {"loi": refusal.code}, None
+            if isinstance(value, dict):
+                value = {**value, "phien_ban_quyen": revision}
+            return status, value, {**(extra or {}), "X-Lab-Revision": str(revision)}
         if len(parts) == 3 and parts[0] == "chat":
             session, me = lab.by_token(parts[1])
             action = parts[2] if len(parts) > 2 else None
@@ -710,11 +720,11 @@ class Handler(BaseHTTPRequestHandler):
                 raise Refused(RETIRED, 410)
         raise Refused("khong_tim_thay", 404)
 
-    def _lab_api(self, method, parts, query, body):
-        """Session page, Core selection and per-version records. parts starts with the session ID."""
+    def _lab_api(self, session, method, rest, query, body):
+        """Session page, Core selection and per-version records under the Lab lock."""
         lab = self.lab
-        session = lab.session(parts[0])
-        rest = parts[1:]
+        if method == "GET" and rest == ["quyen"]:
+            return 200, {}, None  # Only the shared revision, no history scan or processor lookup.
         if method == "GET" and rest == []:
             return 200, {"phien": {"id": session.id, "ten": session.name, "tao_luc": session.created,
                                    "dinh_dang": session.format, "phien_cu": session.legacy,

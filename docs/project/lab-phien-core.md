@@ -68,6 +68,7 @@ Mọi đường sau cần cookie điều khiển.
 | `GET /api/lab` | Trước khi tạo phiên, trả `{che_do_lab, nhan_che_do, ds, moi_nhat}`. Danh mục sắp theo bản mới trước. Ở chế độ thường, `ds=[]`, `moi_nhat=null`. |
 | `GET /api/phien` | Mỗi mục có `phien_cu`, `hoat_dong_cuoi` (nano giây Unix lớn nhất giữa lúc tạo, thao tác có nhịp và lần chọn bản gần nhất) và `core` (null nếu không có bản ghi lựa chọn, nếu có trả `{dang_chon, ten, ban, kha_dung}`). Tên và số bản là null khi thiếu trong danh mục. |
 | `GET /api/lab/{sid}` | `{phien:{id, ten, tao_luc, dinh_dang, phien_cu, lab_moi}, nguoi, vai, hoi_thoai:[{id, thanh_vien, bao_ve}], core}` |
+| `GET /api/lab/{sid}/quyen` | Ví dụ `{"phien_ban_quyen":11}`. Khi phiên đã mở, đọc một bộ đếm trong bộ nhớ, không quét lịch sử hay gọi `/core`. |
 | `GET /api/lab/{sid}/core` | Khối core (mục 5.1) |
 | `POST /api/lab/{sid}/core` `{ma, ma_yeu_cau}` | `{so, dang_chon, tai_moc, trung_yeu_cau, core}`. Gửi lại cùng `ma_yeu_cau` và cùng `ma` thì không ghi thêm, trả `trung_yeu_cau: true`. |
 | `GET /api/lab/{sid}/moc` | `{phien, moc:[sự kiện], theo_tin:{tin:[{moc, loai, ban, phan, doc_duoc?}]}}` |
@@ -79,12 +80,58 @@ Mọi đường sau cần cookie điều khiển.
 
 **Đã tắt (410 `core_cu_da_tat`).** `GET /api/inspect/{sid}/v2|v3|v4` và `POST /api/inspect/{sid}/phat_lai`. `/api/v3/status` và `/api/v4/status` trả `{enabled:false, ly_do}`; `/api/he` trả `["khong_core"]`. `GET /api/inspect/{sid}/trang_thai` (khung nền tảng) vẫn mở.
 
+### Kiểm quyền khi nhận phản hồi trễ (#9076, #9084)
+
+Sau khi xác thực và tìm được phiên, các đường `/api/lab/{sid}` và đường con trả `Cache-Control: no-store` và `X-Lab-Revision: N`. JSON có thêm số nguyên `phien_ban_quyen` ở cấp ngoài cùng. Áp dụng cả với ảnh 200 và lỗi nghiệp vụ 403/404. Chat của từng vai, danh mục chung và lỗi trước khi xác định phiên không mang số này.
+
+- **N** bằng `moc_moi_nhat` tại lần kiểm, tức tổng số sự kiện nền tảng đã ghi trong phiên. Máy chủ lấy N trong cùng khóa trước khi kiểm và dựng dữ liệu. Khi gửi qua mạng, phản hồi giữ nguyên N. Mỗi sự kiện rút hay cấp lại đều tăng N, kể cả ở cửa sổ khác. Tin thường và biên nhận cũng tăng N. Đổi bản xử lý, đọc ảnh hoặc gửi lại đúng yêu cầu đã ghi không tăng N.
+- **Ba số có ý nghĩa khác nhau.** `moc` là mốc đang xem. `dau_vao.quyen_hien_hanh_den_moc` là lúc chuẩn bị đầu vào cho bộ xử lý. Chỉ `phien_ban_quyen` mô tả lần máy chủ kiểm cho phản hồi HTTP này. Số đó không xác định tiến độ xử lý hay bản đang chọn.
+- **Phía trình duyệt** giữ số lớn nhất đã biết theo phiên, kể cả từ lỗi. Khi thấy số mới hơn hoặc 403, che ngay danh sách, chi tiết, trích dẫn, dấu đọc và ảnh liên quan, hủy URL ảnh tạm và tải lại. Không đợi `/core` thành công.
+- **Trước khi dựng**, sau khi đã nhận dữ liệu (kể cả byte ảnh qua `fetch`), hỏi mới `GET /quyen` của phiên. Chỉ dùng dữ liệu cùng phiên, đúng bản và mốc, khi số trên danh sách, chi tiết và ảnh liên quan cùng bằng số vừa xác nhận và vẫn là số lớn nhất đã biết. Bỏ cả kết quả kiểm đến trễ. Thiếu số, số mâu thuẫn, lỗi mạng hay 503 thì giữ trạng thái che và báo lỗi. Tiếp tục hỏi định kỳ khi mở Inspector.
+
+Ví dụ HTTP thật, trích các header liên quan từ `HttpTest` trên kho riêng. Ở mốc 8 của `thu-b`, giữ phản hồi ảnh `m2.v1.f1` khi phiên có 10 sự kiện. Kết nối Chat thứ hai rút quyền ở p11. Phản hồi từ yêu cầu ảnh mới đến trước.
+
+```http
+HTTP/1.0 403 Forbidden
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-store
+X-Lab-Revision: 11
+
+{"loi": "thu_quyen", "phien_ban_quyen": 11}
+```
+
+Ảnh cũ về sau. Phải bỏ ảnh này ngay cả khi trình duyệt chỉ biết p11 qua lần kiểm tiếp theo.
+
+```http
+HTTP/1.0 200 OK
+Content-Type: image/png
+Cache-Control: no-store
+X-Lab-Revision: 10
+```
+
+Sau khi nhận ảnh, trình duyệt có thể kiểm lại bằng `GET /api/lab/{sid}/quyen`.
+
+```http
+HTTP/1.0 200 OK
+Content-Type: application/json; charset=utf-8
+Cache-Control: no-store
+X-Lab-Revision: 11
+
+{"phien_ban_quyen": 11}
+```
+
+Khi rút riêng chữ `m2.v1.c1`, phản hồi mới ở p11 của `/moc` che chữ trong cả `moc` và `theo_tin`, giống `su_kien` của chi tiết p4. Ảnh vẫn còn quyền. Danh sách p10 đến trễ vẫn chứa chữ, nên ghép nó với chi tiết p11 sẽ làm lộ chữ dù cả hai đều có `no-store`.
+
 ### Mã lỗi
 
 | HTTP | `loi` | Khi nào |
 |---|---|---|
 | 400 | `thieu_ma_yeu_cau` | POST core thiếu `ma_yeu_cau` |
 | 403 | `can_quyen_dieu_khien`, `khoa_dieu_khien_sai` | Thiếu hoặc sai cookie hay khóa |
+| 403 | `thu_quyen`, `thu_hoi`, `khong_giao_core` | Ảnh đã bị gỡ khỏi bản ghi do rút quyền, thu hồi tin, hoặc chưa được giao tại bước đó |
+| 403 | `khac_tai_san`, `phan_khong_thuoc_ban_hien_hanh`, `tin_khong_ton_tai`, `tin_da_thu_hoi`, `khong_co_quyen` | Kiểm lại nguồn ảnh hiện tại thất bại |
+| 404 | `phan_khong_co_trong_dau_vao`, `khong_phai_anh` | Không có tệp đúng tin, bản, phần ở bước này hoặc tệp không phải ảnh |
+| 500 | `tep_thieu`, `tep_hong` | Không tìm thấy byte trong kho hoặc nội dung không khớp |
 | 404 | `core_khong_kha_dung` | Chọn bản không có trong chế độ hiện tại |
 | 404 | `core_khong_ton_tai`, `moc_khong_ton_tai`, `khong_tim_thay`, `trang_lab_chua_co` | Không có bản, mốc, đường dẫn hoặc trang |
 | 409 | `ma_yeu_cau_da_dung` | Dùng lại `ma_yeu_cau` cho một bản khác |
@@ -133,8 +180,8 @@ Mọi đường sau cần cookie điều khiển.
 | `trang_thai` | Một trong các giá trị: `khong_giao_core`; `chua_xu_ly` (kèm `ly_do` là `dang_bat_kip`, `core_khong_duoc_chon`, `core_khong_kha_dung` hoặc `dung_do_loi`, và `da_xu_ly_den`); `dang_xu_ly`; `loi` (kèm `loi`); `xong` |
 | `che_do_xu_ly`, `lan`, `bat_dau`, `xong` | Trực tiếp hay dừng lại; lần chạy; thời điểm (ns) |
 | `ket_qua` | Kết quả của **chính bản này** tại mốc k. Bộ thử trả `{nhan, loai:"bo_thu", danh_gia:null, ghi_chu, dau, su_kien, nguon_thay, trich:[{nguon, doan, dau}], so_muc_nho}` |
-| `thieu_nguon` | Phần không đọc được tại cổng: `{tin, ban, phan, loai, ly_do}` với `ly_do` là `khong_co_quyen_tai_moc`, `thu_quyen_sau_moc` hoặc `thu_hoi_sau_moc`. Chỉ Inspector thấy, bộ xử lý thì không. |
-| `khac_luc_dau` | Khác biệt so với lúc đầu: các mục ở trên, cộng `{tin, ban_tai_moc, ban_hien_hanh, ly_do:"da_sua_sau_moc"}` |
+| `thieu_nguon` | Phần không đọc được tại cổng, theo `{tin, ban, phan, loai, ly_do}`. Chỉ Inspector thấy lý do (mục 5.3). |
+| `khac_luc_dau` | Thay đổi sau mốc, gồm rút quyền, thu hồi hoặc `{tin, ban_tai_moc, ban_hien_hanh, ly_do:"da_sua_sau_moc"}` |
 | `doc_nho` | Khóa nhớ đã đọc và mốc ghi khóa đó (luôn ≤ k) |
 | `doc_tep` | Tệp đã đọc byte |
 | `nen_tang` | Dòng quyết định nền tảng, hoặc `{quyet_dinh:null, ly_do}` với `ly_do` là `dung_lai_khong_xet_canh_bao` hay `bo_chon_truoc_khi_xong` |
@@ -143,6 +190,25 @@ Mọi đường sau cần cookie điều khiển.
 | `dau_vao` | Chỉ có ở `/dau_vao`. Gồm `{moc, quyen_hien_hanh_den_moc, hoi_thoai, lich_su, su_kien}` |
 
 `su_kien` của bước và danh sách `/moc` cũng che theo quyền hiện hành. Phần bị rút chỉ còn `{ma, loai, an:"thu_quyen"}`; tin đã thu hồi chỉ còn `{ma, loai, an:"thu_hoi"}`.
+
+### 5.3 Lý do thiếu nguồn
+
+Với phần `an:"khong_co_quyen"` trong đầu vào, Inspector đối chiếu **cả ba** trường `tin`, `ban`, `phan` trong `thieu_nguon` của chính bước. Bộ xử lý chỉ nhận mã phần, loại và trạng thái che. Máy chủ phân biệt trường hợp bị chặn từ đầu với bị rút sau khi gửi theo thứ tự sự kiện đến mốc k, kể cả khi đọc bản ghi cũ.
+
+| `thieu_nguon[].ly_do` | Nghĩa |
+|---|---|
+| `khong_co_quyen_tai_moc` | Chưa được cấp quyền từ lúc gửi đến mốc k |
+| `thu_quyen_tai_moc` | Đã có quyền rồi bị rút, đến k vẫn chưa được cấp lại |
+| `thu_quyen_sau_moc` | Còn quyền ở k nhưng mất quyền khi dựng lại |
+| `thu_hoi_sau_moc` | Được đọc ở k nhưng tin đã bị thu hồi khi dựng lại |
+
+Nếu phần đã được giao rồi mới bị gỡ khỏi bản ghi, xem `an` bằng `thu_quyen_sau_xu_ly` hoặc `thu_hoi_sau_xu_ly`. Khi không có phần đúng bản, đường ảnh trả 404 riêng. Không suy ra quyền từ việc thiếu một phần.
+
+Ví dụ dưới đây trích từ phản hồi mốc 11 ngay sau khi rút ảnh m2.
+
+```json
+{"moc": 11, "thieu_nguon": [{"ban": 1, "loai": "tep", "ly_do": "thu_quyen_tai_moc", "phan": "f1", "tin": "m2"}], "phien_ban_quyen": 11}
+```
 
 ## 6. Ví dụ thật (chế độ kiểm thử, câu hư cấu)
 
@@ -193,6 +259,8 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 | Xử lý muộn | Kết quả về sau khi bỏ chọn ở lại với bản đó, `xong_sau_bo_chon`, không đi tới chính sách nền tảng | `test_late_result_of_deselected_version_stays_with_it` |
 | Lỗi | Lỗi ghi theo bản và mốc, dừng con trỏ, chọn lại thì thử lại | `test_error_is_shown_for_that_version_and_retried_on_reselect` |
 | Thu quyền, thu hồi | Che lúc dựng, lúc ghi và lúc đọc; xóa bộ nhớ dẫn xuất; danh sách `/moc` cũng che | `PermissionTest`, `EventViewTest` |
+| Ảnh, danh sách và chi tiết đến trễ | Giữ phản hồi đã chuẩn bị, rút quyền qua kết nối Chat khác rồi kiểm số cũ và mới, kể cả sau cấp lại | `HttpTest.test_second_window_revokes_before_old_image_arrives`, `test_late_index_and_step_match_only_at_the_same_revision` |
+| Mã lý do và phạm vi phiên | Phân biệt quyền tại mốc với lý do dành riêng cho Inspector, kiểm header trên lỗi và cách ly vai | `HttpTest.test_missing_image_reason_is_for_inspector_only`, `test_revision_scope_and_refusals` |
 | Khởi động lại | Bước `dang` được đánh dấu `bo_do`, bản đang chọn tự chạy tiếp (`lan: 2`, `khoi_phuc_sau_khoi_dong: 1`) | `test_resumes_after_restart_without_any_request` |
 | Không ngầm thay thế | Chế độ thường không có bản nào: vẫn chat, không có bước nào | `NormalModeTest` |
 | Không kích hoạt Core cũ | Tạo, phát lại, Inspector cũ trả 410; phiên cũ mở bằng `RecordedSystem`, chỉ đọc lệnh thẻ đã lưu | `RetiredSystemTest`, `HttpTest` |
@@ -209,6 +277,7 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 
 - **Không có Core thật.** Chế độ thường có danh sách bản rỗng; bộ thử chỉ kiểm đường dữ liệu.
 - **Chưa có chính sách cảnh báo nền tảng.** Không có thẻ mới nào.
+- **Kiểm quyền theo lần hỏi.** Một thay đổi sau lần kiểm cuối có thể chưa được biết cho tới lần hỏi tiếp theo. Máy chủ không đẩy thông báo tới cửa sổ khác. Kiểm thử HTTP chỉ xác nhận thứ tự và dữ liệu, cần kiểm riêng việc trình duyệt thực sự che trước khi vẽ.
 - **Bước đã nhận dữ liệu trước khi thu quyền có thể vẫn chạy.** Máy chủ chặn các lần đọc tiếp theo qua bộ nhớ và tệp. Không thể thu lại dữ liệu đã giao vào biến riêng của bộ xử lý hoặc ảnh trình duyệt đã tải. Giao diện phải bỏ dữ liệu cũ và phản hồi muộn. Kiểm tra này dựa vào bộ thử ghi đúng nguồn dẫn xuất.
 - **Sự kiện giao ngay khi ghi**, không đợi nhịp đóng.
 - **Xuất "luồng V1 (trước cổng)" và khung nền tảng `/api/inspect/{sid}/trang_thai`** vẫn là góc nhìn của người điều khiển, như trước. Chúng không phải điều Core nhận.

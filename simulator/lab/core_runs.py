@@ -157,6 +157,24 @@ def gate_view(state: PlatformState, now: PlatformState, moc: int) -> tuple[list,
     return view, missing, changed
 
 
+def inspector_missing(missing: list, events: list, moc: int) -> list:
+    """Refine stored gate reasons for the Inspector only, including pre-existing records."""
+    denied = {(m["tin"], m["phan"]): m for m in missing if m["ly_do"] == "khong_co_quyen_tai_moc"}
+    if denied:
+        # Initial denials precede the message. Only a later denial revokes granted
+        # access. Never use a grant or revocation beyond the viewed event.
+        sent = set()
+        for i in range(moc):
+            event = events[i]
+            if event["loai"] == "tin":
+                sent.add(event["tin"])
+            elif event["loai"] == "quyen" and not event["doc_duoc"] and event["tin"] in sent:
+                item = denied.get((event["tin"], event["phan"]))
+                if item is not None:
+                    item["ly_do"] = "thu_quyen_tai_moc"
+    return missing
+
+
 def gate_event(event: dict, moc: int, view: list) -> dict:
     """The event at moc as delivered to the processor, with parts gated like the history view."""
     kind = event["loai"]
@@ -702,7 +720,8 @@ class Runs:
         removed = set(json.loads(gone or "[]"))
         out.update(trang_thai={"dang": "dang_xu_ly", "loi": "loi", "xong": "xong"}.get(status, status),
                    che_do_xu_ly=mode, lan=attempt, bat_dau=start, xong=end,
-                   thieu_nguon=json.loads(missing or "[]"), khac_luc_dau=json.loads(changed or "[]"),
+                   thieu_nguon=inspector_missing(json.loads(missing or "[]"), events, moc),
+                   khac_luc_dau=json.loads(changed or "[]"),
                    doc_nho=json.loads(reads or "{}"), doc_tep=json.loads(files or "[]"),
                    xong_sau_bo_chon=bool(after_deselect))
         if status == "loi":

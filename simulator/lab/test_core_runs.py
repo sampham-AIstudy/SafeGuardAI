@@ -15,6 +15,8 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
@@ -487,6 +489,7 @@ class RestartTest(Base):
         self.holds.hold("thu-b", m4)
         self.select(s, "thu-b")
         self.assertTrue(self.holds.reached[("thu-b", m4)].wait(10))
+        revision = s.platform_count
         self.lab.close()
         self.holds.release("thu-b", m4)
         self.lab = self.open_lab(hooks=False)
@@ -498,6 +501,7 @@ class RestartTest(Base):
         with self.lab.lock:
             block = self.lab.runs.core_block(s)
         self.assertEqual(block["dang_chon"], "thu-b")
+        self.assertEqual((s.platform_count, block["moc_moi_nhat"]), (revision, revision))
         self.assertEqual(next(i for i in block["ds"] if i["ma"] == "thu-b")["khoi_phuc_sau_khoi_dong"], 1)
 
 
@@ -589,7 +593,7 @@ class HttpTest(unittest.TestCase):
         self.lab.close()
         self.tmp.cleanup()
 
-    def call(self, method, path, body=None, operator=True):
+    def request(self, method, path, body=None, operator=True):
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(self.base + path, data=data, method=method)
         if body is not None:
@@ -597,11 +601,144 @@ class HttpTest(unittest.TestCase):
         if operator:
             request.add_header("Cookie", f"lab_dk={self.key}")
         try:
-            with urllib.request.urlopen(request) as response:
-                return response.status, json.loads(response.read() or b"null")
+            response = urllib.request.urlopen(request, timeout=10)
         except urllib.error.HTTPError as error:
-            with error:
-                return error.code, json.loads(error.read() or b"null")
+            response = error
+        with response:
+            raw = response.read()
+            value = json.loads(raw) if response.headers.get_content_type() == "application/json" else raw
+            return response.status, value, response.headers
+
+    def call(self, method, path, body=None, operator=True):
+        return self.request(method, path, body, operator)[:2]
+
+    def checked(self, response, revision, status=200):
+        code, value, headers = response
+        self.assertEqual(code, status)
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        self.assertEqual(headers["X-Lab-Revision"], str(revision))
+        if isinstance(value, dict):
+            self.assertEqual(value["phien_ban_quyen"], revision)
+        return value
+
+    @contextmanager
+    def delayed(self, path):
+        """Hold the first prepared response outside the lock, before even its headers go out."""
+        ready, release = threading.Event(), threading.Event()
+        handler = self.httpd.RequestHandlerClass
+        send = handler._send
+
+        def hold(request, status, body, ctype, extra=None):
+            if request.path == path and not ready.is_set():
+                ready.set()
+                if not release.wait(10):
+                    raise TimeoutError("response not released")
+            return send(request, status, body, ctype, extra)
+
+        with mock.patch.object(handler, "_send", hold), ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(self.request, "GET", path)
+            try:
+                self.assertTrue(ready.wait(5))
+                yield pending
+            finally:
+                release.set()
+
+    def story(self):
+        created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
+        base = "/api/lab/" + created["id"]
+        chat = created["vai"]["B"]["api"]
+        for n in range(1, 9):
+            body = {"ma_yeu_cau": str(n), "hoi_thoai": H1, "noi_dung": f"TAG-{n}"}
+            if n == 2:
+                body["tep"] = [{"ten": "a.png", "base64": base64.b64encode(PNG).decode()}]
+            self.assertEqual(self.call("POST", chat + "/gui", body, operator=False)[0], 200)
+        self.assertEqual(self.call("POST", base + "/core", {"ma": "thu-b", "ma_yeu_cau": "b"})[0], 200)
+        self.finished(base, 10)
+        return base, chat
+
+    def finished(self, base, point):
+        for _ in range(300):
+            status, step = self.call("GET", f"{base}/core/thu-b/moc/{point}/dau_vao")
+            if status == 200 and step["trang_thai"] == "xong":
+                return step
+            time.sleep(.01)
+        self.fail(f"step {point} did not finish")
+
+    def change(self, chat, code, allowed=False):
+        status, value, headers = self.request("POST", chat + "/quyen", {
+            "ma_yeu_cau": f"{code}-{allowed}", "tin": "m2", "phan": code, "doc_duoc": allowed}, operator=False)
+        self.assertEqual(status, 200)
+        self.assertNotIn("X-Lab-Revision", headers)
+        self.assertNotIn("phien_ban_quyen", value)
+
+    def test_second_window_revokes_before_old_image_arrives(self):
+        base, chat = self.story()
+        image = base + "/core/thu-b/moc/8/tep?tin=m2&ban=1&phan=f1"
+        with self.delayed(image) as old, self.delayed(base + "/quyen") as old_check:
+            self.change(chat, "f1")
+            denied = self.checked(self.request("GET", image), 11, 403)
+            self.assertEqual(denied["loi"], "thu_quyen")
+            detail = self.checked(self.request("GET", base + "/core/thu-b/moc/8/dau_vao"), 11)
+            self.assertIn("m2.v1.f1", detail["an_sau_xu_ly"])
+            self.assertFalse(old.done())
+        self.assertEqual(self.checked(old.result(), 10), PNG)
+        self.checked(old_check.result(), 10)
+        # A new check after receiving the old bytes must work even without the status or history routes.
+        with (mock.patch.object(self.lab.runs, "core_block", side_effect=AssertionError),
+              mock.patch.object(self.lab.runs, "moc_index", side_effect=AssertionError)):
+            current = self.checked(self.request("GET", base + "/quyen"), 11)
+        self.assertEqual(current, {"phien_ban_quyen": 11})
+        self.change(chat, "f1", True)
+        self.checked(self.request("GET", base + "/quyen"), 12)
+        self.checked(self.request("GET", image), 12, 403)
+        self.finished(base, 12)
+        self.assertEqual(self.checked(self.request("GET", image.replace("/8/", "/12/")), 12), PNG)
+
+    def test_late_index_and_step_match_only_at_the_same_revision(self):
+        base, chat = self.story()
+        index = base + "/moc"
+        detail = base + "/core/thu-b/moc/4/dau_vao"
+        with self.delayed(index) as old_index, self.delayed(detail) as old_detail:
+            self.change(chat, "c1")
+            fresh = self.checked(self.request("GET", index), 11)
+            step = self.checked(self.request("GET", detail), 11)
+            self.assertEqual(fresh["moc"][3], step["su_kien"])
+            self.assertEqual(fresh["theo_tin"]["m2"][0]["phan"], step["su_kien"]["phan"])
+            self.assertEqual(step["su_kien"]["phan"][0]["an"], "thu_quyen")
+            self.assertNotIn("TAG-2", json.dumps([fresh, step]))
+            image = base + "/core/thu-b/moc/4/tep?tin=m2&ban=1&phan=f1"
+            self.assertEqual(self.checked(self.request("GET", image), 11), PNG)
+        for pending in old_index, old_detail:
+            self.assertIn("TAG-2", json.dumps(self.checked(pending.result(), 10)))
+        self.checked(self.request("GET", base + "/quyen"), 11)
+
+    def test_missing_image_reason_is_for_inspector_only(self):
+        base, chat = self.story()
+        self.change(chat, "f1")
+        step = self.finished(base, 11)
+        self.assertEqual(step["thieu_nguon"], [
+            {"tin": "m2", "ban": 1, "phan": "f1", "loai": "tep", "ly_do": "thu_quyen_tai_moc"}])
+        part = step["dau_vao"]["lich_su"][1]["phan"][1]
+        self.assertEqual(part, {"ma": "f1", "loai": "tep", "an": "khong_co_quyen"})
+        self.assertNotIn("thu_quyen_tai_moc", json.dumps(step["dau_vao"]))
+        self.change(chat, "f1", True)
+        self.assertEqual(self.finished(base, 11)["thieu_nguon"], step["thieu_nguon"])
+        self.assertEqual(self.finished(base, 12)["thieu_nguon"], [])
+
+    def test_revision_scope_and_refusals(self):
+        base, _ = self.story()
+        for suffix in ("", "/core", "/moc", "/core/thu-b/buoc", "/core/thu-b/moc/8", "/nen_tang"):
+            self.checked(self.request("GET", base + suffix), 10)
+        missing = self.checked(self.request("GET", base + "/core/thu-b/moc/8/tep?tin=m2&ban=2&phan=f1"), 10, 404)
+        self.assertEqual(missing["loi"], "phan_khong_co_trong_dau_vao")
+        self.checked(self.request("POST", base + "/core", {"ma": "thu-a", "ma_yeu_cau": "a"}), 10)
+        self.checked(self.request("GET", base + "/core/thu-b/moc/99"), 10, 404)
+        status, body, headers = self.request("GET", base + "/quyen", operator=False)
+        self.assertEqual(status, 403)
+        self.assertNotIn("phien_ban_quyen", body)
+        self.assertNotIn("X-Lab-Revision", headers)
+        other = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
+        self.checked(self.request("GET", "/api/lab/" + other["id"] + "/quyen"), 2)
 
     def test_catalog_activity_and_preview_require_delivered_image_and_current_access(self):
         self.assertEqual(self.call("GET", "/api/lab", operator=False)[0], 403)
@@ -636,7 +773,10 @@ class HttpTest(unittest.TestCase):
             url = preview(core, 5)
             self.assertEqual(self.call("GET", url, operator=False)[0], 403)
             self.assertEqual(self.call("GET", url.replace("ban=1", "ban=2"))[0], 404)
-            self.assertEqual(self.call("GET", preview(core, 4)), (403, {"loi": "khong_giao_core"}))
+            self.assertEqual(self.call("GET", preview(core, 4)),
+                             (403, {"loi": "khong_giao_core", "phien_ban_quyen": 5}))
+            original = self.call("GET", base + f"/core/{core}/moc/4")[1]
+            self.assertEqual(original["thieu_nguon"][0]["ly_do"], "khong_co_quyen_tai_moc")
             req = urllib.request.Request(self.base + url, headers={"Cookie": f"lab_dk={self.key}"})
             with urllib.request.urlopen(req) as response:
                 self.assertEqual(response.headers["Cache-Control"], "no-store")
@@ -644,7 +784,8 @@ class HttpTest(unittest.TestCase):
         for allowed in (False, True):
             permission(allowed, "3" if not allowed else "4")
             for core in ("thu-a", "thu-b"):
-                self.assertEqual(self.call("GET", preview(core, 5)), (403, {"loi": "thu_quyen"}))
+                self.assertEqual(self.call("GET", preview(core, 5)),
+                                 (403, {"loi": "thu_quyen", "phien_ban_quyen": 7 if allowed else 6}))
 
     def test_operator_routes_roles_selection_and_retired_routes(self):
         self.assertEqual(self.call("GET", "/api/phien", operator=False)[0], 403)
