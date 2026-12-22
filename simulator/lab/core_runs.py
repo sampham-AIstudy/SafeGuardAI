@@ -1,13 +1,9 @@
 """Core selection and isolated per-version runs for Lab sessions.
 
-A session keeps one platform history. Each Core version that is ever selected in the session owns one run:
-its own cursor, memory (core_nho), step inputs and results (core_buoc). Every storage key includes the
-session and the version; the runner binds them, so a processor never names another version's data.
-
-Selecting a version makes it process every Core-relevant platform event (mốc) in order, from its own cursor
-to the latest event, then each new event, whether or not anyone opens the Inspector. A deselected version
-accepts no new mốc. A step already running may finish and is stored for that version only; it does not
-change the selection and never reaches the platform.
+A session keeps one platform history and only the latest run of each version. Switching versions always
+starts at the first Core-relevant platform event (mốc) with empty memory. A retry or server restart
+continues the existing run. A deselected step may finish without reaching policy, but a superseded
+worker cannot read files, advance the new cursor or commit anything to the replacement run.
 
 Each step sees the platform history up to its mốc through the permission gate at that mốc intersected with
 current permissions. Content withdrawn or revoked later is hidden from the processor (it only sees
@@ -46,6 +42,9 @@ CREATE TABLE IF NOT EXISTS core_nho(phien TEXT, core TEXT, khoa TEXT, gia_tri TE
 CREATE TABLE IF NOT EXISTS nen_tang_quyet_dinh(phien TEXT, so INTEGER, luc INTEGER, core TEXT, moc INTEGER,
     che_do_xu_ly TEXT, quyet_dinh TEXT, ly_do TEXT, can_thiep INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(phien, so));
 CREATE UNIQUE INDEX IF NOT EXISTS quyet_dinh_theo_buoc ON nen_tang_quyet_dinh(phien, core, moc);
+CREATE TABLE IF NOT EXISTS nen_tang_so_cuoi(phien TEXT PRIMARY KEY, so INTEGER NOT NULL);
+INSERT INTO nen_tang_so_cuoi SELECT phien, MAX(so) FROM nen_tang_quyet_dinh GROUP BY phien
+    ON CONFLICT(phien) DO UPDATE SET so=excluded.so WHERE excluded.so > so;
 """
 
 
@@ -366,22 +365,40 @@ class Runs:
                               "WHERE phien=? AND core=?", (sid, core)).fetchone()
         return None if row is None else dict(zip(("luot", "dau", "tao_luc", "da_xu_ly_den", "khoi_phuc"), row))
 
-    def _ensure_run(self, sid: str, core: str) -> dict:
-        if self._run(sid, core) is None:
-            self.db.execute("INSERT INTO core_luot VALUES (?,?,?,?,?,?,?)",
-                            (sid, core, f"{core}-{secrets.token_hex(4)}", secrets.token_hex(8), time.time_ns(), 0, 0))
-        return self._run(sid, core)
+    def _start_selection(self, session, core: str | None, request: str, at: int, reason: str, *, retry=False) -> int:
+        """Publish the selection and the empty run together, even across a crash."""
+        sid = session.id
+        self.db.execute("BEGIN")
+        try:
+            self.db.execute("INSERT OR IGNORE INTO lab_phien VALUES (?,?,?)", (sid, self.mode, time.time_ns()))
+            if retry:
+                self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? AND trang_thai='loi'",
+                                (sid, core))
+            elif core is not None:
+                # One slot per (session, version). Retire its decisions before reusing the unique step keys.
+                self.db.execute("DELETE FROM nen_tang_quyet_dinh WHERE phien=? AND core=?", (sid, core))
+                self.db.execute("DELETE FROM core_buoc WHERE phien=? AND core=?", (sid, core))
+                self.db.execute("DELETE FROM core_nho WHERE phien=? AND core=?", (sid, core))
+                self.db.execute("INSERT OR REPLACE INTO core_luot VALUES (?,?,?,?,?,?,?)",
+                                (sid, core, f"{core}-{secrets.token_hex(12)}", secrets.token_hex(8), time.time_ns(), 0, 0))
+            number = self._choose(sid, core, request, at, reason)
+            self.db.execute("COMMIT")
+        except Exception:
+            self.db.execute("ROLLBACK")
+            raise
+        if not retry:
+            self.cache.pop((sid, core), None)
+        if core is not None:
+            self.after_change(session)
+        return number
 
     def on_create(self, session) -> dict:
         """Select the newest available version for a new session, or record that none is available."""
-        self.db.execute("INSERT OR IGNORE INTO lab_phien VALUES (?,?,?)", (session.id, self.mode, time.time_ns()))
         newest = max(self.specs.values(), key=lambda s: s.ban, default=None)
         if newest is None:
-            self._choose(session.id, None, "tao-phien", 0, "khong_co_core")
+            self._start_selection(session, None, "tao-phien", 0, "khong_co_core")
         else:
-            self._ensure_run(session.id, newest.ma)
-            self._choose(session.id, newest.ma, "tao-phien", 0, "tu_chon_moi_nhat")
-            self.after_change(session)
+            self._start_selection(session, newest.ma, "tao-phien", 0, "tu_chon_moi_nhat")
         return self.core_block(session)
 
     def select(self, session, core, request) -> dict:
@@ -398,17 +415,11 @@ class Runs:
             raise Refused("phien_cu_chi_van_ban", 409)
         if core not in self.specs:
             raise Refused("core_khong_kha_dung", 404)
-        self.db.execute("INSERT OR IGNORE INTO lab_phien VALUES (?,?,?)", (session.id, self.mode, time.time_ns()))
         current = self.selection(session.id)
-        at = len(platform_events(session))
-        self._ensure_run(session.id, core)
-        # Selecting a version again retries a step that failed; nothing else is reset.
-        self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? AND trang_thai='loi'",
-                        (session.id, core))
         same = current is not None and current["core"] == core
-        number = self._choose(session.id, core, request, current["tai_moc"] if same else at,
-                              "chon_lai_thu_lai" if same else "nguoi_dung_chon")
-        self.after_change(session)
+        at = len(platform_events(session))
+        number = self._start_selection(session, core, request, current["tai_moc"] if same else at,
+                                       "chon_lai_thu_lai" if same else "nguoi_dung_chon", retry=same)
         return {"so": number, "dang_chon": core, "tai_moc": at, "trung_yeu_cau": False,
                 "core": self.core_block(session)}
 
@@ -421,7 +432,7 @@ class Runs:
         hidden = hidden_now(session.platform)
         key = frozenset(hidden.items())
         if self.hidden.get(sid) != key:
-            for (owner, _), memory in self.active.items():
+            for (owner, _, _), memory in self.active.items():
                 if owner == sid:
                     memory.revoke(hidden)
             self._scrub_store(sid, hidden)
@@ -431,16 +442,16 @@ class Runs:
             self._ensure_thread(sid, selected)
 
     def _ensure_thread(self, sid: str, core: str) -> None:
-        key = (sid, core)
+        key = (sid, core, self._run(sid, core)["luot"])
         thread = self.threads.get(key)
         if (thread is not None and thread.is_alive()) or self.stop.is_set():
             return
-        thread = threading.Thread(target=self._loop, args=(sid, core), daemon=True, name=f"core-{sid}-{core}")
+        thread = threading.Thread(target=self._loop, args=key, daemon=True, name=f"core-{sid}-{core}")
         self.threads[key] = thread
         thread.start()
 
     def busy(self, sid: str) -> bool:
-        return any(t.is_alive() for (s, _), t in list(self.threads.items()) if s == sid)
+        return any(t.is_alive() for (s, _, _), t in list(self.threads.items()) if s == sid)
 
     def resume_all(self) -> None:
         """After a restart, redo steps that were running and continue every selected available version."""
@@ -492,11 +503,12 @@ class Runs:
         self.cache[(sid, core)] = cached
         return cached[1]
 
-    def _loop(self, sid: str, core: str) -> None:
-        key, processor = (sid, core), None
+    def _loop(self, sid: str, core: str, run_id: str) -> None:
+        key, processor = (sid, core, run_id), None
         while True:
             with self.lock:
-                if self.stop.is_set():
+                run = None if self.stop.is_set() else self._run(sid, core)
+                if not run or run["luot"] != run_id:
                     self.threads.pop(key, None)
                     return
                 session = self.lab.session(sid)
@@ -508,7 +520,6 @@ class Runs:
                 if moc is None or self._status(sid, core, moc) == "loi":
                     self.threads.pop(key, None)
                     return
-                run = self._run(sid, core)
                 if processor is None:
                     processor = self.specs[core].make(run["dau"])
                 ctx, prepared = self._prepare(session, core, moc, selected, run, events)
@@ -521,7 +532,8 @@ class Runs:
                 result, error = None, f"{type(exc).__name__}: {exc}"
             with self.lock:
                 self.active.pop(key)
-                if self.stop.is_set():
+                # An A -> B -> A switch can replace this slot while step() runs outside the lock.
+                if self.stop.is_set() or self._run(sid, core)["luot"] != run_id:
                     self.threads.pop(key, None)
                     return
                 self._commit(session, core, moc, ctx, prepared, result, error)
@@ -558,6 +570,8 @@ class Runs:
             with self.lock:
                 if self.stop.is_set():
                     raise RuntimeError("Lab đang dừng")
+                if self._run(sid, core)["luot"] != run["luot"]:
+                    return None
                 entry = next((m for m in view if m["tin"] == tin and m.get("ban") == ban), None)
                 part = next((p for p in (entry or {}).get("phan", []) if p["ma"] == code and "an" not in p), None)
                 log = {"tin": tin, "ban": ban, "phan": code}
@@ -609,8 +623,9 @@ class Runs:
             self._advance(sid, core, moc)
             if selected:
                 decision, intervention, reason = _policy(self.specs.get(core), result)
-                number = 1 + db.execute("SELECT COALESCE(MAX(so), 0) FROM nen_tang_quyet_dinh WHERE phien=?",
-                                        (sid,)).fetchone()[0]
+                # Never reuse a decision number, even if switching removed the last decision.
+                number = db.execute("INSERT INTO nen_tang_so_cuoi VALUES (?,1) ON CONFLICT(phien) "
+                                    "DO UPDATE SET so=so+1 RETURNING so", (sid,)).fetchone()[0]
                 db.execute("INSERT INTO nen_tang_quyet_dinh "
                            "(phien,so,luc,core,moc,che_do_xu_ly,quyet_dinh,ly_do,can_thiep) VALUES (?,?,?,?,?,?,?,?,?)",
                            (sid, number, now, core, moc, prepared["che_do"], decision, reason, intervention))
@@ -689,7 +704,7 @@ class Runs:
                                      "ORDER BY moc LIMIT 1", (sid, core)).fetchone()
             running = self.db.execute("SELECT moc FROM core_buoc WHERE phien=? AND core=? AND trang_thai='dang' "
                                       "ORDER BY moc LIMIT 1", (sid, core)).fetchone()
-            thread = self.threads.get((sid, core))
+            thread = self.threads.get((sid, core, run["luot"])) if run else None
             if run is None:
                 status = "chua_chay"
             elif failed:
@@ -727,8 +742,9 @@ class Runs:
         return {"phien": session.id, "moc": index, "theo_tin": by_message}
 
     def _decisions(self, sid, core=None, moc=None) -> list:
-        columns = ("so", "luc", "core", "moc", "che_do_xu_ly", "quyet_dinh", "ly_do", "can_thiep")
-        sql = "SELECT " + ",".join(columns) + " FROM nen_tang_quyet_dinh WHERE phien=?"
+        columns = ("so", "luc", "core", "luot", "moc", "che_do_xu_ly", "quyet_dinh", "ly_do", "can_thiep")
+        sql = ("SELECT " + ",".join(columns) +
+               " FROM nen_tang_quyet_dinh JOIN core_luot USING (phien, core) WHERE phien=?")
         args = [sid]
         if core is not None:
             if core not in self.specs and self._run(sid, core) is None:
@@ -797,6 +813,7 @@ class Runs:
         return out
 
     def steps(self, session, core: str) -> dict:
+        run = self._run(session.id, core)
         decisions = {d["moc"]: d for d in self._decisions(session.id, core)}
         spec = self.specs.get(core)
         events = platform_events(session) if session.rich else []
@@ -820,7 +837,7 @@ class Runs:
                           "che_do_xu_ly": row and row[1], "can_xet_lai": bool(removed), "an_sau_xu_ly": removed,
                           "nen_tang": decisions.get(number), "nhan_dinh": {"co": False} if finished_test else None,
                           "xong_sau_bo_chon": bool(row and row[3]), "lan": row and row[4]})
-        return {"phien": session.id, "core": self._spec_view(core), "buoc": items}
+        return {"phien": session.id, "core": self._spec_view(core), "luot": run and run["luot"], "buoc": items}
 
     def decisions(self, session, core=None) -> dict:
         return {"phien": session.id, "quyet_dinh": self._decisions(session.id, core)}

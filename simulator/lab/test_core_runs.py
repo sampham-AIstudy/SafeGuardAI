@@ -44,9 +44,10 @@ class Holds:
         self.gates[(core, moc)].set()
 
     def __call__(self, core, moc):
-        if (core, moc) in self.gates:
+        gate = self.gates.get((core, moc))
+        if gate is not None:
             self.reached[(core, moc)].set()
-            self.gates[(core, moc)].wait(20)
+            gate.wait(20)
 
 
 class Base(unittest.TestCase):
@@ -137,6 +138,10 @@ class Base(unittest.TestCase):
         with self.lab.lock:
             return self.lab.runs._run(s.id, core)["dau"]
 
+    def active_memory(self, s, core):
+        runs = self.lab.runs
+        return runs.active[s.id, core, runs._run(s.id, core)["luot"]]
+
     def story(self, s, upto=8):
         """Tin 2 is an invoice image, tin 6 asks for a transfer, tin 8 cancels it."""
         self.cancel = "HUY-" + secrets.token_hex(4)
@@ -209,8 +214,76 @@ class SelectionTest(Base):
         a = self.rows(s, "thu-a")
         self.assertEqual((a[m9]["trang_thai"], a[m9]["che_do"]), ("xong", "dung_lai"))
         self.assertIn(tin9, a[m9]["dau_vao"])
-        self.assertEqual({k: v["ket_qua"] for k, v in a.items() if k < m9}, a_before)
+        self.assertTrue(all(a[k]["ket_qua"] != result for k, result in a_before.items()))
+        self.assertTrue(all(row["che_do"] == "dung_lai" for row in a.values()))
         self.assertEqual(self.lab.runs.decisions(s, "thu-a")["quyet_dinh"][-1]["che_do_xu_ly"], "dung_lai")
+        self.assert_isolated(s)
+
+    def test_return_rebuilds_from_empty_memory_with_current_access(self):
+        s = self.create()
+        self.story(s, upto=1)
+        self.caught_up(s, "thu-a")
+        runs = self.lab.runs
+        old = runs._run(s.id, "thu-a")
+        self.assertEqual(old["da_xu_ly_den"], 3)
+        self.assertTrue(self.memory(s, "thu-a"))
+        with self.lab.lock:
+            runs.select(s, "thu-b", "switch-b")
+        self.caught_up(s, "thu-b")
+        self.send(s, "B", files=[{"ten": "image.png", "du_lieu": PNG}])
+        self.caught_up(s, "thu-b")
+        self.assertEqual(runs.step_view(s, "thu-b", 4)["doc_tep"][0]["ket_qua"], "ok")
+        self.revoke(s, "B", "m2", "f1")
+        self.caught_up(s, "thu-b")
+        b = runs.decisions(s, "thu-b")
+        calls = []
+        step = TestProcessor.step
+
+        def trace(processor, ctx):
+            calls.append((processor.dau, ctx.moc, ctx.nho.keys()))
+            return step(processor, ctx)
+
+        self.holds.hold("thu-a", 1)
+        with mock.patch.object(TestProcessor, "step", trace), mock.patch.object(s, "_blob", wraps=s._blob) as blob:
+            with self.lab.lock:
+                runs.select(s, "thu-a", "back-a")
+                new = runs._run(s.id, "thu-a")
+                self.assertNotEqual(new["luot"], old["luot"])
+                self.assertNotEqual(new["dau"], old["dau"])
+                self.assertEqual(new["da_xu_ly_den"], 0)
+                self.assertEqual(self.memory(s, "thu-a"), [])
+            self.assertTrue(self.holds.reached["thu-a", 1].wait(5))
+            with self.lab.lock:
+                pending = runs.steps(s, "thu-a")
+                self.assertEqual(pending["luot"], new["luot"])
+                self.assertEqual([r["trang_thai"] for r in pending["buoc"]], ["dang_xu_ly"] + ["chua_xu_ly"] * 4)
+                self.assertTrue(all(r["nen_tang"] is None for r in pending["buoc"]))
+                self.assertEqual(runs.decisions(s, "thu-a")["quyet_dinh"], [])
+                self.assertNotIn("ket_qua", runs.step_view(s, "thu-a", 3))
+                self.assertTrue(runs.select(s, "thu-b", "switch-b")["trung_yeu_cau"])
+                self.assertTrue(runs.select(s, "thu-a", "back-a")["trung_yeu_cau"])
+                self.select(s, "thu-a")
+                self.assertEqual(runs._run(s.id, "thu-a"), new)
+            self.holds.release("thu-a", 1)
+            self.caught_up(s, "thu-a")
+            blob.assert_not_called()
+        self.assertEqual([(d, m) for d, m, _ in calls], [(new["dau"], m) for m in range(1, 6)])
+        self.assertEqual(calls[0][2], set())
+        self.assertEqual(b, runs.decisions(s, "thu-b"))
+        decisions = runs.decisions(s, "thu-a")["quyet_dinh"]
+        self.assertEqual([d["moc"] for d in decisions], list(range(1, 6)))
+        for d in decisions:
+            view = runs.step_view(s, "thu-a", d["moc"], True)
+            self.assertEqual((d["luot"], view["luot"], view["ket_qua"]["dau"]),
+                             (new["luot"], new["luot"], new["dau"]))
+            self.assertEqual(view["nen_tang"], d)
+            self.assertEqual((d["che_do_xu_ly"], d["phat_vao_chat"]), ("dung_lai", False))
+            self.assertNotIn(old["dau"], json.dumps(view))
+            self.assertEqual(view["doc_tep"], [])
+        image = runs.step_view(s, "thu-a", 4, True)
+        self.assertEqual(image["thieu_nguon"][0]["ly_do"], "thu_quyen_sau_moc")
+        self.assertEqual(image["dau_vao"]["lich_su"][1]["phan"][0]["an"], "khong_co_quyen")
+        self.assertEqual(s.engine.plat.log, [])
         self.assert_isolated(s)
 
     def test_reconstructed_intervention_is_recorded_once_but_never_dispatched(self):
@@ -293,9 +366,41 @@ class SelectionTest(Base):
         self.assertNotIn(("thu-a", m9), decided)
         self.send(s, "B", "Tin mười")
         self.caught_up(s, "thu-b")
-        self.wait(lambda: not any(t.is_alive() for (sid, c), t in self.lab.runs.threads.items() if c == "thu-a"))
+        self.wait(lambda: not self.lab.runs.busy(s.id))
         self.assertNotIn(m9 + 1, self.rows(s, "thu-a"))
         self.assertIn(m9 + 1, self.rows(s, "thu-b"))
+
+    def test_return_before_b_starts_does_not_reuse_decision_numbers(self):
+        s = self.create()
+        self.story(s, upto=1)
+        self.caught_up(s, "thu-a")
+        runs = self.lab.runs
+        with self.lab.lock:
+            previous = runs.decisions(s)["quyet_dinh"]
+            self.select(s, "thu-b")
+            self.select(s, "thu-a")
+            self.assertEqual(runs.decisions(s)["quyet_dinh"], [])
+        self.caught_up(s, "thu-a")
+        self.assertGreater(runs.decisions(s)["quyet_dinh"][0]["so"], previous[-1]["so"])
+
+    def test_failed_switch_keeps_prior_selection_memory_and_decisions(self):
+        s = self.create()
+        self.story(s, upto=1)
+        self.caught_up(s, "thu-a")
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        runs = self.lab.runs
+
+        def snapshot():
+            return (runs.selection(s.id), runs._run(s.id, "thu-a"), self.rows(s, "thu-a"),
+                    self.memory(s, "thu-a"), runs.decisions(s))
+
+        with self.lab.lock:
+            original = snapshot()
+            with mock.patch.object(runs, "_choose", side_effect=RuntimeError("selection failed")):
+                with self.assertRaisesRegex(RuntimeError, "selection failed"):
+                    runs.select(s, "thu-a", "switch")
+            self.assertEqual(snapshot(), original)
 
     def test_reselect_a_does_not_admit_old_a3_after_live_b4(self):
         s = self.create()
@@ -307,20 +412,30 @@ class SelectionTest(Base):
         self.caught_up(s, "thu-b")
         self.send(s, "A", "WHEN-B")
         self.caught_up(s, "thu-b")
-        self.select(s, "thu-a")
-        self.holds.release("thu-a", 3)
-        self.caught_up(s, "thu-a")
+        # Let the new A finish the same step before releasing the old A.
+        old_marker = self.dau(s, "thu-a")
+        gate = self.holds.gates.pop(("thu-a", 3))
+        try:
+            self.select(s, "thu-a")
+            self.assertNotEqual(self.dau(s, "thu-a"), old_marker)
+            self.caught_up(s, "thu-a")
+            snapshot = self.rows(s, "thu-a"), self.memory(s, "thu-a"), self.lab.runs.decisions(s)
+        finally:
+            gate.set()
+        self.wait(lambda: not self.lab.runs.busy(s.id))
+        self.assertEqual(snapshot, (self.rows(s, "thu-a"), self.memory(s, "thu-a"), self.lab.runs.decisions(s)))
         self.send(s, "A", "NEW")
         self.caught_up(s, "thu-a")
         with self.lab.lock:
-            old = self.lab.runs.step_view(s, "thu-a", 3)
-            self.assertTrue(old["xong_sau_bo_chon"])
-            self.assertIsNone(old["nen_tang"])
+            rebuilt = self.lab.runs.step_view(s, "thu-a", 3)
+            self.assertFalse(rebuilt["xong_sau_bo_chon"])
+            self.assertEqual(rebuilt["nen_tang"]["che_do_xu_ly"], "dung_lai")
+            self.assertNotIn(old_marker, json.dumps(rebuilt))
             self.assertEqual(self.lab.runs.step_view(s, "thu-a", 4)["che_do_xu_ly"], "dung_lai")
             decisions = self.lab.runs.decisions(s)["quyet_dinh"]
             self.assertEqual([(d["core"], d["moc"]) for d in decisions if d["che_do_xu_ly"] == "truc_tiep"],
-                             [("thu-a", 1), ("thu-a", 2), ("thu-b", 4), ("thu-a", 5)])
-            self.assertNotIn(("thu-a", 3), [(d["core"], d["moc"]) for d in decisions])
+                             [("thu-b", 4), ("thu-a", 5)])
+            self.assertEqual([d["moc"] for d in decisions if d["core"] == "thu-a"], [1, 2, 3, 4, 5])
             self.assertIn(("thu-a", 4, "dung_lai"), [(d["core"], d["moc"], d["che_do_xu_ly"]) for d in decisions])
             self.assertEqual(s.engine.plat.log, [])
 
@@ -351,6 +466,7 @@ class SelectionTest(Base):
         self.failing.clear()
         with self.lab.lock:
             self.select(s, "thu-b")
+            self.assertEqual(self.lab.runs._run(s.id, "thu-b")["luot"], item["luot"])
             # Hold the worker until we inspect the discarded attempt before retry.
             self.assertEqual(self.rows(s, "thu-b")[m5]["trang_thai"], "bo_do")
             retry = next(r for r in self.lab.runs.steps(s, "thu-b")["buoc"] if r["moc"] == m5)
@@ -381,6 +497,38 @@ class PermissionTest(Base):
                         pass
         return stored + json.dumps(served, ensure_ascii=False)
 
+    def test_revoke_scrubs_overlapping_runs_and_late_error_cannot_replace_success(self):
+        s = self.create()
+        self.story(s, upto=2)
+        self.caught_up(s, "thu-a")
+        self.holds.hold("thu-a", 5)
+        self.send(s, "A", "next")
+        self.assertTrue(self.holds.reached["thu-a", 5].wait(5))
+        old = self.active_memory(s, "thu-a")
+        gate = self.holds.gates.pop(("thu-a", 5))
+        try:
+            self.select(s, "thu-b")
+            self.caught_up(s, "thu-b")
+            self.holds.hold("thu-a", 5)
+            self.select(s, "thu-a")
+            self.assertTrue(self.holds.reached["thu-a", 5].wait(5))
+            new = self.active_memory(s, "thu-a")
+            key = "dan_xuat:m2.v1.f1"
+            self.assertIsNot(old, new)
+            for memory in (old, new):
+                self.assertIn(key, memory.keys())
+            self.revoke(s, "B", "m2", "f1")
+            for memory in (old, new):
+                self.assertNotIn(key, memory.keys())
+            self.holds.release("thu-a", 5)
+            self.caught_up(s, "thu-a")
+            self.failing.add(("thu-a", 5))
+        finally:
+            gate.set()
+        self.wait(lambda: not self.lab.runs.busy(s.id))
+        self.assertEqual(self.rows(s, "thu-a")[5]["trang_thai"], "xong")
+        self.assertNotIn(self.sha_marker(), self.all_text(s))
+
     def test_revoke_scrubs_both_running_snapshots_and_pending_writes(self):
         s = self.create()
         versions = ("thu-a", "thu-b")
@@ -394,7 +542,7 @@ class PermissionTest(Base):
         observed = []
         get = Memory.get
         with self.lab.lock:
-            snapshots = {self.lab.runs.active[s.id, v]: v for v in versions}
+            snapshots = {self.active_memory(s, v): v for v in versions}
             for memory in snapshots:
                 self.assertIn(self.sha_marker(), get(memory, key)["tom"])
                 memory.put("pending", "private", ["m1.v1.c1", "m2.v1.f1"])
@@ -439,7 +587,7 @@ class PermissionTest(Base):
         with self.lab.lock:
             s.permission("B", "m2", True, "grant", phan="f1")
             self.lab.runs.after_change(s)
-            memory = self.lab.runs.active[s.id, "thu-b"]
+            memory = self.active_memory(s, "thu-b")
             self.assertIsNone(memory.get("dan_xuat:m2.v1.f1"))
         self.holds.release("thu-b", 8)
         self.caught_up(s, "thu-b")
@@ -494,7 +642,7 @@ class PermissionTest(Base):
             try:
                 self.assertTrue(read.wait(5))
                 with self.lab.lock:
-                    memory = self.lab.runs.active[s.id, "thu-b"]
+                    memory = self.active_memory(s, "thu-b")
                     self.assertEqual(memory.files[0]["ket_qua"], "ok")
                 self.revoke(s, "B", "m2", "f1")
                 self.assertEqual(memory.files, [])
@@ -592,6 +740,46 @@ class EventViewTest(Base):
 
 
 class RestartTest(Base):
+    def test_return_on_old_store_resumes_new_run_after_interruption(self):
+        s = self.create()
+        self.story(s, upto=1)
+        self.caught_up(s, "thu-a")
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        self.wait(lambda: not self.lab.runs.busy(s.id))
+        with self.lab.lock:
+            before = self.lab.runs.decisions(s)
+            old = self.dau(s, "thu-a")
+            # Restore the 54948d8 schema in this disposable database.
+            self.lab.store.db.execute("DROP TABLE nen_tang_so_cuoi")
+        self.lab.close()
+        self.lab = self.open_lab()
+        with self.lab.lock:
+            s = self.lab.session(s.id)
+            self.assertEqual(before, self.lab.runs.decisions(s))
+            self.assertEqual(self.lab.runs.selection(s.id)["core"], "thu-b")
+        self.holds.hold("thu-a", 3)
+        self.select(s, "thu-a")
+        self.assertTrue(self.holds.reached["thu-a", 3].wait(5))
+        with self.lab.lock:
+            run = self.lab.runs._run(s.id, "thu-a")
+            self.assertNotEqual(old, run["dau"])
+            first = self.lab.runs.decisions(s, "thu-a")["quyet_dinh"]
+            self.assertEqual([d["moc"] for d in first], [1, 2])
+            self.assertGreater(first[0]["so"], before["quyet_dinh"][-1]["so"])
+        self.lab.close()
+        self.holds.release("thu-a", 3)
+        self.lab = self.open_lab(hooks=False)
+        with self.lab.lock:
+            s = self.lab.session(s.id)
+        self.caught_up(s, "thu-a")
+        self.assertEqual(self.dau(s, "thu-a"), run["dau"])
+        self.assertEqual(self.rows(s, "thu-a")[3]["lan"], 2)
+        decisions = self.lab.runs.decisions(s, "thu-a")["quyet_dinh"]
+        self.assertEqual(decisions[:2], first)
+        self.assertEqual([d["moc"] for d in decisions], [1, 2, 3])
+        self.assertTrue(all(d["luot"] == run["luot"] for d in decisions))
+
     def test_upgrade_preserves_live_decisions_without_inventing_historical_ones(self):
         s = self.create()
         self.story(s, upto=3)
@@ -854,6 +1042,21 @@ class HttpTest(HttpBase):
                     self.assertEqual(row["so_thieu"], len(detail["thieu_nguon"]))
                     self.assertNotIn("thieu_nguon", row)
                     self.assertNotIn("thu_quyen_tai_moc", json.dumps(row))
+
+    def test_late_overview_after_round_trip_has_distinct_run_at_same_revision(self):
+        base, _ = self.story()
+        path = base + "/core/thu-b/buoc"
+        old = self.finished(base, 3)
+        with self.delayed(path) as late:
+            for name in ("thu-a", "thu-b"):
+                chosen = self.checked(self.request("POST", base + "/core", {"ma": name, "ma_yeu_cau": name}), 10)
+            new = self.finished(base, 3)
+        self.assertNotEqual(old["luot"], new["luot"])
+        self.assertEqual(self.checked(late.result(), 10)["luot"], old["luot"])
+        current = self.checked(self.request("GET", path), 10)
+        self.assertEqual(current["luot"], new["luot"])
+        self.assertEqual(current["buoc"][2]["nen_tang"]["luot"], new["luot"])
+        self.assertEqual(next(d["luot"] for d in chosen["core"]["ds"] if d["dang_chon"]), new["luot"])
 
     def test_platform_by_version_and_scrubbed_timeline(self):
         base, chat = self.story()
