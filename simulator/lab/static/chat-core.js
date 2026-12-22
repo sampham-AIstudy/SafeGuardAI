@@ -41,13 +41,13 @@ var ChatCore = (function () {
   function quoteView(reply, name) {
     if (!reply) return null;
     const title = reply.nguoi_gui ? `Trả lời ${name(reply.nguoi_gui)}` : "Trả lời";
-    if (reply.trang_thai === "khong_co") return { tieu_de: "Trả lời", chu: "Tin gốc không còn", ghi_chu: null, dieu_huong: false, khoa: false, mat: true };
-    if (reply.trang_thai === "thu_hoi") return { tieu_de: title, chu: "Tin gốc đã thu hồi", ghi_chu: null, dieu_huong: false, khoa: false, mat: true };
+    if (reply.trang_thai === "khong_co") return { tieu_de: "Trả lời", chu: "Tin gốc không còn", ghi_chu: null, dieu_huong: false, mat: true };
+    if (reply.trang_thai === "thu_hoi") return { tieu_de: title, chu: "Tin gốc đã thu hồi", ghi_chu: null, dieu_huong: false, mat: true };
     const text = reply.noi_dung || fileSummary(reply.tep) || "(không có chữ)";
     return {
       tieu_de: title, chu: text.length > 140 ? `${text.slice(0, 139)}…` : text,
       ghi_chu: reply.trang_thai === "da_sua" ? `bản ${reply.ban} · tin gốc đã sửa sau đó` : null,
-      dieu_huong: true, khoa: reply.safeguard_doc_duoc === false, mat: false,
+      dieu_huong: true, mat: false,
     };
   }
 
@@ -128,41 +128,6 @@ var ChatCore = (function () {
     return { ok: !errors.length, errors, warnings, total };
   }
 
-  // Include permissions in the message transaction. flags[i] maps to
-  // part f{i+1}. Include c1 only when text exists.
-  // Preserve independent permissions when reordering.
-  function sendPermissions(flags, hasText, chu) {
-    const out = Object.fromEntries(flags.map((v, i) => [`f${i + 1}`, !!v]));
-    if (hasText || !flags.length) out.c1 = !!chu;
-    return out;
-  }
-
-  // List current per-item permissions in tray order followed by any pending recording.
-  // Drive labels, file controls and item icons from these values.
-  function pendingFileFlags(tray, rec) {
-    const flags = tray.map((t) => !!t.doc);
-    if (rec && rec.stage === "nghe_lai") flags.push(!!rec.doc);
-    return flags;
-  }
-
-  // Send voice as f1 with the recording's own permission.
-  function voicePermissions(rec) {
-    return sendPermissions([!!rec.doc], false, false);
-  }
-
-  // Summarize text and pending attachment access on the composer button.
-  function shareLabel(chu, flags) {
-    const parts = [!!chu].concat(flags.map(Boolean));
-    const on = parts.filter(Boolean).length;
-    if (on === parts.length) return { text: "🛡 Safeguard đọc", off: false };
-    if (on === 0) return { text: "🔒 Safeguard không đọc", off: true };
-    const files = flags.filter(Boolean).length;
-    const what = [];
-    if (chu) what.push("chữ");
-    if (files) what.push(files === flags.length ? "tệp" : `${files}/${flags.length} tệp`);
-    return { text: `🛡 Safeguard đọc ${what.join(" + ")}`, off: true };
-  }
-
   function fmtSize(bytes) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
@@ -226,17 +191,15 @@ var ChatCore = (function () {
       && (c.can_bao_nhan || []).some((item) => !pending.has(`${item.tin}@${item.ban}:nhan`))).map((c) => c.id);
   }
 
-  // Keep text, reply target, tray and permissions in each conversation draft.
-  // Keep text access and new attachment defaults independent across conversations.
+  // Keep text, reply target and tray in each conversation draft.
   function draftOf(drafts, id) {
     const d = drafts.get(id);
-    return d ? { text: d.text, replyTo: d.replyTo, tray: d.tray, share: { ...d.share } }
-      : { text: "", replyTo: null, tray: [], share: { chu: true, tep: true } };
+    return d ? { text: d.text, replyTo: d.replyTo, tray: d.tray } : { text: "", replyTo: null, tray: [] };
   }
 
-  // Save the outgoing draft including permissions and restore the next one.
+  // Save the outgoing draft and restore the next one.
   function switchDraft(drafts, from, to, current) {
-    drafts.set(from, { text: current.text, replyTo: current.replyTo, tray: current.tray, share: { ...current.share } });
+    drafts.set(from, { text: current.text, replyTo: current.replyTo, tray: current.tray });
     return draftOf(drafts, to);
   }
 
@@ -264,35 +227,16 @@ var ChatCore = (function () {
     return out;
   }
 
-  // Select every part initially. Untouched controls follow the current
-  // source permission and the server resolves it when writing the copy.
+  // Select every part initially.
   function forwardDefaults(message) {
-    const parts = (message && message.phan) || [];
-    return parts.map((p) => ({ ma: p.ma, chon: true, doc: !(message.quyen_phan && message.quyen_phan[p.ma] === false), chu_dong: false }));
-  }
-
-  // Refresh untouched controls when source permissions change. Preserve overrides.
-  // Return true when the dialog needs redrawing.
-  function forwardLive(choices, quyenPhan) {
-    let changed = false;
-    for (const c of choices) {
-      if (c.chu_dong || !quyenPhan) continue;
-      const doc = quyenPhan[c.ma] !== false;
-      if (doc !== c.doc) { c.doc = doc; changed = true; }
-    }
-    return changed;
+    return ((message && message.phan) || []).map((p) => ({ ma: p.ma, chon: true }));
   }
 
   // Build the request or return null for incomplete selection.
-  // Send only explicit overrides in quyen. Resolve all other permissions at write time.
   function forwardBody(message, choices, dest) {
     const picked = choices.filter((c) => c.chon);
     if (!dest || !picked.length) return null;
-    const quyen = {};
-    for (const c of picked) if (c.chu_dong) quyen[c.ma] = !!c.doc;
-    const body = { tin: message.tin, den: dest, phan: picked.map((c) => c.ma), ban: message.ban };
-    if (Object.keys(quyen).length) body.quyen = quyen;
-    return body;
+    return { tin: message.tin, den: dest, phan: picked.map((c) => c.ma), ban: message.ban };
   }
 
   // Where a message may go right now. With several conversations, only to the one whose state is on screen:
@@ -323,7 +267,7 @@ var ChatCore = (function () {
   }
 
   // Where the Lab page's mốc go in one conversation. Every mốc has exactly one place, in mốc order: a message
-  // carries the mốc that sent it, and everything later (an edit, a permission change, a recall) is a line of its own.
+  // carries the mốc that sent it, and everything later (an edit, a recall, an access change in an old session) is a line of its own.
   // An edit must not move onto the bubble: the version chosen may have changed between sending and editing.
   // Returns sent: Map(tin -> its sending mốc) and lines: [{ at, item } | { at, mark }] sorted by position.
   function placeMoc(items, marks, conv) {
@@ -335,6 +279,6 @@ var ChatCore = (function () {
     return { sent, lines: lines.sort((a, b) => a.at - b.at) };
   }
 
-  return { placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
-    micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardLive, forwardBody };
+  return { placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
+    micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardBody };
 })();

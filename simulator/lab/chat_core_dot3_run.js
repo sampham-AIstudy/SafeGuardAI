@@ -43,19 +43,13 @@ const loadedTin = [{ tin: "m6", ban: 2, cua_toi: false, thu_hoi: false, da_bao: 
 assert.deepEqual(plain(C.receiptsToSend(loadedTin, new Set(["m6@2"]), false, new Set())),
   [{ tin: "m6", ban: 2, muc: "nhan" }, { tin: "m7", ban: 1, muc: "nhan" }]);
 
-// D18 case 2. Safeguard permissions belong to each conversation draft.
+// Each conversation keeps its own draft. Reading access is no longer part of a draft (#9409).
 const drafts = new Map();
-assert.deepEqual(plain(C.draftOf(drafts, "hoi-thoai-2")), { text: "", replyTo: null, tray: [], share: { chu: true, tep: true } });
-const share = { chu: false, tep: false };                       // Mây blocks draft text for Bút.
-drafts.set("hoi-thoai-2", { text: "Bản nháp riêng Mây và Bút", replyTo: null, tray: [], share: { ...share } });
-Object.assign(share, C.draftOf(drafts, "hoi-thoai-1").share);  // Switch to a fresh default draft for Sỏi.
-share.chu = true;                                               // Allow text in the chat with Sỏi.
-drafts.set("hoi-thoai-1", { text: "", replyTo: null, tray: [], share: { ...share } });
-const back = C.draftOf(drafts, "hoi-thoai-2");
-assert.deepEqual(plain(back.share), { chu: false, tep: false });
-back.share.chu = true;                                          // Return a copy without changing saved state.
-assert.equal(drafts.get("hoi-thoai-2").share.chu, false);
-assert.deepEqual(plain(C.sendPermissions([], true, C.draftOf(drafts, "hoi-thoai-2").share.chu)), { c1: false });
+assert.deepEqual(plain(C.draftOf(drafts, "hoi-thoai-2")), { text: "", replyTo: null, tray: [] });
+drafts.set("hoi-thoai-2", { text: "Bản nháp riêng Mây và Bút", replyTo: { tin: "m1", ban: 1 }, tray: [{ n: "a.png" }] });
+assert.deepEqual(plain(C.draftOf(drafts, "hoi-thoai-1")), { text: "", replyTo: null, tray: [] });
+assert.deepEqual(plain(C.draftOf(drafts, "hoi-thoai-2")), { text: "Bản nháp riêng Mây và Bút", replyTo: { tin: "m1", ban: 1 }, tray: [{ n: "a.png" }] });
+for (const removed of ["sendPermissions", "forwardLive", "pendingFileFlags", "voicePermissions", "shareLabel"]) assert.equal(C[removed], undefined);
 
 // Destination-only readers lack nguon and cannot navigate to the source.
 assert.deepEqual(plain(C.forwardLabel({ tac_gia: "B", tac_gia_ten: "Sỏi", ban: 1 }, "C")),
@@ -70,27 +64,15 @@ assert.equal(gone.nguon, "tin gốc đã thu hồi");
 assert.equal(gone.dieu_huong, false);
 assert.equal(C.forwardLabel(undefined, "A"), null);
 
-// Forwarding defaults follow current source permissions.
+// Forwarding picks parts only. An old session's quyen_phan is ignored, and no access field is ever sent (#9409).
 const message = { tin: "m4", ban: 2, phan: [{ ma: "c1", loai: "chu" }, { ma: "f1", loai: "tep" }, { ma: "f2", loai: "tep" }], quyen_phan: { c1: true, f1: false, f2: true } };
 const choices = C.forwardDefaults(message);
-assert.deepEqual(plain(choices), [{ ma: "c1", chon: true, doc: true, chu_dong: false }, { ma: "f1", chon: true, doc: false, chu_dong: false },
-  { ma: "f2", chon: true, doc: true, chu_dong: false }]);
+assert.deepEqual(plain(choices), [{ ma: "c1", chon: true }, { ma: "f1", chon: true }, { ma: "f2", chon: true }]);
 assert.equal(C.forwardBody(message, choices, null), null);
-// Omit quyen for defaults so the server resolves them at send time.
 assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2")), { tin: "m4", den: "hoi-thoai-2", phan: ["c1", "f1", "f2"], ban: 2 });
-// Untouched controls follow f2 revocation while explicit choices persist.
 choices[0].chon = false;
-choices[1].doc = true; choices[1].chu_dong = true;
-assert.equal(C.forwardLive(choices, { c1: true, f1: false, f2: false }), true);
-assert.deepEqual(plain(choices.map((c) => [c.ma, c.doc, c.chu_dong])), [["c1", true, false], ["f1", true, true], ["f2", false, false]]);
-assert.equal(C.forwardLive(choices, { c1: true, f1: false, f2: false }), false);
-assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2")),
-  { tin: "m4", den: "hoi-thoai-2", phan: ["f1", "f2"], quyen: { f1: true }, ban: 2 });
-// Choosing the default explicitly still counts as an override.
-choices[2].doc = false; choices[2].chu_dong = true;
-assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2").quyen), { f1: true, f2: false });
+assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2")), { tin: "m4", den: "hoi-thoai-2", phan: ["f1", "f2"], ban: 2 });
 assert.equal(C.forwardBody(message, choices.map((c) => ({ ...c, chon: false })), "hoi-thoai-2"), null);
-assert.deepEqual(plain(C.forwardDefaults({ tin: "m1", ban: 1, phan: [{ ma: "c1", loai: "chu" }] })), [{ ma: "c1", chon: true, doc: true, chu_dong: false }]);
 
 // Inspector filtering, per-chat cards and forwarding evidence
 const rows = [

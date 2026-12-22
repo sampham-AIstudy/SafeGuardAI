@@ -267,7 +267,8 @@ const LabCore = (() => {
     da_sua_sau_moc: "Tin đã sửa sau mốc này",
   };
   const HIDDEN = {
-    khong_co_quyen: "Core nhận: không có quyền",
+    thieu_nguon: "Core không nhận phần này",
+    khong_co_quyen: "Core nhận: không có quyền",   // Steps stored before #9409.
     thu_quyen: "Đã thu quyền đọc",
     thu_hoi: "Tin đã thu hồi",
     thu_quyen_sau_xu_ly: "Thu quyền sau khi xử lý; đã gỡ khỏi bản ghi",
@@ -276,8 +277,8 @@ const LabCore = (() => {
   const missingText = (code) => MISSING[code] || code;
   const hiddenText = (code) => HIDDEN[code] || code;
 
-  // Why a part the processor received as an:"khong_co_quyen" was unreadable: match tin, ban and phan exactly in
-  // the step's own thieu_nguon (§5.3). Returns the reason code or null when the step does not say.
+  // Why a part the processor received as an:"thieu_nguon" (or "khong_co_quyen" in steps stored before #9409) was
+  // missing: match tin, ban and phan exactly in the step's own thieu_nguon (§5.3). Returns the reason code or null when the step does not say.
   function missingFor(step, tin, ban, phan) {
     const hit = ((step && step.thieu_nguon) || []).find((m) => m.tin === tin && Number(m.ban) === Number(ban) && m.phan === phan);
     return hit ? hit.ly_do : null;
@@ -481,7 +482,7 @@ const LabCore = (() => {
 
   // Plain words for a failed request: HTTP status when the server answered, otherwise a lost connection.
   function failText(error) {
-    if (error && error.code === "khong_co_phien_ban_quyen") return "phản hồi thiếu hoặc mâu thuẫn số phiên bản quyền";
+    if (error && error.code === "khong_co_phien_ban_quyen") return "phản hồi thiếu hoặc mâu thuẫn số kiểm nguồn";
     if (error && error.name === "TimeoutError") return "máy chủ không trả lời kịp";
     if (error && error.status) return `máy chủ trả lỗi HTTP ${error.status}${error.code ? ` (${error.code})` : ""}`;
     return "mất kết nối tới máy chủ";

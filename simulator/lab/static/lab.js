@@ -364,7 +364,7 @@ function applyCore(block) {
     clearPreviews();
     G.bump("buoc");
     if (before !== undefined && before !== null && block.dang_chon) {
-      announce(`Core xử lý: ${C.coreName(C.selectedEntry(block))}. Bản này tự xử lý lịch sử được phép rồi nhận tin mới.`);
+      announce(`Core xử lý: ${C.coreName(C.selectedEntry(block))}. Bản này tự xử lý các mốc còn thiếu rồi nhận tin mới.`);
     }
   }
 }
@@ -435,8 +435,8 @@ function renderPop() {
   });
   const rules = el("details", { class: "pop-more" }, el("summary", {}, "Cách chọn hoạt động"),
     el("ul", { class: "small" },
-      el("li", {}, "Mỗi lúc chỉ một bản xử lý phiên. Bản mới chọn dựng lại lịch sử được phép từ đầu, rồi nhận tin mới; bản bỏ chọn dừng."),
-      el("li", {}, "Quyền đọc tính theo lúc tin đến. Phần bị rút quyền sau đó được gỡ khỏi bản ghi."),
+      el("li", {}, "Mỗi lúc chỉ một bản xử lý phiên. Lần đầu chọn, bản đó tự xử lý từ đầu phiên rồi nhận tin mới; bản bỏ chọn dừng."),
+      el("li", {}, "Chọn lại một bản cũ: kết quả đã có được giữ nguyên, bản đó chỉ xử lý tiếp các mốc còn thiếu."),
       el("li", {}, "Nền tảng ghi quyết định riêng cho từng bản. Chat không hiện cảnh báo mới cho tin cũ."),
       el("li", {}, "Lab chưa có cách bỏ chọn mọi bản.")));
   const body = el("div", { class: "core-pop", id: "corepop", role: "dialog", "aria-label": "Chọn Core xử lý" },
@@ -446,7 +446,9 @@ function renderPop() {
     block.nhan_che_do ? el("div", { class: "small muted pop-mode" }, block.nhan_che_do) : null,
     keepOpen(ui, "pop-rules", rules));
   body.hidden = false;
-  replaceKeepingPlace(pop, body);
+  const top = pop.scrollTop;
+  const now = replaceKeepingPlace(pop, body);
+  if (now !== pop && top) now.scrollTop = top;
 }
 
 function setPop(open, refocus = false) {
@@ -736,7 +738,7 @@ function renderStrip() {
   const side = el("div", { class: "dai-side", id: "daiside" },
     el("span", { class: "small muted dai-sum" }, `${events.length} mốc${review ? ` · ▲ ${review}` : ""}`),
     keepOpen(ui, "dai-help", el("details", { class: "dai-help" },
-      el("summary", { title: "Chú giải dải mốc", "aria-label": "Chú giải dải mốc" }, "?"),
+      el("summary", { title: "Chú giải dải mốc", "aria-label": "Chú giải dải mốc" }, icon("question") || "?"),
       el("div", { class: "dai-legend small" },
         el("p", {}, "Mỗi cột là một mốc giao Core. Ba hàng: Đầu vào · Nhận định · Nền tảng."),
         el("ul", {},
@@ -783,7 +785,7 @@ function renderDong() {
   const rows = withMarks(events, modeMarks(), line, (ev) => {
     const label = C.eventLabel(ev, people(), convs());
     const c = C.cells(ev, stepItem(ev.moc));
-    const st = ev.giao_core ? C.listState(stepItem(ev.moc)) : { code: "khong_giao_core", text: "không giao Core" };
+    const st = ev.giao_core ? C.listState(stepItem(ev.moc) || { trang_thai: "chua_xu_ly" }) : { code: "khong_giao_core", text: "không giao Core" };
     const on = S.open && ev.moc === S.moc;
     const other = conv && convOfEvent(ev) && convOfEvent(ev) !== conv;
     const sub = snippets.get(ev.moc);
@@ -909,12 +911,12 @@ function goButton(tin, key, text = "Tới tin", ban = null) {
 function partRow(message, part, owner) {
   const id = `${message.tin}.v${message.ban}.${part.ma}`;
   if (part.an) {
-    // What the processor got was "no access"; the step's own thieu_nguon says why (§5.3), matched on tin, ban, phan.
-    const why = part.an === "khong_co_quyen" && owner === "input" ? C.missingFor(viewStep(), message.tin, message.ban, part.ma) : null;
+    // The processor only got a hidden mark; the step's own thieu_nguon says why (§5.3), matched on tin, ban, phan.
+    const why = (part.an === "thieu_nguon" || part.an === "khong_co_quyen") && owner === "input" ? C.missingFor(viewStep(), message.tin, message.ban, part.ma) : null;
     const pv = previews.get(id);
     const denied = pv && pv.state === "che" && pv.view === `${selected()}@${S.moc}` ? ` · Ảnh đã bị che: ${pv.text}.` : "";
     return el("li", { class: "part hidden" }, el("span", { class: "pk" }, C.partWord(part)),
-      el("span", { class: "muted" }, (why ? `Core nhận: không có quyền · ${C.missingText(why)}` : C.hiddenText(part.an)) + denied));
+      el("span", { class: "muted" }, (C.hiddenText(part.an) + (why ? ` · ${C.missingText(why)}` : "")) + denied));
   }
   if (part.loai === "chu") return el("li", { class: "part" }, el("span", { class: "pk" }, "chữ"), el("span", { class: "quote-text" }, part.noi_dung));
   const canPreview = part.dang === "anh" && owner === "input";
@@ -924,13 +926,13 @@ function partRow(message, part, owner) {
   let preview = null;
   if (live && live.state === "ok" && !shown(live)) {
     // Bytes arrived but their revision is not confirmed by a check sent afterwards (or is already older).
-    preview = el("span", { class: "small muted", ...pvKey }, "Đang kiểm lại quyền đọc ảnh…");
+    preview = el("span", { class: "small muted", ...pvKey }, "Đang kiểm lại nguồn ảnh…");
   } else if (canPreview && (!live || live.state === "loi")) {
     preview = [live ? el("span", { class: "small bad" }, `Không tải được ảnh: ${live.text}.`) : null,
       el("button", { type: "button", class: "small", ...pvKey, onclick: () => loadPreview(message.tin, message.ban, part.ma, id) },
         icon("image"), live ? "Thử lại" : "Xem ảnh")];
-  } else if (live && live.state === "dang") preview = el("span", { class: "small muted", ...pvKey }, "Đang tải ảnh theo quyền hiện tại…");
-  else if (live && live.state === "ok") preview = el("img", { class: "pv", src: live.url, alt: `Ảnh ${message.tin} bản ${message.ban} được phép đọc` });
+  } else if (live && live.state === "dang") preview = el("span", { class: "small muted", ...pvKey }, "Đang tải ảnh…");
+  else if (live && live.state === "ok") preview = el("img", { class: "pv", src: live.url, alt: `Ảnh ${message.tin} bản ${message.ban}` });
   else if (live) preview = el("span", { class: "small muted", ...pvKey }, live.state === "che" ? `Ảnh đã bị che: ${live.text}.` : `Không có ảnh: ${live.text}.`);
   return el("li", { class: "part" }, el("span", { class: "pk" }, C.partWord(part)),
     el("span", {}, `${part.ten || part.ma}${part.kich_thuoc ? ` · ${Math.max(1, Math.round(part.kich_thuoc / 1024))} KB` : ""}`),
@@ -997,7 +999,7 @@ function renderStep() {
   if (S.denied) { out.append(deniedNote()); return replaceKeepingPlace(box, out); }
   if (legacy()) {
     out.append(section("note", "Phiên cũ", el("p", {}, `Hệ ${block.core_cu ? block.core_cu.ma : "cũ"} của phiên này đã tắt. Lab mới không chạy lại hệ cũ, kể cả khi mở lại hay xem bản ghi.`),
-      el("p", { class: "muted" }, "Chat, quyền, biên nhận, tệp và thẻ đã lưu vẫn mở trong Chat. Bản ghi phân tích của hệ cũ chưa có cách đọc an toàn trong Lab mới.")));
+      el("p", { class: "muted" }, "Chat, biên nhận, tệp và thẻ đã lưu vẫn mở trong Chat. Bản ghi phân tích của hệ cũ chưa có cách đọc an toàn trong Lab mới.")));
     return replaceKeepingPlace(box, out);
   }
   if (S.selecting) {
@@ -1012,9 +1014,9 @@ function renderStep() {
     const fail = S.indexError || S.revError;
     if (ev && indexShown()) out.append(eventSection(ev));
     else if (fail || S.index) out.append(el("div", { class: `head ${fail ? "bad" : "wait"}`, role: fail ? "alert" : null },
-      el("b", {}, fail ? "Không tải được sự kiện" : "Đang kiểm lại quyền đọc"),
-      el("p", {}, fail ? `${S.indexError ? `Danh sách mốc: ${S.indexError}` : `Phiên bản quyền đọc: ${S.revError}`}. Nội dung sự kiện tạm ẩn. Đang thử lại mỗi giây.`
-        : "Nội dung sự kiện chỉ hiện khi danh sách mốc theo quyền hiện tại được xác nhận.")));
+      el("b", {}, fail ? "Không tải được sự kiện" : "Đang kiểm lại nguồn"),
+      el("p", {}, fail ? `${S.indexError ? `Danh sách mốc: ${S.indexError}` : `Kiểm nguồn: ${S.revError}`}. Nội dung sự kiện tạm ẩn. Đang thử lại mỗi giây.`
+        : "Nội dung sự kiện chỉ hiện khi máy chủ xác nhận danh sách mốc còn đúng.")));
     return replaceKeepingPlace(box, out);
   }
   if (!S.moc) { out.append(el("p", { class: "muted" }, "Chọn một mốc để xem.")); return replaceKeepingPlace(box, out); }
@@ -1026,31 +1028,31 @@ function renderStep() {
     // file-read mark, derived key or image.
     const fail = err ? err.text : S.revError;
     const expired = !err && !S.revError && S.stepKey === key && R.why(S.stepMeta, gateNow()) === "mat";
-    const title = err ? "Không tải được bản ghi" : S.revError ? "Không kiểm được quyền đọc" : R.v.hold ? "Đang đổi quyền đọc"
-      : expired ? "Quá hạn xác nhận quyền đọc" : "Đang kiểm lại quyền đọc";
+    const title = err ? "Không tải được bản ghi" : S.revError ? "Không kiểm được nguồn" : R.v.hold ? "Đang thu hồi tin"
+      : expired ? "Quá hạn xác nhận nguồn" : "Đang kiểm lại nguồn";
     const text = err
-      ? `${name} tại mốc ${S.moc}: ${err.text}. Lab không hiện bản ghi cũ khi chưa kiểm lại quyền đọc. Đang thử lại mỗi giây.`
+      ? `${name} tại mốc ${S.moc}: ${err.text}. Lab không hiện bản ghi cũ khi chưa kiểm lại nguồn. Đang thử lại mỗi giây.`
       : S.revError
-        ? `Hỏi phiên bản quyền đọc: ${S.revError}. Lab che bản ghi, trích đoạn, dấu đọc tệp và ảnh cho tới khi kiểm lại được.`
+        ? `Kiểm nguồn: ${S.revError}. Lab che bản ghi, trích đoạn, dấu đọc tệp và ảnh cho tới khi kiểm lại được.`
         : expired
           ? `Chưa có xác nhận mới trong ${R.validMs / 1000} giây. Lab che bản ghi, trích đoạn, dấu đọc tệp và ảnh cho tới khi có.`
-          : `Bản ghi của ${name} tại mốc ${S.moc} chỉ hiện khi máy chủ xác nhận quyền hiện tại, trong vòng ${R.validMs / 1000} giây.`;
+          : `Bản ghi của ${name} tại mốc ${S.moc} chỉ hiện khi máy chủ vừa xác nhận nguồn còn đúng, trong vòng ${R.validMs / 1000} giây.`;
     const denied = [...previews.values()].find((p) => p.state === "che" && p.view === key);
     out.append(el("div", { class: `head ${fail ? "bad" : "wait"}`, role: fail ? "alert" : null, "aria-busy": fail ? null : "true" },
       el("b", {}, title), el("p", {}, text),
-      denied ? el("p", { class: "small" }, `Ảnh ${denied.tin} bản ${denied.ban} đã bị che: ${denied.text}. Lab che toàn bộ bản ghi đã đọc trước đó và tải lại theo quyền hiện tại.`) : null,
+      denied ? el("p", { class: "small" }, `Ảnh ${denied.tin} bản ${denied.ban} đã bị che: ${denied.text}. Lab che toàn bộ bản ghi đã đọc trước đó và tải lại.`) : null,
       S.indexError ? el("p", { class: "small bad" }, `Danh sách mốc: ${S.indexError}. Đang thử lại.`) : null));
     if (ev) out.append(...[affectedSection(ev), eventSection(ev)].filter(Boolean));
     return replaceKeepingPlace(box, out);
   }
   const head = C.stepHeadline(step, name, entry, coreMocs());
   out.append(el("div", { class: `head ${head.tone}` },
-    err ? el("p", { class: "small bad" }, `Lần tải lại gần nhất lỗi: ${err.text}. Bản đang hiện đã kiểm quyền với ${S.stepMeta.rev} sự kiện và chưa có sự kiện nào sau đó.`) : null,
+    err ? el("p", { class: "small bad" }, `Lần tải lại gần nhất lỗi: ${err.text}. Bản đang hiện đã kiểm nguồn với ${S.stepMeta.rev} sự kiện và chưa có sự kiện nào sau đó.`) : null,
     el("div", { class: "head-line" }, el("b", {}, head.title), el("span", { class: "muted" }, ` · ${name} · mốc ${step.moc}`), step.lan > 1 ? el("span", { class: "muted" }, ` · lần ${step.lan}`) : null),
     head.text ? el("p", {}, head.text) : null,
     step.loi ? el("p", { class: "mono small bad" }, step.loi) : null,
     step.xong_sau_bo_chon ? el("p", { class: "flag" }, `Kết quả về sau khi ${name} bị bỏ chọn. Chỉ thuộc ${name}, không đi tới nền tảng.`) : null,
-    step.can_xet_lai ? el("p", { class: "flag warn" }, icon("alert"), `Cần xét lại: kết quả dựa trên nguồn nay không còn được đọc (${(step.an_sau_xu_ly || []).map((s) => C.sourceLabel(s, S.index, people())).join(", ")}). Phần đó đã gỡ khỏi bản ghi.`) : null));
+    step.can_xet_lai ? el("p", { class: "flag warn" }, icon("alert"), `Cần xét lại: kết quả dựa trên nguồn nay đã gỡ (${(step.an_sau_xu_ly || []).map((s) => C.sourceLabel(s, S.index, people())).join(", ")}). Phần đó đã gỡ khỏi bản ghi.`) : null));
   if (ev) out.append(...[affectedSection(ev)].filter(Boolean));
   if (step.trang_thai === "xong") {
     out.append(...[factsRow(step), inputSection(step), assessmentSection(step), platformSection(step, name), usedSection(step), gapSection(step)].filter(Boolean));
@@ -1070,7 +1072,7 @@ function helpFold() {
       el("li", {}, "Nhận định là của Core. Cảnh báo là quyết định của nền tảng, không phải Core."),
       el("li", {}, "Dựng lại: bản được chọn xử lý lịch sử sau khi chọn. Quyết định lúc đó chỉ được ghi lại, không gửi vào Chat."),
       el("li", {}, "Phần bị ẩn chỉ còn mã và loại. Core không thấy mục Thiếu; chỉ Inspector thấy lý do."),
-      el("li", {}, `Nội dung nguồn chỉ hiện khi máy chủ vừa xác nhận quyền đọc (trong ${R.validMs / 1000} giây).`),
+      el("li", {}, `Tin bị thu hồi thì nội dung được gỡ khỏi bản ghi. Vì vậy nội dung nguồn chỉ hiện khi máy chủ vừa xác nhận còn đúng (trong ${R.validMs / 1000} giây).`),
       el("li", {}, "Mở Inspector không tạo biên nhận đọc cho ai.")));
 }
 
@@ -1092,7 +1094,7 @@ function eventSection(ev) {
   const label = C.eventLabel(ev, people(), convs());
   return section("event", "Sự kiện nền tảng tại mốc",
     el("p", {}, el("b", {}, label.title), el("span", { class: "mono small muted" }, ` · ${ev.id}${ev.nhip !== undefined ? ` · nhịp ${ev.nhip}` : ""}`)),
-    Array.isArray(ev.phan) && !indexShown() ? el("p", { class: "small muted" }, "Nội dung tạm ẩn trong lúc kiểm lại quyền đọc.")
+    Array.isArray(ev.phan) && !indexShown() ? el("p", { class: "small muted" }, "Nội dung tạm ẩn trong lúc kiểm lại nguồn.")
       : Array.isArray(ev.phan) ? el("ul", { class: "parts" }, ev.phan.map((p) => partRow({ tin: ev.tin, ban: ev.ban }, p, "event"))) : null,
     ev.tin ? goButton(ev.tin, `ev-${ev.moc}`, undefined, ev.ban) : null);
 }
@@ -1146,7 +1148,7 @@ function inputSection(step) {
     makeFold(ui, `hist-${selected()}`, `Lịch sử được giao · ${history.length} tin`, el("ol", { class: "msgs" }, history.map((m, i) => messageBlock(m, "input", i)))),
     fold(`why-${selected()}`, "Chi tiết thêm",
       horizon ? el("p", { class: "small" }, `Sự kiện mới nhất trong đầu vào: p${horizon.moc}, không sau mốc ${step.moc}.`) : null,
-      el("p", { class: "small muted" }, `Quyền áp dụng: phần được đọc tại mốc ${step.moc} giao với quyền lúc Core xử lý (khi phiên có ${input.quyen_hien_hanh_den_moc} sự kiện). Phần bị ẩn chỉ còn mã và loại.${step.can_xet_lai ? " Quyền đã bị thu thêm sau đó, xem dòng Cần xét lại ở trên." : ""}`),
+      el("p", { class: "small muted" }, `Core xử lý mốc này khi phiên có ${input.so_su_kien_luc_xu_ly} sự kiện. Phần thiếu chỉ còn mã và loại.${step.can_xet_lai ? " Có nguồn bị gỡ sau đó, xem dòng Cần xét lại ở trên." : ""}`),
       step.che_do_xu_ly === "dung_lai" ? el("p", { class: "small muted" }, "Đầu vào dựng lại có thể khác điều có lúc sự kiện diễn ra. Hai bản khác nhau tại cùng mốc có thể do đầu vào khác, không chỉ do năng lực.") : null));
 }
 
@@ -1197,12 +1199,12 @@ function memoryBody(step) {
   return [el("h4", {}, `Bộ nhớ của ${selected()} đã đọc · ${reads.length}`),
     el("p", { class: "small muted" }, "Chỉ tên khóa và mốc ghi, không có giá trị dẫn xuất."),
     reads.length ? el("ul", { class: "mono small" }, reads.map(([k, m]) => el("li", { class: gone(k) ? "muted" : "" },
-      `${k} · ghi ở mốc ${m}${gone(k) ? " · nguồn đã thu quyền" : ""}`))) : el("p", { class: "muted small" }, "Không đọc bộ nhớ."),
+      `${k} · ghi ở mốc ${m}${gone(k) ? " · nguồn đã gỡ" : ""}`))) : el("p", { class: "muted small" }, "Không đọc bộ nhớ."),
     el("h4", {}, `Tệp đã đọc byte · ${files.length}`),
     files.length ? el("ul", { class: "mono small" }, files.map((f) => {
       const src = `${f.tin}.v${f.ban}.${f.phan}`;
       const lost = revoked.includes(src);
-      return el("li", { class: lost ? "muted" : "" }, `${src} · ${f.ket_qua}${lost ? " · nguồn đã thu quyền, chỉ còn nhật ký đọc" : ""}`);
+      return el("li", { class: lost ? "muted" : "" }, `${src} · ${f.ket_qua}${lost ? " · nguồn đã gỡ, chỉ còn nhật ký đọc" : ""}`);
     })) : el("p", { class: "muted small" }, "Không đọc tệp.")];
 }
 
@@ -1364,9 +1366,15 @@ $("filt").addEventListener("click", (e) => {
   if (!b) return;
   S.loc = b.dataset.loc; ui.set("loc", S.loc); renderDong();
 });
-$("corechip").addEventListener("click", (e) => { e.stopPropagation(); setPop(!S.popOpen); });
-$("corepop").addEventListener("click", (e) => e.stopPropagation());
-document.addEventListener("click", () => { if (S.popOpen) setPop(false); });
+$("corechip").addEventListener("click", () => setPop(!S.popOpen));
+// The Core panel closes only on a press outside it, Escape or its chip. The panel is redrawn while open, so the test is
+// on the page, never a listener on the panel itself. It looks at where the press began: selecting text that ends
+// outside, dragging its scrollbar and a control replaced by its own click all belong to the panel.
+const outsidePop = (e) => S.popOpen && !e.composedPath().some((n) => n.id === "corepop" || n.id === "corechip");
+document.addEventListener("pointerdown", (e) => { if (outsidePop(e)) setPop(false); });
+document.addEventListener("click", (e) => { if (e.detail === 0 && outsidePop(e)) setPop(false); });   // Keyboard, screen reader.
+// A press in Chat never reaches this page (it is a frame), but it takes the focus there.
+window.addEventListener("blur", () => { if (S.popOpen && document.activeElement?.closest?.(".frames")) setPop(false); });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.defaultPrevented) return;
   if (S.popOpen) { e.preventDefault(); setPop(false, true); return; }

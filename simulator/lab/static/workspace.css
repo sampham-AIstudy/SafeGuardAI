@@ -10,7 +10,6 @@ body { scrollbar-color: #b4c2cf transparent; }
 :focus-visible { outline-color: var(--accent); }
 button, input, select, summary { line-height: 1.4; }
 button, a, summary { touch-action: manipulation; }
-button:focus-visible, a:focus-visible, summary:focus-visible { outline-offset: -2px; }
 input[type=checkbox] { width: 18px; height: 18px; }
 label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
 .back-context, .jump-turn { color: var(--blue); font-weight: 700; }
@@ -241,7 +240,7 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
 .chat header { background: white; padding: 12px 24px; min-height: 72px; }
 #peer { margin: 0 auto 0 0; font-size: 23px; flex: 1; min-width: 0; }
 .identity { display: flex; align-items: center; gap: 9px; }
-.identity .avatar { width: 34px; height: 34px; }
+.identity .avatar { width: 36px; height: 36px; }
 .chat .identity .who b,#protect { display: block; font-size: 14px; }
 #protect { color: var(--muted); font-size: 13px; }
 #protect .glyph { width: 15px; height: 15px; margin-right: 4px; }
@@ -250,7 +249,7 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
 .chat .guard.on { background: var(--paper); color: #562e13; border-color: #efd7b8; }
 @media (min-width:761px) {
   .chat .guard.on { margin: 12px 24px 8px; padding: 8px 16px; border-radius: 14px; border-width: 1px; }
-  .convs-head { min-height: 72px; }
+  .convs-head { box-sizing: border-box; height: 72px; padding-block: 0; display: flex; align-items: center; }
   .conv .avatar { width: 40px; height: 40px; }
 }
 .chat .guard .title .glyph,.card-who .glyph { color: #b45506; }
@@ -268,19 +267,16 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
 .bubble-row.basis .bubble { background: white; outline: 0; box-shadow: inset 3px 0 #e58c29, 0 2px 5px #1726340d; }
 .bubble-row.flash .bubble,.bubble-row .bubble.flash { outline: 2px solid var(--amber); }
 .bubble-row .meta { font-size: 13px; padding-top: 1px; }
-.bubble-row.mine .bubble .quote { background: #e3f4f7; color: #183747; border-color: #73c1ca; }
+.bubble-row.mine .bubble .quote { --fill: #e3f4f7; --bar: #73c1ca; color: #183747; }
 .bubble-row.mine .bubble :is(.msg-link,.link-host) { color: white; }
 .bubble-row .bubble.gone { background: transparent; box-shadow: none; }
 .composer #send { background: var(--accent); }
 .composer #send:hover { background: #044955; }
 .composer { position: relative; background: white; padding: 10px 22px; border-top: 1px solid var(--line); }
-.composer .line { border-radius: 22px; background: var(--rail); border-color: #d4dfe8; }
-.composer .line:focus-within { border-color: var(--accent); background: white; box-shadow: 0 2px 8px #00697914; }
-.composer textarea { field-sizing: content; resize: none; line-height: 1.4; padding-block: 9px; }
+.composer .line { background: var(--rail); border-color: #d4dfe8; }
+.composer .line:focus-within { border-color: var(--accent); background: white; }
+.composer textarea { field-sizing: content; resize: none; }
 .composer .opts { position: static; }
-.composer .share-menu { bottom: calc(100% + 4px); left: 12px; width: min(360px,100% - 24px); max-height: 40dvh; overflow: auto; }
-.composer .share-menu label { min-height: 42px; }
-.composer .share[aria-expanded=true] { background: var(--blue-soft); }
 @media (max-width:760px) {
   .convs { width: 100%; padding: 6px; border-right: 0; }
   .convs-list { gap: 4px; }
@@ -295,7 +291,6 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
   .messages-wrap .messages { padding: 12px; gap: 8px; }
   .bubble-line { max-width: 97%; }
   .composer { padding: 8px 10px 4px; gap: 0; }
-  .composer .share-menu { left: 8px; width: calc(100% - 16px); }
 }
 @media (max-height:600px) {
   .chat .guard { max-height: 27dvh; }

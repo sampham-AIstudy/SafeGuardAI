@@ -41,6 +41,8 @@ const NHAN = {
   phan_khong_thuoc_ban_hien_hanh: "Phần không thuộc bản hiện hành", phan_khong_phai_tep: "Phần này không phải tệp",
   khong_trong_hoi_thoai: "Không trong hội thoại", tep_thieu: "Thiếu byte tệp trong kho", tep_hong: "Byte tệp không khớp băm",
   quyen_khong_hop_le: "Quyền gửi kèm không hợp lệ",
+  quyen_doc_da_bo: "Lab không còn quyền đọc riêng: Safeguard nhận mọi phần của tin. Hãy tải lại trang rồi gửi lại",
+  phan_cu_bi_chan: "Phần này từng bị chặn đọc trong phiên cũ, không chuyển tiếp được", ma_yeu_cau_da_dung: "Yêu cầu này đã được dùng rồi",
   tep_khong_luu_duoc: "Máy chủ không lưu được đúng byte tệp; tin chưa được gửi",
   tep_tai_len_sai_bam: "Tệp tải lên không khớp băm; tin chưa được gửi",
   loi_may_chu: "Máy chủ gặp lỗi",
@@ -255,6 +257,9 @@ function pathIn(root, node) {
   return path;
 }
 const atPath = (root, path) => (path ? path.reduce((n, i) => n?.children[i] || null, root) : null);
+
+// A label that may change while busy ("Gửi" to "Đang gửi…") keeps the width of its longest text, so nothing beside it moves.
+const steady = (now, longest) => el("span", { class: "steady", dataset: { size: longest } }, now);
 
 // Replace a live block only when its content changed. Ignore the transient way back and
 // open folds when comparing; when it does change, carry them, the jump target and the

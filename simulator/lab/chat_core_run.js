@@ -27,11 +27,11 @@ assert.deepEqual(plain(C.splitLinks("😀 a.vn", [{ url: "a.vn", mien: "a.vn" }]
 assert.deepEqual(plain(C.splitLinks("không có", [])), [{ chu: "không có" }]);
 assert.deepEqual(plain(C.splitLinks("x", [{ url: "b.vn", mien: "b.vn" }])), [{ chu: "x" }]);
 
-// Quote original, edited, withdrawn, absent and voice targets.
+// Quote original, edited, withdrawn, absent and voice targets. An old read flag adds no lock mark (#9409).
 let q = C.quoteView({ tin: "m1", ban: 1, nguoi_gui: "B", trang_thai: "da_sua", noi_dung: "Thứ Bảy", tep: [], safeguard_doc_duoc: false }, name);
-assert.deepEqual(plain(q), { tieu_de: "Trả lời Mây", chu: "Thứ Bảy", ghi_chu: "bản 1 · tin gốc đã sửa sau đó", dieu_huong: true, khoa: true, mat: false });
+assert.deepEqual(plain(q), { tieu_de: "Trả lời Mây", chu: "Thứ Bảy", ghi_chu: "bản 1 · tin gốc đã sửa sau đó", dieu_huong: true, mat: false });
 q = C.quoteView({ tin: "m1", ban: 2, nguoi_gui: "B", trang_thai: "thu_hoi" }, name);
-assert.deepEqual(plain(q), { tieu_de: "Trả lời Mây", chu: "Tin gốc đã thu hồi", ghi_chu: null, dieu_huong: false, khoa: false, mat: true });
+assert.deepEqual(plain(q), { tieu_de: "Trả lời Mây", chu: "Tin gốc đã thu hồi", ghi_chu: null, dieu_huong: false, mat: true });
 assert.equal(C.quoteView({ tin: "m9", ban: 1, trang_thai: "khong_co" }, name).dieu_huong, false);
 q = C.quoteView({ tin: "m2", ban: 1, nguoi_gui: "A", trang_thai: "con", noi_dung: null, tep: [{ dang: "am_thanh", ten: "t.webm", nguon: "ghi_am" }], safeguard_doc_duoc: true }, name);
 assert.equal(q.chu, "🎤 Tin thoại");
@@ -104,36 +104,6 @@ assert.deepEqual(CP.receiptsToRetry({ muc: [
   { tin: "m1", ban: 1, muc: "nhan", ket_qua: "ghi" }, { tin: "m1", ban: 1, muc: "doc", ket_qua: "doc_can_tab_dang_hien" },
   { tin: "m2", ban: 1, muc: "nhan", ket_qua: "tin_da_thu_hoi" }, { tin: "m3", ban: 2, muc: "nhan", ket_qua: "da_co" }] }), ["m1@1:doc"]);
 assert.deepEqual(CP.receiptsToRetry(null), []);
-
-// Send per-item access with attachments.
-assert.deepEqual(CP.sendPermissions([false, true], true, true), { f1: false, f2: true, c1: true });
-assert.deepEqual(CP.sendPermissions([false, true], false, false), { f1: false, f2: true });
-assert.deepEqual(CP.sendPermissions([], true, false), { c1: false });
-// Removing a middle item preserves the remaining permissions.
-const trayItems = [{ n: "a.pdf", doc: false }, { n: "b.mp4", doc: true }, { n: "c.png", doc: false }];
-trayItems.splice(0, 1);
-assert.deepEqual(CP.sendPermissions(trayItems.map((t) => t.doc), false, true), { f1: true, f2: false });
-assert.deepEqual(CP.shareLabel(true, []), { text: "🛡 Safeguard đọc", off: false });
-assert.deepEqual(CP.shareLabel(false, []), { text: "🔒 Safeguard không đọc", off: true });
-assert.deepEqual(CP.shareLabel(true, [false]), { text: "🛡 Safeguard đọc chữ", off: true });
-assert.deepEqual(CP.shareLabel(false, [true, true]), { text: "🛡 Safeguard đọc tệp", off: true });
-assert.deepEqual(CP.shareLabel(true, [false, true]), { text: "🛡 Safeguard đọc chữ + 1/2 tệp", off: true });
-assert.deepEqual(CP.shareLabel(false, [false, false]), { text: "🔒 Safeguard không đọc", off: true });
-
-// Preserve pending recording permissions in both the file control and the send payload.
-const pdfOff = [{ n: "x.pdf", doc: false }];
-for (const [trayDoc, recDoc] of [[false, true], [true, false]]) {
-  const t = [{ n: "x.pdf", doc: trayDoc }], r = { stage: "nghe_lai", doc: recDoc };
-  assert.deepEqual(CP.pendingFileFlags(t, r), [trayDoc, recDoc]);
-  assert.deepEqual(CP.voicePermissions(r), { f1: recDoc });
-  assert.equal(CP.shareLabel(true, CP.pendingFileFlags(t, r)).text, "🛡 Safeguard đọc chữ + 1/2 tệp");
-  assert.deepEqual(CP.sendPermissions(t.map((x) => x.doc), true, true), { f1: trayDoc, c1: true });
-}
-assert.deepEqual(CP.pendingFileFlags(pdfOff, null), [false]);
-assert.deepEqual(CP.pendingFileFlags(pdfOff, { stage: "dang_thu", doc: true }), [false], "chưa nghe lại thì chưa có bản thu chờ gửi");
-assert.deepEqual(CP.pendingFileFlags([], { stage: "nghe_lai", doc: false }), [false]);
-assert.deepEqual(CP.voicePermissions({ stage: "nghe_lai", doc: false }), { f1: false });
-assert.equal(CP.shareLabel(true, CP.pendingFileFlags([], { stage: "nghe_lai", doc: false })).text, "🛡 Safeguard đọc chữ");
 
 // #9354: an edit after the version changed keeps its own place. Read the chat as [mốc or mark text] from top to bottom.
 {

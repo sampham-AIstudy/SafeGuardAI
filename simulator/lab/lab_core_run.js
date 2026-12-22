@@ -234,7 +234,7 @@ assert.equal(C.revisionOf("11", { phien_ban_quyen: 10 }), null, "contradiction c
 assert.equal(C.revisionOf(null, { loi: "x" }), null, "missing number");
 assert.equal(C.revisionOf("abc", null), null);
 assert.equal(C.revisionOf("", { phien_ban_quyen: -1 }), null);
-assert.equal(C.failText({ status: 200, code: "khong_co_phien_ban_quyen" }), "phản hồi thiếu hoặc mâu thuẫn số phiên bản quyền");
+assert.equal(C.failText({ status: 200, code: "khong_co_phien_ban_quyen" }), "phản hồi thiếu hoặc mâu thuẫn số kiểm nguồn");
 
 // Missing-source reason matched on tin, ban and phan of the step itself (#9051: no more "không biết lý do").
 const gapStep = { thieu_nguon: [{ tin: "m2", ban: 1, phan: "f1", loai: "tep", ly_do: "thu_quyen_tai_moc" }, { tin: "m5", ban: 2, phan: "f1", loai: "tep", ly_do: "khong_co_quyen_tai_moc" }] };
@@ -244,6 +244,7 @@ assert.equal(C.missingFor(gapStep, "m2", 1, "c1"), null);
 assert.equal(C.missingText("thu_quyen_tai_moc"), "Đã có quyền rồi bị rút, đến mốc này chưa được cấp lại");
 assert.equal(C.missingText("khong_co_quyen_tai_moc"), "Chưa được cấp quyền đọc từ lúc gửi đến mốc này");
 assert.equal(C.hiddenText("khong_co_quyen").includes("không biết"), false);
+assert.equal(C.hiddenText("thieu_nguon"), "Core không nhận phần này");       // Steps stored since #9409.
 
 // A tiny model of lab.js: request(start) -> response {rev, at}; check() = /quyen sent now (or at "sent").
 function page() {
