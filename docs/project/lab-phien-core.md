@@ -4,14 +4,14 @@
 
 ## 1. Khởi chạy
 
-Chạy từ gốc kho, máy chủ chỉ nghe `127.0.0.1`:
+Chạy từ gốc kho bằng Pixi trên Linux x86-64 hoặc WSL. Dùng `-e lab` để dựng và chạy đúng môi trường riêng đã khóa cho Lab. Máy chủ chỉ nghe `127.0.0.1`.
 
 ```bash
 # Chạy thường: chưa có Core thật, phiên chỉ có Chat, khối Core rỗng
-python3 -m simulator.lab --port 8765 --db .local/lab/lab.sqlite3
+pixi run --locked -e lab lab
 
 # Kiểm kỹ thuật: hai bộ thử có nhãn (thu-b bản 1, thu-a bản 2 mới nhất), không phải Core
-python3 -m simulator.lab --port 8765 --db .local/lab-kt/lab.sqlite3 --kiem-thu
+pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 ```
 
 - Khi khởi động, máy chủ in **đường dẫn điều khiển** `http://127.0.0.1:8765/?dk=<khóa>`. Mở link đó một lần: máy chủ đặt cookie `lab_dk` (HttpOnly, SameSite=Strict) rồi chuyển về `/` (303).
@@ -20,19 +20,15 @@ python3 -m simulator.lab --port 8765 --db .local/lab-kt/lab.sqlite3 --kiem-thu
 - Không cần cookie: `/static/…`, `/chat/<token>`, `/api/chat/<token>/…`. Token của một vai chỉ mở đúng vai đó.
 - Dùng riêng tệp `--db` cho chế độ kiểm kỹ thuật. Phiên tạo ở chế độ kiểm thử, khi mở lại ở chế độ thường, báo bộ thử `khong_kha_dung`; máy chủ không thay bằng bản khác.
 
-Kiểm thử phía máy chủ (không gọi Core cũ, không gọi mô hình, chỉ dữ liệu hư cấu tối thiểu):
+Lệnh `pixi run --locked -e lab test` chạy cả ba nhóm kiểm kỹ thuật bên dưới. Các bài chỉ dùng mẫu hư cấu, không gọi mô hình. Có thể chạy riêng từng nhóm.
 
 ```bash
-.pixi/envs/default/bin/python3 -B -m unittest simulator.lab.test_core_runs -v
-
-# Nhóm kiểm Lab theo phiên và nhắn tin, chạy bằng Bash hoặc Zsh
-.pixi/envs/default/bin/python3 -B -m unittest simulator.lab.test_{core_runs,lab,media,dot2,dot3,d18_dot1,d18_dot2,d18_dot3,d18_dot3_nguon,d18_gui_lai}
-
-# Các bộ kiểm hàm giao diện
-node simulator/lab/lab_core_run.js
-node simulator/lab/chat_core_dot3_run.js
-node simulator/lab/chat_core_run.js
+pixi run --locked -e lab lab-test
+pixi run --locked -e lab messaging-test
+pixi run --locked -e lab node-test
 ```
+
+Bộ kiểm Evaluation dùng môi trường và tệp khóa riêng trong `evaluation/suite/`.
 
 ## 2. Khái niệm
 
@@ -408,7 +404,7 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 - Phiên `he` = `v1`, `im_lang` hoặc `tu_khoa` vẫn mở được Chat, biên nhận, tệp và lịch sử thẻ đã lưu.
 - Máy chủ không dựng V1, Im lặng hay Từ khóa: `RecordedSystem` chỉ trả lại lệnh đã ghi trong `vet`. Sự kiện mới sau khi mở lại có `he: "core_cu_da_tat"`, không tạo thẻ.
 - Chọn Core cho phiên chỉ có luồng chữ trả 409 `phien_cu_chi_van_ban`.
-- `python3 -m simulator.messaging.replay` chỉ còn kiểm luồng, byte tệp và phép chiếu. `--he` báo lỗi `core_cu_da_tat`.
+- Mô-đun `simulator.messaging.replay` chỉ còn kiểm luồng, byte tệp và phép chiếu. Xem tham số bằng `pixi run --locked -e lab python -B -m simulator.messaging.replay --help`. `--he` báo lỗi `core_cu_da_tat`.
 - Mã hệ cũ có thể tra ở [mốc lưu](legacy-archive.md). Việc mở lại phiên chỉ dựa trên dữ liệu đã ghi.
 
 ## 9. Giới hạn hiện có

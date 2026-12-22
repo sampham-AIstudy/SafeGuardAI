@@ -2,7 +2,7 @@
 
 Safeguard nghiên cứu cách nhận ra dấu hiệu lừa đảo khi cuộc trò chuyện còn đang diễn ra. Core dự kiến trả nhận định, nguồn ủng hộ, phản chứng và điều chưa rõ. Nền tảng nhắn tin quyết định có cảnh báo, cảnh báo ai và lúc nào.
 
-- [Lab](docs/project/lab-guide.md) chạy bằng `python3 -m simulator.lab`. Chế độ thường chỉ có Chat. Chưa có Core thật.
+- [Lab](docs/project/lab-guide.md) chạy từ gốc kho trên Linux x86-64 hoặc WSL với Pixi bằng `pixi run --locked -e lab lab`. Chế độ thường chỉ có Chat. Chưa có Core thật.
 - [Evaluation](evaluation/datasets.md) có bài đo từng năng lực. Chưa đo được việc tự phát hiện lừa đảo và xét lại theo từng tin.
 - [Định hướng Core](docs/project/dinh-huong-core-2026-12-20.md) mô tả mục tiêu và những câu hỏi còn mở.
 
