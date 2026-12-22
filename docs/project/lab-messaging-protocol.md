@@ -1,6 +1,13 @@
-# Giao thức nền tảng `lab-messaging/1` và phép chiếu `chieu-v1/1` (D38, đợt 1)
+# Giao thức nhắn tin của Lab
 
-Đặc tả này chốt định dạng sự kiện của nền tảng nhắn tin, quy tắc quyền, cách lưu tệp và cách chiếu sang luồng `safeguard-stream/1` cho V1. Mã thực hiện nằm ở `simulator/messaging/`; Lab trực tiếp và Simulator dùng cùng mã đó. Phạm vi là đợt 1 của [phương án D38](messaging-platform-proposal.md): một hội thoại hai người, văn bản, ảnh, PDF và tệp thông thường, sửa, thu hồi, quyền theo phần. Đợt 2 thêm nhiều tệp trong một tin, âm thanh, video, tin thoại, liên kết, trả lời và biên nhận; xem mục [`lab-messaging/2`](#đợt-2-lab-messaging2) cuối tài liệu. Chuyển tiếp và nhiều hội thoại thuộc đợt 3.
+Định dạng hiện tại là `lab-messaging/3`. Xem [phần mở rộng hội thoại và chuyển tiếp](#đợt-3-lab-messaging3) cùng các quy tắc kế thừa bên dưới. [Hợp đồng phiên và Core](lab-phien-core.md) quy định đầu vào, cách hiển thị và cách từ chối truy cập hiện nay.
+
+- Phiên mới giao toàn bộ nội dung theo mốc. Không còn thao tác cấp hay rút quyền đọc từng phần trong giao diện. Sau thu hồi, Core nhận nội dung và tình trạng thu hồi, Chat giấu nội dung. Thẻ đang hiện không tự biến mất.
+- Mô tả quyền chi tiết, bốn lớp Inspector và phép chiếu chữ bên dưới giải thích dữ liệu lịch sử và khả năng tương thích. Không áp lại cách chặn cũ cho tin mới. Không phục hồi nội dung từng bị ẩn trong kho cũ.
+- `chieu-v1/1` là định dạng chiếu để đọc lịch sử. Không dùng nó làm đầu vào mặc định của Core đa phương thức.
+
+## Nền định dạng và tương thích phiên cũ
+
 
 ## Tin và phần
 

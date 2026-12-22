@@ -6,7 +6,9 @@ Ghi chú thảo luận trong kênh mini-safeguard, gồm khung ban đầu và l�
 
 **Mục tiêu.** Core là tác nhân AI phía máy chủ. Nền tảng cấp sự kiện và quyền. Core tự theo dõi diễn biến hội thoại trong phạm vi được phép để đánh giá dấu hiệu lừa đảo. Một nhận định cần tách điều quan sát được, căn cứ, phản chứng, nguy cơ suy ra và điều chưa biết. Core có thể sửa hoặc rút nhận định khi tin được đính chính, sửa, thu hồi hoặc quyền thay đổi. Nền tảng quyết định có cảnh báo ai, khi nào và bằng cách nào.
 
-**Phạm vi công việc ở mốc này.** Evaluation đã hoàn thành phần kiểm kỹ thuật độc lập. Chưa đánh giá Core. Các Core cũ đến V4.1 bị loại khỏi hướng phát triển và giữ nguyên, không sử dụng hay xóa. Chủ dự án chỉ cho phép ghi chú. Các việc nghiên cứu đã hủy. Chỉ chủ dự án mới có thể yêu cầu bắt đầu lại.
+**Phạm vi hiện nay.** Chưa chọn mô hình, chưa có Core mới hoặc phép đo chất lượng của nó. Trong [Lab](lab-phien-core.md), mọi phần của tin mới đến được giao theo mốc. Thu hồi giữ nội dung và trạng thái cho Core. Các đoạn nói về thay đổi quyền dưới đây xét ranh giới nền tảng nói chung hoặc phiên cũ.
+
+[Những phép thử đã dừng](bai-hoc.md) giúp chọn đối chứng. Thảo luận chuyển từ tích lũy tri thức sang xem xét liên hệ giữa tin ngay khi chúng đến được lưu trong `da80ad2:docs/sources/safeguard-knowledge-2026-12-12/08-discussion-record.md`. Câu hỏi còn lại là khi nào liên hệ giúp hiểu tốt hơn đọc lại toàn bộ.
 
 ## Phạm vi đã xác định
 

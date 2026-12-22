@@ -1,10 +1,11 @@
 # Safeguard
 
-[Safeguard](docs/vision.md) là tác nhân AI phía máy chủ. Mục tiêu nghiên cứu là đánh giá dấu hiệu lừa đảo từ thông tin hội thoại đa phương thức được phép sử dụng và xét lại nhận định khi nguồn thay đổi. Safeguard trả nhận định, căn cứ, nguy cơ suy ra và điều chưa xác định cho nền tảng nhắn tin. Nền tảng quyết định chính sách và thực hiện can thiệp, kể cả việc có cảnh báo người dùng hay không.
+Safeguard nghiên cứu cách nhận ra dấu hiệu lừa đảo khi cuộc trò chuyện còn đang diễn ra. Core dự kiến trả nhận định, nguồn ủng hộ, phản chứng và điều chưa rõ. Nền tảng nhắn tin quyết định có cảnh báo, cảnh báo ai và lúc nào.
 
-- [Nền tảng tri thức](docs/README.md) và [phạm vi hiện hành](docs/state.md).
-- [Kế hoạch gốc của thực nghiệm đầu tiên (lịch sử)](docs/experiments/EXP-001-lifecycle-scoring/plan.md).
-- [Safeguard Lab](docs/project/lab-guide.md): nền tảng nhắn tin nghiên cứu cục bộ và Safeguard Inspector, chạy bằng `python3 -m simulator.lab`.
-- [Danh mục dữ liệu đánh giá](evaluation/datasets.md). Dữ liệu và công cụ chấm riêng nằm ngoài Git.
+- [Lab](docs/project/lab-guide.md) chạy bằng `python3 -m simulator.lab`. Chế độ thường chỉ có Chat. Chưa có Core thật.
+- [Evaluation](evaluation/datasets.md) có bài đo từng năng lực. Chưa đo được việc tự phát hiện lừa đảo và xét lại theo từng tin.
+- [Định hướng Core](docs/project/dinh-huong-core-2026-12-20.md) mô tả mục tiêu và những câu hỏi còn mở.
 
-Mã demo và dịch vụ cũ được giữ tại tag cục bộ `archive/pre-reorg-2026-12-05`, commit `5822121beda62f0aa7e03de6b77130899426f6c2`. [Mốc lưu trữ và bằng chứng phục hồi](docs/project/legacy-archive.md).
+**Cảnh báo kịp** khi đến trước lúc người dùng bị thiệt hại tài sản. ICFD-31k có nhãn theo quy tắc, BothBosu lộ lớp qua loại ca, SGC-250 đã lộ một phần. Xem [giới hạn và số liệu](evaluation/datasets.md) trước khi chọn bộ đo.
+
+[Trạng thái](docs/state.md) · [Tầm nhìn](docs/vision.md) · [Tra cứu](docs/README.md) · [Bài học thực nghiệm](docs/project/bai-hoc.md) · [Mốc lưu](docs/project/legacy-archive.md)

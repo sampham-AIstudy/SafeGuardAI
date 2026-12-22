@@ -2,9 +2,9 @@
 
 [Vision, mục 3](../vision.md) xác định bảy năng lực cần nghiên cứu. Safeguard cần nhận biết thông tin đa phương thức, liên kết nguồn, duy trì bộ nhớ động, truy xuất theo ngữ cảnh, tự suy luận, điều chỉnh nhận định và truy nguyên căn cứ. Xem [State](../state.md) để biết phần nào đã được tích hợp hoặc kiểm chứng.
 
-Bảng dưới phân tích các năng lực này cùng điều kiện kỹ thuật hỗ trợ. Nền tảng quản lý nguồn và quyền, cung cấp sự kiện tạo, sửa, thu hồi và thay đổi quyền. Nền tảng quyết định và thực hiện can thiệp theo chính sách của mình.
+Bảng dưới phân tích các năng lực này cùng điều kiện kỹ thuật hỗ trợ. Trong [Lab](../project/lab-phien-core.md), Core được cấp toàn bộ nội dung mới đến từng mốc và tình trạng thu hồi. Thay đổi quyền từng phần chỉ còn liên quan đến kho cũ hoặc nền tảng khác. Nền tảng quyết định và thực hiện can thiệp theo chính sách của mình.
 Bí danh: capabilities, yêu cầu năng lực, nang luc
-Rà soát lần cuối: 2026-12-17
+
 
 | Năng lực | Ý nghĩa | Chủ đề liên quan |
 |---|---|---|
@@ -21,8 +21,8 @@ Rà soát lần cuối: 2026-12-17
 | Tích hợp | Gắn vào nền tảng nhắn tin; thay thế được từng thành phần | [Tích hợp](../topics/integration-privacy/README.md) |
 | Chất lượng phi chức năng | Độ trễ, mở rộng, ổn định, bảo trì, tài nguyên, bảo mật, riêng tư | Mọi chủ đề |
 
-## Lịch sử hiểu biết
+## Cách kiểm
 
-- 2026-12-17: tách việc xét lại nhận định của lõi khỏi [vòng đời cảnh báo](../topics/warning-lifecycle/README.md) của nền tảng. Bảng ngày 04/12 từng gộp hai việc này.
+Đo riêng việc đọc nguồn, tìm đúng phiên bản, suy luận trên nguồn đã cấp và tự phát hiện khi chưa có câu hỏi. Đổi một phần của tin rồi kiểm nhận định nào cần đổi, phần nào phải giữ. So [bộ điều phối](../topics/harness/README.md) với đọc lại toàn bộ trên cùng dữ kiện và ngân sách. Kiểm [giới hạn mô phỏng](../topics/simulated-platform/README.md) trước khi suy rộng.
 
-- 2026-12-04: khởi tạo từ bản phân tích ngày 2026-12-04.
+Core sửa nhận định và nền tảng cập nhật [thẻ cảnh báo](../topics/warning-lifecycle/README.md) là hai việc khác nhau. [Cảnh báo kịp](../topics/evaluation/temporal-evaluation.md) phải đến trước thiệt hại tài sản.

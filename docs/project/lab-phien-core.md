@@ -409,7 +409,7 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 - Máy chủ không dựng V1, Im lặng hay Từ khóa: `RecordedSystem` chỉ trả lại lệnh đã ghi trong `vet`. Sự kiện mới sau khi mở lại có `he: "core_cu_da_tat"`, không tạo thẻ.
 - Chọn Core cho phiên chỉ có luồng chữ trả 409 `phien_cu_chi_van_ban`.
 - `python3 -m simulator.messaging.replay` chỉ còn kiểm luồng, byte tệp và phép chiếu. `--he` báo lỗi `core_cu_da_tat`.
-- `simulator.lab.engine.simulate` luôn từ chối (`RetiredCore`). Mã Core cũ và dữ liệu cũ giữ nguyên.
+- Mã hệ cũ có thể tra ở [mốc lưu](legacy-archive.md). Việc mở lại phiên chỉ dựa trên dữ liệu đã ghi.
 
 ## 9. Giới hạn hiện có
 
@@ -421,4 +421,4 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 - **Xuất "luồng V1 (trước cổng)" và khung nền tảng `/api/inspect/{sid}/trang_thai`** vẫn là góc nhìn của người điều khiển, như trước. Chúng không phải điều Core nhận.
 - **Chưa nối quyết định nền tảng tới thẻ và biên nhận đọc.** Chờ Core thật và chính sách phát thẻ. Xác nhận đã vẽ thẻ không chứng minh người dùng đã đọc.
 - **Giới hạn tái tạo ngoài Lab.** Công cụ phát lại kiểm dữ liệu nền tảng và xuất luồng trước cổng. `vet.jsonl` rỗng, số lượt, lệnh và màn hình là null. Các công cụ đánh giá phụ thuộc đầu ra Core cũ không thể dựng lại kết quả bằng đường này. Chỉ đối chiếu được bản ghi đã lưu mà người xem còn được phép đọc.
-- [Kiểm hồi quy và đối chiếu từng khẳng định cũ](lab-kiem-thu-8995.md).
+- Hồ sơ kiểm cũ tại `da80ad2:docs/project/lab-kiem-thu-8995.md`. Xem [hướng dẫn Lab](lab-guide.md).
