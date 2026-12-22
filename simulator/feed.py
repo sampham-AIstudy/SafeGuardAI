@@ -143,14 +143,3 @@ def deliveries(stream: dict) -> list[tuple[int, dict]]:
     """Sự kiện theo thứ tự giao (giờ giao, thứ tự trong tệp), kể cả bản truyền lại."""
     order = sorted(range(len(stream["su_kien"])), key=lambda i: (stream["su_kien"][i]["gio_giao"], i))
     return [(stream["su_kien"][i]["gio_giao"], project(stream["su_kien"][i])) for i in order]
-
-
-def visible_refs(stream: dict, tick: int) -> dict[str, set[str]]:
-    """Theo từng hội thoại, các tham chiếu `tin@ban` còn dùng được ở cuối tick `tick`, theo đúng dãy nền tảng
-    giao (chiếu quyền, khử trùng, thu hồi, cấp lại) và ngữ nghĩa chung `simulator.knowledge.Ledger`.
-
-    Dùng cho bộ chấm, không dùng trong đường chạy của hệ.
-    """
-    from simulator.knowledge import refs_by_tick   # nhập muộn: platform nhập feed
-    from simulator.platform import gate
-    return refs_by_tick(gate(stream), tick + 1).get(tick, {})

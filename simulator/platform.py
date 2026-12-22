@@ -13,11 +13,19 @@ Nền tảng biết sự thật của chính nó (thành viên, khả năng gỡ
 
 from dataclasses import dataclass, field
 import time
+from typing import Literal
 
 from simulator import feed
-from simulator.replay import DisplayChange
 
 ACTIONS = {"tao": "create", "cap_nhat": "update", "go": "revoke"}
+
+
+@dataclass(frozen=True)
+class DisplayChange:
+    tick: int
+    action: Literal["create", "update", "revoke"]
+    basis: tuple[str, ...]
+    accepted: bool
 
 
 @dataclass
