@@ -1,10 +1,12 @@
 # Khi thông tin và căn cứ thay đổi: năm loại thay đổi và hệ quả cho cảnh báo
 
+**Phạm vi.** Phân tích nền tảng nói chung. V1 đến V8 ở mục 4 là mã tiêu chí vòng đời trong bài này, không chỉ phiên bản Core. Trong [Lab](../../project/lab-phien-core.md), thu hồi tin mới giữ nội dung kèm trạng thái cho Core. Chat che phần trích và giữ thẻ. Phần từng bị chặn vẫn ẩn.
+
 Tóm tắt: **Đề xuất, dựa trên tài liệu; chưa chạy thực nghiệm nào.** "Căn cứ bị xóa" là một nhóm sự kiện chứ không phải một sự kiện. Xóa, sửa, mất hiệu lực, mất hỗ trợ và phản chứng đổi bốn thứ khác nhau: điều đúng ngoài đời, điều hệ biết, quyền được dùng, và sức nặng của căn cứ. Vì vậy chúng không dẫn tới cùng một hành động với cảnh báo, và không thể chọn "gỡ" hay "giữ" cho cả nhóm. Luật xóa của Việt Nam và EU đặt thêm yêu cầu về quyền sử dụng, kể cả với thông tin vẫn đúng. Các hướng giải có sẵn (sửa đổi niềm tin, TMS, lập luận có phản bác, provenance, hai trục thời gian, duy trì khung nhìn, unlearning, luật xóa) mỗi hướng phủ một phần; chưa hướng nào phủ cả bốn trục. Bài nêu yêu cầu năng lực kiểm được, chỗ chúng xung đột, và quyết định nào không thuộc về kỹ thuật.
 Bí danh: thay đổi căn cứ, căn cứ bị xóa, xóa theo yêu cầu, quyền xóa, mất hiệu lực, mất hỗ trợ, phản chứng, retraction, deletion, erasure, right to be forgotten, thay doi can cu, quyen xoa
 Rà soát lần cuối: 2026-12-07
 
-**Cách đọc.** Ba thứ được tách riêng: *năng lực* muốn có (mục 4), *cách biểu diễn* (mục 3), *cách đo* (mục 6). [ASM-002](README.md) và hai nhãn L-gỡ, L-giữ chỉ là một cách đặt vấn đề trước đây, không phải khung ở đây. Phần biểu diễn, khám phá và liên kết do bài [dạng căn cứ, năng lực và họ phương pháp](../reasoning/evidence-forms-capabilities-methods.md) (R5, R8, R10, câu Q-G) và [tìm liên kết mới](../information-network/incremental-review.md) đảm nhiệm; bài này chỉ tham chiếu. Pháp luật chỉ là phân tích nghiên cứu, không phải ý kiến pháp lý.
+**Cách đọc.** Ba thứ được tách riêng: *năng lực* muốn có (mục 4), *cách biểu diễn* (mục 3), *cách đo* (mục 6). Mã R và Q lịch sử được giải thích tại `da80ad2:docs/topics/reasoning/evidence-forms-capabilities-methods.md`. Xem [các loại căn cứ](../reasoning/README.md) và [tìm liên kết mới](../information-network/incremental-review.md). Pháp luật chỉ là phân tích nghiên cứu, không phải ý kiến pháp lý.
 
 ## 1. Ngữ nghĩa: mỗi loại thay đổi đổi điều gì
 
@@ -94,11 +96,11 @@ Rà soát lần cuối: 2026-12-07
 **Suy luận từ bảng.**
 - Ba chỗ Việt Nam khác GDPR có ảnh hưởng thiết kế: thời hạn ghi theo số ngày và dài hơn khi cần bên xử lý hoặc bên thứ ba; điều kiện chấp nhận rủi ro; điều khoản về "hồ sơ nhận dạng" trong ngữ cảnh hệ thống trí tuệ nhân tạo, vũ trụ ảo có thể phủ cả hồ sơ rủi ro của một người, nếu Safeguard lập chúng (chưa xác định).
 - Văn bản không trả lời: phải xóa điểm số và quan hệ suy ra khi xóa dữ liệu gốc không; luồng chống lừa đảo của nhà cung cấp tư nhân có thuộc Điều 19 không; bản sao lưu; bản đã gửi nhà cung cấp mô hình ngoài; yêu cầu xóa của một người trong hội thoại có nhiều bên.
-- **Đối chiếu [integration-privacy](../integration-privacy/processing-conversation-data.md#dữ-liệu-nhạy-cảm-bản-gốc-và-lịch-sử).** Phù hợp với đề xuất ở đó về ba nhóm dữ liệu và dò từ bản gốc tới dẫn xuất. Bài đó nêu thêm thời hạn, phạm vi của yêu cầu rút lại đồng ý hoặc hạn chế xử lý, điều kiện xóa và hồ sơ nhận dạng trong ngữ cảnh hệ thống trí tuệ nhân tạo, vũ trụ ảo.
+- **Đối chiếu [integration-privacy](../integration-privacy/README.md#dữ-liệu-nhạy-cảm-bản-gốc-và-lịch-sử).** Phù hợp với đề xuất ở đó về ba nhóm dữ liệu và dò từ bản gốc tới dẫn xuất. Bài đó nêu thêm thời hạn, phạm vi của yêu cầu rút lại đồng ý hoặc hạn chế xử lý, điều kiện xóa và hồ sơ nhận dạng trong ngữ cảnh hệ thống trí tuệ nhân tạo, vũ trụ ảo.
 
 ## 4. Yêu cầu năng lực kiểm được
 
-**Đề xuất.** Viết theo năng lực, không gắn phương pháp; mỗi yêu cầu nêu điều một phép thử phải quan sát. R1–R10 trong bài [dạng căn cứ](../reasoning/evidence-forms-capabilities-methods.md) là khung năng lực chung và V1–V8 là phần chi tiết về vòng đời cảnh báo.
+**Đề xuất.** Viết theo năng lực, không gắn phương pháp; mỗi yêu cầu nêu điều một phép thử phải quan sát. R1–R10 trong bài [dạng căn cứ](../reasoning/README.md) là khung năng lực chung và V1–V8 là phần chi tiết về vòng đời cảnh báo.
 
 | R (khung chung) | V (chi tiết vòng đời) |
 |---|---|
@@ -124,7 +126,7 @@ Rà soát lần cuối: 2026-12-07
 3. **Ổn định của cảnh báo với lan truyền xóa.** Xóa một mục có thể làm cảnh báo đổi; nếu bên xấu yêu cầu hoặc gây ra xóa thì đó là cách vô hiệu hóa phát hiện (giả thuyết, chưa có dữ liệu). Mặt khác nếu không lan truyền, hệ giữ dấu vết ngoài ý muốn.
 4. **Đo lường với xóa.** Phát lại để đo (EXP-001, EXP-003) cần lịch sử; xóa làm không tái hiện được cảnh báo cũ, nên bộ đo phải quy định cách xử lý mục đã xóa.
 5. **Giữ làm chứng với quyền xóa.** GDPR Điều 17(3)(e) và Điều 19 Luật 91 cho phép giữ để bảo vệ yêu sách hoặc quyền lợi; nhưng người yêu cầu xóa có thể chính là bên bị nghi lừa đảo, và hội thoại chứa dữ liệu của nhiều bên. Ai quyết là vấn đề pháp lý và sản phẩm (mục 5).
-6. **Chi phí đánh giá lại với thời hạn.** Mỗi xóa kéo theo đánh giá lại tiền tố; nếu đọc lại toàn bộ thì tốn thêm theo độ dài (theo bài [dạng căn cứ](../reasoning/evidence-forms-capabilities-methods.md), đọc lại toàn bộ tiền tố tốn n(n+1)/2 lần đọc), trong khi hạn pháp lý là ngày.
+6. **Chi phí đánh giá lại với thời hạn.** Mỗi xóa kéo theo đánh giá lại tiền tố; nếu đọc lại toàn bộ thì tốn thêm theo độ dài (theo bài [dạng căn cứ](../reasoning/README.md), đọc lại toàn bộ tiền tố tốn n(n+1)/2 lần đọc), trong khi hạn pháp lý là ngày.
 7. **Gỡ cảnh báo với điều người xem đã đọc.** Người xem đã thấy cảnh báo thì gỡ không xóa được ảnh hưởng. Tâm lý học nhận thức mô tả "ảnh hưởng kéo dài" của thông tin sai sau đính chính ([ghi chú, chỉ tóm tắt](../../sources/continued-influence-of-corrected-misinformation.md)). Nguồn nói về tin tức, không về cảnh báo lừa đảo; là giả thuyết cần thử, không là kết luận.
 
 ## 5. Quyết định thuộc về ai
@@ -156,7 +158,7 @@ Rà soát lần cuối: 2026-12-07
 - **Q-026.** Tần suất và phân bố thực tế của từng loại thay đổi (bên gửi gỡ tin, sửa, hết hạn) trên nền tảng thật. Không có dữ liệu; không thể đo bằng dữ liệu hư cấu.
 - **Q-027.** Quyền của bên nhận với bên gửi và E2EE: hệ chỉ thấy phần người dùng cung cấp thì sự kiện xóa và quyền dùng được biết thế nào? Gắn [Q-010 và Q-014](../integration-privacy/README.md).
 
-**Bộ chấm EXP-001 có đại diện được năng lực này không?** **Dữ kiện** từ [kế hoạch](../../experiments/EXP-001-lifecycle-scoring/plan.md), [mô tả bộ dữ liệu](../../../experiments/fixtures/exp001/README.md) và [kết quả](../../experiments/EXP-001-lifecycle-scoring/results.md): 13 ca hư cấu (11 có thời điểm đủ căn cứ, 2 ca bình thường), mỗi ca có hai điều kiện giao sự kiện xóa; loại sự kiện trong luồng gồm tin nhắn, xóa (13), quyền (2) và sửa (2); nhãn là mức đủ căn cứ theo tiền tố và hành động tạo, giữ, cập nhật, gỡ; có hai chính sách nhãn.
+**Bộ chấm EXP-001 có đại diện được năng lực này không?** **Dữ kiện** từ kế hoạch (`da80ad2:docs/experiments/EXP-001-lifecycle-scoring/plan.md`), mô tả bộ dữ liệu (`da80ad2:experiments/fixtures/exp001/README.md`) và [Kết quả EXP-001](../../project/bai-hoc.md#đừng-để-điểm-gộp-che-mất-lỗi): 13 ca hư cấu (11 có thời điểm đủ căn cứ, 2 ca bình thường), mỗi ca có hai điều kiện giao sự kiện xóa; loại sự kiện trong luồng gồm tin nhắn, xóa (13), quyền (2) và sửa (2); nhãn là mức đủ căn cứ theo tiền tố và hành động tạo, giữ, cập nhật, gỡ; có hai chính sách nhãn.
 
 **Suy luận.** Nó đại diện cho một **cách đặt vấn đề**: thời điểm và độ chính xác của hành động hiển thị khi căn cứ đổi, với nhãn nhị phân đủ hay chưa đủ căn cứ. Nó có ích để kiểm bộ chấm vòng đời và cho thấy kết quả phụ thuộc chính sách nhãn. Nó **không đại diện** cho:
 - mất hiệu lực và thay thế (không có loại sự kiện riêng);

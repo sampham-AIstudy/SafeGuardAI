@@ -43,7 +43,8 @@ Mỗi dòng dẫn về tag `archive/pre-clean-2026-12-22` tại `da80ad2`. Đọ
 
 | Phép thử và điều phải tránh | Hồ sơ tại mốc lưu |
 |---|---|
-| **V2 và V2.1.** V2.1 được xem ảnh gốc vẫn nhận nhầm 12 triệu khác 12.000.000 đồng. Tách đọc số, đơn vị và ghép đúng tài khoản. | `da80ad2:docs/state.md` dòng 86 |
+| **Clef.** Trên cùng một mẫu phiếu, bốn lượt rõ khoản đổi đúng theo ảnh. Cả hai lượt mơ hồ vẫn chọn bên nhận thay vì để ngỏ. Chưa biết có do vị trí dòng hay không. | `da80ad2:experiments/clef_quy_chieu/ket-qua.md` |
+| **V2 và V2.1.** V2 chỉ nêu khác tài khoản. V2.1 được xem ảnh gốc vẫn cho rằng 12 triệu khác 12.000.000 đồng. Tách đọc số, đơn vị và ghép đúng tài khoản. | `da80ad2:docs/state.md` dòng 86 |
 | **V3 đến V4.1.** V3 suy diễn ý đồ sau sửa. V4.1 loại được suy diễn trong một ca nhưng bỏ sót lời hủy còn hiệu lực sau khi mất ảnh. Cần chấm từng ý và phản chứng. | `da80ad2:docs/experiments/v3-lab.md`<br>`da80ad2:docs/experiments/v4-lab.md`<br>`da80ad2:docs/state.md` dòng 63 |
 | **#8144, mô hình thật trên NHC r2 phát triển.** Cấp mọi nguồn, kết luận trực tiếp đúng kèm căn cứ 56/72, trích rồi so bằng mã 48/72. Cách sau giảm quyết định sai từ 7 xuống 3 nhưng để ngỏ 21 lần dù đủ căn cứ. Cả hai trượt 4/4 khi chỉ còn ảnh. | `da80ad2:docs/state.md` dòng 65<br>`da80ad2:experiments/study_8144/R2.md` |
 | **#8144, đối chứng sau khi xem đề.** r1 đạt 36/36 bằng vai câu, số bản tin và vị trí. r2 đoán đúng 72/72 nhãn chỉ từ câu hỏi và số nguồn, không đọc nguồn nào. Cách khác đọc chữ, bỏ qua điểm ảnh vẫn qua kiểm căn cứ 72/72. Kiểm cả thứ tự đọc và quyết định. | `da80ad2:experiments/study_8144/R2.md` dòng 5<br>`da80ad2:evaluation/audits/8144/RECHECK.md` dòng 47–50 |

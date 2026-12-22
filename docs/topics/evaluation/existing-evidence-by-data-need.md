@@ -1,6 +1,6 @@
 # Bằng chứng nào trả lời được câu hỏi nào?
 
-**Cảnh báo kịp** khi đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được. [ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
+Một **cảnh báo kịp** phải đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được. [ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
 
 ## SGC-250 chỉ làm mốc hồi cứu
 

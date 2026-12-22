@@ -1,6 +1,6 @@
 # Liên kết thông tin đến muộn: đã có gì và còn cần đo gì
 
-Tóm tắt: **Suy luận từ tài liệu.** Các cơ chế đã biết cho phép biểu đạt quan hệ lộ muộn và cập nhật kết quả theo căn cứ. EXP-006 dùng ba mốc trên tập phát triển văn bản hư cấu và dừng trước tập giữ lại. Phạm vi xem lại đủ để tìm chi tiết cũ và chi phí khi hội thoại dài vẫn chưa được đo. [Kết quả EXP-006](../../experiments/EXP-006-relation-extraction/results.md#giới-hạn).
+Tóm tắt: **Suy luận từ tài liệu.** Các cơ chế đã biết cho phép biểu đạt quan hệ lộ muộn và cập nhật kết quả theo căn cứ. EXP-006 dùng ba mốc trên tập phát triển văn bản hư cấu và dừng trước tập giữ lại. Phạm vi xem lại đủ để tìm chi tiết cũ và chi phí khi hội thoại dài vẫn chưa được đo. [Kết quả EXP-006](../../project/bai-hoc.md#tìm-được-nguồn-chưa-đủ-để-hiểu-đúng).
 Bí danh: liên kết muộn, late linking, thông tin đến muộn, bác bỏ muộn, sửa lại liên kết cũ, phân giải thực thể tăng dần, incremental entity resolution, belief revision, temporal knowledge graph memory, lien ket muon, thong tin den muon
 Rà soát lần cuối: 2026-12-09
 
@@ -8,8 +8,8 @@ Phạm vi: [Vision, câu hỏi mở về biểu diễn](../../vision.md#các-câ
 
 ## 1. Bài toán gồm năm phần (suy luận)
 
-1. **Biểu diễn:** giữ quan hệ cùng hai mốc thời gian ([Q-003](README.md#q-003--cấu-trúc-nào-chứa-được-quan-hệ-nhiều-chiều-có-thời-gian-và-có-độ-không-chắc-chắn)).
-2. **Sinh ứng viên:** chi tiết cũ nào cần xem lại khi có tin mới ([Q-004](README.md#q-004--sinh-ứng-viên-quan-hệ-tiềm-ẩn-thế-nào-và-khi-nào-cần-xem-lại-một-chi-tiết-cũ), [Q-018](README.md#q-018--giới-hạn-phạm-vi-xem-lại-nào-giữ-được-liên-kết-có-căn-cứ-đến-muộn-với-chi-phí-phù-hợp)).
+1. **Biểu diễn:** giữ quan hệ cùng hai mốc thời gian ([Quan hệ nhiều vai](README.md#đúng-đối-tượng-và-phạm-vi)).
+2. **Sinh ứng viên:** chi tiết cũ nào cần xem lại khi có tin mới ([Tìm ứng viên](README.md#tìm-ứng-viên), [Giới hạn truy hồi](README.md#cập-nhật-và-truy-hồi)).
 3. **Nhận ra quan hệ:** cặp ứng viên có thật sự liên quan không, theo kiểu nào (ủng hộ, bác bỏ, cùng thực thể, ủy quyền).
 4. **Duy trì hệ quả:** kết luận dựa trên quan hệ cũ đổi theo ra sao, kể cả khi quan hệ mất hỗ trợ.
 5. **Hành động:** cảnh báo phát ra sớm có rút, hạ hay giữ ([vòng đời cảnh báo](../warning-lifecycle/README.md)).
@@ -38,9 +38,9 @@ Cột “nguồn” ghi phần đã mở. Chi tiết trong các ghi chú nguồn
 
 ## 4. Điều còn mở sau EXP-006
 
-Kế hoạch EXP-006 nêu tham chiếu gián tiếp, nối nhiều hiện vật, vai tự khai và phản chứng ở ba mốc cắt. Các nhánh nhận cùng tiền tố ở mỗi mốc. EXP-006 không thay đổi có kiểm soát khoảng cách giữa hai căn cứ hay độ dài hội thoại, và chưa kiểm việc rút một cảnh báo đã phát khi nhận phản chứng muộn. Việc viện dẫn một ca đổi kết luận giữa các mốc chỉ minh họa dạng bài toán. [Kế hoạch EXP-006](../../experiments/EXP-006-relation-extraction/plan.md) · [Kết quả trên tập phát triển](../../experiments/EXP-006-relation-extraction/results.md).
+Kế hoạch EXP-006 nêu tham chiếu gián tiếp, nối nhiều hiện vật, vai tự khai và phản chứng ở ba mốc cắt. Các nhánh nhận cùng tiền tố ở mỗi mốc. EXP-006 không thay đổi có kiểm soát khoảng cách giữa hai căn cứ hay độ dài hội thoại, và chưa kiểm việc rút một cảnh báo đã phát khi nhận phản chứng muộn. Việc viện dẫn một ca đổi kết luận giữa các mốc chỉ minh họa dạng bài toán. Kế hoạch EXP-006 (`da80ad2:docs/experiments/EXP-006-relation-extraction/plan.md`) · [Kết quả EXP-006](../../project/bai-hoc.md#tìm-được-nguồn-chưa-đủ-để-hiểu-đúng).
 
-**Giá trị sử dụng còn lại của đề xuất đo.** Chú giải thứ tự đến, khoảng cách và chiều ủng hộ hay bác bỏ giúp tách lỗi bỏ sót ứng viên khỏi lỗi kiểm ứng viên. Ba đối chứng từng nêu là toàn tiền tố, cửa sổ gần, và cửa sổ gần cộng tra theo khóa. Có thể đối chiếu độ phủ của bước sinh ứng viên theo quy tắc mà chưa cần gọi mô hình. Kết quả từ chèn đoạn đệm trung tính chỉ có giá trị chẩn đoán. Tập giữ lại của EXP-006 chưa được viết. [HYP-006 và Q-018](README.md#q-018--giới-hạn-phạm-vi-xem-lại-nào-giữ-được-liên-kết-có-căn-cứ-đến-muộn-với-chi-phí-phù-hợp).
+**Giá trị sử dụng còn lại của đề xuất đo.** Chú giải thứ tự đến, khoảng cách và chiều ủng hộ hay bác bỏ giúp tách lỗi bỏ sót ứng viên khỏi lỗi kiểm ứng viên. Ba đối chứng từng nêu là toàn tiền tố, cửa sổ gần, và cửa sổ gần cộng tra theo khóa. Có thể đối chiếu độ phủ của bước sinh ứng viên theo quy tắc mà chưa cần gọi mô hình. Kết quả từ chèn đoạn đệm trung tính chỉ có giá trị chẩn đoán. Tập giữ lại của EXP-006 chưa được viết. [Cập nhật quan hệ](README.md#cập-nhật-và-truy-hồi).
 
 ## 5. Liên hệ với hiểu biết hiện có
 

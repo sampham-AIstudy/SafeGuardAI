@@ -1,6 +1,6 @@
 # Ghi chú nguồn: ngữ dụng, suy diễn giả thuyết, giá trị thông tin và tìm kiếm theo giả thuyết
 
-Tóm tắt: ba mục từ SEP về hành vi ngôn ngữ, hàm ý và suy diễn giả thuyết; hai trang tổng hợp thứ cấp về giá trị thông tin và chiến lược kiểm dương. Dùng cho [năng lực và tương tác](../topics/reasoning/capabilities-and-interaction.md). Đọc ngày 2026-12-07 qua công cụ đọc trang. Phần chữ nguyên văn khoảng 40.000 ký tự đầu của mỗi trang; phần sau chỉ có tóm tắt do công cụ sinh và **không** được dùng làm căn cứ.
+Tóm tắt: ba mục từ SEP về hành vi ngôn ngữ, hàm ý và suy diễn giả thuyết; hai trang tổng hợp thứ cấp về giá trị thông tin và chiến lược kiểm dương. Dùng cho [năng lực và tương tác](../topics/reasoning/README.md). Đọc ngày 2026-12-07 qua công cụ đọc trang. Phần chữ nguyên văn khoảng 40.000 ký tự đầu của mỗi trang; phần sau chỉ có tóm tắt do công cụ sinh và **không** được dùng làm căn cứ.
 
 ## Đã đọc
 

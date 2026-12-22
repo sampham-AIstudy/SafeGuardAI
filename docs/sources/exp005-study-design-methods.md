@@ -1,8 +1,8 @@
 # Nguồn phương pháp thiết kế EXP-005
 
-**Cảnh báo kịp** khi đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được. [ICFD-31k](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../evaluation/datasets.md).
+**Giới hạn của ICFD-31k.** Nhãn đoạn khớp quy tắc từ khóa hoặc thời lượng. Không dùng để suy ra mốc đủ căn cứ hay lúc người dùng bị thiệt hại. [Kiểm toán phiên bản đã ghim](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) · [Đối chiếu dữ liệu](../../evaluation/datasets.md).
 
-Đọc ngày 2026-12-06. Ghi chú này lưu nguồn và điều kiện của dự toán. Thiết kế đề xuất ở [bài chủ đề EXP-005](../topics/reasoning/exp005-research-design.md).
+Đọc ngày 2026-12-06. Ghi chú này lưu nguồn và điều kiện của dự toán. Thiết kế đề xuất ở [bài chủ đề EXP-005](../project/bai-hoc.md).
 
 | Nguồn đã mở | Dữ kiện và giới hạn |
 |---|---|

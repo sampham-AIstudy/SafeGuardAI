@@ -1,6 +1,6 @@
 # Clef-omni và bằng chứng về chấm điểm đa phương thức
 
-**Kết luận kiểm nguồn ngày 12/12/2026.** Có bằng chứng công khai về một cơ chế chấm theo câu hỏi trên text, ảnh, audio và video dùng chung một model. Độ phù hợp để xây liên hệ giữa tin nhắn và hiệu quả cảnh báo trong Safeguard còn mở. Tệp này bổ sung đối chiếu với mã đã phát hành cho [bảng kỹ thuật gốc](safeguard-knowledge-2026-12-12/04-clef-omni.md), nơi giữ nguyên số liệu và diễn tiến.
+**Kết luận kiểm nguồn ngày 12/12/2026.** Có bằng chứng công khai về một cơ chế chấm theo câu hỏi trên text, ảnh, audio và video dùng chung một model. Độ phù hợp để xây liên hệ giữa tin nhắn và hiệu quả cảnh báo trong Safeguard còn mở. Tệp này bổ sung đối chiếu với mã đã phát hành cho bảng kỹ thuật gốc (`da80ad2:docs/sources/safeguard-knowledge-2026-12-12/04-clef-omni.md`), nơi giữ nguyên số liệu và diễn tiến.
 
 | Nhận định | Mức căn cứ | Nguồn trực tiếp |
 |---|---|---|
@@ -18,4 +18,4 @@
 - **Cloudflare trên Hugging Face**, *Clef-Omni* và `joint_schema_model.py`. Đã mở toàn bộ model card và đọc các hàm liên quan trong mã công bố ngày 12/12/2026. Hai URL ghi nhánh `main`, có thể đổi; mốc chạy trong tương lai cần ghim revision. [Model card](https://huggingface.co/Cloudflare/clef-omni), [mã công bố](https://huggingface.co/Cloudflare/clef-omni/blob/main/joint_schema_model.py).
 - **Qwen**, Xu và cộng sự, *Qwen3-Omni Technical Report*, đăng arXiv 22/09/2025. Chỉ mở trang tóm tắt ngày 12/12/2026 để đối chiếu phạm vi phương thức và Thinker–Talker. Kết quả Clef-omni ở trên do Cloudflare công bố, cùng nguồn gốc, chưa có tái lập độc lập cho tác vụ đang xét. [Trang tóm tắt arXiv](https://arxiv.org/abs/2509.17765).
 
-Đợt tiếp nhận chỉ đọc tài liệu, mã và kết quả đã có. Câu hỏi chưa kiểm bằng thực nghiệm gồm tham chiếu trong hội thoại tiếng Việt, tính nhất quán điểm giữa các phương thức khi giữ nguyên nghĩa, tác dụng khi duyệt đồ thị, độ trễ và tài nguyên đầu–cuối. [Phân tích và hướng nghiên cứu cho Safeguard](../topics/information-network/message-relations-and-attention.md).
+Đợt tiếp nhận chỉ đọc tài liệu, mã và kết quả đã có. Câu hỏi chưa kiểm bằng thực nghiệm gồm tham chiếu trong hội thoại tiếng Việt, tính nhất quán điểm giữa các phương thức khi giữ nguyên nghĩa, tác dụng khi duyệt đồ thị, độ trễ và tài nguyên đầu–cuối. [Phân tích và hướng nghiên cứu cho Safeguard](../topics/information-network/README.md).

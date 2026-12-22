@@ -1,6 +1,6 @@
 # Ghi chú nguồn: loại bất định, ngoài phân phối, phụ thuộc căn cứ, nguyên lý khả năng và ghép mô hình mờ với logic
 
-Tóm tắt: nguồn cho các phần nhận ra điều chưa biết, thu thập có giá trị, gộp căn cứ khi chưa biết tương quan, ghép mạng nơ-ron với logic xác suất, và K1 (vì sao chọn chỗ tìm theo giả thuyết không làm lệch phép cân dựa trên khả năng). Dùng cho [cơ chế hiểu ngữ nghĩa và suy luận](../topics/reasoning/understanding-and-inference-mechanisms.md). Đọc ngày 2026-12-07 qua công cụ đọc trang. Phần nguyên văn thường là khoảng 40.000 ký tự đầu của mỗi trang; phần sau chỉ có tóm tắt do công cụ sinh và **không** dùng làm căn cứ, trừ khi ghi rõ.
+Tóm tắt: nguồn cho các phần nhận ra điều chưa biết, thu thập có giá trị, gộp căn cứ khi chưa biết tương quan, ghép mạng nơ-ron với logic xác suất, và K1 (vì sao chọn chỗ tìm theo giả thuyết không làm lệch phép cân dựa trên khả năng). Dùng cho [cơ chế hiểu ngữ nghĩa và suy luận](../topics/reasoning/README.md). Đọc ngày 2026-12-07 qua công cụ đọc trang. Phần nguyên văn thường là khoảng 40.000 ký tự đầu của mỗi trang; phần sau chỉ có tóm tắt do công cụ sinh và **không** dùng làm căn cứ, trừ khi ghi rõ.
 
 ## Bất định và ngoài phân phối
 

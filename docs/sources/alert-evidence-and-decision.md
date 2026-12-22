@@ -1,6 +1,6 @@
 # Nguồn về sức mạnh căn cứ, thế giới mở và quyết định cảnh báo
 
-**Câu hỏi (2026-12-07).** Những kết quả lý thuyết nào cho phép tách mức ủng hộ một mệnh đề, độ phủ giả thuyết và quyết định hành động? Các mục dưới ghi phần nguồn đã mở và đọc ngày 2026-12-07. Phép áp dụng sang Safeguard ở [bản thiết kế tiêu chí](../topics/warning-lifecycle/alert-sufficiency.md) là suy luận hoặc đề xuất.
+**Câu hỏi (2026-12-07).** Những kết quả lý thuyết nào cho phép tách mức ủng hộ một mệnh đề, độ phủ giả thuyết và quyết định hành động? Các mục dưới ghi phần nguồn đã mở và đọc ngày 2026-12-07. Phép áp dụng sang Safeguard ở [bản thiết kế tiêu chí](../topics/warning-lifecycle/README.md) là suy luận hoặc đề xuất.
 
 | Nguồn và phần đã đọc | Dữ kiện đã đối chiếu | Giới hạn khi áp dụng |
 |---|---|---|

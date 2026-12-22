@@ -1,6 +1,6 @@
 # Hội thoại có sẵn về xác nhận và làm rõ cách hiểu
 
-Rà soát ngày 13/12/2026. **Dữ kiện.** SEADialogues có lời thoại hư cấu tiếng Việt và đủ lượt để đọc ngữ cảnh. Các hàng đã xem cho thấy cả lời đồng tình và lời nói đã nghe, ở những chủ đề khác nhau. CoDraw làm rõ hai cách hiểu một lời chỉ dẫn. GMMT chú giải hai cách gắn cùng một cụm vào hai vật khác nhau. Hai nguồn sau dùng tiếng Anh và có trạng thái riêng của trò chơi. Trong phạm vi đã rà, chưa xác minh nguồn tiếng Việt có sẵn cặp nhãn ở mức nhận định để chấm trực tiếp câu hỏi sau [EXP-019](../experiments/EXP-019-clarification/hau-kiem-6ef6a18.md).
+Rà soát ngày 13/12/2026. **Dữ kiện.** SEADialogues có lời thoại hư cấu tiếng Việt và đủ lượt để đọc ngữ cảnh. Các hàng đã xem cho thấy cả lời đồng tình và lời nói đã nghe, ở những chủ đề khác nhau. CoDraw làm rõ hai cách hiểu một lời chỉ dẫn. GMMT chú giải hai cách gắn cùng một cụm vào hai vật khác nhau. Hai nguồn sau dùng tiếng Anh và có trạng thái riêng của trò chơi. Trong phạm vi đã rà, chưa xác minh nguồn tiếng Việt có sẵn cặp nhãn ở mức nhận định để chấm trực tiếp câu hỏi sau EXP-019 (`da80ad2:docs/experiments/EXP-019-clarification/hau-kiem-6ef6a18.md`).
 
 ## Tiếng Việt
 

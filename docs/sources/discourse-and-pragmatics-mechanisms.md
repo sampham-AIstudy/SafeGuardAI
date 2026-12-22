@@ -1,6 +1,6 @@
 # Ghi chú nguồn: cơ chế diễn ngôn, đồng tham chiếu và ngữ dụng
 
-Tóm tắt: các nguồn cho cơ chế đạt L2, L5 và L6: lý thuyết biểu diễn diễn ngôn (khả tiếp cận), đồng tham chiếu theo xếp hạng tiền đề có lựa chọn "không có tiền đề", mô hình RSA cho hàm ý, và mô hình nền chung của khẳng định. Dùng cho [cơ chế hiểu ngữ nghĩa và suy luận](../topics/reasoning/understanding-and-inference-mechanisms.md). Đọc ngày 2026-12-07 qua công cụ đọc trang. Phần nguyên văn thường là khoảng 40.000 ký tự đầu của mỗi trang; phần sau chỉ có tóm tắt do công cụ sinh và **không** được dùng làm căn cứ, trừ khi ghi rõ.
+Tóm tắt: các nguồn cho cơ chế đạt L2, L5 và L6: lý thuyết biểu diễn diễn ngôn (khả tiếp cận), đồng tham chiếu theo xếp hạng tiền đề có lựa chọn "không có tiền đề", mô hình RSA cho hàm ý, và mô hình nền chung của khẳng định. Dùng cho [cơ chế hiểu ngữ nghĩa và suy luận](../topics/reasoning/README.md). Đọc ngày 2026-12-07 qua công cụ đọc trang. Phần nguyên văn thường là khoảng 40.000 ký tự đầu của mỗi trang; phần sau chỉ có tóm tắt do công cụ sinh và **không** được dùng làm căn cứ, trừ khi ghi rõ.
 
 ## Đã đọc
 

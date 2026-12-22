@@ -1,6 +1,6 @@
 # Truy nguồn căn cứ và kiểm tra vòng tự củng cố
 
-Tóm tắt: **Đề xuất.** Lưu lịch sử đủ để trả lời ba câu hỏi. Hệ thống đã quan sát điều gì, mệnh đề nào được suy ra bằng cách nào, và mệnh đề đó đủ điều kiện làm căn cứ ở thời điểm nào? Sau đó kiểm bằng hai lần phát lại cùng quan sát với hai lịch sử đánh giá khác nhau. Đây là phương án nghiên cứu cho [Q-001, HYP-001, Q-015 và HYP-005](README.md#câu-hỏi-và-giả-thuyết).
+Tóm tắt: **Đề xuất.** Lưu lịch sử đủ để trả lời ba câu hỏi. Hệ thống đã quan sát điều gì, mệnh đề nào được suy ra bằng cách nào, và mệnh đề đó đủ điều kiện làm căn cứ ở thời điểm nào? Sau đó kiểm bằng hai lần phát lại cùng quan sát với hai lịch sử đánh giá khác nhau. Đây là phương án nghiên cứu cho [Q-001, HYP-001, Q-015 và HYP-005](README.md).
 
 ## Phân tầng theo vai trò
 
@@ -23,7 +23,7 @@ Tóm tắt: **Đề xuất.** Lưu lịch sử đủ để trả lời ba câu h
 
 **Ví dụ tổng hợp.** Bản v1 được nhận lúc mốc 2. Nguồn sửa thành v2 tại mốc 4, nhưng Safeguard chỉ nhận và thấy v2 lúc mốc 7. Lần đánh giá ở mốc 5 chỉ được dùng v1 và phần lịch sử đã khả dụng. Sau mốc 7, khi nhìn lại mốc 5 theo thông tin mới, v2 đã có hiệu lực từ mốc 4 nếu nguồn xác nhận điều đó. Hai truy vấn phục vụ hai mục đích khác nhau. Dữ liệu bài chấm hồi cứu cần chọn đúng mốc cắt để tránh cho hệ thống biết trước bản sửa. [Bitemporal History, Fowler, 2021](https://martinfowler.com/articles/bitemporal-history.html), [giao thức đo thời gian](../evaluation/temporal-evaluation.md).
 
-**Đề xuất.** Tách các trạng thái chưa quan sát, thấy bản sửa/xóa, không tải được, hết quyền đọc và quá hạn kiểm lại. Một bản đã dùng ở lần trước có thể không đủ điều kiện cho đánh giá mới. Khi mất một căn cứ, kiểm lại các đường hỗ trợ còn lại. Có thể lưu lý do ngừng sử dụng hoặc tham chiếu tối thiểu nếu được phép. Thời gian lưu và cơ chế xóa thực tế còn phụ thuộc quyền và yêu cầu riêng tư. [Giới hạn tích hợp](../integration-privacy/README.md#hệ-quả-cho-các-chủ-đề-khác), [thách thức lưu sự kiện](../../sources/fowler-event-sourcing.md), [Doyle, IJCAI 1979](https://ijcai.org/proceedings/1979/51).
+**Đề xuất.** Tách các trạng thái chưa quan sát, thấy bản sửa/xóa, không tải được, hết quyền đọc và quá hạn kiểm lại. Một bản đã dùng ở lần trước có thể không đủ điều kiện cho đánh giá mới. Khi mất một căn cứ, kiểm lại các đường hỗ trợ còn lại. Có thể lưu lý do ngừng sử dụng hoặc tham chiếu tối thiểu nếu được phép. Thời gian lưu và cơ chế xóa thực tế còn phụ thuộc quyền và yêu cầu riêng tư. [Giới hạn tích hợp](../integration-privacy/README.md), [thách thức lưu sự kiện](../../sources/fowler-event-sourcing.md), [Doyle, IJCAI 1979](https://ijcai.org/proceedings/1979/51).
 
 ## Tái tạo và kiểm tra tính độc lập
 

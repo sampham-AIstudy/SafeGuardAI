@@ -1,6 +1,6 @@
 # Ghi chú nguồn — Học đặc trưng và khám phá quan hệ có nghĩa
 
-**Câu hỏi, 2026-12-07.** Mục tiêu học, dữ liệu và phép suy ra nào cho phép một đặc trưng hoặc quan hệ mang thông tin hữu ích cho câu hỏi đang xét? Nguồn dưới đây được mở ở bản công khai ngày 2026-12-07. “Đọc” nêu phần nguyên văn đã kiểm, chủ yếu là cơ chế, chưa rà toàn bộ kết quả. Các phép thử trên giấy và suy luận cho Safeguard nằm trong [bản phân tích](../topics/representation/feature-formation-and-meaningful-relations.md).
+**Câu hỏi, 2026-12-07.** Mục tiêu học, dữ liệu và phép suy ra nào cho phép một đặc trưng hoặc quan hệ mang thông tin hữu ích cho câu hỏi đang xét? Nguồn dưới đây được mở ở bản công khai ngày 2026-12-07. “Đọc” nêu phần nguyên văn đã kiểm, chủ yếu là cơ chế, chưa rà toàn bộ kết quả. Các phép thử trên giấy và suy luận cho Safeguard nằm trong [bản phân tích](../topics/representation/README.md).
 
 ## Cảm nhận và học đặc trưng
 

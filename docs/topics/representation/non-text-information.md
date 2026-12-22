@@ -4,7 +4,7 @@ Tóm tắt: **Khuyến nghị (đề xuất): chưa cần thực nghiệm đo n�
 Bí danh: thông tin ngoài văn bản, đa phương thức, ảnh, âm thanh, tin nhắn thoại, biên lai chuyển khoản, mã QR, OCR, ASR, trích trường, ảnh bị sửa, thong tin ngoai van ban, bien lai, tin nhan thoai
 Rà soát lần cuối: 2026-12-06
 
-Căn cứ yêu cầu: [Vision, câu hỏi mở về biểu diễn](../../vision.md#các-câu-hỏi-mở-về-biểu-diễn) (“không nhất thiết phải chuyển mọi thứ về văn bản”). Bổ sung cho [các chiều và phép so sánh](representation-dimensions.md#phép-so-sánh-và-căn-cứ) đã có.
+Căn cứ yêu cầu: [Vision, câu hỏi mở về biểu diễn](../../vision.md#các-câu-hỏi-mở-về-biểu-diễn) (“không nhất thiết phải chuyển mọi thứ về văn bản”). Bổ sung cho [các chiều và phép so sánh](README.md) đã có.
 
 ## 1. Chuyển thành văn bản hoặc dữ kiện có kiểu có đủ không?
 
@@ -18,7 +18,7 @@ Căn cứ yêu cầu: [Vision, câu hỏi mở về biểu diễn](../../vision.
 
 - **Dữ kiện, giới hạn.** Với ảnh: bộ phát hiện sửa ảnh đạt F1 điểm ảnh cao trên bộ chuẩn trong miền (tới 0,954 trên DocTamper chưa nén lại) nhưng thấp trên miền khác (đỉnh 0,074 trên RTM, 0,212 trên Find-it Again; các số DocQT qua tóm tắt công cụ, chưa kiểm bảng gốc); tác giả DocQT nói bộ chuẩn đánh giá quá cao độ bền khi triển khai. Siêu dữ liệu ảnh sinh bằng AI dễ bị xóa, theo báo chí. Các nguồn này không thử ảnh đã đi qua nền tảng nhắn tin. [Ghi chú nguồn](../../sources/document-forgery-and-fake-receipt-detection.md).
 - **Suy luận.** Ảnh nhận qua nền tảng nhắn tin thường đã nén lại và có thể mất siêu dữ liệu (chưa có nguồn đáng tin về từng nền tảng). Vì thế đặc tính pixel và EXIF là tín hiệu yếu, không nên là căn cứ chính của cảnh báo. Nên giữ tham chiếu đến tệp gốc và mã băm để đọc lại hoặc kiểm bằng bộ phát hiện khác mà không bắt đầu lại.
-- **Đề xuất.** Không cần biểu diễn riêng bằng vector ảnh cho căn cứ chính. Dùng đường dữ kiện có kiểu cho giá trị cần so khớp (số tiền, tài khoản, tên người nhận, mốc thời gian), theo khuôn bốn vai trò đã có: hiện vật là gốc quan sát, kết quả đọc là mệnh đề của bộ trích kèm phiên bản, vùng ảnh và độ không chắc chắn. Giữ vector ảnh hoặc vùng ảnh như ứng viên tìm tương tự (xem [EXP-002](../../experiments/EXP-002-hybrid-retrieval/results.md): kết hợp chỉ hơn định tuyến theo khóa vài điểm, kết quả chỉ trên văn bản). Phát hiện sửa ảnh chỉ là tín hiệu phụ có độ tin cậy ghi kèm.
+- **Đề xuất.** Không cần biểu diễn riêng bằng vector ảnh cho căn cứ chính. Dùng đường dữ kiện có kiểu cho giá trị cần so khớp (số tiền, tài khoản, tên người nhận, mốc thời gian), theo khuôn bốn vai trò đã có: hiện vật là gốc quan sát, kết quả đọc là mệnh đề của bộ trích kèm phiên bản, vùng ảnh và độ không chắc chắn. Giữ vector ảnh hoặc vùng ảnh như ứng viên tìm tương tự (xem [Kết quả EXP-002](../../project/bai-hoc.md#tìm-được-nguồn-chưa-đủ-để-hiểu-đúng): kết hợp chỉ hơn định tuyến theo khóa vài điểm, kết quả chỉ trên văn bản). Phát hiện sửa ảnh chỉ là tín hiệu phụ có độ tin cậy ghi kèm.
 - **Suy luận.** Bản chụp biên lai chuyển khoản là hiện vật do bên gửi đưa ra, không phải xác nhận của ngân hàng. Trong khuôn vai trò, nó là mệnh đề do nguồn khai báo; chỉ trở thành căn cứ mạnh khi có nguồn độc lập (thông báo từ ngân hàng của người dùng, nếu tích hợp được). Hai bộ đọc trên cùng một ảnh chỉ có một gốc quan sát, nhưng đối chiếu giữa chúng cho biết độ tin cậy của việc đọc.
 - **Đề xuất (kiểm tất định, rẻ).** Giải mã QR rồi so với tài khoản và số tiền nêu trong chữ của cuộc trò chuyện hoặc trên ảnh. Khác biệt này không cần mô hình học và không cần dự đoán giả mạo.
 
@@ -50,7 +50,7 @@ Số đã công bố, kèm điều kiện đo. Mọi ô “không có” nghĩa 
 
 ## 4. Liên hệ
 
-- **Chủ đề biểu diễn.** Khớp với phép so “xác minh mệnh đề” và ví dụ `0017` và `0018` ([các chiều và phép so sánh](representation-dimensions.md#phép-so-sánh-và-căn-cứ)). Ghi chú này thêm: chữ số và buộc nhãn là điểm yếu quan trọng nhất của bộ đọc; QR là nguồn kiểm chéo rẻ.
+- **Chủ đề biểu diễn.** Khớp với phép so “xác minh mệnh đề” và ví dụ `0017` và `0018` ([các chiều và phép so sánh](README.md)). Ghi chú này thêm: chữ số và buộc nhãn là điểm yếu quan trọng nhất của bộ đọc; QR là nguồn kiểm chéo rẻ.
 - **EXP-006.** Theo kế hoạch, hiện vật khả dụng ở dạng văn bản. Đó là bước tách thứ hai (từ quan hệ ra cảnh báo) với đầu vào đã sạch. Nếu thêm ảnh và tiếng nói, lỗi của bộ đọc là tầng trước và nhân vào lỗi của bước quan hệ (đề xuất, chưa đo). Nên ghi trong kết luận EXP-006 rằng kết quả giả định hiện vật đã được đọc đúng. Thiết kế tách bước đọc thành dữ kiện kèm độ không chắc chắn rồi bước quan hệ với quy tắc là hướng tự nhiên cho ảnh.
 - **Liên kết muộn.** Ảnh đến muộn chỉ nối được khi có dữ kiện đã trích; xem [ghi chú liên kết muộn](../information-network/late-linking.md).
 
