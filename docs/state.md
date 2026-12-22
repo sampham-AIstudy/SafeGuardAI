@@ -6,7 +6,7 @@ Mục tiêu theo [Vision](vision.md): Safeguard tự nhận biết, liên kết 
 |---|---|---|
 | Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn. Các kết luận nghiên cứu bị rơi đã được đưa lại ở `92bca38` | Đã xong, cả phần ngoài Git (#9676) |
 | Lab | Tạm khép (#9597). Dùng được, chỉ có Chat vì chưa có Core | Phát sinh thì làm tiếp |
-| Evaluation | Có bộ đo từng kỹ năng. Ưu tiên tìm bộ công khai cho phần còn thiếu, chỉ tự xây khi đã tìm kỹ mà không có (#9682) | Đang khảo sát sâu các bộ công khai, hai lượt tìm độc lập |
+| Evaluation | Có bộ đo từng kỹ năng. Ưu tiên tìm bộ công khai cho phần còn thiếu, chỉ tự xây khi đã tìm kỹ mà không có (#9682) | Đã khảo sát và kiểm chéo (`5a04755`). Chờ chủ dự án duyệt lượt chấm thử 8 cuộc và quyền ScamBranch |
 | Core | Chưa có mã mới | Sau Evaluation, chờ lệnh bắt đầu |
 
 Thứ tự Lab, Evaluation rồi Core do chủ dự án chốt ở #9474. Bước đầu của Evaluation không bắt buộc tiếng Việt, ưu tiên đo đúng năng lực (#9474). Tệp này không cấp quyền bắt đầu hay chạy tiếp việc nào.
@@ -41,8 +41,11 @@ Bản chủ dự án đang dùng ở cổng 8780 là `c60483a`, chế độ thư
 - **Còn thiếu:** chấm sau từng tin, cặp lừa đảo và lành cùng bối cảnh, xét lại sau sửa hoặc thu hồi, chấm căn cứ, đầu vào chung với Lab.
 - **Lỗi phải sửa trước khi đo Core:** hệ dừng đột ngột giữa lúc nhận hội thoại làm lượt chạy không chấm được.
 - **Người đánh giá (#9660):** hội đồng trường cho đồ án thành phần, không có quy định về dữ liệu tự xây, lúc bảo vệ có thể bị hỏi. Chủ dự án nghiêng về hướng trên nhưng chưa chắc chắn, và có đủ người ngoài để chấm và chấm chéo.
-- **Chờ chủ dự án:** quyết định sau khảo sát #9682, ngưỡng báo nhầm. Chưa thiết kế hay viết hội thoại tự xây nào.
-- **Người chấm (#9670):** ít nhất bốn người, có thể hơn, và có người có thể không chấm hết. Lead đề xuất chia thành đợt 6 cặp, mỗi hội thoại hai người chấm riêng, nhắm 4 đợt và chấm thử một đợt trước. Chủ dự án chưa duyệt cách chia này.
+- **Kết quả khảo sát (#9682):** [bảng chọn dữ liệu](topics/evaluation/existing-evidence-by-data-need.md). Researcher đề xuất SEConvo, BothBosu multi-agent, rồi PALIMPSEST. Reviewer đã kiểm dữ liệu của cả ba. Các bộ này do máy viết, chưa chuyển vào bộ đo và chưa chấm hệ nào.
+- **Khoảng trống lớn nhất:** chưa có bộ mở đã kiểm nào đo phân biệt lừa tiền với việc tiền hợp lệ cùng bối cảnh qua nhiều tin. SEConvo ít chuyện tiền, BothBosu thiếu ca lành cùng chủ đề. ScamBranch theo hồ sơ có cặp gần nhưng cần đăng nhập, chưa mở.
+- **Chưa thấy:** tin sửa hoặc thu hồi gắn với cảnh báo, chat kèm biên lai và kết cục cùng vụ, mốc thiệt hại ngoài đời. Phần xét lại dừng vì hết giờ, phải tìm nốt trước khi tự xây phần đó.
+- **Chờ chủ dự án:** lượt chấm thử 8 cuộc, quyền ScamBranch, ngưỡng báo nhầm. Chưa gán nhãn, thiết kế hay viết hội thoại tự xây nào.
+- **Người chấm (#9670):** ít nhất bốn người, có thể hơn, và có người có thể không chấm hết. Lead đề xuất chia thành đợt 6 cặp, mỗi hội thoại hai người chấm riêng, nhắm 4 đợt và chấm thử một đợt trước. Chủ dự án chưa duyệt cách chia này, và nó tạm dừng theo #9682.
 
 ## Core
 
