@@ -34,7 +34,6 @@ button.primary { background: var(--blue); border-color: var(--blue); color: #fff
 button.primary:hover { background: #000; }
 a { color: var(--ink); }
 .toast.ok { background: #2c2c31; }
-.live-dot { background: var(--ink); }
 @keyframes flash { from { background: #dcdce2; } to { background: transparent; } }
 
 /* Avatars tell people apart by letter and shade, not hue. */
@@ -54,12 +53,11 @@ a { color: var(--ink); }
 .composer .line { border-color: #d6d6db; background: #fff; }
 .chat .guard { background: #fff; color: var(--muted); }
 .chat .guard.on { background: var(--paper); color: #4a2c0d; border-color: #ead7b6; }
-.chat .guard .title .glyph, .card-who .glyph { color: var(--amber); }
+.chat .guard .title .glyph { color: var(--amber); }
 .guard .ref[aria-current=true] { background: var(--accent-soft); color: var(--ink); }
-.back-context, .jump-turn { color: var(--ink); }
+.back-context { color: var(--ink); }
 #workspace .back-context, .guard .back-context { border-color: #c4c4ca; }
 .chip.ref { background: var(--accent-soft); color: var(--ink); }
-.badge.blue, .badge.green { background: var(--hover); color: var(--ink); }
 .new-pill { background: #2b2b30; border-color: #2b2b30; }
 .protected { color: var(--ink); }
 #clock:empty { display: none; }   /* No processing step to show: the name ends where the messages do. */
