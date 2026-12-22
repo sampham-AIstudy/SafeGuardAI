@@ -4,7 +4,7 @@ Mục tiêu theo [Vision](vision.md): Safeguard tự nhận biết, liên kết 
 
 | Phần | Hiện trạng | Tiếp theo |
 |---|---|---|
-| Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn. Các kết luận nghiên cứu bị rơi đã được đưa lại ở `92bca38` | Đã xong phần trong Git. Chủ dự án quyết phần ngoài Git |
+| Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn. Các kết luận nghiên cứu bị rơi đã được đưa lại ở `92bca38` | Đã xong, cả phần ngoài Git (#9676) |
 | Lab | Tạm khép (#9597). Dùng được, chỉ có Chat vì chưa có Core | Phát sinh thì làm tiếp |
 | Evaluation | Có bộ đo từng kỹ năng. Hướng bổ sung là bộ công khai kèm một bộ tình huống nhỏ tự xây (#9660) | Thiết kế bộ tình huống để chủ dự án duyệt trước khi viết nội dung |
 | Core | Chưa có mã mới | Sau Evaluation, chờ lệnh bắt đầu |
@@ -56,4 +56,6 @@ Từ 1.102 còn 360 tệp trong Git, mã từ khoảng 88.400 còn 33.200 dòng.
 
 Tại `4ca1cef`, Engineer chạy từ bản sao sạch: Lab 134/134, nhắn tin 31/31, Node 3/3, Evaluation 103/103. Reviewer dựng lại tại `2ac1f95` và đạt cùng các bộ kiểm này, bắt đủ 17 lỗi gieo lại, hai phiên mẫu cũ và màn hình ở 1440, 375 px khớp trước và sau. Chưa kiểm phiên thật của chủ dự án và trình duyệt ngoài Chromium.
 
-**Chờ chủ dự án:** mô hình cũ và ảnh thử ngoài Git, câu chữ về quyền truy cập trong Vision, kho GitHub đang công khai, giấy phép sử dụng, bản lưu trên máy khác.
+Theo #9676, đã xóa bảy tệp trọng số cũ (nguồn và mã băm ở [cách khôi phục](project/legacy-archive.md)) và ảnh thử giao diện cũ, đồng thời thêm vào Vision đoạn về cách Safeguard đọc trong Lab. E5, BGE-M3 và Whisper Tiny được giữ.
+
+**Để sau theo #9676:** công khai kho, giấy phép và điều khoản. Chủ dự án sẽ xem khi các phần việc đã xong. Nhắc lại trước lần push tiếp theo. Bản lưu hiện vẫn chỉ nằm trên cùng máy.
