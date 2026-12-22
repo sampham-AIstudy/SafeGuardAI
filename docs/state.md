@@ -14,7 +14,7 @@ Chủ dự án đã thử Lab ở cổng 8780 sau khi khởi động lại bằn
 
 Reviewer chưa nhận `0842cdc` vì ba lỗi giao diện, rồi nghiệm thu `11c2640` ([công cụ đo](../.local/reviewer-9435/)). Trong phiên mới, cả 66 phần gồm chữ, ảnh, tệp, ghi âm và video đều tới đủ hai bộ thử. Đổi A sang B rồi về A đạt 64/64 phép kiểm. Kho cũ mở được, mốc giữ nguyên và nội dung từng bị chặn vẫn bị che. Bộ kiểm có sẵn đạt 122/122 bài Python Lab và 3 bộ JS. Designer tự báo hồi quy trình duyệt 172/172. `test_component_identity.py` nằm ngoài bộ 122, có 3/6 bài lỗi vì còn gọi hàm quyền đã bỏ.
 
-Theo #9486, Designer sửa nốt ba lỗi nhỏ ở `8635b9a`: hộp sửa tin khuất nút Lưu, menu tin đổi chỗ khi có tin mới, và ảnh lớn không tự đóng khi tin bị thu hồi. Reviewer nghiệm thu `8635b9a`, hộp sửa hiện trọn 120/120 lần và menu đứng yên 38/38 cảnh. Lead chạy lại đạt 122/122 bài Python Lab và 3 bộ JS. Ba góp ý không chặn chưa làm: phiên rất dài mở lại thì dải mốc đứng ở mốc 1, con trỏ nằm ở đầu tin khi sửa, và cửa sổ rất thấp làm khuất mép trên hộp sửa. Chưa kiểm trên Edge, Windows, màn cảm ứng thật và Core thật. Chờ chủ dự án đồng ý chuyển cổng 8780 sang `8635b9a` và chốt Safeguard có giữ nội dung tin đã thu hồi hay không, trong lúc chờ vẫn gỡ nội dung. Vision chưa đổi.
+Theo #9486, Designer sửa nốt ba lỗi nhỏ ở `8635b9a`: hộp sửa tin khuất nút Lưu, menu tin đổi chỗ khi có tin mới, và ảnh lớn không tự đóng khi tin bị thu hồi. Reviewer nghiệm thu `8635b9a`, hộp sửa hiện trọn 120/120 lần và menu đứng yên 38/38 cảnh. Lead chạy lại đạt 122/122 bài Python Lab và 3 bộ JS. Ba góp ý không chặn chưa làm: phiên rất dài mở lại thì dải mốc đứng ở mốc 1, con trỏ nằm ở đầu tin khi sửa, và cửa sổ rất thấp làm khuất mép trên hộp sửa. Chưa kiểm trên Edge, Windows, màn cảm ứng thật và Core thật. Theo #9503, cổng 8780 đã chuyển sang `8635b9a`, chạy từ bản sao cố định `.local/lab-thu-ma/8635b9a`. Kho được sao lưu ở `lab.truoc-8635b9a.sqlite3`, phiên cũ còn đủ tin và mốc. Cũng ở #9503, chủ dự án chốt Safeguard giữ nội dung tin đã thu hồi và ghi rõ tình trạng. Phần này đang được giao, bản đang chạy vẫn gỡ nội dung. Vision chưa đổi.
 
 Theo định hướng ở #9474, sau khi chủ dự án chốt Lab sẽ bổ sung Evaluation rồi mới đến Core. Bước đầu không bắt buộc tiếng Việt. Chưa có lệnh bắt đầu Evaluation hoặc Core.
 
@@ -24,7 +24,7 @@ Reviewer chưa nhận `3bab209` và `59cf754` vì lỗi hiển thị, rồi [ngh
 
 Còn một điểm nhẹ. Trên điện thoại, dòng sửa tin ghi mã như m1 nhưng bong bóng chỉ hiện mã khi rê chuột, nên khó nhận ra tin gốc. Khi mạng chậm thêm 350 ms, nguồn trong Inspector ẩn khoảng 7% thời gian, ở 470 ms thì ẩn suốt lúc đo. Chỉ kiểm bằng bộ thử trên Chromium. Chưa kiểm máy thật, Safari/iOS, tab nền, nhiều máy, Core thật hay chất lượng nhận định. Chưa push.
 
-Chủ dự án chốt giữ Inconsolata (#9386). Máy chủ thử ở cổng 8780 đã mở lại theo yêu cầu của chủ dự án, chạy bản sao cố định của `54948d8` tại `.local/lab-thu-ma/54948d8` với hai bộ thử. Chủ dự án đã thử và nhìn chung thích giao diện này.
+Chủ dự án chốt giữ Inconsolata (#9386). Chủ dự án đã thử giao diện `54948d8` ở cổng 8780 và nhìn chung thích giao diện này.
 
 ## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Đã nghiệm thu giao diện trên mô phỏng
 
