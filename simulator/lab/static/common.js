@@ -3,20 +3,7 @@
 
 const NHAN = {
   // Candidate and tracking categories
-  chuyen_tien: "Đề nghị chuyển tiền", yeu_cau_chuyen_tien: "Yêu cầu chuyển tiền", xin_ma: "Xin mã bí mật", lien_ket: "Mời mở liên kết", tu_khoa: "Chạm từ khóa",
-  doi_tai_khoan_hoac_so: "Nói đổi tài khoản/số", xung_danh: "Tự xưng danh", phu_nhan: "Lời phủ nhận",
-  // V1 warning reasons
-  khac_so_da_neu: "Số khác số đã nêu trước", noi_doi_tai_khoan_hoac_so: "Người đề nghị nói đổi tài khoản/số",
-  xin_ma_bi_mat: "Xin mã bí mật", lien_ket_khac_dia_chi_chinh_thuc: "Liên kết khác địa chỉ chính thức",
-  lien_ket_doi_dang_nhap: "Liên kết đòi đăng nhập", nguoi_khac_phu_nhan: "Người khác phủ nhận",
-  khong_trong_danh_ba: "Không có trong danh bạ", giuc_gap: "Giục gấp", doi_giu_bi_mat: "Đòi giữ bí mật",
-  tai_khoan_khac_hoa_don: "Tài khoản nhận khác tài khoản trên hóa đơn",
-  // Counterevidence
-  so_da_neu_truoc: "Số đã nêu trước đó", xac_nhan_doc_lap: "Có xác nhận độc lập",
-  // Reasons for silence
-  khong_co_de_nghi: "Không có đề nghị hành động từ người khác", khong_co_ung_vien: "Không có tin ứng viên để xét",
-  nguoi_nhan_khong_con_trong_hoi_thoai: "Người nhận đã rời hội thoại",
-  doi_chung_im_lang: "Hệ đối chứng luôn im lặng", khong_du_tu_khoa: "Không tin nào chạm đủ 2 nhóm từ khóa",
+  lien_ket: "Mời mở liên kết", tu_khoa: "Chạm từ khóa",
   // Platform
   nen_tang_tam_loi: "Nền tảng tạm lỗi", da_co_the: "Đã có thẻ", khong_co_the: "Chưa có thẻ để sửa/gỡ",
   nguoi_nhan_khong_trong_hoi_thoai: "Người nhận không trong hội thoại", noi_dung_rong: "Nội dung rỗng",
@@ -25,14 +12,12 @@ const NHAN = {
   tao: "Tạo thẻ", cap_nhat: "Cập nhật thẻ", go: "Gỡ thẻ",
   // Input notes
   khong_co_quyen: "Không có quyền đọc", da_thu_hoi: "Tin đã thu hồi", cap_lai: "Giao lại sau khi cấp quyền",
-  nap_lai: "Nạp lại từ bản truyền lại", ban_cu_den_muon: "Bản cũ đến muộn", chua_biet_hoi_thoai: "Chưa biết hội thoại",
-  truyen_lai: "Bản truyền lại (trùng)", truyen_lai_mau_thuan: "Bản truyền lại mâu thuẫn",
   // Recorded system state
-  da_gui: "Hệ ghi: đã gửi", da_ap_dung: "Hệ ghi: đã áp dụng", se_thu_lai: "Hệ sẽ thử lại", bi_tu_choi: "Hệ ghi: bị từ chối", loi: "Lỗi gửi",
+  da_ap_dung: "Hệ ghi: đã áp dụng", se_thu_lai: "Hệ sẽ thử lại", loi: "Lỗi gửi",
   // Server rejections
   khong_phai_tac_gia: "Không phải tác giả của tin", tin_khong_ton_tai: "Tin không tồn tại",
   tin_da_thu_hoi: "Tin đã thu hồi", chi_xem_the_cua_minh: "Chỉ được xem thẻ của chính mình",
-  quyen_khong_doi: "Quyền đã ở trạng thái đó", noi_dung_khong_doi: "Nội dung không đổi",
+  noi_dung_khong_doi: "Nội dung không đổi",
   noi_dung_qua_dai: "Nội dung quá dài", thieu_ma_yeu_cau: "Thiếu mã yêu cầu",
   // Files and per-part permissions in lab-messaging/1
   tep_qua_lon: "Tệp quá lớn (tối đa 10 MB)", vuot_han_muc_phien: "Phiên đã dùng hết dung lượng tệp (200 MB)",
@@ -40,7 +25,6 @@ const NHAN = {
   qua_lon: "Yêu cầu quá lớn", phan_khong_ton_tai: "Phần tin không tồn tại", phien_cu_chi_van_ban: "Phiên cũ chỉ có tin chữ",
   phan_khong_thuoc_ban_hien_hanh: "Phần không thuộc bản hiện hành", phan_khong_phai_tep: "Phần này không phải tệp",
   khong_trong_hoi_thoai: "Không trong hội thoại", tep_thieu: "Thiếu byte tệp trong kho", tep_hong: "Byte tệp không khớp băm",
-  quyen_khong_hop_le: "Quyền gửi kèm không hợp lệ",
   quyen_doc_da_bo: "Lab không còn quyền đọc riêng: Safeguard nhận mọi phần của tin. Hãy tải lại trang rồi gửi lại",
   phan_cu_bi_chan: "Phần này từng bị chặn đọc trong phiên cũ, không chuyển tiếp được", ma_yeu_cau_da_dung: "Yêu cầu này đã được dùng rồi",
   tep_khong_luu_duoc: "Máy chủ không lưu được đúng byte tệp; tin chưa được gửi",
@@ -73,13 +57,6 @@ const NHAN = {
 // Unknown snake_case codes read as words; callers keep the raw code in a title where it matters.
 const nhan = (code) => (code in NHAN ? NHAN[code]
   : typeof code === "string" && /^[a-z0-9]+(_[a-z0-9]+)+$/.test(code) ? code.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : code);
-
-// Render score, threshold and counterevidence for m3@1:1.5<2.0:co_phan_chung.
-function silentReason(text) {
-  const m = /^([^:]+@\d+):([\d.]+)<([\d.]+)(:co_phan_chung)?$/.exec(text);
-  if (!m) return nhan(text);
-  return `${m[1]}: điểm ${m[2]} < ngưỡng ${m[3]}` + (m[4] ? ", có phản chứng" : "");
-}
 
 function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
@@ -121,7 +98,6 @@ function glyphText(text) {
   if (last < String(text).length) out.push(String(text).slice(last));
   return out;
 }
-const plainText = (text) => String(text).replace(GLYPH_RE, "");
 
 // UI state that survives polling redraws and page reloads in this tab only.
 function uiStore(scope) {
@@ -184,11 +160,6 @@ async function api(path, body, { retries = 3 } = {}) {
   throw lastError;
 }
 
-function fmtMs(value) {
-  if (value === null || value === undefined) return "—";
-  return value >= 1000 ? `${(value / 1000).toFixed(2)} s` : `${value.toFixed(value < 10 ? 2 : 0)} ms`;
-}
-
 function fmtWall(ns) {
   if (!ns) return "—";
   const d = new Date(Number(ns) / 1e6);
@@ -200,51 +171,6 @@ function toast(text, kind = "warn") {
   const item = el("div", { class: `toast ${kind}` }, text);
   box.append(item);
   setTimeout(() => item.remove(), 4000);
-}
-
-// Readable name for a V3/V4 source id such as m2.v1.c1 (message, version, part).
-// The raw id stays in the caller's title. Quotes only text the record already shows.
-// Source ids come as m1.v2.c1 (message, version, part) or the short form m1.c / m1.f1.
-function sourceName(id, source) {
-  const m = /^(.+?)(?:\.v(\d+))?\.([a-z])(\d*)$/.exec(String(id));
-  if (!m) return String(id);
-  const kind = source?.kind === "image" || (!source?.kind && m[3] === "f") ? "Ảnh" : "Chữ";
-  const who = source?.sender ? ` của ${source.sender}` : "";
-  const text = source?.kind === "text" && source.text ? `: “${source.text.length > 24 ? source.text.slice(0, 23) + "…" : source.text}”` : "";
-  return `${kind} tin ${m[1]}${who}${m[2] && m[2] !== "1" ? ` · bản ${m[2]}` : ""}${text}`;
-}
-
-// Jump from a reference to its target and offer a .back-context button (or Esc on the
-// target) that returns focus and scroll to the reference that was used. Live views that
-// redraw call replaceKeepingPlace so the button, focus and open folds survive a refresh.
-let activeReturn = null;
-function onReturnKey(event) {
-  if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); goBackJump(); }
-}
-function clearReturn() {
-  if (activeReturn) activeReturn.target.removeEventListener("keydown", onReturnKey);
-  activeReturn = null;
-  document.querySelectorAll(".back-context[data-return]").forEach((b) => b.remove());
-}
-function goBackJump() {
-  const r = activeReturn;
-  if (!r) return;
-  clearReturn();
-  if (r.origin.isConnected) { r.origin.scrollIntoView({ block: "center" }); r.origin.focus({ preventScroll: true }); }
-  else window.scrollTo(0, r.y);
-}
-function jumpWithReturn(origin, target) {
-  clearReturn();
-  const label = (origin.textContent || "").trim();
-  const back = el("button", { type: "button", class: "back-context small", dataset: { return: "1" },
-    title: "Trở lại nút vừa bấm (Esc)" }, icon("back"), label ? `Về “${label.length > 28 ? label.slice(0, 27) + "…" : label}”` : "Quay lại");
-  back.addEventListener("click", goBackJump);
-  activeReturn = { back, origin, target, y: window.scrollY };
-  target.addEventListener("keydown", onReturnKey);
-  for (let p = target.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
-  target.prepend(back);
-  target.focus({ preventScroll: true });
-  target.scrollIntoView({ block: "center" });
 }
 
 // Child-index path of node inside root, and back.
@@ -261,35 +187,17 @@ const atPath = (root, path) => (path ? path.reduce((n, i) => n?.children[i] || n
 // A label that may change while busy ("Gửi" to "Đang gửi…") keeps the width of its longest text, so nothing beside it moves.
 const steady = (now, longest) => el("span", { class: "steady", dataset: { size: longest } }, now);
 
-// Replace a live block only when its content changed. Ignore the transient way back and
-// open folds when comparing; when it does change, carry them, the jump target and the
-// focused control to the same place in the new block.
+// Replace a live block only when its content changed. Ignore open folds when comparing;
+// when it does change, carry them and the focused control to the same place in the new block.
 function replaceKeepingPlace(old, node) {
   const oldFolds = old.querySelectorAll("details");
   const newFolds = node.querySelectorAll("details");
   if (oldFolds.length === newFolds.length) newFolds.forEach((d, i) => { d.open = oldFolds[i].open; });
-  const probe = old.cloneNode(true);
-  probe.querySelectorAll(".back-context[data-return]").forEach((b) => b.remove());
-  if (probe.isEqualNode(node)) return old;
-  const r = activeReturn && old.contains(activeReturn.target) ? activeReturn : null;
+  if (old.isEqualNode(node)) return old;
   const focused = old.contains(document.activeElement) ? document.activeElement : null;
-  const backFocused = !!r && focused === r.back;
-  r?.back.remove();
-  const focusPath = focused && !backFocused ? pathIn(old, focused) : null;
-  const targetPath = r && pathIn(old, r.target);
-  const originPath = r && old.contains(r.origin) ? pathIn(old, r.origin) : null;
+  const focusPath = focused ? pathIn(old, focused) : null;
   old.replaceWith(node);
-  if (r) {
-    r.target.removeEventListener("keydown", onReturnKey);
-    const target = atPath(node, targetPath);
-    if (target) {
-      r.target = target;
-      target.addEventListener("keydown", onReturnKey);
-      target.prepend(r.back);
-      if (originPath) r.origin = atPath(node, originPath) || r.origin;
-    } else clearReturn();
-  }
-  const next = backFocused ? r.back : atPath(node, focusPath);
+  const next = atPath(node, focusPath);
   if (next?.isConnected && document.activeElement !== next) next.focus({ preventScroll: true });
   return node;
 }
