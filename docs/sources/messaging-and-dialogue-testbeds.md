@@ -1,5 +1,7 @@
 # Testbed nhắn tin và mô phỏng hội thoại
 
+**Cảnh báo kịp** khi đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được. [ICFD-31k](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../evaluation/datasets.md).
+
 Tóm tắt: testbed giao thức, mô phỏng người tham gia và thử nghiệm tác động cảnh báo đo các đích khác nhau. Đọc ngày 2026-12-05.
 
 - **Dữ kiện.** Complement là bộ kiểm hộp đen của Matrix cho homeserver có thể thay thế. Kịch bản gọi các bề mặt Matrix và có thể cho máy chủ thử tương tác với một homeserver giả. Công cụ kiểm tương thích khi chạy với hệ được kiểm, còn tài liệu duy trì một danh sách kịch bản theo giao thức. [Matrix, Complement](https://github.com/matrix-org/complement).

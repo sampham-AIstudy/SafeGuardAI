@@ -1,5 +1,9 @@
 # Nguồn dữ liệu lừa đảo tiếng Việt và điều kiện sử dụng
 
+**Cảnh báo kịp** khi đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được. [ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
+
+Các phương án khảo sát dưới đây chưa được duyệt. Không tự dựng ca hay nhãn để chấm. Các điều khoản ghi theo ngày khảo sát, cần kiểm lại trước khi dùng.
+
 **Khảo sát ngày 2026-12-07.** Chưa xác minh được bộ chat lừa đảo thật, nhiều lượt, tiếng Việt có quyền tái sử dụng rõ, ca lành đối chứng và nhãn kết cục. Bộ SMS của Trần Nguyễn Thái Tuấn và cộng sự giúp khảo sát dấu hiệu trong từng tin. Cảnh báo công khai giúp lập danh mục thủ đoạn. Dữ liệu đối tác, nếu có ca lành, tiền tố và kết cục xác minh, là nguồn duy nhất trong khảo sát có thể đo diễn tiến và hiệu chỉnh. [Phiếu nguồn và phạm vi đã đọc](../../sources/vietnamese-scam-data-source-audit-2026-12-07.md).
 
 ## Nguồn đã đối chiếu
