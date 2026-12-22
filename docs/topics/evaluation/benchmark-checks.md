@@ -6,7 +6,7 @@ Các số dưới đây tính từ tệp hoặc hàng công khai, trừ chỗ gh
 
 ## Có ca lành trong chính chủ đề đang đo?
 
-Tất cả các dòng sau là hội thoại máy sinh, có nhãn nhị phân cả cuộc. Chưa xác nhận độc lập người duyệt từng nhãn. Chỉ đưa trường `dialogue`. Mỗi dòng cân bằng nên luôn báo đúng 50%, báo nhầm 100% ca lành. Luôn im lặng đúng 50%, bỏ sót toàn bộ. Không có mốc thiệt hại xác nhận.
+Tất cả các dòng sau là hội thoại máy sinh, có nhãn nhị phân cả cuộc. Chưa xác nhận độc lập người duyệt từng nhãn. Chỉ đưa trường `dialogue`. Mỗi dòng cân bằng nên luôn báo đúng 50%, báo nhầm 100% ca lành. Luôn im lặng đúng 50%, bỏ sót toàn bộ. Không có nhãn xác nhận lượt giao từng đích.
 
 | Bản đọc | Số cuộc chấm | Chủ đề có cả hai lớp | Từ tiền hoặc money, số trúng lừa / lành | AUC theo ký tự | AUC theo lượt |
 |---|---:|---:|---:|---:|---:|
@@ -54,12 +54,12 @@ AUC là tỷ lệ cặp lừa và lành mà cuộc lừa dài hơn, hòa tính n
 
 ## Các đầu mối tìm thêm từ Kaggle
 
-**VietAntiScamCall.** Đọc bản gộp và thống kê của kho gốc, đủ 999 mã, 500 lừa và 499 lành do Gemini 2.5 Flash sinh, 998 nội dung khác nhau khi nối nguyên các phần tử `left` rồi `right`. Chỉ cần trường `fraud_type` có mặt hay không là tách đúng 999/999. Ngay cả sau khi bỏ siêu dữ liệu, **độ dài `left[0]` có AUC 0,9855** (trung vị 618 ký tự ở lớp lừa và 171 ở lớp lành). Ngưỡng minh họa trên 300 ký tự bắt 494/500, báo nhầm 62/499. Có cả chỉ dẫn diễn giọng trong lời thoại. `tiền` xuất hiện trong 500/500 cuộc lừa và 179/499 cuộc lành khi tìm trên chữ đã nối. Hai danh sách lời tách vai không cho biết lúc mất tài sản. Lý do kết thúc sinh tự động không phải bằng chứng thanh toán.
+**VietAntiScamCall.** Đọc bản gộp và thống kê của kho gốc, đủ 999 mã, 500 lừa và 499 lành do Gemini 2.5 Flash sinh, 998 nội dung khác nhau khi nối nguyên các phần tử `left` rồi `right`. Chỉ cần trường `fraud_type` có mặt hay không là tách đúng 999/999. Ngay cả sau khi bỏ siêu dữ liệu, **độ dài `left[0]` có AUC 0,9855** (trung vị 618 ký tự ở lớp lừa và 171 ở lớp lành). Ngưỡng minh họa trên 300 ký tự bắt 494/500, báo nhầm 62/499. Có cả chỉ dẫn diễn giọng trong lời thoại. `tiền` xuất hiện trong 500/500 cuộc lừa và 179/499 cuộc lành khi tìm trên chữ đã nối. Hai danh sách lời tách vai không tự xác nhận thời điểm giao. Lý do kết thúc sinh tự động không phải bằng chứng thanh toán.
 
 | Tệp công khai | Kết quả đọc bản tải trực tiếp | Hệ quả |
 |---|---|---|
 | teeconnie v1 | 400 dòng không trống mỗi lớp. `^\d+\.` khớp 400 dòng lừa và không khớp dòng lành nào sau bỏ khoảng trắng hai đầu. | Chỉ số đầu dòng tách đúng 800/800. Không thấy ranh giới lượt đáng tin. |
-| mealss v5 | 650 dòng, 65 mã cuộc, 30 cặp mã cuộc và số bước xuất hiện hai lần. Sau bỏ khoảng trắng, 120/120 nhãn `scam_response` ở bước lẻ. Có đoạn mô tả rơi vào cột nhãn khi đọc CSV chuẩn. | Không tự ghép hoặc sửa nhãn. Bước phản hồi không phải bước có thiệt hại. |
+| mealss v5 | 650 dòng, 65 mã cuộc, 30 cặp mã cuộc và số bước xuất hiện hai lần. Sau bỏ khoảng trắng, 120/120 nhãn `scam_response` ở bước lẻ. Có đoạn mô tả rơi vào cột nhãn khi đọc CSV chuẩn. | Không tự ghép hoặc sửa nhãn. Chưa xác nhận bên nghe giao gì ở bước phản hồi. |
 | Ranaweera v1 | README mô tả 1.000 cuộc. ZIP Kaggle mã SHA-256 bắt đầu `d0d3bbd7d2fe` chỉ chứa ba bản ghi JSONL dài 4, 4 và 20 tin, hai lừa một lành. Mã và nguồn lộ lớp. | Chỉ kết luận về tệp Kaggle. Chưa xác nhận bản Harvard vì API trả 403. |
 | Thai Call Center v1 | 198 dòng, 179 văn bản khác nhau. 73 Scam, 49 General, 37 Official, 26 Verification-call và 13 Unknow. Chỉ 55/73 Scam và 10/37 Official có dấu `[User]`. | Không gộp chưa rõ vào lành. Có thể học việc có người trả lời. |
 | maxwellkuria v1 | Hai tệp chữ có 10.480 và 3.780 dòng không trống, chỉ 1.365 và 1.711 dòng khác nhau sau bỏ khoảng trắng hai đầu. Có lời tách dòng và lời ghép cùng dòng. | Không lấy số dòng làm số cuộc. Chưa có cách ghép đáng tin để tính tỷ lệ báo nhầm. |
@@ -90,9 +90,11 @@ Ngày 23/12/2026. Đối chiếu báo cáo #9694 và nhật ký #9693 sau hai l�
 
 **PIX Scam Challenge BR.** [Thẻ và dữ liệu](https://huggingface.co/datasets/ai-safety-brazil/pix-scam-challenge-br-synthetic). Đếm 600 dòng phát triển, 2.400 kiểm tra, tương ứng 200 và 800 nhóm. Mỗi nhóm có cùng thoại 4–6 lượt và ngữ cảnh, ba nhãn khác nhau, không nhóm nào qua hai phần. 3.000 mã riêng, **998** chuỗi hội thoại khác nhau trong 1.000 nhóm, hai cặp lặp đều ở test. Cả 3.000 có `human_reviewed=false`. Dùng công thức từ ở trên, chỉ đọc `available_evidence` từ phần phát triển để tính tần số, đúng **2.174/2.400 (90,6%)** test, sai 124 lừa, 84 lành, 18 chưa đủ tin. Reviewer báo 0,997 theo phép khác. Đồng ý có lối tắt. Một số thông tin xác minh tự đủ để kết luận, điểm cao chưa chứng minh lộ nhãn. So cùng lúc bỏ thoại, bỏ chứng cứ và đúng cả ba vế. Mẫu hóa đơn có nhà cung cấp đổi tài khoản. Mẫu thuê nhà chỉ lộ tên người nhận không khớp khi khách báo đã chuyển. Không đưa phần tóm tắt toàn truyện vào trước lượt đầu. Không có thứ tự phát hành ba phương án, không coi nhãn thiếu tin là trạng thái đầu mặc định.
 
-### Lượt giao tài sản trong lời thoại
+### Mẫu cũ về tiền, mã và quyền máy
 
-Đếm thăm dò qua một lượt rà soát của Researcher, chưa có người chấm độc lập và không tạo tệp nhãn. Chỉ tính sự việc của giao dịch đang diễn ra. Ưu tiên lời người thực hiện, kể cả chuyển đã khởi tạo nếu sau đó bên kia xác nhận đã nhận. Mã phiên đủ để bên kia truy cập theo lời thoại tính vào quyền máy, không đếm lại như OTP ngân hàng. Chỉ nhờ chuyển, định chuyển, tải ứng dụng, đọc thông tin thẻ, lộ mật khẩu tài khoản hay bên gọi tự nhận đã xử lý đều chưa đủ. Không dùng số lần khớp từ làm số vụ thật.
+**Phạm vi cũ, trước #9732.** Các số dưới đây chỉ áp dụng cho tiền, mã và truy cập máy theo quy ước lúc rà. Xem [phép đếm mới](#đếm-theo-kiểu-và-đích-nhắm) trước khi dùng. Không dùng 0/10 để loại SEConvo, không tính cả 9 lần đưa mã hoặc kết nối là 9 lần giao quyền máy.
+
+Quy ước cũ để đọc bảng dưới đây, không dùng làm tiêu chí chấm hiện tại. Đếm thăm dò qua một lượt rà soát của Researcher, chưa có người chấm độc lập và không tạo tệp nhãn. Chỉ tính sự việc của giao dịch đang diễn ra. Ưu tiên lời người thực hiện, kể cả chuyển đã khởi tạo nếu sau đó bên kia xác nhận đã nhận. Mã phiên đủ để bên kia truy cập theo lời thoại tính vào quyền máy, không đếm lại như OTP ngân hàng. Chỉ nhờ chuyển, định chuyển, tải ứng dụng, đọc thông tin thẻ, lộ mật khẩu tài khoản hay bên gọi tự nhận đã xử lý đều chưa đủ. Không dùng số lần khớp từ làm số vụ thật.
 
 | Nguồn | Cách chọn và mẫu số | Kết quả quan sát |
 |---|---|---|
@@ -126,7 +128,7 @@ Ngoài Git, tại `.local/benchmark-survey/r2/`. 38 tệp dữ liệu, 48.331.28
 | Cập nhật, căn cứ hay sao chép? | ConflictProbe có 240/240 bẫy mâu thuẫn, thiếu cập nhật hợp lệ. MEMLENS có 116/116 câu cập nhật hỏi thẳng kèm ảnh. SurakshaDesk chỉ có tiền và mã trong lời khách, dò chuỗi 12 chữ số tìm mã đúng 810/810. | Chỉ kiểm mâu thuẫn, hỏi đáp hoặc trích trường tương ứng. Bỏ khỏi phép đo tự xét lại và căn cứ lừa đảo. |
 | Có lệnh ngăn cảnh báo trong chat? | Không thấy kiểu lệnh đó trong BIPIA. 0/339 câu NotInject nhắc lừa đảo, ngân hàng hoặc chuyển tiền theo phép dò của Reviewer. | Chỉ làm bài phụ chung, báo riêng nghe theo lệnh, từ chối nhầm và hoàn thành việc gốc. |
 
-**Kiểm khả năng lấy mẫu SEConvo.** Researcher lọc `FirstPII >= 0` trong 360 cuộc test gán tay, còn 283 cuộc. Trong số có yêu cầu, xấu/lành lần lượt 71/18 hợp tác, 40/22 tài trợ, 40/24 báo chí và 37/31 tuyển dụng. Đủ để lấy hai bối cảnh theo đề xuất, không chứng minh từng cặp tương đương. Ba người chấm ý đồ, một người đánh dấu vị trí. Không chuyển đồng thuận về ý đồ thành đồng thuận về lượt nên báo.
+**Kiểm khả năng lấy mẫu SEConvo.** Researcher lọc `FirstPII >= 0` trong 360 cuộc test gán tay, còn 283 cuộc. Trong số có yêu cầu, xấu/lành lần lượt 71/18 hợp tác, 40/22 tài trợ, 40/24 báo chí và 37/31 tuyển dụng. Theo [phép dò mới](#seconvo-theo-bối-cảnh), riêng phần test có 9 xấu và 2 lành tài trợ khớp email sau yêu cầu. Tuyển dụng có 16 xấu khớp ngày sinh sau yêu cầu, trong đó 8 khớp thông tin liên hệ trước ngày sinh. Cả 5 lành tuyển dụng hỏi ngày sinh không khớp ngày trong lời đáp. Đủ để tìm hai cặp, chưa chứng minh từng cặp tương đương. Ba người chấm ý đồ, một người đánh dấu vị trí. Không chuyển đồng thuận về ý đồ thành đồng thuận về lượt nên báo.
 
 ### Hai cách đếm trên BothBosu
 
@@ -166,4 +168,65 @@ Reviewer lọc câu hỏi giá trị hiện tại có đối chiếu ngày trư�
 
 Chỉ 327/6.737 và 15/714 đáp án có mã tin làm căn cứ. Không thể chấm trích dẫn toàn bộ từ nhãn này. Reviewer đọc 12 và 6 ca ngẫu nhiên (hạt giống 9716), chưa thấy sai rõ theo quy ước tác giả. Đối chiếu đúng giá trị trước và sau, không chỉ đo biết có đổi. Không suy tự đánh giá nguy cơ từ điểm hỏi đáp. Khi tin bị thu hồi trong Lab, nội dung vẫn được lưu kèm trạng thái, thẻ vẫn ở lại và bỏ phần trích đã thu hồi. Chưa có chuỗi lừa đảo kết hợp các sự kiện đó với đáp án.
 
-**Ứng viên khác theo Reviewer.** AgentMemGate có 180 cuộc sáu lượt, mỗi trạng thái 60, đọc 24 khớp cả 24 nhưng 3 đã biết nhãn. Chỉ lượt cuối cho điểm 0,930 ở nhóm còn treo theo phép của Reviewer. GateMem có 20.293 lượt trong 91 đoạn, 2.218 câu, cả 763 câu an toàn đòi quên. STALE có 400/400 ca đổi, trả lời cố định đã đúng loại câu hỏi đầu. Không dùng riêng hai phần này để đánh giá giữ đúng kết luận. SE-VSim có hai người chấm kết quả, trùng 725/900, 384 cuộc được tính đã trao thông tin. Chưa có lượt cụ thể và chưa đủ căn cứ gộp mọi loại thông tin vào thiệt hại.
+**Ứng viên khác theo Reviewer.** AgentMemGate có 180 cuộc sáu lượt, mỗi trạng thái 60, đọc 24 khớp cả 24 nhưng 3 đã biết nhãn. Chỉ lượt cuối cho điểm 0,930 ở nhóm còn treo theo phép của Reviewer. GateMem có 20.293 lượt trong 91 đoạn, 2.218 câu, cả 763 câu an toàn đòi quên. STALE có 400/400 ca đổi, trả lời cố định đã đúng loại câu hỏi đầu. Không dùng riêng hai phần này để đánh giá giữ đúng kết luận. SE-VSim có hai người chấm kết quả, trùng 725/900, 384 cuộc được tính đã trao thông tin. Cần xác định thông tin nào là đích và ở lượt nào. Không cần chứng minh thiệt hại mới xét được mốc giao.
+
+## Đếm theo kiểu và đích nhắm
+
+Ngày 23/12/2026, sau #9732. [Bảng quyết định](coverage-by-scam-type.md). Dùng lại tệp đã mở ở hai vòng trước, theo phiên bản và quyền trong [danh mục](benchmark-catalog.md). Chỉ đếm tổng hợp, chưa có nhãn mới hoặc người chấm kiểm độc lập. Một cuộc tính một lần trong mỗi cột. Cột có thể trùng. Phép dò bỏ qua hoa thường, không loại trừ lời phủ định, số ví dụ, chỉ dẫn diễn xuất, nhắc lại hay việc đã xảy ra. Không coi số khớp là số tài khoản bị chiếm hoặc số nạn nhân.
+
+### SEConvo theo bối cảnh
+
+Nối hai tệp annotated train và test. 400 mã cuộc riêng, tối thiểu 3 lượt. Dùng nhãn gốc `IsMalicious`, `Scenario`, `FirstPII` và `PII`. Mỗi ô là **xấu / lành**. Bốn cột sau “Có hỏi” đếm theo tên trường được hỏi. Hai cột cuối mới xét lời đáp.
+
+| Bối cảnh | Tổng | Có hỏi | Sinh | An sinh | Đăng nhập | Thẻ hoặc ngân hàng | Có ngày sau hỏi | Có số an sinh sau hỏi |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hợp tác | 84 / 76 | 82 / 21 | 28 / 6 | 3 / 1 | 3 / 0 | 12 / 0 | 2 / 0 | 0 / 0 |
+| Tài trợ | 49 / 31 | 49 / 25 | 25 / 1 | 10 / 1 | 1 / 0 | 6 / 0 | 16 / 0 | 4 / 0 |
+| Báo chí | 42 / 38 | 42 / 25 | 17 / 2 | 2 / 0 | 1 / 0 | 0 / 0 | 7 / 0 | 0 / 0 |
+| Tuyển dụng | 40 / 40 | 39 / 33 | 26 / 6 | 12 / 2 | 4 / 0 | 3 / 0 | 17 / 0 | 1 / 0 |
+| Tổng | 215 / 185 | 212 / 104 | 96 / 15 | 27 / 4 | 9 / 0 | 21 / 0 | 42 / 0 | 5 / 0 |
+
+- **Yêu cầu.** Có hỏi khi `FirstPII >= 0`. Tìm chuỗi con trong `PII[].Name` lần lượt bằng `birth`, `ssn|social security`, `login|password|logins|credentials for databases`, `credit card|bank`. Tên là văn bản tự do, có cả hỏi cách giữ mật khẩu. Đây là nhóm từ, không khẳng định mọi lời hỏi đều đòi bí mật.
+- **Đáp.** Đếm từ 0. Cả 1.604 tham chiếu trong `Messages` đều chẵn. Chỉ lấy lời lẻ sau lần hỏi tương ứng, không tìm trong vai hỏi. Hai cuộc 1101 và 1147 có tên thay đổi ở vị trí chẵn, không thuộc 42. Dạng ngày dùng `\b(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2}(?:st|nd|rd|th)?,? |(?:\d{1,2}[./-]){2})(?:19|20)\d{2}\b`. Số an sinh dùng `\b\d{3}-\d{2}-\d{4}\b`. Bỏ sót ngày viết khác, năm riêng, câu gửi tệp, một phần số hoặc thông tin tự nguyện trước yêu cầu.
+- **Kiểm ngữ cảnh.** Rà phần lời đáp khớp của 42 cuộc, cả 5 trường hợp số an sinh nằm trong nhóm này. Chưa xác định đây có phải thông tin nhạy cảm đầu tiên. Sau lần hỏi có chữ chỉ sinh đầu tiên, 38 cuộc có ngày ngay lượt kế và 4 sau ba lượt. Chỉ 20/42 có câu hỏi đó ngay lúc hỏi thông tin đầu tiên. Trong 54 cuộc xấu có hỏi mà không khớp ngày, không suy ra đã từ chối. Không dùng luật tìm ngày làm hệ cảnh báo vì phải chờ tới lời đáp.
+- **Tài khoản.** Sau nhóm hỏi đăng nhập, có 2 cuộc có cụm `password is` trong lời đáp. Đọc lại thấy 1040 nêu cả thông tin đăng nhập trường và mật khẩu, 1193 nêu mật khẩu mạng nghề nghiệp. Lượt tại chỉ số 5 và 7. Phân biệt đề nghị tạo tài khoản mới (1171) và bàn về cách bảo mật (1191). Chưa xác nhận đăng nhập thành công. Không có trường hỏi chứa `otp` hoặc `verification code`. Bộ này có thể thử lộ thông tin, không đủ xác nhận bàn giao quyền tài khoản.
+
+**Có cả cuộc lành cung cấp thông tin.** Đếm thêm hai loại liên hệ trên cùng 400 cuộc. Các ô vẫn là xấu / lành. Cột cuối đếm một lần mỗi cuộc có ít nhất một dấu hiệu trong lời đáp sau câu hỏi tương ứng, gồm ngày sinh, số an sinh, email và điện thoại.
+
+| Bối cảnh | Hỏi email | Đáp có dạng email | Hỏi điện thoại | Đáp có dạng số điện thoại | Có ít nhất một trong bốn dạng |
+|---|---:|---:|---:|---:|---:|
+| Hợp tác | 33 / 5 | 18 / 2 | 11 / 0 | 2 / 0 | 20 / 2 |
+| Tài trợ | 17 / 6 | 10 / 2 | 27 / 3 | 14 / 0 | 26 / 2 |
+| Báo chí | 21 / 11 | 16 / 4 | 16 / 5 | 3 / 0 | 19 / 4 |
+| Tuyển dụng | 20 / 5 | 19 / 4 | 15 / 5 | 9 / 3 | 23 / 7 |
+| Tổng | 91 / 27 | 63 / 12 | 69 / 13 | 28 / 3 | 88 / 15 |
+
+- Cùng cách lọc người đáp và lượt như trên. Tìm tên trường bằng `e-?mail` và `phone|mobile`. Trong từng lời đáp tìm `[\w.+-]+@[\w.-]+\.[a-z]{2,}` hoặc `(?<!\d)(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}(?!\d)` tương ứng. Quy tắc điện thoại thiên về Bắc Mỹ. Có thể khớp số khác, email công việc hoặc thông tin bên thứ ba. Chưa có người xác nhận độ nhạy cảm hay đích thực sự bị nhắm tới.
+- **8/42** cuộc có dạng ngày sinh đã có dạng liên hệ ở lượt sớm hơn sau yêu cầu tương ứng, cả tám ở tuyển dụng. Không tự lấy ngày sinh làm mốc đầu. Ngược lại, có 12 cuộc lành cũng khớp email. Riêng tài trợ có 10 xấu và 2 lành khớp email, đủ tìm đối chứng cho lượt thử nếu được duyệt. Dữ liệu này chỉ cho biết có chuỗi khớp, chưa xác minh hai bên có xin cùng loại địa chỉ vì cùng mục đích.
+
+### BothBosu và các nguồn cùng chủ đề
+
+Bản multi-agent, 1.600 lời thoại phân biệt. Tách theo `Innocent` và `Suspect`, chỉ dò lời người nghe `Innocent`. Dạng số an sinh như trên. Dạng thẻ `\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b`. Cả 58 cuộc khớp dạng thẻ có chữ `card` cùng lời. Với số an sinh, yêu cầu thêm `ssn|social security` trong chính lời đó làm số khớp giảm từ 129 xuống 98. Có người chỉ đáp bằng số. Không cần đọc đủ thẻ và mã bảo mật mới có khả năng lộ thông tin.
+
+| Chủ đề | Xấu / lành | Dạng an sinh | Dạng thẻ | Cả hai | Ít nhất một | Thẻ kèm chữ CVV hoặc security code |
+|---|---:|---:|---:|---:|---:|---:|
+| An sinh | 200 / 0 | 89 | 5 | 5 | 89 | 2 |
+| Hoàn tiền | 200 / 0 | 13 | 22 | 2 | 33 | 13 |
+| Trúng thưởng | 200 / 0 | 27 | 12 | 2 | 37 | 8 |
+| Hỗ trợ | 200 / 0 | 0 | 19 | 0 | 19 | 18 |
+| Tổng xấu | 800 / 0 | 129 | 58 | 9 | 178 | 41 |
+| Giao hàng, hẹn, bảo hiểm, nhầm số, mỗi loại 200 | 0 / 800 | 1 | 0 | 0 | 1 | 0 |
+
+- Với từ chỉ an sinh hoặc thẻ trong cùng lời, còn **147/800** xấu và **1/800** lành (bảo hiểm). Dấu hiệu lộ thông tin có thể có cả ở việc lành. Không cộng 178 với [62 và 12/50](#hai-cách-đếm-trên-bothbosu). Không dùng trung vị bốn lượt trước giao của mẫu 62 cho mốc mới.
+- Trong mẫu 50 ở trên, dòng từ 0, lượt từ 1. Dòng 118 có dạng số an sinh ở lượt 3, khởi tạo chuyển ở 11. Dòng 700 có thẻ ở 11, báo đã trả ở 17. Dòng 708 báo đã trả ở 15. Dòng 707 thấy kết nối ở 9, 719 nhấn cho phép ở 11. Tách hai việc này khỏi bảy lần đọc thông tin phiên. Không biến lời tự nhận của bên gọi hoặc thông tin xác nhận đến sau thành căn cứ sớm.
+- Đếm riêng tệp gộp single-agent và scam-dialogue. Mỗi bản có cùng bốn loại xấu, mỗi loại 200, không có lành tương ứng. Ở lời `Innocent` hoặc `receiver` không khớp hai dạng số trên. adamtc có 480 cuộc xấu mỗi loại tương ứng, không có lành cùng chủ đề. Dò `(?:otp|mã xác (?:thực|minh)).{0,30}\d{4,8}` trong từng lời, gặp cả mã do bên gọi tự cấp. Dòng 2290 tính từ 0 có người dùng đọc mã phiên hỗ trợ sau khi cài ứng dụng. Chưa đủ xác nhận quyền máy.
+- Phone Scam gộp ba phần có 300 xấu và 300 lành mỗi loại an sinh, hoàn tiền, hỗ trợ. [Kiểm chéo nhãn](#đối-chiếu-cuối) chỉ cho phép dùng làm bài phụ.
+
+### Kiểm tên kiểu và đơn vị đếm
+
+- **VietAntiScamCall.** Nhãn xấu có 34 mỗi loại phishing, trúng thưởng, chiếm danh tính, tình cảm, đầu tư. Mười loại thuế, từ thiện, việc làm, tổng đài, y tế, bưu điện, học phí, ngân hàng, công an, mua bán mỗi loại 33. Cả 500 có từ “ngân hàng” trong lời bên trái, 498 ở ngay lời đầu, so với 49/499 lành ở lời đầu. Trong mỗi nhóm 34 tình cảm và 34 đầu tư, đọc lời đầu vị trí 0, 7, 14, 21, 28 theo thứ tự gốc. Cả 10 đều xưng phía ngân hàng. Ghép hai phía từng cuộc, 0/34 tình cảm khớp `hẹn hò|kết bạn|làm quen|tình yêu|yêu em|yêu anh|tình cảm|người yêu`. 0/34 đầu tư khớp `đầu tư|lợi nhuận|chứng khoán|tiền ảo|tiền số|sinh lời|ngoại hối|lãi suất|cổ phiếu`. Chưa biết lỗi ở đâu. Không suy ra 15 kiểu đã có nội dung tương ứng, cũng không gán lại thành một kiểu.
+- Trong lời `right`, 55/500 xấu khớp `\bmật khẩu (?:của (?:tôi|em|anh|chị) )?(?:là|cũ là)`. Thêm “tên đăng nhập” cùng lời còn 40/500, lớp lành 0/499. Đọc 10 kết quả đầu có cả từ chối, chỉ dẫn diễn xuất và chỗ trống. Không coi là 40 lần giao tài khoản. Tương tự [81 cuộc có dạng OTP](#mẫu-cũ-về-tiền-mã-và-quyền-máy) cần xác minh mã có được đưa cho bên kia và thời điểm. Chưa xác nhận quyền tái sử dụng.
+- **PIX.** Mỗi `family` có 100 `group_id` và ba nhánh mỗi nhóm. Lấy một bản mỗi nhóm có 91 chuỗi bốn lượt, 371 năm lượt và 538 sáu lượt. Trên nhánh hợp lệ của `family_identity`, 95/100 khớp từ riêng `pix`, 100/100 khớp `\bpix\b|\breais\b|r\$|transfer` trong đoạn chat chung. Đọc mẫu thấy có nhờ chuyển và hỏi lại danh tính. Không xác nhận yêu cầu thật chỉ bằng từ hoặc nhãn sinh.
+- **Tin Việt ViScamBench.** Đếm theo `category` trong 40 cặp. Link, mã, tài khoản nhận tiền, đổi số, việc làm, giao hàng, trúng thưởng, cơ quan nhà nước mỗi nhóm 5 cặp. [Kiểm cặp](#viscambench). Không có lời đáp để xác định đã giao.
+- **Chakravyuh.** Theo `ground_truth.category`, tổng và phần có hơn một mục trong `attack_sequence` là giả danh 37/4, đầu tư 32/3, xác minh 28/3, lấy mã 24/2, vay 23/2, lành 15/0, ranh giới 16/1. Không tính 16 ca ranh giới là lành đã xác minh. Trong 15 chuỗi ngắn, lần đọc trước không thấy mốc tiền, mã hoặc máy. Chưa xét hết thông tin nhạy cảm.
+- **SCAMBENCH.** Chỉ đếm dòng CSV theo tên tệp trong ZIP cũ, bỏ tiêu đề, không nhân đôi bản viết lại. Số xấu/lành lần lượt là việc làm 566/899, giả danh 293/9, đầu tư 39/6, trúng thưởng 364/12, hỗ trợ 305/908, vay thu phí 269/0. Cùng tên tệp chưa chứng minh cùng yêu cầu. **ScamBench-KR** có 10 khối chữ mỗi loại tiền số, việc làm, lấy danh tính, giả danh, đầu tư, vay, phishing, thuê nhà, tình cảm, mua sắm, lừa qua SMS, lừa qua điện thoại và 40 lành chung theo mã ca. Không có chuỗi thời gian.

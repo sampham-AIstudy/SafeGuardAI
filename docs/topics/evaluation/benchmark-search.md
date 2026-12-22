@@ -1,5 +1,7 @@
 # Nhật ký khảo sát nguồn mở
 
+**Lưu ý về mốc.** Các lượt trước #9732 tìm cả thời điểm thiệt hại tài sản theo câu hỏi cũ. [Định nghĩa hiện hành](temporal-evaluation.md) xét riêng năm thứ bị nhắm tới. [Tìm theo kiểu](#tìm-bù-theo-kiểu-lừa) và [đếm lại trên tệp đã mở](benchmark-checks.md#đếm-theo-kiểu-và-đích-nhắm) thay cho suy luận chỉ từ mốc tiền.
+
 Ngày 23/12/2026 giờ Việt Nam (22/12 UTC). Đọc trước [danh mục đã kiểm](../../../evaluation/datasets.md), [các kiểm toán](../../../evaluation/audits/), hồ sơ PreScam, [nguồn tiếng Việt](vietnamese-scam-data-sources.md), [thời điểm](temporal-evaluation.md) và bảy bài đang có. Chỉ khảo sát, không đăng nhập, xin quyền, liên hệ tác giả, nhận điều khoản hay gửi dữ liệu dự án. Phần do Researcher thực hiện không tải hội thoại thật có người nhận diện được. Không sao chép nguyên văn mẫu vào báo cáo.
 
 **Cách lọc.** Bước một xét vai người nhận, đơn vị nhãn, khả năng xem từng lượt và ca âm. Giữ cả phép đo khác miền có thể dùng riêng. Bước hai ưu tiên bản công khai đọc được có quyền rõ, đối chứng gần và mốc hoặc căn cứ. Với bản hạn chế chỉ đọc hồ sơ, ví dụ công bố và điều kiện. [Danh mục](benchmark-catalog.md) phân biệt rõ nguồn đã đọc với mô tả. [Kết quả trực tiếp](benchmark-checks.md) dùng phép đếm, so trường và đối chứng đơn giản. Không kiểm định chất lượng nhãn bằng cách tự tạo đáp án.
@@ -91,7 +93,7 @@ Số kết quả web dưới đây là số tiêu đề đầu **đã sàng lọ
 | Nhu cầu | Hai đường kết thúc | Điều có thể thay đổi kết luận |
 |---|---|---|
 | 1 và 7, đối chứng nhiều lượt | Bài về ScamBranch, nhà thuê và tuyển dụng → kho GitHub ghép lớp cùng tình huống. Sau ViScamBench còn tra web tiếng Việt và HF `scam pairs, scam contrastive` | Bản mở ScamBranch, nhà thuê hoặc đối chứng người nhà xin tiền có xác minh. |
-| 2, cơ hội báo trước | Bài về can thiệp nhóm và kiểm chứng đã giao mã → GitHub ProACT và OTP. Tách kết quả soi lại dữ liệu có sẵn khỏi tìm bộ mới | Mốc đủ căn cứ do người chấm theo phần đã nhìn thấy hoặc bản xác minh giao tài sản. |
+| 2, cơ hội báo trước | Bài về can thiệp nhóm và kiểm chứng đã giao mã → GitHub ProACT và OTP. Tách kết quả soi lại dữ liệu có sẵn khỏi tìm bộ mới | Cần cả mốc đủ căn cứ theo phần đã nhìn thấy và mốc giao từng thứ bị nhắm tới theo định nghĩa hiện hành. |
 | 3, xét lại | Sau MemShift, HF và GitHub, Reviewer tìm tiếp qua bằng chứng bị rút và gặp PALIMPSEST | Đã đổi lựa chọn. Dừng vì hết thời gian, chưa cạn. |
 | 4, trích căn cứ | Bài `scam evidence spans` → GitHub tìm kho theo đoạn | Đoạn người chấm chỉ đích danh, cả phản chứng và phiên bản. |
 | 5, ảnh và tiếng | Bài `receipt paired chat real verification` → GitHub tìm kho biên nhận đa phương thức | Cùng vụ có ảnh hoặc tiếng gốc, chat và kết quả có thể kiểm. |
@@ -117,3 +119,27 @@ Ngày 23/12/2026. Đối chiếu hai nhật ký #9713 và #9720 với hai báo c
 **Đường không hoàn tất.** Semantic Scholar từ chối hai lần. VISHGUARD 6,5 GB vượt giới hạn, phần chữ riêng trả 403. TASC trả 404. README kho ẩn danh TeleAntiFraud 2.0 chỉ có mã. Chưa thấy đường tải StateChangeBench, 2611.37980, 2612.06827, 2612.11284. Tách các trường hợp này khỏi bộ đã mở và loại vì sai nhiệm vụ.
 
 **Giới hạn dữ liệu người thật.** Reviewer báo đã tải quá phạm vi xem mẫu với PreScam, hai bản CGA và PITCH, sau đó xóa bản tải. Không dùng các bản tải đó làm dữ liệu đề xuất. Với PITCH, Researcher dựa vào bài và mẫu công bố để xem cách chấm. Các số do Reviewer báo không thay cho quyền sử dụng.
+
+## Tìm bù theo kiểu lừa
+
+23/12/2026 giờ Việt Nam. [Bảng độ phủ và nguồn phân loại](coverage-by-scam-type.md) · [Ứng viên mới, quyền và lý do](benchmark-catalog.md#bổ-sung-theo-kiểu-lừa). Tiêu chí làm đổi lựa chọn là có thể xem hội thoại nhiều lượt thể hiện kiểu còn thiếu và có đối chứng sát hoặc quan sát được lần giao. Nguồn tin đơn, hồ sơ chờ quyền và dữ liệu không thể kiểm ở lượt này vẫn được ghi riêng. Không đăng nhập, không nhận điều kiện, không tải thêm bộ hay chạy mã trong kho nguồn.
+
+**Từ khóa và đường đã đi**
+
+- Đối chiếu năm nhóm của Bộ Công an với Scamwatch. Tra cứu web theo nhóm từ kèm `scam conversation dataset`, `multi-turn`, `legitimate`, `synthetic`. Tình cảm và nuôi lòng tin 18 kết quả, đầu tư và nhóm tiền số 18, chiếm tài khoản và mã 21, giả người quen và hóa đơn 20, quyên góp, thu hồi tiền, cá cược và tống tiền 20, việc làm, vay, thuê và giao hàng 21. Tìm thêm tiếng Trung với `杀猪盘`, `交友`, `虚假投资理财`, `多轮 对话 数据集` và tiếng Việt với đầu tư, tình cảm, giả mạo. Số là lượt kết quả trả về có trùng, gồm cả mục lục và trang ngoài đề tài.
+- Hugging Face, xem tối đa 8 tên mỗi truy vấn. `romance scam`, `pig butchering`, `investment scam`, `account takeover`, `otp scam`, `job scam`, `family scam`, `phishing dialogue` lần lượt 1, 1, 1, 2, 0, 8, 0, 0. `donation scam`, `extortion`, `recovery scam`, `gambling scam`, `loan fraud`, `invoice fraud`, `deepfake scam`, `rental scam`, `impersonation scam`, `scam conversation` lần lượt 0, 0, 2, 0, 0, 1, 0, 0, 1, 7. Có giao dịch, trang web, bài đăng và tác nhân AI. Không lấy số tên làm bằng chứng đã mở dữ liệu.
+- GitHub, 15 truy vấn hẹp theo tên kiểu kèm dialogue, conversations, chat hoặc call và dataset không ra tên. Mở rộng tìm `"pig butchering" dataset`, `"romance scam" dataset`, `"investment scam" dataset` và trong README với `family impersonation`, `recovery scam`, `charity scam`, `fake job`, `OTP`, `account takeover`, `extortion`, `gambling`. Xem tối đa sáu kết quả đầu mỗi truy vấn. Ra LureBench, kho Hàn, Recovery Scams, Kazakh fraud. Trình xem ẩn phần danh sách tình huống nhúng trong mã của kho Hàn, dừng tại cấu trúc.
+- Mở trang tác giả ScamBranch, kho và thẻ FraudRecon, danh sách loại ở bản `2a7ce105`, trang ScamLingua và bảng II COVA-X. Không yêu cầu quyền. DataCite tìm tiêu đề có `romance` và fraud/scam/phishing với messages/conversations/dialogue/chat/calls gặp lại [Ranaweera](https://doi.org/10.7910/DVN/O317PX). Truy vấn kế tiếp về pig butchering hết giờ sau 12 giây. Dừng đường này, không tính lỗi là lượt tìm rỗng.
+
+Đối chiếu thêm [SE-VSim, mục 4.3–4.5](https://arxiv.org/html/2503.15552v1) để phân biệt có ca lành cùng vai với có cặp lành đủ sát. Ba vai đều thuộc các bối cảnh đã có ở SEConvo.
+
+**Điểm dừng.** Sau các đầu mối mới, tìm lại riêng từng cụm trong dấu nháy kèm `dialogue scam chat dataset`. Lượt A giới hạn bài trên arXiv và ACL, lượt B giới hạn mục lục và hồ sơ Zenodo, Figshare, Mendeley Data, Kaggle qua chỉ mục web. Ghi số kết quả gộp từng nhóm trong lượt cuối. Không coi bản báo cáo hoặc dữ liệu đăng nhập là hội thoại. Cả hai đường liên tiếp không đem lại bộ có thể thay lựa chọn ở từng nhóm.
+
+| Tên kiểu dùng ở hai đường cuối | A, bài nghiên cứu | B, kho dữ liệu |
+|---|---|---|
+| romance scam, investment fraud, pig butchering | 9, gặp Love Lies, PreScam và [phân tích mạng xã hội](https://arxiv.org/abs/2412.15423) | 9, vụ án đầu tư và nghiên cứu định tính |
+| account takeover, OTP theft, technical support scam, refund scam, lottery scam | 9, nghiên cứu hỗ trợ kỹ thuật, lọc rác, video | 11, nhật ký đăng nhập, giao dịch, bài giới thiệu ứng dụng BongoShield |
+| family impersonation, voice cloning scam, fake charity, scam recovery, sextortion, gambling scam | 8, bài an toàn mô hình, mục lục hội nghị | 10, báo cáo tống tiền và thống kê sự cố |
+| rental scam, invoice fraud, advance fee scam, recruitment fraud, delivery scam | 2, có bài dùng tình huống thuê nhà để đo thiên lệch | 6, tin tuyển dụng và hệ thống thanh toán |
+
+Chỉ mục web có thể bỏ sót bộ mới, tên bản địa và tệp không được lập chỉ mục. Chưa mở dữ liệu theo yêu cầu, chưa phân tích lời người thật, chưa kiểm tra đầu ra âm thanh hay xác nhận quyền truy cập tài khoản ngoài thoại. Điểm dừng này không đóng đường tìm riêng về sửa hoặc thu hồi tin.
