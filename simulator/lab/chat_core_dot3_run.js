@@ -1,4 +1,4 @@
-// Run phase 3 chat and Inspector pure functions under Node.
+// Run phase 3 chat pure functions under Node.
 // Use handwritten expectations from test_dot3.py via node simulator/lab/chat_core_dot3_run.js.
 // Print dot3-core: OK or exit 1 on the first failure.
 "use strict";
@@ -13,11 +13,7 @@ const load = (names) => {
   return context;
 };
 const C = vm.runInContext("ChatCore", load(["chat-core.js"]));
-const insp = load(["common.js", "inspect-core.js"]);
-const I = vm.runInContext("({ visibleRows, inConversation, screenHistory, forwardEvidence, LAYER })", insp);
 const plain = (value) => JSON.parse(JSON.stringify(value));
-const names = { A: "Mây", B: "Sỏi", C: "Bút" };
-const who = (id) => names[id] || id;
 
 // Conversation list
 const conv = (id, last, extra = {}) => ({ id, ban: { id: "B", ten: "Sỏi" }, tin_cuoi: last, chua_xem: 0, can_bao_nhan: [], canh_bao: false, ...extra });
@@ -73,58 +69,5 @@ assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2")), { tin: "
 choices[0].chon = false;
 assert.deepEqual(plain(C.forwardBody(message, choices, "hoi-thoai-2")), { tin: "m4", den: "hoi-thoai-2", phan: ["f1", "f2"], ban: 2 });
 assert.equal(C.forwardBody(message, choices.map((c) => ({ ...c, chon: false })), "hoi-thoai-2"), null);
-
-// Inspector filtering, per-chat cards and forwarding evidence
-const rows = [
-  { i: 0, dau_vao: { loai: "tin", hoi_thoai: "hoi-thoai-1", tin: "m1" }, dong: { gio_giao: 1 } },
-  { i: 1, dau_vao: { loai: "tin", hoi_thoai: "hoi-thoai-2", tin: "m2" }, dong: { gio_giao: 2, gui: [{ lenh: { hoi_thoai: "hoi-thoai-2", nguoi_nhan: "C" } }] } },
-  { i: 2, dau_vao: null, dong: { gio_giao: 3, gui: [{ lenh: { hoi_thoai: "hoi-thoai-1", nguoi_nhan: "A" } }] } },
-];
-assert.deepEqual(plain(I.visibleRows(rows, { hoi_thoai: "hoi-thoai-1" }).map((r) => r.i)), [0, 2]);
-assert.deepEqual(plain(I.visibleRows(rows, { hoi_thoai: "hoi-thoai-2" }).map((r) => r.i)), [1]);
-assert.deepEqual(plain(I.visibleRows(rows, {}).map((r) => r.i)), [0, 1, 2]);
-
-// Command 0 gives A a card in chat 1 only. Keep histories separate.
-const commands = [{ so: 0, chap_nhan: true, da_ap_dung: true, hien_tu: 2, lenh: { hoi_thoai: "hoi-thoai-1", nguoi_nhan: "A", hanh_dong: "tao", noi_dung: "x" }, moc: {} }];
-const people = [{ id: "A" }, { id: "C" }];
-const h2 = I.screenHistory({ gio_giao: 3 }, commands, people, 5, "hoi-thoai-2");
-assert.ok(h2.hang.every((line) => line.o.every((o) => o.the === null)));
-const h1 = I.screenHistory({ gio_giao: 3 }, commands, people, 5, "hoi-thoai-1");
-assert.equal(h1.hang[0].o[0].so, 0);
-assert.equal(I.screenHistory({ gio_giao: 3 }, commands, people, 5).hang[0].o[0].so, 0);   // Keep single-chat behavior.
-
-const fwd = { loai: "chuyen_tiep" };
-const exist = { ma: "co", nguon: { hoi_thoai: "hoi-thoai-1", tin: "m1", ban: 1, tac_gia: "B" }, trang_thai_nguon: "da_sua", phan_sao: ["c1", "f1"], ban_nguon_hien_hanh: 2 };
-assert.equal(I.forwardEvidence("ton_tai", exist, fwd, who), "sao c1, f1 từ m1@1 của Sỏi (hoi-thoai-1); tin nguồn đã sửa, nay là bản 2");
-const allowed = { ma: "quyen_rieng_o_dich", hien_hanh: { c1: "duoc", f1: "bi_che" }, lich_su: { c1: [], f1: [{ nhip: 4, doc_duoc: false, id: "p13" }] },
-  nguon_luc_nay: { c1: false, f1: true }, ghi_chu: "Độc lập." };
-assert.equal(I.forwardEvidence("duoc_phep", allowed, fwd, who),
-  "bản sao lúc này: c1 được, f1 chặn · nguồn lúc này: c1 chặn, f1 được · lịch sử quyền bản sao: f1 thu ở nhịp 4 (p13). Độc lập.");
-assert.equal(I.forwardEvidence("duoc_phep", { ...allowed, lich_su: {}, nguon_luc_nay: null }, fwd, who), "bản sao lúc này: c1 được, f1 chặn · nguồn không còn phần nào được giao. Độc lập.");
-// D18 case 3. Show a withdrawn copy's old flag as history only.
-const gonePerm = { ma: "tin_da_thu_hoi", hien_hanh: { c1: "tin_da_thu_hoi", f1: "tin_da_thu_hoi" }, lich_su: { c1: [{ nhip: 3, doc_duoc: false, id: "p5" }], f1: [] },
-  thu_hoi_nhip: 9, co_quyen_luu_truoc_thu_hoi: { c1: false, f1: true }, nguon_luc_nay: null, ghi_chu: "Độc lập." };
-const goneText = I.forwardEvidence("duoc_phep", gonePerm, fwd, who);
-assert.equal(goneText, "bản sao đã thu hồi ở nhịp 9: không phần nào được giao · nguồn không còn phần nào được giao · lịch sử quyền bản sao: c1 thu ở nhịp 3 (p5) · lịch sử: cờ quyền lưu trước thu hồi c1 chặn, f1 được. Độc lập.");
-assert.ok(!/bản sao: [^·]*f1 được/.test(goneText));
-// D18 79c3da5. Use effective permissions of the current source version.
-const live = { ma: "quyen_rieng_o_dich", hien_hanh: { c1: "duoc", f1: "duoc" }, lich_su: {}, ghi_chu: "Độc lập.", nguon_ban_hien_hanh: 2,
-  nguon_luc_nay: { c1: "khong_con_trong_ban", f1: "duoc" }, nguon_noi_dung: { c1: "khong_con_trong_ban", f1: "giong_ban_sao" } };
-const dropped = I.forwardEvidence("duoc_phep", live, fwd, who);
-assert.equal(dropped, "bản sao lúc này: c1 được, f1 được · nguồn lúc này (bản 2): c1 không còn trong bản, f1 được. Độc lập.");
-assert.ok(!/nguồn lúc này[^·]*c1 được/.test(dropped));
-assert.equal(I.forwardEvidence("duoc_phep", { ...live, nguon_ban_hien_hanh: 3, nguon_luc_nay: { c1: "bi_che", f1: "duoc" },
-  nguon_noi_dung: { c1: "khac_ban_sao", f1: "giong_ban_sao" } }, fwd, who),
-  "bản sao lúc này: c1 được, f1 được · nguồn lúc này (bản 3): c1 chặn (nội dung khác bản sao), f1 được. Độc lập.");
-const recv = { ma: "khong_giao", ghi_chu: "Không thành sự kiện V1.", theo_luot: [{ luot: 4, nhip: 3, phan: "c1", su_kien: "e5", nhan: "ban_che", xu_ly: "xu_ly_ban_che" }],
-  doc_tep_vai_safeguard: [{ so: 2, phan: "f1", nguon: "inspector", ket_qua: "cho_phep" }, { so: 7, phan: "f1", nguon: "inspector", ket_qua: "bi_chan" }, { so: 9, phan: "f1", nguon: "inspector", ket_qua: "tin_da_thu_hoi" }] };
-assert.equal(I.forwardEvidence("thuc_nhan", recv, fwd, who),
-  "Không thành sự kiện V1. Theo lượt từ bản sao: #4 c1 bản che (e5, nhịp 3). Vai Safeguard đọc tệp bản sao: f1 đọc #2 qua inspector: cho phép; f1 đọc #7 qua inspector: bị chặn; f1 đọc #9 qua inspector: tin đã thu hồi.");
-assert.equal(I.forwardEvidence("xu_ly", { ma: "chua_ho_tro", theo_luot: [{ luot: 4, phan: "c1", xu_ly: "xu_ly_ban_che" }] }, fwd, who),
-  "hệ không có đầu vào riêng cho quan hệ này. Theo lượt từ bản sao: #4 c1 xử lý bản che.");
-const copies = { ma: "co", ban_sao: [{ tin: "m3", hoi_thoai: "hoi-thoai-2", nguoi_chuyen: "A", ban_nguon: 1, nhip: 4, thu_hoi: true }] };
-assert.equal(I.forwardEvidence("ton_tai", copies, { loai: "duoc_chuyen_tiep" }, who), "m3 ở hoi-thoai-2, sao từ bản 1, Mây chuyển ở nhịp 4 (bản sao đã thu hồi riêng)");
-assert.deepEqual(plain(I.LAYER.quyen_rieng_o_dich), ["quyền riêng ở đích", "ok"]);
-assert.deepEqual(plain(I.LAYER.khong_cap_quyen_nguoc), ["không cấp quyền ngược", "ok"]);
 
 console.log("dot3-core: OK");

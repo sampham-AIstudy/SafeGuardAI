@@ -105,7 +105,7 @@ function icon(name, label) {
   return svg;
 }
 
-// Pure helpers (chat-core.js, inspect-core.js) keep their tested text. Swap their
+// Pure helpers (chat-core.js) keep their tested text. Swap their
 // leading symbols for the icon set at render time only.
 const GLYPH_OF = { "🛡": "shield", "🔒": "lock", "🎤": "mic", "🖼": "image", "🎬": "file", "🎵": "file", "📄": "file",
   "📎": "attach", "↪": "forward", "↩": "reply", "👁": "eye", "⚠": "alert", "↻": "activity", "🔗": "link", "⏰": "clock" };
