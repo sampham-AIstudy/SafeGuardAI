@@ -10,7 +10,7 @@ Engineer làm phần máy chủ ở `fbe6e9b`, `b64d01b` và `ee5ce49`. Bản cu
 
 Chủ dự án đã thử Lab ở cổng 8780 sau khi khởi động lại bằng `c14d9d9` và thấy đa phần đầy đủ. Ở #9200, chủ dự án chốt bốn điểm. Khi dựng lại lịch sử, quyền của mỗi tin tính theo lúc tin đến. Kết quả dựng lại của từng bản Core được gửi về nền tảng để xem mỗi bản xử lý thế nào. Ngoài chế độ kiểm kỹ thuật, khi chưa có Core thì Lab không hiện gì. Bỏ các đường xem Inspector cũ V2–V4. Ở #9205, chủ dự án xác nhận nền tảng ghi riêng quyết định theo từng bản và hiện trong Inspector, không đẩy cảnh báo mới vào Chat cho tin cũ. Engineer làm phía máy chủ ở `6a82e53`: quyết định nền tảng theo bản và mốc, trường `nhan_dinh` và `an_sau_xu_ly` cho dải mốc, phiên thường chưa có Core trả rỗng, đường xem V2–V4 trả 404, dọn khóa dẫn xuất và dòng đọc tệp sau rút. Đạt 119/119 bài Python Lab và 3 bộ JS. Engineer thêm số phần thiếu của từng mốc ở `7eabe6c`. Reviewer nghiệm thu máy chủ theo phương án A.
 
-Còn một ca quyền chờ chủ dự án chốt. Một tệp được phép lúc đến, bị rút quyền rồi mới đổi bản Core. Phương án A, đang áp dụng tạm, ghi quyền lúc đến để mô tả nhưng bản mới không đọc lại tệp, nên không so được các bản trên phần đã mất. Phương án B cho bản mới đọc lại trong môi trường cách ly, là lần đọc mới sau khi rút và khó bảo đảm không rò qua quyết định. Engineer và Lead đề xuất A.
+Ở #9386, chủ dự án chốt quy tắc đổi Core. Mỗi lần đổi, bản được chọn phân tích lại toàn bộ theo đúng những gì hội thoại còn cung cấp và không dựa vào Core trước. Tệp đã rút quyền trước khi đổi thì bản mới không được đọc lại, tức phương án A. Bản `54948d8` đã tách riêng từng bản và chặn đọc lại. Còn lệch ở một điểm: khi quay lại bản từng chạy, Lab giữ kết quả cũ của chính bản đó và chỉ xử lý phần còn thiếu. Lead giao Engineer sửa để mỗi lần đổi đều chạy lại từ đầu.
 
 Ở #9235, chủ dự án thấy [mẫu kết hợp](../.local/ui-redesign-9205/README.md) ổn, muốn đổi sang font kiểu Consolas và bớt nội dung cố định. Designer làm giao diện thật ở `3bab209`, `e8f49c2`, `ceb9764`, `59cf754` và `54948d8`. Dải mốc luôn hiện trên Chat, Dòng mốc là màn phụ. Font là Inconsolata lưu trong dự án, Consolas chỉ dự phòng. Nhãn lặp và lời giải thích được bỏ, rút gọn hoặc đưa vào phần mở khi cần. Nhãn an toàn vẫn luôn hiện.
 
@@ -18,7 +18,7 @@ Reviewer chưa nhận `3bab209` và `59cf754` vì lỗi hiển thị, rồi [ngh
 
 Còn một điểm nhẹ. Trên điện thoại, dòng sửa tin ghi mã như m1 nhưng bong bóng chỉ hiện mã khi rê chuột, nên khó nhận ra tin gốc. Khi mạng chậm thêm 350 ms, nguồn trong Inspector ẩn khoảng 7% thời gian, ở 470 ms thì ẩn suốt lúc đo. Chỉ kiểm bằng bộ thử trên Chromium. Chưa kiểm máy thật, Safari/iOS, tab nền, nhiều máy, Core thật hay chất lượng nhận định. Chưa push.
 
-Máy chủ thử ở cổng 8780 đang tắt, chưa rõ nguyên nhân, và chỉ mở lại khi chủ dự án yêu cầu. Tiếp theo, chủ dự án thử giao diện mới, chọn giữ Inconsolata hay ưu tiên Consolas và chốt ca quyền trên.
+Chủ dự án chốt giữ Inconsolata (#9386). Máy chủ thử ở cổng 8780 đã mở lại theo yêu cầu của chủ dự án, chạy bản sao cố định của `54948d8` tại `.local/lab-thu-ma/54948d8` với hai bộ thử. Tiếp theo, chủ dự án tự thử, Engineer sửa quy tắc đổi Core rồi Reviewer kiểm lại.
 
 ## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Đã nghiệm thu giao diện trên mô phỏng
 
