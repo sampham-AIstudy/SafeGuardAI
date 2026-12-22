@@ -384,7 +384,6 @@ class Scripts(unittest.TestCase):
             self.assertIn(needle, chat)
         self.assertIn('id="convs"', (HERE / "static" / "chat.html").read_text(encoding="utf-8"))
         # #8935: the old Inspector entry now redirects into the session page, which hosts the Inspector.
-        self.assertIn("/static/inspect-redirect.js", (HERE / "static" / "inspect.html").read_text(encoding="utf-8"))
         self.assertIn('id="moclist"', (HERE / "static" / "lab.html").read_text(encoding="utf-8"))
 
 

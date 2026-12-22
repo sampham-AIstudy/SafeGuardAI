@@ -234,13 +234,6 @@ class ExportScopeAndQuota(unittest.TestCase):
         self.assertEqual(got["an_noi_dung"], "khong_co_quyen")
         self.assertFalse({"noi_dung", "nguoi_gui"} & set(got))
         self.assertNotIn("kim tuyến", json.dumps(after, ensure_ascii=False))
-        page = (HERE / "static" / "inspect.html").read_text(encoding="utf-8")
-        self.assertIn('/static/inspect-redirect.js', page)
-        self.assertNotIn("mà V1 nhận", page)
-        self.assertIn('id="moclist"', (HERE / "static" / "lab.html").read_text(encoding="utf-8"))
-        redirect = (HERE / "static" / "inspect-redirect.js").read_text(encoding="utf-8")
-        self.assertIn('/lab/${encodeURIComponent(decodeURIComponent(parts[1]))}?i=1', redirect)
-        self.assertIn("location.replace(target)", redirect)
         chat = (HERE / "static" / "chat.js").read_text(encoding="utf-8")
         attachment = chat[chat.index("function renderAttachment"):chat.index("function setAttachment")]
         self.assertIn("quotaText()", attachment)

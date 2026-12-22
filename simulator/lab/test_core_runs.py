@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
+from http.client import HTTPConnection
 from pathlib import Path
 from unittest import mock
 
@@ -1216,6 +1217,27 @@ class WarningCardTest(HttpBase):
 
 class NormalHttpTest(HttpBase):
     mode = NORMAL
+
+    def test_inspector_bookmark_checks_operator_and_session_before_redirect(self):
+        created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
+        bookmark = created["inspector"]
+        self.assertEqual(bookmark, "/inspect/" + created["id"])
+        destination = created["lab"] + "?i=1"
+        for path, authorized, status in ((bookmark, False, 403), ("/inspect/unknown", False, 403),
+                                         ("/inspect/unknown", True, 404), (bookmark, True, 303)):
+            with self.subTest(path=path, authorized=authorized), closing(HTTPConnection(
+                    "127.0.0.1", self.httpd.server_address[1], timeout=5)) as conn:
+                headers = {"Cookie": f"lab_dk={self.key}"} if authorized else {}
+                conn.request("GET", path, headers=headers)
+                with conn.getresponse() as response:
+                    self.assertEqual(response.status, status)
+                    self.assertEqual(response.getheader("Location"), destination if status == 303 else None)
+        status, page = self.call("GET", bookmark)
+        self.assertEqual(status, 200)
+        self.assertIn(b'id="moclist"', page)
+        api = "/api" + bookmark + "/trang_thai"
+        self.assertEqual(self.call("GET", api, operator=False)[0], 403)
+        self.assertEqual(self.call("GET", api)[0], 200)
 
     def test_normal_empty_core_surfaces(self):
         created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]

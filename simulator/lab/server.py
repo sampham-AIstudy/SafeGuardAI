@@ -24,14 +24,15 @@ import time
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, quote, urlparse
 
-from simulator.lab.metrics import percentiles
 from simulator.lab.core_runs import NORMAL, Runs
 from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions
+from simulator.lab.metrics import percentiles
 from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief
 from simulator.messaging import protocol
 
 STATIC = Path(__file__).with_name("static")
+# Keep stale or restored files for retired systems inaccessible through /static.
 RETIRED_VIEWS = {"inspect-v2.js", "inspect-v3.js", "inspect-v4.js", "start-v4.js",
                  "v4.html", "v4.css", "v3-example.json", "v4-example.json"}
 PAGES = {"/": "home.html", "/lien-ket": "lien-ket.html"}
@@ -638,7 +639,9 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and len(parts) == 2 and parts[0] == "inspect":
                 with self.lab.lock:
                     self.lab.session(parts[1])
-                return self._static("inspect.html")
+                # Preserve saved Inspector links without serving a legacy UI or forwarding query parameters.
+                return self._send(303, b"", "text/plain; charset=utf-8", {
+                    "Location": f"/lab/{quote(parts[1], safe='')}?i=1"})
             if method == "GET" and len(parts) == 2 and parts[0] == "lab":
                 with self.lab.lock:
                     self.lab.session(parts[1])
@@ -701,6 +704,7 @@ class Handler(BaseHTTPRequestHandler):
             lab.sessions[session.id] = session
             lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
             core = lab.runs.on_create(session)
+            # Keep the inspector field for existing clients and bookmarks.
             out = {"id": session.id, "lab": f"/lab/{session.id}", "inspector": f"/inspect/{session.id}",
                    "cua_so": _windows(session), "vai": _roles(session), "core": core}
             if session.v3:
@@ -762,6 +766,7 @@ class Handler(BaseHTTPRequestHandler):
             if action == "da_ve":
                 return 200, session.ack(me, body.get("lenh"), body.get("tab")), None
             raise Refused("khong_tim_thay", 404)
+        # Operator-only session diagnostics and saved exports remain independent of the retired page.
         if len(parts) >= 2 and parts[0] == "inspect":
             session = lab.session(parts[1])
             action = parts[2] if len(parts) > 2 else None
