@@ -12,4 +12,14 @@
 
 [Hợp đồng Lab](../project/lab-phien-core.md) cấp toàn bộ nội dung mới của phiên, theo đúng mốc, cho bản được chọn. Tin thu hồi theo định dạng mới còn nội dung kèm trạng thái cho Core, Chat giấu nội dung. Phần cũ từng bị chặn vẫn bị chặn. Đó là phạm vi đầu vào mô phỏng. [Định hướng](../project/dinh-huong-core-2026-12-20.md) xét quan hệ trong từng hội thoại. Không suy ra quyền dùng dữ liệu ngoài Lab.
 
+## Yêu cầu khi hiển thị và kiểm
+
+Áp dụng cho Core và Inspector. Chat theo [hợp đồng Lab](../project/lab-phien-core.md).
+
+- Phân biệt sự kiện nền tảng, nguồn được phép dùng, phần đã truy xuất, đầu vào thực sự gửi cho mô hình và căn cứ được viện dẫn.
+- Hiện nguồn kèm phiên bản, phần bị lược, cách giải thích cạnh tranh, điều chưa chắc và nhận định không còn hiệu lực. Thiếu thông tin thì ghi rõ là thiếu.
+- Ghi đúng mô hình, nhà cung cấp và kết quả là chạy trực tiếp, phát lại hay mô phỏng.
+- Giữ nguyên định danh hội thoại, tin và thành phần, quyền dùng nguồn, thứ tự sự kiện và phiên bản căn cứ.
+- Kiểm các trường hợp sửa tin, thu hồi, mất quyền truy cập, căn cứ mâu thuẫn và kết quả đã cũ. Trong Lab hiện nay, giới hạn quyền từng phần chỉ còn ở phiên cũ (#9409).
+
 [Điều cần chứng minh](capabilities.md) · [Giới hạn thí nghiệm trước](../project/bai-hoc.md) · [Tầm nhìn](../vision.md)
