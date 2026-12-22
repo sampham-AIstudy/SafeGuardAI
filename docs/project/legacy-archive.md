@@ -23,6 +23,22 @@ git ls-tree -r --name-only HEAD | wc -l
 
 Bundle nằm trên cùng máy và không chống mất ổ đĩa. Nó không chứa dữ liệu riêng, bộ chấm riêng, trọng số, kho phiên, vết trong `.local/` hoặc phiếu độc lập ngoài Git. Một số báo cáo chỉ phục hồi được kết luận và mã, chưa đủ đầu vào để chạy lại.
 
+## Trọng số và ảnh thử đã xóa ngày 23/12/2026
+
+Chủ dự án duyệt ở #9676. Trước khi xóa, mã băm trên máy khớp đúng tệp ở revision ghi dưới đây trên Hugging Face. Tải lại thì đặt về đúng thư mục và kiểm SHA-256.
+
+| Mô hình | Tệp công khai | SHA-256 | Thư mục cũ |
+|---|---|---|---|
+| Qwen3-1.7B | [Qwen3-1.7B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/blob/d7f544eead698dbd1f15126ef60b45a1e1933222/Qwen3-1.7B-Q4_K_M.gguf) | `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897` | `.local/exp005-probe/` |
+| Qwen3-4B | [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf) | `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5` | `.local/exp005-probe/` |
+| Qwen3-8B | [Qwen3-8B-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-8B-GGUF/blob/7c41481f57cb95916b40956ab2f0b139b296d974/Qwen3-8B-Q4_K_M.gguf) | `d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785` | `.local/exp005-probe/` |
+| Qwen3-14B | [Qwen3-14B-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-14B-GGUF/blob/530227a7d994db8eca5ab5ced2fb692b614357fd/Qwen3-14B-Q4_K_M.gguf) | `500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0` | `.local/exp005-probe/` |
+| Qwen3-VL-4B | [Qwen3VL-4B-Instruct-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/blob/1cd86afb9a95c410a6038ab3b40d8b578c892266/Qwen3VL-4B-Instruct-Q4_K_M.gguf) | `66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a` | `.local/m1-model/` |
+| Bộ chiếu ảnh của Qwen3-VL-4B | [mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/blob/1cd86afb9a95c410a6038ab3b40d8b578c892266/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf) | `30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d` | `.local/m1-model/` |
+| GPT-OSS-20B | [gpt-oss-20b-MXFP4.gguf](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/blob/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf) | `27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901` | `.local/models/` |
+
+E5, BGE-M3 và Whisper Tiny được giữ lại. 14 thư mục thử giao diện cũ trong `.local/` cũng đã xóa. Ghi chú, mã thử và số đo của chúng nằm ở bản nén riêng của Lead, `backups/mini-safeguard-designer-notes-2026-12-23/`, cùng máy. Ảnh chụp màn hình không lấy lại được.
+
 ## Mốc trước đợt tổ chức lại 05/12/2026
 
 **Dữ kiện.** Tag chú giải cục bộ `archive/pre-reorg-2026-12-05` trỏ tới commit `5822121beda62f0aa7e03de6b77130899426f6c2` trên `g3m`. Git bundle riêng ngoài repository chứa tag và toàn bộ lịch sử tới commit này. Hồ sơ tổ chức lại nằm ở Git 9d370ed (D10). Hồ sơ khảo sát tại `da80ad2:docs/project/repository-survey.md`.
