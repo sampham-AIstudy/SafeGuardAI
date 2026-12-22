@@ -2,6 +2,8 @@
 
 Một **cảnh báo kịp** phải đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được. [ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
 
+**Khảo sát nguồn mở 23/12/2026.** [Chọn bộ theo từng nhu cầu](existing-evidence-by-data-need.md), [danh mục và quyền](benchmark-catalog.md), [kiểm lối tắt](benchmark-checks.md), [nhật ký tìm](benchmark-search.md). Có thể chấm bổ sung trên hội thoại sẵn có. Chưa xác minh được bộ có cả lúc người dùng nhận cảnh báo và lúc thiệt hại.
+
 ## Chọn câu hỏi trước khi chọn dữ liệu
 
 | Cần biết | Đọc ở đâu | Lỗi cần phát hiện |
