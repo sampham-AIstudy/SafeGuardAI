@@ -60,6 +60,26 @@ def strip(event: dict, keys=("id", "gio_phat", "gio_giao", "hoi_thoai")) -> dict
     return {k: v for k, v in event.items() if k not in keys}
 
 
+def check_replay(test, stream):
+    """Check the export path shared by all three platform formats."""
+    result = run(stream)
+    test.assertEqual(result["loi"], [])
+    test.assertIsNone(result["mo_phong"])
+    hashes = {key: key for key in stream["tai_san"]}
+    test.assertEqual(result["tep"], {"tong": len(hashes), "thieu": [], "bam": hashes})
+    projected = result["luong_v1"]
+    events = projected["su_kien"]
+    dumped = json.dumps(projected, ensure_ascii=False)
+    for key, asset in stream["tai_san"].items():
+        test.assertNotIn(key, dumped)
+        test.assertNotIn(asset["base64"], dumped)
+    for e in stream["su_kien"]:
+        for part in e.get("phan", []):
+            if isinstance(part, dict) and "ten" in part:
+                test.assertNotIn(part["ten"], dumped)
+    return events
+
+
 class HandWrittenCases(unittest.TestCase):
     def test_cases_validate_and_project_as_written(self):
         for case in CASES:
@@ -99,17 +119,20 @@ class HandWrittenCases(unittest.TestCase):
                     self.assertEqual(reason, check["ket_qua"])
                     self.assertEqual(part is None, reason is not None)
 
-    def test_v1_runs_on_projection_without_file_content(self):
+    def test_replay_projects_text_and_verifies_assets_without_a_core(self):
         for case in CASES:
-            want = case["mong_doi"].get("chay_v1")
-            if not want:
-                continue
             with self.subTest(ca=case["ten"]):
-                result = run(build(case), "v1")
-                self.assertEqual(result["loi"], [])
-                sim = result["mo_phong"]
-                self.assertEqual((len(sim["vet"]), len(sim["lenh"])), (want["luot"], want["lenh"]))
-                self.assertNotIn("hoa-don", json.dumps(sim["dau_vao"], ensure_ascii=False))
+                stream = build(case)
+                events = check_replay(self, stream)
+                self.assertEqual([[e["gio_phat"], strip(e)] for e in events[1:]], case["mong_doi"]["v1"])
+
+    def test_replay_refuses_retired_system_in_api_and_cli(self):
+        with self.assertRaisesRegex(ValueError, "core_cu_da_tat"):
+            run(build(CASES[0]), "v1")
+        done = subprocess.run([sys.executable, "-B", "-m", "simulator.messaging.replay", "unused", "--he", "v1"],
+                              capture_output=True, text=True, cwd=HERE.parents[1])
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("core_cu_da_tat", done.stderr)
 
 
 class Protocol(unittest.TestCase):

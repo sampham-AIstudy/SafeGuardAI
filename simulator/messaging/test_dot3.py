@@ -11,7 +11,8 @@ from pathlib import Path
 
 from simulator import feed
 from simulator.messaging import protocol
-from simulator.messaging.replay import run, v1_stream
+from simulator.messaging.replay import v1_stream
+from simulator.messaging.test_messaging import check_replay
 from simulator.messaging.state import PlatformState
 
 HERE = Path(__file__).resolve().parent
@@ -115,18 +116,18 @@ class HandWrittenCases(unittest.TestCase):
                     self.assertEqual(reason, check["ket_qua"])
                     self.assertEqual(part is None, reason is not None)
 
-    def test_simulator_runs_v3_streams_with_v1_isolated_by_conversation(self):
-        for item in CASES:
-            with self.subTest(ca=item["ten"]):
-                result = run(build(item), "v1")
-                self.assertEqual(result["loi"], [])
-                self.assertEqual(result["tep"]["thieu"], [])
-                sim = result["mo_phong"]
-                # Each V1 command targets a member of its own conversation.
-                members = {o["hoi_thoai"]: set(o["thanh_vien"]) for o in OPENINGS}
-                for send in sim["lenh"]:
-                    command = send["lenh"]
-                    self.assertIn(command["nguoi_nhan"], members[command["hoi_thoai"]])
+    def test_replay_projects_text_and_verifies_assets_without_a_core(self):
+        for case in CASES:
+            with self.subTest(ca=case["ten"]):
+                stream = build(case)
+                events = check_replay(self, stream)
+                self.assertEqual([[e["gio_phat"], strip(e)] for e in events[2:]], case["mong_doi"]["v1"])
+
+                self.assertEqual([strip(e) for e in events[:2]], OPENINGS)
+                members = {o["hoi_thoai"]: o["thanh_vien"] for o in OPENINGS}
+                for e in events[2:]:
+                    if "nguoi_gui" in e:
+                        self.assertIn(e["nguoi_gui"], members[e["hoi_thoai"]])
 
     def test_copy_survives_source_edit_and_withdraw(self):
         stream = build(case("chuyen_tiep_chu_va_mot_tep_roi_nguon_sua_thu_hoi"))

@@ -11,7 +11,8 @@ from pathlib import Path
 
 from simulator import feed
 from simulator.messaging import protocol
-from simulator.messaging.replay import run, v1_stream
+from simulator.messaging.replay import v1_stream
+from simulator.messaging.test_messaging import check_replay
 from simulator.messaging.state import PlatformState
 
 HERE = Path(__file__).resolve().parent
@@ -102,12 +103,12 @@ class HandWrittenCases(unittest.TestCase):
                     self.assertEqual(reason, check["ket_qua"])
                     self.assertEqual(part is None, reason is not None)
 
-    def test_simulator_runs_v2_streams(self):
+    def test_replay_projects_text_and_verifies_assets_without_a_core(self):
         for case in CASES:
             with self.subTest(ca=case["ten"]):
-                result = run(build(case), "v1")
-                self.assertEqual(result["loi"], [])
-                self.assertNotIn("tin-thoai-hu-cau", json.dumps(result["mo_phong"]["dau_vao"], ensure_ascii=False))
+                stream = build(case)
+                events = check_replay(self, stream)
+                self.assertEqual([[e["gio_phat"], strip(e)] for e in events[1:]], case["mong_doi"]["v1"])
 
     def test_receipt_lookup(self):
         case = next(c for c in CASES if c["ten"] == "bien_nhan_theo_ban")
