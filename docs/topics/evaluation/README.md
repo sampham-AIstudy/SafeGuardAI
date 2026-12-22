@@ -2,7 +2,7 @@
 
 Một **cảnh báo kịp** phải đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được ngoài đời. [Phát lại theo lượt](existing-evidence-by-data-need.md) có thể kiểm riêng việc báo trước lời xác nhận giao tiền, mã hoặc quyền máy. [ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
 
-**Khảo sát nguồn mở 23/12/2026.** [Chọn bộ theo từng nhu cầu](existing-evidence-by-data-need.md), [danh mục và quyền](benchmark-catalog.md), [kiểm lối tắt](benchmark-checks.md), [nhật ký tìm](benchmark-search.md). Hai vòng tìm cho thấy có thể chấm bổ sung trên BothBosu và PIX. Chưa xác minh được bộ có cả lúc người dùng nhận cảnh báo và lúc thiệt hại.
+**Khảo sát nguồn mở 23/12/2026.** [Chọn bộ theo từng nhu cầu](existing-evidence-by-data-need.md), [danh mục và quyền](benchmark-catalog.md), [kiểm lối tắt](benchmark-checks.md), [nhật ký tìm](benchmark-search.md). Sau kiểm chéo, ưu tiên SEConvo cho ý đồ và báo nhầm, BothBosu multi-agent để chấm thêm mốc giao trong lời thoại, PALIMPSEST cho câu hỏi sau khi rút nguồn. Mỗi bộ chỉ kiểm một phần. Chưa xác minh được bộ có cả lúc người dùng nhận cảnh báo và lúc thiệt hại.
 
 ## Chọn câu hỏi trước khi chọn dữ liệu
 

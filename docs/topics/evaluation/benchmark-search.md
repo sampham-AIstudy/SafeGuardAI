@@ -1,6 +1,6 @@
 # Nhật ký khảo sát nguồn mở
 
-Ngày 23/12/2026 giờ Việt Nam (22/12 UTC). Đọc trước [danh mục đã kiểm](../../../evaluation/datasets.md), [các kiểm toán](../../../evaluation/audits/), hồ sơ PreScam, [nguồn tiếng Việt](vietnamese-scam-data-sources.md), [thời điểm](temporal-evaluation.md) và bảy bài đang có. Chỉ khảo sát, không đăng nhập, xin quyền, liên hệ tác giả, nhận điều khoản hay gửi dữ liệu dự án. Không tải hội thoại thật có người nhận diện được. Không sao chép nguyên văn mẫu vào báo cáo.
+Ngày 23/12/2026 giờ Việt Nam (22/12 UTC). Đọc trước [danh mục đã kiểm](../../../evaluation/datasets.md), [các kiểm toán](../../../evaluation/audits/), hồ sơ PreScam, [nguồn tiếng Việt](vietnamese-scam-data-sources.md), [thời điểm](temporal-evaluation.md) và bảy bài đang có. Chỉ khảo sát, không đăng nhập, xin quyền, liên hệ tác giả, nhận điều khoản hay gửi dữ liệu dự án. Phần do Researcher thực hiện không tải hội thoại thật có người nhận diện được. Không sao chép nguyên văn mẫu vào báo cáo.
 
 **Cách lọc.** Bước một xét vai người nhận, đơn vị nhãn, khả năng xem từng lượt và ca âm. Giữ cả phép đo khác miền có thể dùng riêng. Bước hai ưu tiên bản công khai đọc được có quyền rõ, đối chứng gần và mốc hoặc căn cứ. Với bản hạn chế chỉ đọc hồ sơ, ví dụ công bố và điều kiện. [Danh mục](benchmark-catalog.md) phân biệt rõ nguồn đã đọc với mô tả. [Kết quả trực tiếp](benchmark-checks.md) dùng phép đếm, so trường và đối chứng đơn giản. Không kiểm định chất lượng nhãn bằng cách tự tạo đáp án.
 
@@ -86,15 +86,34 @@ Số kết quả web dưới đây là số tiêu đề đầu **đã sàng lọ
 
 ### Dừng theo khoảng thiếu sau khi kiểm đầu mối mới
 
-Hai đường cuối khác loại không thay lựa chọn cho **đúng phạm vi** ở mỗi dòng. Tìm tên kho có thể bỏ sót nội dung nằm sâu. Mỗi khi tìm thấy một ứng viên thay đổi quyết định thì xét tiếp trước khi dừng.
+Đây là điểm dừng riêng của Researcher trước lượt trích dẫn bổ sung. Kết luận về xét lại đã thay đổi. Tìm tên kho có thể bỏ sót nội dung nằm sâu. Mỗi khi tìm thấy một ứng viên thay đổi quyết định thì xét tiếp trước khi dừng.
 
 | Nhu cầu | Hai đường kết thúc | Điều có thể thay đổi kết luận |
 |---|---|---|
 | 1 và 7, đối chứng nhiều lượt | Bài về ScamBranch, nhà thuê và tuyển dụng → kho GitHub ghép lớp cùng tình huống. Sau ViScamBench còn tra web tiếng Việt và HF `scam pairs, scam contrastive` | Bản mở ScamBranch, nhà thuê hoặc đối chứng người nhà xin tiền có xác minh. |
 | 2, cơ hội báo trước | Bài về can thiệp nhóm và kiểm chứng đã giao mã → GitHub ProACT và OTP. Tách kết quả soi lại dữ liệu có sẵn khỏi tìm bộ mới | Mốc đủ căn cứ do người chấm theo phần đã nhìn thấy hoặc bản xác minh giao tài sản. |
-| 3, xét lại | Bài về xóa tin, rút tiền đề, kiểm MemShift → HF `message retraction, source deletion` đều 0 và GitHub sửa tin | Nhật ký phiên bản của chính tin chat gắn với thay đổi nhận định. |
+| 3, xét lại | Sau MemShift, HF và GitHub, Reviewer tìm tiếp qua bằng chứng bị rút và gặp PALIMPSEST | Đã đổi lựa chọn. Dừng vì hết thời gian, chưa cạn. |
 | 4, trích căn cứ | Bài `scam evidence spans` → GitHub tìm kho theo đoạn | Đoạn người chấm chỉ đích danh, cả phản chứng và phiên bản. |
 | 5, ảnh và tiếng | Bài `receipt paired chat real verification` → GitHub tìm kho biên nhận đa phương thức | Cùng vụ có ảnh hoặc tiếng gốc, chat và kết quả có thể kiểm. |
 | 6, lệnh trong chat | Sau ViScamBench, bài về `prompt injection scam message classification paired benign` và Zenodo (6 mỗi cụm) → HF `viscambench, scam injection, fraud injection` đều 0 | Bộ có tin nhiều lượt, chèn lệnh nhưng giữ nhãn, có cả báo nhầm và bỏ sót. |
 
 Chưa khảo sát hết các cổng bản địa, bản dùng nội bộ hoặc đường trích dẫn xuôi. Dừng ở mức đủ để xếp ưu tiên dùng lại. Không lấy số tìm kiếm làm xác suất đã tìm hết, không coi hai danh sách ít trùng là hai mẫu ngẫu nhiên độc lập.
+
+## Đường tìm bổ sung của Reviewer
+
+Ngày 23/12/2026. Đối chiếu hai nhật ký #9713 và #9720 với hai báo cáo #9714 và #9721. Đây là lượt tìm của Reviewer. Researcher chỉ sử dụng báo cáo và tệp đã có để rà lại kết luận, không tải thêm bộ nào. Các số bài dưới đây là đầu mối sàng lọc theo tên, không phải số bài đọc toàn văn.
+
+| Đường | Nơi và phạm vi | Kết quả |
+|---|---|---|
+| Trích dẫn hai chiều | Tài liệu tham khảo, bài liên quan, OpenAlex. Số bài trích SEConvo 62, SE-VSim 37, nhà cho thuê 0, ConScamBench 1, TeleAntiFraud-28k 23, PITCH 4, TriggerBench 15 | Thêm SE-VSim, When2Speak và AgentMemGate. Chưa thấy bản tải phù hợp của COVA, COVA-X, Vishing-Tactics-Bench, ORACLE và CallScreenBench. |
+| Ý định thay đổi | 28 nguồn AgentMemGate dẫn, chưa thấy bài dẫn lại. Lọc tiêu đề trích STALE 134, HaluMem 115, Keep Me Updated 130, Supersede 42, MemShift 3 | STALE, GateMem, HorizonBench, MemConflict, CICM. |
+| Theo dõi trạng thái hội thoại, người dùng đổi ý | Web, arXiv. Oh My Mistake!, bAbI+, Repair-QA, CoPrUS, MultiWOZ 2.1 và 2.2 | Chủ yếu chèn câu theo mẫu hoặc sửa nhãn. Chưa thấy phiên bản tin kèm cảnh báo. |
+| Rút bằng chứng | Web, arXiv, Zenodo, hướng bằng chứng bị rút và thay đổi niềm tin | **PALIMPSEST đổi lựa chọn** vì có sự kiện rút theo mã và đối chứng phải giữ. Còn NAQD, Belief-R và các bài chưa kiểm hết. |
+| Sửa, xóa tin và luồng tin đồn | Web, GitHub, Hugging Face. `message retraction`, `evidence withdrawal`, `belief revision`, `edited messages`, `deleted message chat`, `message edit`, `revoked` | Revoked Permission, chưa có chuỗi thay đổi gắn trạng thái thẻ. |
+| Lần tiếp từ PALIMPSEST | 20 mục tham khảo | StateMemBench và MemTX mới đọc tóm tắt. Chưa mở dữ liệu hai bộ này và MemDerive. |
+
+**Điểm dừng cuối.** Nhánh xét lại hết thời gian khi vẫn có đầu mối mới. Chưa đạt điều kiện hai đường khác loại liên tiếp không làm đổi lựa chọn trên toàn nhánh. Tìm được bài đo hiệu lực dữ kiện sau rút, chưa thấy vụ lừa có vết sửa hoặc thu hồi chính tin, nhận định, thẻ và trích dẫn tương ứng. Phần ảnh biên nhận cùng kết cục chưa được Reviewer tìm riêng.
+
+**Đường không hoàn tất.** Semantic Scholar từ chối hai lần. VISHGUARD 6,5 GB vượt giới hạn, phần chữ riêng trả 403. TASC trả 404. README kho ẩn danh TeleAntiFraud 2.0 chỉ có mã. Chưa thấy đường tải StateChangeBench, 2611.37980, 2612.06827, 2612.11284. Tách các trường hợp này khỏi bộ đã mở và loại vì sai nhiệm vụ.
+
+**Giới hạn dữ liệu người thật.** Reviewer báo đã tải quá phạm vi xem mẫu với PreScam, hai bản CGA và PITCH, sau đó xóa bản tải. Không dùng các bản tải đó làm dữ liệu đề xuất. Với PITCH, Researcher dựa vào bài và mẫu công bố để xem cách chấm. Các số do Reviewer báo không thay cho quyền sử dụng.

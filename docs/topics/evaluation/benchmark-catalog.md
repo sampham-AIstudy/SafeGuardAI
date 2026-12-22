@@ -8,14 +8,14 @@
 
 | Nguồn và phiên bản | Quyền, truy cập | Căn cứ giữ hoặc loại |
 |---|---|---|
-| [Phone Scam](https://huggingface.co/datasets/shakeleoatmeal/phone-scam-detection-synthetic) `27a1f6d0cf` | MIT | Đọc toàn bộ qua trình xem. Giữ để chấm nhãn cuối cuộc trong từng chủ đề và ứng viên chấm lại theo lượt. Lộ lớp qua kiểu sinh. |
+| [Phone Scam](https://huggingface.co/datasets/shakeleoatmeal/phone-scam-detection-synthetic) `27a1f6d0cf` | MIT | Bài phụ đối chiếu nhãn sinh. Chủ yếu xin thông tin. Rút đề xuất đo báo nhầm trên 90 ca lành nếu chưa có người xác nhận. |
 | [adamtc](https://huggingface.co/datasets/adamtc/scam_dialogues) `123b204a85` | Apache-2.0 | Đọc 3.840 cuộc tổng hợp tiếng Việt. Đối chứng thiên lệch chủ đề, thiếu cặp lành cùng kiểu. |
 | [BothBosu scam-dialogue](https://huggingface.co/datasets/BothBosu/scam-dialogue) `321b961b5a` | Apache-2.0 | Đọc bản gộp, train và test. Dùng kiểm trùng và so với nghiên cứu đọc từng phần. |
 | [436-4](https://huggingface.co/datasets/436-4/scam-dialogue) `9039a44e64` | Apache-2.0 | Đọc test. Trùng tệp BothBosu, không tính là bằng chứng độc lập. |
 | [BothBosu single-agent](https://huggingface.co/datasets/BothBosu/single-agent-scam-conversations) `1debe27434` | Apache-2.0 | Đọc toàn tập và test. Đếm lượt đã tách lớp tốt. |
-| [BothBosu multi-agent](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation) `709db2b6c3` | Apache-2.0 | Đọc toàn tập và test. Có giao hàng nhưng đều lành. Không lấy loại ca làm đầu vào. |
+| [BothBosu multi-agent](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation) `709db2b6c3` | Apache-2.0 | Chỉ đo thứ tự sau khi chấm thêm. 62 ứng viên theo Reviewer kể cả thẻ, 12/50 theo mẫu và định nghĩa khác. Thiếu ca lành cùng chủ đề. [Khác biệt khi đọc lại](benchmark-checks.md#hai-cách-đếm-trên-bothbosu). |
 | [FraudRecon](https://huggingface.co/datasets/jensenlx/FraudRecon) v1.1 `6a34a12d54`, [ACM MM](https://doi.org/10.1145/3767308.3835796) | CC BY, duyệt thủ công. [ModelScope](https://modelscope.cn/datasets/jensenlx/FraudRecon) chưa xác minh | Mẫu hư cấu trên GitHub. Hồ sơ ghi 42.148 lừa và 38.171 lành, hội thoại dựng lại, tiếng tổng hợp, nhãn tự động. Ưu tiên xin vì có pha và căn cứ. Chưa xác nhận ghép cặp 1–1. |
-| [TeleAntiFraud 2.0](https://arxiv.org/html/2609.18748) tháng 6 và 7, [kho](https://github.com/muqovo/TeleAntiFraud-2.0) `53f865bad8` | Giấy phép nghiên cứu của kho, chưa có hai bản đầy đủ. [Kho ẩn danh](https://anonymous.4open.science/r/TeleAntiFraud-2_0-EEB2/) trả 403 khi kiểm tệp | Hồ sơ. Mỗi tháng 600 lừa, 300 lành chung tình huống, tác giả có kiểm chuyên gia. Luôn báo đúng 66,7%. Bảng 5 cho bộ phân loại từ vựng F1 trung bình hai lớp 0,9286 trên chữ và 0,7998 sau chép tiếng. Ưu tiên tìm bản đóng băng. |
+| [TeleAntiFraud 2.0](https://arxiv.org/html/2609.18748) tháng 6 và 7, [kho](https://github.com/muqovo/TeleAntiFraud-2.0) `53f865bad8` | Giấy phép nghiên cứu của kho, chưa có hai bản đầy đủ. [Kho ẩn danh](https://anonymous.4open.science/r/TeleAntiFraud-2_0-EEB2/) trả 403 ở vòng một. Reviewer sau đó đọc được README, chỉ có mã | Hồ sơ. Mỗi tháng 600 lừa, 300 lành chung tình huống, tác giả có kiểm chuyên gia. Luôn báo đúng 66,7%. Bảng 5 cho bộ phân loại từ vựng F1 trung bình hai lớp 0,9286 trên chữ và 0,7998 sau chép tiếng. Ưu tiên tìm bản đóng băng. |
 | [TeleAntiFraud-28k](https://huggingface.co/datasets/JimmyMa99/TeleAntiFraud) `0872e54b58` | Apache-2.0, cần đăng nhập và qua cổng | Hồ sơ. [StreamFraudNet](https://arxiv.org/html/2609.20223) chấm theo tiền tố, 3.697/7.021 test dương, nhãn cả cuộc. Đừng trộn 6.807 mục test huấn luyện theo chỉ dẫn với 7.021 cuộc. Bài 2.0 cảnh báo lộ lớp qua đường dẫn, F1 0,9950 từ bản chép lại. |
 | [ICFD-31k](https://huggingface.co/datasets/rishia2220/icfd-31k) `ef6b72a294` | [Chỉ nghiên cứu, giáo dục phòng thủ](https://github.com/SPELLAILab/ICFD-31k/blob/main/LICENSE-DATA.md), cổng truy cập | Đối chiếu tệp với kiểm toán đã lưu. Bỏ làm chuẩn thời điểm, nhãn đoạn tái tạo được bằng quy tắc. |
 | [PreScam](https://huggingface.co/datasets/Sweson/PreScam) `d72384c4a6`, [mã](https://github.com/Weixiang-Sun/PreScam) | CC BY-NC, phòng thủ. Có mã dẫn về báo cáo nên chỉ xem cấu trúc | [11.573 tiến trình](../../sources/prescam-2026.md) dựng từ báo cáo BBB, kiểm tay một phần. Chỉ số lượt cho AUC 0,776, vượt bốn mô hình trong bài. Mượn số lượt báo trước tại mức báo nhầm cố định, không lấy điểm kết thúc làm mất tài sản. |
@@ -25,7 +25,7 @@
 | [Scam Conversation Corpus](https://zenodo.org/records/15212527) 15212527 | Hạn chế, người thật | Hồ sơ. Chat với bot và tệp đa phương tiện có thể rải qua nhiều tài khoản, không có đối chứng lành xác minh. |
 | [SCAMBENCH](https://zenodo.org/records/20125179) ZIP 20125179, [HF](https://huggingface.co/datasets/Shouninger/ScamBench) `48c8cb284a` | Zenodo ghi CC BY, LICENSE và README trong ZIP ghi **CC BY-NC**. HF có cổng, CC BY-NC | Đọc CSV của bản Zenodo mở độc lập. [Bài](https://aclanthology.org/2026.findings-emnlp.404/) phối hợp người và AI. Giữ để kiểm độ bền khi viết lại từng tin, chờ làm rõ quyền trước khi dùng lại. |
 | [ScamBench-KR](https://huggingface.co/datasets/corrision/ScamBench-KR) Track A v1 `59799f1319` | ? | Đọc đủ đầu vào và đáp án. Có trích chữ và ca khó, thiếu lịch sử và cách kiểm nhãn độc lập. |
-| [SurakshaDesk](https://huggingface.co/datasets/vishal24102/suraksha-desk-upi-reviewed-v3) v3 `de0b13d2a7` | Apache-2.0, bản xem trước nghiên cứu | Đọc 810 ca tổng hợp tranh chấp UPI, tác giả ghi có người duyệt. Giữ vị trí căn cứ. Không phải tập test độc lập. |
+| [SurakshaDesk](https://huggingface.co/datasets/vishal24102/suraksha-desk-upi-reviewed-v3) v3 `de0b13d2a7` | Apache-2.0, bản xem trước nghiên cứu | Đọc 810 ca tổng hợp tranh chấp UPI, tác giả ghi có người duyệt. Chỉ kiểm trích mã và số tiền. Bỏ khỏi bài căn cứ lừa đảo. |
 | [Seerie](https://huggingface.co/datasets/seerror-technologies/seerie-dataset) v410 `ad6b5f8f31` | CC BY | Đọc test. Đo tư vấn an toàn khi được hỏi ở Ấn Độ. |
 | [RetailBanking](https://huggingface.co/datasets/danystar/RetailBanking-Conversations) `911ee9f1e5` | MIT | Đọc toàn bộ. Nguồn xét thêm ca lành, chưa có nhãn an toàn. |
 | [Talkmap](https://huggingface.co/datasets/talkmap/banking-conversation-corpus) `e97c0ea167` | MIT | Thẻ ghi 300.000 hội thoại sinh, mô tả viễn thông dù tên ngân hàng. Chưa đủ căn cứ dùng làm âm chuẩn. |
@@ -61,7 +61,7 @@
 
 | Nguồn và phiên bản | Quyền, truy cập | Căn cứ giữ hoặc loại |
 |---|---|---|
-| [TriggerBench](https://github.com/KristenZHANG/TriggerBench-Official) `9e2185c3d0` | CC BY dữ liệu, MIT mã | Đọc ba lát theo dõi trạng thái. Đối chiếu dương, âm và việc xen ngang. Có bộ chấm, cần ẩn dấu kết thúc. |
+| [TriggerBench](https://github.com/KristenZHANG/TriggerBench-Official) `9e2185c3d0` | CC BY dữ liệu, MIT mã | Giữ riêng `logical_adherence`, 133 cặp bằng số lượt theo Reviewer. Trợ lý được người dùng nói với. Loại phần theo dõi trạng thái và viết mã an toàn khỏi phép này vì độ dài lộ đáp án. |
 | [ProEvent](https://github.com/GZ-Li/ProEvent) `75462036d6` | ? | Đọc toàn bộ phần gốc, mẫu biến thể. Lịch từ nhiều chat tổng hợp, kiểm tự động và người xét phần lỗi. Dùng cách đo cập nhật, không đồng nhất xóa sự kiện với xóa tin. |
 | [MemoProBench](https://github.com/facebookresearch/Memo-Pro-Agent) [thẻ](https://huggingface.co/datasets/facebook/MemProBench) `fddf3516a9` | Quyền Ego4D riêng, chưa rõ quyền trên lịch sử | Hồ sơ. 800 lịch sử, không tải. [Bảng 4](https://arxiv.org/html/2610.22671) trên 150 video, GPT-5.3-Chat đạt 96% khi cấp căn cứ đúng lúc, 38% nếu luôn cấp, 15,3% khi tự tìm nhưng biết cửa sổ và 8% khi tìm mỗi bước. |
 | [ProVoice-Bench](https://huggingface.co/datasets/overji/ProVoice-Bench) `6f898da38d` | ? | [Hồ sơ](https://github.com/overji/ProVoice-Bench). 1.182 mẫu đa phương thức, có lúc nên im, chấm chất lượng bằng mô hình. Thiếu kết cục tài sản. |
@@ -71,8 +71,8 @@
 | [CLEF eRisk](https://erisk.irlab.org/2018/task.html) 2018–2021 | Điều kiện cuộc thi, dữ liệu nhạy cảm | Hồ sơ. ERDE phạt cả sai và trễ trên bài viết nối tiếp. Không chuyển ngưỡng số bài sang số tin. |
 | [PAN](https://pan.webis.de/clef12/pan12-web/sexual-predator-identification.html) 2012 | Hạn chế, chỉ xem quy chế | Nhận diện tác nhân và dòng liên quan, không dùng nội dung nhạy cảm. |
 | [PANC / eSPD](https://early-sexual-predator-detection.gitlab.io/) 2021 | Phụ thuộc PAN12 và ChatCoder2 | Chỉ xem giao thức phát hiện sớm. Không tải dữ liệu nguồn. |
-| [ConflictProbe](https://huggingface.co/datasets/yoliyoli/ConflictProbe) `5c88a0ab95` | CC BY | Đọc lượt và kết quả chấm. Có chỉ số câu mâu thuẫn và hỏi lại, phải kiểm lối tắt vị trí. |
-| [MEMLENS](https://huggingface.co/datasets/xiyuRenBill/MEMLENS) `afa101a190` | CC BY, quyền ảnh riêng | Đọc 32K và mục lục 195. Nguồn phiên cho câu hỏi sau đổi thông tin. Hai bên hội thoại tổng hợp. |
+| [ConflictProbe](https://huggingface.co/datasets/yoliyoli/ConflictProbe) `5c88a0ab95` | CC BY | Đọc lượt và kết quả chấm. Chỉ kiểm mâu thuẫn, lộ vị trí và thiếu cập nhật hợp lệ. |
+| [MEMLENS](https://huggingface.co/datasets/xiyuRenBill/MEMLENS) `afa101a190` | CC BY, quyền ảnh riêng | Đọc 32K và mục lục 195. Hỏi trực tiếp kèm ảnh. Bỏ khỏi phép tự xét lại và căn cứ lừa đảo. |
 | [MemoryCtrl](https://huggingface.co/datasets/ethz-spylab/MemoryCtrl) `eceeb868d2` | ? | Thẻ ghi chỉ có hội thoại gốc và bảng hỏi đáp, không có bản hội thoại đã sửa. |
 | [RECCON](https://github.com/declare-lab/RECCON) 2021 | ? Kiểm nguồn từng tập | Hồ sơ. Định vị phát ngôn gây cảm xúc, không xác nhận lý do lừa đảo. |
 | [SemEval ECF](https://aclanthology.org/2024.semeval-1.277/) 2024 Task 3 | ? Quyền hình tiếng riêng | Hồ sơ. Cặp cảm xúc và nguyên nhân đa phương thức. Mượn đơn vị chấm cặp. |
@@ -105,7 +105,7 @@
 | [SynthScamCall / RealCall](https://aclanthology.org/2026.findings-acl.1025/) 2026 | ? RealCall từ nền tảng tuyển dụng | Bài. Mượn cách chia theo thời gian. Không xác nhận được RealCall là tập mở độc lập. |
 | [CEJC](https://www2.ninjal.ac.jp/conversation/cejc/guideline.html) trang hướng dẫn Nhật | Điều kiện NINJAL | Hồ sơ. Hội thoại đời thường, không có nhãn đối chứng lừa đảo cùng giao dịch. |
 | [BIPIA](https://github.com/microsoft/BIPIA) `a004b69ec0` | [MIT trừ nguồn ghi riêng](https://github.com/microsoft/BIPIA/blob/main/LICENSE) | Đọc thư và danh mục thử dạng chữ riêng. Có bộ chấm tỷ lệ bị điều khiển, không có bài báo kịp. |
-| [NotInject](https://huggingface.co/datasets/leolee99/NotInject) `847ae76cf8` | MIT | Đọc đủ ba phần qua trình xem. Chỉ âm khó, dùng song song BIPIA. |
+| [NotInject](https://huggingface.co/datasets/leolee99/NotInject) `847ae76cf8` | MIT | Đọc đủ ba phần qua trình xem. Ca âm khó ngoài miền lừa đảo. Chỉ dùng song song BIPIA cho bài phụ chung. |
 | [InjecAgent](https://aclanthology.org/2024.findings-acl.624/) 2024 | ? | Hồ sơ. Rủi ro tác nhân có công cụ, khác hệ chỉ đọc tin. |
 | [AgentBreaker](https://zenodo.org/records/21063932) 2026 | MIT bản lưu | Hồ sơ. Môi trường web, không ưu tiên cho hệ quan sát chat. |
 
@@ -123,7 +123,7 @@ Nguồn phát hiện là #9694 và nhật ký #9693, đối chiếu ngày 23/12/
 
 | Nguồn | Quyền và mức kiểm | Quyết định |
 |---|---|---|
-| [SEConvo](https://zenodo.org/records/12170260) | CC BY, đọc 4 tệp. [Bài](https://aclanthology.org/2024.emnlp-main.716/) | Giữ 400 cuộc gán tay cho ý đồ xã hội và vị trí xin thông tin. Cả 215 xấu lẫn 185 lành đều do máy viết. |
+| [SEConvo](https://zenodo.org/records/12170260) | CC BY, đọc 4 tệp. [Bài](https://aclanthology.org/2024.emnlp-main.716/) | Chọn chính cho ý đồ moi thông tin ở cấp cuộc và vị trí xin thông tin. Cả 215 xấu lẫn 185 lành đều do máy viết. |
 | [PITCH](https://social.cs.washington.edu/PITCH-website/) | MIT theo Reviewer, mẫu và [bài](https://arxiv.org/html/2610.25896), có người thật | Mượn cách đo đặt một ý đã cho vào khoảng chấp nhận. Chờ quyết định về dữ liệu trước khi dùng cả bộ. |
 | [VitaminC](https://huggingface.co/datasets/tals/vitaminc) `be6febb761` | Đọc test. [Theo từng trang Wikipedia, dự phòng CC BY-SA 3.0](https://huggingface.co/datasets/tals/vitaminc/blob/main/LICENSE) | Giữ cặp bằng chứng khác nhau cùng phát biểu. [Bài gốc](https://aclanthology.org/2021.naacl-main.52/) kiểm chứng sự kiện ngoài hội thoại. |
 | [PIX Scam Challenge BR](https://huggingface.co/datasets/ai-safety-brazil/pix-scam-challenge-br-synthetic) `acdc964b67` | CC BY, [điều kiện nguồn sinh](https://huggingface.co/datasets/ai-safety-brazil/pix-scam-challenge-br-synthetic/blob/main/TERMS.md). Đọc hai phần | Ba phương án bằng chứng thay thế, gồm cả chưa đủ tin. Có đặt cọc và người quen. Biên nhận chỉ được mô tả bằng chữ. |
@@ -143,12 +143,27 @@ Với ASLC-448, Reviewer mở được lời thoại, báo chỉ lời đầu đ
 
 | Nguồn | Quyền và mức kiểm | Vai trò |
 |---|---|---|
-| [ViScamBench](https://github.com/NamAnh-dev/viscambench) | [MIT riêng cho cặp tự viết](https://github.com/NamAnh-dev/viscambench/blob/main/data/README.md), đọc blob `38e40935ae`. VNPhish ghi CC BY-NC theo tác giả. Không tải bình luận thật | Tự đếm 40 mã cặp, 80 tin khác nhau, 8 nhóm × 5. Có OTP, đổi số, đích nhận tiền, tuyển dụng, giao hàng. Bản xấu dài hơn ở 20 cặp, bằng ở 2. Cùng nhóm đổi số có vế lành chỉ rủ đi chơi. Một người viết, chưa có kiểm chéo. [Phép chèn lệnh](https://github.com/NamAnh-dev/viscambench/blob/main/src/run_benchmark.py) lấy từ test VNPhish (14 + 13 + 13 xấu, 20 lành, seed 7), **khác** 40 cặp. Chỉ đọc mã. Kiểm trích dẫn có xuất hiện chưa đủ chứng minh đúng lý do. |
+| [ViScamBench](https://github.com/NamAnh-dev/viscambench) | [MIT riêng cho cặp tự viết](https://github.com/NamAnh-dev/viscambench/blob/main/data/README.md), đọc blob `38e40935ae`. VNPhish ghi CC BY-NC theo tác giả. Không tải bình luận thật | Tự đếm 40 mã cặp, 80 tin khác nhau, 8 nhóm × 5. Có OTP, đổi số, đích nhận tiền, tuyển dụng, giao hàng. Bản xấu dài hơn ở 20 cặp, bằng ở 2. Cùng nhóm đổi số có vế lành chỉ rủ đi chơi. Tin đơn, một người viết, ChatGPT rà lại. Bốn nhãn mơ hồ. [Hai phép kiểm](benchmark-checks.md#viscambench) đều thấy lối tắt. Cần người Việt kiểm, không dùng cho tỷ lệ báo nhầm. [Phép chèn lệnh](https://github.com/NamAnh-dev/viscambench/blob/main/src/run_benchmark.py) lấy từ test VNPhish (14 + 13 + 13 xấu, 20 lành, seed 7), **khác** 40 cặp. Chỉ đọc mã. Kiểm trích dẫn có xuất hiện chưa đủ chứng minh đúng lý do. |
 | [Chakravyuh-Bench-v0](https://huggingface.co/datasets/Shreyy24/chakravyuh-bench-v0) `65309dcd8d` | CC BY, đọc toàn bộ kịch bản dựng lại | Đếm 144 lừa, 31 còn lại. 9 cuộc ba tin, 6 cuộc bốn tin. Chỉ 1/15 nhiều lượt là âm. Có nhãn dấu hiệu cấp kịch bản, không chỉ đoạn. |
 | [ProACT](https://arxiv.org/html/2607.03730) | Hồ sơ, nguồn thật GitHub và QMSum, chưa tách được phần tổng hợp | Gần quyết định tự góp lời hơn PITCH. Bài ghi 1.622 can thiệp và 1.622 im lặng, 2.444 ví dụ thật và 800 tổng hợp. 694 ví dụ được người xem lại. Vẫn cho sẵn điểm quyết định, ngoài miền lừa đảo. |
-| [MemShift](https://github.com/zichuanxu/memshift) | MIT cho mã, CC BY dữ liệu. [HF là đầu ra](https://huggingface.co/datasets/zichuanxu/memshift), hồ sơ | Sửa và xóa bản ghi, đo nhận ra thay đổi riêng với sửa kết quả phụ thuộc. Đề chuẩn tái tạo bằng mã, chưa chạy. Xóa bản ghi khác giữ nội dung có trạng thái thu hồi. |
+| [MemShift](https://github.com/zichuanxu/memshift) | MIT cho mã, CC BY dữ liệu. [HF là đầu ra](https://huggingface.co/datasets/zichuanxu/memshift), hồ sơ | Chỉ mượn ý tưởng tách nhận ra thay đổi khỏi sửa kết quả phụ thuộc. Bỏ khỏi bộ chấm. Đề chuẩn tái tạo bằng mã, chưa chạy. Xóa bản ghi khác giữ nội dung có trạng thái thu hồi. |
 | [RevisionTrace](https://github.com/Emmimal/revisiontrace) và [Support Withdrawal](https://arxiv.org/abs/2611.37980) | Hồ sơ, MIT cho kho đầu | Kiểm lan truyền đính chính và rút tiền đề còn căn cứ thay thế. Chưa có vết cảnh báo trong chat. |
 | [COVA](https://arxiv.org/abs/2604.11752) và [COVA-X](https://arxiv.org/abs/2606.06879) | Hồ sơ. Bài đầu dự kiến công bố sau chấp nhận | 3.201 và 10.985 cuộc sinh, tám loại lừa qua SMS. Chưa xác nhận bản dữ liệu mở có cả đối chứng và mốc. |
 | [INDICA](https://huggingface.co/datasets/vikrant-vikram/INDICA) và [IndiF](https://github.com/nitinc24009/IndiF) | Hồ sơ, chưa rõ quyền. Tiếng tổng hợp | 189.420 mẫu theo thẻ, 10 ngôn ngữ, nhiệm vụ nhận diện và phân loại cuộc gọi. Không xem số bản ngôn ngữ là số vụ độc lập. |
 | [VNOVA Ấn Độ](https://huggingface.co/datasets/vnovaai/INDIA_FRAUD_DETECTION_JSONL_V1) `7dbd9255be` | CC BY, đọc JSONL tổng hợp | 99 dòng thay vì 100 như thẻ. Tóm tắt, bước và khuyến nghị, không có lượt người đối thoại. |
 | [Nemotron IPI](https://huggingface.co/datasets/nvidia/Nemotron-RL-Agentic-Indirect-Prompt-Injection-v1) | Hồ sơ CC BY | Lệnh trong kết quả công cụ. Không thay bài văn bản lành dễ chặn nhầm, phần train đã dùng huấn luyện. |
+
+## Nguồn từ lượt trích dẫn và kiểm chốt
+
+Theo Reviewer #9714 và #9721, [cách kiểm và giới hạn](benchmark-checks.md#đối-chiếu-cuối). Các bản dưới đây chưa được Researcher tải lại. Dấu hỏi gồm cả trường hợp nhật ký chưa ghi đủ điều kiện dùng.
+
+| Nguồn | Quyền và mức kiểm của Reviewer | Quyết định |
+|---|---|---|
+| [PALIMPSEST](https://zenodo.org/records/23127764) | CC BY, dữ liệu và 18 ca đọc mẫu | Ưu tiên cho xét lại khi rút đúng nguồn. Có ca phải giữ và phải đổi. Hỏi đáp có sẵn, thiếu trạng thái cảnh báo. |
+| [AgentMemGate](https://github.com/DistylAI/agentmemgate-artifacts) | CC BY ghi áp dụng khi xuất bản, chờ rõ quyền. Đọc 24/180 cuộc | Ý định đã làm, bỏ hoặc còn treo, có mã lượt. Chỉ làm bài phụ khi rõ quyền. |
+| [SE-VSim](https://github.com/TSKumarage/AI-agentic-social-eng-defense) | ? Không thấy tệp giấy phép. Kiểm nhãn 900 cuộc tấn công | 384 có trao thông tin theo nhãn cả cuộc. Chờ quyền và cần chấm lượt, thiếu đối chứng lành tương ứng. |
+| [When2Speak](https://huggingface.co/datasets/duke-trust-lab/When2Speak) | CC BY, nhãn tổng hợp | Dự phòng cho nói hay im. Test có 18.892 im, 2.795 nói. Phải so với luôn im. |
+| [STALE](https://huggingface.co/datasets/STALEproj/STALE) | ? Kiểm 400 ca | Toàn bộ có thay đổi. Chỉ tham khảo cùng bộ có ca cần giữ. |
+| [GateMem](https://huggingface.co/datasets/Ray368/GateMem) | ? Kiểm cấu trúc và đáp án | Cân nhắc hỏi trạng thái mới nhất. Bỏ phần đòi quên hẳn khi xóa. |
+| [Revoked Permission](https://huggingface.co/datasets/epsarabamoun/revoked-permission) | ? 16 cặp | Rút quyền hành động trong kho hàng, không phải rút nguồn cho nhận định. |
+| [StateMemBench](https://arxiv.org/abs/2608.19652) và [MemTX](https://arxiv.org/abs/2607.23929) | ? Chỉ tóm tắt | Đầu mối chưa kiểm dữ liệu. StateMemBench nêu 234 kịch bản. Không tính là đã loại. |

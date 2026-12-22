@@ -6,6 +6,10 @@ Một **cảnh báo kịp** phải đến với người dùng trước lúc h�
 
 **Khi chỉ có thứ tự tin.** Mốc thay thế là lượt đầu có lời cho thấy đã giao, tách riêng tiền, mã và quyền điều khiển. Chỉ tính trước mốc khi có căn cứ từ phần đã xem và cảnh báo đã tới trước khi phát lượt đó. Nếu không ghi được lúc tới thì chỉ báo lúc nêu nhận định. Người đọc đánh giá căn cứ theo trình tự trước khi xem kết cục. Ghi riêng ca đã xảy ra từ trước, chỉ có yêu cầu, chỉ có lời bên gọi hoặc chưa đủ căn cứ trước mốc. [Mẫu và giới hạn](benchmark-checks.md).
 
+**Bài thử theo lượt.** Với BothBosu multi-agent, tách đưa thông tin thẻ, khởi tạo chuyển, xác nhận đã trả, giao mã truy cập và xác nhận đã kết nối. Từ khóa đầu tiên chỉ giúp tìm mẫu. Không tính lời hứa hay đang kết nối là đã giao quyền. Ghi rõ bên xác nhận, không dùng lời đến sau để biện minh cho cảnh báo trước đó. [Hai định nghĩa cho kết quả khác nhau](benchmark-checks.md#hai-cách-đếm-trên-bothbosu). So với luôn báo ngay ở lời đầu, ghi số lần quá sớm và kiểm báo nhầm trên SEConvo riêng. Không dùng tỷ lệ báo nhầm khác miền làm ước lượng cho BothBosu.
+
+**Thu hồi.** PALIMPSEST cho đối chiếu câu trả lời trước và sau khi rút đúng nguồn. Giữ kết luận vẫn có thể phải đổi căn cứ. Trong Lab, Safeguard giữ nội dung và trạng thái đã thu hồi, thẻ vẫn còn nhưng bỏ phần trích bị thu hồi. Chưa thấy dữ liệu nối cả ba việc này với nhận định nguy cơ trong cùng vụ.
+
 ## Dữ liệu và nhãn
 
 Giữ riêng dữ liệu đã đến, kết quả hồi cứu, nhãn tại mốc và vết hệ thống. [CAP](../../sources/oasis-cap-1-2.md) gợi ý liên kết các phiên bản cảnh báo. [PreScam](../../sources/prescam-2026.md) minh họa tiến trình hành động, nhưng thiếu ca lành để đo báo nhầm.

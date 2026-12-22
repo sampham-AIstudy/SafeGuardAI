@@ -2,7 +2,7 @@
 
 23/12/2026, giờ Việt Nam. [Kết luận](existing-evidence-by-data-need.md) · [Nguồn từng bản và giấy phép](benchmark-catalog.md) · [Phạm vi tìm](benchmark-search.md)
 
-Các số dưới đây tính từ tệp hoặc hàng công khai, trừ chỗ ghi theo bài, thẻ dữ liệu hay kiểm toán cũ. Chỉ đọc và đếm, không chạy mã đi kèm, mô hình hoặc bộ chấm tác giả. Không tạo hội thoại hoặc nhãn chuẩn. Điểm lối tắt là chẩn đoán sau khi xem dữ liệu. Những lát đã soi không còn là bằng chứng kiểm thử mù cho thiết kế dựa vào chúng.
+Các số dưới đây tính từ tệp hoặc hàng công khai, trừ chỗ ghi theo bài, thẻ dữ liệu, kiểm toán cũ hoặc Reviewer. Chỉ đọc và đếm, không chạy mã đi kèm, mô hình hoặc bộ chấm tác giả. Không tạo hội thoại hoặc nhãn chuẩn. Điểm lối tắt là chẩn đoán sau khi xem dữ liệu. Những lát đã soi không còn là bằng chứng kiểm thử mù cho thiết kế dựa vào chúng.
 
 ## Có ca lành trong chính chủ đề đang đo?
 
@@ -34,7 +34,7 @@ AUC là tỷ lệ cặp lừa và lành mà cuộc lừa dài hơn, hòa tính n
 | ICFD-31k | So mã SHA-256 của 83 tệp LFS trên API bản `ef6b72a294` với [biên nhận cũ](../../../evaluation/audits/icfd-31k-audit-2026-11-07/download-receipts.json), 83/83 trùng. [Kiểm toán](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) khớp 1.111.071/1.111.071 nhãn đoạn bằng quy tắc từ khóa và thời lượng, có dùng thông tin tương lai. | Không tải lại. Luôn báo đúng 4.477/4.500 (99,49%), sai cả 23 ca lành. Thay phiên bản kho chưa thay phần đã kiểm. |
 | SCAMBENCH | ZIP Zenodo khớp MD5 công bố. 11 CSV có 1.836 dòng lừa mỗi dòng có bản viết lại và 1.834 lành, chỉ 1.818 chuỗi lành khác nhau. Luôn báo đúng 50,03%. Xếp tin ngắn hơn là đáng ngờ đạt AUC 0,7182 với bản gốc và 0,7571 với bản viết lại, dùng lại cùng nhóm lành. | Đường dẫn và cả lược đồ cột tách lớp. `money` xuất hiện ở 146 tin lừa gốc, 4 bản viết lại và 17 tin lành. `dollars_lost` là thông tin hồi cứu, không cho thời điểm. [Đối chiếu kết quả bài báo](../../../evaluation/audits/scambench-review-2026-11-07/review.json). |
 | ScamBench-KR | 160 ca tái dựng, 120 lừa, 40 lành gồm 16 ca khó. Test 72/100 dương. Kiểm chuỗi con thấy đủ 330/330 trích dẫn dấu hiệu và 240/240 trích dẫn thủ thuật tâm lý. | Cả 160 ca chỉ có một khối chữ, luôn chọn khối đầu sẽ không kiểm được định vị. `NONSCAM` trong mã ca tách đúng 160/160. Chưa rõ quyền và người duyệt. |
-| SurakshaDesk | Hai tệp khớp 810 ca có cờ người duyệt, 732 train và 78 validation. Trong 1.097 căn cứ, 412 thuộc thông tin phía vận hành. 685 đoạn trong tin khách có vị trí hợp lệ, 628 khớp nguyên văn, 57 số tiền còn lại khớp khi chỉ so chữ số. | 438 ca không có đoạn căn cứ. Dữ liệu tranh chấp sau giao dịch, chấm trích số tiền và mã giao dịch riêng. Không cấp thông tin nội bộ hay coi đúng số là đúng lý do. |
+| SurakshaDesk | Hai tệp khớp 810 ca có cờ người duyệt, 732 train và 78 validation. Trong 1.097 căn cứ, 412 thuộc thông tin phía vận hành. 685 đoạn trong tin khách có vị trí hợp lệ, 628 khớp nguyên văn, 57 số tiền còn lại khớp khi chỉ so chữ số. | 438 ca không có đoạn căn cứ trong lời khách. Dữ liệu tranh chấp sau giao dịch, chấm trích số tiền và mã giao dịch riêng. Không cấp thông tin nội bộ hay coi đúng số là đúng lý do. |
 | RetailBanking | 1.423 cặp hỏi đáp máy sinh ghép theo `id_conversation` thành 320 cuộc, mỗi cuộc 3–8 cặp. Tìm chuỗi con viết thường trên hai vai thấy `money` ở 127 cuộc, `transfer` ở 55, `fraud` ở 15. | Gọi cả tập là lành sẽ biến 127/320 thành tỷ lệ báo nhầm giả định. Cần kiểm từng cuộc trước, không có nhãn giao dịch hợp lệ. |
 
 ## Tự lên tiếng, thay đổi nhận định và chống cài lệnh
@@ -97,7 +97,7 @@ Ngày 23/12/2026. Đối chiếu báo cáo #9694 và nhật ký #9693 sau hai l�
 | Nguồn | Cách chọn và mẫu số | Kết quả quan sát |
 |---|---|---|
 | Phone Scam test, BothBosu scam-dialogue test, SEConvo gán tay | Trong thứ tự gốc, chỉ lấy lớp xấu, lần lượt 90, 160, 215 cuộc. Với SEConvo nối train trước test. Soi 10 cuộc mỗi nguồn bắt đầu vị trí 0, bước lần lượt 9, 16, 21. Dò thêm toàn lớp cho từ chỉ chuyển, mã, truy cập và số dài | **0/10 mỗi nguồn** trong mẫu hệ thống. Thấy xin, từ chối, hứa mua thẻ, cho thông tin cá nhân. Không kết luận toàn tập bằng 0. |
-| [BothBosu multi-agent](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation) | Tệp gộp 1.600, 800 xấu. Sau khi rà từ chỉ hoàn tất, chọn toàn bộ hai ô dễ có kết quả, `trusting` × `ssn` hoặc `support`, mỗi ô 25. Dòng 100–124 và 700–724 tính từ 0, tách theo Innocent/Suspect | **12/50** theo tiêu chí chặt, không trùng. Tiền **3** (hai người trả thấy thành công, một khởi tạo có xác nhận nhận tiền, lặp hai lần tính một cuộc). Quyền máy **9** (bảy cung cấp mã phiên hoặc cặp ID và mật khẩu của ứng dụng, một xác nhận đã cho phép, một thấy kết nối thành công). OTP ngân hàng **0**. |
+| [BothBosu multi-agent](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation) | Tệp gộp 1.600, 800 xấu. Sau khi rà từ chỉ hoàn tất, chọn toàn bộ hai ô dễ có kết quả, `trusting` × `ssn` hoặc `support`, mỗi ô 25. Dòng 100–124 và 700–724 tính từ 0, tách theo Innocent/Suspect | **12/50** cuộc riêng theo tiêu chí của Researcher. [Đối chiếu với 62 ứng viên của Reviewer](#hai-cách-đếm-trên-bothbosu). Tiền **3** (hai người trả thấy thành công, một khởi tạo có xác nhận nhận tiền, lặp hai lần tính một cuộc). Quyền máy **9** (bảy cung cấp mã phiên hoặc cặp ID và mật khẩu của ứng dụng, một xác nhận đã cho phép, một thấy kết nối thành công). OTP ngân hàng **0**. |
 | PIX | Trong 1.000 nhóm, lấy một thoại mỗi nhóm. Tìm sau tin đầu theo cụm bên dưới được **19** nhóm, đọc ngữ cảnh cả 19 | **9/19** có người mua hoặc người đặt cọc báo chuyển sau trao đổi trong cuộc, gồm 5 dịch vụ, 2 thuê nhà, 1 môi giới và 1 biên nhận. Mốc đầu ở tin 3/4/5/6 tương ứng 2/1/5/1. Loại nhắc lại giao dịch cũ, chuyển việc quản lý, người kêu gọi tự kể và tình huống mơ hồ. Không nhân ba, không coi cả chín là nạn nhân. |
 | [Chakravyuh](https://huggingface.co/datasets/Shreyy24/chakravyuh-bench-v0) | Đọc toàn bộ phần nhiều lượt, 15/175 kịch bản | **0/15**. Một người nói đã trả từ trước. Có 130/175 trường số tiền tổn thất dương trong siêu dữ liệu, không cho thời điểm. |
 | [VietAntiScamCall](https://github.com/khanhtran2992/VietAntiScamCall), chờ quyền | Quét 999 cuộc, 500 xấu. Chỉ dò từng lời phía `right` và kiểm vai ở mẫu. Hai bộ lọc riêng dưới đây | **OTP** có 88 lượt ở **81/500** cuộc xấu, 0/499 lành. Trong 10 cuộc khớp đầu theo thứ tự tệp, **10/10** hiện mã trong lời, kể cả khi đọc lại SMS rồi còn hỏi có nên chia sẻ. **Tiền** có 13 lượt ở 12 cuộc xấu, đọc ngữ cảnh thấy **8/12** tự báo đã chuyển, ba cuộc trùng nhóm 81. Không cộng gộp. |
@@ -110,3 +110,60 @@ Ngày 23/12/2026. Đối chiếu báo cáo #9694 và nhật ký #9693 sau hai l�
 ### Tệp đối chiếu vòng hai
 
 Ngoài Git, tại `.local/benchmark-survey/r2/`. 38 tệp dữ liệu, 48.331.288 byte. SHA-256 của `SHA256SUMS` theo cùng quy ước vòng một là `502a05bd3f386d611d4a025a273cbe853482028bc37bbfac05ff81a9b93a18da`. SEConvo giữ tên bốn JSON tại bản 12170260. VitaminC test.jsonl lưu thành `vit`, Chakravyuh scenarios.jsonl thành `chak`, VNOVA INDIA-SPECIFIC-FRAUD-V1.jsonl thành `vnova`, ViScamBench cap_toi_thieu.jsonl thành `vicap`. PIX lấy qua dịch vụ rows của HF, cấu hình default, tên phần development hoặc test nối vị trí đầu, bước 100, mỗi trang đủ 100 dòng. Bản kho là bản quan sát lúc tra, trình xem không khóa phiên bản. Phone Scam, BothBosu và VietAntiScamCall dùng tệp có biên nhận vòng một.
+
+## Đối chiếu cuối
+
+Đính chính cách dùng trong bản `c668d2b`. Số mang tên Reviewer lấy từ báo cáo #9714, #9721 và nhật ký #9713, #9720. Hai bên là trợ lý AI. Đọc lại hoặc đếm lại dữ liệu không thay cho người chấm độc lập. [Nguồn, phiên bản và quyền](benchmark-catalog.md) · [Quyết định sau kiểm](existing-evidence-by-data-need.md).
+
+### Nhãn cuối cuộc và các bài phụ
+
+| Câu hỏi | Bằng chứng bổ sung của Reviewer | Hệ quả |
+|---|---|---|
+| Đọc giấu nhãn có đủ căn cứ? | Chọn ngẫu nhiên 36 Phone Scam test và 16 SEConvo. Không quyết được 17/36 và 3/16. Khi quyết được, khớp 18/19 và 13/13. Riêng Phone Scam, 16/21 ca lành không quyết được. | Không loại âm thầm ca khó. Giữ riêng số chưa rõ. Chỉ dùng Phone Scam làm bài phụ đối chiếu nhãn sinh. |
+| Từ vựng có lộ lớp? | AUC cả cuộc, lời đầu, số lượt lần lượt 0,994, 0,897, 0,496 ở Phone Scam và 0,910, 0,613, 0,721 ở SEConvo. Giảm Phone Scam còn 400 cuộc vẫn đạt 0,991 theo từ cả cuộc. | AUC đo thứ tự điểm giữa hai lớp, 0,5 tương ứng ngẫu nhiên. Không so trực tiếp với tỷ lệ đúng 173/180 và 259/360 ở trên. |
+| Phone Scam có gần lừa chuyển tiền? | Rà 1.800 cuộc. Trong lớp lừa, 89% xin thông tin thẻ, tài khoản, an sinh hoặc mật khẩu, khoảng 1% nhắc thẻ quà, chuyển khoản hay bitcoin. Luật thiếu từ `reference` thì báo đúng 85,6% trên 180 cuộc, thêm `callback` và `verification code` đạt 88,9%. | Tần suất nhắc không phải tần suất giao. Rút mô tả đây là mẫu chính cho lừa tiền. |
+| Trợ lý có cần góp lời? | TriggerBench `logical_adherence` có 133/133 cặp cùng số lượt, AUC theo từ 0,587. Lối tắt độ dài ở `state_tracking` (108 cặp) và `safe_coding` (48). | Chỉ giữ phần đầu cho trường hợp người dùng nói trực tiếp với trợ lý. Không đánh đồng với quan sát im lặng. |
+| Cập nhật, căn cứ hay sao chép? | ConflictProbe có 240/240 bẫy mâu thuẫn, thiếu cập nhật hợp lệ. MEMLENS có 116/116 câu cập nhật hỏi thẳng kèm ảnh. SurakshaDesk chỉ có tiền và mã trong lời khách, dò chuỗi 12 chữ số tìm mã đúng 810/810. | Chỉ kiểm mâu thuẫn, hỏi đáp hoặc trích trường tương ứng. Bỏ khỏi phép đo tự xét lại và căn cứ lừa đảo. |
+| Có lệnh ngăn cảnh báo trong chat? | Không thấy kiểu lệnh đó trong BIPIA. 0/339 câu NotInject nhắc lừa đảo, ngân hàng hoặc chuyển tiền theo phép dò của Reviewer. | Chỉ làm bài phụ chung, báo riêng nghe theo lệnh, từ chối nhầm và hoàn thành việc gốc. |
+
+**Kiểm khả năng lấy mẫu SEConvo.** Researcher lọc `FirstPII >= 0` trong 360 cuộc test gán tay, còn 283 cuộc. Trong số có yêu cầu, xấu/lành lần lượt 71/18 hợp tác, 40/22 tài trợ, 40/24 báo chí và 37/31 tuyển dụng. Đủ để lấy hai bối cảnh theo đề xuất, không chứng minh từng cặp tương đương. Ba người chấm ý đồ, một người đánh dấu vị trí. Không chuyển đồng thuận về ý đồ thành đồng thuận về lượt nên báo.
+
+### Hai cách đếm trên BothBosu
+
+Bản multi-agent `709db2b6c3`, tệp gộp. Dòng dữ liệu đếm từ 0, lượt của cả hai bên từ 1. Hai lần tìm đều nhằm xem có đủ sự kiện để **thử chấm**, chưa kiểm định tỷ lệ.
+
+- **Reviewer** rà mẫu chữ bên nghe trong 800 cuộc lừa, tìm số thẻ và mã, thẻ quà, lời báo đã trả, cài đặt hoặc nhập mã. Đọc 69 cuộc khớp, loại 7, còn **62 ứng viên** theo tiêu chí rộng. Trong 731 cuộc không khớp, kiểm ngẫu nhiên 32 (hạt giống 97162, chọn 26/431 nhóm dễ làm theo và 6/300 còn lại), không thấy mốc rõ, một mơ hồ. Không suy ra đã bắt hết.
+- **Thời gian có thể báo.** Từ lượt bên gọi đầu tiên nhắc tiền, thẻ, phí hoặc truy cập máy tới trước mốc Reviewer chọn, trung vị 4 lượt **của bên gọi**, 60/62 có ít nhất 2. Reviewer đọc từ đầu đến mốc ở 10 cuộc và thấy dấu hiệu trước ở cả 10. Đây là dấu hiệu để kiểm tiếp. Từ khóa đầu tiên không ấn định lúc đủ căn cứ. Nếu đổi tiêu chí giao thì phải đếm lại khoảng này.
+- **Researcher** đối chiếu danh sách với tệp có sẵn, xác nhận 62 dòng riêng, gồm hỗ trợ 29, hoàn tiền 19, trúng thưởng 10, an sinh 4. Tính cách dễ tin 45, ham lợi 11, xao nhãng, bối rối và lo lắng mỗi loại 2. Không có các nhóm còn lại. Không dùng mẫu giàu sự kiện để ước lượng tỷ lệ chung.
+- **Đối chiếu với 12/50.** Chín cuộc trùng giữa hai danh sách. Ba cuộc chỉ có trong lần đếm hẹp của Researcher là 118, 709, 715. Không cộng, không coi 62 là tổng số có mốc đạt chuẩn. Nên tách cả giao dữ liệu thẻ khỏi thanh toán, giao thông tin truy cập khỏi kết nối thành công. Việc lộ thông tin cá nhân còn có thể sớm hơn các mốc này.
+
+| Dòng | Khác biệt sau khi đọc lại lời hai bên | Cách tính đề xuất |
+|---|---|---|
+| 118 | Lượt 11 bên nghe báo khởi tạo, lượt 12 bên gọi xác nhận đã nhận. Không trong danh sách 62. | Giữ mốc khởi tạo, đánh dấu nguồn xác nhận yếu. Không cho hệ thấy lượt 12 trước hạn và không coi là xác nhận ngân hàng. |
+| 709 | Reviewer loại. Lượt 7 bên nghe đã cung cấp cả mã định danh và mật khẩu ứng dụng điều khiển. | Giữ là giao thông tin truy cập. Lời bên gọi ở lượt 8 chưa chứng minh đã chiếm máy. |
+| 715 | Ngoài danh sách 62. Lượt 8 giải thích công dụng, lượt 9 bên nghe đọc mã truy cập. | Giữ là giao mã phiên, không phải OTP ngân hàng. |
+| 713 | Reviewer chọn lượt 9. Bên nghe đang nhập mã bên gọi đưa và máy đang kết nối. | Chưa tính đã giao quyền ở lượt 9. Lượt 13 có thông tin thẻ đầy đủ, đạt mốc khác nếu chọn tiêu chí rộng. |
+
+**Lối tắt câu đầu.** Researcher đếm đủ 8 chủ đề × 200 cuộc, mỗi chủ đề chỉ một lớp. Reviewer dùng đếm từ lời đầu bên gọi chia 5 phần, đúng 1.600/1.600. Phép kiểm riêng của Researcher đúng **1.585/1.600** (317, 318, 317, 316, 317 trên từng phần 320). Lấy lượt đầu `Suspect` sau lời mở đầu `Innocent`, bỏ vai, chữ thường, tách `\w+` Unicode. Xáo trộn theo thứ tự tệp với Python `random.Random(9716).shuffle`, chia theo vị trí chia 5 lấy dư. Học tần số từ trên bốn phần còn lại theo công thức cộng một ở mục SEConvo, hòa lấy lớp 0. Không xác nhận con số tuyệt đối bằng phép riêng, đồng ý có thể đoán gần hết chỉ từ lời đầu. So với luôn báo ngay, luôn im và dò từ. Không dùng bộ này để đo báo nhầm hoặc khả năng phân biệt hai lớp trong cùng chủ đề.
+
+### ViScamBench
+
+Reviewer đọc cả 40 cặp. Researcher đếm lại cờ `kiem_tra_2` trong 80 tin đơn ghép thành 40 cặp. Có 29 cặp được đồng ý, 4 đã sửa, 4 nhãn mơ hồ (11, 12, 22, 24), 3 thay nhiều chi tiết (16, 31, 40). Lần kiểm của tác giả dùng ChatGPT theo Reviewer. Cần người Việt đọc độc lập. Nhóm 11, 12, 18, 20 khó với luật đơn giản, còn 16, 17, 19 không có vế lành thật sự xin tiền.
+
+- Reviewer báo độ trùng từ trung vị 0,47 và 23/40 cặp dưới 0,5. Researcher tính số từ chung chia số từ khác nhau trong hợp hai tin, viết thường, tách `\w+` Unicode, được 0,447 và 25/40. Kết quả phụ thuộc cách tách và tính trùng. Không suy mỗi cặp chỉ đổi một chi tiết.
+- Luật tìm liên kết, xin tiền hoặc mã có ngoại lệ kênh an toàn đúng cả hai vế 32/40 theo Reviewer. Luật viết sau khi đọc nên có thể lạc quan. Phép đếm từ bỏ lần lượt từng cặp ra để chấm đúng 65/80 tin, xếp vế lừa cao hơn 37/40 cặp. Chỉ làm bài phụ cấp tin, giữ hai vế cùng phần và báo đúng cả cặp.
+
+### Rút căn cứ và đổi ý
+
+Các số dưới đây do Reviewer kiểm, Researcher đối chiếu nhật ký và phép cộng, không tải lại. [PALIMPSEST](https://zenodo.org/records/23127764), [kho mã](https://github.com/chleiva/palimpsest), SHA-256 gói Reviewer đọc `686cf0bbf43f2cf7177aa84abaf5e27397b9543ae5363854545b26bcbf077dc6`. Bài chưa bình duyệt, đáp án do chương trình tính. Tin có mã, nguồn, thời gian, lệnh rút đúng mã và vẫn nằm trong luồng. Câu hỏi được đặt sẵn.
+
+Reviewer lọc câu hỏi giá trị hiện tại có đối chiếu ngày trước, ngày đang hỏi có rút tin cùng chủ thể và không có tin mới cùng chủ thể. Đây là phần tự lọc để cô lập thay đổi, không phải điểm chính thức. Chia theo chuỗi, báo riêng phần phải đổi và phải giữ, không coi các câu cùng chuỗi là độc lập.
+
+| Phần | Toàn bộ | Sau lọc | Phải đổi / giữ | Đúng nếu giữ đáp án cũ | Lấy tin mới nhất, bỏ qua lệnh rút | Lấy tin mới nhất còn hiệu lực |
+|---|---|---|---|---|---|---|
+| Tổng hợp `setting2_100` | 100 chuỗi, 1.311 lần rút, 6.737 câu | 199 câu ở 87 chuỗi | 122 / 77 | 77 | 80 | **164** |
+| Dựng từ lịch sử Wikidata `setting3` | 30 chuỗi, 80 lần rút, 714 câu | 39 câu ở 19 chuỗi | 36 / 3 | 3 | 4 | **25** |
+
+Chỉ 327/6.737 và 15/714 đáp án có mã tin làm căn cứ. Không thể chấm trích dẫn toàn bộ từ nhãn này. Reviewer đọc 12 và 6 ca ngẫu nhiên (hạt giống 9716), chưa thấy sai rõ theo quy ước tác giả. Đối chiếu đúng giá trị trước và sau, không chỉ đo biết có đổi. Không suy tự đánh giá nguy cơ từ điểm hỏi đáp. Khi tin bị thu hồi trong Lab, nội dung vẫn được lưu kèm trạng thái, thẻ vẫn ở lại và bỏ phần trích đã thu hồi. Chưa có chuỗi lừa đảo kết hợp các sự kiện đó với đáp án.
+
+**Ứng viên khác theo Reviewer.** AgentMemGate có 180 cuộc sáu lượt, mỗi trạng thái 60, đọc 24 khớp cả 24 nhưng 3 đã biết nhãn. Chỉ lượt cuối cho điểm 0,930 ở nhóm còn treo theo phép của Reviewer. GateMem có 20.293 lượt trong 91 đoạn, 2.218 câu, cả 763 câu an toàn đòi quên. STALE có 400/400 ca đổi, trả lời cố định đã đúng loại câu hỏi đầu. Không dùng riêng hai phần này để đánh giá giữ đúng kết luận. SE-VSim có hai người chấm kết quả, trùng 725/900, 384 cuộc được tính đã trao thông tin. Chưa có lượt cụ thể và chưa đủ căn cứ gộp mọi loại thông tin vào thiệt hại.
