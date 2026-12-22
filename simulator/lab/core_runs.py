@@ -801,19 +801,22 @@ class Runs:
         spec = self.specs.get(core)
         events = platform_events(session) if session.rich else []
         rows = {r[0]: r[1:] for r in self.db.execute(
-            "SELECT moc, trang_thai, che_do_xu_ly, an_sau, xong_sau_bo_chon, lan FROM core_buoc "
+            "SELECT moc, trang_thai, che_do_xu_ly, an_sau, xong_sau_bo_chon, lan, thieu FROM core_buoc "
             "WHERE phien=? AND core=?", (session.id, core))}
         items = []
         for number, event in enumerate(events, 1):
             if event["loai"] not in CORE_KINDS:
                 continue
             row = rows.get(number)
+            pending = row is None or row[0] == "bo_do"
+            missing_count = None if pending else len(inspector_missing(json.loads(row[5] or "[]"), events, number))
             removed = json.loads(row[2] or "[]") if row else []
             # Only labelled processors exist. Never infer an assessment from a log or excerpt.
             finished_test = row and row[0] == "xong" and spec and spec.loai == "thu"
             items.append({"moc": number, "loai": event["loai"], "tin": event.get("tin"),
-                          "trang_thai": "chua_xu_ly" if row is None or row[0] == "bo_do"
+                          "trang_thai": "chua_xu_ly" if pending
                           else {"dang": "dang_xu_ly"}.get(row[0], row[0]),
+                          "so_thieu": missing_count,
                           "che_do_xu_ly": row and row[1], "can_xet_lai": bool(removed), "an_sau_xu_ly": removed,
                           "nen_tang": decisions.get(number), "nhan_dinh": {"co": False} if finished_test else None,
                           "xong_sau_bo_chon": bool(row and row[3]), "lan": row and row[4]})

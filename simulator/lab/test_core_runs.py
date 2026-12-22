@@ -341,11 +341,20 @@ class SelectionTest(Base):
                 if row["moc"] >= m5:
                     self.assertIsNone(row["nen_tang"])
                     self.assertIsNone(row["nhan_dinh"])
+                    if row["moc"] > m5:
+                        self.assertIsNone(row["so_thieu"])
+                    else:
+                        self.assertEqual(row["so_thieu"], 0)
         self.assertEqual((later["trang_thai"], later["ly_do"]), ("chua_xu_ly", "dung_do_loi"))
         self.assertNotIn("ket_qua", later)
         self.assertEqual((item["trang_thai"], item["loi"]["moc"]), ("loi", m5))
         self.failing.clear()
-        self.select(s, "thu-b")
+        with self.lab.lock:
+            self.select(s, "thu-b")
+            # Hold the worker until we inspect the discarded attempt before retry.
+            self.assertEqual(self.rows(s, "thu-b")[m5]["trang_thai"], "bo_do")
+            retry = next(r for r in self.lab.runs.steps(s, "thu-b")["buoc"] if r["moc"] == m5)
+            self.assertIsNone(retry["so_thieu"])
         self.caught_up(s, "thu-b")
         self.assertEqual(self.rows(s, "thu-b")[m5]["lan"], 2)
         self.assertEqual([d["moc"] for d in self.lab.runs.decisions(s, "thu-b")["quyet_dinh"]],
@@ -796,7 +805,7 @@ class HttpTest(HttpBase):
             finally:
                 release.set()
 
-    def story(self):
+    def story(self, *, revoke_before_switch=False):
         created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
         base = "/api/lab/" + created["id"]
         chat = created["vai"]["B"]["api"]
@@ -805,6 +814,8 @@ class HttpTest(HttpBase):
             if n == 2:
                 body["tep"] = [{"ten": "a.png", "base64": base64.b64encode(PNG).decode()}]
             self.assertEqual(self.call("POST", chat + "/gui", body, operator=False)[0], 200)
+        if revoke_before_switch:
+            self.change(chat, "f1")
         self.assertEqual(self.call("POST", base + "/core", {"ma": "thu-b", "ma_yeu_cau": "b"})[0], 200)
         self.finished(base, 10)
         return base, chat
@@ -823,6 +834,26 @@ class HttpTest(HttpBase):
         self.assertEqual(status, 200)
         self.assertNotIn("X-Lab-Revision", headers)
         self.assertNotIn("phien_ban_quyen", value)
+
+    def test_missing_count_includes_history_before_and_after_switch(self):
+        for before in (True, False):
+            with self.subTest(revoke_before_switch=before):
+                base, chat = self.story(revoke_before_switch=before)
+                if not before:
+                    self.change(chat, "f1")
+                body = {"ma_yeu_cau": "9", "hoi_thoai": H1, "noi_dung": "TAG-9"}
+                self.assertEqual(self.call("POST", chat + "/gui", body, operator=False)[0], 200)
+                self.finished(base, 12)
+                self.change(chat, "c1")
+                self.finished(base, 13)
+                rows = self.checked(self.request("GET", base + "/core/thu-b/buoc"), 13)["buoc"]
+                self.assertEqual([r["so_thieu"] for r in rows], [0] * 3 + [int(before)] * 7 + [1, 1, 2])
+                for row in rows:
+                    detail = self.finished(base, row["moc"])
+                    self.assertIs(type(row["so_thieu"]), int)
+                    self.assertEqual(row["so_thieu"], len(detail["thieu_nguon"]))
+                    self.assertNotIn("thieu_nguon", row)
+                    self.assertNotIn("thu_quyen_tai_moc", json.dumps(row))
 
     def test_platform_by_version_and_scrubbed_timeline(self):
         base, chat = self.story()

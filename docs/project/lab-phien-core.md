@@ -84,7 +84,7 @@ Mọi đường sau cần cookie điều khiển.
 | `GET /api/lab/{sid}/core` | Khối core (mục 5.1) |
 | `POST /api/lab/{sid}/core` `{ma, ma_yeu_cau}` | `{so, dang_chon, tai_moc, trung_yeu_cau, core}`. Gửi lại cùng `ma_yeu_cau` và cùng `ma` thì không ghi thêm, trả `trung_yeu_cau: true`. |
 | `GET /api/lab/{sid}/moc` | `{phien, moc:[sự kiện], theo_tin:{tin:[{moc, loai, ban, phan, doc_duoc?, quyen_khi_den?}]}}` |
-| `GET /api/lab/{sid}/core/{ma}/buoc` | `{phien, core, buoc:[{moc, loai, tin, trang_thai, che_do_xu_ly, can_xet_lai, an_sau_xu_ly, nhan_dinh, nen_tang, xong_sau_bo_chon, lan}]}` (danh sách gọn) |
+| `GET /api/lab/{sid}/core/{ma}/buoc` | `{phien, core, buoc:[{moc, loai, tin, trang_thai, so_thieu, che_do_xu_ly, can_xet_lai, an_sau_xu_ly, nhan_dinh, nen_tang, xong_sau_bo_chon, lan}]}` (danh sách gọn) |
 | `GET /api/lab/{sid}/core/{ma}/moc/{k}` | Một bước (mục 5.2), không có `dau_vao` |
 | `GET /api/lab/{sid}/core/{ma}/moc/{k}/dau_vao` | Như trên, thêm `dau_vao` (đúng điều bộ xử lý đã nhận, đã che lại theo quyền hiện hành) |
 | `GET /api/lab/{sid}/core/{ma}/moc/{k}/tep?tin=m2&ban=1&phan=f1` | Ảnh xem trước, `Cache-Control: no-store`. Cần đúng tin, bản tin và phần trong `dau_vao.lich_su`, cùng tài sản và còn quyền hiện tại. Thiếu phần hoặc sai bản tin trả 404. Phần bị che trả 403 kèm `loi` như `thu_quyen`, `thu_hoi`, `khong_giao_core`. Đường `/api/inspect/{sid}/safeguard/tep` chỉ xét quyền hiện tại, không dùng cho mốc lịch sử. |
@@ -94,7 +94,9 @@ Mọi đường sau cần cookie điều khiển.
 
 - Với bản đang chọn, đọc `/core/{ma}/buoc`. Mỗi dòng có `nen_tang` trùng với quyết định của đúng cặp `(core, moc)` trong phiên và trong chi tiết. Khi chưa có quyết định thì giá trị là `null`. Không lấy quyết định bản khác để lấp chỗ trống. Khi một bước hoàn thành, số quyền có thể giữ nguyên. Giao diện vẫn cần theo dõi tiến độ xử lý.
 - `nhan_dinh` chỉ có `{"co":false}` cho bước đã xong của bộ thử đang khả dụng. Giá trị này cho biết bộ thử không đánh giá. Khi chưa xong, lỗi hay không biết loại bộ xử lý, giá trị là `null`. Không có văn bản nguồn trong trường này.
+- `so_thieu` đếm các phần thiếu khi chuẩn bị toàn bộ đầu vào, kể cả lịch sử. Số này bằng độ dài `thieu_nguon` trong chi tiết cùng bản và mốc, kể cả khi bước đang chạy hoặc gặp lỗi. Trường này chỉ trả số đếm, không kèm mã tin, mã phần hay lý do. Đủ đầu vào lúc xử lý thì trả `0`. Bước chưa xử lý hoặc có bản ghi `bo_do` trả `null`.
 - `an_sau_xu_ly` chứa mã nguồn đã gỡ, ví dụ `["m2.v1.f1"]`. Lọc các dòng chứa mã đó để tìm các mốc bị ảnh hưởng. Ghép với `/moc` theo số mốc. `loai=quyen` kèm `tin`, `phan`, `doc_duoc=false` mô tả việc chặn một phần. `loai=thu_hoi_tin` chỉ việc thu hồi cả tin.
+- Dải mốc và Dòng mốc chỉ ghi đủ phần khi `so_thieu = 0` và `an_sau_xu_ly` rỗng. Ví dụ, nếu B đã xử lý p8 rồi mới bị rút quyền ảnh m2 ở p11, p8 vẫn có `so_thieu = 0` nhưng ảnh đã bị gỡ. Nếu đến sau p11 mới chọn B, khi dựng lại p8 B không được đọc ảnh nên `so_thieu = 1`. Trong cả hai trường hợp, tin mới ở p12 vẫn thiếu ảnh m2 trong lịch sử nếu chưa cấp lại quyền.
 - Nền tảng nhận kết quả đã che. Ghi bước, tiến độ và quyết định trong một giao dịch, tối đa một quyết định cho mỗi `(phien, core, moc)`. `so` là thứ tự ghi toàn phiên, `luc` là thời điểm ghi theo nano giây Unix. Hai trường này không thay thế `moc`.
 - Phân biệt `dung_lai` với `truc_tiep` bằng `che_do_xu_ly`. Mỗi mốc của mỗi bản chỉ có một chế độ. `can_thiep` cho biết quyết định can thiệp, `phat_vao_chat` cho biết việc phát thực tế. Dựng lại chỉ ghi để so sánh, kể cả khi chính sách đề nghị cảnh báo. Hiện bộ thử không phát thẻ ở cả hai chế độ.
 - Khi mở kho cũ, quyết định trực tiếp đã ghi được giữ nguyên với `can_thiep=false`. Bước từng dựng lại mà chưa gửi về nền tảng vẫn không có quyết định. Máy chủ không tự chạy lại các bước đã xong.
@@ -103,7 +105,7 @@ Ví dụ thực tế từ `HttpTest` sau khi rút quyền ảnh m2 ở p11. Ph�
 
 ```json
 {"moc": 8, "loai": "tin", "tin": "m6", "trang_thai": "xong", "che_do_xu_ly": "dung_lai",
- "can_xet_lai": true, "an_sau_xu_ly": ["m2.v1.f1"],
+ "so_thieu": 0, "can_xet_lai": true, "an_sau_xu_ly": ["m2.v1.f1"],
  "nen_tang": {"so": 18, "luc": 1797875527830258187, "core": "thu-b", "moc": 8,
               "che_do_xu_ly": "dung_lai", "quyet_dinh": "khong_canh_bao",
               "ly_do": "ket_qua_bo_thu_khong_phat_the", "can_thiep": false, "phat_vao_chat": false},
