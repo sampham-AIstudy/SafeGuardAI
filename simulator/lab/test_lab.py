@@ -395,6 +395,30 @@ class InspectorBase(Base):
 
 
 
+class SavedCardOutcomes(InspectorBase):
+    def test_rejected_removal_distinguishes_prior_and_late_ack(self):
+        for early in (False, True):
+            with self.subTest(early=early):
+                session = Session.create(self.store, people=_people(), display_delay=0)
+                session.tick()
+                session.send("B", "test", "1")
+                recorded_command(session, "tao")
+                session.tick()
+                session.revocable(False, "2")
+                session.tick()
+                if early:
+                    session.ack("A", 0, "visible")
+                legacy_access.permission(session, "B", "m1", False, "3")
+                recorded_command(session, "go", state="tu_choi")
+                session.tick()
+                if not early:
+                    session.ack("A", 0, "visible")
+                rejected = inspect_state(session, 0)["lenh"][-1]["ket_qua"]
+                self.assertEqual(rejected["ma"], "tu_choi")
+                self.assertEqual(rejected["the_may_chu"]["phien_ban"], 1)
+                self.assertEqual(rejected["xac_nhan"]["ma"], "da_xac_nhan" if early else "xac_nhan_sau")
+
+
 class InspectorViews(InspectorBase):
     """Cover D18 cases 1, 2 and 4 at 8818b37."""
 

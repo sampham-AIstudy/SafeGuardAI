@@ -41,5 +41,5 @@ def send(session, who, text, request, *, blocked=("c1",), **kwargs):
 
 def withdraw(session, who, tin, request):
     """A pre-#9503 withdrawal had no Lab retention marker."""
-    event = {"loai": "thu_hoi_tin", "hoi_thoai": session.messages()[tin]["hoi_thoai"], "tin": tin, "nguoi_gui": who}
+    event = {"loai": "thu_hoi_tin", "hoi_thoai": session.messages()[tin].get("hoi_thoai") or CONV, "tin": tin, "nguoi_gui": who}
     session._record("thu_hoi", who, request, [event], {"tin": tin, "nhip": session.open_tick}, tick=session.open_tick)

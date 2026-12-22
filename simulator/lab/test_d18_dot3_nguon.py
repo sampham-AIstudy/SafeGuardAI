@@ -103,6 +103,7 @@ class SourcePartAfterEdit(Base):
         row, src = self.forward_row(copy_tin)
         self.assertEqual(src["c1"], "bi_che")
         self.assert_matches_source(row, src)
+        self.assertEqual(row["duoc_phep"]["nguon_noi_dung"]["c1"], "khac_ban_sao")
         self.assertIn("nguồn lúc này (bản 3): c1 chặn (nội dung khác bản sao), f1 được, f2 được", evidence(row))
         self.assertEqual(row["duoc_phep"]["hien_hanh"]["c1"], "duoc")
         self.assertEqual(row["duoc_phep"]["lich_su"]["c1"], [])                # Copy permission history stays independent.

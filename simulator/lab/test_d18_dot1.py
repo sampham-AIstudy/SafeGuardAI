@@ -127,6 +127,12 @@ class CitationVersions(D18Base):
         self.assertEqual([c["tin"] for c in rows[-1]["ung_vien"]], ["m1@2"])
         self.assertEqual(session.engine.inputs[session.engine.rows.index(rows[-1])]["noi_dung"], OTP_2)
         again = self.assert_same_after_reopen(session)
+        received = inspect_state(again, 0)["ban_v1_nhan"]["m1"]
+        for version, source, text in (("1", 2, OTP_1), ("2", 3, OTP_2)):
+            item = received[version]
+            self.assertEqual((item["ban_nen_tang"], item["noi_dung"]), (source, text))
+            self.assertEqual(again.engine.inputs[item["luot"]]["noi_dung"], text)
+            self.assertEqual(again.engine.rows[item["luot"]]["ung_vien"], [{"tin": f"m1@{version}"}])
         notes = self.views(inspect_state(again, 0))["can_cu"]
         self.assertTrue(notes["m1@2"].startswith(f"Lan: {OTP_2} · bản V1 2 ← bản nền tảng 3"), notes)
         self.assertTrue(notes["m1@1"].startswith(f"Lan: {OTP_1} · bản V1 1 ← bản nền tảng 2"), notes)
@@ -206,6 +212,8 @@ class MissingBytes(D18Base):
         broken = self._copy(missing, "hong.sqlite3",
                             lambda db: db.execute("UPDATE tep SET du_lieu=? WHERE sha256=?", (b"%PDF-hong", sha)))
         self.assertEqual(layer(broken, "m1", "f1")["ton_tai"]["ma"], "mo_ta_con_hong_byte")
+        self.assertEqual(inspect_state(broken, 0)["byte"]["hong"], [sha])
+        self.assertEqual(broken.restore["tep"]["hong"], [sha])
         self.assertIn("1 tài sản hỏng", self.views(inspect_state(broken, 0))["khoi_phuc"][0])
 
 

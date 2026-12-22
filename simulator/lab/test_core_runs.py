@@ -17,16 +17,16 @@ import unittest
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from unittest import mock
 
 from simulator.lab.fixtures import legacy_access
-from simulator.lab.fixtures.retired import use_recording
+from simulator.lab.fixtures.retired import recorded_command, use_recording
 from simulator.lab.core_runs import Memory, NORMAL, TEST, platform_events
 from simulator.lab.lab_thu import TestProcessor
-from simulator.lab.server import Lab, serve
-from simulator.lab.session import FORMAT2, FORMAT3, Refused, Session
+from simulator.lab.server import Lab, chat_state, inspect_state, received_inputs, serve
+from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store
 
 SAMPLES = Path(__file__).resolve().parents[1] / "messaging" / "mau"
 PNG = (SAMPLES / "hoa-don-hu-cau.png").read_bytes()
@@ -918,6 +918,46 @@ class NormalModeTest(Base):
 
 
 class RetiredSystemTest(Base):
+    def test_legacy_card_and_access_survive_reopen(self):
+        image = [{"ten": "a.png", "du_lieu": PNG}]
+
+        def snapshot(s):
+            state = inspect_state(s, 0)
+            self.assertEqual(state["man_hinh"]["A"]["the"]["noi_dung"], "Saved")
+            self.assertIsNone(state["man_hinh"]["B"])
+            self.assertNotIn("blocked-caption", json.dumps(received_inputs(s)))
+            self.assertNotIn("blocked-caption", json.dumps(state["ban_v1_nhan"]))
+            self.assertIsNone(state["ban_v1_nhan"]["m4"]["1"]["noi_dung"])
+            for tin, status in (("m2", 410), ("m4", 403), ("m5", 403)):
+                with self.assertRaises(Refused) as exc:
+                    s.fetch(SAFEGUARD, None, tin, "f1", "inspector")
+                self.assertEqual(exc.exception.status, status)
+            self.assertEqual(s.fetch(SAFEGUARD, None, "m3", "f1", "inspector")[1], PNG)
+            return (s.platform_count, s.engine.rows, s.engine.stamps, s.export_platform(),
+                    state["man_hinh_hoi_thoai"], received_inputs(s), state["ban_v1_nhan"],
+                    [chat_state(s, who) for who in ("A", "B")])
+
+        for size, fmt in ((2, FORMAT2), (3, FORMAT3)):
+            with self.subTest(size=size), self.lab.lock:
+                s = Session.create(self.lab.store, people=PEOPLE3[:size], dinh_dang=fmt, display_delay=0)
+                s.tick()
+                s.send("B", "first", "1")
+                recorded_command(s, "tao", text="Saved")
+                s.tick()
+                s.send("B", "old", "2", files=image)
+                legacy_access.withdraw(s, "B", "m2", "3")
+                s.send("B", "new", "4", files=image)
+                s.withdraw("B", "m3", "5")
+                legacy_access.send(s, "B", "blocked-caption", "6", files=image, blocked=["c1", "f1"])
+                s.send("B", "allowed", "7", files=image)
+                legacy_access.permission(s, "B", "m5", False, "8", "f1")
+                s.tick()
+                before = snapshot(s)
+                with closing(Store(self.db)) as store:
+                    again = Session(store, s.id)
+                    self.assertTrue(again.restore["khop"] and again.restore["chieu_khop"])
+                    self.assertEqual(before, snapshot(again))
+
     def test_old_session_keeps_saved_cards_without_running_the_old_system(self):
         with self.lab.lock:
             s = Session.create(self.lab.store, people=[{"ten": "Mây", "bao_ve": True}, {"ten": "Sỏi"}],
