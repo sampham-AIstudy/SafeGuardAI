@@ -690,7 +690,18 @@ function cellTitle(ev, c) {
   return `Mốc ${ev.moc} · ${label.title}${c.re ? " · dựng lại" : c.st === "xong" ? " · trực tiếp" : ""} · đầu vào: ${C.cellWord("inp", c.inp)} · nhận định: ${C.cellWord("as", c.as)} · nền tảng: ${C.cellWord("pf", c.pf)}`;
 }
 
+// The chip's progress counts Core mốc from the index, so refresh it whenever the overview redraws.
+function refreshProgress() {
+  const entry = C.selectedEntry(S.core);
+  const chip = $("corechip"), span = chip.querySelector(".core-progress");
+  if (!entry || !span) return;
+  const text = progress(entry);
+  if (span.textContent !== text) span.textContent = text;
+  chip.title = `Core xử lý phiên · ${text}`;
+}
+
 function renderOverview() {
+  refreshProgress();
   const on = overview();
   document.body.classList.toggle("has-core", coreShown());
   if (!on && S.view === "dong" && S.core) setView("chat", { quiet: true });   // Wait for /core before leaving xem=dong.
