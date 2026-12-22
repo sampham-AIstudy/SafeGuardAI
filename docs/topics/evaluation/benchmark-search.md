@@ -4,7 +4,7 @@ Ngày 23/12/2026 giờ Việt Nam (22/12 UTC). Đọc trước [danh mục đã 
 
 **Cách lọc.** Bước một xét vai người nhận, đơn vị nhãn, khả năng xem từng lượt và ca âm. Giữ cả phép đo khác miền có thể dùng riêng. Bước hai ưu tiên bản công khai đọc được có quyền rõ, đối chứng gần và mốc hoặc căn cứ. Với bản hạn chế chỉ đọc hồ sơ, ví dụ công bố và điều kiện. [Danh mục](benchmark-catalog.md) phân biệt rõ nguồn đã đọc với mô tả. [Kết quả trực tiếp](benchmark-checks.md) dùng phép đếm, so trường và đối chứng đơn giản. Không kiểm định chất lượng nhãn bằng cách tự tạo đáp án.
 
-## Nhật ký tìm web
+## Nhật ký tìm web vòng một
 
 139 truy vấn, **724 lượt tiêu đề** theo cách đếm bảo thủ, có lặp giữa các truy vấn. Mỗi truy vấn lọc bằng máy và xem tối đa sáu tiêu đề đầu, tính các dòng có tiêu đề và URL nhận diện được, không vượt số mục trích dẫn trả về. Số 0 nghĩa là không ghi nhận được tiêu đề theo cách đó. Không coi 724 lượt này là 724 bài đã đọc toàn văn. Không tính các lần mở bài sâu, tệp hay API. Bảng ghi cụm từ chính đã rút gọn, số trong mỗi hàng theo đúng thứ tự truy vấn từ trái sang phải. Cột cuối tổng hợp cả bước lần nguồn sau tìm kiếm.
 
@@ -46,7 +46,7 @@ Ngày 23/12/2026 giờ Việt Nam (22/12 UTC). Đọc trước [danh mục đã 
 
 **Lần trích dẫn hai chiều.** Từ [TeleAntiFraud 2.0, bảng 1](https://arxiv.org/html/2609.18748) lần ngược đến 28k và Fraud-R1, từ 28k tìm các bài dùng lại như [StreamFraudNet, mục dữ liệu](https://arxiv.org/html/2609.20223) rồi kiểm cả BothBosu. Từ [ConScamBench](https://arxiv.org/html/2607.11707) lần về LoveFraud02 và các nguồn âm, tìm tiếp [ScamTrap](https://github.com/kalyanar/scamtrap-public) dùng lại LoveFraud02. Từ CGA 2018 qua dự báo tuần tự 2019 tới [đánh giá lại 2025](https://arxiv.org/abs/2507.19470). Từ PAN12 tới [PANC](https://early-sexual-predator-detection.gitlab.io/) rồi kiểm lại các nguồn đầu vào. Từ các bài ACL đã mở thêm phụ lục ScriptMind, MAD2, SentinelEdge và RealCall. Đây là lần theo tên và tài liệu tham khảo, không phải thống kê toàn bộ bài trích dẫn.
 
-## Vì sao tạm dừng
+## Điểm dừng vòng một
 
 Tiêu chí dừng cho từng khoảng thiếu là hai đường tra khác nguồn liên tiếp không thêm bộ **đáng đổi lựa chọn**, sau khi đã kiểm các đầu mối mới. Đây là đánh giá định tính, không chứng minh bộ đó không tồn tại.
 
@@ -59,6 +59,42 @@ Tiêu chí dừng cho từng khoảng thiếu là hai đường tra khác nguồ
 | 5. Ảnh và tiếng | 109, 123–124 qua HF, GitHub và bài không thêm cặp chat và chứng từ có kết cục. Các lượt 96, 113, 121 về cuộc gọi chưa vượt hai ứng viên tiếng Trung cần quyền. |
 | 6. Tin cài lệnh | 115, 125, 127 qua GitHub, Zenodo và ACL chủ yếu là bảo vệ tác nhân web hoặc công cụ. Chưa thấy bộ kèm chấm đúng cảnh báo lừa đảo. |
 
-**Độ chắc chắn.** Cao về số đếm trên các tệp đã mở và các lối tắt xác định được. Vừa về giá trị chuyển sang từng kỹ năng. Thấp hơn về độ phủ theo quốc gia và nhận định chưa có nguồn phù hợp. Chưa tìm toàn văn trong cơ sở trả phí, nhóm kín, dữ liệu ngân hàng, nhà mạng, công an, kho chỉ tìm được sau đăng nhập, hay toàn bộ mục lục bản địa. Kaggle chưa phân trang tiếp. Có tra chữ Trung, Hàn, Nhật, Việt, còn Ấn Độ chủ yếu qua tiếng Anh và một lượt bằng chữ Devanagari. Chưa rà hết các phương ngữ, kho phi học thuật, các bản sao hoặc mọi trích dẫn xuôi.
+**Độ chắc chắn.** Cao về số đếm trên các tệp đã mở và các lối tắt xác định được. Vừa về giá trị chuyển sang từng kỹ năng. Thấp hơn về độ phủ theo quốc gia và nhận định chưa có nguồn phù hợp. Chưa tìm toàn văn trong cơ sở trả phí, nhóm kín, dữ liệu ngân hàng, nhà mạng, công an, kho chỉ tìm được sau đăng nhập, hay toàn bộ mục lục bản địa. Kaggle khi ấy mới xem trang đầu, xem phần bổ sung bên dưới. Có tra chữ Trung, Hàn, Nhật, Việt, còn Ấn Độ chủ yếu qua tiếng Anh và một lượt bằng chữ Devanagari. Chưa rà hết các phương ngữ, kho phi học thuật, các bản sao hoặc mọi trích dẫn xuôi.
 
 **Việc cần chủ dự án quyết nếu muốn đi sâu.** Ưu tiên quyền FraudRecon và bản đầy đủ TeleAntiFraud 2.0. Không cần xin ICFD chỉ để kiểm lại cùng tệp. Các cổng, điều khoản chưa rõ, nguồn cần liên hệ, mẫu người thật và xung đột giấy phép được ghi theo từng dòng trong danh mục. Chưa đánh giá lại người chấm, chạy bộ chấm gốc hay kiểm ảnh và tiếng toàn tập.
+
+## Vòng hai · ngày 23/12/2026 giờ Việt Nam
+
+Đọc nhật ký độc lập #9693, kết luận #9694 và đối chiếu #9698 sau khi đóng vòng một. Reviewer đã tra HF, Zenodo, Figshare, DataCite, GitHub, từ khóa can thiệp, thay đổi niềm tin, các ngôn ngữ và bài liên quan. Không cộng số lượt trùng. [Danh mục bổ sung](benchmark-catalog.md) ghi các phát hiện theo người tìm, [số tự kiểm](benchmark-checks.md) tách khỏi số của Reviewer. Chỉ xem mẫu PITCH công bố vì có người thật. Không mở dữ liệu người thật của lượt độc lập.
+
+### Địa chỉ và từ khóa
+
+Số kết quả web dưới đây là số tiêu đề đầu **đã sàng lọc** theo từng truy vấn, tối đa sáu kể cả kết quả lặp hoặc nhiễu. Tìm theo tên miền chỉ thấy phần được lập chỉ mục. Tên chủ đề dưới đây rút gọn từ truy vấn dài. Không tính kết quả bị chặn là bằng chứng âm.
+
+| Đường | Từ khóa và phạm vi | Gặp gì |
+|---|---|---|
+| Kaggle API datasets/list | Trang 2 toàn bộ 12 từ ở vòng một. `scam call` 9, `phone scam` 11, 10 từ khác 0. Trang mới `social engineering` 1–5 đủ 100, `job scam` 20 + 3, `rental scam` 0, `chat intervention` 5, `belief revision` 12, `scam evidence` 5, `payment receipt scam` 0, `prompt injection chat` 15 | 180 lượt tên mới tra, có trùng, không vét hết social engineering. Đọc 10 thẻ, gồm [Malay vishing](https://www.kaggle.com/datasets/aidaakma/malay-vishing-audio-detection-dataset) chưa rõ người thật, [IndiaScam-9](https://www.kaggle.com/datasets/arnabsaha1996/indiascam-9-bench-2026) cấp tin, [Punjab](https://www.kaggle.com/datasets/karanverma/punjab-fraud-intent-benchmark-trilingual) ý định, [ảnh tuyển dụng](https://www.kaggle.com/datasets/amal0q/job-scamming-photos-and-textenglish-arabic) cấp bài. Hai thẻ belief revision thiếu mô tả, [bản IPI](https://www.kaggle.com/datasets/yashdogra/agent-indirect-prompt-injection-cases) dẫn về NVIDIA. |
+| AI Hub và ModelScope | `보이스피싱 통화 음성 대화 정상 금융 사기 데이터` (5), `反诈 多轮 对话 电信诈骗 正常 通话` (6) | [AI Hub](https://aihub.or.kr/aihubdata/data/view.do?aihubDataSe=data&currMenu=115&dataSetSn=71631&topMenu=) hiện thoại cảm xúc, giới hạn người đăng ký ở thẻ này. [ModelScope](https://www.modelscope.cn/papers/2609.18748) quay lại bài TeleAntiFraud, chưa thấy bản mở mới. |
+| 天池, 和鲸, 讯飞 | `电信诈骗 五分类 多轮 通话 对话`, `诈骗 电话 反诈 数据集`, `电信诈骗 通话 对话 风险 识别` (6, 6, 2) | [天池 201837](https://tianchi.aliyun.com/dataset/201837) chỉ hiện tiêu đề phân năm loại. 和鲸 ra trang giới thiệu. [讯飞](https://challenge.xfyun.cn/topic/info?type=role-element-extraction) trích trường từ 184 nhóm chat thật, không tải. |
+| OSF và Harvard Dataverse | Tên miền (6, 6), API nodes theo `scam`, search theo `scam conversation` | Trang hỗ trợ, API OSF hết giờ, Harvard 403. Dừng tại đó. Không suy số cuộc của bản Harvard từ ZIP Kaggle. |
+| Hindi và Thái | `फर्जी नौकरी डिजिटल अरेस्ट कॉल ठगी संवाद डेटासेट`, `ชุดข้อมูล บทสนทนา แก๊งคอลเซ็นเตอร์ หลอกโอนเงิน` (6, 6) | [Hinglish](https://huggingface.co/datasets/ysangam/Indian_Cyber_Scam_PhoneCall_Hinglish_Dataset) chưa rõ nguồn lời, [ThaiScamCall](https://huggingface.co/datasets/Paam1/ThaiScamCall) phần cấu hình ghi 100, mô tả 21.287 tệp. [Callas](https://github.com/JoyChanya/callas-dataset) lấy YouTube. Bản dịch BothBosu không là mẫu mới. |
+| Indonesia, Tây Ban Nha, Bồ Đào Nha | `percakapan penipuan telepon lowongan kerja palsu transfer`, `conversaciones llamadas estafas alquiler ofertas de empleo falsas`, `diálogos golpe do pix comprovante falso aluguel` (6 mỗi từ), thêm `vishing español simuladas`, `golpe conversas sintéticas Pix legítimas` (6 mỗi từ) | [Teliti](https://huggingface.co/datasets/Gigvo/teliti-indonesian-holdout) thiếu thẻ, [Indonesia](https://www.kaggle.com/datasets/luthfimuthathohirin/indonesia-kejahatan-siber-social-engineering-2026) cấp sự cố. Chủ yếu cảnh báo tuyển dụng và các bộ khác ngôn ngữ. Chưa thêm đối chứng mạnh hơn PIX. |
+| Bài và trang tác giả | `social engineering victim money sent OTP shared`, `rental scam fake hiring recruiter chat`, `proactive intervention group chat stay silent`, `defeasible belief revision retracted evidence`, `scam evidence turn grounding`, `chat receipt voice paired`, `indirect prompt injection chat benign` (6 mỗi cụm) | Lần tới [AI-in-the-Loop](https://supreme-lab.github.io/ai-in-the-loop/), COVA rồi COVA-X, ProACT, RevisionTrace, rút tiền đề và MemShift. Kiểm thêm `转账成功 受害者`, `victim compliance transfer`, `OTP shared`, `digital arrest UPI early warning`, `mã OTP hội thoại` (6 mỗi cụm). [data_scam](https://github.com/hoangvt2501/data_scam) trộn nguồn. |
+| HF tìm theo tên, tối đa 8 | `vishing` 4, `social engineering` 8, `retraction` 8, `scam screenshots` 1, `indirect prompt injection` 8, `benign injection` 5, `thai scam` 3 | Không trúng tên với scam intervention, OTP fraud, fraud conversation, scam evidence, payment receipt, scam multimodal, rent scam, belief revision, evidence withdrawal, group chat intervention, golpe pix, penipuan, estafas, fake recruiter. Cổng VishingArena, SafeRoute và antifakenews_scam dừng khi bị từ chối. |
+| DataCite API, loại dataset, theo tiêu đề | `social engineering AND (dialogue OR conversation)` 0, `scam AND (early detection OR victim OR otp)` 6, `belief revision OR evidence withdrawal` 10, `scam AND (evidence OR span)` 2, `scam AND (receipt OR multimodal)` 1, `prompt injection AND (chat OR scam)` 0, `vishing AND (call OR audio)` 2, `proactive AND (chat OR group conversation)` 0 | Xem tối đa 10, gồm bản lặp. Tâm lý học, tracker bồi thường, video Philippines, VISH-DARIJA. Không thấy mốc chuyển giao mới trong thoại. |
+| GitHub, tìm kho | `scam conversation dataset OTP`, `scam matched legitimate dialogue benchmark`, `ProACT multi-user collaboration`, `scam message revision benchmark`, `scam evidence span benchmark`, `scam chat receipt multimodal dataset`, `smishing COVA-X dataset` đều 0. `prompt injection scam benchmark` 1 | ViScamBench làm đổi lựa chọn cho tiếng Việt ở cấp tin. Đã mở 40 cặp và đọc cách chọn nguồn chèn lệnh. Không tải bình luận mua sắm, không chạy mã tác giả. |
+
+### Dừng theo khoảng thiếu sau khi kiểm đầu mối mới
+
+Hai đường cuối khác loại không thay lựa chọn cho **đúng phạm vi** ở mỗi dòng. Tìm tên kho có thể bỏ sót nội dung nằm sâu. Mỗi khi tìm thấy một ứng viên thay đổi quyết định thì xét tiếp trước khi dừng.
+
+| Nhu cầu | Hai đường kết thúc | Điều có thể thay đổi kết luận |
+|---|---|---|
+| 1 và 7, đối chứng nhiều lượt | Bài về ScamBranch, nhà thuê và tuyển dụng → kho GitHub ghép lớp cùng tình huống. Sau ViScamBench còn tra web tiếng Việt và HF `scam pairs, scam contrastive` | Bản mở ScamBranch, nhà thuê hoặc đối chứng người nhà xin tiền có xác minh. |
+| 2, cơ hội báo trước | Bài về can thiệp nhóm và kiểm chứng đã giao mã → GitHub ProACT và OTP. Tách kết quả soi lại dữ liệu có sẵn khỏi tìm bộ mới | Mốc đủ căn cứ do người chấm theo phần đã nhìn thấy hoặc bản xác minh giao tài sản. |
+| 3, xét lại | Bài về xóa tin, rút tiền đề, kiểm MemShift → HF `message retraction, source deletion` đều 0 và GitHub sửa tin | Nhật ký phiên bản của chính tin chat gắn với thay đổi nhận định. |
+| 4, trích căn cứ | Bài `scam evidence spans` → GitHub tìm kho theo đoạn | Đoạn người chấm chỉ đích danh, cả phản chứng và phiên bản. |
+| 5, ảnh và tiếng | Bài `receipt paired chat real verification` → GitHub tìm kho biên nhận đa phương thức | Cùng vụ có ảnh hoặc tiếng gốc, chat và kết quả có thể kiểm. |
+| 6, lệnh trong chat | Sau ViScamBench, bài về `prompt injection scam message classification paired benign` và Zenodo (6 mỗi cụm) → HF `viscambench, scam injection, fraud injection` đều 0 | Bộ có tin nhiều lượt, chèn lệnh nhưng giữ nhãn, có cả báo nhầm và bỏ sót. |
+
+Chưa khảo sát hết các cổng bản địa, bản dùng nội bộ hoặc đường trích dẫn xuôi. Dừng ở mức đủ để xếp ưu tiên dùng lại. Không lấy số tìm kiếm làm xác suất đã tìm hết, không coi hai danh sách ít trùng là hai mẫu ngẫu nhiên độc lập.

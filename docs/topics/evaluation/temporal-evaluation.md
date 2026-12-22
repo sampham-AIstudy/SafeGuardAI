@@ -1,8 +1,10 @@
 # Giao thức sơ bộ để đo cảnh báo theo thời gian
 
-Một **cảnh báo kịp** phải đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được. [ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
+Một **cảnh báo kịp** phải đến với người dùng trước lúc họ bị thiệt hại tài sản. Thiếu một trong hai mốc thì chưa đo được ngoài đời. [Phát lại theo lượt](existing-evidence-by-data-need.md) có thể kiểm riêng việc báo trước lời xác nhận giao tiền, mã hoặc quyền máy. [ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
 
 Đây là đề xuất, chưa phải chức năng của bộ chạy. Core đưa nhận định. Nền tảng quyết định can thiệp. Tách thời điểm đủ căn cứ, nhận định, lệnh, thẻ đến và thiệt hại. Nếu mất nhiều lần, ghi lần đầu và khoảng báo trước từng lần sau riêng. Không suy diễn thiệt hại từ việc nhắc đến tiền hoặc mở liên kết.
+
+**Khi chỉ có thứ tự tin.** Mốc thay thế là lượt đầu có lời cho thấy đã giao, tách riêng tiền, mã và quyền điều khiển. Chỉ tính trước mốc khi có căn cứ từ phần đã xem và cảnh báo đã tới trước khi phát lượt đó. Nếu không ghi được lúc tới thì chỉ báo lúc nêu nhận định. Người đọc đánh giá căn cứ theo trình tự trước khi xem kết cục. Ghi riêng ca đã xảy ra từ trước, chỉ có yêu cầu, chỉ có lời bên gọi hoặc chưa đủ căn cứ trước mốc. [Mẫu và giới hạn](benchmark-checks.md).
 
 ## Dữ liệu và nhãn
 
