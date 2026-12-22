@@ -6,7 +6,7 @@ Mục tiêu theo [Vision](vision.md): Safeguard tự nhận biết, liên kết 
 |---|---|---|
 | Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn. Các kết luận nghiên cứu bị rơi đã được đưa lại ở `92bca38` | Đã xong, cả phần ngoài Git (#9676) |
 | Lab | Tạm khép (#9597). Dùng được, chỉ có Chat vì chưa có Core | Phát sinh thì làm tiếp |
-| Evaluation | Có bộ đo từng kỹ năng. Ưu tiên tìm bộ công khai cho phần còn thiếu, chỉ tự xây khi đã tìm kỹ mà không có (#9682) | Đã khảo sát và kiểm chéo (`5a04755`). Chờ chủ dự án duyệt lượt chấm thử 8 cuộc và quyền ScamBranch |
+| Evaluation | Có bộ đo từng kỹ năng. Ưu tiên tìm bộ công khai cho phần còn thiếu, chỉ tự xây khi đã tìm kỹ mà không có (#9682) | Đã khảo sát và kiểm chéo (`5a04755`), đã lập bảng 19 kiểu lừa đảo (`e30ae56`). Chờ chủ dự án duyệt lượt chấm thử 8 cuộc và hướng cho các kiểu còn thiếu |
 | Core | Chưa có mã mới | Sau Evaluation, chờ lệnh bắt đầu |
 
 Thứ tự Lab, Evaluation rồi Core do chủ dự án chốt ở #9474. Bước đầu của Evaluation không bắt buộc tiếng Việt, ưu tiên đo đúng năng lực (#9474). Tệp này không cấp quyền bắt đầu hay chạy tiếp việc nào.
@@ -43,9 +43,10 @@ Bản chủ dự án đang dùng ở cổng 8780 là `c60483a`, chế độ thư
 - **Người đánh giá (#9660):** hội đồng trường cho đồ án thành phần, không có quy định về dữ liệu tự xây, lúc bảo vệ có thể bị hỏi. Chủ dự án nghiêng về hướng trên nhưng chưa chắc chắn, và có đủ người ngoài để chấm và chấm chéo.
 - **Kết quả khảo sát (#9682):** [bảng chọn dữ liệu](topics/evaluation/existing-evidence-by-data-need.md). Researcher đề xuất SEConvo, BothBosu multi-agent, rồi PALIMPSEST. Reviewer đã kiểm dữ liệu của cả ba. Các bộ này do máy viết, chưa chuyển vào bộ đo và chưa chấm hệ nào.
 - **Phạm vi là lừa đảo nói chung, không chỉ lừa tiền (#9729).** Chủ dự án sửa cách Lead diễn đạt khoảng trống. Tiền chỉ là một thứ kẻ lừa có thể lấy, bên cạnh thông tin, mã và tài khoản, quyền điều khiển máy.
-- **Khoảng trống lớn nhất:** chưa có bộ mở đã kiểm nào vừa trải nhiều kiểu lừa đảo qua nhiều tin, vừa có ca lành cùng bối cảnh đủ tin cậy cho từng kiểu. SEConvo làm được việc này trong bốn bối cảnh xin thông tin. BothBosu có bốn kiểu lừa nhưng thiếu ca lành cùng chủ đề. ScamBranch cần đăng nhập, chưa mở, chưa biết phủ kiểu nào. Researcher đang lập bảng độ phủ theo kiểu lừa đảo (#9732).
+- **Khoảng trống lớn nhất:** chưa có bộ mở đã kiểm nào vừa trải nhiều kiểu lừa đảo qua nhiều tin, vừa có ca lành cùng bối cảnh đủ tin cậy cho từng kiểu. SEConvo làm được việc này trong bốn bối cảnh xin thông tin. BothBosu có bốn kiểu lừa nhưng thiếu ca lành cùng chủ đề. Theo [bảng độ phủ](topics/evaluation/coverage-by-scam-type.md), còn thiếu dữ liệu nhiều tin dùng được cho tình cảm, đầu tư, người quen xin tiền, chiếm tài khoản, phí vay, lấy lại tiền, đe dọa, cá cược. Bảng chưa qua Reviewer, Lead mới đếm lại phần SEConvo (bối cảnh, 96 và 42 cuộc).
+- **Bộ cần xin quyền, theo hồ sơ:** FraudRecon rộng nhất nhưng tiếng Trung. ScamBranch có cặp sát nhưng là tiếng Ấn pha Anh. COVA-X tiếng Anh, có tình cảm và đầu tư, phải viết thư cho tác giả, chưa thấy ca lành. Chưa xin bộ nào. Lead đề xuất tạm không xin ScamBranch, Researcher đánh giá nên xem khi cần cặp sát.
 - **Chưa thấy:** tin sửa hoặc thu hồi gắn với cảnh báo, chat kèm biên lai và kết cục cùng vụ, mốc thiệt hại ngoài đời. Phần xét lại dừng vì hết giờ, phải tìm nốt trước khi tự xây phần đó.
-- **Chờ chủ dự án:** lượt chấm thử 8 cuộc, quyền ScamBranch, ngưỡng báo nhầm. Chưa gán nhãn, thiết kế hay viết hội thoại tự xây nào.
+- **Chờ chủ dự án:** lượt chấm thử 8 cuộc, có người đọc tiếng Trung hay không để xét FraudRecon, có xin COVA-X không, ngưỡng báo nhầm. Chưa gán nhãn, thiết kế hay viết hội thoại tự xây nào.
 - **Người chấm (#9670):** ít nhất bốn người, có thể hơn, và có người có thể không chấm hết. Lead đề xuất chia thành đợt 6 cặp, mỗi hội thoại hai người chấm riêng, nhắm 4 đợt và chấm thử một đợt trước. Chủ dự án chưa duyệt cách chia này, và nó tạm dừng theo #9682.
 
 ## Core
