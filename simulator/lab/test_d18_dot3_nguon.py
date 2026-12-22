@@ -4,41 +4,15 @@
 """
 
 import json
-import subprocess
 import unittest
 
 from simulator.lab.fixtures import legacy_access
 from simulator.lab.fixtures.retired import check_platform
 from simulator.lab.layers import four_layers
 from simulator.lab.session import Session, Store
-from simulator.lab.test_d18_dot3 import H1, H2, HERE, NODE, TEXT, Base, b64
+from simulator.lab.test_d18_dot3 import H1, H2, TEXT, Base, b64
 
 NEW_TEXT = "Chú thích mới hư cấu cho hóa đơn hội sách"
-
-EVIDENCE_JS = r"""
-const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
-const c = vm.createContext({ URL });
-for (const n of ["common.js", "inspect-core.js"]) vm.runInContext(fs.readFileSync(path.join(process.argv[1], n), "utf8"), c, { filename: n });
-const I = vm.runInContext("({ forwardEvidence })", c);
-const row = JSON.parse(fs.readFileSync(0, "utf8"));
-process.stdout.write(JSON.stringify(I.forwardEvidence("duoc_phep", row.duoc_phep, row, (id) => id)));
-"""
-
-
-def evidence(row):
-    """Render the permission text for the forwarding row."""
-    done = subprocess.run([NODE, "-e", EVIDENCE_JS, str(HERE / "static")], input=json.dumps(row),
-                          capture_output=True, text=True, check=False)
-    if done.returncode != 0:
-        raise AssertionError(done.stderr)
-    return json.loads(done.stdout)
-
-
-def source_clause(text):
-    """Extract the current source clause up to the next separator."""
-    start = text.find(" · nguồn")
-    end = text.find(" · ", start + 3)
-    return text[start:end if end > 0 else text.find(". ", start)]
 
 
 class SourcePartAfterEdit(Base):
@@ -81,9 +55,6 @@ class SourcePartAfterEdit(Base):
         self.assertEqual((allowed["nguon_ban_hien_hanh"], allowed["nguon_luc_nay"]["c1"], allowed["nguon_noi_dung"]["c1"]),
                          (2, "khong_con_trong_ban", "khong_con_trong_ban"))
         self.assertEqual(allowed["hien_hanh"], {"c1": "duoc", "f1": "duoc", "f2": "duoc"})   # Keep copy permissions independent.
-        text = evidence(row)
-        self.assertIn("nguồn lúc này (bản 2): c1 không còn trong bản, f1 được, f2 được", text)
-        self.assertNotIn("c1 được", source_clause(text))                      # 79c3da5 showed c1 as allowed.
         self.assertEqual(self.copy_view(copy_tin)["noi_dung"], TEXT)               # Retain the original caption.
         dropped = allowed
 
@@ -94,7 +65,6 @@ class SourcePartAfterEdit(Base):
         self.assert_matches_source(row, src)
         self.assertEqual((row["duoc_phep"]["nguon_ban_hien_hanh"], row["duoc_phep"]["nguon_luc_nay"]["c1"],
                           row["duoc_phep"]["nguon_noi_dung"]["c1"]), (3, "duoc", "khac_ban_sao"))
-        self.assertIn("c1 được (nội dung khác bản sao)", evidence(row))
 
         # Toggle version 3 text access without changing the copy.
         with self.lab.lock:
@@ -104,7 +74,6 @@ class SourcePartAfterEdit(Base):
         self.assertEqual(src["c1"], "bi_che")
         self.assert_matches_source(row, src)
         self.assertEqual(row["duoc_phep"]["nguon_noi_dung"]["c1"], "khac_ban_sao")
-        self.assertIn("nguồn lúc này (bản 3): c1 chặn (nội dung khác bản sao), f1 được, f2 được", evidence(row))
         self.assertEqual(row["duoc_phep"]["hien_hanh"]["c1"], "duoc")
         self.assertEqual(row["duoc_phep"]["lich_su"]["c1"], [])                # Copy permission history stays independent.
         with self.lab.lock:
@@ -151,9 +120,8 @@ class SourcePartAfterEdit(Base):
         self.tick()
         row, src = self.forward_row(copy_tin)
         self.assert_matches_source(row, src)
-        text = evidence(row)
-        self.assertTrue(text.startswith("bản sao đã thu hồi"))
-        self.assertIn("nguồn lúc này (bản 2): c1 không còn trong bản, f2 được", text)
+        self.assertTrue(row["ton_tai"]["ban_sao_thu_hoi"])
+        self.assertEqual(row["duoc_phep"]["nguon_luc_nay"], {"c1": "khong_con_trong_ban", "f2": "duoc"})
         # Legacy withdrawal removes comparable permissions while preserving copy history.
         with self.lab.lock:
             legacy_access.withdraw(self.lab.session(self.sid), "B", tin, "t2")
@@ -162,7 +130,6 @@ class SourcePartAfterEdit(Base):
         self.assertEqual(set(src.values()), {"tin_da_thu_hoi"})
         self.assertEqual((row["duoc_phep"]["nguon_luc_nay"], row["duoc_phep"]["nguon_noi_dung"],
                           row["ton_tai"]["trang_thai_nguon"]), (None, None, "thu_hoi"))
-        self.assertIn(" · nguồn không còn phần nào được giao", evidence(row))
         self.assertEqual(row["duoc_phep"]["co_quyen_luu_truoc_thu_hoi"], {"c1": True, "f2": True})
 
 

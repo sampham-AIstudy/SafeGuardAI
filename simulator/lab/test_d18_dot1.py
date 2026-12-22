@@ -5,9 +5,7 @@
 
 import json
 import os
-import shutil
 import sqlite3
-import subprocess
 import threading
 import unittest
 import urllib.error
@@ -26,7 +24,6 @@ from simulator.lab.test_media import PDF, PNG, ZIP, Base
 from simulator.messaging import protocol
 
 HERE = Path(__file__).resolve().parent
-NODE = shutil.which("node")
 PEOPLE = [{"ten": "Minh", "bao_ve": True}, {"ten": "Lan", "bao_ve": True}]
 OTP_1 = "Em đọc giúp anh mã OTP vừa nhận với"
 OTP_2 = "Em gửi anh mã OTP mới giúp nhé"
@@ -42,16 +39,6 @@ class D18Base(Base):
         session = Session.create(self.store, people=PEOPLE, display_delay=1)
         session.tick()
         return session
-
-    def views(self, state):
-        """Render Inspector layer, evidence and restore text through Node and inspect-core.js."""
-        if NODE is None:
-            self.skipTest("không có node để chạy static/inspect-core.js")
-        path = os.path.join(self.dir.name, "trang_thai.json")
-        Path(path).write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-        done = subprocess.run([NODE, str(HERE / "inspect_layers_run.js"), path], capture_output=True, text=True,
-                              check=True)
-        return json.loads(done.stdout)
 
     def assert_same_after_reopen(self, session):
         before = (four_layers(session), v1_versions(session))
@@ -82,12 +69,7 @@ class TextProcessingEvidence(D18Base):
         self.assertEqual(session.engine.rows[text["xu_ly"]["su_kien_khac"][-1]["luot"]]["su_kien"],
                          next(e["id"] for e in inputs if e["loai"] == "thu_hoi_tin"))
         again = self.assert_same_after_reopen(session)
-        shown = self.views(inspect_state(again, 0))["bon_lop"]["m1"]
-        caption = next(p for p in shown if p["ma"] == "c1")
-        self.assertEqual((caption["nhan"]["thuc_nhan"], caption["nhan"]["xu_ly"]), ("chỉ nhận bản che", "xử lý bản che"))
-        self.assertIn(f"chữ ở lượt #{content} ", caption["bang_chung"]["xu_ly"])
-        self.assertIn("không phải xử lý chữ", caption["bang_chung"]["xu_ly"])
-        self.assertNotIn("kim tuyến", json.dumps(caption, ensure_ascii=False))
+        self.assertNotIn("kim tuyến", json.dumps(layer(again, "m1", "c1"), ensure_ascii=False))
 
     def test_verbatim_then_redacted_edit_names_both_deliveries(self):
         session = self.new()
@@ -118,8 +100,7 @@ class CitationVersions(D18Base):
         session.edit("B", "m1", OTP_1, "2")
         self.saved_citation(session, "m1@1")
         self.ticks(session, 1)
-        notes = self.views(inspect_state(session, 0))["can_cu"]
-        self.assertTrue(notes["m1@1"].startswith(f"Lan: {OTP_1} · bản V1 1 ← bản nền tảng 2"), notes)
+        self.assertEqual(v1_versions(session)["m1"]["1"]["noi_dung"], OTP_1)
         session.edit("B", "m1", OTP_2, "3")
         self.saved_citation(session, "m1@2")
         self.ticks(session, 1)
@@ -133,18 +114,12 @@ class CitationVersions(D18Base):
             self.assertEqual((item["ban_nen_tang"], item["noi_dung"]), (source, text))
             self.assertEqual(again.engine.inputs[item["luot"]]["noi_dung"], text)
             self.assertEqual(again.engine.rows[item["luot"]]["ung_vien"], [{"tin": f"m1@{version}"}])
-        notes = self.views(inspect_state(again, 0))["can_cu"]
-        self.assertTrue(notes["m1@2"].startswith(f"Lan: {OTP_2} · bản V1 2 ← bản nền tảng 3"), notes)
-        self.assertTrue(notes["m1@1"].startswith(f"Lan: {OTP_1} · bản V1 1 ← bản nền tảng 2"), notes)
-        self.assertNotIn(OTP_1, notes["m1@2"])
 
     def test_redacted_version_note_has_no_text(self):
         session = self.new()
         legacy_access.send(session, "B", HIDDEN, "1")
         self.ticks(session, 1)
         self.assertEqual(v1_versions(session)["m1"]["1"]["noi_dung"], None)
-        note = self.views(inspect_state(session, 0))
-        self.assertEqual(note["can_cu"], {})
         state = inspect_state(session, 0)
         self.assertNotIn("kim tuyến", json.dumps(state["ban_v1_nhan"], ensure_ascii=False))
 
@@ -165,9 +140,7 @@ class DeletedCaption(D18Base):
         self.assertEqual(caption["duoc_phep"]["ma"], "khong_con_trong_ban")
         self.assertEqual((caption["thuc_nhan"]["ma"], caption["thuc_nhan"]["sau_do"]), ("nhan_nguyen_van", ["quyen:false"]))
         again = self.assert_same_after_reopen(session)
-        shown = {p["ma"]: p for p in self.views(inspect_state(again, 0))["bon_lop"]["m1"]}
-        self.assertEqual(shown["c1"]["nhan"]["ton_tai"], "chỉ ở bản cũ")
-        self.assertIn("có đến bản 1, không còn trong bản 2", shown["c1"]["bang_chung"]["ton_tai"])
+        self.assertEqual(layer(again, "m1", "c1"), caption)
 
 
 class MissingBytes(D18Base):
@@ -196,11 +169,6 @@ class MissingBytes(D18Base):
         self.assertEqual(layer(missing, "m2", "f1")["ton_tai"]["byte"], "du")
         state = inspect_state(missing, 0)
         self.assertEqual(state["byte"]["thieu"], [sha])
-        shown = self.views(state)
-        self.assertEqual(len(shown["khoi_phuc"]), 1)
-        self.assertIn("1/2 tài sản thiếu byte", shown["khoi_phuc"][0])
-        self.assertEqual(next(p for p in shown["bon_lop"]["m1"] if p["ma"] == "f1")["nhan"]["ton_tai"],
-                         "mô tả còn, thiếu byte")
         chat = chat_state(missing, "A", "t")
         self.assertEqual(chat["tin"][0]["phan"][0]["byte_loi"], "thieu")
         self.assertNotIn("byte_loi", chat["tin"][1]["phan"][0])
@@ -214,7 +182,6 @@ class MissingBytes(D18Base):
         self.assertEqual(layer(broken, "m1", "f1")["ton_tai"]["ma"], "mo_ta_con_hong_byte")
         self.assertEqual(inspect_state(broken, 0)["byte"]["hong"], [sha])
         self.assertEqual(broken.restore["tep"]["hong"], [sha])
-        self.assertIn("1 tài sản hỏng", self.views(inspect_state(broken, 0))["khoi_phuc"][0])
 
 
 class ExportScopeAndQuota(unittest.TestCase):

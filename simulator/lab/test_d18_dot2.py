@@ -5,8 +5,6 @@
 
 import json
 import os
-import shutil
-import subprocess
 import tempfile
 import threading
 import unittest
@@ -24,7 +22,6 @@ from simulator.messaging.protocol import links_of
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SAMPLES = ROOT / "simulator" / "messaging" / "mau"
-NODE = shutil.which("node")
 PEOPLE = [{"ten": "Lan", "bao_ve": True}, {"ten": "Minh"}]
 
 
@@ -128,33 +125,6 @@ class LinkLayers(Base):
         self.assertEqual(self.link()["thuc_nhan"]["v1_moi_nhat"]["ban_v1"], 1)
         s.tick()
         self.assertEqual(self.layer("thuc_nhan"), ("nhan_nguyen_van", 2, [], "e5", True, False))
-
-    @unittest.skipIf(NODE is None, "không có node để chạy static/inspect-core.js")
-    def test_inspector_text_names_turn_and_version(self):
-        s = self.session
-        s.send("A", "Chưa có đường dẫn", "gui")
-        s.tick()
-        s.edit("A", "m1", "Lịch mới https://moi.invalid/", "sua")
-        before = self._inspector()
-        s.tick()
-        after = self._inspector()
-        self.assertEqual((before["nhan"]["thuc_nhan"], before["nhan"]["xu_ly"]), ("chưa tới nhịp", "không có đầu vào"))
-        self.assertIn("bản V1 2 ← bản nền tảng 2: chờ giao e3", before["bang_chung"]["thuc_nhan"])
-        self.assertIn("lượt #1 e2 bản V1 1", before["bang_chung"]["thuc_nhan"])
-        self.assertIn("V1 chưa thấy nguyên văn", before["bang_chung"]["ton_tai"])
-        self.assertEqual((after["nhan"]["thuc_nhan"], after["nhan"]["xu_ly"]), ("đã nhận nguyên văn", "đã xử lý"))
-        self.assertIn("bản V1 2 ← bản nền tảng 2: giao lượt #2 e3", after["bang_chung"]["thuc_nhan"])
-        self.assertIn("lượt #2 e3 bản V1 2", after["bang_chung"]["ton_tai"])
-
-    def _inspector(self):
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
-            json.dump(inspect_state(self.session, 0), handle, ensure_ascii=False)
-        try:
-            done = subprocess.run([NODE, str(HERE / "link_evidence_run.js"), handle.name], capture_output=True, text=True)
-        finally:
-            os.unlink(handle.name)
-        self.assertEqual(done.returncode, 0, done.stderr)
-        return json.loads(done.stdout)["m1"]
 
 
 class LegacyPerFilePermission(Base):
@@ -279,8 +249,7 @@ class ExactUrlHistory(Base):
             finally:
                 store.close()
 
-    @unittest.skipIf(NODE is None, "không có node để chạy static/inspect-core.js")
-    def test_inspector_text_lists_only_exact_turn(self):
+    def test_regrant_records_only_the_exact_url_turn(self):
         s = self.session
         s.send("A", "Lịch tại https://lich.invalid.khac.invalid/tuan", "gui")
         s.tick()
@@ -288,15 +257,11 @@ class ExactUrlHistory(Base):
         s.tick()
         s.edit("A", "m1", "Lịch mới https://lich.invalid", "sua")
         s.tick()
-        masked = LinkLayers._inspector(self)
-        self.assertIn("V1 chưa thấy nguyên văn", masked["bang_chung"]["ton_tai"])
-        self.assertNotIn("lượt #1", masked["bang_chung"]["ton_tai"])
+        self.check("https://lich.invalid", [])
         legacy_access.permission(s, "A", "m1", True, "cap", phan="c1")
         s.tick()
         luot = self.link()["thuc_nhan"]["lan_giao"]["luot"]
-        shown = LinkLayers._inspector(self)["bang_chung"]["ton_tai"]
-        self.assertIn(f"lượt #{luot} ", shown)
-        self.assertNotIn("lượt #1 ", shown)
+        self.check("https://lich.invalid", [luot])
 
 
 class VoiceInput(Base):

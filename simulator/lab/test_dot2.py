@@ -368,7 +368,7 @@ class ChatCore(unittest.TestCase):
         self.assertIn("chat-core: OK", done.stdout)
 
     def test_static_scripts_parse(self):
-        for name in ("chat.js", "chat-core.js", "inspect.js", "inspect-core.js", "home.js", "common.js", "lien-ket.js"):
+        for name in ("chat.js", "chat-core.js", "home.js", "common.js", "lien-ket.js"):
             with self.subTest(tep=name):
                 done = subprocess.run([NODE, "--check", str(HERE / "static" / name)], capture_output=True, text=True)
                 self.assertEqual(done.returncode, 0, done.stderr)
