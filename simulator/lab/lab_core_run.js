@@ -127,6 +127,8 @@ assert.equal(C.cutAt(null), null);
   assert.equal(C.systemLine({ loai: "quyen", nguoi: "B", tin: "m2", phan: "f1", doc_duoc: false }, people), "Sỏi rút quyền đọc tệp m2");
   assert.equal(C.systemLine({ loai: "quyen", nguoi: "B", tin: "m2", phan: "c1", doc_duoc: true }, people), "Sỏi cấp lại quyền đọc chữ m2");
   assert.equal(C.systemLine({ loai: "thu_hoi_tin", nguoi: "B", tin: "m5" }, people), "Sỏi thu hồi m5");
+  // An edit line names the message and version, never its content.
+  assert.equal(C.systemLine({ loai: "sua", nguoi: "B", tin: "m1", ban: 2, phan: [{ ma: "c1", loai: "chu", noi_dung: "KÍN" }] }, people), "Sỏi sửa m1 → bản 2");
 }
 
 // Mốc that lost a source because of a withdrawal or a recall.

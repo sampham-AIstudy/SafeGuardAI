@@ -815,7 +815,7 @@ function mocMessage(pid) {
   const items = coreEvents().filter((ev) => mine.has(convOfEvent(ev))).map((ev) => {
     const c = C.cells(ev, stepItem(ev.moc));
     return { moc: ev.moc, loai: ev.loai, tin: ev.tin || null, ban: ev.ban || null, hoi_thoai: convOfEvent(ev),
-      dong: ev.loai === "tin" || ev.loai === "sua" ? null : C.systemLine(ev, people()), re: c.re, rv: c.rv };
+      dong: ev.loai === "tin" ? null : C.systemLine(ev, people()), re: c.re, rv: c.rv };
   });
   return { type: "lab-moc", items, vach: modeMarks(), chon: S.open ? S.moc : null, ten: entry ? entry.ten || entry.ma : "", mo: overviewStale(), core: true };
 }

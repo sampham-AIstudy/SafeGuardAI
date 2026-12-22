@@ -135,4 +135,28 @@ assert.deepEqual(CP.pendingFileFlags([], { stage: "nghe_lai", doc: false }), [fa
 assert.deepEqual(CP.voicePermissions({ stage: "nghe_lai", doc: false }), { f1: false });
 assert.equal(CP.shareLabel(true, CP.pendingFileFlags([], { stage: "nghe_lai", doc: false })).text, "🛡 Safeguard đọc chữ");
 
+// #9354: an edit after the version changed keeps its own place. Read the chat as [mốc or mark text] from top to bottom.
+{
+  const it = (moc, loai, tin, conv = "h1") => ({ moc, loai, tin, hoi_thoai: conv, dong: loai === "tin" ? null : `${loai} ${tin || ""}`.trim(), rv: false });
+  const read = (items, marks, tins) => {
+    const { sent, lines } = C.placeMoc(items, marks, "h1"), queue = [...lines], out = [];
+    const flush = (to) => { while (queue.length && queue[0].at < to) { const q = queue.shift(); out.push(q.mark ? q.mark.text : q.item.moc); } };
+    for (const tin of tins) { flush(sent.get(tin).moc); out.push(sent.get(tin).moc); }
+    flush(Infinity);
+    return out;
+  };
+  const base = [it(1, "mo_hoi_thoai"), it(2, "mo_hoi_thoai", null, "h2"), it(3, "tin", "m1"), it(4, "sua", "m1")];
+  // m1 on A, choose B, edit m1: B rebuilds 1–3 and handles the edit live.
+  assert.deepEqual(read(base, [{ at: 0.5, text: "B dựng lại" }, { at: 3.5, text: "B trực tiếp" }], ["m1"]), ["B dựng lại", 1, 3, "B trực tiếp", 4]);
+  // Back to A, then send m2: A rebuilds only the edit.
+  const more = [...base, it(5, "tin", "m2")];
+  assert.deepEqual(read(more, [{ at: 3.5, text: "A dựng lại" }, { at: 4.5, text: "A trực tiếp" }], ["m1", "m2"]), [1, 3, "A dựng lại", 4, "A trực tiếp", 5]);
+  // Several edits of an old message after a newer one, then a recall: each mốc once, in order.
+  const many = [...more, it(6, "sua", "m1"), it(7, "sua", "m1"), it(8, "thu_hoi_tin", "m1")];
+  assert.deepEqual(read(many, [], ["m1", "m2"]), [1, 3, 4, 5, 6, 7, 8]);
+  // Malformed marks are dropped; no list means no marks at all.
+  assert.deepEqual(read(base, [null, { at: "1", text: "x" }, { at: 1 }], ["m1"]), [1, 3, 4]);
+  assert.deepEqual(plain(C.placeMoc(null, undefined, "h1").lines), []);
+}
+
 process.stdout.write("chat-core: OK\n");

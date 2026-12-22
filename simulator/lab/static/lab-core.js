@@ -443,6 +443,7 @@ const LabCore = (() => {
     const part = typeof ev.phan === "string" ? (ev.phan.startsWith("c") ? "chữ" : "tệp") : "";
     switch (ev.loai) {
       case "mo_hoi_thoai": return `${who || "Nền tảng"} mở hội thoại`;
+      case "sua": return `${who ? who + " sửa" : "Sửa"} ${ev.tin} → bản ${ev.ban}`;
       case "quyen": return `${who ? who + " " : ""}${ev.doc_duoc ? "cấp lại" : "rút"} quyền đọc ${part} ${ev.tin}`.replace(/\s+/g, " ").trim();
       case "thu_hoi_tin": return `${who ? who + " " : ""}thu hồi ${ev.tin}`;
       default: return eventLabel(ev, people, []).title;

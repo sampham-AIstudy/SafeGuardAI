@@ -171,15 +171,7 @@ window.addEventListener("message", (event) => {
 // Marks for the conversation on screen, from the Lab page's content-free list (ordered by mốc).
 function labMarks() {
   if (!EMBED || !labMoc || !state) return null;
-  const here = state.hoi_thoai;
-  const items = labMoc.items.filter((i) => !here || i.hoi_thoai === here);
-  const byTin = new Map(), first = new Map();
-  for (const i of items) {
-    if (!i.tin || (i.loai !== "tin" && i.loai !== "sua")) continue;
-    byTin.set(i.tin, i);                       // Latest version of the message.
-    if (!first.has(i.tin)) first.set(i.tin, i.moc);   // Its place in time: when it was sent.
-  }
-  return { byTin, first, sys: items.filter((i) => i.dong), vach: (Array.isArray(labMoc.vach) ? labMoc.vach : []).filter((v) => v && Number.isFinite(v.at) && typeof v.text === "string"), chon: labMoc.chon, ten: labMoc.ten, stale: !!labMoc.mo };
+  return { ...ChatCore.placeMoc(labMoc.items, labMoc.vach, state.hoi_thoai), chon: labMoc.chon, stale: !!labMoc.mo };
 }
 
 function pickMoc(moc) {
@@ -598,24 +590,24 @@ function renderMessages() {
   box.removeAttribute("aria-busy");
   box.replaceChildren();
   if (!state.tin.length) box.append(el("div", { class: "empty small" }, "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
-  // Lab marks: platform lines and the live/replay divider go in mốc order between messages. They carry no keys, so
-  // focus and receipt code that scans rows by data-tin skips them.
+  // Lab marks: platform lines, edits and the live/replay divider go in mốc order between messages. They carry no
+  // message key, so focus and receipt code that scans rows by data-tin skips them.
   const marks = labMarks();
   // Each line comes from the Lab page and says how the selected version handled the mốc after it, or when it was chosen.
-  const queue = marks ? [...marks.sys.map((i) => ({ at: i.moc, i })), ...marks.vach.map((v) => ({ at: v.at, line: v }))].sort((a, b) => a.at - b.at) : [];
+  const queue = marks ? [...marks.lines] : [];
   const flush = (upTo) => {
     while (queue.length && queue[0].at < upTo) {
-      const q = queue.shift();
-      if (q.line) box.append(el("div", { class: `moc-divider${q.line.mode ? "" : " chon"}`, role: "separator" }, el("span", {}, q.line.text)));
-      else box.append(el("button", { type: "button", class: `sys-line${q.i.moc === marks.chon ? " moc-on" : ""}${marks.stale ? " stale" : ""}`,
-        title: `Mở mốc ${q.i.moc} trong Inspector`, onclick: pickMoc(q.i.moc) }, el("span", { class: "moc-no" }, `${q.i.rv ? "▲ " : ""}mốc ${q.i.moc}`), q.i.dong));
+      const { mark, item } = queue.shift();
+      if (mark) box.append(el("div", { class: `moc-divider${mark.mode ? "" : " chon"}`, role: "separator" }, el("span", {}, mark.text)));
+      else box.append(el("button", { type: "button", class: `sys-line${item.moc === marks.chon ? " moc-on" : ""}${marks.stale ? " stale" : ""}`, dataset: { moc: item.moc },
+        title: `Mở mốc ${item.moc} trong Inspector${item.rv ? " · cần xét lại" : ""}`, onclick: pickMoc(item.moc) }, el("span", { class: "moc-no" }, `${item.rv ? "▲ " : ""}mốc ${item.moc}`), item.dong));
     }
   };
   for (const m of state.tin) {
-    const mark = marks?.byTin.get(m.tin) || null;
-    if (marks && marks.first.has(m.tin)) flush(marks.first.get(m.tin));
+    const mark = marks?.sent.get(m.tin) || null;   // The mốc that sent it. Edits have their own lines below.
+    if (mark) flush(mark.moc);
     const mine = m.cua_toi;
-    const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}${backJump && backJump.tin === m.tin ? " flash" : ""}${mark && marks.chon !== null && (mark.moc === marks.chon || marks.first.get(m.tin) === marks.chon) ? " moc-on" : ""}`,
+    const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}${backJump && backJump.tin === m.tin ? " flash" : ""}${mark && mark.moc === marks.chon ? " moc-on" : ""}`,
       "aria-current": backJump && backJump.tin === m.tin ? "true" : null, dataset: { tin: m.tin, key: `${m.tin}@${m.ban}` } });
     if (editing === m.tin) {
       const hasFile = (m.phan || []).some((p) => p.loai === "tep");
@@ -641,7 +633,7 @@ function renderMessages() {
     const blocked = blockedParts(m);
     row.append(el("div", { class: "meta" },
       el("span", { title: `${m.tin} · bản ${m.ban}` }, fmtClock(m.wall)),
-      mark ? el("button", { type: "button", class: `moc-badge${mark.rv ? " rv" : ""}${marks.stale ? " stale" : ""}`, title: `Mở mốc ${mark.moc} trong Inspector${mark.rv ? " · cần xét lại" : ""}`,
+      mark ? el("button", { type: "button", class: `moc-badge${mark.rv ? " rv" : ""}${marks.stale ? " stale" : ""}`, title: `Mở mốc ${mark.moc} trong Inspector${m.ban > 1 ? " · lúc gửi, trước khi sửa" : ""}${mark.rv ? " · cần xét lại" : ""}`,
         onclick: pickMoc(mark.moc) }, `${mark.rv ? "▲ " : ""}mốc ${mark.moc}`) : null,
       m.da_sua ? el("span", {}, "đã sửa") : null,
       receiptNode(m),

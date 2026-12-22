@@ -322,6 +322,19 @@ var ChatCore = (function () {
     return !source || source.thu_hoi ? "mat" : "con";
   }
 
-  return { sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
+  // Where the Lab page's mốc go in one conversation. Every mốc has exactly one place, in mốc order: a message
+  // carries the mốc that sent it, and everything later (an edit, a permission change, a recall) is a line of its own.
+  // An edit must not move onto the bubble: the version chosen may have changed between sending and editing.
+  // Returns sent: Map(tin -> its sending mốc) and lines: [{ at, item } | { at, mark }] sorted by position.
+  function placeMoc(items, marks, conv) {
+    const here = (items || []).filter((i) => !conv || i.hoi_thoai === conv);
+    const sent = new Map(here.filter((i) => i.loai === "tin" && i.tin).map((i) => [i.tin, i]));
+    const lines = here.filter((i) => i.loai !== "tin" && i.dong).map((item) => ({ at: item.moc, item }));
+    for (const mark of Array.isArray(marks) ? marks : [])
+      if (mark && Number.isFinite(mark.at) && typeof mark.text === "string") lines.push({ at: mark.at, mark });
+    return { sent, lines: lines.sort((a, b) => a.at - b.at) };
+  }
+
+  return { placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, sendPermissions, pendingFileFlags, voicePermissions, shareLabel, fmtSize, fmtDuration,
     micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardLive, forwardBody };
 })();
