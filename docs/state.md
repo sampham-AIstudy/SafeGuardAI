@@ -2,7 +2,13 @@
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-## [Lab theo phiên](project/lab-phien-core.md) (#8902, #9019) · Đã nghiệm thu giao diện mới
+## Evaluation · Đang thảo luận, chưa giao việc xây (#9580, #9597)
+
+Chủ dự án tạm khép Lab để chuyển sang Evaluation, phát sinh thì làm tiếp. Cảnh báo được tính là kịp khi đến trước lúc người dùng bị thiệt hại về tài sản, như mất tiền hoặc bị chiếm máy. Chủ dự án còn băn khoăn hội đồng có chấp nhận bộ đo tự xây hay không, nên chưa duyệt bộ hội thoại dựng.
+
+Khảo sát của Researcher và Engineer, có Reviewer phản biện, thống nhất bảy bộ hiện có chỉ đo từng kỹ năng. Còn thiếu chấm sau từng tin, cặp lừa đảo và lành cùng bối cảnh, xét lại sau sửa hoặc thu hồi, chấm căn cứ và đầu vào chung với Lab. ICFD-31k không làm bộ đo chính theo [bản kiểm cũ](../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md). Reviewer tái hiện lỗi hệ chết giữa lúc phát hội thoại làm lượt chạy không chấm được, chưa sửa.
+
+## [Lab theo phiên](project/lab-phien-core.md) (#8902, #9019) · Tạm khép, đã nghiệm thu giao diện mới
 
 Chủ dự án duyệt cải tạo Lab. Mỗi phiên vào thẳng Chat, đổi vai trong phiên và có một Inspector. Khi tạo phiên, Lab tự chọn Core mới nhất. Chọn bản nào thì bản đó dựng lại toàn bộ lịch sử được phép, lưu riêng theo phiên và phiên bản. Ngoài chế độ kiểm kỹ thuật, khi chưa có Core thì Lab chỉ hiện Chat. Hai bộ xử lý thử A và B chỉ kiểm luồng dữ liệu. Đường chạy Core cũ trong Lab và phát lại đã bị chặn.
 
