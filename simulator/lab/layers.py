@@ -86,7 +86,7 @@ def _existence(message: dict, part: dict, byte_state: dict) -> dict:
 
 def _permission(message: dict, code: str) -> dict:
     history = _history(message, code)
-    if message["thu_hoi"]:
+    if message["thu_hoi"] and not message.get("giu_noi_dung"):
         return {"ma": "tin_da_thu_hoi", "lich_su": history}
     if not _in_current(message, code):
         # The gate rejects obsolete parts. Retain flags only for comparison.
@@ -205,7 +205,13 @@ def four_layers(session) -> dict:
     version_map = session.projection.version_map if session.rich else {}
     byte_state = session.byte_problems() if hasattr(session, "byte_problems") else {}
     out = {}
-    for tin, message in session.messages().items():
+    messages = session.messages()
+    if session.rich:
+        for tin, event_id in session.retained.items():
+            message = messages[tin]
+            if message["thu_hoi"] and message["thu_hoi"]["id"] == event_id:
+                message["giu_noi_dung"] = True
+    for tin, message in messages.items():
         if not message["ban"]:
             continue
         parts = []
@@ -233,7 +239,7 @@ def four_layers(session) -> dict:
         if getattr(session, "v3", False):
             out[tin]["hoi_thoai"] = message.get("hoi_thoai")
         if getattr(session, "v2", False):
-            out[tin]["khac"] = _extras(session, session.messages(), message, text, parts, log)
+            out[tin]["khac"] = _extras(session, messages, message, text, parts, log)
     return out
 
 
@@ -303,15 +309,16 @@ def _forward_layers(messages: dict, message: dict, unsupported: dict, rows: list
     codes = list(copied)
     by_code = {r["ma"]: r for r in rows}
     withdrawn = bool(message["thu_hoi"])
-    live = state not in ("khong_co", "thu_hoi")
+    live = state not in ("khong_co", "thu_hoi") or (state == "thu_hoi" and source.get("giu_noi_dung"))
     now = {p["ma"]: p for p in source["ban"][-1].get("phan", [])} if live else {}
-    allowed = {"ma": "tin_da_thu_hoi" if withdrawn else "quyen_rieng_o_dich",
+    removed = withdrawn and not message.get("giu_noi_dung")
+    allowed = {"ma": "tin_da_thu_hoi" if removed else "quyen_rieng_o_dich",
                "hien_hanh": {c: by_code[c]["duoc_phep"]["ma"] if c in by_code else _permission(message, c)["ma"]
                              for c in codes},
                "lich_su": {c: _history(message, c) for c in codes},
                # Use effective permissions from _permission for the current source part.
                # Removed parts report khong_con_trong_ban regardless of stored flags.
-               # Withdrawn sources no longer deliver parts or provide comparable permissions.
+               # Only legacy withdrawals prevent comparison with the source.
                "nguon_luc_nay": {c: _permission(source, c)["ma"] for c in codes} if live else None,
                "nguon_ban_hien_hanh": source["ban"][-1]["ban"] if live else None,
                # Compare current source text or byte asset against the retained copy.

@@ -154,7 +154,8 @@ class Forward(Base):
         self.assertEqual(view["nguon"]["trang_thai"], "thu_hoi")
         self.assertFalse(view["nguon"]["dieu_huong"])
         row = next(x for x in four_layers(session)[copy_tin]["khac"] if x["loai"] == "chuyen_tiep")
-        self.assertEqual((row["ton_tai"]["trang_thai_nguon"], row["duoc_phep"]["nguon_luc_nay"]), ("thu_hoi", None))
+        self.assertEqual(row["ton_tai"]["trang_thai_nguon"], "thu_hoi")
+        self.assertEqual(row["duoc_phep"]["nguon_luc_nay"], {"c1": "duoc", "f1": "duoc"})
 
     def test_copy_withdrawn_alone_and_not_editable(self):
         session = self.new()

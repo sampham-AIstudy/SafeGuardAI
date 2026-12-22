@@ -51,19 +51,6 @@ CREATE TABLE IF NOT EXISTS truy_cap(phien TEXT, so INTEGER, wall INTEGER, vai TE
 """
 
 
-# One policy for Core history, saved results, memory and file access. Chat always uses platform truth.
-REMOVE_WITHDRAWN = True
-
-
-def safeguard_platform(platform: PlatformState) -> PlatformState:
-    """Read-only view. A withdrawal remains an event even if the retention policy changes."""
-    if REMOVE_WITHDRAWN:
-        return platform
-    view = copy.copy(platform)
-    view.messages = {tin: {**message, "thu_hoi": None} for tin, message in platform.messages.items()}
-    return view
-
-
 class Refused(Exception):
     """Server rejection before an operation becomes a platform event."""
 
@@ -132,6 +119,7 @@ class Session:
         self.platform = PlatformState()          # Platform truth for lab-messaging/1.
         self.projection = V1Projection()         # chieu-v1/1 projection into the engine stream.
         self.platform_count = 0                  # Persisted platform event count.
+        self.retained: dict[str, str] = {}       # Message -> exact withdrawal event retained for Safeguard.
         self.event_wall: dict[str, int] = {}     # Platform event ID to server receipt time.
         self.projection_mismatch: int | None = None
         self.byte_state: dict[str, str] = {}     # SHA-256 to thieu or hong for verified inaccessible bytes.
@@ -249,6 +237,8 @@ class Session:
             derived = []
             for event in op["du_lieu"]["nen_tang"]:
                 self.platform.apply(event)
+                if event["loai"] == "thu_hoi_tin" and op["du_lieu"].get("giu_cho_safeguard") is True:
+                    self.retained[event["tin"]] = event["id"]
                 self.event_wall[event["id"]] = op["wall"]
                 derived.extend(self.projection.project(event, self.platform))
             self.platform_count += len(op["du_lieu"]["nen_tang"])
@@ -352,7 +342,7 @@ class Session:
 
     # Recording actions
     def _record(self, kind: str, who: str | None, request: str, events: list[dict], result: dict,
-                tick: int | None = 0, blobs: list[tuple[str, bytes, str]] = ()) -> dict:
+                tick: int | None = 0, blobs: list[tuple[str, bytes, str]] = (), *, retain_withdrawal: bool = False) -> dict:
         """Project platform events on a copy. Commit events, V1 projection and new file
         bytes in one SQLite transaction or leave the session unchanged."""
         wall = time.time_ns()
@@ -368,6 +358,10 @@ class Session:
                 state.apply(event)
                 derived.extend(projection.project(event, state))
             data = {"su_kien": derived, "nen_tang": platform}
+            if retain_withdrawal:
+                # Persist in the same operation, outside the shared messaging protocol.
+                # A missing marker always means the original removal policy.
+                data["giu_cho_safeguard"] = True
         else:
             counter = sum(len(op["du_lieu"].get("su_kien", [])) for op in self.ops)
             stamped = [{"id": f"e{counter + offset + 1}", **event, "gio_phat": tick, "gio_giao": tick}
@@ -692,7 +686,7 @@ class Session:
         message = self._own(who, tin, "thu_hoi", request)
         event = {"loai": "thu_hoi_tin", "hoi_thoai": message.get("hoi_thoai") or CONV, "tin": tin, "nguoi_gui": who}
         return self._record("thu_hoi", who, request, [event], {"tin": tin, "nhip": self.open_tick},
-                            tick=self.open_tick)["ket_qua"]
+                            tick=self.open_tick, retain_withdrawal=True)["ket_qua"]
 
     def forward(self, who: str, tin: str, dest, codes, request: str, *, seen_version=None) -> dict:
         """Copy selected current parts without granting access to the original conversation."""
@@ -807,11 +801,43 @@ class Session:
         return {"tong": len(assets), "byte": sum(a["kich_thuoc"] for a in assets.values()), "thieu": missing,
                 "hong": broken, "khop": not missing and not broken}
 
+    def safeguard_platform(self, state: PlatformState | None = None) -> PlatformState:
+        """Read-only access projection for one prefix. Never change Chat or the cached replay."""
+        state = self.platform if state is None else state
+        if not self.retained:
+            return state
+        view = copy.copy(state)
+        view.messages = state.messages.copy()
+        for tin, event_id in self.retained.items():
+            message = state.messages.get(tin)
+            if message and message["thu_hoi"] and message["thu_hoi"]["id"] == event_id:
+                # PlatformState.access checks the withdrawal before individual legacy restrictions.
+                # Lift only that first check and keep the effective milestone for Core history.
+                view.messages[tin] = {**message, "thu_hoi": None, "moc_thu_hoi": int(event_id[1:])}
+        return view
+
+    def withdrawal_status(self, event: dict) -> dict:
+        if event["loai"] != "thu_hoi_tin":
+            return {}
+        return self._withdrawal_info(event["tin"], event["id"])
+
+    def _withdrawal_info(self, tin: str, event_id: str) -> dict:
+        return {"thu_hoi": True, "moc_thu_hoi": int(event_id[1:]), "giu_noi_dung": self.retained.get(tin) == event_id}
+
+    def safeguard_view(self) -> list[dict]:
+        messages = self.safeguard_platform().safeguard_view()
+        for item in messages:
+            tin = item["tin"]
+            withdrawal = self.platform.messages[tin]["thu_hoi"]
+            if withdrawal:
+                item.update(self._withdrawal_info(tin, withdrawal["id"]))
+        return messages
+
     def fetch(self, role: str, who: str | None, tin: str, code: str, source: str) -> tuple[dict, bytes]:
         """Gate file access and record allowed and blocked reads in truy_cap."""
         if not self.rich:
             raise Refused("phien_cu_chi_van_ban", STATUS["phien_cu_chi_van_ban"])
-        platform = safeguard_platform(self.platform) if role == SAFEGUARD else self.platform
+        platform = self.safeguard_platform() if role == SAFEGUARD else self.platform
         part, reason = platform.access(role, str(tin), str(code))
         data = None
         if part is not None and part["loai"] != "tep":

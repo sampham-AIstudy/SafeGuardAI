@@ -1,4 +1,4 @@
-"""Build pre-#9409 logs for compatibility tests only. No server routes use this module."""
+"""Build legacy logs for compatibility tests only. No server routes use this module."""
 
 from unittest.mock import patch
 
@@ -37,3 +37,9 @@ def blocked_parts(session, blocked):
 def send(session, who, text, request, *, blocked=("c1",), **kwargs):
     with blocked_parts(session, blocked):
         return session.send(who, text, request, **kwargs)
+
+
+def withdraw(session, who, tin, request):
+    """A pre-#9503 withdrawal had no Lab retention marker."""
+    event = {"loai": "thu_hoi_tin", "hoi_thoai": session.messages()[tin]["hoi_thoai"], "tin": tin, "nguoi_gui": who}
+    session._record("thu_hoi", who, request, [event], {"tin": tin, "nhip": session.open_tick}, tick=session.open_tick)

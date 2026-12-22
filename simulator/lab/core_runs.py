@@ -4,7 +4,7 @@ Each selected version owns one cursor, memory and sequence of steps per session.
 resumes its own missing suffix. A step completed after deselection is saved without reaching policy.
 Reconstructed decisions never go to Chat.
 
-New messages supply every part. Withdrawals scrub every version. Historical permission events remain
+New messages supply every part. New withdrawals retain evidence for every version. Historical permission events remain
 ordered and enforce the original limits on both historical and current reads.
 """
 
@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass
 
 from simulator.lab.lab_thu import LABEL as TEST_LABEL, TestProcessor
-from simulator.lab.session import SAFEGUARD, Refused, _dumps, safeguard_platform
+from simulator.lab.session import SAFEGUARD, Refused, _dumps
 from simulator.messaging.state import PlatformState
 
 CORE_KINDS = ("mo_hoi_thoai", "tin", "sua", "thu_hoi_tin", "quyen")
@@ -85,7 +85,7 @@ def _num(tin: str) -> int:
 
 
 def hidden_now(platform: PlatformState) -> dict:
-    """(tin, None) for withdrawn messages and (tin, ma) for parts Safeguard may no longer read."""
+    """In the Safeguard view only legacy withdrawals or denied parts make a source unavailable."""
     out = {}
     for tin, message in platform.messages.items():
         if message["thu_hoi"]:
@@ -120,7 +120,8 @@ def gate_view(state: PlatformState, now: PlatformState, blocked: dict) -> tuple[
             continue
         current = now.messages.get(tin) or {}
         if message["thu_hoi"]:
-            view.append({"tin": tin, "hoi_thoai": message.get("hoi_thoai"), "thu_hoi": True})
+            view.append({"tin": tin, "hoi_thoai": message.get("hoi_thoai"), "thu_hoi": True,
+                         "moc_thu_hoi": int(message["thu_hoi"]["id"][1:]), "giu_noi_dung": False})
             continue
         version = message["ban"][-1]
         withdrawn_now = bool(current.get("thu_hoi"))
@@ -139,6 +140,8 @@ def gate_view(state: PlatformState, now: PlatformState, blocked: dict) -> tuple[
                 changed.append(item)
         entry = {"tin": tin, "ban": version["ban"], "su_kien": version["id"], "hoi_thoai": message.get("hoi_thoai"),
                  "nguoi_gui": message["nguoi_gui"] if any("an" not in p for p in parts) else None, "phan": parts}
+        if "moc_thu_hoi" in message:
+            entry.update(thu_hoi=True, moc_thu_hoi=message["moc_thu_hoi"], giu_noi_dung=True)
         if "tra_loi" in message:
             entry["tra_loi"] = {"tin": message["tra_loi"].get("tin"), "ban": message["tra_loi"].get("ban")}
         if "chuyen_tiep" in message:
@@ -189,6 +192,7 @@ def gate_event(event: dict, moc: int, view: list) -> dict:
 
 def assert_no_future(view: list, event: dict, moc: int) -> None:
     ids = [m["su_kien"] for m in view if m.get("su_kien")] + [event["id"]]
+    ids.extend(f"p{m['moc_thu_hoi']}" for m in view if "moc_thu_hoi" in m)
     late = [i for i in ids if int(i[1:]) > moc]
     if late:
         raise AssertionError(f"input for moc {moc} contains later events {late}")
@@ -232,15 +236,16 @@ def scrub_input(record: dict, hidden: dict, removed: set) -> dict:
     return record
 
 
-def event_meta(event: dict, moc: int, platform: PlatformState, hidden: dict) -> dict:
+def event_meta(event: dict, moc: int, session, hidden: dict) -> dict:
     """Describe permission at arrival, independently of whether the source is still readable."""
     out = {"moc": moc, "id": event["id"], "loai": event["loai"], "hoi_thoai": event.get("hoi_thoai"),
            "nhip": event.get("gio_phat"), "nguoi": event.get("nguoi"), "giao_core": event["loai"] in CORE_KINDS}
+    out.update(session.withdrawal_status(event))
     for key in ("tin", "ban", "phan", "doc_duoc"):
         if key in event:
             out[key] = copy.deepcopy(event[key])
     if isinstance(out.get("phan"), list):
-        changes = platform.messages[out["tin"]]["quyen"]
+        changes = session.platform.messages[out["tin"]]["quyen"]
         if changes:
             out["quyen_khi_den"] = {}
         for index, part in enumerate(out["phan"]):
@@ -421,7 +426,7 @@ class Runs:
         sid = session.id
         if self.selection(sid) is None:
             return
-        hidden = hidden_now(safeguard_platform(session.platform))
+        hidden = hidden_now(session.safeguard_platform())
         key = frozenset(hidden.items())
         if self.hidden.get(sid) != key:
             for (owner, _), memory in self.active.items():
@@ -534,11 +539,12 @@ class Runs:
 
     def _prepare(self, session, core, moc, selected, run, events):
         sid = session.id
-        state = safeguard_platform(self._state_at(sid, core, moc, events))
-        now = safeguard_platform(session.platform)
+        state = session.safeguard_platform(self._state_at(sid, core, moc, events))
+        now = session.safeguard_platform()
         blocked = hidden_now(now)
         view, missing, changed = gate_view(state, now, blocked)
         event = gate_event(events[moc - 1], moc, view)
+        event.update(session.withdrawal_status(events[moc - 1]))
         assert_no_future(view, event, moc)
         conversations = [{"hoi_thoai": c["hoi_thoai"], "thanh_vien": list(c["thanh_vien"]), "bao_ve": list(c["bao_ve"])}
                          for c in state.conversations.values()]
@@ -564,7 +570,7 @@ class Runs:
                 part = next((p for p in (entry or {}).get("phan", []) if p["ma"] == code and "an" not in p), None)
                 log = {"tin": tin, "ban": ban, "phan": code}
                 if (part is None or "tai_san" not in part
-                        or _reason(memory.denied, tin, code) or _reason(hidden_now(safeguard_platform(session.platform)), tin, code)):
+                        or _reason(memory.denied, tin, code) or _reason(hidden_now(session.safeguard_platform()), tin, code)):
                     return None
                 data = session._blob(part["tai_san"])
                 memory.files.append({**log, "ket_qua": "ok" if data is not None else "thieu_byte"})
@@ -578,7 +584,7 @@ class Runs:
         late_reads = {k: m for k, m in ctx.nho.reads.items() if m > moc}
         if error is None and late_reads:
             error = f"vi_pham_bat_bien: đọc bộ nhớ ghi ở mốc sau {late_reads}"
-        hidden = ctx.nho.denied | hidden_now(safeguard_platform(session.platform))
+        hidden = ctx.nho.denied | hidden_now(session.safeguard_platform())
         reads, files = visible_reads(ctx.nho.reads, ctx.nho.files, hidden, set())
         if error is not None:
             self.db.execute("UPDATE core_buoc SET trang_thai='loi', loi=?, xong=?, doc_tep=? "
@@ -656,7 +662,7 @@ class Runs:
                 "ds": [spec.view() for spec in available], "moi_nhat": available[0].ma if available else None}
 
     def preview(self, session, core, moc, tin, version, code):
-        """Only serve an image carried by this step, still available under the same asset ID."""
+        """Only serve a file carried by this step, still available under the same asset ID."""
         step = self.step_view(session, core, moc, with_input=True)
         history = step.get("dau_vao", {}).get("lich_su", [])
         part = next((p for m in history if m["tin"] == tin and str(m.get("ban")) == version
@@ -666,9 +672,7 @@ class Runs:
         if "an" in part:
             reason = {"thu_quyen_sau_xu_ly": "thu_quyen", "thu_hoi_sau_xu_ly": "thu_hoi"}
             raise Refused(reason.get(part["an"], "khong_giao_core"), 403)
-        if part.get("dang") != "anh":
-            raise Refused("khong_phai_anh", 404)
-        current, reason = safeguard_platform(session.platform).access(SAFEGUARD, tin, code)
+        current, reason = session.safeguard_platform().access(SAFEGUARD, tin, code)
         if reason or current.get("tai_san") != part["tai_san"]:
             raise Refused(reason or "khac_tai_san", 403)
         return session.fetch(SAFEGUARD, None, tin, code, f"inspector:{core}:{moc}:v{version}")
@@ -720,13 +724,14 @@ class Runs:
 
     def moc_index(self, session) -> dict:
         events = platform_events(session) if session.rich else []
-        hidden = hidden_now(safeguard_platform(session.platform)) if events else {}
-        index = [event_meta(e, n, session.platform, hidden) for n, e in enumerate(events, 1)]
+        hidden = hidden_now(session.safeguard_platform()) if events else {}
+        index = [event_meta(e, n, session, hidden) for n, e in enumerate(events, 1)]
         by_message: dict[str, list] = {}
         for item in index:
             if item["loai"] in ("tin", "sua", "thu_hoi_tin", "quyen") and "tin" in item:
                 by_message.setdefault(item["tin"], []).append(
-                    {k: item[k] for k in ("moc", "loai", "ban", "phan", "doc_duoc", "quyen_khi_den") if k in item})
+                    {k: item[k] for k in ("moc", "loai", "ban", "phan", "doc_duoc", "quyen_khi_den",
+                                           "thu_hoi", "moc_thu_hoi", "giu_noi_dung") if k in item})
         return {"phien": session.id, "moc": index, "theo_tin": by_message}
 
     def _decisions(self, sid, core=None, moc=None) -> list:
@@ -756,8 +761,9 @@ class Runs:
         if core not in self.specs and run is None:
             raise Refused("core_khong_ton_tai", 404)
         event = events[moc - 1]
+        hidden = hidden_now(session.safeguard_platform())
         out = {"phien": sid, "core": self._spec_view(core), "luot": run and run["luot"], "moc": moc,
-               "su_kien": event_meta(event, moc, session.platform, hidden_now(safeguard_platform(session.platform))), "nen_tang": None}
+               "su_kien": event_meta(event, moc, session, hidden), "nen_tang": None}
         if event["loai"] not in CORE_KINDS:
             return {**out, "trang_thai": "khong_giao_core"}
         row = self.db.execute("SELECT lan, trang_thai, che_do_xu_ly, bat_dau, xong, dau_vao, ket_qua, thieu, khac, "
@@ -775,7 +781,6 @@ class Runs:
                     "da_xu_ly_den": run["da_xu_ly_den"] if run else 0}
         (attempt, status, mode, start, end, record, result, missing, changed, gone, reads, files, error,
          after_deselect) = row
-        hidden = hidden_now(safeguard_platform(session.platform))
         removed = set(json.loads(gone or "[]"))
         out.update(trang_thai={"dang": "dang_xu_ly", "loi": "loi", "xong": "xong"}.get(status, status),
                    che_do_xu_ly=mode, lan=attempt, bat_dau=start, xong=end,
@@ -824,7 +829,7 @@ class Runs:
             items.append({"moc": number, "loai": event["loai"], "tin": event.get("tin"),
                           "trang_thai": "chua_xu_ly" if pending
                           else {"dang": "dang_xu_ly"}.get(row[0], row[0]),
-                          "so_thieu": missing_count,
+                          **session.withdrawal_status(event), "so_thieu": missing_count,
                           "che_do_xu_ly": row and row[1], "can_xet_lai": bool(removed), "an_sau_xu_ly": removed,
                           "nen_tang": decisions.get(number), "nhan_dinh": {"co": False} if finished_test else None,
                           "xong_sau_bo_chon": bool(row and row[3]), "lan": row and row[4]})

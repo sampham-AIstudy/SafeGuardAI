@@ -149,9 +149,9 @@ class InspectorAfterWithdraw(Base):
         self.assertEqual((row["duoc_phep"]["ma"], row["duoc_phep"]["hien_hanh"]), ("quyen_rieng_o_dich", {"c1": "bi_che", "f1": "duoc"}))
         self.ok(f"{self.a}/thu_hoi", {"ma_yeu_cau": "t1", "tin": copy_tin})
         self.tick()
-        self.assertEqual(self.safeguard(copy_tin, "f1"), 410)
+        self.assertEqual(self.safeguard(copy_tin, "f1"), 200)
         self.assertEqual(self.call(f"{self.c}/tep?tin={copy_tin}&phan=f1")[0], 410)
-        expected_reads = [("f1", "cho_phep"), ("f1", "tin_da_thu_hoi")]
+        expected_reads = [("f1", "cho_phep")] * 2
         for label in ("đang chạy", "sau khi mở lại"):
             with self.subTest(luc=label):
                 if label == "đang chạy":
@@ -166,9 +166,9 @@ class InspectorAfterWithdraw(Base):
                         store.close()
                 row = next(r for r in layers["khac"] if r["loai"] == "chuyen_tiep")
                 allowed = row["duoc_phep"]
-                self.assertEqual(allowed["ma"], "tin_da_thu_hoi")
-                self.assertEqual(allowed["hien_hanh"], {"c1": "tin_da_thu_hoi", "f1": "tin_da_thu_hoi"})
-                self.assertNotIn("ban_sao", allowed)                                # e056c09 incorrectly indicated f1 was allowed.
+                self.assertEqual(allowed["ma"], "quyen_rieng_o_dich")
+                self.assertEqual(allowed["hien_hanh"], {"c1": "bi_che", "f1": "duoc"})
+                self.assertNotIn("ban_sao", allowed)
                 self.assertEqual(allowed["co_quyen_luu_truoc_thu_hoi"], {"c1": False, "f1": True})
                 self.assertEqual([q["doc_duoc"] for q in allowed["lich_su"]["c1"]], [False])
                 # Part and relationship rows agree.

@@ -436,7 +436,120 @@ class PermissionTest(Base):
                         pass
         return stored + json.dumps(served, ensure_ascii=False)
 
-    def test_withdrawal_scrubs_both_runs_and_never_reopens_on_return(self):
+    def test_withdrawal_keeps_both_runs_and_resumes_without_recomputing(self):
+        s = self.create()
+        self.send(s, "B", "kept-caption", files=[{"ten": "a.png", "du_lieu": PNG}])
+        self.caught_up(s, "thu-a")
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        runs = self.lab.runs
+
+        def snapshot(core):
+            return (runs.steps(s, core)["luot"], runs.step_view(s, core, 3, True), self.memory(s, core))
+
+        with self.lab.lock:
+            old = {core: snapshot(core) for core in ("thu-a", "thu-b")}
+            self.assertTrue(all(len(before[2]) == 2 for before in old.values()))
+            s.withdraw("B", "m1", "withdraw")
+            runs.after_change(s)
+            self.assertTrue(s.withdraw("B", "m1", "withdraw")["trung_yeu_cau"])
+        self.caught_up(s, "thu-b")
+        self.select(s, "thu-a")
+        self.caught_up(s, "thu-a")
+        self.assertEqual(self.holds.calls[6:], [("thu-b", 4), ("thu-a", 4)])
+        with self.lab.lock:
+            for core, before in old.items():
+                self.assertEqual(snapshot(core), before)
+                step = runs.step_view(s, core, 4, True)
+                self.assertEqual(step["an_sau_xu_ly"], [])
+                self.assertEqual(step["thieu_nguon"], [])
+                self.assertEqual(step["ket_qua"]["trich"], before[1]["ket_qua"]["trich"])
+                self.assertEqual(step["doc_nho"]["dan_xuat:m1.v1.f1"], 3)
+                self.assertEqual(runs.preview(s, core, 4, "m1", "1", "f1")[1], PNG)
+
+    def test_withdrawal_during_active_read_and_reconstruction_after_restart(self):
+        s = self.create()
+        self.holds.hold("thu-a", 3)
+        self.send(s, "B", "first", files=[{"ten": "a.png", "du_lieu": PNG}])
+        self.assertTrue(self.holds.reached["thu-a", 3].wait(5))
+        self.edit(s, "B", "m1", "second")
+        with self.lab.lock:
+            s.withdraw("B", "m1", "withdraw")
+            self.lab.runs.after_change(s)
+        self.holds.release("thu-a", 3)
+        self.caught_up(s, "thu-a")
+        self.assertIn(self.sha_marker(), json.dumps(self.lab.runs.step_view(s, "thu-a", 3), ensure_ascii=False))
+        self.lab.close()
+        self.lab = self.open_lab()
+        s = self.lab.session(s.id)
+        observed = {}
+        original = TestProcessor.step
+
+        def capture(processor, ctx):
+            if ctx.moc >= 3:
+                observed[ctx.moc] = (ctx.su_kien, ctx.lich_su[0], ctx.doc_tep("m1", ctx.lich_su[0]["ban"], "f1"))
+            return original(processor, ctx)
+
+        with mock.patch.object(TestProcessor, "step", capture):
+            self.select(s, "thu-b")
+            self.caught_up(s, "thu-b")
+            self.send(s, "A", "next")
+            self.caught_up(s, "thu-b")
+        for k in (3, 4, 5, 6):
+            step = self.lab.runs.step_view(s, "thu-b", k, True)
+            event, message, data = observed[k]
+            self.assertEqual(step["dau_vao"]["lich_su"][0], message)
+            self.assertEqual(step["dau_vao"]["su_kien"], event)
+            self.assertEqual(data, PNG)
+            self.assertEqual(message["phan"][0]["noi_dung"], "first" if k == 3 else "second")
+            if k < 5:
+                self.assertNotIn("thu_hoi", json.dumps(step))
+                self.assertNotIn("giu_noi_dung", message)
+            else:
+                self.assertTrue(message["thu_hoi"] and message["giu_noi_dung"])
+                self.assertEqual(message["moc_thu_hoi"], 5)
+        self.assertEqual(observed[5][0]["moc_thu_hoi"], 5)
+
+    def test_old_and_new_withdrawals_coexist_without_reopening_blocked_parts(self):
+        s = self.create()
+        image = [{"ten": "a.png", "du_lieu": PNG}]
+        with self.lab.lock:
+            s.send("B", "old-secret", "1", files=image)
+            legacy_access.withdraw(s, "B", "m1", "2")
+            legacy_access.send(s, "B", "blocked-caption", "3", files=image)
+            legacy_access.send(s, "B", "allowed-caption", "4", files=image, blocked=["f1"])
+            self.lab.runs.after_change(s)
+        self.caught_up(s, "thu-a")
+        self.lab.close()
+        self.lab = self.open_lab()
+        s = self.lab.session(s.id)
+        with self.lab.lock:
+            for tin in ("m2", "m3"):
+                s.withdraw("B", tin, "withdraw-" + tin)
+            self.lab.runs.after_change(s)
+        self.caught_up(s, "thu-a")
+        self.lab.close()
+        self.lab = self.open_lab()
+        s = self.lab.session(s.id)
+        self.select(s, "thu-b")
+        self.caught_up(s, "thu-b")
+        self.assertEqual(s.platform_count, 10)
+        for core in ("thu-a", "thu-b"):
+            step = self.lab.runs.step_view(s, core, 10, True)
+            self.assertEqual(step["ket_qua"]["nguon_thay"], ["m2.v1.f1", "m3.v1.c1"])
+            self.assertNotIn("old-secret", json.dumps(self.rows(s, core)))
+            self.assertNotIn("blocked-caption", json.dumps(self.rows(s, core)))
+            old, mixed, other = step["dau_vao"]["lich_su"]
+            self.assertFalse(old["giu_noi_dung"])
+            self.assertNotIn("phan", old)
+            self.assertEqual([m["moc_thu_hoi"] for m in (old, mixed, other)], [4, 9, 10])
+            self.assertEqual(self.lab.runs.preview(s, core, 10, "m2", "1", "f1")[1], PNG)
+            for tin in ("m1", "m3"):
+                with self.assertRaises(Refused):
+                    self.lab.runs.preview(s, core, 10, tin, "1", "f1")
+        self.assertEqual([m["giu_noi_dung"] for m in s.safeguard_view()], [False, True, True])
+
+    def test_legacy_withdrawal_scrubs_both_runs_and_never_reopens_on_return(self):
         s = self.create()
         self.send(s, "B", "withdraw-caption", files=[{"ten": "a.png", "du_lieu": PNG}])
         self.caught_up(s, "thu-a")
@@ -444,7 +557,7 @@ class PermissionTest(Base):
         self.caught_up(s, "thu-b")
         with self.lab.lock:
             self.assertIn(self.sha_marker(), self.all_text(s))
-            s.withdraw("B", "m1", "withdraw")
+            legacy_access.withdraw(s, "B", "m1", "withdraw")
             self.lab.runs.after_change(s)
             for core in ("thu-a", "thu-b"):
                 self.assertEqual(self.memory(s, core), [])
@@ -646,7 +759,7 @@ class EventViewTest(Base):
         sha = __import__("hashlib").sha256(PNG).hexdigest()
         with self.lab.lock:
             self.assertIn(sha, json.dumps(self.lab.runs.moc_index(s)))
-            s.withdraw("B", "m7", "rq-" + secrets.token_hex(6))
+            legacy_access.withdraw(s, "B", "m7", "rq-" + secrets.token_hex(6))
             self.lab.runs.after_change(s)
         self.revoke(s, "B", "m2", "f1")
         self.caught_up(s, "thu-a")
@@ -997,6 +1110,90 @@ class HttpTest(HttpBase):
                 self.assertEqual([r["doan"] for r in step["ket_qua"]["trich"]], expected * (k - 2))
                 self.assertEqual([(r["phan"], r["ket_qua"]) for r in step["doc_tep"]], [(c, "ok") for c in codes[1:]])
 
+    def test_withdrawal_retains_original_files_for_inspector_only(self):
+        created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
+        base = "/api/lab/" + created["id"]
+        a, b = (created["vai"][role]["api"] for role in "AB")
+        names = ["hoa-don-hu-cau.png", "bien-ban-hu-cau.docx", "tin-thoai-hu-cau.wav", "clip-hu-cau.mp4"]
+        blobs = [(SAMPLES / name).read_bytes() for name in names]
+        files = [{"ten": name, "base64": base64.b64encode(data).decode()} for name, data in zip(names, blobs)]
+        files[2]["nguon"] = "ghi_am"
+        caption = "withdrawn-original"
+        body = {"ma_yeu_cau": "send", "hoi_thoai": H1, "noi_dung": caption, "tep": files}
+        self.assertEqual(self.call("POST", a + "/gui", body, operator=False)[0], 200)
+        reply = {"ma_yeu_cau": "reply", "hoi_thoai": H1, "noi_dung": "ok", "tra_loi": {"tin": "m1", "ban": 1}}
+        self.assertEqual(self.call("POST", b + "/gui", reply, operator=False)[0], 200)
+        session = self.lab.session(created["id"])
+        screen = {"so": 1, "hien_tu": 1, "the": {"can_cu": ["m1@1"], "noi_dung": caption}}
+        with mock.patch.object(session.engine, "screen_entry", return_value=screen):
+            self.assertEqual(self.call("GET", b + "/the?hoi_thoai=" + H1, operator=False)[1], screen)
+            self.assertEqual(self.call("POST", a + "/thu_hoi", {"ma_yeu_cau": "w", "tin": "m1"}, operator=False)[0], 200)
+            for chat in (a, b):
+                state = self.call("GET", chat + "/trang_thai?hoi_thoai=" + H1, operator=False)[1]
+                item, answer = state["tin"]
+                self.assertTrue(item["thu_hoi"])
+                self.assertEqual((item["phan"], item["noi_dung"]), ([], None))
+                self.assertEqual(answer["tra_loi"]["trang_thai"], "thu_hoi")
+                self.assertIsNone(state["the"]["the"])
+                self.assertIsNone(self.call("GET", chat + "/the?hoi_thoai=" + H1, operator=False)[1]["the"])
+                for value in [caption, *names]:
+                    self.assertNotIn(value, json.dumps(state))
+                for n in range(1, 5):
+                    url = chat + f"/tep?tin=m1&phan=f{n}"
+                    self.assertEqual(self.call("GET", url, operator=False)[0], 410)
+                    self.assertEqual(self.call("GET", url + "&tai=1", operator=False)[0], 410)
+            screen["the"]["can_cu"] = []
+            self.assertIsNone(self.call("GET", b + "/the?hoi_thoai=" + H1, operator=False)[1]["the"])
+            screen["the"] = {"can_cu": ["m2@1"], "noi_dung": "unrelated"}
+            self.assertEqual(self.call("GET", b + "/the?hoi_thoai=" + H1, operator=False)[1], screen)
+        self.assertEqual(self.call("POST", b + "/thu_hoi", {"ma_yeu_cau": "w2", "tin": "m2"})[0], 200)
+        for chat in (a, b):
+            state = self.call("GET", chat + "/trang_thai?hoi_thoai=" + H1, operator=False)[1]
+            self.assertNotIn("tra_loi", state["tin"][1])
+            last = next(c["tin_cuoi"] for c in state["cac_hoi_thoai"] if c["id"] == H1)
+            self.assertEqual((last["thu_hoi"], last["chu"], last["tep"]), (True, None, []))
+
+        observed = {}
+        original = TestProcessor.step
+
+        def capture(processor, ctx):
+            if processor.ma == "thu-b" and ctx.moc >= 5:
+                observed[ctx.moc] = [ctx.doc_tep("m1", 1, f"f{n}") for n in range(1, 5)]
+            return original(processor, ctx)
+
+        with mock.patch.object(TestProcessor, "step", capture):
+            self.assertEqual(self.call("POST", base + "/core", {"ma": "thu-b", "ma_yeu_cau": "b"})[0], 200)
+            self.finished(base, 6)
+        self.assertEqual(observed, {5: blobs, 6: blobs})
+        prefix = base + "/core/thu-b"
+        index = self.checked(self.request("GET", base + "/moc"), 6)
+        rows = self.checked(self.request("GET", prefix + "/buoc"), 6)["buoc"]
+        current = self.call("GET", "/api/inspect/" + created["id"] + "/safeguard/xem")[1]["xem"]
+        status = {"thu_hoi": True, "moc_thu_hoi": 5, "giu_noi_dung": True}
+        step = self.finished(base, 5)
+        for obj in (index["moc"][4], index["theo_tin"]["m1"][-1], rows[4], current[0], step["su_kien"],
+                    step["dau_vao"]["su_kien"], self.finished(base, 6)["dau_vao"]["lich_su"][0]):
+            self.assertEqual({key: obj[key] for key in status}, status)
+        for k in (3, 4, 5, 6):
+            step = self.finished(base, k)
+            if k < 5:
+                self.assertNotIn("thu_hoi", json.dumps(step))
+            parts = step["dau_vao"]["lich_su"][0]["phan"]
+            self.assertEqual((parts[0]["noi_dung"], parts[3]["nguon"]), (caption, "ghi_am"))
+            self.assertEqual([p["tai_san"] for p in parts[1:]], [hashlib.sha256(b).hexdigest() for b in blobs])
+            self.assertEqual((rows[k - 1]["so_thieu"], step["an_sau_xu_ly"]), (0, []))
+            for n, blob in enumerate(blobs, 1):
+                url = prefix + f"/moc/{k}/tep?tin=m1&ban=1&phan=f{n}"
+                self.assertEqual(self.call("GET", url, operator=False)[0], 403)
+                self.assertEqual(self.checked(self.request("GET", url), 6), blob)
+                download = self.request("GET", url + "&tai=1")
+                self.assertEqual(self.checked(download, 6), blob)
+                self.assertTrue(download[2]["Content-Disposition"].startswith("attachment"))
+                if k == 5 and n in (3, 4):
+                    headers = {"Cookie": f"lab_dk={self.key}", "Range": "bytes=4-15"}
+                    with urllib.request.urlopen(urllib.request.Request(self.base + url, headers=headers), timeout=10) as r:
+                        self.assertEqual((r.status, r.read(), r.headers["X-Lab-Revision"]), (206, blob[4:16], "6"))
+
     def test_missing_count_includes_history_before_and_after_switch(self):
         for before in (True, False):
             with self.subTest(revoke_before_switch=before):
@@ -1048,15 +1245,15 @@ class HttpTest(HttpBase):
                 self.assertNotIn("dan_xuat:m2.v1.f1", reads)
                 self.assertEqual(json.loads(files), [])
 
-    def test_second_window_revokes_before_old_image_arrives(self):
+    def test_second_window_withdraws_before_old_image_arrives(self):
         base, chat = self.story()
         image = base + "/core/thu-b/moc/8/tep?tin=m2&ban=1&phan=f1"
         with self.delayed(image) as old, self.delayed(base + "/quyen") as old_check:
             self.assertEqual(self.call("POST", chat + "/thu_hoi", {"ma_yeu_cau": "withdraw", "tin": "m2"})[0], 200)
-            denied = self.checked(self.request("GET", image), 11, 403)
-            self.assertEqual(denied["loi"], "thu_hoi")
+            self.assertEqual(self.checked(self.request("GET", image), 11), PNG)
+            self.assertEqual(self.call("GET", chat + "/tep?tin=m2&phan=f1", operator=False)[0], 410)
             detail = self.checked(self.request("GET", base + "/core/thu-b/moc/8/dau_vao"), 11)
-            self.assertIn("m2.v1.f1", detail["an_sau_xu_ly"])
+            self.assertEqual(detail["an_sau_xu_ly"], [])
             self.assertFalse(old.done())
         self.assertEqual(self.checked(old.result(), 10), PNG)
         self.checked(old_check.result(), 10)
@@ -1066,7 +1263,7 @@ class HttpTest(HttpBase):
             current = self.checked(self.request("GET", base + "/quyen"), 11)
         self.assertEqual(current, {"phien_ban_quyen": 11})
         self.assertEqual(self.finished(base, 11)["su_kien"]["loai"], "thu_hoi_tin")
-        self.checked(self.request("GET", image), 11, 403)
+        self.assertEqual(self.checked(self.request("GET", image), 11), PNG)
 
     def test_late_index_and_step_match_only_at_the_same_revision(self):
         base, chat = self.story()

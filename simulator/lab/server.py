@@ -27,7 +27,7 @@ from experiments.integrated.run import percentiles
 from simulator.lab.core_runs import NORMAL, Runs
 from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions
-from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief, safeguard_platform
+from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief
 from simulator.messaging import protocol
 
 STATIC = Path(__file__).with_name("static")
@@ -199,6 +199,22 @@ def _forwarded_to(session: Session, all_messages: dict, item: dict, me: str) -> 
     return out
 
 
+def _chat_screen(session: Session, me: str, conv: str | None, messages: dict) -> dict | None:
+    """Never return a recorded warning based on a withdrawn message, even before the next tick."""
+    screen = session.engine.screen_entry(me, conv=conv)
+    card = screen and screen["the"]
+    if card:
+        refs = card.get("can_cu", [])
+        if refs:
+            hide = any(messages.get(ref.partition("@")[0].partition(".")[0], {}).get("thu_hoi") for ref in refs)
+        else:
+            # With no attribution we cannot rule out a quote from this conversation.
+            hide = any(m["thu_hoi"] and (conv is None or m.get("hoi_thoai") == conv) for m in messages.values())
+        if hide:
+            return {**screen, "the": None}
+    return screen
+
+
 def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict) -> dict:
     """Summarize peer, latest message, unseen incoming count and visible warning.
     """
@@ -221,7 +237,7 @@ def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict
     # Never acknowledge from this list. Mark read only when the active chat bubble becomes visible.
     pending = [{"tin": m["tin"], "ban": m["ban"][-1]["ban"]} for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                and session.platform.receipt(m["tin"], me, "nhan", m["ban"][-1]["ban"]) is None]
-    screen = session.engine.screen_entry(me, conv=conv["hoi_thoai"])
+    screen = _chat_screen(session, me, conv["hoi_thoai"], all_messages)
     card = screen and screen["the"]
     question = bool(card and card.get("loai_the") == "hoi")
     view = {"id": conv["hoi_thoai"], "ban": _person(session, peer), "tin_cuoi": preview, "chua_xem": unread,
@@ -259,7 +275,7 @@ def chat_state(session: Session, me: str, token: str = "", conv: str | None = No
         if session.v2:
             if not gone and entry["noi_dung"]:
                 entry["lien_ket"] = protocol.links_of(entry["noi_dung"])
-            if "tra_loi" in item:
+            if not gone and "tra_loi" in item:
                 entry["tra_loi"] = _reply_view(session, all_messages, item["tra_loi"])
             if entry["cua_toi"] and not gone:
                 entry["bien_nhan"] = _receipt_view(session, item, me)
@@ -273,7 +289,7 @@ def chat_state(session: Session, me: str, token: str = "", conv: str | None = No
             if sent_on:
                 entry["da_chuyen_tiep"] = sent_on
         messages.append(entry)
-    screen = session.engine.screen_entry(me, conv=conv if session.v3 else None)
+    screen = _chat_screen(session, me, conv if session.v3 else None, all_messages)
     out = {"phien": session.id, "ten_phien": session.name, "toi": _person(session, me),
            "ban": other, "nhip": session.open_tick, "tick_ms": session.tick_ms, "tin": messages, "the": screen,
            "he": session.system, "dinh_dang": session.format, "gioi_han": session.limits(),
@@ -648,7 +664,7 @@ class Handler(BaseHTTPRequestHandler):
                     session.refuse(me, "xem_the", None, "chi_xem_the_cua_minh", {"nguoi_bi_hoi": wanted})
                     raise Refused("chi_xem_the_cua_minh", 403)
                 conv = _chat_conversation(session, me, query.get("hoi_thoai"), "xem_the")
-                return 200, session.engine.screen_entry(me, conv=conv), None
+                return 200, _chat_screen(session, me, conv, session.messages()), None
             if method != "POST":
                 raise Refused("khong_tim_thay", 404)
             request = body.get("ma_yeu_cau")
@@ -696,7 +712,7 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and action == "safeguard" and parts[3:] == ["xem"]:
                 if not session.rich:
                     raise Refused("phien_cu_chi_van_ban", 404)
-                return 200, {"xem": safeguard_platform(session.platform).safeguard_view(), "nhip": session.open_tick,
+                return 200, {"xem": session.safeguard_view(), "nhip": session.open_tick,
                              "ghi_chu": "Nội dung hiện có cho Safeguard. Phần bị chặn trong kho cũ chỉ còn mã và loại."}, None
             if method == "GET" and action == "safeguard" and parts[3:] == ["tep"]:
                 part, data = session.fetch(SAFEGUARD, None, query.get("tin", ""), query.get("phan", ""), "inspector")
@@ -740,7 +756,7 @@ class Handler(BaseHTTPRequestHandler):
             if rest[4:] == ["tep"]:
                 part, data = lab.runs.preview(session, rest[1], int(rest[3]), query.get("tin"),
                                               query.get("ban"), query.get("phan"))
-                return 200, FileBody(part, data, False), None
+                return 200, FileBody(part, data, query.get("tai") == "1"), None
             return 200, lab.runs.step_view(session, rest[1], int(rest[3]), with_input=rest[4:] == ["dau_vao"]), None
         raise Refused("khong_tim_thay", 404)
 

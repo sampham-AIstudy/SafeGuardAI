@@ -195,11 +195,12 @@ class Access(Base):
             session.fetch("A", "A", "m1", "c1", "chat")
         self.assertEqual(caught.exception.code, "phan_khong_phai_tep")
 
-    def test_withdrawal_blocks_download_for_everyone(self):
+    def test_withdrawal_blocks_chat_download_but_keeps_safeguard_bytes(self):
         session = self.new()
         session.send("B", "", "1", files=[{"ten": "anh.png", "du_lieu": PNG}])
         session.withdraw("B", "m1", "2")
-        for role, who in (("A", "A"), ("B", "B"), (SAFEGUARD, None)):
+        self.assertEqual(session.fetch(SAFEGUARD, None, "m1", "f1", "inspector")[1], PNG)
+        for role, who in (("A", "A"), ("B", "B")):
             with self.assertRaises(Refused) as caught:
                 session.fetch(role, who, "m1", "f1", "chat")
             self.assertEqual((caught.exception.code, caught.exception.status), ("tin_da_thu_hoi", 410))
@@ -288,7 +289,7 @@ class Layers(Base):
                          ("khong_giao", {"inspector": {"cho_phep": 1, "bi_chan": 0}}))
         session.withdraw("B", "m1", "4")
         self.assertEqual({k: v[:2] for k, v in codes().items()},
-                         {"c1": ["da_thu_hoi", "tin_da_thu_hoi"], "f1": ["da_thu_hoi", "tin_da_thu_hoi"]})
+                         {"c1": ["da_thu_hoi", "bi_che"], "f1": ["da_thu_hoi", "duoc"]})
         state = inspect_state(session, 0)
         self.assertIn("m1", state["bon_lop"])
         self.assertEqual(state["chieu"]["e2"]["nen_tang"], "p3")

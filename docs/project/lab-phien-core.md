@@ -55,8 +55,10 @@ Với phiên ba người, `p1`, `p2` là hai sự kiện mở hội thoại, nê
 
 ### Thu hồi tin và dữ liệu bị chặn trong kho cũ
 
-- Thu hồi tạo một mốc `thu_hoi_tin`. Người trong Chat mất nội dung. Máy chủ gỡ nội dung, nhật ký đọc và dẫn xuất liên quan khỏi bản ghi Core của **mọi bản**. Mốc cũ dựng sau thu hồi chỉ có mã, loại và dấu che. Từ mốc thu hồi, lịch sử chỉ có dấu thu hồi của tin. Nhật ký nền tảng gốc phục vụ đối chiếu vẫn còn.
-- `REMOVE_WITHDRAWN = True` trong `simulator/lab/session.py` là nơi quyết định cho Safeguard. `safeguard_platform` áp dụng cùng quy tắc vào lịch sử, bộ nhớ, đầu vào, kết quả và đọc tệp. Chat luôn dùng trạng thái nền tảng thật. Nếu đổi chính sách sau này, cần chốt riêng phạm vi áp dụng với kho cũ trước khi bật vì có thể cho phép đọc lại nguồn gốc. Bản ghi đã gỡ không tự khôi phục.
+- Theo #9503, mỗi lần thu hồi mới tạo một mốc `thu_hoi_tin`. Cả hai vai trong Chat mất nội dung ngay khi máy chủ ghi nhận. Safeguard giữ nội dung, tệp gốc, trích dẫn, kết quả, nhật ký đọc và bộ nhớ của từng bản. Chọn lại bản đã chạy chỉ xử lý những mốc còn thiếu.
+- Máy chủ ghi `du_lieu.giu_cho_safeguard=true` cùng thao tác thu hồi trong một giao dịch. Đây là dấu nội bộ của Lab, không nhận từ Chat. Khi mở lại, máy chủ đối chiếu đúng mã tin và mã sự kiện. Lần thu hồi không có dấu này giữ cách gỡ cũ. Không khôi phục dữ liệu đã gỡ, không đổi số mốc. Cùng một phiên có thể có cả hai loại.
+- `Session.safeguard_platform` chỉ áp dụng dấu giữ khi đến đúng sự kiện trong lịch sử đã dựng. Với tin gửi ở p3, sửa ở p4, thu hồi ở p5, B chọn lần đầu sau p5 nhận bản 1 ở p3 và bản 2 ở p4. Cả hai bước đều chưa có dấu thu hồi. Từ p5 B nhận bản 2 cùng tình trạng và mốc thu hồi. Bước p3 vẫn có bản 1.
+- Chat luôn dùng trạng thái nền tảng của vai đang xem. Tin đã thu hồi có `thu_hoi=true`, `noi_dung=null`, `phan=[]`. Bản xem trước mất chữ và tệp. Trả lời tin đó chỉ còn thông tin tham chiếu với `trang_thai="thu_hoi"`. Chính tin trả lời bị thu hồi thì bỏ cả trích dẫn. Đường tệp Chat trả 410, kể cả khi tải về. Máy chủ ẩn thẻ viện dẫn tin đã thu hồi hoặc thẻ không rõ căn cứ trong hội thoại có thu hồi. Bản đã chuyển tiếp trước đó là một tin độc lập. Không thể tạo bản chuyển tiếp mới từ tin đã thu hồi.
 - Giữ nguyên toàn bộ nhật ký cũ, bao gồm mốc `quyen` trước lúc gửi, sau khi gửi và các lần cấp lại. Không đổi số, không tự cấp lại, không ghi đè kết quả. Chỉ đọc phần được phép cả tại mốc đang xét và theo trạng thái cuối của nhật ký cũ. Mốc cấp lại đã ghi vẫn có hiệu lực theo thứ tự sự kiện. Phần bị chặn lúc gửi không hiện ở mốc gửi. Khi dựng qua mốc rút, xóa dẫn xuất của chính bản đó trước khi đọc lại phần đã được cấp lại.
 - Tin mới trong phiên cũ theo quy tắc mới. Sửa tin cũ giữ giới hạn của phần cũ. Chuyển tiếp có phần đang bị chặn sẽ thất bại toàn bộ. Đề xuất giữ nguyên kho làm hồ sơ. Nếu chủ phiên muốn thử dữ liệu đó với đầu vào đầy đủ, tạo phiên riêng và chủ động gửi lại đúng phần muốn chia sẻ. Việc này tạo mã tin và mốc mới, có thể làm nội dung xuất hiện trong kết quả và bộ nhớ của các bản được chọn.
 
@@ -87,7 +89,7 @@ Các đường dưới đây nối sau `/api/chat/{token}`. Mọi thao tác ghi 
 |---|---|
 | `POST /gui` | Gửi `noi_dung?`, `tep?:[{ten, base64, nguon?}]`, `tra_loi?:{tin, ban?}`, `hoi_thoai?`. Ghi âm giữ `nguon:"ghi_am"`. Trả `{tin, nhip, hoi_thoai?, tra_loi?}`. |
 | `POST /chuyen_tiep` | Giữ `{tin, den, phan:["c1","f1",…], ban?}`. Danh sách `phan` chọn các phần muốn sao chép. Mọi phần được sao chép đều đọc được. Trả `{tin, hoi_thoai, nhip, chuyen_tiep}`. |
-| `POST /sua`, `POST /thu_hoi` | Giữ `tin` và gửi thêm `noi_dung` khi sửa. Thu hồi vẫn báo cho Inspector trước và sau yêu cầu để che dữ liệu cũ ngay. |
+| `POST /sua`, `POST /thu_hoi` | Giữ `tin` và gửi thêm `noi_dung` khi sửa. Không có lựa chọn giữ hay gỡ trong yêu cầu. Làm mới Chat và Inspector sau thu hồi. |
 | `GET /trang_thai` | Bỏ `tin[].doc_duoc`, `tin[].quyen_phan`, `tin[].tra_loi.safeguard_doc_duoc`. Giữ `tin[].phan` là các phần thực, rỗng khi thu hồi. Không suy ra bị chặn vì thiếu cờ. |
 | `POST /quyen` | Đã đóng, trả 410 `quyen_doc_da_bo` kể cả phiên cũ. Không tạo mốc. |
 
@@ -108,12 +110,31 @@ Mọi đường sau cần cookie điều khiển.
 | `GET /api/lab/{sid}/quyen` | Ví dụ `{"phien_ban_quyen":11}`. Khi phiên đã mở, đọc một bộ đếm trong bộ nhớ, không quét lịch sử hay gọi `/core`. |
 | `GET /api/lab/{sid}/core` | Khối core (mục 5.1) |
 | `POST /api/lab/{sid}/core` `{ma, ma_yeu_cau}` | `{so, dang_chon, tai_moc, trung_yeu_cau, core}`. Gửi lại cùng `ma_yeu_cau` và cùng `ma` thì không ghi thêm, trả `trung_yeu_cau: true`. |
-| `GET /api/lab/{sid}/moc` | `{phien, moc:[sự kiện], theo_tin:{tin:[{moc, loai, ban, phan, doc_duoc?, quyen_khi_den?}]}}` |
-| `GET /api/lab/{sid}/core/{ma}/buoc` | `{phien, core, luot, buoc:[{moc, loai, tin, trang_thai, so_thieu, che_do_xu_ly, can_xet_lai, an_sau_xu_ly, nhan_dinh, nen_tang, xong_sau_bo_chon, lan}]}` (danh sách gọn) |
+| `GET /api/lab/{sid}/moc` | `{phien, moc:[sự kiện], theo_tin:{tin:[{moc, loai, ban, phan, doc_duoc?, quyen_khi_den?, thu_hoi?, moc_thu_hoi?, giu_noi_dung?}]}}` |
+| `GET /api/lab/{sid}/core/{ma}/buoc` | `{phien, core, luot, buoc:[{moc, loai, tin, thu_hoi?, moc_thu_hoi?, giu_noi_dung?, trang_thai, so_thieu, che_do_xu_ly, can_xet_lai, an_sau_xu_ly, nhan_dinh, nen_tang, xong_sau_bo_chon, lan}]}` (danh sách gọn) |
 | `GET /api/lab/{sid}/core/{ma}/moc/{k}` | Một bước (mục 5.2), không có `dau_vao` |
 | `GET /api/lab/{sid}/core/{ma}/moc/{k}/dau_vao` | Như trên, thêm `dau_vao` (đúng điều bộ xử lý đã nhận, đã che lại theo quyền hiện hành) |
-| `GET /api/lab/{sid}/core/{ma}/moc/{k}/tep?tin=m2&ban=1&phan=f1` | Ảnh xem trước, `Cache-Control: no-store`. Cần đúng tin, bản tin và phần trong `dau_vao.lich_su`, cùng tài sản và còn quyền hiện tại. Thiếu phần hoặc sai bản tin trả 404. Phần bị che trả 403 kèm `loi` như `thu_quyen`, `thu_hoi`, `khong_giao_core`. Đường `/api/inspect/{sid}/safeguard/tep` chỉ xét quyền hiện tại, không dùng cho mốc lịch sử. |
+| `GET /api/lab/{sid}/core/{ma}/moc/{k}/tep?tin=m2&ban=1&phan=f1` | Tệp gốc của bước, `Cache-Control: no-store`. Cần đúng tin, bản tin, mã phần có trong `dau_vao.lich_su`, cùng tài sản và còn được đọc. Ảnh, âm thanh và video hỗ trợ xem trực tiếp. Âm thanh và video hỗ trợ `Range`. Tệp khác tải về. Thêm `&tai=1` để tải về mọi loại. Thiếu phần hoặc sai bản trả 404, bị che trả 403. |
 | `GET /api/lab/{sid}/nen_tang?core={ma}` | `{phien, quyet_dinh:[{so, luc, core, luot, moc, che_do_xu_ly, quyet_dinh, can_thiep, phat_vao_chat, ly_do}]}`. Bỏ bộ lọc để đọc mọi bản của phiên, theo thứ tự ghi `so`. Mã bản không tồn tại trả 404. |
+
+### Nhãn thu hồi cho Inspector, dải mốc và Dòng mốc
+
+Ví dụ rút gọn từ bước thu hồi m1 ở p5. Ba trường cùng xuất hiện trên sự kiện thu hồi trong `/moc` (cả `moc[]` và `theo_tin`), dòng `/buoc` và `su_kien` của chi tiết. Bước mới còn lưu chúng trong `dau_vao.su_kien` của p5 và trên **tin m1** trong `dau_vao.lich_su[]` ở mọi bước từ p5 trở đi.
+
+```json
+{"loai":"thu_hoi_tin","tin":"m1","thu_hoi":true,"moc_thu_hoi":5,"giu_noi_dung":true}
+```
+
+| Trạng thái tại mốc đang xem | Cách hiển thị |
+|---|---|
+| Chưa có `thu_hoi` trên tin trong lịch sử | Hiện tin đúng bản tại mốc đó. Không ghép tình trạng từ mốc về sau. |
+| `thu_hoi=true`, `giu_noi_dung=true` | Ghi “Đã thu hồi ở mốc 5 · Safeguard giữ nội dung”. Vẫn duyệt `phan[]`, tôn trọng dấu `an` của từng phần. Không coi thu hồi là thiếu nguồn. |
+| `thu_hoi=true`, `giu_noi_dung=false` | Thu hồi theo cách cũ. Ghi “Đã thu hồi ở mốc 5 · đã gỡ khỏi bản ghi”. Không tải nguồn. |
+| Bản ghi cũ chỉ có `thu_hoi=true` trong lịch sử | Giữ dấu đã thu hồi. Có thể lấy mốc từ sự kiện `thu_hoi_tin` của cùng tin ở `theo_tin` khi mốc đó ≤ mốc đang xem. Không tự bổ sung nội dung. |
+
+`moc_thu_hoi` là số nguyên chỉ thứ tự sự kiện trong phiên. `giu_noi_dung` cho biết cách xử lý lần thu hồi, không cấp quyền cho phần đã bị chặn. Dùng `dau_vao.lich_su[]` của đúng bước để hiện phần được giữ, kể cả ở chính bước thu hồi. Sự kiện thu hồi không lặp lại nội dung. Với nguồn trích dẫn, đối chiếu mã tin và bản trong lịch sử đó. Không lấy tình trạng mới nhất từ `/api/inspect/{sid}/safeguard/xem` hoặc byte của `/api/inspect/{sid}/safeguard/tep` thay cho bước lịch sử. Hai đường này chỉ mô tả hiện tại.
+
+Ở giao diện, cần sửa nhánh trả về sớm khi thấy `message.thu_hoi` trong `lab.js`, lời giải thích thu hồi và phần liệt kê nguồn đã gỡ. Chỉ dùng `an_sau_xu_ly` và `can_xet_lai` cho nguồn thực sự đã gỡ. Chat không dùng các đường đọc của Inspector.
 
 ### Đối chiếu lượt trên giao diện
 
@@ -127,8 +148,8 @@ Mọi đường sau cần cookie điều khiển.
 - `nhan_dinh` chỉ có `{"co":false}` cho bước đã xong của bộ thử đang khả dụng. Giá trị này cho biết bộ thử không đánh giá. Khi chưa xong, lỗi hay không biết loại bộ xử lý, giá trị là `null`. Không có văn bản nguồn trong trường này.
 - `so_thieu` đếm các phần thiếu khi chuẩn bị toàn bộ đầu vào, kể cả lịch sử. Số này bằng độ dài `thieu_nguon` trong chi tiết cùng bản và mốc, kể cả khi bước đang chạy hoặc gặp lỗi. Trường này chỉ trả số đếm, không kèm mã tin, mã phần hay lý do. Đủ đầu vào lúc xử lý thì trả `0`. Bước chưa xử lý hoặc có bản ghi `bo_do` trả `null`.
 - `an_sau_xu_ly` chứa mã nguồn đã gỡ, ví dụ `["m2.v1.f1"]`. Lọc các dòng chứa mã đó để tìm các mốc bị ảnh hưởng. Ghép với `/moc` theo số mốc. `loai=quyen` kèm `tin`, `phan`, `doc_duoc=false` mô tả việc chặn một phần trong kho cũ. `loai=thu_hoi_tin` chỉ việc thu hồi cả tin.
-- Dải mốc và Dòng mốc chỉ ghi đủ phần khi `so_thieu = 0` và `an_sau_xu_ly` rỗng. Ví dụ m2 chỉ có một ảnh, được thu hồi ở p11. B đã xử lý p8 trước p11 thì p8 có `so_thieu=0` và ảnh trong `an_sau_xu_ly`. Nếu B dựng p8 sau p11, p8 có `so_thieu=1`. Từ p11 tin thu hồi chỉ còn dấu thu hồi, không cộng thêm phần thiếu.
-- Nền tảng nhận kết quả đã che. Ghi bước, tiến độ và quyết định trong một giao dịch, tối đa một quyết định cho mỗi `(phien, core, moc)`. Quyết định thuộc lượt hiện lưu của bản đó. Bảng `nen_tang_so_cuoi` giữ số cuối theo phiên, khởi tạo từ số lớn nhất trong kho cũ. `so` tăng toàn phiên và có thể nhảy số trong kho từng thay lượt, `luc` là thời điểm ghi theo nano giây Unix. Hai trường này không thay thế `moc`.
+- Dải mốc và Dòng mốc chỉ ghi đủ phần khi `so_thieu = 0` và `an_sau_xu_ly` rỗng. Nếu ảnh m2 được giữ khi thu hồi ở p11, p8 vẫn đủ ảnh dù chạy trước hay sau p11. Từ p11 lịch sử có ảnh và dấu thu hồi. Với lần thu hồi cũ đã gỡ ảnh, p8 chạy trước p11 có ảnh trong `an_sau_xu_ly`, còn p8 dựng sau p11 có `so_thieu=1`. Từ p11 chỉ còn dấu thu hồi cũ, không cộng thêm phần thiếu.
+- Nền tảng nhận kết quả sau khi lọc phần bị chặn trong kho cũ. Ghi bước, tiến độ và quyết định trong một giao dịch, tối đa một quyết định cho mỗi `(phien, core, moc)`. Quyết định thuộc lượt hiện lưu của bản đó. Bảng `nen_tang_so_cuoi` giữ số cuối theo phiên, khởi tạo từ số lớn nhất trong kho cũ. `so` tăng toàn phiên và có thể nhảy số trong kho từng thay lượt, `luc` là thời điểm ghi theo nano giây Unix. Hai trường này không thay thế `moc`.
 - Phân biệt `dung_lai` với `truc_tiep` bằng `che_do_xu_ly`. Mỗi mốc của mỗi bản chỉ có một chế độ. `can_thiep` cho biết quyết định can thiệp, `phat_vao_chat` cho biết việc phát thực tế. Dựng lại chỉ ghi để so sánh, kể cả khi chính sách đề nghị cảnh báo. Hiện bộ thử không phát thẻ ở cả hai chế độ.
 - Khi mở kho cũ, quyết định trực tiếp đã ghi được giữ nguyên với `can_thiep=false`. Bước từng dựng lại mà chưa gửi về nền tảng vẫn không có quyết định. Máy chủ không tự chạy lại các bước đã xong.
 
@@ -151,7 +172,7 @@ Ví dụ tương thích kho cũ từ `HttpTest` sau khi rút quyền ảnh m2 �
 
 **Đường xem cũ đã bỏ.** Với quyền điều khiển, `GET /api/inspect/{sid}/v2`, `/v3`, `/v4`, `/api/v3/status`, `/api/v4/status` và `/api/v3/example.png` trả 404. Máy chủ cũng ngừng phục vụ tám tệp trong `static/` để Designer gỡ khi cập nhật giao diện. Các tệp gồm `inspect-v2.js`, `inspect-v3.js`, `inspect-v4.js`, `start-v4.js`, `v4.html`, `v4.css`, `v3-example.json`, `v4-example.json`. Giữ `/inspect/{sid}` chuyển tới Lab và `/api/inspect/{sid}/trang_thai` cho khung nền tảng. `POST /api/inspect/{sid}/phat_lai` vẫn trả 410. `/api/he` trả `["khong_core"]`.
 
-### Kiểm phiên bản để che tin thu hồi khi phản hồi đến trễ
+### Kiểm phiên bản khi phản hồi đến trễ
 
 Sau khi xác thực và tìm được phiên, các đường `/api/lab/{sid}` và đường con trả `Cache-Control: no-store` và `X-Lab-Revision: N`. JSON có thêm số nguyên `phien_ban_quyen` ở cấp ngoài cùng. Áp dụng cả với ảnh 200 và lỗi nghiệp vụ 403/404. Chat của từng vai, danh mục chung và lỗi trước khi xác định phiên không mang số này.
 
@@ -160,17 +181,15 @@ Sau khi xác thực và tìm được phiên, các đường `/api/lab/{sid}` v�
 - **Phía trình duyệt** giữ số lớn nhất đã biết theo phiên, kể cả từ lỗi. Khi thấy số mới hơn hoặc 403, che ngay danh sách, chi tiết, trích dẫn, dấu đọc và ảnh liên quan, hủy URL ảnh tạm. Không tự hỏi lại nguồn bị từ chối khi có 403. Không đợi `/core` thành công.
 - **Trước khi dựng**, sau khi đã nhận dữ liệu (kể cả byte ảnh qua `fetch`), hỏi mới `GET /quyen` của phiên. Chỉ dùng dữ liệu cùng phiên, đúng bản và mốc, khi số trên danh sách, chi tiết và ảnh liên quan cùng bằng số vừa xác nhận và vẫn là số lớn nhất đã biết. Bỏ cả kết quả kiểm đến trễ. Thiếu số, số mâu thuẫn, lỗi mạng hay 503 thì giữ trạng thái che và báo lỗi. Tiếp tục hỏi định kỳ khi mở Inspector.
 
-Giữ `X-Lab-Revision` để biết phiên bản trước khi nhận thân và trên ảnh, `phien_ban_quyen` để đối chiếu JSON, `GET /api/lab/{sid}/quyen` để biết thay đổi từ tab khác. Tên cũ phục vụ tương thích. Không cần đường ghi quyền Chat. Nếu sau này Safeguard giữ nội dung thu hồi, có thể bỏ việc thăm dò liên tục và thời hạn che nguồn do thu hồi. Có thể bỏ đường GET riêng và số lặp trong JSON khi giao diện đã chuyển sang dùng header cho thứ tự phản hồi. Vẫn cần xử lý mất khóa điều khiển, phản hồi trễ, kho cũ và việc gỡ tin trong Chat.
+Giữ `X-Lab-Revision`, `phien_ban_quyen` và `GET /api/lab/{sid}/quyen` để đối chiếu phản hồi đến trễ, thay đổi từ cửa sổ khác và dữ liệu cũ. Giữ thăm dò và che tạm khi chưa xác nhận được phiên bản hoặc mất quyền điều khiển. Số tăng không có nghĩa nguồn đã mất. Sau khi xác nhận lại, Inspector vẫn hiện phần được giữ. Chat phải bỏ nội dung đã thu hồi và đóng bản xem trước.
 
-Ví dụ HTTP thật, trích các header liên quan từ `HttpTest` trên kho riêng. Ở mốc 8 của `thu-b`, giữ phản hồi ảnh `m2.v1.f1` khi phiên có 10 sự kiện. Kết nối Chat thứ hai thu hồi m2 ở p11. Phản hồi từ yêu cầu ảnh mới đến trước.
+Ví dụ từ `HttpTest` trên kho riêng. Giữ phản hồi ảnh `m2.v1.f1` của bước p8 khi phiên có 10 sự kiện. Kết nối Chat thứ hai thu hồi m2 ở p11. Đường tệp Chat trả 410. Yêu cầu ảnh mới của Inspector trả về trước với các header sau.
 
 ```http
-HTTP/1.0 403 Forbidden
-Content-Type: application/json; charset=utf-8
+HTTP/1.0 200 OK
+Content-Type: image/png
 Cache-Control: no-store
 X-Lab-Revision: 11
-
-{"loi": "thu_hoi", "phien_ban_quyen": 11}
 ```
 
 Ảnh cũ về sau. Phải bỏ ảnh này ngay cả khi trình duyệt chỉ biết p11 qua lần kiểm tiếp theo.
@@ -201,9 +220,9 @@ Trong kho cũ, khi rút riêng chữ `m2.v1.c1`, phản hồi mới ở p11 củ
 |---|---|---|
 | 400 | `thieu_ma_yeu_cau` | POST core thiếu `ma_yeu_cau` |
 | 403 | `can_quyen_dieu_khien`, `khoa_dieu_khien_sai` | Thiếu hoặc sai cookie hay khóa |
-| 403 | `thu_quyen`, `thu_hoi`, `khong_giao_core` | Ảnh đã bị gỡ khỏi bản ghi do rút quyền, thu hồi tin, hoặc chưa được giao tại bước đó |
-| 403 | `khac_tai_san`, `phan_khong_thuoc_ban_hien_hanh`, `tin_khong_ton_tai`, `tin_da_thu_hoi`, `khong_co_quyen` | Kiểm lại nguồn ảnh hiện tại thất bại |
-| 404 | `phan_khong_co_trong_dau_vao`, `khong_phai_anh` | Không có tệp đúng tin, bản, phần ở bước này hoặc tệp không phải ảnh |
+| 403 | `thu_quyen`, `thu_hoi`, `khong_giao_core` | Tệp đã bị gỡ trong kho cũ hoặc chưa được giao tại bước đó |
+| 403 | `khac_tai_san`, `phan_khong_thuoc_ban_hien_hanh`, `tin_khong_ton_tai`, `tin_da_thu_hoi`, `khong_co_quyen` | Kiểm lại nguồn tệp hiện tại thất bại |
+| 404 | `phan_khong_co_trong_dau_vao` | Không có tệp đúng tin, bản và phần ở bước này. Đã bỏ `khong_phai_anh`. |
 | 500 | `tep_thieu`, `tep_hong` | Không tìm thấy byte trong kho hoặc nội dung không khớp |
 | 404 | `core_khong_kha_dung` | Chọn bản không có trong chế độ hiện tại |
 | 404 | `core_khong_ton_tai`, `moc_khong_ton_tai`, `khong_tim_thay`, `trang_lab_chua_co` | Không có bản, mốc, đường dẫn hoặc trang |
@@ -256,15 +275,15 @@ Phiên thường chưa có Core trả `"core":{}` khi tạo, liệt kê và mở
 | `che_do_xu_ly`, `lan`, `bat_dau`, `xong` | Chế độ trực tiếp hay dựng lại, lần chạy và thời điểm (ns) |
 | `ket_qua` | Kết quả của **chính bản này** tại mốc k. Bộ thử trả `{nhan, loai:"bo_thu", danh_gia:null, ghi_chu, dau, su_kien, nguon_thay, trich:[{nguon, doan, dau}], so_muc_nho}` |
 | `thieu_nguon` | Phần không đọc được tại cổng, theo `{tin, ban, phan, loai, ly_do}`. Chỉ Inspector thấy lý do (mục 5.3). |
-| `khac_luc_dau` | Thay đổi sau mốc, gồm rút quyền, thu hồi hoặc `{tin, ban_tai_moc, ban_hien_hanh, ly_do:"da_sua_sau_moc"}` |
+| `khac_luc_dau` | Thay đổi sau mốc, gồm rút quyền hay thu hồi theo cách cũ, hoặc `{tin, ban_tai_moc, ban_hien_hanh, ly_do:"da_sua_sau_moc"}` |
 | `doc_nho` | Khóa nhớ đã đọc và mốc ghi khóa đó (luôn ≤ k) |
 | `doc_tep` | Tệp đã đọc byte |
 | `nen_tang` | Quyết định hoặc `null`. Bước đã xong mà không có quyết định có `ly_do_chua_xet` là `bo_chon_truoc_khi_xong` hoặc `dung_lai_khong_xet_canh_bao` (bước dựng lại trong kho cũ) |
 | `xong_sau_bo_chon` | Bước đang chạy khi đổi bản được giữ với nhãn ban đầu, `xong_sau_bo_chon: true` và `nen_tang: null`, kể cả nếu đã quay lại trước khi bước xong. |
-| `an_sau_xu_ly`, `can_xet_lai` | Nguồn bị thu quyền hoặc thu hồi **sau khi** bước đã chạy; đã xóa khỏi `ket_qua`, `dau_vao` và kho nhớ. `can_xet_lai: true` nghĩa là kết quả dựa trên phần nay không còn được đọc. |
+| `an_sau_xu_ly`, `can_xet_lai` | Nguồn bị gỡ theo cách cũ **sau khi** bước đã chạy; đã xóa khỏi `ket_qua`, `dau_vao` và kho nhớ. `can_xet_lai: true` nghĩa là kết quả dựa trên phần nay không còn được đọc. |
 | `dau_vao` | Chỉ có ở `/dau_vao`. Gồm `{moc, so_su_kien_luc_xu_ly, hoi_thoai, lich_su, su_kien}` |
 
-`su_kien` của bước và danh sách `/moc` cũng che theo quyền hiện hành. Phần bị rút chỉ còn `{ma, loai, an:"thu_quyen"}`; tin đã thu hồi chỉ còn `{ma, loai, an:"thu_hoi"}`.
+`su_kien` của bước và danh sách `/moc` vẫn che phần bị chặn hoặc đã gỡ trong kho cũ bằng `an:"thu_quyen"` hoặc `an:"thu_hoi"`. Thu hồi mới không tạo dấu che.
 
 ### 5.3 Lý do thiếu nguồn
 
@@ -277,9 +296,9 @@ Với cả hai dấu che trong đầu vào, Inspector đối chiếu **cả ba**
 | `khong_co_quyen_tai_moc` | Chưa được cấp quyền từ lúc gửi đến mốc k |
 | `thu_quyen_tai_moc` | Đã có quyền rồi bị rút, đến k vẫn chưa được cấp lại |
 | `thu_quyen_sau_moc` | Còn quyền ở k nhưng mất quyền khi dựng lại |
-| `thu_hoi_sau_moc` | Được đọc ở k nhưng tin đã bị thu hồi khi dựng lại |
+| `thu_hoi_sau_moc` | Được đọc ở k nhưng đã bị gỡ theo quy tắc thu hồi cũ khi dựng lại |
 
-Nếu phần đã được giao rồi mới bị gỡ khỏi bản ghi, xem `an` bằng `thu_quyen_sau_xu_ly` hoặc `thu_hoi_sau_xu_ly`. Khi không có phần đúng bản, đường ảnh trả 404 riêng. Không suy ra quyền từ việc thiếu một phần.
+Nếu phần đã được giao rồi mới bị gỡ khỏi bản ghi, xem `an` bằng `thu_quyen_sau_xu_ly` hoặc `thu_hoi_sau_xu_ly`. Khi không có phần đúng bản, đường tệp trả 404 riêng. Không suy ra quyền từ việc thiếu một phần.
 
 Ví dụ kho cũ trích từ phản hồi mốc 11 ngay sau khi rút ảnh m2.
 
@@ -338,14 +357,16 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 | Đọc đủ phần | So nội dung chữ, dấu băm ảnh, DOCX, ghi âm và video của tin gốc và bản chuyển tiếp trên cả hai bản | `test_send_and_forward_supply_all_bytes_and_text_to_both_versions` |
 | Không dùng chéo | Đếm lời gọi và kiểm dấu, mốc, bộ nhớ sau khi mở lại | `test_return_only_processes_missing_steps_even_after_restart`, `assert_isolated` |
 | Kho có phần bị chặn | Giữ mốc cũ, không đưa phần bị chặn vào bản sao | `test_legacy_denials_preserve_numbers_and_cannot_be_forwarded` |
-| Thu hồi trên cả hai bản | Kiểm dữ liệu lưu, nguồn, bộ nhớ và ảnh sau khi quay lại A | `test_withdrawal_scrubs_both_runs_and_never_reopens_on_return` |
+| Giữ nội dung khi thu hồi | So cả hai bản, bộ nhớ, số lần gọi, đầu vào trước và sau khi khởi động lại | `test_withdrawal_keeps_both_runs_and_resumes_without_recomputing`, `test_withdrawal_during_active_read_and_reconstruction_after_restart` |
+| Tách Chat và Inspector | So byte của bốn loại tệp, kiểm chữ, trả lời, bản xem trước và thẻ giả lập ở cả hai vai | `test_withdrawal_retains_original_files_for_inspector_only` |
+| Hai cách thu hồi cùng tồn tại | Giữ dấu gỡ cũ và che đúng từng phần | `test_old_and_new_withdrawals_coexist_without_reopening_blocked_parts`, `test_legacy_withdrawal_scrubs_both_runs_and_never_reopens_on_return` |
 | Quyết định theo bản | Kiểm cả đề nghị can thiệp giả lập, không phát vào Chat, API khớp dữ liệu sau khi gỡ nguồn | `test_reconstructed_intervention_is_recorded_once_but_never_dispatched`, `test_platform_by_version_and_scrubbed_timeline` |
 | Nâng cấp kho | Giữ quyết định cũ, xóa dòng đọc đã mất quyền và kiểm ghi tiếp sau khi mở lại | `test_upgrade_preserves_live_decisions_without_inventing_historical_ones` |
 | Xử lý muộn | Kết quả về sau khi bỏ chọn ở lại với bản đó, `xong_sau_bo_chon`, không đi tới chính sách nền tảng | `test_late_result_of_deselected_version_stays_with_it` |
 | Đổi nhanh | Kiểm A cũ về muộn, lỗi khi ghi lần chọn | `test_reselect_a_does_not_admit_old_a3_after_live_b4`, `test_failed_switch_keeps_prior_selection_memory_and_decisions` |
 | Lỗi | Lỗi ghi theo bản và mốc, dừng con trỏ, chọn lại thì thử lại | `test_error_is_shown_for_that_version_and_retried_on_reselect` |
-| Thu quyền, thu hồi | Che lúc dựng, lúc ghi và lúc đọc; xóa bộ nhớ dẫn xuất; danh sách `/moc` cũng che | `PermissionTest`, `EventViewTest` |
-| Ảnh, danh sách và chi tiết đến trễ | Giữ phản hồi đã chuẩn bị, thu hồi qua kết nối Chat khác rồi kiểm số cũ và mới | `HttpTest.test_second_window_revokes_before_old_image_arrives`, `test_late_index_and_step_match_only_at_the_same_revision` |
+| Thu quyền, thu hồi cũ | Che lúc dựng, lúc ghi và lúc đọc; xóa bộ nhớ dẫn xuất; danh sách `/moc` cũng che | `PermissionTest`, `EventViewTest` |
+| Ảnh, danh sách và chi tiết đến trễ | Giữ phản hồi đã chuẩn bị, thu hồi qua kết nối Chat khác rồi kiểm số cũ và mới | `HttpTest.test_second_window_withdraws_before_old_image_arrives`, `test_late_index_and_step_match_only_at_the_same_revision` |
 | Mã lý do và phạm vi phiên | Phân biệt quyền tại mốc với lý do dành riêng cho Inspector, kiểm header trên lỗi và cách ly vai | `HttpTest.test_missing_image_reason_is_for_inspector_only`, `test_revision_scope_and_refusals` |
 | Khởi động lại | Bước `dang` được đánh dấu `bo_do`, bản đang chọn tự chạy tiếp (`lan: 2`, `khoi_phuc_sau_khoi_dong: 1`) | `test_resumes_after_restart_without_any_request` |
 | Không ngầm thay thế | Chế độ thường không có bản nào: vẫn chat, không có bước nào | `NormalModeTest` |
@@ -367,7 +388,7 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 - **Không có Core thật.** Chế độ thường có danh sách bản rỗng; bộ thử chỉ kiểm đường dữ liệu.
 - **Chưa có chính sách cảnh báo nền tảng.** Không có thẻ mới nào.
 - **Kiểm phiên bản theo lần hỏi.** Một thay đổi sau lần kiểm cuối có thể chưa được biết cho tới lần hỏi tiếp theo. Máy chủ không đẩy thông báo tới cửa sổ khác. Kiểm thử HTTP chỉ xác nhận thứ tự và dữ liệu, cần kiểm riêng việc trình duyệt thực sự che trước khi vẽ.
-- **Bước đã nhận dữ liệu trước khi thu hồi có thể vẫn chạy.** Máy chủ chặn các lần đọc tiếp theo qua bộ nhớ và tệp. Không thể thu lại dữ liệu đã giao vào biến riêng của bộ xử lý hoặc ảnh trình duyệt đã tải. Giao diện phải bỏ dữ liệu cũ và phản hồi muộn. Kiểm tra này dựa vào bộ thử ghi đúng nguồn dẫn xuất.
+- **Dữ liệu đến trễ.** Bước đang chạy vẫn đọc được nguồn giữ lại sau thu hồi. Máy chủ không thể thu lại byte Chat đã tải hay phản hồi đã gửi. Giao diện cần bỏ phản hồi cũ và đóng bản xem trước trong Chat.
 - **Sự kiện giao ngay khi ghi**, không đợi nhịp đóng.
 - **Xuất "luồng V1 (trước cổng)" và khung nền tảng `/api/inspect/{sid}/trang_thai`** vẫn là góc nhìn của người điều khiển, như trước. Chúng không phải điều Core nhận.
 - **Chưa nối quyết định nền tảng tới thẻ và biên nhận đọc.** Chờ Core thật và chính sách phát thẻ. Xác nhận đã vẽ thẻ không chứng minh người dùng đã đọc.

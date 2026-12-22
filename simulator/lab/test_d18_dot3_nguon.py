@@ -138,22 +138,24 @@ class SourcePartAfterEdit(Base):
         self.assert_matches_source(row_now, src_now)
         self.assertEqual(dropped["nguon_luc_nay"]["c1"], "khong_con_trong_ban")
 
-    def test_drop_caption_then_source_withdrawn_and_copy_withdrawn(self):
+    def test_legacy_drop_caption_then_source_withdrawn_and_copy_withdrawn(self):
         tin = self.source()
         made = self.ok(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct1", "tin": tin, "den": H2, "phan": ["c1", "f2"], "ban": 1})
         copy_tin = made["tin"]
         self.tick()
         self.ok(f"{self.b}/sua", {"ma_yeu_cau": "s1", "tin": tin, "noi_dung": ""})
         self.tick()
-        self.ok(f"{self.a}/thu_hoi", {"ma_yeu_cau": "t1", "tin": copy_tin})  # Source comparisons survive copy withdrawal.
+        with self.lab.lock:
+            legacy_access.withdraw(self.lab.session(self.sid), "A", copy_tin, "t1")
         self.tick()
         row, src = self.forward_row(copy_tin)
         self.assert_matches_source(row, src)
         text = evidence(row)
         self.assertTrue(text.startswith("bản sao đã thu hồi"))
         self.assertIn("nguồn lúc này (bản 2): c1 không còn trong bản, f2 được", text)
-        # Source withdrawal removes comparable permissions while preserving copy history.
-        self.ok(f"{self.b}/thu_hoi", {"ma_yeu_cau": "t2", "tin": tin})
+        # Legacy withdrawal removes comparable permissions while preserving copy history.
+        with self.lab.lock:
+            legacy_access.withdraw(self.lab.session(self.sid), "B", tin, "t2")
         self.tick()
         row, src = self.forward_row(copy_tin)
         self.assertEqual(set(src.values()), {"tin_da_thu_hoi"})
