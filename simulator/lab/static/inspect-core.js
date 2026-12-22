@@ -58,7 +58,7 @@ function deliveredView(e, row, who) {
     }
   }
   if (e.loai === "quyen") view.notes.push({ cls: "", text: e.doc_duoc ? "Nền tảng cấp lại quyền đọc tin này cho Safeguard." : "Nền tảng thu quyền đọc: Safeguard phải bỏ nội dung đã giữ." });
-  if (e.loai === "thu_hoi_tin") view.notes.push({ cls: "", text: `${who(e.nguoi_gui)} thu hồi tin; nội dung không còn được dùng làm căn cứ.` });
+  if (e.loai === "thu_hoi_tin") view.notes.push({ cls: "", text: `${who(e.nguoi_gui)} thu hồi tin. Cả hai người chỉ còn thấy tin đã được thu hồi.` });
   if (e.loai === "mo_hoi_thoai") view.notes.push({ cls: "", text: `Thành viên: ${e.thanh_vien.map(who).join(", ")} · được bảo vệ: ${e.bao_ve.map(who).join(", ")}` });
   if (row.trung) view.notes.push({ cls: "badge amber", text: nhan(row.trung) });
   if (row.ghi_chu) view.notes.push({ cls: "small muted", text: "Safeguard ghi chú khi nhận: " + nhan(row.ghi_chu.replace(/^an_noi_dung:/, "")) });

@@ -478,6 +478,28 @@ async function main() {
     assert.equal(RS(soi, "h-soi", null), null);
     assert.equal(RS({ hoi_thoai: null, tin: [{ tin: "m1", ban: 1 }] }, null, reply), "con", "single chat");
   }
+  // ---- #9509: recalled messages keep their content; the state is said in words ----
+  {
+    const part = { phan: "c1", loai: "chu", chu: "x" }, hidden = { phan: "c1", loai: "chu", an: true };
+    const log = (kept) => ({ theo_tin: { m1: [
+      { moc: 3, tin: "m1", loai: "tin", phan: [part] }, { moc: 5, tin: "m1", loai: "sua", phan: [part, part] },
+      { moc: 7, tin: "m1", loai: "thu_hoi_tin", ...(kept ? { giu_noi_dung: true } : {}) }] } });
+    assert.deepEqual(C.recallAfter(log(true), "m1", 3), { moc: 7, kept: true }, "a mốc before the recall can point to it");
+    assert.equal(C.recallAfter(log(true), "m1", 7), null, "at the recall itself nothing comes later");
+    assert.equal(C.recallAfter(null, "m1", 3), null);
+    assert.equal(C.recallInStep({ tin: "m1" }, log(true), 3), null, "no mark in the input before the recall");
+    assert.deepEqual(C.recallInStep({ tin: "m1", thu_hoi: true, moc_thu_hoi: 7, giu_noi_dung: true }, null, 9), { moc: 7, kept: true });
+    assert.deepEqual(C.recallInStep({ tin: "m1", thu_hoi: true }, log(false), 9), { moc: 7, kept: false }, "old record: mốc from the index");
+    assert.deepEqual(C.recallInStep({ tin: "m1", thu_hoi: true }, null, 9), { moc: null, kept: false });
+    assert.equal(C.recallText({ moc: 7, kept: true }, [part, hidden]), "Đã thu hồi ở mốc 7 · Safeguard giữ nội dung");
+    assert.equal(C.recallText({ moc: 7, kept: true }, [hidden]), "Đã thu hồi ở mốc 7 · Safeguard không đọc được", "blocked parts are not claimed as kept");
+    assert.equal(C.recallText({ moc: null, kept: false }), "Đã thu hồi · đã gỡ khỏi bản ghi", "really removed still says so");
+    assert.equal(C.lastParts(log(true), "m1").length, 2, "parts of the version at the recall");
+    assert.equal(C.lastParts(log(true), "m9"), null);
+    const input = (extra) => C.facts({ trang_thai: "xong", dau_vao: { lich_su: [{ tin: "m1", ...extra }, { tin: "m2" }], su_kien: { loai: "tin", tin: "m3" } } })[0];
+    assert.match(Object.values(input({ thu_hoi: true, giu_noi_dung: true })).join(" "), /1 tin đã thu hồi/);
+    assert.doesNotMatch(Object.values(input({})).join(" "), /thu hồi/);
+  }
   console.log("lab-core: OK");
 }
 main().catch((error) => { console.error(error); process.exit(1); });

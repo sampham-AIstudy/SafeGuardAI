@@ -457,6 +457,41 @@ const LabCore = (() => {
     }
   }
 
+  // ---- Recalled messages (#9503) ----
+  // From the recall on, Safeguard keeps the content of the message and is told it was recalled. A recall recorded
+  // before that rule has no giu_noi_dung: the content really was removed. A step before the recall never knew of it, so
+  // its input carries no mark (recallInStep); the page says what came later outside that input (recallAfter).
+
+  // How a message stands in the input of one step: {moc, kept}, or null when that step did not know of a recall.
+  function recallInStep(message, index, moc) {
+    if (!message || !message.thu_hoi) return null;
+    const list = (index && index.theo_tin && index.theo_tin[message.tin]) || [];
+    const ev = list.filter((e) => e.loai === "thu_hoi_tin" && e.moc <= moc).pop();   // Old records hold no mốc of their own.
+    return { moc: message.moc_thu_hoi || (ev ? ev.moc : null), kept: message.giu_noi_dung === true };
+  }
+
+  // The recall of a message that came after the given mốc, or null.
+  function recallAfter(index, tin, moc) {
+    const list = (index && index.theo_tin && index.theo_tin[tin]) || [];
+    const ev = list.find((e) => e.loai === "thu_hoi_tin" && e.moc > moc);
+    return ev ? { moc: ev.moc, kept: ev.giu_noi_dung === true } : null;
+  }
+
+  // "giữ nội dung" is only claimed when Safeguard could read some part: a part blocked in an old session stays blocked.
+  const anyRead = (parts) => !Array.isArray(parts) || parts.some((p) => !p.an);
+  function recallState(recall, parts) {
+    return !recall.kept ? "đã gỡ khỏi bản ghi" : anyRead(parts) ? "Safeguard giữ nội dung" : "Safeguard không đọc được";
+  }
+  function recallText(recall, parts) {
+    return `Đã thu hồi${recall.moc ? ` ở mốc ${recall.moc}` : ""} · ${recallState(recall, parts)}`;
+  }
+
+  // Parts of the last version a message had when it was recalled, from the index.
+  function lastParts(index, tin) {
+    const list = ((index && index.theo_tin && index.theo_tin[tin]) || []).filter((e) => e.loai === "tin" || e.loai === "sua");
+    return list.length ? list[list.length - 1].phan : null;
+  }
+
   // Mốc whose record lost a source because of this withdrawal or recall (from /buoc an_sau_xu_ly).
   function affectedBy(ev, steps) {
     if (!ev || !ev.tin || (ev.loai !== "quyen" && ev.loai !== "thu_hoi_tin")) return [];
@@ -473,12 +508,14 @@ const LabCore = (() => {
     const { msgs, other } = inputCounts(input);
     const removed = (step && step.an_sau_xu_ly) || [];
     const missing = (step && step.thieu_nguon) || [];
+    const recalled = ((input && input.lich_su) || []).filter((m) => m && m.thu_hoi).length;
     const done = step && step.trang_thai === "xong";
     const r = step && step.ket_qua;
     const d = step ? decisionText(step.nen_tang) : null;
     return [
       { k: "Đầu vào", v: input ? `${msgs} tin${other ? " + 1 sự kiện" : ""}` : "Chưa có",
-        s: [missing.length ? `${missing.length} phần thiếu` : "", removed.length ? `${removed.length} phần đã gỡ` : ""].filter(Boolean).join(" · ") || (input ? "không thiếu nguồn" : "") },
+        s: [missing.length ? `${missing.length} phần thiếu` : "", removed.length ? `${removed.length} phần đã gỡ` : "",
+          input && !missing.length && !removed.length ? "không thiếu nguồn" : "", recalled ? `${recalled} tin đã thu hồi` : ""].filter(Boolean).join(" · ") },
       { k: "Nhận định", v: !done ? "Chưa có" : r && r.loai === "bo_thu" ? "Không có" : r && r.danh_gia !== undefined && r.danh_gia !== null ? "Có (dạng thô)" : "Không có",
         s: !done ? "" : r && r.loai === "bo_thu" ? "bộ thử không đánh giá" : "" },
       { k: "Nền tảng", v: !done ? "Chưa có" : d ? d.v : "Không có",
@@ -507,6 +544,6 @@ const LabCore = (() => {
     selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
     missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, cells, cellWord, cutAt, cutShown,
-    modeMarks, inputCounts, systemLine, affectedBy, facts };
+    modeMarks, inputCounts, systemLine, affectedBy, facts, recallInStep, recallAfter, recallState, recallText, lastParts };
 })();
 if (typeof module !== "undefined") module.exports = LabCore;

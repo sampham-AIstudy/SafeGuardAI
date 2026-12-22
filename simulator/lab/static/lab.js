@@ -235,7 +235,7 @@ function invalidateSources({ reload = true } = {}) {
     resyncAt = Date.now();
     if (!S.open || S.denied) return;
     syncInspector();
-    for (const p of again) if (p.view === `${selected()}@${S.moc}`) loadPreview(p.tin, p.ban, p.phan, p.id);
+    for (const p of again) if (p.view === `${selected()}@${S.moc}`) loadPreview(p.tin, p.ban, p.phan, p.id, p.place);
   }, Math.max(0, resyncAt + RESYNC_MS - Date.now()));
 }
 
@@ -687,9 +687,19 @@ function withMarks(events, marks, draw, row) {
   return out;
 }
 
+// What a recall means for one mốc of the overview, content-free: at the recall itself what happened to the content;
+// at the sending and the edits, that a recall came later ("sau đó": the mốc itself knew nothing of it).
+function recallMark(ev) {
+  if (ev.loai === "thu_hoi_tin") return C.recallState({ kept: ev.giu_noi_dung === true }, C.lastParts(S.ix, ev.tin));
+  if (ev.loai !== "tin" && ev.loai !== "sua") return null;
+  const later = C.recallAfter(S.ix, ev.tin, ev.moc);
+  return later ? `sau đó thu hồi ở mốc ${later.moc}` : null;
+}
+
 function cellTitle(ev, c) {
   const label = C.eventLabel(ev, people(), convs());
-  return `Mốc ${ev.moc} · ${label.title}${c.re ? " · dựng lại" : c.st === "xong" ? " · trực tiếp" : ""} · đầu vào: ${C.cellWord("inp", c.inp)} · nhận định: ${C.cellWord("as", c.as)} · nền tảng: ${C.cellWord("pf", c.pf)}`;
+  const recall = recallMark(ev);
+  return `Mốc ${ev.moc} · ${label.title}${recall ? ` · ${recall}` : ""}${c.re ? " · dựng lại" : c.st === "xong" ? " · trực tiếp" : ""} · đầu vào: ${C.cellWord("inp", c.inp)} · nhận định: ${C.cellWord("as", c.as)} · nền tảng: ${C.cellWord("pf", c.pf)}`;
 }
 
 // The chip's progress counts Core mốc from the index, so refresh it whenever the overview redraws.
@@ -715,6 +725,7 @@ function renderOverview() {
 }
 
 function renderStrip() {
+  if (!strip.away && $("daiscroll").scrollLeft !== strip.left) noteStrip();   // Dragged since the last frame.
   const events = coreEvents();
   const conv = currentConv();
   const cutMark = (m) => el("span", { class: `dai-cut${m.mode ? "" : " chon"}`, title: m.text, "aria-label": m.text, role: "separator" });
@@ -728,12 +739,9 @@ function renderStrip() {
     el("span", { class: "no" }, String(ev.moc)),   // The triangle is in the row of assessments below it.
     el("i", { class: `c inp ${c.inp}` }), el("i", { class: `c as ${c.as}` }), el("i", { class: `c pf ${c.pf}` }));
   });
-  const scroller = $("daiscroll");
-  const left = scroller.scrollLeft;
   const grid = el("div", { class: "dai-grid", id: "daigrid" },
     events.length ? cols : el("span", { class: "small muted dai-empty" }, S.ix ? "Chưa có mốc giao Core." : "Đang tải mốc…"));
   replaceKeepingPlace($("daigrid"), grid);
-  scroller.scrollLeft = left;
   const review = events.filter((e) => C.cells(e, stepItem(e.moc)).rv).length;
   const side = el("div", { class: "dai-side", id: "daiside" },
     el("span", { class: "small muted dai-sum" }, `${events.length} mốc`, review ? [" · ", icon("review", "cần xét lại"), String(review)] : null),
@@ -757,8 +765,33 @@ function renderStrip() {
   replaceKeepingPlace($("daiside"), side);
   $("dai").classList.toggle("stale", overviewStale());
   $("dai").setAttribute("aria-busy", String(overviewStale()));
-  if (S.open) requestAnimationFrame(() => $("daigrid").querySelector(".col.on")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  placeStrip();   // Last: the text beside the strip changes its width.
 }
+
+// The strip opens at the newest mốc and stays there as mốc arrive. Once the reader drags it elsewhere it holds that
+// place until they come back to the end. Picking a mốc for the Inspector brings its column into sight, once.
+const strip = { left: 0, end: true, shown: null, away: true };
+const stripEnd = (box) => box.scrollWidth - box.clientWidth;
+function placeStrip() {
+  const box = $("daiscroll");
+  strip.away = !box.clientWidth || !coreEvents().length;   // Not on screen (Dòng mốc) or nothing drawn yet.
+  if (strip.away) return;
+  box.scrollLeft = strip.end ? stripEnd(box) : strip.left;
+  const want = S.open ? S.moc : null;
+  if (want !== strip.shown) {
+    strip.shown = want;
+    $("daigrid").querySelector(".col.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  noteStrip();
+}
+function noteStrip() {
+  const box = $("daiscroll");
+  if (!box.clientWidth || strip.away) return;
+  strip.left = box.scrollLeft;
+  strip.end = stripEnd(box) - box.scrollLeft < 2;
+}
+$("daiscroll").addEventListener("scroll", noteStrip, { passive: true });
+new ResizeObserver(placeStrip).observe($("daiscroll"));
 
 // Dòng mốc: the whole session as rows (H2 lanes turned into rows, so long sessions scroll down, not sideways).
 // Snippets come from the gated index and show only while the Inspector's permission check is current.
@@ -789,12 +822,15 @@ function renderDong() {
     const on = S.open && ev.moc === S.moc;
     const other = conv && convOfEvent(ev) && convOfEvent(ev) !== conv;
     const sub = snippets.get(ev.moc);
+    const recall = recallMark(ev);
     return el("li", { class: `${c.re ? "re" : ""}${other ? " other" : ""}` }, el("button", { type: "button", class: `moc-item${on ? " on" : ""}`, "aria-current": on ? "true" : null,
       dataset: { moc: String(ev.moc), key: `moc-${ev.moc}` }, onclick: () => showMoc(ev.moc) },
     el("span", { class: "moc-n" }, el("span", {}, String(ev.moc)), c.rv ? icon("review") : null),
     el("span", { class: "moc-text" }, el("span", { class: "moc-title" }, label.title),
       sub ? el("span", { class: "moc-sub" }, sub) : null,
-      el("span", { class: `st ${st.code}` }, c.rv ? st.text.split(" · ").filter((t) => t !== "cần xét lại").join(" · ") : st.text)),   // The mark and the lane already say it.
+      el("span", { class: "sts" },
+        el("span", { class: `st ${st.code}` }, c.rv ? st.text.split(" · ").filter((t) => t !== "cần xét lại").join(" · ") : st.text),   // The mark and the lane already say it.
+        recall ? el("span", { class: "st recall" }, recall) : null)),
     ev.giao_core ? [
       el("span", { class: "lane", title: "Đầu vào" }, el("i", { class: `c inp ${c.inp}` }), el("span", { class: "lw" }, C.cellWord("inp", c.inp))),
       el("span", { class: "lane", title: "Nhận định" }, el("i", { class: `c as ${c.as}` }), el("span", { class: "lw" }, C.cellWord("as", c.as))),
@@ -908,7 +944,8 @@ function goButton(tin, key, text = "Tới tin", ban = null) {
     onclick: () => goToSource(tin, key, ban) }, icon("chat"), text);
 }
 
-function partRow(message, part, owner) {
+// place: "" for the message list, "-sk" for the recalled content shown again with its event. A photo opens only where it was asked for.
+function partRow(message, part, owner, place = "") {
   const id = `${message.tin}.v${message.ban}.${part.ma}`;
   if (part.an) {
     // The processor only got a hidden mark; the step's own thieu_nguon says why (§5.3), matched on tin, ban, phan.
@@ -921,32 +958,45 @@ function partRow(message, part, owner) {
   if (part.loai === "chu") return el("li", { class: "part" }, el("span", { class: "pk" }, "chữ"), el("span", { class: "quote-text" }, part.noi_dung));
   const canPreview = part.dang === "anh" && owner === "input";
   const pv = canPreview ? previews.get(id) : null;
-  const live = pv && pv.view === `${selected()}@${S.moc}` ? pv : null;
-  const pvKey = { dataset: { key: `pv-${id}` } };
+  const live = pv && pv.view === `${selected()}@${S.moc}` && pv.place === place ? pv : null;
+  const pvKey = { dataset: { key: `pv-${id}${place}` } };
   let preview = null;
   if (live && live.state === "ok" && !shown(live)) {
     // Bytes arrived but their revision is not confirmed by a check sent afterwards (or is already older).
     preview = el("span", { class: "small muted", ...pvKey }, "Đang kiểm lại nguồn ảnh…");
   } else if (canPreview && (!live || live.state === "loi")) {
     preview = [live ? el("span", { class: "small bad" }, `Không tải được ảnh: ${live.text}.`) : null,
-      el("button", { type: "button", class: "small", ...pvKey, onclick: () => loadPreview(message.tin, message.ban, part.ma, id) },
+      el("button", { type: "button", class: "small", ...pvKey, onclick: () => loadPreview(message.tin, message.ban, part.ma, id, place) },
         icon("image"), live ? "Thử lại" : "Xem ảnh")];
   } else if (live && live.state === "dang") preview = el("span", { class: "small muted", ...pvKey }, "Đang tải ảnh…");
   else if (live && live.state === "ok") preview = el("img", { class: "pv", src: live.url, alt: `Ảnh ${message.tin} bản ${message.ban}` });
+  else if (owner === "input" && part.loai !== "chu" && part.dang !== "anh") preview = fileButton(message, part, place);
   else if (live) preview = el("span", { class: "small muted", ...pvKey }, live.state === "che" ? `Ảnh đã bị che: ${live.text}.` : `Không có ảnh: ${live.text}.`);
   return el("li", { class: "part" }, el("span", { class: "pk" }, C.partWord(part)),
     el("span", {}, `${part.ten || part.ma}${part.kich_thuoc ? ` · ${Math.max(1, Math.round(part.kich_thuoc / 1024))} KB` : ""}`),
     preview);
 }
 
+// The original file of this step: sound and video open in their own tab, everything else is saved. The server checks the
+// request again. A recalled file can be read nowhere else: Chat no longer has it.
+function fileButton(message, part, place) {
+  const plays = part.dang === "am_thanh" || part.dang === "video";
+  const q = new URLSearchParams({ tin: message.tin, ban: String(message.ban), phan: part.ma });
+  if (!plays) q.set("tai", "1");
+  const href = `${LAB}/core/${encodeURIComponent(selected())}/moc/${S.moc}/tep?${q}`;
+  return el("button", { type: "button", class: "small", dataset: { key: `tep-${message.tin}.v${message.ban}.${part.ma}${place}`, href },
+    onclick: () => el("a", plays ? { href, target: "_blank", rel: "noopener" } : { href, download: "" }).click() },
+  icon(plays ? "play" : "download"), part.dang === "am_thanh" ? "Nghe" : plays ? "Xem video" : "Tải tệp");
+}
+
 // Image of exactly the version this step received, checked by the server against current access.
 // Bytes come through fetch so their revision header can be read; they are drawn only after a /quyen check
 // sent after they arrived confirms that revision. A 403 hides every source-derived item on the page at once.
-async function loadPreview(tin, ban, phan, id) {
+async function loadPreview(tin, ban, phan, id, place = "") {
   const core = selected(), moc = S.moc;
   if (!core || !moc) return;
   const start = R.tick();
-  const entry = { state: "dang", view: `${core}@${moc}`, tin, ban, phan, start };
+  const entry = { state: "dang", view: `${core}@${moc}`, tin, ban, phan, place, start };
   dropPreview(id);
   previews.set(id, entry);
   renderInspector();
@@ -977,14 +1027,19 @@ async function loadPreview(tin, ban, phan, id) {
   }
 }
 
+// Said in words, in the box every other status uses.
+const recallTag = (recall, parts) => el("div", { class: "sts" }, el("span", { class: "st recall" }, C.recallText(recall, parts)));
+
 function messageBlock(message, owner, i) {
   const key = `${owner}-${message.tin}-${i}`;
-  if (message.thu_hoi) return el("li", { class: "msg" }, el("div", { class: "msg-head" }, el("b", {}, message.tin), el("span", { class: "muted" }, " · đã thu hồi")), goButton(message.tin, key));
+  const recall = C.recallInStep(message, S.index, S.moc);
+  if (recall && !recall.kept) return el("li", { class: "msg" }, el("div", { class: "msg-head" }, el("b", {}, message.tin), goButton(message.tin, key)), recallTag(recall));
   return el("li", { class: "msg" },
     el("div", { class: "msg-head" }, el("b", {}, message.tin),
       el("span", { class: "muted" }, ` · ${message.nguoi_gui ? nameOf(message.nguoi_gui) : "người gửi ẩn"} · bản ${message.ban}`),
       message.su_kien ? el("span", { class: "mono small muted" }, ` · ${message.su_kien}`) : null,
       goButton(message.tin, key, undefined, message.ban)),
+    recall ? recallTag(recall, message.phan) : null,
     el("ul", { class: "parts" }, (message.phan || []).map((p) => partRow(message, p, owner))));
 }
 
@@ -1058,7 +1113,8 @@ function renderStep() {
     head.text ? el("p", {}, head.text) : null,
     step.loi ? el("p", { class: "mono small bad" }, step.loi) : null,
     step.xong_sau_bo_chon ? el("p", { class: "flag" }, `Kết quả về sau khi ${name} bị bỏ chọn. Chỉ thuộc ${name}, không đi tới nền tảng.`) : null,
-    step.can_xet_lai ? el("p", { class: "flag warn" }, icon("alert"), `Cần xét lại: kết quả dựa trên nguồn nay đã gỡ (${(step.an_sau_xu_ly || []).map((s) => C.sourceLabel(s, S.index, people())).join(", ")}). Phần đó đã gỡ khỏi bản ghi.`) : null));
+    step.can_xet_lai ? el("p", { class: "flag warn" }, icon("alert"), `Cần xét lại: kết quả dựa trên nguồn nay đã gỡ (${(step.an_sau_xu_ly || []).map((s) => C.sourceLabel(s, S.index, people())).join(", ")}). Phần đó đã gỡ khỏi bản ghi.`) : null,
+    laterRecall(step)));
   if (ev) out.append(...[affectedSection(ev)].filter(Boolean));
   if (step.trang_thai === "xong") {
     out.append(...[factsRow(step), inputSection(step), assessmentSection(step), platformSection(step, name), usedSection(step), gapSection(step)].filter(Boolean));
@@ -1070,6 +1126,15 @@ function renderStep() {
   replaceKeepingPlace(box, out);
 }
 
+// The message this step is about was recalled later. Said in the card of the record, never inside the input: when the
+// step ran, the Core did not know.
+function laterRecall(step) {
+  const ev = step.su_kien;
+  if (!ev || (ev.loai !== "tin" && ev.loai !== "sua")) return null;
+  const later = C.recallAfter(S.index, ev.tin, step.moc);
+  return later && later.kept ? el("p", { class: "flag note" }, icon("info"), el("span", {}, `${ev.tin} bị thu hồi sau đó, ở mốc ${later.moc}. Khi xử lý mốc này Core chưa biết.`)) : null;
+}
+
 // Rules that hold for every record. Shown on demand (progressive disclosure, #9235).
 function helpFold() {
   return fold("help", "Cách đọc Inspector",
@@ -1078,7 +1143,9 @@ function helpFold() {
       el("li", {}, "Nhận định là của Core. Cảnh báo là quyết định của nền tảng, không phải Core."),
       el("li", {}, "Dựng lại: bản được chọn xử lý lịch sử sau khi chọn. Quyết định lúc đó chỉ được ghi lại, không gửi vào Chat."),
       el("li", {}, "Phần bị ẩn chỉ còn mã và loại. Core không thấy mục Thiếu; chỉ Inspector thấy lý do."),
-      el("li", {}, `Tin bị thu hồi thì nội dung được gỡ khỏi bản ghi. Vì vậy nội dung nguồn chỉ hiện khi máy chủ vừa xác nhận còn đúng (trong ${R.validMs / 1000} giây).`),
+      el("li", {}, "Tin bị thu hồi: người trong Chat không còn thấy, Safeguard vẫn giữ nội dung. Nhãn “Đã thu hồi” chỉ có từ mốc thu hồi, vì trước đó Core chưa biết."),
+      el("li", {}, "Nhãn “đã gỡ khỏi bản ghi”: tin bị thu hồi theo cách cũ, nội dung không còn và không khôi phục."),
+      el("li", {}, `Nội dung nguồn chỉ hiện khi máy chủ vừa xác nhận còn đúng (trong ${R.validMs / 1000} giây).`),
       el("li", {}, "Mở Inspector không tạo biên nhận đọc cho ai.")));
 }
 
@@ -1102,12 +1169,14 @@ function eventSection(ev) {
     el("p", {}, el("b", {}, label.title), el("span", { class: "mono small muted" }, ` · ${ev.id}${ev.nhip !== undefined ? ` · nhịp ${ev.nhip}` : ""}`)),
     Array.isArray(ev.phan) && !indexShown() ? el("p", { class: "small muted" }, "Nội dung tạm ẩn trong lúc kiểm lại nguồn.")
       : Array.isArray(ev.phan) ? el("ul", { class: "parts" }, ev.phan.map((p) => partRow({ tin: ev.tin, ban: ev.ban }, p, "event"))) : null,
+    ev.loai === "thu_hoi_tin" ? recallTag({ moc: ev.moc, kept: ev.giu_noi_dung === true }, C.lastParts(S.index, ev.tin)) : null,
     ev.tin ? goButton(ev.tin, `ev-${ev.moc}`, undefined, ev.ban) : null);
 }
 
 // A withdrawal or recall: which records lost a source because of it (content-free, from /buoc).
 function affectedSection(ev) {
   if (ev.loai !== "quyen" && ev.loai !== "thu_hoi_tin") return null;
+  if (ev.giu_noi_dung === true) return null;   // The content is kept: no record lost anything.
   const hit = C.affectedBy(ev, S.steps);
   return section("affect", "Sự kiện nền tảng · mốc bị ảnh hưởng",
     el("p", { class: "small" }, C.systemLine(ev, people())),
@@ -1147,21 +1216,34 @@ function inputSection(step) {
   const history = input.lich_su || [];
   const delivered = input.su_kien;
   const removed = (step.an_sau_xu_ly || []).length;
+  const recalled = history.filter((m) => m.thu_hoi).length;
   const counts = C.inputCounts(input);   // History already holds the event's own message: count it once.
   return numbered("input", 1, "Đầu vào Core thực nhận", `${counts.before} tin trước${removed ? ` · ${removed} phần đã gỡ` : ""}`,
     horizon && !horizon.ok ? el("p", { class: "small bad" }, `Sai mốc: đầu vào có sự kiện p${horizon.moc} sau mốc ${step.moc}.`) : null,
-    delivered ? el("div", { class: "sub" }, el("h4", {}, "Sự kiện được giao"), deliveredBody(delivered)) : null,
-    makeFold(ui, `hist-${selected()}`, `Lịch sử được giao · ${history.length} tin`, el("ol", { class: "msgs" }, history.map((m, i) => messageBlock(m, "input", i)))),
+    delivered ? el("div", { class: "sub" }, el("h4", {}, "Sự kiện được giao"), deliveredBody(delivered, history)) : null,
+    makeFold(ui, `hist-${selected()}`, `Lịch sử được giao · ${history.length} tin${recalled ? ` · ${recalled} đã thu hồi` : ""}`, el("ol", { class: "msgs" }, history.map((m, i) => messageBlock(m, "input", i)))),
     fold(`why-${selected()}`, "Chi tiết thêm",
       horizon ? el("p", { class: "small" }, `Sự kiện mới nhất trong đầu vào: p${horizon.moc}, không sau mốc ${step.moc}.`) : null,
       el("p", { class: "small muted" }, `Core xử lý mốc này khi phiên có ${input.so_su_kien_luc_xu_ly} sự kiện. Phần thiếu chỉ còn mã và loại.${step.can_xet_lai ? " Có nguồn bị gỡ sau đó, xem dòng Cần xét lại ở trên." : ""}`),
       step.che_do_xu_ly === "dung_lai" ? el("p", { class: "small muted" }, "Đầu vào dựng lại có thể khác điều có lúc sự kiện diễn ra. Hai bản khác nhau tại cùng mốc có thể do đầu vào khác, không chỉ do năng lực.") : null));
 }
 
-function deliveredBody(ev) {
+function deliveredBody(ev, history) {
   const label = C.eventLabel({ ...ev, nguoi: ev.nguoi_gui || ev.nguoi }, people(), convs());
   return [el("p", {}, el("b", {}, label.title), el("span", { class: "mono small muted" }, ` · ${ev.id}`)),
-    Array.isArray(ev.phan) ? el("ul", { class: "parts" }, ev.phan.map((p) => partRow({ tin: ev.tin, ban: ev.ban }, p, "input"))) : null];
+    Array.isArray(ev.phan) ? el("ul", { class: "parts" }, ev.phan.map((p) => partRow({ tin: ev.tin, ban: ev.ban }, p, "input"))) : null,
+    ev.loai === "thu_hoi_tin" ? recalledBody(ev, history) : null];
+}
+
+// At the recall itself the event holds no content. The message as the Core still holds it comes from the history of
+// this same step, with its state first.
+function recalledBody(ev, history) {
+  const message = history.find((m) => m.tin === ev.tin);
+  const recall = C.recallInStep(message, S.index, S.moc);
+  if (!recall) return null;
+  return [recallTag(recall, message.phan), recall.kept
+    ? [el("p", { class: "small muted" }, `Nội dung ${ev.tin} · bản ${message.ban}, lấy từ lịch sử được giao:`),
+      el("ul", { class: "parts" }, message.phan.map((p) => partRow(message, p, "input", "-sk")))] : null];
 }
 
 function usedSection(step) {
@@ -1170,11 +1252,14 @@ function usedSection(step) {
   const excerpts = Array.isArray(r.trich) ? r.trich : [];
   const seen = new Set(excerpts.map((t) => t.nguon));
   const extra = (Array.isArray(r.nguon_thay) ? r.nguon_thay : []).filter((s) => typeof s === "string" && !seen.has(s));
+  const history = (step.dau_vao && step.dau_vao.lich_su) || [];
   const row = (source, text, hidden) => {
     const s = C.parseSource(source);
+    const recall = s ? C.recallInStep(history.find((m) => m.tin === s.tin), S.index, step.moc) : null;
     return el("li", { class: `src${hidden ? " hidden" : ""}` },
       el("span", { class: "src-name", title: source }, C.sourceLabel(source, S.index, people())),
       el("span", { class: hidden ? "muted" : "quote-text" }, text),
+      recall ? el("span", { class: "sts" }, el("span", { class: "st recall" }, `Đã thu hồi ở mốc ${recall.moc}`)) : null,
       s ? goButton(s.tin, `src-${source}`, "Tới nguồn", s.ban) : null);
   };
   const items = [...excerpts.map((t) => (t.an ? row(t.nguon, C.hiddenText(t.an), true) : row(t.nguon, t.doan || "", false))),
@@ -1183,13 +1268,17 @@ function usedSection(step) {
     items.length ? el("ul", { class: "srcs" }, items) : el("p", { class: "muted" }, "Không dùng nguồn nào."));
 }
 
-// Only when something is missing or changed; otherwise the Đầu vào cell already says "không thiếu nguồn".
+// Only when something is missing or changed (its own message recalled later is said in the card above); otherwise the Đầu vào cell already says "không thiếu nguồn".
 function gapSection(step) {
   const missing = step.thieu_nguon || [];
   const changed = (step.khac_luc_dau || []).filter((c) => c.ly_do === "da_sua_sau_moc" || c.ly_do === "thu_hoi_sau_moc" && !missing.some((m) => m.tin === c.tin));
+  const own = step.su_kien && step.su_kien.tin;
+  const later = ((step.dau_vao && step.dau_vao.lich_su) || []).filter((m) => !m.thu_hoi && m.tin !== own)
+    .map((m) => ({ tin: m.tin, recall: C.recallAfter(S.index, m.tin, step.moc) })).filter((m) => m.recall && m.recall.kept);
   const items = [
     ...missing.map((m) => el("li", {}, el("b", {}, `${m.tin} · ${m.loai === "chu" ? "chữ" : "tệp"} ${m.phan}`), ` — ${C.missingText(m.ly_do)}`)),
     ...changed.map((c) => el("li", {}, el("b", {}, c.tin), c.ly_do === "da_sua_sau_moc" ? ` — đã sửa sau mốc: bản tại mốc ${c.ban_tai_moc}, nay bản ${c.ban_hien_hanh}` : ` — ${C.missingText(c.ly_do)}`)),
+    ...later.map((m) => el("li", {}, el("b", {}, m.tin), ` — bị thu hồi sau đó, ở mốc ${m.recall.moc}; khi xử lý mốc này Core chưa biết`)),
   ];
   if (!items.length) return null;
   return el("section", { class: "blk gap", dataset: { key: "gap" } },

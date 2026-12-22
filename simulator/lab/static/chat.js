@@ -150,7 +150,12 @@ window.addEventListener("message", (event) => {
   if (data.type === "lab-hien") {
     const was = embedActive;
     embedActive = data.active === true;
-    if (embedActive && !was && state) { lastSignature = ""; render(); refresh(); }
+    if (embedActive && !was && state) {
+      lastSignature = "";
+      if (editing !== null && document.querySelector(".editor")) showEditor();   // Words typed so far stay.
+      else render();
+      refresh();
+    }
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
   } else if (data.type === "lab-moc" && Array.isArray(data.items)) {
@@ -656,7 +661,11 @@ function renderMessages() {
       row.append(el("div", { class: "editor" }, area, el("div", { class: "acts" },
         el("button", { type: "button", class: "small", onclick: () => { editing = null; lastSignature = ""; render(); } }, "Hủy"),
         el("button", { type: "button", class: "small primary", onclick: () => saveEdit(m.tin, area.value) }, "Lưu"))));
-      setTimeout(() => area.focus({ preventScroll: true }), 0);
+      setTimeout(() => {   // The caret starts after the last word, and that end of a long text is in sight.
+        area.focus({ preventScroll: true });
+        area.setSelectionRange(area.value.length, area.value.length);
+        area.scrollTop = area.scrollHeight;
+      }, 0);
     } else {
       row.append(el("div", { class: "bubble-line" }, bubbleBody(m),
         m.thu_hoi ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", "aria-label": "Tùy chọn cho tin này", onclick: (e) => {
