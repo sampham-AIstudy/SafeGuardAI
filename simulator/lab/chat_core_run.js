@@ -129,4 +129,18 @@ assert.deepEqual(CP.receiptsToRetry(null), []);
   assert.deepEqual(plain(C.placeMoc(null, undefined, "h1").lines), []);
 }
 
+// #9552: the warning card after a recall. The server says which cited messages are gone.
+{
+  const card = (refs, gone, more = {}) => ({ can_cu: refs, trang_thai_can_cu: refs.map((r, i) => ({ tin: r.split(/[@.]/)[0], thu_hoi: gone[i], moc_thu_hoi: gone[i] ? 6 : null })), co_tin_thu_hoi: gone.some(Boolean), ...more });
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(C.cardBasis(card(["m1@2", "m2.v1.c1", "m2.v1.f1", "m3"], [true, false, false, false]))), [
+    { ref: "m1@2", tin: "m1", ban: "2", gone: true }, { ref: "m2.v1.c1", tin: "m2", ban: "1", gone: false }, { ref: "m3", tin: "m3", ban: null, gone: false }], "parts of one message are one button");
+  assert.deepEqual(plain(C.cardBasis({ can_cu: ["m1@1"] })), [{ ref: "m1@1", tin: "m1", ban: "1", gone: false }], "older answers without states");
+  assert.equal(C.recallNote(card(["m1@1"], [false])), "");
+  assert.equal(C.recallNote(card(["m1@1"], [true])), "Tin liên quan đã được thu hồi.");
+  assert.equal(C.recallNote(card(["m1@1", "m2@1"], [true, true])), "Các tin liên quan đã được thu hồi.");
+  assert.equal(C.recallNote(card(["m1@1", "m2@1"], [true, false])), "Có tin liên quan đã được thu hồi.");
+  assert.match(C.recallNote(card([], [], { co_tin_thu_hoi: true })), /^Hội thoại này có tin đã được thu hồi\./, "no basis: never point at one message");
+}
+
 process.stdout.write("chat-core: OK\n");

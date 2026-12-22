@@ -75,6 +75,17 @@ const LabCore = (() => {
     return !!block && (!!block.che_do_lab || !!block.core_cu);
   }
 
+  // Sessions with nothing left to run or to read here: a retired system ("cu"), or only the technical test processors
+  // while this Lab runs without them ("thu"). The page then shows Chat and one line saying so. Opened again in the
+  // test mode, a "thu" session shows its Core controls and saved records as before.
+  const TEST_CORE = /^thu-[a-z]$/;
+  function chatOnly(block) {
+    if (!block) return null;
+    if (block.core_cu) return "cu";
+    const listed = block.ds || [];
+    return TEST_CORE.test(block.dang_chon || "") && listed.every((d) => d.kha_dung === false && TEST_CORE.test(d.ma)) ? "thu" : null;
+  }
+
   function selectionState(block) {
     if (!block) return { code: "dang_tai", text: "Đang tải Core…" };
     if (block.core_cu) return { code: "phien_cu", text: `Phiên cũ · hệ ${block.core_cu.ma} đã tắt, không chạy lại` };
@@ -543,7 +554,7 @@ const LabCore = (() => {
   return { CORE_KINDS, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
     selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
-    missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, cells, cellWord, cutAt, cutShown,
+    missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, chatOnly, cells, cellWord, cutAt, cutShown,
     modeMarks, inputCounts, systemLine, affectedBy, facts, recallInStep, recallAfter, recallState, recallText, lastParts };
 })();
 if (typeof module !== "undefined") module.exports = LabCore;

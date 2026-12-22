@@ -16,6 +16,7 @@
 .home2 .grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
 .card h2 { font-size: 16px; margin: 0 0 12px; }
+#new { margin-bottom: 0; }   /* The card has its own padding, the same as above its title. */
 .new-form label.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; margin-bottom: 12px; }
 .new-form .who { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 6px 10px; align-items: center; margin: 4px 0 10px; }
 .new-form .who .slot { font-weight: 700; color: var(--muted); text-align: center; }

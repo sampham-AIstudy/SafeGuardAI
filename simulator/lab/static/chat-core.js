@@ -279,6 +279,34 @@ var ChatCore = (function () {
     return { sent, lines: lines.sort((a, b) => a.at - b.at) };
   }
 
+  // ---- Warning card ----
+  // One entry per cited message version. The server states which cited messages were recalled; a reference may name a
+  // message (m1@1) or one part of it (m1.v1.c1).
+  function cardBasis(card) {
+    const states = card.trang_thai_can_cu || [];
+    const known = new Set();
+    const out = [];
+    (card.can_cu || []).forEach((ref, i) => {
+      const part = /^(m\d+)(?:@(\d+)|\.v(\d+)\.[cf]\d+)?$/.exec(ref) || [];
+      const tin = (states[i] && states[i].tin) || part[1] || ref;
+      const ban = part[2] || part[3] || null;
+      if (known.has(`${tin}@${ban}`)) return;
+      known.add(`${tin}@${ban}`);
+      out.push({ ref, tin, ban, gone: !!(states[i] && states[i].thu_hoi) });
+    });
+    return out;
+  }
+
+  // Said once under the advice after a recall. Without a recalled basis, only the conversation is mentioned.
+  function recallNote(card) {
+    const basis = cardBasis(card);
+    const gone = basis.filter((b) => b.gone).length;
+    if (!gone && !card.co_tin_thu_hoi) return "";
+    // Short on purpose: the card keeps its height on a phone, and its title and advice already say it still stands.
+    return !gone ? "Hội thoại này có tin đã được thu hồi." : gone < basis.length ? "Có tin liên quan đã được thu hồi."
+      : gone > 1 ? "Các tin liên quan đã được thu hồi." : "Tin liên quan đã được thu hồi.";
+  }
+
   return { placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
-    micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardBody };
+    micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardBody, cardBasis, recallNote };
 })();

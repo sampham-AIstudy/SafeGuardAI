@@ -7,10 +7,11 @@ keepOpen(homeUi, "timing", document.getElementById("timing"));
 
 // A normal Lab without Core answers core: {} for each session. Then nothing about Core is shown (#9200, #9293).
 function coreLine(s) {
-  if (s.phien_cu) return el("div", { class: "core off" }, `Phiên cũ · hệ ${s.he} đã tắt, chỉ mở Chat và bản ghi đã lưu`);
+  if (s.phien_cu) return el("div", { class: "core none" }, "Hệ cũ đã tắt · vẫn nhắn tin được");
   if (s.core && !Object.keys(s.core).length) return null;
   if (!s.core) return el("div", { class: "core none" }, "Chưa có lựa chọn Core");
   if (!s.core.dang_chon) return el("div", { class: "core none" }, "Chưa có Core xử lý");
+  if (s.core.kha_dung === false && /^thu-[a-z]$/.test(s.core.dang_chon)) return el("div", { class: "core none" }, "Bộ thử đã gỡ · vẫn nhắn tin được");
   if (s.core.kha_dung === false) return el("div", { class: "core off" }, `Core đã chọn: ${s.core.dang_chon} · không khả dụng trong Lab này`);
   return el("div", { class: "core", title: `Mã: ${s.core.dang_chon}` }, "Core xử lý: ", el("b", {}, s.core.ten || s.core.dang_chon));
 }
@@ -72,13 +73,15 @@ document.getElementById("new").addEventListener("submit", async (event) => {
   }
 });
 
+// Processing speed and card delay are settings of a Core: without one the fold stays hidden and the defaults apply.
 // The note about choosing a version shows only in technical check mode, which runs labelled test processors.
 async function loadMode() {
   try {
     const lab = await api("/api/lab", undefined, { retries: 1 });
+    document.getElementById("timing").hidden = !(lab && lab.ds && lab.ds.length);
     const note = document.getElementById("corenote");
     if (lab && lab.che_do_lab === "kiem_thu" && note) note.hidden = false;
-  } catch { /* Keep the note hidden. */ }
+  } catch { /* Keep both hidden. */ }
 }
 
 kindChanged();

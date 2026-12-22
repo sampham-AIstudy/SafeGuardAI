@@ -61,7 +61,8 @@ const nameOf = (id) => C.personName(people(), id);
 const legacy = () => !!(S.lab && S.lab.phien.phien_cu) || !!(S.core && S.core.core_cu);
 const selected = () => (S.core ? S.core.dang_chon : null);
 // Outside the technical test mode a Lab with no Core shows Chat only (#9200): no control, strip or Inspector.
-const coreShown = () => C.hasCore(S.core);
+// The same holds for a session whose processors are gone from this Lab; the bar then says so in one line.
+const coreShown = () => C.hasCore(S.core) && !C.chatOnly(S.core);
 // The strip, Dòng mốc and Chat marks need a selected version and an open Lab page.
 const overview = () => coreShown() && !legacy() && !!selected() && !S.denied && !!S.lab && !!S.lab.phien.lab_moi;
 const chatVisible = () => S.view !== "dong" && (!S.open || WIDE.matches);
@@ -84,7 +85,7 @@ function frameFor(pid) {
   const role = S.lab.vai[pid];
   const conv = ui.get("conv:" + pid, null);
   frame = el("iframe", { class: "chat-frame", title: `Chat của ${role.ten}`, dataset: { vai: pid },
-    src: `${role.chat}?nhung=1${conv ? "#" + encodeURIComponent(conv) : ""}` });
+    src: `${role.chat}?nhung=1${coreShown() ? "&core=1" : ""}${conv ? "#" + encodeURIComponent(conv) : ""}` });
   frame.addEventListener("load", () => {
     frame.dataset.ready = "1";
     frame._mocSig = null;
@@ -258,7 +259,7 @@ function deny(code) {
   renderOverview();
   if (code && !d.told) {
     d.told = true;
-    toast(code === "can_quyen_dieu_khien" ? "Mất quyền điều khiển Lab. Inspector đã che toàn bộ nội dung nguồn và tạm dừng hỏi máy chủ." : `Máy chủ từ chối trang Lab (403 · ${code}). Inspector đã che toàn bộ nội dung nguồn.`);
+    if (coreShown()) toast(code === "can_quyen_dieu_khien" ? "Mất quyền điều khiển Lab. Inspector đã che toàn bộ nội dung nguồn và tạm dừng hỏi máy chủ." : `Máy chủ từ chối trang Lab (403 · ${code}). Inspector đã che toàn bộ nội dung nguồn.`);
   }
   if (!d.timer && !d.checking) planProbe();
 }
@@ -391,21 +392,23 @@ function renderCore() {
   const chip = $("corechip");
   const test = block && block.che_do_lab === "kiem_thu";
   chip.className = `core-chip ${state.code}${test ? " test" : ""}`;
-  chip.disabled = legacy();
   chip.title = entry && state.code === "ok" ? `Core xử lý phiên · ${progress(entry)}` : "Core xử lý phiên";
   chip.replaceChildren(...nodes(
     el("span", { class: "core-name" }, S.selecting ? `Đang đổi sang ${S.selecting.ten}…` : state.text),
     entry && entry.loai === "thu" && !S.selecting ? testTag(entry.nhan, state.text) : null,
     entry && state.code === "ok" && !S.selecting ? el("span", { class: "core-progress" }, progress(entry)) : null,
-    legacy() ? null : icon("down")));
+    icon("down")));
   const strip = $("mode");
   const lines = [];
-  if (S.denied) lines.push(["none", S.denied.code === "can_quyen_dieu_khien"
+  if (S.denied && !show) lines.push(["none", "Mất quyền điều khiển Lab. Bạn vẫn nhắn tin được. Muốn điều khiển lại, mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab."]);
+  else if (S.denied) lines.push(["none", S.denied.code === "can_quyen_dieu_khien"
     ? "Mất quyền điều khiển Lab (HTTP 403). Đã che nội dung nguồn và ngừng hỏi máy chủ. Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab."
     : `Máy chủ từ chối trang Lab (HTTP 403${S.denied.code ? ` · ${S.denied.code}` : ", đang đọc lý do"}). Đã che nội dung nguồn và ngừng hỏi máy chủ.`]);
+  const gone = C.chatOnly(block);
+  if (gone === "cu") lines.push(["old", "Phiên này từng dùng một hệ cũ, nay đã tắt. Tin và cảnh báo cũ vẫn còn, bạn vẫn nhắn tin được."]);
+  else if (gone === "thu") lines.push(["old", "Phiên này từng chạy bộ thử, nay đã gỡ khỏi Lab. Tin cũ vẫn còn, bạn vẫn nhắn tin được."]);
   if (show) {
-    if (legacy()) lines.push(["old", `Phiên cũ: ${block && block.core_cu ? `hệ ${block.core_cu.ma}` : "hệ cũ"} đã tắt, không chạy lại. Chat và thẻ đã lưu vẫn mở.`]);
-    else if (state.code === "chua_co_core") lines.push(["none", "Chưa có Core xử lý. Chat vẫn dùng được, không có cảnh báo mới."]);
+    if (state.code === "chua_co_core") lines.push(["none", "Chưa có Core xử lý. Chat vẫn dùng được, không có cảnh báo mới."]);
     else if (state.code === "khong_kha_dung") lines.push(["none", `${block.dang_chon} không có trong Lab này. Lab không tự đổi bản; bản ghi đã lưu vẫn đọc được.`]);
     else if (state.code === "chua_chon") lines.push(["none", "Chưa chọn Core. Chọn một bản ở nút Core để xử lý phiên."]);
   }
@@ -1058,11 +1061,6 @@ function renderStep() {
   const name = entry ? entry.ten || entry.ma : "";
   if (!block) { out.append(el("p", { class: "muted" }, "Đang tải…")); return replaceKeepingPlace(box, out); }
   if (S.denied) { out.append(deniedNote()); return replaceKeepingPlace(box, out); }
-  if (legacy()) {
-    out.append(section("note", "Phiên cũ", el("p", {}, `Hệ ${block.core_cu ? block.core_cu.ma : "cũ"} của phiên này đã tắt. Lab mới không chạy lại hệ cũ, kể cả khi mở lại hay xem bản ghi.`),
-      el("p", { class: "muted" }, "Chat, biên nhận, tệp và thẻ đã lưu vẫn mở trong Chat. Bản ghi phân tích của hệ cũ chưa có cách đọc an toàn trong Lab mới.")));
-    return replaceKeepingPlace(box, out);
-  }
   if (S.selecting) {
     out.append(headCard("wait", null, el("b", {}, "Đang đổi Core xử lý"), el("p", {}, `Đang chuyển sang ${S.selecting.ten}. Chỉ hiện bản ghi sau khi máy chủ xác nhận bản được chọn.`)));
     return replaceKeepingPlace(box, out);

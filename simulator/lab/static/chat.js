@@ -44,7 +44,9 @@ let embedReport = null;        // Jump asked by the Lab page that waits for its 
 // Mốc marks sent by the Lab page when a Core is selected (#9235): mốc numbers, platform events and the line where
 // the selected version went live. They carry no message text and never add a warning card to an old message.
 let labMoc = null;
-let labCore = false;   // The Lab page has a Core (test mode or legacy). Without one, Chat shows no Inspector entry.
+// The Lab page has a Core. Without one, Chat shows no Inspector entry, no processing step number and no line saying that
+// there is no warning, since nothing is looking for one. A saved warning card still shows.
+let labCore = !EMBED || new URLSearchParams(location.search).has("core");
 let switchError = null;        // Why the chosen conversation has not loaded yet (shown instead of old messages).
 let refreshSeq = 0;            // Order of state requests; an answer older than one already applied is dropped.
 let appliedSeq = 0;
@@ -109,7 +111,7 @@ async function refresh() {
     conv = state.hoi_thoai;
     history.replaceState(null, "", `#${conv}`);
   }
-  document.getElementById("clock").textContent = `nhịp ${state.nhip}`;
+  document.getElementById("clock").textContent = labCore ? `nhịp ${state.nhip}` : "";
   const left = closeRecalled();
   const signature = JSON.stringify([state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
@@ -191,7 +193,10 @@ window.addEventListener("message", (event) => {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
   } else if (data.type === "lab-moc" && Array.isArray(data.items)) {
     const was = labMoc ? labMoc.chon : null;
-    labCore = data.core === true;
+    if (labCore !== (data.core === true)) {
+      labCore = data.core === true;
+      if (state && ChatCore.sendTarget(state, conv)) renderGuard(state.toi);
+    }
     labMoc = data.items.length ? data : null;
     // Not while another conversation loads: the box then shows the switching state, never the old messages.
     if (state && ChatCore.sendTarget(state, conv)) {
@@ -249,7 +254,12 @@ function render() {
       : "Enter để gửi · Shift+Enter xuống dòng · kéo thả hoặc dán ảnh vào đây";
   renderAttachment();
   renderReplyBar();
+  const top = messagesBox.getBoundingClientRect().top;
+  noteScroll();
   renderGuard(me);
+  // The card got taller or shorter: whoever reads further up keeps the same lines in place.
+  const moved = messagesBox.getBoundingClientRect().top - top;
+  if (moved && !resetScroll && (!followEnd || holding())) { messagesBox.scrollTop += moved; lastTop = messagesBox.scrollTop; }
   renderConversations();
   renderMessages();
 }
@@ -350,7 +360,9 @@ function renderGuard(me) {
   const guard = document.getElementById("guard");
   const screen = state.the;
   const card = screen && screen.the;
-  highlight = new Set(card ? card.can_cu.map((ref) => ref.split("@")[0]) : []);
+  const basis = card ? ChatCore.cardBasis(card) : [];
+  highlight = new Set(basis.map((b) => b.tin));
+  guard.hidden = !card && !labCore;
   if (!card) {
     guard.className = "guard";
     guard.replaceChildren(...nodes(me.bao_ve ? [icon("shield"), "Chưa có cảnh báo cho bạn."] : "Bạn không được Safeguard bảo vệ trong phiên này."));
@@ -358,25 +370,29 @@ function renderGuard(me) {
     const question = card.loai_the === "hoi";
     // Evidence sits right under the warning with names that tell messages apart;
     // only the checklist folds.
-    const labels = basisLabels(card.can_cu);
+    const labels = basisLabels(basis);
     const focusedRef = document.activeElement?.closest?.("#guard")?.dataset?.ref || document.activeElement?.dataset?.ref;
-    const refs = el("div", { class: "refs" }, card.can_cu.length ? "Căn cứ: " : null,
-      card.can_cu.map((ref, i) => el("button", { type: "button", class: "chip ref", dataset: { ref }, title: `Tới tin này trong hội thoại (${ref})`,
+    const refs = el("div", { class: "refs" }, basis.length ? "Căn cứ: " : null,
+      basis.map(({ ref, tin, gone }, i) => el("button", { type: "button", class: "chip ref", dataset: { ref }, title: gone ? "Tới chỗ tin đã thu hồi trong hội thoại" : "Tới tin này trong hội thoại",
         "aria-current": backJump && backJump.ref === ref ? "true" : null,
-        onclick: () => jumpFromGuard(ref) }, labels[i])),
+        onclick: () => jumpFromGuard(ref, tin) }, labels[i])),
       backJump ? el("button", { type: "button", class: "back-context small", dataset: { ref: "back" }, title: "Trở lại chỗ đang đọc trước khi mở căn cứ (Esc)",
         onclick: returnFromJump }, icon("back"), "Về chỗ đang đọc") : null);
     const more = card.muc_kiem.length ? el("details", { dataset: { command: screen.so } },
-      el("summary", {}, "Cách kiểm tra"),
-      el("ul", {}, card.muc_kiem.map(item => el("li", {}, item))),
+      el("summary", { dataset: { ref: "check" } }, "Cách kiểm tra"),
+      el("ul", {}, card.muc_kiem.map(item => el("li", {}, item.charAt(0).toUpperCase() + item.slice(1)))),
       el("div", { class: "small muted" }, `Thẻ bản ${card.phien_ban}`)) : null;
     if (more) more.open = guard.querySelector("details[open]")?.dataset.command === String(screen.so);
-    guard.className = question ? "guard" : "guard on";
-    guard.replaceChildren(...nodes(
+    const note = ChatCore.recallNote(card);   // Same card, same level: only the words of a recalled message are gone.
+    const next = nodes(
       el("div", { class: "title" }, icon(question ? "help" : "alert"), question ? "Safeguard cần làm rõ" : "Cảnh báo từ Safeguard"),
-      el("div", {}, card.noi_dung), refs, more));
-    // Keep keyboard focus on the same evidence button across redraws.
-    if (focusedRef) guard.querySelector(`[data-ref="${CSS.escape(focusedRef)}"]`)?.focus({ preventScroll: true });
+      el("div", {}, card.noi_dung, note ? ` ${note}` : null), refs, more);
+    const look = question ? "guard" : "guard on";
+    // Nothing new in the card: leave it alone, so it neither blinks nor is read out again.
+    const same = guard.className === look && guard.childNodes.length === next.length && next.every((n, i) => n.isEqualNode(guard.childNodes[i]));
+    if (!same) { guard.className = look; guard.replaceChildren(...next); }
+    // Keep keyboard focus on the same control across redraws.
+    if (focusedRef && !same) guard.querySelector(`[data-ref="${CSS.escape(focusedRef)}"]`)?.focus({ preventScroll: true });
   }
   if (screen && !acked.has(screen.so) && onScreen()) {
     const so = screen.so;
@@ -389,15 +405,14 @@ function renderGuard(me) {
 // Name the evidence message instead of showing its code. Two messages from one
 // person must not share a name: add a short quote of the cited version when it is
 // still the shown version, otherwise the time, the kind of file or the cited version.
-function basisLabels(refs) {
+function basisLabels(basis) {
   const short = (s, n = 26) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
-  const base = refs.map((ref) => {
-    const [tin, ban] = ref.split("@");
+  const base = basis.map(({ tin, ban, gone }) => {
     const m = state && state.tin.find((x) => x.tin === tin);
     if (!m) return { name: "Tin trước đó", hint: null, m: null };
     const name = m.cua_toi ? "Tin của bạn" : `Tin của ${nameOf(m.nguoi_gui)}`;
-    if (m.thu_hoi) return { name, hint: "đã thu hồi", m };
-    if (String(m.ban) !== ban) return { name, hint: `bản ${ban}, nay đã sửa`, m };
+    if (gone || m.thu_hoi) return { name, hint: "đã thu hồi", m };
+    if (ban && String(m.ban) !== ban) return { name, hint: `bản ${ban}, nay đã sửa`, m };
     const files = (m.phan || []).filter((p) => p.loai === "tep");
     const text = (m.phan || [{ loai: "chu", noi_dung: m.noi_dung }]).filter((p) => p.loai === "chu").map((p) => p.noi_dung).join(" ");
     if (text) return { name, hint: `“${short(text)}”`, m };
@@ -435,12 +450,11 @@ function jump(tin) {
 
 // Opening evidence remembers where the reader was (scroll and focus) so the
 // .back-context button or Esc returns there. Cleared when the conversation changes.
-function jumpFromGuard(ref) {
+function jumpFromGuard(ref, tin) {
   const box = document.getElementById("messages");
   noteScroll();
   if (!backJump) backJump = { top: box.scrollTop, bottom: followEnd, ref };
   else backJump.ref = ref;
-  const tin = ref.split("@")[0];
   backJump.tin = tin;   // Keeps the .flash mark through redraws until the reader goes back.
   if (!jump(tin)) { backJump = null; toast("Tin căn cứ không còn trong hội thoại này.", "info"); return; }
   const row = document.querySelector(`.bubble-row[data-tin="${tin}"]`);

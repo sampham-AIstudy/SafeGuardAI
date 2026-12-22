@@ -62,6 +62,7 @@ a { color: var(--ink); }
 .badge.blue, .badge.green { background: var(--hover); color: var(--ink); }
 .new-pill { background: #2b2b30; border-color: #2b2b30; }
 .protected { color: var(--ink); }
+#clock:empty { display: none; }   /* No processing step to show: the name ends where the messages do. */
 
 /* Embedded in the Lab page: the page header already names the session and role. */
 .embedded .chat-shell { height: 100vh; height: 100dvh; min-height: 0; }

@@ -28,6 +28,20 @@ assert.equal(C.hasCore(null), false);
 assert.equal(C.hasCore({ che_do_lab: "kiem_thu", tinh_trang: "ok" }), true);
 assert.equal(C.hasCore({ core_cu: { ma: "cu" } }), true);
 
+// #9552: a Lab without a Core shows Chat only for sessions whose processors are gone, and says which kind they were.
+{
+  const gone = (ma) => ({ ma, kha_dung: false });
+  const old = { che_do_lab: "thuong", dang_chon: "thu-a", tinh_trang: "khong_kha_dung", ds: [gone("thu-a"), gone("thu-b")] };
+  assert.equal(C.chatOnly(old), "thu");
+  assert.equal(C.chatOnly({ core_cu: { ma: "v1" }, ds: [] }), "cu");
+  assert.equal(C.chatOnly({ ...old, ds: [{ ma: "thu-a", kha_dung: true }] }), null, "test mode keeps its controls");
+  assert.equal(C.chatOnly({ ...old, ds: [gone("thu-a"), { ma: "core-1", kha_dung: true }] }), null, "a Core can still be chosen");
+  assert.equal(C.chatOnly({ ...old, ds: [gone("thu-a"), gone("core-1")] }), null, "saved records of a real Core stay readable");
+  assert.equal(C.chatOnly({ ...old, dang_chon: "core-1", ds: [gone("core-1")] }), null);
+  assert.equal(C.chatOnly({}), null);
+  assert.equal(C.chatOnly(null), null);
+}
+
 // Platform decision as two rows: the rebuild row is recorded only; the live row explains why it is empty.
 {
   const decided = (mode) => ({ trang_thai: "xong", che_do_xu_ly: mode, nen_tang: { che_do_xu_ly: mode, quyet_dinh: "khong_canh_bao", ly_do: "ket_qua_bo_thu_khong_phat_the", phat_vao_chat: false } });
