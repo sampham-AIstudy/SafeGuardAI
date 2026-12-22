@@ -1,6 +1,6 @@
 # Thư viện nguồn theo câu hỏi
 
-**Cảnh báo kịp** khi đến trước thiệt hại tài sản. ICFD-31k có nhãn theo quy tắc, BothBosu lộ lớp qua loại ca và SGC-250 đã lộ một phần. [Xem giới hạn và bản kiểm trước khi chọn dữ liệu](../../evaluation/datasets.md).
+**Cảnh báo kịp** là đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới. ICFD-31k có nhãn theo quy tắc, BothBosu lộ lớp qua loại ca và SGC-250 đã lộ một phần. [Xem giới hạn và bản kiểm trước khi chọn dữ liệu](../../evaluation/datasets.md).
 
 Ghi chú mô tả nguồn ở ngày khảo sát. Mỗi nhóm dẫn sang phần tổng hợp để phân biệt công bố của tác giả với kết quả trên Safeguard. Đối chiếu phiên bản, điều khoản và phạm vi áp dụng trước khi dùng, nhất là luật, API và dịch vụ.
 

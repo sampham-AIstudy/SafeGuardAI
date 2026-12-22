@@ -23,4 +23,4 @@ Bí danh: glossary, thuat ngu, từ điển
 | Liên hệ | association | Chỉ dẫn để tìm tin có liên quan. Trọng số không phải xác suất lừa đảo. |
 | Căn cứ | evidence | Phần nguồn và phiên bản thực sự hỗ trợ hoặc bác một ý cụ thể tại mốc đang xét. |
 | Thu hồi tin | message recall | Lab giấu tin trong Chat. Core vẫn nhận nội dung kèm trạng thái theo quy tắc mới. Thao tác này không tự gỡ thẻ. |
-| Cảnh báo kịp | timely warning | Cảnh báo đến trước khi người dùng bị thiệt hại tài sản. Xem [cách đo](../topics/evaluation/temporal-evaluation.md). |
+| Cảnh báo kịp | timely warning | Cảnh báo đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới, gồm tiền, thông tin nhạy cảm, mã xác thực, tài khoản hoặc quyền điều khiển máy. Chấm riêng từng loại. Xem [cách đo](../topics/evaluation/temporal-evaluation.md). |

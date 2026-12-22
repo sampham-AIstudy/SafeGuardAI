@@ -1,6 +1,6 @@
 # Chọn dữ liệu đánh giá
 
-Một **cảnh báo kịp** phải đến với người dùng trước lúc họ bị thiệt hại tài sản, chẳng hạn mất tiền hoặc bị chiếm máy. Nếu thiếu thời điểm thiệt hại hoặc lúc cảnh báo đến thì chưa chấm được tiêu chí này. Mốc yêu cầu chuyển tiền, nhãn của một đoạn và lúc Core kết luận đều không thay được hai mốc đó.
+Một **cảnh báo kịp** phải đến với người dùng trước lúc họ giao thứ kẻ lừa đang nhắm tới: tiền, thông tin nhạy cảm, mã xác thực, tài khoản hoặc quyền điều khiển máy. Mỗi loại chấm riêng. Nếu thiếu thời điểm giao hoặc lúc cảnh báo đến thì chưa chấm được tiêu chí này. Mốc yêu cầu chuyển tiền, nhãn của một đoạn và lúc Core kết luận đều không thay được hai mốc đó.
 
 ## Ba giới hạn cần biết trước khi chọn bộ đo
 

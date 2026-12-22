@@ -25,4 +25,4 @@ Bí danh: capabilities, yêu cầu năng lực, nang luc
 
 Đo riêng việc đọc nguồn, tìm đúng phiên bản, suy luận trên nguồn đã cấp và tự phát hiện khi chưa có câu hỏi. Đổi một phần của tin rồi kiểm nhận định nào cần đổi, phần nào phải giữ. So [bộ điều phối](../topics/harness/README.md) với đọc lại toàn bộ trên cùng dữ kiện và ngân sách. Kiểm [giới hạn mô phỏng](../topics/simulated-platform/README.md) trước khi suy rộng.
 
-Core sửa nhận định và nền tảng cập nhật [thẻ cảnh báo](../topics/warning-lifecycle/README.md) là hai việc khác nhau. [Cảnh báo kịp](../topics/evaluation/temporal-evaluation.md) phải đến trước thiệt hại tài sản.
+Core sửa nhận định và nền tảng cập nhật [thẻ cảnh báo](../topics/warning-lifecycle/README.md) là hai việc khác nhau. [Cảnh báo kịp](../topics/evaluation/temporal-evaluation.md) phải đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới.
