@@ -25,7 +25,7 @@ Kiểm thử phía máy chủ (không gọi Core cũ, không gọi mô hình, ch
 ```bash
 .pixi/envs/default/bin/python3 -B -m unittest simulator.lab.test_core_runs -v
 
-# Toàn bộ nhóm Python Lab đang dùng, chạy bằng Bash hoặc Zsh
+# Nhóm kiểm Lab theo phiên và nhắn tin, chạy bằng Bash hoặc Zsh
 .pixi/envs/default/bin/python3 -B -m unittest simulator.lab.test_{core_runs,lab,media,dot2,dot3,d18_dot1,d18_dot2,d18_dot3,d18_dot3_nguon,d18_gui_lai}
 
 # Các bộ kiểm hàm giao diện
@@ -197,7 +197,7 @@ Ví dụ tương thích kho cũ từ `HttpTest` sau khi rút quyền ảnh m2 �
  "ly_do": "ket_qua_bo_thu_khong_phat_the", "can_thiep": false, "phat_vao_chat": false}
 ```
 
-**Đường xem cũ đã bỏ.** Với quyền điều khiển, `GET /api/inspect/{sid}/v2`, `/v3`, `/v4`, `/api/v3/status`, `/api/v4/status` và `/api/v3/example.png` trả 404. Máy chủ cũng ngừng phục vụ tám tệp trong `static/` để Designer gỡ khi cập nhật giao diện. Các tệp gồm `inspect-v2.js`, `inspect-v3.js`, `inspect-v4.js`, `start-v4.js`, `v4.html`, `v4.css`, `v3-example.json`, `v4-example.json`. Giữ `/inspect/{sid}` chuyển tới Lab và `/api/inspect/{sid}/trang_thai` cho khung nền tảng. `POST /api/inspect/{sid}/phat_lai` vẫn trả 410. `/api/he` trả `["khong_core"]`.
+**Đường xem cũ đã bỏ.** Với quyền điều khiển, `GET /api/inspect/{sid}/v2`, `/v3`, `/v4`, `/api/v3/status`, `/api/v4/status` và `/api/v3/example.png` trả 404. Máy chủ không phục vụ tám tên tệp cũ trong `static/`. Các tệp gồm `inspect-v2.js`, `inspect-v3.js`, `inspect-v4.js`, `start-v4.js`, `v4.html`, `v4.css`, `v3-example.json`, `v4-example.json`. Trường `inspector` khi tạo phiên giữ đường dẫn cũ `/inspect/{sid}`. Sau khi kiểm cookie điều khiển và phiên, máy chủ trả 303 tới `/lab/{sid}?i=1`. Giữ `/api/inspect/{sid}/trang_thai` để tra trạng thái nền tảng. `POST /api/inspect/{sid}/phat_lai` vẫn trả 410. `/api/he` trả `["khong_core"]`.
 
 ### Kiểm phiên bản khi phản hồi đến trễ
 
