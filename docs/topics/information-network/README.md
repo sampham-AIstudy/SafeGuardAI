@@ -19,4 +19,13 @@ Nối đúng ảnh vẫn có thể sai người, dòng, đợt giao dịch hay n
 
 Một phương án là giữ cạnh có hướng từ mới về cũ, cùng chỉ mục ngược cho việc xét lại. Khi một nguồn đổi, duyệt cả quan hệ phụ thuộc **và các ứng viên chưa từng nối**. Đính chính có thể làm một ứng viên cũ phù hợp trở lại. Ghi lý do, hướng, mốc biết, hiệu lực, phiên bản và phạm vi từng lần đổi. Quan hệ giúp tìm khác với [căn cứ của kết luận](../fact-vs-interpretation/README.md).
 
+**Cách dùng đồ thị.** Trên LongMemEval-S và M, SimGraph mở rộng một bước theo cạnh gần nghĩa và tìm lại ít phiên đúng hơn chỉ mục phẳng trong 5 và 10 kết quả đầu. Trong phép so hai cấu hình tốt nhất không dùng văn bản gốc làm khóa tìm, đồ thị thực thể (có mô tả, không mở rộng) tìm lại phiên tốt hơn chỉ mục phẳng, dù trả lời kém hơn nếu chỉ đọc khóa ([Does Memory Need Graphs?](https://aclanthology.org/2026.acl-long.1232.pdf), bảng 4 và 7).
+
+**Đối chứng cho đồ thị.** Trên [LongMemEval-M, mục 5.2–5.3](https://proceedings.iclr.cc/paper_files/paper/2025/file/d813d324dbf0598bbdc9c8e79740ed01-Paper-Conference.pdf), thêm dữ kiện trích được vào khóa tìm và giữ nguyên lượt để đọc giúp cải thiện cả truy hồi lẫn trả lời. Thay nội dung gốc bằng dữ kiện trích ra làm giảm điểm trả lời chung, dù có lợi cho câu hỏi cần nối nhiều phiên.
+
 So trên cùng tiền tố với tính lại toàn bộ. Đo số cạnh bỏ sót, số ghép nhầm, chi phí duy trì, độ trễ và ảnh hưởng tới kết luận. Để chứng minh hiểu trước câu hỏi, cần vết cập nhật trước lúc hỏi. [Hiểu diễn tiến](hieu-dien-tien-khi-chua-co-cau-hoi.md) · [Liên hệ muộn](late-linking.md) · [Xét lại tăng dần](incremental-review.md).
+
+## Tự nhận ra lúc cần chú ý
+
+- Ở bài theo dõi trạng thái của [TriggerBench, bảng 4](https://arxiv.org/html/2606.23459), GPT-4.1 đạt 57,4% khi ràng buộc chỉ được ngầm hiểu và 100% khi được giao rõ (ngữ cảnh cơ sở, lượt cần nhắc, không có việc chen ngang). Nhớ được khi có người hỏi chưa chứng minh hệ tự nhận ra lúc cần nhắc.
+- Trong phép thử trên 150 video của MemoProBench ([MemoProAgent, bảng 4](https://arxiv.org/html/2610.22671)), GPT-5.3-Chat nhắc đúng nội dung, đúng lúc và đúng một lần ở 96% số video khi căn cứ chuẩn chỉ hiện trong khoảng cần nhắc và 38% khi luôn hiện. Với kết quả truy hồi, tỷ lệ là 15,3% khi vẫn được gợi đúng khoảng và 8% khi truy hồi ở mọi bước, nên cần đo riêng khả năng tìm căn cứ và chọn thời điểm.
