@@ -4,7 +4,7 @@ Mục tiêu theo [Vision](vision.md): Safeguard tự nhận biết, liên kết 
 
 | Phần | Hiện trạng | Tiếp theo |
 |---|---|---|
-| Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn | Chủ dự án quyết phần ngoài Git |
+| Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn. Các kết luận nghiên cứu bị rơi đã được đưa lại ở `92bca38` | Đã xong phần trong Git. Chủ dự án quyết phần ngoài Git |
 | Lab | Tạm khép (#9597). Dùng được, chỉ có Chat vì chưa có Core | Phát sinh thì làm tiếp |
 | Evaluation | Có bộ đo từng kỹ năng. Hướng bổ sung là bộ công khai kèm một bộ tình huống nhỏ tự xây (#9660) | Thiết kế bộ tình huống để chủ dự án duyệt trước khi viết nội dung |
 | Core | Chưa có mã mới | Sau Evaluation, chờ lệnh bắt đầu |
@@ -41,7 +41,8 @@ Bản chủ dự án đang dùng ở cổng 8780 là `c60483a`, chế độ thư
 - **Còn thiếu:** chấm sau từng tin, cặp lừa đảo và lành cùng bối cảnh, xét lại sau sửa hoặc thu hồi, chấm căn cứ, đầu vào chung với Lab.
 - **Lỗi phải sửa trước khi đo Core:** hệ dừng đột ngột giữa lúc nhận hội thoại làm lượt chạy không chấm được.
 - **Người đánh giá (#9660):** hội đồng trường cho đồ án thành phần, không có quy định về dữ liệu tự xây, lúc bảo vệ có thể bị hỏi. Chủ dự án nghiêng về hướng trên nhưng chưa chắc chắn, và có đủ người ngoài để chấm và chấm chéo.
-- **Chờ chủ dự án:** số người chấm và số giờ mỗi người, ngày bảo vệ, duyệt bản thiết kế, ngưỡng báo nhầm.
+- **Chờ chủ dự án:** lệnh bắt đầu thiết kế, duyệt bản thiết kế trước khi viết hội thoại, ngưỡng báo nhầm.
+- **Người chấm (#9670):** ít nhất bốn người, có thể hơn, và có người có thể không chấm hết. Lead đề xuất chia thành đợt 6 cặp, mỗi hội thoại hai người chấm riêng, nhắm 4 đợt và chấm thử một đợt trước. Chủ dự án chưa duyệt cách chia này.
 
 ## Core
 
