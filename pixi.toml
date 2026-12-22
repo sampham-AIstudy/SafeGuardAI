@@ -1,0 +1,19 @@
+[workspace]
+name = "mini-safeguard"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+# Keep Lab separate from existing default and speech environments.
+[environments]
+lab = ["lab"]
+
+[feature.lab.dependencies]
+python = "3.14.*"
+nodejs = "24.*"
+
+[feature.lab.tasks]
+lab = "python -B -m simulator.lab"
+lab-test = "python -B -m unittest discover -s simulator/lab -t ."
+messaging-test = "python -B -m unittest discover -s simulator/messaging -t ."
+node-test = "node simulator/lab/lab_core_run.js && node simulator/lab/chat_core_dot3_run.js && node simulator/lab/chat_core_run.js"
+test = { depends-on = ["lab-test", "messaging-test", "node-test"] }
