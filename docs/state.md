@@ -1,20 +1,24 @@
-# Safeguard · 21/12/2026
+# Safeguard · 22/12/2026
 
 Theo [Vision](vision.md), mục tiêu là để Safeguard tự nhận biết, liên kết và khai thác thông tin đa phương thức được phép dùng, suy luận về dấu hiệu lừa đảo rồi xét lại nhận định khi nguồn thay đổi. Nền tảng quyết định chính sách và can thiệp.
 
-## [Lab theo phiên](project/lab-phien-core.md) (#8902, #9019) · Đã nghiệm thu bản sửa lỗi, chờ chọn hướng giao diện
+## [Lab theo phiên](project/lab-phien-core.md) (#8902, #9019) · Đã nghiệm thu giao diện mới
 
-Chủ dự án duyệt cải tạo Lab. Mỗi phiên vào thẳng Chat, đổi vai trong phiên và có một Inspector. Khi tạo phiên, Lab tự chọn Core mới nhất. Chọn bản nào thì bản đó dựng lại toàn bộ lịch sử được phép, lưu riêng theo phiên và phiên bản. Ngoài chế độ kiểm kỹ thuật, Lab báo chưa có Core. Hai bộ xử lý thử A và B chỉ kiểm luồng dữ liệu. Đường chạy Core cũ trong Lab và phát lại đã bị chặn.
+Chủ dự án duyệt cải tạo Lab. Mỗi phiên vào thẳng Chat, đổi vai trong phiên và có một Inspector. Khi tạo phiên, Lab tự chọn Core mới nhất. Chọn bản nào thì bản đó dựng lại toàn bộ lịch sử được phép, lưu riêng theo phiên và phiên bản. Ngoài chế độ kiểm kỹ thuật, khi chưa có Core thì Lab chỉ hiện Chat. Hai bộ xử lý thử A và B chỉ kiểm luồng dữ liệu. Đường chạy Core cũ trong Lab và phát lại đã bị chặn.
 
 Engineer làm phần máy chủ ở `fbe6e9b`, `b64d01b` và `ee5ce49`. Bản cuối gắn phiên bản quyền vào phản hồi và thêm mã lý do thiếu nguồn. Designer làm giao diện ở `779e023`, `c3612d4`, `da47ee9`, `4e6071c`, `a4e7014` và `c14d9d9`. Reviewer từ chối bốn lần rồi [nghiệm thu `c14d9d9`](../.local/reviewer-9179/README.md) theo tiêu chí #9131. Nguồn chỉ hiện khi có xác nhận quyền gửi sau lúc nhận dữ liệu và còn hạn 500 ms. Khi biết quyền đổi hoặc nhận 403, trang che nguồn trong tối đa 2,9 ms. Từ lúc rút quyền đến khi nguồn biến mất tối đa 439,67 ms, ở 375 và 1440 px, cả hai chế độ. Hồi quy đạt 82/82 lượt trình duyệt, 113/113 bài Python và 3 bộ JS.
 
-Còn hai lỗi không chặn. Mức trung bình: khi đường kiểm quyền treo, tin Chat mất khoảng 2,7 giây mới hiện, do yêu cầu cũ chưa được hủy. Mức nhẹ: khi riêng ảnh bị 403, trang vẫn hỏi lại ảnh đó một lần. Inspector hỏi quyền khoảng 10 lần mỗi giây. Khi mạng chậm thêm từ 350 ms, nguồn có thể chớp ẩn. Mẫu khung hình thưa. Chưa kiểm thiết bị thật, tab nền, nhiều máy, Core thật hay chất lượng nhận định. Máy chủ thử của chủ dự án ở cổng 8780 còn chạy mã trước `ee5ce49` và chỉ khởi động lại khi chủ dự án yêu cầu. Chưa push.
-
-Chủ dự án đã thử Lab ở cổng 8780 sau khi khởi động lại bằng `c14d9d9` và thấy đa phần đầy đủ. Ở #9200, chủ dự án chốt bốn điểm. Khi dựng lại lịch sử, quyền của mỗi tin tính theo lúc tin đến. Kết quả dựng lại của từng bản Core được gửi về nền tảng để xem mỗi bản xử lý thế nào. Ngoài chế độ kiểm kỹ thuật, khi chưa có Core thì Lab không hiện gì. Bỏ các đường xem Inspector cũ V2–V4. Ở #9205, chủ dự án xác nhận nền tảng ghi riêng quyết định theo từng bản và hiện trong Inspector, không đẩy cảnh báo mới vào Chat cho tin cũ. Engineer làm phía máy chủ ở `6a82e53`: quyết định nền tảng theo bản và mốc, trường `nhan_dinh` và `an_sau_xu_ly` cho dải mốc, phiên thường chưa có Core trả rỗng, đường xem V2–V4 trả 404, dọn khóa dẫn xuất và dòng đọc tệp sau rút. Đạt 119/119 bài Python Lab và 3 bộ JS. Chưa kiểm độc lập hay kiểm trình duyệt tích hợp. Giao diện chưa dùng các trường mới.
+Chủ dự án đã thử Lab ở cổng 8780 sau khi khởi động lại bằng `c14d9d9` và thấy đa phần đầy đủ. Ở #9200, chủ dự án chốt bốn điểm. Khi dựng lại lịch sử, quyền của mỗi tin tính theo lúc tin đến. Kết quả dựng lại của từng bản Core được gửi về nền tảng để xem mỗi bản xử lý thế nào. Ngoài chế độ kiểm kỹ thuật, khi chưa có Core thì Lab không hiện gì. Bỏ các đường xem Inspector cũ V2–V4. Ở #9205, chủ dự án xác nhận nền tảng ghi riêng quyết định theo từng bản và hiện trong Inspector, không đẩy cảnh báo mới vào Chat cho tin cũ. Engineer làm phía máy chủ ở `6a82e53`: quyết định nền tảng theo bản và mốc, trường `nhan_dinh` và `an_sau_xu_ly` cho dải mốc, phiên thường chưa có Core trả rỗng, đường xem V2–V4 trả 404, dọn khóa dẫn xuất và dòng đọc tệp sau rút. Đạt 119/119 bài Python Lab và 3 bộ JS. Engineer thêm số phần thiếu của từng mốc ở `7eabe6c`. Reviewer nghiệm thu máy chủ theo phương án A.
 
 Còn một ca quyền chờ chủ dự án chốt. Một tệp được phép lúc đến, bị rút quyền rồi mới đổi bản Core. Phương án A, đang áp dụng tạm, ghi quyền lúc đến để mô tả nhưng bản mới không đọc lại tệp, nên không so được các bản trên phần đã mất. Phương án B cho bản mới đọc lại trong môi trường cách ly, là lần đọc mới sau khi rút và khó bảo đảm không rò qua quyết định. Engineer và Lead đề xuất A.
 
-Chủ dự án nghiêng về Hướng 3 "Chat trước" nhưng vẫn muốn phần nhìn toàn phiên của Hướng 2. Designer làm [mẫu kết hợp](../.local/ui-redesign-9205/README.md): nền Hướng 3, dải mốc luôn hiện trên Chat, màn Dòng mốc đầy đủ là màn phụ. Ước tính 5–6 ngày, thêm 1,5–2 ngày cho màn Dòng mốc. Tiếp theo, chủ dự án chốt hướng giao diện và ca quyền trên. Hai lỗi không chặn sẽ sửa cùng đợt làm lại giao diện.
+Ở #9235, chủ dự án thấy [mẫu kết hợp](../.local/ui-redesign-9205/README.md) ổn, muốn đổi sang font kiểu Consolas và bớt nội dung cố định. Designer làm giao diện thật ở `3bab209`, `e8f49c2`, `ceb9764`, `59cf754` và `54948d8`. Dải mốc luôn hiện trên Chat, Dòng mốc là màn phụ. Font là Inconsolata lưu trong dự án, Consolas chỉ dự phòng. Nhãn lặp và lời giải thích được bỏ, rút gọn hoặc đưa vào phần mở khi cần. Nhãn an toàn vẫn luôn hiện.
+
+Reviewer chưa nhận `3bab209` và `59cf754` vì lỗi hiển thị, rồi [nghiệm thu cả gói ở `54948d8`](../.local/reviewer-9374/README.md). Đạt 204/204 phiên trình duyệt ở 375 và 1440 px, 120/120 bài Python Lab và 3 bộ JS. Cả 56 lượt rút quyền đều gỡ nguồn dưới 500 ms. Hai lỗi không chặn của `c14d9d9` đã hết, gửi Chat khi đường kiểm quyền treo mất tối đa 24,6 ms.
+
+Còn một điểm nhẹ. Trên điện thoại, dòng sửa tin ghi mã như m1 nhưng bong bóng chỉ hiện mã khi rê chuột, nên khó nhận ra tin gốc. Khi mạng chậm thêm 350 ms, nguồn trong Inspector ẩn khoảng 7% thời gian, ở 470 ms thì ẩn suốt lúc đo. Chỉ kiểm bằng bộ thử trên Chromium. Chưa kiểm máy thật, Safari/iOS, tab nền, nhiều máy, Core thật hay chất lượng nhận định. Chưa push.
+
+Máy chủ thử ở cổng 8780 đang tắt, chưa rõ nguyên nhân, và chỉ mở lại khi chủ dự án yêu cầu. Tiếp theo, chủ dự án thử giao diện mới, chọn giữ Inconsolata hay ưu tiên Consolas và chốt ca quyền trên.
 
 ## [Inspector](../simulator/lab/static/inspect.html) và [chat](../simulator/lab/static/chat.html) (#8727) · Đã nghiệm thu giao diện trên mô phỏng
 
@@ -40,7 +44,7 @@ Các mục dưới đây là hồ sơ lịch sử. Mọi đề xuất, phân cô
 
 ## Hồ sơ #8144 · Căn cứ và xét lại
 
-Trong [bản ghi V3](../simulator/lab/static/v3-example.json), Omni trích đúng bản sửa nhưng suy diễn động cơ né kiểm tra. Lượt cuối của [V3](../simulator/lab/v3_agent.py) xem toàn bộ nguồn nên cần đo riêng khả năng tìm phản chứng trước lượt này.
+Trong [bản ghi V3](../simulator/lab/fixtures/v3-example.json), Omni trích đúng bản sửa nhưng suy diễn động cơ né kiểm tra. Lượt cuối của [V3](../simulator/lab/v3_agent.py) xem toàn bộ nguồn nên cần đo riêng khả năng tìm phản chứng trước lượt này.
 
 [Engineer, 35c9788](experiments/v4-lab.md) đã chạy V4.1 với Qwen3-VL-4B thật qua [giao diện của Designer](project/lab-v4.md). Lead đối chiếu sáu trạng thái tại `.local/v4/e2e/`. So với V4.0, một ca kỹ thuật giữ đúng lệch tài khoản và loại suy diễn ý đồ. Sau mất ảnh, lời hủy còn quyền nhưng bị bỏ sót. Chưa chứng minh tiến bộ so với V3 trên hội thoại độc lập. Tại thời điểm đo, mã V3 và phần nối máy chủ còn ở cây làm việc ngoài commit của V4.1.
 
