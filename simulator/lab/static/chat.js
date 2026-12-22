@@ -110,6 +110,7 @@ async function refresh() {
     history.replaceState(null, "", `#${conv}`);
   }
   document.getElementById("clock").textContent = `nhịp ${state.nhip}`;
+  if (lightbox && !state.tin.some((m) => !m.thu_hoi && (m.phan || []).some((p) => p.url === lightbox.url))) lightbox.close();   // Recalled while it was open.
   const signature = JSON.stringify([state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
     lastSignature = signature;
@@ -570,13 +571,46 @@ function receiptNode(m) {
 }
 
 // A reader away from the end keeps their place when a redraw adds or changes something above it.
-// The message with the open menu is the one to hold, or else the first one in sight.
+// The message with the open menu or the edit box is the one to hold, or else the first one in sight.
 function heldRow(box) {
   const b = box.getBoundingClientRect();
   if (!b.height) return null;
   const rows = [...box.querySelectorAll(".bubble-row")].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; });
-  const row = rows.find((x) => x.dataset.tin === String(menuFor)) || rows[0];
-  return row ? { tin: row.dataset.tin, top: row.getBoundingClientRect().top } : null;
+  const row = rows.find((x) => x.dataset.tin === String(menuFor ?? editing)) || rows[0];
+  if (!row) return null;
+  return menuAt && menuAt.tin === row.dataset.tin ? menuAt : { tin: row.dataset.tin, top: row.getBoundingClientRect().top };
+}
+
+// Put a held message back where it was. Under an open menu it must not move at all, so when the list is too short to
+// scroll that far it gets spare room until the menu closes.
+function keepRow(box, held) {
+  const row = [...box.children].find((x) => x.dataset.tin === held.tin);
+  if (!row) return;
+  const off = () => row.getBoundingClientRect().top - held.top;
+  if (Math.abs(off()) >= 1) box.scrollTop += off();
+  const rest = off();
+  if (menuFor !== null && Math.abs(rest) >= 1) {
+    const { paddingTop, paddingBottom } = getComputedStyle(box);
+    if (rest < 0) box.style.paddingTop = `${parseFloat(paddingTop) - rest}px`;
+    else {
+      const gap = box.getBoundingClientRect().bottom - box.lastElementChild.getBoundingClientRect().bottom - parseFloat(paddingBottom);
+      box.style.paddingBottom = `${parseFloat(paddingBottom) + Math.max(0, gap) + rest}px`;
+    }
+    box.scrollTop += off();
+  }
+  lastTop = box.scrollTop;   // Our own move, not the reader's.
+}
+
+// Show the whole edit box, buttons included, and move the list no further than that takes.
+function showEditor() {
+  const node = messagesBox.querySelector(".editor");
+  if (!node || !messagesBox.clientHeight) return;
+  const list = messagesBox.getBoundingClientRect(), room = 8;
+  const above = list.top + room - node.getBoundingClientRect().top;
+  if (above > 0) messagesBox.scrollTop -= above;
+  const below = node.getBoundingClientRect().bottom + room - list.bottom;   // Last, so the buttons win in a very low window.
+  if (below > 0) messagesBox.scrollTop += below;
+  lastTop = messagesBox.scrollTop;
 }
 
 function renderMessages() {
@@ -587,8 +621,12 @@ function renderMessages() {
   const menuIndex = focusedRow ? [...focusedRow.querySelectorAll(".more, .menu button, .menu input")].indexOf(active) : -1;
   const rowFocused = active === focusedRow ? focusedRow.dataset.tin : null;   // Evidence message focused from the warning.
   noteScroll();
-  const atBottom = resetScroll || followEnd;
+  if (menuFor !== null && !state.tin.some((m) => m.tin === menuFor && !m.thu_hoi)) menuFor = null;   // Recalled under its open menu.
+  const atBottom = resetScroll || (followEnd && !holding());
   const held = atBottom ? null : heldRow(box);
+  if (menuFor === null) menuAt = null;
+  // A redraw that changes no height leaves a reader a few pixels from the end where they are.
+  const rested = !resetScroll && farFromEnd() < 8 ? box.scrollHeight : null;
   resetScroll = false;
   box.removeAttribute("aria-busy");
   box.replaceChildren();
@@ -618,7 +656,7 @@ function renderMessages() {
       row.append(el("div", { class: "editor" }, area, el("div", { class: "acts" },
         el("button", { type: "button", class: "small", onclick: () => { editing = null; lastSignature = ""; render(); } }, "Hủy"),
         el("button", { type: "button", class: "small primary", onclick: () => saveEdit(m.tin, area.value) }, "Lưu"))));
-      setTimeout(() => area.focus(), 0);
+      setTimeout(() => area.focus({ preventScroll: true }), 0);
     } else {
       row.append(el("div", { class: "bubble-line" }, bubbleBody(m),
         m.thu_hoi ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", "aria-label": "Tùy chọn cho tin này", onclick: (e) => {
@@ -650,12 +688,10 @@ function renderMessages() {
   const others = state.tin.filter((m) => !m.cua_toi).length;
   if (otherCount !== null && others > otherCount && !atBottom) unseenNew += others - otherCount;
   otherCount = others;
-  if (atBottom) { toEnd(); unseenNew = 0; }
-  else if (held) {
-    const row = [...box.children].find((x) => x.dataset.tin === held.tin);
-    const off = row ? row.getBoundingClientRect().top - held.top : 0;
-    if (Math.abs(off) >= 1) { box.scrollTop += off; noteScroll(); }
-  }
+  box.style.padding = "";
+  if (atBottom) { if (box.scrollHeight !== rested) toEnd(); unseenNew = 0; }
+  else if (held) { keepRow(box, held); if (!holding()) noteScroll(); }
+  if (editing !== null) showEditor();
   placeMenu();
   if (menuIndex >= 0) {
     const row = [...box.children].find(item => item.dataset.key === focusedRow.dataset.key);
@@ -709,11 +745,13 @@ function closeMenu() {
 }
 document.addEventListener("click", closeMenu);
 window.addEventListener("blur", closeMenu);   // A press in the Lab page around this frame.
-window.addEventListener("resize", () => placeMenu());
+window.addEventListener("resize", () => { menuAt = null; placeMenu(); });
 
 // The menu floats over the list, so opening and closing it never moves a message. It goes under the message, or above
 // it, or beside its button when the message is taller than the list, and always stays inside the window in full.
+// Once open it keeps its place, whatever arrives, until the reader scrolls or the window changes size.
 let menuGone = 0;
+let menuAt = null;   // { tin, top, y }: where the message and its menu are on screen.
 function placeMenu() {
   cancelAnimationFrame(menuGone);
   const menu = messagesBox.querySelector(".menu");
@@ -728,8 +766,11 @@ function placeMenu() {
   const w = menu.offsetWidth, h = menu.offsetHeight, edge = 8;
   const spots = [bubble.bottom + 4, bubble.top - 4 - h, more.bottom + 4, more.top - 4 - h];
   const free = (from, to) => spots.find((y) => y >= from && y + h <= to);
-  const top = free(list.top + 4, list.bottom - 4) ?? free(edge, innerHeight - edge) ?? Math.max(edge, Math.min(spots[0], innerHeight - edge - h));
-  const left = menu.parentElement.classList.contains("mine") ? bubble.right - w : bubble.left;
+  const row = menu.parentElement, rowTop = row.getBoundingClientRect().top;
+  const kept = menuAt && menuAt.tin === row.dataset.tin && menuAt.y >= edge && menuAt.y + h <= innerHeight - edge ? menuAt.y : null;
+  const top = kept ?? free(list.top + 4, list.bottom - 4) ?? free(edge, innerHeight - edge) ?? Math.max(edge, Math.min(spots[0], innerHeight - edge - h));
+  if (kept === null) menuAt = { tin: row.dataset.tin, top: rowTop, y: top };
+  const left = row.classList.contains("mine") ? bubble.right - w : bubble.left;
   menu.style.top = `${top}px`;
   menu.style.left = `${Math.max(edge, Math.min(left, innerWidth - edge - w))}px`;
 }
@@ -848,16 +889,19 @@ function withdraw(tin) {
   if (confirm("Thu hồi tin này? Cả hai người sẽ chỉ thấy \"Tin đã được thu hồi\".")) act("thu_hoi", { tin });
 }
 
+let lightbox = null;   // The photo open at full size: { url, close }.
 function openLightbox(src, part) {
-  const bg = el("div", { class: "lightbox", onclick: () => bg.remove() },
+  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); lightbox = null; };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  const bg = el("div", { class: "lightbox", onclick: close },
     el("img", { src, alt: part.ten }),
     el("div", { class: "lb-bar", onclick: (e) => e.stopPropagation() }, el("span", {}, part.ten),
       el("a", { href: `${part.url}&tai=1`, download: part.ten }, "Tải về"),
-      el("button", { type: "button", onclick: () => bg.remove() }, "Đóng")));
+      el("button", { type: "button", onclick: close }, "Đóng")));
   document.body.append(bg);
+  lightbox = { url: part.url, close };
   focusOverlay(bg, bg.querySelector("button"));
-  const close = (e) => { if (e.key === "Escape") { bg.remove(); document.removeEventListener("keydown", close); } };
-  document.addEventListener("keydown", close);
+  document.addEventListener("keydown", onKey);
 }
 
 // Show the punycode domain and exact address. Open only the simulated page.
@@ -1150,11 +1194,15 @@ const messagesBox = document.getElementById("messages");
 // Follow the end of the list until the reader scrolls up. Being far from the end is not proof of that: a photo that has
 // just loaded also leaves the list far from its end, often before the browser reports our own last scroll. Only a place
 // higher than the one we left counts as the reader moving.
+// An open menu or edit box holds the list still meanwhile; following goes on when it closes.
 let followEnd = true, lastTop = 0;
+const holding = () => menuFor !== null || (editing !== null && editing !== state.tin.at(-1)?.tin);
+const farFromEnd = () => messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight;
 function noteScroll() {
   if (!messagesBox.clientHeight) return;   // A role that is not on screen has no layout.
   const top = messagesBox.scrollTop;
-  const left = messagesBox.scrollHeight - top - messagesBox.clientHeight;
+  const left = farFromEnd();
+  if (top !== lastTop && !(top < lastTop && left < 1)) menuAt = null;   // Moved by the reader, not cut short by a list that shrank.
   if (left < 8) followEnd = true;
   else if (top < lastTop) followEnd = false;
   lastTop = top;
@@ -1162,19 +1210,25 @@ function noteScroll() {
 function toEnd() {
   messagesBox.scrollTop = messagesBox.scrollHeight;
   followEnd = true;
+  menuAt = null;
   lastTop = messagesBox.scrollTop;
 }
 function keepEnd() {
   noteScroll();
-  if (followEnd && messagesBox.clientHeight) toEnd();
+  if (!messagesBox.clientHeight) return;
+  if (menuFor !== null && menuAt) keepRow(messagesBox, menuAt);
+  else if (followEnd && !holding()) toEnd();
   placeMenu();
 }
 messagesBox.addEventListener("scroll", () => {
   noteScroll();
-  if (unseenNew && followEnd) { unseenNew = 0; renderPill(); }
+  if (unseenNew && farFromEnd() < 8) { unseenNew = 0; renderPill(); }
   placeMenu();
 });
-if (typeof ResizeObserver !== "undefined") new ResizeObserver(keepEnd).observe(messagesBox);   // The composer or a warning grew.
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => {   // The composer or a warning grew, or a phone keyboard opened.
+  keepEnd();
+  if (messagesBox.querySelector(".editor")?.contains(document.activeElement)) showEditor();
+}).observe(messagesBox);
 for (const type of ["load", "loadedmetadata"]) messagesBox.addEventListener(type, keepEnd, true);   // Photos and video get their size late.
 messagesBox.addEventListener("error", () => requestAnimationFrame(keepEnd), true);   // A player that fails becomes a file card.
 document.getElementById("newpill").addEventListener("click", () => {
