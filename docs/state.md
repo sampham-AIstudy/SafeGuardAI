@@ -4,12 +4,12 @@ Mục tiêu theo [Vision](vision.md): Safeguard tự nhận biết, liên kết 
 
 | Phần | Hiện trạng | Tiếp theo |
 |---|---|---|
-| Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer chưa kiểm lần cuối | Kiểm lần cuối, rồi chủ dự án quyết phần ngoài Git |
+| Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn | Chủ dự án quyết phần ngoài Git |
 | Lab | Tạm khép (#9597). Dùng được, chỉ có Chat vì chưa có Core | Phát sinh thì làm tiếp |
-| Evaluation | Có bộ đo từng kỹ năng. Đang thảo luận hướng bổ sung | Chủ dự án chốt hướng, chưa giao việc xây |
+| Evaluation | Có bộ đo từng kỹ năng. Hướng bổ sung là bộ công khai kèm một bộ tình huống nhỏ tự xây (#9660) | Thiết kế bộ tình huống để chủ dự án duyệt trước khi viết nội dung |
 | Core | Chưa có mã mới | Sau Evaluation, chờ lệnh bắt đầu |
 
-Thứ tự Lab, Evaluation rồi Core do chủ dự án chốt ở #9474. Tệp này không cấp quyền bắt đầu hay chạy tiếp việc nào.
+Thứ tự Lab, Evaluation rồi Core do chủ dự án chốt ở #9474. Bước đầu của Evaluation không bắt buộc tiếng Việt, ưu tiên đo đúng năng lực (#9474). Tệp này không cấp quyền bắt đầu hay chạy tiếp việc nào.
 
 ## Lab
 
@@ -27,8 +27,9 @@ Bản chủ dự án đang dùng ở cổng 8780 là `c60483a`, chế độ thư
 - Thẻ trích tin của hội thoại khác mà không ghi căn cứ vẫn giữ câu trích sau thu hồi.
 - Thu hồi một tin bất kỳ làm mọi thẻ trong hội thoại đó chuyển sang lời chung.
 - Inspector chưa hiện thẻ gốc kèm tình trạng từng căn cứ.
+- Thêm bài kiểm cho các lỗi mà cả bộ kiểm cũ và mới đều bỏ lọt, như mất dấu "thu hồi sau mốc" trong đầu vào và nhánh trả lời khi khóa điều khiển sai. Khoảng trống này có từ trước đợt dọn.
 
-**Lỗi nhẹ còn lại:** cửa sổ chỉ cao 520 px thì mép trên ô sửa tin cuối bị khuất 20 px. Phiên rất dài mở lại thì dải mốc đứng ở mốc 1.
+**Lỗi nhẹ còn lại:** cửa sổ chỉ cao 520 px thì mép trên ô sửa tin cuối bị khuất 20 px. Phiên rất dài mở lại thì dải mốc đứng ở mốc 1. Mạng chậm thêm khoảng 350 ms thì nguồn trong Inspector đôi lúc bị ẩn, chậm hơn nữa có thể ẩn lâu. Trên điện thoại khó thấy mã tin để đối chiếu với dòng sửa tin.
 
 **Chưa kiểm:** Core và thẻ thật, Edge trên Windows, Safari, điện thoại thật, trình đọc màn hình, bộ gõ tiếng Việt thật.
 
@@ -39,16 +40,19 @@ Bản chủ dự án đang dùng ở cổng 8780 là `c60483a`, chế độ thư
 - **Cảnh báo kịp** là đến trước lúc người dùng bị thiệt hại về tài sản, như mất tiền hoặc bị chiếm máy (#9597).
 - **Còn thiếu:** chấm sau từng tin, cặp lừa đảo và lành cùng bối cảnh, xét lại sau sửa hoặc thu hồi, chấm căn cứ, đầu vào chung với Lab.
 - **Lỗi phải sửa trước khi đo Core:** hệ dừng đột ngột giữa lúc nhận hội thoại làm lượt chạy không chấm được.
-- **Chờ chủ dự án:** hội đồng nào sẽ đánh giá, có mời được hai người chấm độc lập không, có duyệt bộ tình huống tự dựng không. Lead đề xuất dùng bộ công khai kèm một bộ tình huống nhỏ do người ngoài chấm.
+- **Người đánh giá (#9660):** hội đồng trường cho đồ án thành phần, không có quy định về dữ liệu tự xây, lúc bảo vệ có thể bị hỏi. Chủ dự án nghiêng về hướng trên nhưng chưa chắc chắn, và có đủ người ngoài để chấm và chấm chéo.
+- **Chờ chủ dự án:** số người chấm và số giờ mỗi người, ngày bảo vệ, duyệt bản thiết kế, ngưỡng báo nhầm.
 
 ## Core
 
 [Khung định hướng và tám câu hỏi kỹ thuật](project/dinh-huong-core-2026-12-20.md) đã lưu (#8555). Các Core V1 đến V4.1 đã loại khỏi hướng phát triển và rời kho. Các hướng thực nghiệm cũ, #8144 và M4 đã dừng. Trước khi thử một hướng, tra [bài học thực nghiệm](project/bai-hoc.md).
 
+**Giới hạn dịch vụ và mô hình:** Jev tắt, không dùng Google AI Studio miễn phí. Chỉ xét Modal và Cloudflare Workers AI với nội dung hư cấu phù hợp, sau khi xác minh hạn mức miễn phí. Không tự chuyển sang mô hình yếu hơn.
+
 ## Dọn kho
 
 Từ 1.102 còn 360 tệp trong Git, mã từ khoảng 88.400 còn 33.200 dòng. Bản đầy đủ trước khi dọn ở tag cục bộ `archive/pre-clean-2026-12-22` (`da80ad2`), xem [cách khôi phục](project/legacy-archive.md). Hồ sơ chi tiết của Lab và các Core cũ đọc bằng `git show da80ad2:docs/state.md`.
 
-Tại `4ca1cef`, Engineer chạy từ bản sao sạch: Lab 134/134, nhắn tin 31/31, Node 3/3, Evaluation 103/103. Hai phiên mẫu cũ mở lại khớp trước và sau. Designer so màn hình ở 1440 và 375 px, không thấy khác biệt do việc gỡ.
+Tại `4ca1cef`, Engineer chạy từ bản sao sạch: Lab 134/134, nhắn tin 31/31, Node 3/3, Evaluation 103/103. Reviewer dựng lại tại `2ac1f95` và đạt cùng các bộ kiểm này, bắt đủ 17 lỗi gieo lại, hai phiên mẫu cũ và màn hình ở 1440, 375 px khớp trước và sau. Chưa kiểm phiên thật của chủ dự án và trình duyệt ngoài Chromium.
 
 **Chờ chủ dự án:** mô hình cũ và ảnh thử ngoài Git, câu chữ về quyền truy cập trong Vision, kho GitHub đang công khai, giấy phép sử dụng, bản lưu trên máy khác.
