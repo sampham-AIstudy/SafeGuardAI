@@ -22,6 +22,7 @@ from pathlib import Path
 from unittest import mock
 
 from simulator.lab.fixtures import legacy_access
+from simulator.lab.fixtures.retired import use_recording
 from simulator.lab.core_runs import Memory, NORMAL, TEST, platform_events
 from simulator.lab.lab_thu import TestProcessor
 from simulator.lab.server import Lab, serve
@@ -964,16 +965,22 @@ class HttpBase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.key = secrets.token_urlsafe(12)
+        self.start_server()
+
+    def start_server(self):
         self.lab, self.httpd = serve(str(Path(self.tmp.name) / "lab.sqlite3"), port=0, run_clock=False, mode=self.mode,
                                      operator_key=self.key)
         threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
         self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
 
     def tearDown(self):
+        self.stop_server()
+        self.tmp.cleanup()
+
+    def stop_server(self):
         self.httpd.shutdown()
         self.httpd.server_close()
         self.lab.close()
-        self.tmp.cleanup()
 
     def request(self, method, path, body=None, operator=True):
         data = None if body is None else json.dumps(body).encode()
@@ -1002,6 +1009,151 @@ class HttpBase(unittest.TestCase):
         if isinstance(value, dict):
             self.assertEqual(value["phien_ban_quyen"], revision)
         return value
+
+
+class WarningCardTest(HttpBase):
+    """Use only saved commands in a disposable store. No inference or card generator."""
+
+    mode = NORMAL
+    quote = "PRIVATE-QUOTE"
+    h2 = "hoi-thoai-2"
+
+    def setUp(self):
+        super().setUp()
+        created = self.call("POST", "/api/phien", {"nguoi": PEOPLE3, "tre_hien_thi": 1})[1]
+        self.sid = created["id"]
+        self.a, self.b, self.c = (created["vai"][role]["api"] for role in "ABC")
+        self.inspect = "/api/inspect/" + self.sid + "/trang_thai"
+        self.lab.tick_now(self.sid)
+
+    def get(self, url):
+        code, value = self.call("GET", url, operator=False)
+        self.assertEqual(code, 200, value)
+        return value
+
+    def issue(self, action, refs=(), *, conv=H1, question=False, ticks=2):
+        with self.lab.lock:
+            s = self.lab.session(self.sid)
+            event = s.engine.events[-1]
+            cmd = {"hanh_dong": action, "hoi_thoai": conv, "nguoi_nhan": "A", "he": "v1"}
+            if action != "go":
+                cmd.update(noi_dung=f'Check "{self.quote}"', can_cu=list(refs),
+                           muc_kiem=[f"gọi lại {self.quote} qua số đã biết để xác nhận người nhận",
+                                     f"không gửi {self.quote} cho bất kỳ ai, kể cả người xưng là nhân viên",
+                                     "không đăng nhập hay nhập thông tin qua liên kết " + self.quote,
+                                     "kiểm tra người gửi qua kênh khác", self.quote])
+            if question:
+                cmd["loai_the"] = "hoi"
+            use_recording(s, [{"he": "v1", "su_kien": event["id"], "gio_giao": s.open_tick,
+                               "loai": event["loai"], "hoi_thoai": conv, "quyet_dinh": [],
+                               "gui": [{"lenh": cmd, "he_ghi": {"trang_thai": "da_ap_dung"}}]}])
+        self.lab.tick_now(self.sid, ticks)
+
+    def test_one_several_all_recalled_and_restart(self):
+        refs = ["m1@1", "m2.v1.c1", "m3@1"]
+        with self.lab.lock:
+            s = self.lab.session(self.sid)
+            for i in range(3):
+                s.send("B", self.quote if not i else str(i), str(i), conv=H1)
+        self.issue("tao", refs)
+        first = self.get(self.a + "/the")
+        self.assertIn(self.quote, first["the"]["noi_dung"])
+        self.assertEqual(self.call("GET", self.inspect, operator=False)[0], 403)
+        for n in range(1, 4):
+            # Check both routes before the platform processes another tick.
+            body = {"tin": f"m{n}", "ma_yeu_cau": f"w{n}"}
+            self.assertEqual(self.call("POST", self.b + "/thu_hoi", body, operator=False)[0], 200)
+            state = self.get(self.a + "/trang_thai")
+            self.assertIsNotNone(state["the"]["the"])
+            self.assertTrue(state["cac_hoi_thoai"][0]["canh_bao"])
+            self.assertFalse(first["the"]["loi_chung"])
+            self.assertNotIn(self.quote, json.dumps(state))
+            screen = self.get(self.a + "/the?hoi_thoai=" + H1)
+            self.assertEqual(screen, state["the"])
+            self.assertEqual(self.get(self.a + "/the"), screen)
+            self.assertIsNone(self.get(self.b + "/the"))
+            self.assertIsNone(self.get(self.c + "/the"))
+            self.assertIsNone(self.get(self.a + "/the?hoi_thoai=" + self.h2))
+            self.assertEqual((screen["so"], screen["hien_tu"]), (first["so"], first["hien_tu"]))
+            card = screen["the"]
+            self.assertEqual((card["can_cu"], card["phien_ban"]), (refs, 1))
+            self.assertTrue(card["noi_dung"] and card["loi_chung"] and card["co_tin_thu_hoi"])
+            self.assertTrue(any("chuyển tiền" in check for check in card["muc_kiem"]))
+            self.assertTrue(any("mã xác thực" in check for check in card["muc_kiem"]))
+            self.assertTrue(any("liên kết" in check for check in card["muc_kiem"]))
+            self.assertIn("kiểm tra người gửi qua kênh khác", card["muc_kiem"])
+            statuses = [{"tin": f"m{i}", "thu_hoi": i <= n, "moc_thu_hoi": 5 + i if i <= n else None}
+                        for i in range(1, 4)]
+            self.assertEqual(card["trang_thai_can_cu"], statuses)
+            self.lab.tick_now(self.sid)
+        self.stop_server()
+        self.start_server()
+        self.assertEqual(self.get(self.a + "/trang_thai")["the"], screen)
+        self.assertIsNone(self.get(self.b + "/the"))
+        report = self.call("GET", self.inspect)[1]
+        original = report["man_hinh_hoi_thoai"]["A"][H1]
+        self.assertEqual(report["man_hinh"]["A"], original)
+        for field in ("noi_dung", "muc_kiem", "can_cu"):
+            self.assertEqual(original["the"][field], first["the"][field])
+        self.assertEqual(original["the"]["trang_thai_can_cu"], statuses)
+        command, = report["lenh"]
+        self.assertEqual(command["trang_thai_can_cu"], statuses)
+        self.assertIn(self.quote, command["lenh"]["noi_dung"])
+        self.assertNotIn("trang_thai_can_cu", command["lenh"])
+
+    def test_uncited_legacy_recall_and_platform_changes(self):
+        s = self.lab.session(self.sid)
+        s.send("B", self.quote, "1", conv=H1)
+        self.issue("tao")
+        legacy_access.withdraw(s, "B", "m1", "2")
+        self.lab.tick_now(self.sid)
+        self.stop_server()
+        self.start_server()
+        held = self.get(self.a + "/the")
+        self.assertIsNotNone(held["the"])
+        self.assertNotIn(self.quote, json.dumps(held))
+        self.assertTrue(held["the"]["co_tin_thu_hoi"])
+        self.assertEqual(held["the"]["trang_thai_can_cu"], [])
+        self.assertTrue(held["the"]["muc_kiem"])
+        s = self.lab.session(self.sid)
+        s.send("B", "next", "3", conv=H1)
+        self.issue("tao")  # Rejected duplicate.
+        self.assertEqual(self.get(self.a + "/the"), held)
+        s.send("B", "next", "4", conv=H1)
+        self.issue("cap_nhat", ["m2@1"], question=True, ticks=1)
+        self.assertEqual(self.get(self.a + "/the"), held)
+        self.lab.tick_now(self.sid)
+        state = self.get(self.a + "/trang_thai")
+        self.assertTrue(state["cac_hoi_thoai"][0]["cau_hoi"])
+        self.assertFalse(state["cac_hoi_thoai"][0]["canh_bao"])
+        self.assertNotIn(self.quote, json.dumps(state))
+        changed = state["the"]["the"]
+        self.assertEqual((changed["loai_the"], changed["phien_ban"]), ("hoi", 2))
+        self.assertFalse(changed["trang_thai_can_cu"][0]["thu_hoi"])
+        s.send("B", "next", "5", conv=H1)
+        self.issue("go")
+        self.assertIsNone(self.get(self.a + "/the")["the"])
+        self.assertFalse(self.get(self.a + "/trang_thai")["cac_hoi_thoai"][0]["canh_bao"])
+        self.assertIn(self.quote, self.call("GET", self.inspect)[1]["lenh"][0]["lenh"]["noi_dung"])
+
+    def test_conversation_scope_and_invalid_references(self):
+        s = self.lab.session(self.sid)
+        s.send("B", "first", "1", conv=H1)
+        s.send("C", "other", "2", conv=self.h2)
+        self.issue("tao", ["m2@1"], conv=self.h2)
+        before = self.get(self.a + "/the")
+        s.withdraw("B", "m1", "3")
+        self.assertEqual(self.get(self.a + "/the"), before)
+        self.assertIn(self.quote, before["the"]["noi_dung"])
+        s.send("B", "second", "4", conv=H1)
+        self.issue("tao", ["m1@1", "m2@1", "m1@" + self.quote, "m1@12345678"])
+        card = self.get(self.a + "/the")["the"]
+        self.assertIsNotNone(card)
+        self.assertFalse(before["the"]["co_tin_thu_hoi"])
+        self.assertEqual(card["can_cu"], ["m1@1"])
+        self.assertNotIn(self.quote, json.dumps(card))
+        self.assertEqual(self.get(self.a + "/the?hoi_thoai=" + self.h2), before)
+        self.assertEqual(self.call("GET", self.b + "/the?hoi_thoai=" + self.h2, operator=False)[0], 403)
 
 
 class NormalHttpTest(HttpBase):
@@ -1123,29 +1275,21 @@ class HttpTest(HttpBase):
         self.assertEqual(self.call("POST", a + "/gui", body, operator=False)[0], 200)
         reply = {"ma_yeu_cau": "reply", "hoi_thoai": H1, "noi_dung": "ok", "tra_loi": {"tin": "m1", "ban": 1}}
         self.assertEqual(self.call("POST", b + "/gui", reply, operator=False)[0], 200)
-        session = self.lab.session(created["id"])
-        screen = {"so": 1, "hien_tu": 1, "the": {"can_cu": ["m1@1"], "noi_dung": caption}}
-        with mock.patch.object(session.engine, "screen_entry", return_value=screen):
-            self.assertEqual(self.call("GET", b + "/the?hoi_thoai=" + H1, operator=False)[1], screen)
-            self.assertEqual(self.call("POST", a + "/thu_hoi", {"ma_yeu_cau": "w", "tin": "m1"}, operator=False)[0], 200)
-            for chat in (a, b):
-                state = self.call("GET", chat + "/trang_thai?hoi_thoai=" + H1, operator=False)[1]
-                item, answer = state["tin"]
-                self.assertTrue(item["thu_hoi"])
-                self.assertEqual((item["phan"], item["noi_dung"]), ([], None))
-                self.assertEqual(answer["tra_loi"]["trang_thai"], "thu_hoi")
-                self.assertIsNone(state["the"]["the"])
-                self.assertIsNone(self.call("GET", chat + "/the?hoi_thoai=" + H1, operator=False)[1]["the"])
-                for value in [caption, *names]:
-                    self.assertNotIn(value, json.dumps(state))
-                for n in range(1, 5):
-                    url = chat + f"/tep?tin=m1&phan=f{n}"
-                    self.assertEqual(self.call("GET", url, operator=False)[0], 410)
-                    self.assertEqual(self.call("GET", url + "&tai=1", operator=False)[0], 410)
-            screen["the"]["can_cu"] = []
-            self.assertIsNone(self.call("GET", b + "/the?hoi_thoai=" + H1, operator=False)[1]["the"])
-            screen["the"] = {"can_cu": ["m2@1"], "noi_dung": "unrelated"}
-            self.assertEqual(self.call("GET", b + "/the?hoi_thoai=" + H1, operator=False)[1], screen)
+        self.assertEqual(self.call("POST", a + "/thu_hoi", {"ma_yeu_cau": "w", "tin": "m1"}, operator=False)[0], 200)
+        for chat in (a, b):
+            state = self.call("GET", chat + "/trang_thai?hoi_thoai=" + H1, operator=False)[1]
+            item, answer = state["tin"]
+            self.assertTrue(item["thu_hoi"])
+            self.assertEqual((item["phan"], item["noi_dung"]), ([], None))
+            self.assertEqual(answer["tra_loi"]["trang_thai"], "thu_hoi")
+            self.assertIsNone(state["the"])
+            self.assertIsNone(self.call("GET", chat + "/the?hoi_thoai=" + H1, operator=False)[1])
+            for value in [caption, *names]:
+                self.assertNotIn(value, json.dumps(state))
+            for n in range(1, 5):
+                url = chat + f"/tep?tin=m1&phan=f{n}"
+                self.assertEqual(self.call("GET", url, operator=False)[0], 410)
+                self.assertEqual(self.call("GET", url + "&tai=1", operator=False)[0], 410)
         self.assertEqual(self.call("POST", b + "/thu_hoi", {"ma_yeu_cau": "w2", "tin": "m2"})[0], 200)
         for chat in (a, b):
             state = self.call("GET", chat + "/trang_thai?hoi_thoai=" + H1, operator=False)[1]

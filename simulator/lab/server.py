@@ -14,6 +14,7 @@ import base64
 import binascii
 import json
 import mimetypes
+import re
 import secrets
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -199,20 +200,86 @@ def _forwarded_to(session: Session, all_messages: dict, item: dict, me: str) -> 
     return out
 
 
-def _chat_screen(session: Session, me: str, conv: str | None, messages: dict) -> dict | None:
-    """Never return a recorded warning based on a withdrawn message, even before the next tick."""
-    screen = session.engine.screen_entry(me, conv=conv)
-    card = screen and screen["the"]
-    if card:
-        refs = card.get("can_cu", [])
-        if refs:
-            hide = any(messages.get(ref.partition("@")[0].partition(".")[0], {}).get("thu_hoi") for ref in refs)
+def _basis_message(ref: str, messages: dict, conv: str | None) -> dict | None:
+    """Accept only real IDs. Even a numeric suffix could otherwise be a quoted account number."""
+    if not isinstance(ref, str):
+        return None
+    match = re.fullmatch(r"(m[0-9]+)(?:@([0-9]+)|\.v([0-9]+)\.([cf][0-9]+))?", ref)
+    if not match:
+        return None
+    tin, version, component_version, part = match.groups()
+    msg = messages.get(tin)
+    if not msg or not msg["ban"] or (conv is not None and msg.get("hoi_thoai") not in (None, conv)):
+        return None
+    if version or component_version:
+        cited = next((v for v in msg["ban"] if str(v["ban"]) == (version or component_version)), None)
+        if not cited or (part and not any(p["ma"] == part for p in cited.get("phan", []))):
+            return None
+    return msg
+
+
+def _basis_status(card: dict, messages: dict, conv: str | None) -> list[dict]:
+    """Current state in reference order, independent of the original command tick."""
+    statuses = []
+    for ref in card.get("can_cu") or []:
+        msg = _basis_message(ref, messages, conv)
+        if not msg:
+            statuses.append({"tin": None, "thu_hoi": None, "moc_thu_hoi": None})
+            continue
+        gone = msg["thu_hoi"]
+        # Earlier text-only stores have eN events, not pN platform milestones.
+        point = int(gone["id"][1:]) if gone and gone["id"].startswith("p") else None
+        statuses.append({"tin": msg["tin"], "thu_hoi": bool(gone), "moc_thu_hoi": point})
+    return statuses
+
+
+def _safe_checks(checks: list[str]) -> list[str]:
+    """Keep the intent of known legacy advice without copying any interpolated text."""
+    verify = "Xác minh với người gửi qua một kênh bạn đã biết."
+    result = []
+    for check in checks:
+        if not isinstance(check, str):
+            continue
+        if check == "kiểm tra người gửi qua kênh khác":
+            advice = "kiểm tra người gửi qua kênh khác"
+        elif check.startswith("không gửi ") and check.endswith(" cho bất kỳ ai, kể cả người xưng là nhân viên"):
+            advice = "Không chia sẻ mật khẩu hoặc mã xác thực."
+        elif check.startswith("không đăng nhập hay nhập thông tin qua liên kết "):
+            advice = "Không đăng nhập qua liên kết trong tin nhắn."
+        elif check.startswith("gọi lại ") and " qua số đã biết để xác nhận người nhận" in check:
+            advice = "Gọi lại số bạn đã biết để xác nhận người nhận trước khi chuyển tiền."
         else:
-            # With no attribution we cannot rule out a quote from this conversation.
-            hide = any(m["thu_hoi"] and (conv is None or m.get("hoi_thoai") == conv) for m in messages.values())
-        if hide:
-            return {**screen, "the": None}
-    return screen
+            advice = verify
+        if advice not in result:
+            result.append(advice)
+    return result or [verify]
+
+
+def _card_screen(session: Session, me: str, conv: str | None, messages: dict, *, inspector=False) -> dict | None:
+    """Project the platform's current card without changing the command or its display clock."""
+    screen = session.engine.screen_entry(me, conv=conv)
+    if not screen or not screen["the"]:
+        return screen
+    if conv is None and session.v3:
+        # The unfiltered screen is the last applied command for this recipient.
+        conv = session.engine.plat.log[screen["so"]]["lenh"]["hoi_thoai"]
+    card = screen["the"]
+    statuses = _basis_status(card, messages, conv)
+    recalled = any(m["thu_hoi"] and (conv is None or m.get("hoi_thoai") == conv) for m in messages.values())
+    if inspector:
+        return {**screen, "the": {**card, "trang_thai_can_cu": statuses, "co_tin_thu_hoi": recalled}}
+
+    # A card may quote an uncited message, even within its checklist. Never send those
+    # strings to Chat after a withdrawal. Invalid or out-of-scope refs are not display text.
+    visible = [(ref, status) for ref, status in zip(card.get("can_cu") or [], statuses) if status["tin"]]
+    generic = recalled or len(visible) != len(statuses)
+    view = {**card, "can_cu": [ref for ref, _ in visible], "trang_thai_can_cu": [s for _, s in visible],
+            "co_tin_thu_hoi": recalled, "loi_chung": generic}
+    if generic:
+        view["noi_dung"] = ("Bạn đã xác minh yêu cầu này chưa?" if card.get("loai_the") == "hoi"
+                            else "Hãy dừng lại và kiểm tra trước khi làm theo yêu cầu.")
+        view["muc_kiem"] = _safe_checks(card.get("muc_kiem", []))
+    return {**screen, "the": view}
 
 
 def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict) -> dict:
@@ -237,7 +304,7 @@ def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict
     # Never acknowledge from this list. Mark read only when the active chat bubble becomes visible.
     pending = [{"tin": m["tin"], "ban": m["ban"][-1]["ban"]} for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                and session.platform.receipt(m["tin"], me, "nhan", m["ban"][-1]["ban"]) is None]
-    screen = _chat_screen(session, me, conv["hoi_thoai"], all_messages)
+    screen = _card_screen(session, me, conv["hoi_thoai"], all_messages)
     card = screen and screen["the"]
     question = bool(card and card.get("loai_the") == "hoi")
     view = {"id": conv["hoi_thoai"], "ban": _person(session, peer), "tin_cuoi": preview, "chua_xem": unread,
@@ -289,7 +356,7 @@ def chat_state(session: Session, me: str, token: str = "", conv: str | None = No
             if sent_on:
                 entry["da_chuyen_tiep"] = sent_on
         messages.append(entry)
-    screen = _chat_screen(session, me, conv if session.v3 else None, all_messages)
+    screen = _card_screen(session, me, conv if session.v3 else None, all_messages)
     out = {"phien": session.id, "ten_phien": session.name, "toi": _person(session, me),
            "ban": other, "nhip": session.open_tick, "tick_ms": session.tick_ms, "tin": messages, "the": screen,
            "he": session.system, "dinh_dang": session.format, "gioi_han": session.limits(),
@@ -312,10 +379,11 @@ def _chat_conversation(session: Session, me: str, conv, kind: str) -> str | None
     return conv
 
 
-def _command(session: Session, entry: dict) -> dict:
+def _command(session: Session, entry: dict, messages: dict) -> dict:
     stamps = session.engine.stamps.get(entry["so"], {})
     applied = entry["ap_dung_ns"] is not None
     return {"so": entry["so"], "gio": entry["gio"], "sau_giao": entry["sau_giao"], "lenh": entry["lenh"],
+            "trang_thai_can_cu": _basis_status(entry["lenh"], messages, entry["lenh"].get("hoi_thoai")),
             "chap_nhan": entry["chap_nhan"], "ly_do": entry["ly_do"], "hien_tu": entry["hien_tu"],
             "phien_ban": entry.get("phien_ban"), "da_ap_dung": applied,
             "trang_thai": ("tu_choi" if not entry["chap_nhan"] else "da_hien" if applied else "cho_hien"),
@@ -375,7 +443,8 @@ def _durations(stamps: dict) -> dict:
 def inspect_state(session: Session, since: int) -> dict:
     engine = session.engine
     rows = [{"i": i, "dong": engine.rows[i], "dau_vao": engine.inputs[i]} for i in range(since, len(engine.rows))]
-    commands = [_command(session, entry) for entry in engine.plat.log]
+    messages = session.messages()
+    commands = [_command(session, entry, messages) for entry in engine.plat.log]
     replays = [{"id": rid, "he": system, "tao_luc": created, "ket_thuc": end,
                 "tuong_duong": _brief(json.loads(result)["tuong_duong"]),
                 "so_sanh_he": json.loads(result)["so_sanh_he"]}
@@ -388,13 +457,14 @@ def inspect_state(session: Session, since: int) -> dict:
                       "tre_hien_thi": engine.config["tre_hien_thi"], "nhip": session.open_tick,
                       "nguoi": session.people, "cua_so": _windows(session), "tam_loi": engine.outage,
                       "cho_go": session.can_revoke, "khoi_phuc": session.restore, "tao_luc": session.created},
-            "tin": sorted(session.messages().values(), key=lambda m: int(m["tin"][1:])),
+            "tin": sorted(messages.values(), key=lambda m: int(m["tin"][1:])),
             "dong": rows, "tong_dong": len(engine.rows), "lenh": commands,
-            "man_hinh": {p["id"]: engine.screen_entry(p["id"]) for p in session.people},
+            "man_hinh": {p["id"]: _card_screen(session, p["id"], None, messages, inspector=True) for p in session.people},
             "hoi_thoai": list(session.platform.conversations.values()) if session.rich else [],
-            "man_hinh_hoi_thoai": {p["id"]: {c["hoi_thoai"]: engine.screen_entry(p["id"], conv=c["hoi_thoai"])
-                                             for c in session.conversations_of(p["id"])}
-                                   for p in session.people} if session.v3 else None,
+            "man_hinh_hoi_thoai": {
+                p["id"]: {c["hoi_thoai"]: _card_screen(session, p["id"], c["hoi_thoai"], messages, inspector=True)
+                          for c in session.conversations_of(p["id"])}
+                for p in session.people} if session.v3 else None,
             "tu_choi": [{"so": op["so"], "nguoi": op["nguoi"], "loai": op["loai"], **op["ket_qua"], "wall": op["wall"]}
                         for op in session.rejections],
             "thao_tac": [{"so": op["so"], "nhip": op["tick"], "nguoi": op["nguoi"], "loai": op["loai"],
@@ -664,7 +734,7 @@ class Handler(BaseHTTPRequestHandler):
                     session.refuse(me, "xem_the", None, "chi_xem_the_cua_minh", {"nguoi_bi_hoi": wanted})
                     raise Refused("chi_xem_the_cua_minh", 403)
                 conv = _chat_conversation(session, me, query.get("hoi_thoai"), "xem_the")
-                return 200, _chat_screen(session, me, conv, session.messages()), None
+                return 200, _card_screen(session, me, conv, session.messages()), None
             if method != "POST":
                 raise Refused("khong_tim_thay", 404)
             request = body.get("ma_yeu_cau")

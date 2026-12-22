@@ -58,7 +58,7 @@ Với phiên ba người, `p1`, `p2` là hai sự kiện mở hội thoại, nê
 - Theo #9503, mỗi lần thu hồi mới tạo một mốc `thu_hoi_tin`. Cả hai vai trong Chat mất nội dung ngay khi máy chủ ghi nhận. Safeguard giữ nội dung, tệp gốc, trích dẫn, kết quả, nhật ký đọc và bộ nhớ của từng bản. Chọn lại bản đã chạy chỉ xử lý những mốc còn thiếu.
 - Máy chủ ghi `du_lieu.giu_cho_safeguard=true` cùng thao tác thu hồi trong một giao dịch. Đây là dấu nội bộ của Lab, không nhận từ Chat. Khi mở lại, máy chủ đối chiếu đúng mã tin và mã sự kiện. Lần thu hồi không có dấu này giữ cách gỡ cũ. Không khôi phục dữ liệu đã gỡ, không đổi số mốc. Cùng một phiên có thể có cả hai loại.
 - `Session.safeguard_platform` chỉ áp dụng dấu giữ khi đến đúng sự kiện trong lịch sử đã dựng. Với tin gửi ở p3, sửa ở p4, thu hồi ở p5, B chọn lần đầu sau p5 nhận bản 1 ở p3 và bản 2 ở p4. Cả hai bước đều chưa có dấu thu hồi. Từ p5 B nhận bản 2 cùng tình trạng và mốc thu hồi. Bước p3 vẫn có bản 1.
-- Chat luôn dùng trạng thái nền tảng của vai đang xem. Tin đã thu hồi có `thu_hoi=true`, `noi_dung=null`, `phan=[]`. Bản xem trước mất chữ và tệp. Trả lời tin đó chỉ còn thông tin tham chiếu với `trang_thai="thu_hoi"`. Chính tin trả lời bị thu hồi thì bỏ cả trích dẫn. Đường tệp Chat trả 410, kể cả khi tải về. Máy chủ ẩn thẻ viện dẫn tin đã thu hồi hoặc thẻ không rõ căn cứ trong hội thoại có thu hồi. Bản đã chuyển tiếp trước đó là một tin độc lập. Không thể tạo bản chuyển tiếp mới từ tin đã thu hồi.
+- Chat luôn dùng trạng thái nền tảng của vai đang xem. Tin đã thu hồi có `thu_hoi=true`, `noi_dung=null`, `phan=[]`. Bản xem trước mất chữ và tệp. Trả lời tin đó chỉ còn thông tin tham chiếu với `trang_thai="thu_hoi"`. Chính tin trả lời bị thu hồi thì bỏ cả trích dẫn. Đường tệp Chat trả 410, kể cả khi tải về. Theo #9548, thẻ vẫn hiện cho người nhận. Chat dùng lời an toàn khi hội thoại có tin thu hồi. Bản đã chuyển tiếp trước đó là một tin độc lập. Không thể tạo bản chuyển tiếp mới từ tin đã thu hồi.
 - Giữ nguyên toàn bộ nhật ký cũ, bao gồm mốc `quyen` trước lúc gửi, sau khi gửi và các lần cấp lại. Không đổi số, không tự cấp lại, không ghi đè kết quả. Chỉ đọc phần được phép cả tại mốc đang xét và theo trạng thái cuối của nhật ký cũ. Mốc cấp lại đã ghi vẫn có hiệu lực theo thứ tự sự kiện. Phần bị chặn lúc gửi không hiện ở mốc gửi. Khi dựng qua mốc rút, xóa dẫn xuất của chính bản đó trước khi đọc lại phần đã được cấp lại.
 - Tin mới trong phiên cũ theo quy tắc mới. Sửa tin cũ giữ giới hạn của phần cũ. Chuyển tiếp có phần đang bị chặn sẽ thất bại toàn bộ. Đề xuất giữ nguyên kho làm hồ sơ. Nếu chủ phiên muốn thử dữ liệu đó với đầu vào đầy đủ, tạo phiên riêng và chủ động gửi lại đúng phần muốn chia sẻ. Việc này tạo mã tin và mốc mới, có thể làm nội dung xuất hiện trong kết quả và bộ nhớ của các bản được chọn.
 
@@ -96,6 +96,33 @@ Các đường dưới đây nối sau `/api/chat/{token}`. Mọi thao tác ghi 
 - Bỏ cờ ở ô soạn, nháp, khay tệp, ghi âm, tin đã gửi, trích dẫn và hộp chuyển tiếp. `/gui`, `/sua`, `/chuyen_tiep` trả 400 `quyen_doc_da_bo` nếu có một trong `quyen`, `doc_duoc`, `quyen_phan`, `quyen_chon`, `safeguard_doc_duoc` ở cấp ngoài, kể cả giá trị đúng, rỗng hoặc null. Áp dụng cả cho từng tệp tải lên ở `/gui`. Không tự gửi lại bỏ cờ nếu người dùng vừa chọn chặn trên giao diện cũ.
 - Kết quả gửi và chuyển tiếp bỏ bản đồ quyền `phan` và `quyen_chon`, kể cả khi lặp lại yêu cầu cũ. Mã yêu cầu của thao tác quyền đã lưu trả 409 `ma_yeu_cau_da_dung` nếu dùng lại cho tin. Chọn phần cũ bị chặn khi chuyển tiếp trả 409 `phan_cu_bi_chan`. Có thể chọn lại các phần khác. Giữ `phan_khong_ton_tai`, `tin_goc_da_doi`, `tin_goc_da_thu_hoi`, kiểm thành viên và mã lỗi tệp. Không còn kiểm `quyen_khong_hop_le` hay `quyen_khong_doi` cho thao tác mới.
 - Chỉ lịch sử cũ có `loai=quyen` và `doc_duoc`. `quyen_khi_den` chỉ có trên tin có lịch sử quyền. Giữ các dòng này để mốc khớp chi tiết, chỉ hiển thị dưới dạng lịch sử. Bỏ dòng diễn giải quyền tại mọi bước. Đổi `dau_vao.quyen_hien_hanh_den_moc` thành `dau_vao.so_su_kien_luc_xu_ly`, kể cả khi đọc bản ghi cũ.
+
+### Thẻ cảnh báo sau thu hồi (#9548)
+
+**Thu hồi tin không rút thẻ.** Chỉ lệnh nền tảng đã chấp nhận và đã đến lúc hiển thị mới tạo, cập nhật hoặc gỡ thẻ. Máy chủ tính lại phần được hiển thị ngay khi ghi nhận thu hồi, kể cả trước nhịp xử lý tiếp theo. Không sửa lệnh, số phiên bản hay lịch sử. Khi mở lại kho, máy chủ dùng cùng quy tắc cho cả tin đã gỡ theo chính sách cũ và tin được giữ theo #9503.
+
+**Chat theo vai.** Dùng `GET /api/chat/{token}/trang_thai?hoi_thoai={id}` và lấy trường `the` của phản hồi. `GET /api/chat/{token}/the?hoi_thoai={id}` trả trực tiếp cùng đối tượng. Với nhiều hội thoại nên luôn truyền mã. Thiếu mã thì `/trang_thai` chọn hội thoại đầu và `/the` lấy lệnh gần nhất đã hiện cho vai đó trên mọi hội thoại. Người ngoài hội thoại không được đọc thẻ.
+
+- Chưa từng hiện lệnh thì đối tượng là `null`. Sau lệnh gỡ, đối tượng còn `so`, `hien_tu` và `the:null`. Thẻ đang hiện có `the.phien_ban`, `noi_dung`, `muc_kiem[]`, `can_cu[]`. Giữ nguyên loại hiển thị, `loai_the="hoi"` là câu hỏi, mặc định là cảnh báo. Nền tảng hiện chưa có thang mức độ riêng. Danh sách hội thoại giữ `canh_bao` hoặc `cau_hoi` theo loại thẻ.
+- Ghép `the.trang_thai_can_cu[i]` với `the.can_cu[i]` theo đúng thứ tự. Ví dụ hai căn cứ của cùng một thẻ sau khi thu hồi tin đầu tiên
+
+```json
+{
+  "can_cu": ["m1@1", "m2.v1.c1"],
+  "trang_thai_can_cu": [
+    {"tin": "m1", "thu_hoi": true, "moc_thu_hoi": 6},
+    {"tin": "m2", "thu_hoi": false, "moc_thu_hoi": null}
+  ],
+  "co_tin_thu_hoi": true,
+  "loi_chung": true
+}
+```
+
+- Khi `thu_hoi=true`, ghi “Đã thu hồi” và nhảy theo `tin` tới dòng tin đã thu hồi. Không dựng nhãn từ chữ hoặc tên tệp đã lưu trước đó. `moc_thu_hoi` có thể là `null` ở kho chữ cũ chỉ có sự kiện `eN`. Cập nhật nội dung và trạng thái dù `so`, `hien_tu` và `phien_ban` không đổi.
+- `co_tin_thu_hoi` áp dụng cho cả hội thoại của thẻ. Nếu hai mảng rỗng, có thể ghi “Hội thoại có tin đã thu hồi”. Không kết luận tin đó là căn cứ. Chat bỏ tham chiếu sai định dạng, sai hội thoại hoặc không khớp tin, phiên bản hay phần. Chat nhận các dạng `m1`, `m1@1`, `m1.v1.c1`, `m1.v1.f1`.
+- `loi_chung=true` khi hội thoại có bất kỳ tin thu hồi nào hoặc thẻ có tham chiếu không hợp lệ. Cả `noi_dung` và `muc_kiem` của thẻ cũ có thể trích lời, số tài khoản hay liên kết ngoài danh sách căn cứ. Máy chủ dùng câu cố định thay cho lời tự do. Mẫu cũ về chuyển tiền, mã bí mật và liên kết vẫn có lời khuyên tương ứng. Mẫu khác dùng lời nhắc xác minh qua kênh đã biết. Đổi lại, một số chi tiết vô hại cũng bị ẩn, kể cả khi cập nhật thẻ sau thu hồi. Dùng trực tiếp lời Chat trả về.
+
+**Inspector cần cookie điều khiển.** `GET /api/inspect/{sid}/trang_thai` trả thẻ gốc tại `man_hinh[vai].the` và, với phiên ba người, `man_hinh_hoi_thoai[vai][id].the`. Có cùng `trang_thai_can_cu` và `co_tin_thu_hoi`, giữ nguyên lời và danh sách gốc. Sau khi thẻ đổi hoặc bị gỡ, xem lệnh gốc ở `lenh[i].lenh` và trạng thái căn cứ hiện tại bên cạnh ở `lenh[i].trang_thai_can_cu`. Căn cứ không đối chiếu được có cả ba giá trị `null`. Trạng thái này mô tả lúc mở Inspector, không phải thông tin đã biết lúc phát lệnh. Không dùng phản hồi điều khiển để dựng thẻ trong Chat.
 
 ## 4. API
 
@@ -358,7 +385,8 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 | Không dùng chéo | Đếm lời gọi và kiểm dấu, mốc, bộ nhớ sau khi mở lại | `test_return_only_processes_missing_steps_even_after_restart`, `assert_isolated` |
 | Kho có phần bị chặn | Giữ mốc cũ, không đưa phần bị chặn vào bản sao | `test_legacy_denials_preserve_numbers_and_cannot_be_forwarded` |
 | Giữ nội dung khi thu hồi | So cả hai bản, bộ nhớ, số lần gọi, đầu vào trước và sau khi khởi động lại | `test_withdrawal_keeps_both_runs_and_resumes_without_recomputing`, `test_withdrawal_during_active_read_and_reconstruction_after_restart` |
-| Tách Chat và Inspector | So byte của bốn loại tệp, kiểm chữ, trả lời, bản xem trước và thẻ giả lập ở cả hai vai | `test_withdrawal_retains_original_files_for_inspector_only` |
+| Tách Chat và Inspector | So byte của bốn loại tệp, kiểm chữ, trả lời, bản xem trước ở cả hai vai | `test_withdrawal_retains_original_files_for_inspector_only` |
+| Giữ thẻ, che trích dẫn | Một, nhiều, toàn bộ hoặc không ghi căn cứ, tách vai và hội thoại, thẻ cũ, mở lại kho, đổi và gỡ theo lệnh | `WarningCardTest` |
 | Hai cách thu hồi cùng tồn tại | Giữ dấu gỡ cũ và che đúng từng phần | `test_old_and_new_withdrawals_coexist_without_reopening_blocked_parts`, `test_legacy_withdrawal_scrubs_both_runs_and_never_reopens_on_return` |
 | Quyết định theo bản | Kiểm cả đề nghị can thiệp giả lập, không phát vào Chat, API khớp dữ liệu sau khi gỡ nguồn | `test_reconstructed_intervention_is_recorded_once_but_never_dispatched`, `test_platform_by_version_and_scrubbed_timeline` |
 | Nâng cấp kho | Giữ quyết định cũ, xóa dòng đọc đã mất quyền và kiểm ghi tiếp sau khi mở lại | `test_upgrade_preserves_live_decisions_without_inventing_historical_ones` |
