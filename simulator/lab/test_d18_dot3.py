@@ -1,4 +1,4 @@
-"""Four blocking D18 phase 3 regressions at e056c09.
+"""Phase 3 forwarding, legacy withdrawals and receipt regressions.
 
     python3 -m unittest -v simulator.lab.test_d18_dot3
 """
@@ -16,6 +16,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+from simulator.lab.fixtures import legacy_access
 from simulator.lab.layers import four_layers
 from simulator.lab.server import Handler, Lab
 from simulator.lab.session import Session, Store
@@ -99,103 +100,47 @@ class Base(unittest.TestCase):
         return self.call(f"{self.insp}/safeguard/tep?tin={tin}&phan={part}")[0]
 
     def source(self):
-        """Send text, DOCX and PNG from Sỏi in conversation 1, blocking only DOCX."""
         sent = self.ok(f"{self.b}/gui", {"ma_yeu_cau": "g1", "hoi_thoai": H1, "noi_dung": TEXT,
-                                         "tep": [b64("bien-ban-hu-cau.docx"), b64("hoa-don-hu-cau.png")],
-                                         "quyen": {"c1": True, "f1": False, "f2": True}})
+                                         "tep": [b64("bien-ban-hu-cau.docx"), b64("hoa-don-hu-cau.png")]})
         self.tick()
         return sent["tin"]
 
 
-class ForwardDefaultAtSend(Base):
-    def test_kept_default_follows_source_revoked_while_dialog_open(self):
+class ReadOptionsRemoved(Base):
+    def test_old_commands_do_not_commit_any_events(self):
         tin = self.source()
-        opened = self.state(self.a, H1)
-        steps = window([{"op": "mo_hop", "trang_thai": opened, "tin": tin}, {"op": "chon_phan", "phan": ["f2"]},
-                        {"op": "gui_hop", "den": H2}])
-        self.assertEqual(steps[1][2], {"ma": "f2", "chon": True, "doc": True, "chu_dong": False})   # The dialog displays access as allowed.
-        body = steps[2]
-        self.assertNotIn("quyen", body)                     # Do not submit defaults as overrides.
-        self.assertEqual(self.safeguard(tin, "f2"), 200)
-        self.ok(f"{self.b}/quyen", {"ma_yeu_cau": "q1", "tin": tin, "doc_duoc": False, "phan": "f2"})   # Sỏi revokes image access.
-        self.assertEqual(self.safeguard(tin, "f2"), 403)
-        made = self.ok(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct1", **body})   # Mây sends without editing permissions.
-        self.assertEqual((made["phan"], made["quyen_chon"]), ({"f2": False}, {"f2": "theo_nguon"}))
-        self.assertEqual(self.safeguard(made["tin"], "f2"), 403)   # e056c09 returned 200 through the copy.
-        self.assertEqual(self.safeguard(tin, "f2"), 403)
-        # Reusing the request ID after a grant must return the original result.
-        self.ok(f"{self.b}/quyen", {"ma_yeu_cau": "q2", "tin": tin, "doc_duoc": True, "phan": "f2"})
-        again = self.ok(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct1", **body})
-        self.assertEqual((again["tin"], again["phan"]), (made["tin"], {"f2": False}))
+        session = self.lab.session(self.sid)
+        before = session.platform_count
+        for key in ("quyen", "doc_duoc", "quyen_phan", "quyen_chon", "safeguard_doc_duoc"):
+            for action in ("gui", "sua", "chuyen_tiep"):
+                body = {"ma_yeu_cau": "old", "noi_dung": TEXT, "hoi_thoai": H1, "tin": tin, "den": H2,
+                        "phan": ["f1"], key: False}
+                self.assertEqual(self.call(f"{self.a}/{action}", body), (400, {"loi": "quyen_doc_da_bo"}))
+        for value in ({"quyen": {"c1": True}}, {"tep": [{"doc_duoc": False}]}):
+            self.assertEqual(self.call(f"{self.b}/gui", {"ma_yeu_cau": "old", **value}), (400, {"loi": "quyen_doc_da_bo"}))
+        self.assertEqual(self.call(f"{self.a}/quyen", {"ma_yeu_cau": "old", "tin": tin, "doc_duoc": False}),
+                         (410, {"loi": "quyen_doc_da_bo"}))
+        self.assertEqual(session.platform_count, before)
+        self.assertEqual(self.safeguard(tin, "f1"), 200)
 
-    def test_dialog_shows_new_default_and_keeps_active_choice(self):
+    def test_forward_is_complete_and_idempotent(self):
         tin = self.source()
-        opened = self.state(self.a, H1)
-        first = window([{"op": "mo_hop", "trang_thai": opened, "tin": tin}, {"op": "bam_quyen", "ma": "f1"}])
-        self.assertEqual([(c["ma"], c["doc"], c["chu_dong"]) for c in first[1]],
-                         [("c1", True, False), ("f1", True, True), ("f2", True, False)])   # Explicitly permit the DOCX.
-        self.ok(f"{self.b}/quyen", {"ma_yeu_cau": "q1", "tin": tin, "doc_duoc": False, "phan": "f2"})
-        self.ok(f"{self.b}/quyen", {"ma_yeu_cau": "q2", "tin": tin, "doc_duoc": False, "phan": "c1"})
-        later = self.state(self.a, H1)
-        steps = window([{"op": "mo_hop", "trang_thai": opened, "tin": tin}, {"op": "bam_quyen", "ma": "f1"},
-                        {"op": "lam_moi_hop", "trang_thai": later}, {"op": "gui_hop", "den": H2}])
-        self.assertTrue(steps[2]["doi"])
-        self.assertEqual([(c["ma"], c["doc"], c["chu_dong"]) for c in steps[2]["o"]],
-                         [("c1", False, False), ("f1", True, True), ("f2", False, False)])
-        self.assertEqual(steps[3]["quyen"], {"f1": True})
-        made = self.ok(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct1", **steps[3]})
-        self.assertEqual(made["phan"], {"c1": False, "f1": True, "f2": False})
-        self.assertEqual(made["quyen_chon"], {"c1": "theo_nguon", "f1": "chu_dong", "f2": "theo_nguon"})
-        self.assertEqual((self.safeguard(made["tin"], "f1"), self.safeguard(tin, "f1")), (200, 403))
-        self.assertEqual(self.safeguard(made["tin"], "f2"), 403)
-        # Retain explicit choices even when equal to the default.
-        explicit = self.ok(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct2", "tin": tin, "den": H2, "phan": ["c1"],
-                                                      "quyen": {"c1": False}, "ban": 1})
-        self.assertEqual(explicit["quyen_chon"], {"c1": "chu_dong"})
-        status, refused = self.call(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct3", "tin": tin, "den": H2, "phan": ["c1"],
-                                                              "quyen": {"c1": "có"}, "ban": 1})
-        self.assertEqual((status, refused["loi"]), (400, "quyen_khong_hop_le"))
-
-
-class DraftPermissionPerConversation(Base):
-    def test_text_permission_stays_with_its_draft(self):
-        self.tick(1)
-        steps = window([
-            {"op": "doi_hoi_thoai", "den": H2, "chu_dang_soan": ""},
-            {"op": "dat_quyen_chu", "gia_tri": False},                               # Block text in the draft for Bút.
-            {"op": "doi_hoi_thoai", "den": H1, "chu_dang_soan": "Bản nháp riêng Mây và Bút"},
-            {"op": "dat_quyen_chu", "gia_tri": True},                                # Allow text in the chat with Sỏi.
-            {"op": "gui_tin"},
-            {"op": "doi_hoi_thoai", "den": H2, "chu_dang_soan": ""},
-            {"op": "gui_tin"},
-        ], first=H1)
-        # Returning to Bút restores that draft and its permissions.
-        self.assertEqual(steps[5], {"chu": "Bản nháp riêng Mây và Bút", "share": {"chu": False, "tep": True}})
-        self.assertEqual(steps[4], {"quyen": {"c1": True}, "hoi_thoai": H1})
-        self.assertEqual(steps[6], {"quyen": {"c1": False}, "hoi_thoai": H2})
-        sent = self.ok(f"{self.a}/gui", {"ma_yeu_cau": "g1", "noi_dung": "Bản nháp riêng Mây và Bút", **steps[6]})
-        self.tick()
-        delivered = [t["su_kien"] for t in self.ok(f"{self.insp}/dau_vao")["luot"]
-                     if t["su_kien"] and t["su_kien"].get("tin") == sent["tin"] and t["su_kien"]["loai"] == "tin"]
-        self.assertTrue(delivered)
-        self.assertTrue(all("an_noi_dung" in e and "Bản nháp" not in json.dumps(e, ensure_ascii=False) for e in delivered))
-        # Conversely, blocking text for Sỏi leaves the draft for Bút readable.
-        back = window([{"op": "doi_hoi_thoai", "den": H1}, {"op": "dat_quyen_chu", "gia_tri": False},
-                       {"op": "doi_hoi_thoai", "den": H2}, {"op": "gui_tin"}], first=H2)
-        self.assertEqual(back[3], {"quyen": {"c1": True}, "hoi_thoai": H2})
-
-    def test_chat_js_uses_the_per_conversation_draft(self):
-        chat = (HERE / "static" / "chat.js").read_text(encoding="utf-8")
-        self.assertIn("ChatCore.switchDraft(drafts, conv || state.hoi_thoai, id, { text: text.value, replyTo, tray, share })", chat)
-        self.assertIn("Object.assign(share, next.share)", chat)
+        body = {"ma_yeu_cau": "copy", "tin": tin, "den": H2, "phan": ["c1", "f1", "f2"], "ban": 1}
+        sent = self.ok(f"{self.a}/chuyen_tiep", body)
+        self.assertFalse({"phan", "quyen_chon"} & sent.keys())
+        self.assertEqual(self.ok(f"{self.a}/chuyen_tiep", body), dict(sent, trung_yeu_cau=True))
+        for part in ("f1", "f2"):
+            self.assertEqual(self.safeguard(sent["tin"], part), 200)
+        self.assertEqual(self.state(self.c)["tin"][0]["noi_dung"], TEXT)
 
 
 class InspectorAfterWithdraw(Base):
     def test_forward_row_shows_current_permission_and_history(self):
         tin = self.source()
-        made = self.ok(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct1", "tin": tin, "den": H2, "phan": ["c1", "f1"],
-                                                  "quyen": {"c1": False, "f1": True}, "ban": 1})
-        copy_tin = made["tin"]
+        with self.lab.lock:
+            session = self.lab.session(self.sid)
+            with legacy_access.blocked_parts(session, ["c1"]):
+                copy_tin = session.forward("A", tin, H2, ["c1", "f1"], "ct1", seen_version=1)["tin"]
         self.tick()
         self.assertEqual(self.safeguard(copy_tin, "f1"), 200)
         self.assertEqual(self.call(f"{self.c}/tep?tin={copy_tin}&phan=f1")[0], 200)

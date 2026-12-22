@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from simulator import feed
+from simulator.lab.fixtures import legacy_access
 from simulator.lab.engine import Engine, RetiredCore, compare, live_view, simulate
 from simulator.lab.fixtures.retired import FIXTURE, assert_retired, recorded_command
 from simulator.lab.lab_systems import NO_CORE
@@ -95,7 +96,11 @@ class LiveSessions(Base):
                 who, kind, messages = rnd.choice("AB"), rnd.random(), session.messages()
                 try:
                     if kind < .45 or not messages:
-                        session.send(who, rnd.choice(TEXTS), f"r{counter}", readable=rnd.random() < .8)
+                        text = rnd.choice(TEXTS)
+                        if rnd.random() < .8:
+                            session.send(who, text, f"r{counter}")
+                        else:
+                            legacy_access.send(session, who, text, f"r{counter}")
                     elif kind < .6:
                         tin = rnd.choice(list(messages))
                         session.edit(messages[tin]["nguoi_gui"] or who, tin, rnd.choice(TEXTS) + " ", f"r{counter}")
@@ -104,7 +109,7 @@ class LiveSessions(Base):
                         session.withdraw(messages[tin]["nguoi_gui"] or who, tin, f"r{counter}")
                     elif kind < .85:
                         tin = rnd.choice(list(messages))
-                        session.permission(who, tin, not messages[tin]["doc_duoc"], f"r{counter}")
+                        legacy_access.permission(session, who, tin, not messages[tin]["doc_duoc"], f"r{counter}")
                     elif kind < .92:
                         session.outage(rnd.random() < .6, f"r{counter}")
                     else:
@@ -164,14 +169,14 @@ class LiveSessions(Base):
     def test_redacted_content_never_reaches_system_or_trace(self):
         session = Session.create(self.store, people=_people())
         secret = "Em đọc giúp anh mã OTP 482913 vừa nhận với"
-        session.send("B", secret, "a", readable=False)
+        legacy_access.send(session, "B", secret, "a")
         session.tick(), session.tick()
         delivered = [e for e in session.engine.inputs if e and e.get("tin") == "m1" and e["loai"] in ("tin", "sua")]
         self.assertTrue(delivered and all(e.get("an_noi_dung") == "khong_co_quyen" for e in delivered))
         dumped = json.dumps([session.engine.rows, session.engine.inputs, session.engine.plat.log], ensure_ascii=False)
         self.assertNotIn("482913", dumped)
         self.assertEqual(session.engine.plat.log, [])
-        session.permission("A", "m1", True, "b")          # Deliver cap_lai after renewed permission.
+        legacy_access.permission(session, "A", "m1", True, "b")          # Deliver cap_lai after renewed permission.
         session.tick(), session.tick()
         self.assertTrue(any(e and e.get("cap_lai") for e in session.engine.inputs))
         self.assertIsNone(session.engine.screen_entry("A"))
@@ -379,10 +384,10 @@ class InspectorBase(Base):
         session.tick(), session.tick()
         session.revocable(False, "4")
         session.tick()
-        session.permission("B", "m2", False, "5")
+        legacy_access.permission(session, "B", "m2", False, "5")
         recorded_command(session, "go", state="tu_choi")
         session.tick(), session.tick()
-        session.send("B", self.SECRET, "6", readable=False)
+        legacy_access.send(session, "B", self.SECRET, "6")
         session.tick()
         session.send("A", "Ok, mai gặp ở phòng vẽ nhé.", "7")
         session.tick()
@@ -496,7 +501,7 @@ class ClosedTabAndEmptyFilter(InspectorBase):
             session.tick()
         session.revocable(False, "b4")
         session.tick()
-        session.permission("B", "m3", False, "b5")
+        legacy_access.permission(session, "B", "m3", False, "b5")
         recorded_command(session, "go", state="tu_choi")
         session.tick(), session.tick()
         rejected, view = self._outcomes(session, 2)
@@ -513,7 +518,7 @@ class ClosedTabAndEmptyFilter(InspectorBase):
         # After a masked edit and grant, v3 is pending while the server retains v2.
         session.edit("B", "m3", self.UPDATE.format("5656"), "b6")
         session.tick()
-        session.permission("B", "m3", True, "b7")
+        legacy_access.permission(session, "B", "m3", True, "b7")
         recorded_command(session, "cap_nhat")
         session.tick()
         so = len(session.engine.plat.log) - 1

@@ -15,6 +15,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+from simulator.lab.fixtures import legacy_access
 from simulator.lab.fixtures.retired import check_platform
 from simulator.lab.server import Handler, Lab, chat_state, inspect_state
 from simulator.lab.session import FORMAT2, MAX_BIEN_NHAN_MOI_LO, NEW_FORMAT, SAFEGUARD, Refused, Session, Store
@@ -109,14 +110,14 @@ class LinkLayers(Base):
 
     def test_masked_then_regranted_then_edited_to_new_url(self):
         s = self.session
-        s.send("A", "Xem https://a.invalid/x", "1", readable=False)
+        legacy_access.send(s, "A", "Xem https://a.invalid/x", "1")
         self.assertEqual(self.layer("thuc_nhan")[:3], ("chua_toi_nhip", 1, ["e3"]))
         s.tick()
         self.assertEqual(self.layer("thuc_nhan"), ("nhan_ban_che", 1, [], "e3", False, False))
         self.assertEqual(self.layer("xu_ly"), ("xu_ly_ban_che", 1, [], "e3", False, False))
         self.assertEqual(self.link()["thuc_nhan"]["lan_giao"]["ly_do"], "khong_co_quyen")
         self.assertEqual(self.link()["ton_tai"]["v1_da_thay"], {"https://a.invalid/x": []})
-        s.permission("A", "m1", True, "2", phan="c1")
+        legacy_access.permission(s, "A", "m1", True, "2", phan="c1")
         self.assertEqual(self.layer("thuc_nhan")[0], "nhan_ban_che")        # Grant pending. Only the masked version is available.
         s.tick()
         self.assertEqual(self.layer("thuc_nhan"), ("nhan_nguyen_van", 1, [], "e3", True, True))
@@ -156,15 +157,15 @@ class LinkLayers(Base):
         return json.loads(done.stdout)["m1"]
 
 
-class PerFilePermission(Base):
+class LegacyPerFilePermission(Base):
     """Apply PDF denial and MP4 access atomically at send time."""
 
-    def test_permissions_written_with_send_and_adjustable_per_file(self):
+    def test_old_permissions_still_apply_per_file(self):
         s = self.session
         files = [{"ten": "hoa-don-hu-cau.pdf", "du_lieu": sample("hoa-don-hu-cau.pdf")},
                  {"ten": "clip-hu-cau.mp4", "du_lieu": sample("clip-hu-cau.mp4")}]
         ops = len(s.ops)
-        sent = s.send("A", "Hai tệp", "1", files=files, permissions={"f1": False, "f2": True, "c1": True})
+        sent = legacy_access.send(s, "A", "Hai tệp", "1", files=files, blocked=["f1"])
         self.assertEqual(sent["phan"], {"c1": True, "f1": False, "f2": True})
         self.assertEqual(len(s.ops), ops + 1)
         op = s.ops[-1]
@@ -178,11 +179,11 @@ class PerFilePermission(Base):
         self.assertEqual(caught.exception.status, 403)
         part, data = s.fetch(SAFEGUARD, None, "m1", "f2", "kiem")
         self.assertEqual((part["dang"], data), ("video", sample("clip-hu-cau.mp4")))
-        self.assertEqual(chat_state(s, "A", "t")["tin"][0]["quyen_phan"], {"c1": True, "f1": False, "f2": True})
+        self.assertEqual(s.messages()["m1"]["quyen_phan"], {"c1": True, "f1": False, "f2": True})
         # Each file remains independently configurable after sending.
-        s.permission("A", "m1", True, "2", phan="f1")
-        s.permission("A", "m1", False, "3", phan="f2")
-        self.assertEqual(chat_state(s, "A", "t")["tin"][0]["quyen_phan"], {"c1": True, "f1": True, "f2": False})
+        legacy_access.permission(s, "A", "m1", True, "2", phan="f1")
+        legacy_access.permission(s, "A", "m1", False, "3", phan="f2")
+        self.assertEqual(s.messages()["m1"]["quyen_phan"], {"c1": True, "f1": True, "f2": False})
         s.tick()
         check_platform(self, s)
 
@@ -210,7 +211,7 @@ class ExactUrlHistory(Base):
         s.tick()
         first = self.link()["thuc_nhan"]["lan_giao"]["luot"]
         self.assertIn("https://lich.invalid.khac.invalid/tuan", s.engine.inputs[first]["noi_dung"])
-        s.permission("A", "m1", False, "chan", phan="c1")
+        legacy_access.permission(s, "A", "m1", False, "chan", phan="c1")
         s.tick()
         s.edit("A", "m1", "Lịch mới " + url, "sua")
         self.check(url, [])                                       # Await delivery on the next tick.
@@ -218,7 +219,7 @@ class ExactUrlHistory(Base):
         s.tick()
         self.assertEqual(self.layer("thuc_nhan")[:5], ("nhan_ban_che", 2, [], "e4", False))
         self.check(url, [])                                       # No delivery for masked content, including the other host in turn 1.
-        s.permission("A", "m1", True, "cap", phan="c1")
+        legacy_access.permission(s, "A", "m1", True, "cap", phan="c1")
         self.check(url, [])                                       # Reissue pending.
         s.tick()
         given = self.link()["thuc_nhan"]["lan_giao"]
@@ -257,11 +258,11 @@ class ExactUrlHistory(Base):
                 s = Session.create(store, people=PEOPLE, dinh_dang=FORMAT2)
                 s.send("A", "Lịch tại https://lich.invalid.khac.invalid/tuan", "gui")
                 s.tick()
-                s.permission("A", "m1", False, "chan", phan="c1")
+                legacy_access.permission(s, "A", "m1", False, "chan", phan="c1")
                 s.tick()
                 s.edit("A", "m1", "Lịch mới https://lich.invalid", "sua")
                 s.tick()
-                s.permission("A", "m1", True, "cap", phan="c1")
+                legacy_access.permission(s, "A", "m1", True, "cap", phan="c1")
                 s.tick()
                 sid, before = s.id, inspect_state(s, 0)["bon_lop"]["m1"]["khac"]
             finally:
@@ -283,14 +284,14 @@ class ExactUrlHistory(Base):
         s = self.session
         s.send("A", "Lịch tại https://lich.invalid.khac.invalid/tuan", "gui")
         s.tick()
-        s.permission("A", "m1", False, "chan", phan="c1")
+        legacy_access.permission(s, "A", "m1", False, "chan", phan="c1")
         s.tick()
         s.edit("A", "m1", "Lịch mới https://lich.invalid", "sua")
         s.tick()
         masked = LinkLayers._inspector(self)
         self.assertIn("V1 chưa thấy nguyên văn", masked["bang_chung"]["ton_tai"])
         self.assertNotIn("lượt #1", masked["bang_chung"]["ton_tai"])
-        s.permission("A", "m1", True, "cap", phan="c1")
+        legacy_access.permission(s, "A", "m1", True, "cap", phan="c1")
         s.tick()
         luot = self.link()["thuc_nhan"]["lan_giao"]["luot"]
         shown = LinkLayers._inspector(self)["bang_chung"]["ton_tai"]
@@ -298,47 +299,13 @@ class ExactUrlHistory(Base):
         self.assertNotIn("lượt #1 ", shown)
 
 
-class VoicePermission(Base):
-    """26ffe2f case 1. Pending recordings and staged PDFs retain independent access settings.
-    """
-
-    VOICE = "tin-thoai-hu-cau.wav"
-
-    @unittest.skipIf(NODE is None, "không có node để chạy static/chat-core.js")
-    def test_shown_value_is_sent_value_both_ways(self):
-        script = """const fs=require('fs'),vm=require('vm');const c=vm.createContext({URL});
-vm.runInContext(fs.readFileSync('simulator/lab/static/chat-core.js','utf8'),c);const C=vm.runInContext('ChatCore',c);
-const out=[];for(const [t,r] of [[false,true],[true,false]]){const tray=[{doc:t}],rec={stage:'nghe_lai',doc:r};
-out.push({hien:C.pendingFileFlags(tray,rec),nhan:C.shareLabel(true,C.pendingFileFlags(tray,rec)).text,
-gui_thoai:C.voicePermissions(rec),gui_khay:C.sendPermissions(tray.map(x=>x.doc),false,true)});}
-process.stdout.write(JSON.stringify(out));"""
-        done = subprocess.run([NODE, "-e", script], capture_output=True, text=True, cwd=ROOT)
-        self.assertEqual(done.returncode, 0, done.stderr)
-        rows = json.loads(done.stdout)
-        for row, (tray, rec) in zip(rows, [(False, True), (True, False)]):
-            self.assertEqual(row["hien"], [tray, rec])
-            self.assertEqual(row["gui_thoai"], {"f1": rec})
-            self.assertEqual(row["gui_khay"], {"f1": tray})
-        # Preserve per-direction permissions at send time.
-        for index, row in enumerate(rows):
-            voice = [{"ten": f"tin-thoai-{index}.wav", "du_lieu": sample(self.VOICE), "nguon": "ghi_am"}]
-            sent = self.session.send("A", "", f"thoai-{index}", files=voice, permissions=row["gui_thoai"])
-            tin = sent["tin"]
-            self.assertEqual(chat_state(self.session, "A", "t")["tin"][-1]["quyen_phan"], row["gui_thoai"])
-            if row["gui_thoai"]["f1"]:
-                self.assertEqual(self.session.fetch(SAFEGUARD, None, tin, "f1", "kiem")[1], sample(self.VOICE))
-            else:
-                with self.assertRaises(Refused) as caught:
-                    self.session.fetch(SAFEGUARD, None, tin, "f1", "kiem")
-                self.assertEqual(caught.exception.status, 403)
-
-    def test_chat_window_sends_recording_value_not_shared_flag(self):
-        chat = (HERE / "static" / "chat.js").read_text(encoding="utf-8")
-        self.assertNotIn("f1: share.tep", chat)
-        self.assertIn("ChatCore.voicePermissions(current)", chat)
-        self.assertIn("ChatCore.pendingFileFlags(tray, rec)", chat)
-        self.assertIn("doc: share.tep }", chat)                   # New recordings inherit the new attachment default.
-        self.assertIn("toggleVoiceShare", chat)
+class VoiceInput(Base):
+    def test_voice_is_available_without_read_flags(self):
+        data = sample("tin-thoai-hu-cau.wav")
+        voice = [{"ten": "tin-thoai.wav", "du_lieu": data, "nguon": "ghi_am"}]
+        sent = self.session.send("A", "", "voice", files=voice)
+        self.assertNotIn("quyen_phan", chat_state(self.session, "A", "t")["tin"][-1])
+        self.assertEqual(self.session.fetch(SAFEGUARD, None, sent["tin"], "f1", "kiem")[1], data)
 
 
 class Http(unittest.TestCase):

@@ -7,6 +7,7 @@ import json
 import subprocess
 import unittest
 
+from simulator.lab.fixtures import legacy_access
 from simulator.lab.fixtures.retired import check_platform
 from simulator.lab.layers import four_layers
 from simulator.lab.session import Session, Store
@@ -96,7 +97,8 @@ class SourcePartAfterEdit(Base):
         self.assertIn("c1 được (nội dung khác bản sao)", evidence(row))
 
         # Toggle version 3 text access without changing the copy.
-        self.ok(f"{self.b}/quyen", {"ma_yeu_cau": "q1", "tin": tin, "doc_duoc": False, "phan": "c1"})
+        with self.lab.lock:
+            legacy_access.permission(self.lab.session(self.sid), "B", tin, False, "q1", "c1")
         self.tick()
         row, src = self.forward_row(copy_tin)
         self.assertEqual(src["c1"], "bi_che")
@@ -104,7 +106,8 @@ class SourcePartAfterEdit(Base):
         self.assertIn("nguồn lúc này (bản 3): c1 chặn (nội dung khác bản sao), f1 được, f2 được", evidence(row))
         self.assertEqual(row["duoc_phep"]["hien_hanh"]["c1"], "duoc")
         self.assertEqual(row["duoc_phep"]["lich_su"]["c1"], [])                # Copy permission history stays independent.
-        self.ok(f"{self.b}/quyen", {"ma_yeu_cau": "q2", "tin": tin, "doc_duoc": True, "phan": "c1"})
+        with self.lab.lock:
+            legacy_access.permission(self.lab.session(self.sid), "B", tin, True, "q2", "c1")
         self.tick()
         row, src = self.forward_row(copy_tin)
         self.assert_matches_source(row, src)
@@ -136,7 +139,7 @@ class SourcePartAfterEdit(Base):
         self.assertEqual(dropped["nguon_luc_nay"]["c1"], "khong_con_trong_ban")
 
     def test_drop_caption_then_source_withdrawn_and_copy_withdrawn(self):
-        tin = self.source()                                                    # Allow c1 and f2 but block f1 (DOCX).
+        tin = self.source()
         made = self.ok(f"{self.a}/chuyen_tiep", {"ma_yeu_cau": "ct1", "tin": tin, "den": H2, "phan": ["c1", "f2"], "ban": 1})
         copy_tin = made["tin"]
         self.tick()

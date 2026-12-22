@@ -51,6 +51,19 @@ CREATE TABLE IF NOT EXISTS truy_cap(phien TEXT, so INTEGER, wall INTEGER, vai TE
 """
 
 
+# One policy for Core history, saved results, memory and file access. Chat always uses platform truth.
+REMOVE_WITHDRAWN = True
+
+
+def safeguard_platform(platform: PlatformState) -> PlatformState:
+    """Read-only view. A withdrawal remains an event even if the retention policy changes."""
+    if REMOVE_WITHDRAWN:
+        return platform
+    view = copy.copy(platform)
+    view.messages = {tin: {**message, "thu_hoi": None} for tin, message in platform.messages.items()}
+    return view
+
+
 class Refused(Exception):
     """Server rejection before an operation becomes a platform event."""
 
@@ -411,7 +424,14 @@ class Session:
             if op["ma"] == request:
                 if op["tick"] is None:
                     raise Refused(op["ket_qua"]["tu_choi"], 409)
-                return {**op["ket_qua"], "trung_yeu_cau": True}
+                if op["loai"] == "quyen":
+                    raise Refused("ma_yeu_cau_da_dung", 409)
+                result = {**op["ket_qua"], "trung_yeu_cau": True}
+                if op["loai"] in ("gui", "chuyen_tiep"):
+                    # Do not return retired read flags when retrying a pre-#9409 operation.
+                    result.pop("phan", None)
+                    result.pop("quyen_chon", None)
+                return result
         return None
 
     def refuse(self, who: str | None, kind: str, request: str | None, code: str, detail: dict) -> None:
@@ -478,17 +498,11 @@ class Session:
             raise Refused("noi_dung_qua_dai")
         return text
 
-    def send(self, who: str, text: str, request: str, readable: bool = True, files: list[dict] | None = None,
-             permissions: dict | None = None, reply: dict | None = None, conv: str | None = None) -> dict:
-        """Send ordered files with ten,
-        du_lieu bytes and optional nguon.
-        Version /1 accepts at most one.
-        """
+    def send(self, who: str, text: str, request: str, *, files: list[dict] | None = None,
+             reply: dict | None = None, conv: str | None = None) -> dict:
+        """Send a single event with all supplied parts in order."""
         if (dup := self._start(request)) is not None:
             return dup
-        if type(readable) is not bool or (permissions is not None and (
-                not isinstance(permissions, dict) or any(type(v) is not bool for v in permissions.values()))):
-            raise Refused("quyen_khong_hop_le")
         conv = self.conversation_for(who, conv, "gui", request)
         text = self._text(text)
         files = list(files or [])
@@ -500,12 +514,7 @@ class Session:
             raise Refused("noi_dung_rong")
         tin = self._next_tin()
         if not self.rich:
-            if permissions:
-                raise Refused("phien_cu_chi_van_ban")
-            events = []
-            if not readable:
-                events.append({"loai": "quyen", "hoi_thoai": conv, "tin": tin, "doc_duoc": False})
-            events.append({"loai": "tin", "hoi_thoai": conv, "tin": tin, "ban": 1, "nguoi_gui": who, "noi_dung": text})
+            events = [{"loai": "tin", "hoi_thoai": conv, "tin": tin, "ban": 1, "nguoi_gui": who, "noi_dung": text}]
             return self._record("gui", who, request, events, {"tin": tin, "nhip": self.open_tick},
                                 tick=self.open_tick)["ket_qua"]
         rules = self.rules
@@ -537,14 +546,6 @@ class Session:
             blobs.append((part["tai_san"], data, part["kieu"]))
         if extra and self.used_bytes() + extra > protocol.MAX_SESSION:
             raise Refused("vuot_han_muc_phien", 413)
-        codes = [p["ma"] for p in parts]
-        wanted = {code: bool(readable) for code in codes}
-        for code, value in (permissions or {}).items():
-            if code not in wanted:
-                raise Refused("phan_khong_ton_tai", 404)
-            wanted[code] = value and readable
-        events = [{"loai": "quyen", "hoi_thoai": conv, "tin": tin, "phan": code, "doc_duoc": False}
-                  for code in codes if not wanted[code]]
         message = {"loai": "tin", "hoi_thoai": conv, "tin": tin, "ban": 1, "nguoi_gui": who, "phan": parts}
         result = {"tin": tin, "nhip": self.open_tick}
         if self.v3:
@@ -552,10 +553,7 @@ class Session:
         if reply is not None:
             message["tra_loi"] = reply
             result["tra_loi"] = reply
-        events.append(message)
-        if files or permissions:
-            result["phan"] = {code: wanted[code] for code in codes}
-        return self._record("gui", who, request, events, result, tick=self.open_tick, blobs=blobs)["ket_qua"]
+        return self._record("gui", who, request, [message], result, tick=self.open_tick, blobs=blobs)["ket_qua"]
 
     def _next_tin(self) -> str:
         """Count sends and forwards across conversations to assign a session-wide ID."""
@@ -696,18 +694,8 @@ class Session:
         return self._record("thu_hoi", who, request, [event], {"tin": tin, "nhip": self.open_tick},
                             tick=self.open_tick)["ket_qua"]
 
-    def forward(self, who: str, tin: str, dest, codes, request: str, permissions: dict | None = None,
-                seen_version=None) -> dict:
-        """In /3 copy selected codes from the current source into dest as
-        a new message by a member of both conversations. Reuse source
-        assets. Under the session lock, resolve omitted permissions at
-        commit time to include changes since the dialog opened. Retain
-        explicit overrides and record quyen_chon as theo_nguon or
-        chu_dong. Later changes to source and copy are independent.
-        Forwarding writes no source event and grants destination
-        members no access to the original. Reject a stale seen_version
-        instead of copying a different version.
-        """
+    def forward(self, who: str, tin: str, dest, codes, request: str, *, seen_version=None) -> dict:
+        """Copy selected current parts without granting access to the original conversation."""
         if (dup := self._start(request)) is not None:
             return dup
         if not self.v3:
@@ -735,69 +723,22 @@ class Session:
             raise Refused("phan_chuyen_tiep_khong_hop_le")
         if len(set(codes)) != len(codes) or any(c not in by_code for c in codes):
             raise Refused("phan_khong_ton_tai", 404)
+        # A new copy is fully visible to Safeguard. Never promote a restricted legacy part.
+        if any(not self.platform.allowed(source["tin"], code) for code in codes):
+            raise Refused("phan_cu_bi_chan", 409)
         parts = [copy.deepcopy(part) for part in version["phan"] if part["ma"] in codes]   # Preserve source order.
         for part in protocol.files_of(parts):
             problem = self._check_bytes(part["tai_san"])
             if problem:
                 code = "tep_thieu" if problem == "thieu" else "tep_hong"
                 raise Refused(code, STATUS[code])
-        if permissions is not None and not isinstance(permissions, dict):
-            raise Refused("quyen_khong_hop_le")
-        if any(type(v) is not bool for v in (permissions or {}).values()):
-            raise Refused("quyen_khong_hop_le")
-        # Read defaults under the session lock instead of trusting stale dialog state.
-        wanted = {part["ma"]: self.platform.allowed(source["tin"], part["ma"]) for part in parts}
-        chosen = {code: "theo_nguon" for code in wanted}
-        for code, value in (permissions or {}).items():
-            if code not in wanted:
-                raise Refused("phan_khong_ton_tai", 404)
-            wanted[code] = value
-            chosen[code] = "chu_dong"
         copy_tin = self._next_tin()
         ref = {"hoi_thoai": source["hoi_thoai"], "tin": source["tin"], "ban": version["ban"],
                "tac_gia": source["nguoi_gui"]}
-        events = [{"loai": "quyen", "hoi_thoai": dest, "tin": copy_tin, "phan": code, "doc_duoc": False}
-                  for code in wanted if not wanted[code]]
-        events.append({"loai": "tin", "hoi_thoai": dest, "tin": copy_tin, "ban": 1, "nguoi_gui": who, "phan": parts,
-                       "chuyen_tiep": ref})
-        result = {"tin": copy_tin, "hoi_thoai": dest, "nhip": self.open_tick, "chuyen_tiep": ref, "phan": wanted,
-                  "quyen_chon": chosen}
-        return self._record("chuyen_tiep", who, request, events, result, tick=self.open_tick)["ket_qua"]
-
-    def permission(self, who: str, tin: str, readable: bool, request: str, phan: str | None = None) -> dict:
-        """Change Safeguard access to phan in the current version or all parts when None."""
-        if type(readable) is not bool:
-            raise Refused("quyen_khong_hop_le")
-        if (dup := self._start(request)) is not None:
-            return dup
-        message = self.messages().get(tin)
-        if message is None or not message["ban"]:
-            self.refuse(who, "quyen", request, "tin_khong_ton_tai", {"tin": tin})
-            raise Refused("tin_khong_ton_tai", 404)
-        self._member_of_message(who, message, "quyen", request)
-        conv = message.get("hoi_thoai") or CONV
-        readable = bool(readable)
-        result = {"tin": tin, "doc_duoc": readable, "nhip": self.open_tick}
-        if not self.rich:
-            if phan is not None:
-                raise Refused("phien_cu_chi_van_ban")
-            if message["doc_duoc"] == readable:
-                raise Refused("quyen_khong_doi", 409)
-            event = {"loai": "quyen", "hoi_thoai": CONV, "tin": tin, "doc_duoc": readable}
-            return self._record("quyen", who, request, [event], result, tick=self.open_tick)["ket_qua"]
-        codes = [p["ma"] for p in message["ban"][-1]["phan"]]
-        if phan is not None:
-            if phan not in codes:
-                self.refuse(who, "quyen", request, "phan_khong_ton_tai", {"tin": tin, "phan": phan})
-                raise Refused("phan_khong_ton_tai", 404)
-            codes = [phan]
-            result["phan"] = phan
-        changing = [code for code in codes if self.platform.allowed(tin, code) != readable]
-        if not changing:
-            raise Refused("quyen_khong_doi", 409)
-        events = [{"loai": "quyen", "hoi_thoai": conv, "tin": tin, "phan": code, "doc_duoc": readable}
-                  for code in changing]
-        return self._record("quyen", who, request, events, result, tick=self.open_tick)["ket_qua"]
+        message = {"loai": "tin", "hoi_thoai": dest, "tin": copy_tin, "ban": 1, "nguoi_gui": who,
+                   "phan": parts, "chuyen_tiep": ref}
+        result = {"tin": copy_tin, "hoi_thoai": dest, "nhip": self.open_tick, "chuyen_tiep": ref}
+        return self._record("chuyen_tiep", who, request, [message], result, tick=self.open_tick)["ket_qua"]
 
     def revocable(self, allowed: bool, request: str) -> dict:
         if (dup := self._start(request)) is not None:
@@ -870,7 +811,8 @@ class Session:
         """Gate file access and record allowed and blocked reads in truy_cap."""
         if not self.rich:
             raise Refused("phien_cu_chi_van_ban", STATUS["phien_cu_chi_van_ban"])
-        part, reason = self.platform.access(role, str(tin), str(code))
+        platform = safeguard_platform(self.platform) if role == SAFEGUARD else self.platform
+        part, reason = platform.access(role, str(tin), str(code))
         data = None
         if part is not None and part["loai"] != "tep":
             part, reason = None, "phan_khong_phai_tep"

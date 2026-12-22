@@ -20,6 +20,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from simulator import feed
+from simulator.lab.fixtures import legacy_access
 from simulator.lab.fixtures.retired import FIXTURE, assert_retired, check_platform, use_recording
 from simulator.lab.fixtures.kich_ban_van_ban import play, snapshot
 from simulator.lab.layers import four_layers
@@ -154,9 +155,6 @@ class Storage(Base):
             with self.assertRaises(Refused) as caught:
                 session.send("A", "", f"r-{code}", files=files)
             self.assertEqual(caught.exception.code, code)
-        with self.assertRaises(Refused) as caught:
-            session.send("A", "x", "r-phan", files=[{"ten": "a.png", "du_lieu": PNG}], permissions={"f9": False})
-        self.assertEqual(caught.exception.code, "phan_khong_ton_tai")
         session.send("A", "", "ok-1", files=[{"ten": "a.pdf", "du_lieu": PDF}])
         with patch.object(protocol, "MAX_SESSION", len(PDF) + 10):
             with self.assertRaises(Refused) as caught:
@@ -180,7 +178,7 @@ class Access(Base):
         session.send("B", CAPTION, "1", files=[{"ten": "hoa-don.pdf", "du_lieu": PDF}])
         part, data = session.fetch(SAFEGUARD, None, "m1", "f1", "inspector")
         self.assertEqual((data, part["dang"]), (PDF, "pdf"))
-        session.permission("B", "m1", False, "2", phan="f1")
+        legacy_access.permission(session, "B", "m1", False, "2", phan="f1")
         with self.assertRaises(Refused) as caught:
             session.fetch(SAFEGUARD, None, "m1", "f1", "inspector")
         self.assertEqual((caught.exception.code, caught.exception.status), ("khong_co_quyen", 403))
@@ -193,8 +191,6 @@ class Access(Base):
         view = session.platform.safeguard_view()[0]
         self.assertEqual(view["phan"][1], {"ma": "f1", "loai": "tep", "an": "khong_co_quyen"})
         self.assertEqual(view["phan"][0]["noi_dung"], CAPTION)
-        with self.assertRaises(Refused):
-            session.permission("B", "m1", False, "3", phan="f1")                   # Permissions unchanged.
         with self.assertRaises(Refused) as caught:
             session.fetch("A", "A", "m1", "c1", "chat")
         self.assertEqual(caught.exception.code, "phan_khong_phai_tep")
@@ -213,13 +209,13 @@ class Access(Base):
 class PlatformReplay(Base):
     def build(self):
         session = self.new()
-        session.send("B", CAPTION, "1", files=[{"ten": "hoa-don.png", "du_lieu": PNG}], permissions={"f1": False})
+        legacy_access.send(session, "B", CAPTION, "1", files=[{"ten": "hoa-don.png", "du_lieu": PNG}], blocked=["f1"])
         session.send("A", "", "2", files=[{"ten": "lich clb.pdf", "du_lieu": PDF}])
         self.ticks(session, 2)
         session.edit("A", "m2", "Lịch câu lạc bộ tuần này", "3")
-        session.permission("B", "m1", False, "4", phan="c1")
+        legacy_access.permission(session, "B", "m1", False, "4", phan="c1")
         self.ticks(session, 2)
-        session.permission("B", "m1", True, "5")
+        legacy_access.permission(session, "B", "m1", True, "5")
         session.send("B", "", "6", files=[{"ten": "goi.zip", "du_lieu": ZIP}])
         self.ticks(session, 2)
         session.withdraw("B", "m3", "7")
@@ -267,7 +263,7 @@ class PlatformReplay(Base):
 class Layers(Base):
     def test_pdf_with_caption_four_layers(self):
         session = self.new()
-        session.send("B", CAPTION, "1", files=[{"ten": "hoa-don.pdf", "du_lieu": PDF}], permissions={"f1": False})
+        legacy_access.send(session, "B", CAPTION, "1", files=[{"ten": "hoa-don.pdf", "du_lieu": PDF}], blocked=["f1"])
 
         def codes():
             return {p["ma"]: [p[k]["ma"] for k in ("ton_tai", "duoc_phep", "thuc_nhan", "xu_ly")]
@@ -277,8 +273,8 @@ class Layers(Base):
         self.ticks(session, 1)
         self.assertEqual(codes()["c1"], ["co", "duoc", "nhan_nguyen_van", "da_xu_ly"])
         self.assertEqual(four_layers(session)["m1"]["ban_v1"], {"1": 1})
-        session.permission("A", "m1", True, "2", phan="f1")           # Granting access never delivers files to V1.
-        session.permission("A", "m1", False, "3", phan="c1")
+        legacy_access.permission(session, "A", "m1", True, "2", phan="f1")           # Granting access never delivers files to V1.
+        legacy_access.permission(session, "A", "m1", False, "3", phan="c1")
         self.ticks(session, 1)
         layers = {p["ma"]: p for p in four_layers(session)["m1"]["phan"]}
         self.assertEqual([layers["f1"][k]["ma"] for k in ("duoc_phep", "thuc_nhan", "xu_ly")],
@@ -336,17 +332,16 @@ class Http(unittest.TestCase):
         sid, but, may = created["id"], "/api" + created["cua_so"]["A"], "/api" + created["cua_so"]["B"]
         b64 = base64.b64encode(PNG).decode()
         status, sent = self.call(f"{may}/gui", {"ma_yeu_cau": "1", "noi_dung": CAPTION,
-                                                 "tep": [{"ten": "hoá đơn \"tháng\".png", "base64": b64}],
-                                                 "quyen": {"f1": False}})
-        self.assertEqual((status, sent["phan"]), (200, {"c1": True, "f1": False}))
+                                                 "tep": [{"ten": 'hoá đơn "tháng".png', "base64": b64}]})
+        self.assertEqual((status, sent["tin"]), (200, "m1"))
         self.call(f"{but}/gui", {"ma_yeu_cau": "2", "noi_dung": "", "tep": [{"ten": "lịch.pdf",
                                                                               "base64": base64.b64encode(PDF).decode()}]})
         self.lab.tick_now(sid, 2)
         status, state = self.call(f"{but}/trang_thai")
         self.assertEqual((state["dinh_dang"], state["gioi_han"]["tep_toi_da"]), (NEW_FORMAT, protocol.MAX_FILE))
         image = state["tin"][0]["phan"][1]
-        self.assertEqual((image["dang"], image["ten"], state["tin"][0]["quyen_phan"]),
-                         ("anh", "hoá đơn \"tháng\".png", {"c1": True, "f1": False}))
+        self.assertEqual((image["dang"], image["ten"]), ("anh", 'hoá đơn "tháng".png'))
+        self.assertNotIn("quyen_phan", state["tin"][0])
         status, headers, body = self.raw(image["url"])
         self.assertEqual((status, headers["Content-Type"], body), (200, "image/png", PNG))
         self.assertTrue(headers["Content-Disposition"].startswith("inline;"))
@@ -361,8 +356,8 @@ class Http(unittest.TestCase):
         self.assertIn("img-src 'self' blob:", page["Content-Security-Policy"])
         # Check the Safeguard gate in Inspector.
         status, view = self.call(f"/api/inspect/{sid}/safeguard/xem")
-        self.assertEqual(view["xem"][0]["phan"][1], {"ma": "f1", "loai": "tep", "an": "khong_co_quyen"})
-        self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m1&phan=f1")[0], 403)
+        self.assertNotIn("an", view["xem"][0]["phan"][1])
+        self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m1&phan=f1")[2], PNG)
         self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m2&phan=f1")[2], PDF)
         self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m9&phan=f1")[0], 404)
         # Invalid inputs and limits.
@@ -375,9 +370,8 @@ class Http(unittest.TestCase):
         self.assertEqual((status, json.loads(raw)["loi"]), (413, "qua_lon"))
         status, _, raw = self.raw(f"{but}/sua", json.dumps({"tin": "m2", "noi_dung": "x" * 70_000}).encode())
         self.assertEqual(status, 413)
-        # Per-part access, caption edits and withdrawal in chat.
-        self.assertEqual(self.call(f"{may}/quyen", {"ma_yeu_cau": "5", "tin": "m1", "phan": "f1", "doc_duoc": True})[0], 200)
-        self.assertEqual(self.call(f"{may}/quyen", {"ma_yeu_cau": "6", "tin": "m1", "phan": "f7", "doc_duoc": True})[0], 404)
+        self.assertEqual(self.call(f"{may}/quyen", {"ma_yeu_cau": "5", "tin": "m1", "phan": "f1", "doc_duoc": True}),
+                         (410, {"loi": "quyen_doc_da_bo"}))
         self.assertEqual(self.raw(f"/api/inspect/{sid}/safeguard/tep?tin=m1&phan=f1")[2], PNG)
         self.assertEqual(self.call(f"{but}/sua", {"ma_yeu_cau": "7", "tin": "m2", "noi_dung": "Lịch tuần này"})[0], 200)
         self.assertEqual(self.call(f"{may}/thu_hoi", {"ma_yeu_cau": "8", "tin": "m1"})[0], 200)
@@ -386,7 +380,7 @@ class Http(unittest.TestCase):
         status, inspect = self.call(f"/api/inspect/{sid}/trang_thai")
         self.assertEqual([p["ma"] for p in inspect["bon_lop"]["m2"]["phan"]], ["c1", "f1"])
         self.assertEqual([a["ket_qua"] for a in inspect["truy_cap"] if a["vai"] == SAFEGUARD],
-                         ["khong_co_quyen", "cho_phep", "tin_khong_ton_tai", "cho_phep"])
+                         ["cho_phep", "cho_phep", "tin_khong_ton_tai", "cho_phep"])
         status, exported = self.call(f"/api/inspect/{sid}/nen_tang")
         self.assertEqual(protocol.validate(exported), [])
         self.assertEqual(protocol.decode_assets(exported)[1], [])

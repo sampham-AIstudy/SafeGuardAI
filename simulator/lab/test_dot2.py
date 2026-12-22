@@ -72,8 +72,9 @@ class MultiFile(Base):
     def test_files_keep_order_shapes_and_v1_gets_caption_only(self):
         session = self.new()
         files = [{"ten": name, "du_lieu": sample(name)} for name in ORDER]
-        sent = session.send("B", "Gửi Bút đủ tệp nhé", "1", files=files, permissions={"f4": False})
-        self.assertEqual(list(sent["phan"]), ["c1"] + [f"f{i}" for i in range(1, 9)])
+        sent = session.send("B", "Gửi Bút đủ tệp nhé", "1", files=files)
+        self.assertNotIn("phan", sent)
+        self.assertEqual([p["ma"] for p in session.platform.current("m1")["phan"]], ["c1"] + [f"f{i}" for i in range(1, 9)])
         self.ticks(session, 3)
         parts = session.platform.current("m1")["phan"]
         self.assertEqual([p["ten"] for p in parts[1:]], ORDER)
@@ -130,10 +131,10 @@ class Replies(Base):
         session.send("B", "Lịch vẽ đổi sang thứ Bảy", "1")
         session.send("A", "Thứ Bảy mấy giờ em?", "2", reply={"tin": "m1", "ban": 1})
         session.edit("B", "m1", "Lịch vẽ đổi sang Chủ nhật", "3")
-        session.permission("B", "m1", False, "4")
         quote = chat_state(session, "A", "t")["tin"][1]["tra_loi"]
-        self.assertEqual((quote["ban"], quote["trang_thai"], quote["noi_dung"], quote["safeguard_doc_duoc"]),
-                         (1, "da_sua", "Lịch vẽ đổi sang thứ Bảy", False))
+        self.assertEqual((quote["ban"], quote["trang_thai"], quote["noi_dung"]),
+                         (1, "da_sua", "Lịch vẽ đổi sang thứ Bảy"))
+        self.assertNotIn("safeguard_doc_duoc", quote)
         session.send("A", "Chủ nhật được", "5", reply={"tin": "m1"})       # Default to current version.
         self.assertEqual(session.platform.messages["m3"]["tra_loi"], {"tin": "m1", "ban": 2})
         self.refused("ban_goc_khong_ton_tai", session.send, "A", "x", "6", reply={"tin": "m1", "ban": 3})
@@ -291,7 +292,7 @@ class Http(unittest.TestCase):
         files = [{"ten": n, "base64": base64.b64encode(sample(n)).decode()} for n in ORDER]
         status, sent = self.call(f"{may}/gui", {"ma_yeu_cau": "1", "noi_dung": "Đủ tệp, xem www.clb-ve-phoxanh.vn",
                                                  "tep": files})
-        self.assertEqual((status, len(sent["phan"])), (200, 9))
+        self.assertEqual((status, sent["tin"]), (200, "m1"))
         voice = {"ten": "tin-thoai.wav", "base64": base64.b64encode(sample("tin-thoai-hu-cau.wav")).decode(),
                  "nguon": "ghi_am"}
         status, sent = self.call(f"{but}/gui", {"ma_yeu_cau": "2", "tep": [voice], "tra_loi": {"tin": "m1", "ban": 1}})

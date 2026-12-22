@@ -27,7 +27,7 @@ from experiments.integrated.run import percentiles
 from simulator.lab.core_runs import NORMAL, Runs
 from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions
-from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief
+from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief, safeguard_platform
 from simulator.messaging import protocol
 
 STATIC = Path(__file__).with_name("static")
@@ -36,6 +36,7 @@ RETIRED_VIEWS = {"inspect-v2.js", "inspect-v3.js", "inspect-v4.js", "start-v4.js
 PAGES = {"/": "home.html", "/lien-ket": "lien-ket.html"}
 COOKIE = "lab_dk"
 RETIRED = "core_cu_da_tat"
+READ_FIELDS = {"doc_duoc", "quyen", "quyen_phan", "quyen_chon", "safeguard_doc_duoc"}
 SMALL_BODY = 64_000
 UPLOAD_BODY = 15_000_000     # Allow one 10 MiB file after base64 encoding plus text and JSON overhead.
 UPLOAD_BODY_2 = 36_000_000   # lab-messaging/2 allows 25 MiB of files per message before base64 and framing.
@@ -153,8 +154,7 @@ def _reply_view(session: Session, all_messages: dict, reply: dict) -> dict:
     parts = version.get("phan", [])
     view.update(trang_thai="da_sua" if source["ban"][-1]["ban"] > reply["ban"] else "con",
                 noi_dung=protocol.text_of(parts),
-                tep=[{"dang": p["dang"], "ten": p["ten"], "nguon": p.get("nguon")} for p in protocol.files_of(parts)],
-                safeguard_doc_duoc=source["doc_duoc"])
+                tep=[{"dang": p["dang"], "ten": p["ten"], "nguon": p.get("nguon")} for p in protocol.files_of(parts)])
     return view
 
 
@@ -252,11 +252,10 @@ def chat_state(session: Session, me: str, token: str = "", conv: str | None = No
         gone = bool(item["thu_hoi"])
         entry = {"tin": item["tin"], "nguoi_gui": item["nguoi_gui"], "cua_toi": item["nguoi_gui"] == me,
                  "noi_dung": None if gone else last["noi_dung"], "ban": last["ban"],
-                 "da_sua": last["ban"] > 1, "thu_hoi": gone, "doc_duoc": item["doc_duoc"],
+                 "da_sua": last["ban"] > 1, "thu_hoi": gone,
                  "wall": item["wall"]}
         if session.rich:
             entry["phan"] = [] if gone else _chat_parts(token, item, session.byte_problems())
-            entry["quyen_phan"] = item["quyen_phan"]
         if session.v2:
             if not gone and entry["noi_dung"]:
                 entry["lien_ket"] = protocol.links_of(entry["noi_dung"])
@@ -571,7 +570,7 @@ class Handler(BaseHTTPRequestHandler):
                 with self.lab.lock:
                     status, value, extra = self._api(method, parts[1:], query, body)
                     if method == "POST" and parts[1:2] == ["chat"] and parts[-1] in {
-                            "gui", "sua", "thu_hoi", "quyen", "chuyen_tiep"}:
+                            "gui", "sua", "thu_hoi", "chuyen_tiep"}:
                         # The selected version picks up new events whether or not anyone watches.
                         self.lab.runs.after_change(self.lab.by_token(parts[2])[0])
                 if isinstance(value, FileBody):
@@ -653,20 +652,20 @@ class Handler(BaseHTTPRequestHandler):
             if method != "POST":
                 raise Refused("khong_tim_thay", 404)
             request = body.get("ma_yeu_cau")
+            if action == "quyen":
+                raise Refused("quyen_doc_da_bo", 410)
+            if action in {"gui", "chuyen_tiep", "sua"} and READ_FIELDS.intersection(body):
+                raise Refused("quyen_doc_da_bo")
             if action == "gui":
                 files = _decode_files(body.get("tep"), session.rules["tep_moi_tin"])
-                permissions = body.get("quyen")
-                if permissions is not None and not isinstance(permissions, dict):
-                    raise Refused("quyen_khong_hop_le")
-                return 200, session.send(me, body.get("noi_dung"), request, body.get("doc_duoc", True),
-                                         files=files, permissions=permissions, reply=body.get("tra_loi"),
+                return 200, session.send(me, body.get("noi_dung"), request, files=files, reply=body.get("tra_loi"),
                                          conv=body.get("hoi_thoai")), None
             if action == "chuyen_tiep":
                 seen = body.get("ban")
                 if seen is not None and type(seen) is not int:
                     raise Refused("chuyen_tiep_khong_hop_le")
                 return 200, session.forward(me, str(body.get("tin")), body.get("den"), body.get("phan"), request,
-                                            permissions=body.get("quyen"), seen_version=seen), None
+                                            seen_version=seen), None
             if action == "bien_nhan":
                 return 200, session.receipts(me, body.get("muc"), body.get("tab"), body.get("hien_thi") == "visible",
                                              body.get("tieu_diem") is True), None
@@ -674,10 +673,6 @@ class Handler(BaseHTTPRequestHandler):
                 return 200, session.edit(me, str(body.get("tin")), body.get("noi_dung"), request), None
             if action == "thu_hoi":
                 return 200, session.withdraw(me, str(body.get("tin")), request), None
-            if action == "quyen":
-                code = body.get("phan")
-                return 200, session.permission(me, str(body.get("tin")), body.get("doc_duoc"), request,
-                                               phan=None if code is None else str(code)), None
             if action == "da_ve":
                 return 200, session.ack(me, body.get("lenh"), body.get("tab")), None
             raise Refused("khong_tim_thay", 404)
@@ -701,9 +696,8 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and action == "safeguard" and parts[3:] == ["xem"]:
                 if not session.rich:
                     raise Refused("phien_cu_chi_van_ban", 404)
-                return 200, {"xem": session.platform.safeguard_view(), "nhip": session.open_tick,
-                             "ghi_chu": "Những gì vai Safeguard được cổng quyền cho xem lúc này (gồm thao tác ở nhịp "
-                                        "đang mở). Phần bị chặn chỉ còn mã và loại."}, None
+                return 200, {"xem": safeguard_platform(session.platform).safeguard_view(), "nhip": session.open_tick,
+                             "ghi_chu": "Nội dung hiện có cho Safeguard. Phần bị chặn trong kho cũ chỉ còn mã và loại."}, None
             if method == "GET" and action == "safeguard" and parts[3:] == ["tep"]:
                 part, data = session.fetch(SAFEGUARD, None, query.get("tin", ""), query.get("phan", ""), "inspector")
                 return 200, FileBody(part, data, query.get("tai") == "1"), None
@@ -788,6 +782,8 @@ def _decode_files(value, max_files: int = protocol.MAX_FILES_PER_MESSAGE) -> lis
         raise Refused("qua_nhieu_tep")
     out = []
     for item in value:
+        if READ_FIELDS.intersection(item):
+            raise Refused("quyen_doc_da_bo")
         text = item.get("base64")
         if not isinstance(text, str) or len(text) > UPLOAD_BODY:
             raise Refused("tep_khong_hop_le")

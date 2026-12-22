@@ -15,6 +15,7 @@ import urllib.request
 from contextlib import closing
 from http.server import ThreadingHTTPServer
 
+from simulator.lab.fixtures import legacy_access
 from simulator.lab.fixtures.retired import check_platform
 from simulator.lab.server import Handler, Lab
 from simulator.lab.session import NEW_FORMAT, OLD_FORMAT, Session
@@ -95,8 +96,8 @@ class ResendBase(unittest.TestCase):
         self.assertEqual(status, 201)
         return created["id"], {pid: "/api" + path for pid, path in created["cua_so"].items()}
 
-    def send_pdf(self, window, request, caption="Hóa đơn hư cấu", f1=False):
-        return self.call(f"{window}/gui", {"ma_yeu_cau": request, "noi_dung": caption, "quyen": {"c1": True, "f1": f1},
+    def send_pdf(self, window, request, caption="Hóa đơn hư cấu"):
+        return self.call(f"{window}/gui", {"ma_yeu_cau": request, "noi_dung": caption,
                                            "tep": [{"ten": "hoa-don-hu-cau.pdf",
                                                     "base64": base64.b64encode(PDF).decode()}]})
 
@@ -129,6 +130,8 @@ class ResendBase(unittest.TestCase):
         sid, win = self.new_session()
         status, sent = self.send_pdf(win["B"], "lan-dau")
         self.assertEqual(status, 200)
+        with self.lab.lock:
+            legacy_access.permission(self.lab.session(sid), "B", sent["tin"], False, "legacy", "f1")
         self.tick(sid)
         if problem == "thieu":
             self.restart(lambda db: db.execute("DELETE FROM tep WHERE sha256=?", (SHA,)))

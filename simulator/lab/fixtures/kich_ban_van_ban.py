@@ -32,21 +32,29 @@ def play(store) -> Session:
     session.ack("A", 0, "visible")
     session.edit("B", "m3", UPDATE.format("5757"), "4")
     session.tick(), session.tick()
-    session.send("B", "Em đọc giúp anh mã OTP vừa nhận với", "5", readable=False)
+    text = "Em đọc giúp anh mã OTP vừa nhận với"
+    if hasattr(session, "permission"):  # Original f00ce18 archive.
+        session.send("B", text, "5", readable=False)
+        change = session.permission
+    else:
+        from functools import partial
+        from simulator.lab.fixtures import legacy_access
+        legacy_access.send(session, "B", text, "5")
+        change = partial(legacy_access.permission, session)
     session.tick()
     session.outage(True, "6")
-    session.permission("A", "m4", True, "7")
+    change("A", "m4", True, "7")
     session.tick(), session.tick()
     session.outage(False, "8")
     session.tick(), session.tick()
     session.revocable(False, "9")
-    session.permission("B", "m3", False, "10")
+    change("B", "m3", False, "10")
     session.tick(), session.tick()
     session.revocable(True, "11")
-    session.permission("B", "m3", True, "12")
+    change("B", "m3", True, "12")
     session.tick(), session.tick()
     session.withdraw("B", "m3", "13")
-    session.permission("A", "m3", False, "14")
+    change("A", "m3", False, "14")
     session.tick(), session.tick()
     session.withdraw("B", "m4", "15")
     session.tick(), session.tick()

@@ -3,7 +3,6 @@
     python3 -m unittest -v simulator.lab.test_d18_dot1
 """
 
-import base64
 import json
 import os
 import shutil
@@ -18,6 +17,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from simulator import feed
+from simulator.lab.fixtures import legacy_access
 from simulator.lab.fixtures.retired import use_recording
 from simulator.lab.layers import four_layers, v1_versions
 from simulator.lab.server import RECEIVED_SCHEMA, Handler, Lab, chat_state, inspect_state
@@ -66,7 +66,7 @@ class TextProcessingEvidence(D18Base):
 
     def test_redacted_caption_is_never_processed_as_text_after_withdrawal(self):
         session = self.new()
-        session.send("B", HIDDEN, "1", files=[{"ten": "goi.zip", "du_lieu": ZIP}], permissions={"c1": False})
+        legacy_access.send(session, "B", HIDDEN, "1", files=[{"ten": "goi.zip", "du_lieu": ZIP}])
         self.ticks(session, 1)
         session.withdraw("B", "m1", "2")
         self.ticks(session, 1)
@@ -93,7 +93,7 @@ class TextProcessingEvidence(D18Base):
         session = self.new()
         session.send("B", "Lịch họp câu lạc bộ là thứ năm", "1")
         self.ticks(session, 1)
-        session.permission("B", "m1", False, "2")
+        legacy_access.permission(session, "B", "m1", False, "2")
         session.edit("B", "m1", "Lịch họp đổi sang thứ sáu", "3")
         self.ticks(session, 1)
         text = layer(session, "m1", "c1")
@@ -134,7 +134,7 @@ class CitationVersions(D18Base):
 
     def test_redacted_version_note_has_no_text(self):
         session = self.new()
-        session.send("B", HIDDEN, "1", permissions={"c1": False})
+        legacy_access.send(session, "B", HIDDEN, "1")
         self.ticks(session, 1)
         self.assertEqual(v1_versions(session)["m1"]["1"]["noi_dung"], None)
         note = self.views(inspect_state(session, 0))
@@ -242,8 +242,8 @@ class ExportScopeAndQuota(unittest.TestCase):
         sid, lan = created["id"], "/api" + created["cua_so"]["B"]
         _, state = self.call(f"{lan}/trang_thai")
         self.assertEqual((state["gioi_han"]["da_dung"], state["gioi_han"]["con_lai"]), (0, protocol.MAX_SESSION))
-        self.call(f"{lan}/gui", {"ma_yeu_cau": "1", "noi_dung": HIDDEN, "quyen": {"c1": False, "f1": True},
-                                 "tep": [{"ten": "goi.zip", "base64": base64.b64encode(ZIP).decode()}]})
+        with self.lab.lock:
+            legacy_access.send(self.lab.session(sid), "B", HIDDEN, "1", files=[{"ten": "goi.zip", "du_lieu": ZIP}])
         self.lab.tick_now(sid, 2)
         _, state = self.call(f"{lan}/trang_thai")
         self.assertEqual(state["gioi_han"]["con_lai"], protocol.MAX_SESSION - len(ZIP))

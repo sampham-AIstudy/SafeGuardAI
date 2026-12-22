@@ -19,6 +19,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from simulator import feed
+from simulator.lab.fixtures import legacy_access
 from simulator.lab.fixtures.retired import check_platform, recorded_command
 from simulator.lab.layers import four_layers
 from simulator.lab.server import Handler, Lab, chat_state, inspect_state
@@ -176,8 +177,6 @@ class Forward(Base):
         self.refused("khong_trong_hoi_thoai", session.forward, "C", tin, H2, ["c1"], "x1")
         self.refused("khong_trong_hoi_thoai", session.forward, "C", copy_tin, H1, ["c1"], "x2")
         self.refused("chuyen_tiep_cung_hoi_thoai", session.forward, "A", tin, H1, ["c1"], "x3")
-        self.refused("khong_trong_hoi_thoai", session.permission, "C", tin, False, "x4", phan="c1")
-        self.refused("khong_trong_hoi_thoai", session.permission, "B", copy_tin, False, "x5", phan="c1")
         self.refused("khong_trong_hoi_thoai", session.edit, "B", copy_tin, "x", "x6")
         self.refused("tra_loi_khac_hoi_thoai", session.send, "C", "trả lời nguồn", "x7", reply={"tin": tin, "ban": 1})
         self.refused("phan_khong_ton_tai", session.forward, "A", tin, H2, ["f9"], "x8")
@@ -189,7 +188,7 @@ class Forward(Base):
         log = [(a["vai"], a["tin"], a["ket_qua"]) for a in session.access_log()]
         self.assertEqual(log, [("C", tin, "khong_trong_hoi_thoai"), ("B", copy_tin, "khong_trong_hoi_thoai")])
         codes = [r["ket_qua"]["tu_choi"] for r in session.rejections]
-        self.assertEqual(codes.count("khong_trong_hoi_thoai"), 5)    # Log blocked reads in truy_cap separately.
+        self.assertEqual(codes.count("khong_trong_hoi_thoai"), 3)    # Log blocked reads in truy_cap separately.
         self.assertIn("tin_goc_da_doi", codes)
         # Forwarding leaves the source unchanged for Sỏi.
         self.assertEqual([m["tin"] for m in chat_state(session, "B", "t")["tin"]], [tin])
@@ -198,17 +197,15 @@ class Forward(Base):
     def test_independent_permissions_and_access_log(self):
         session = self.new()
         files = [{"ten": "hoa-don-hu-cau.pdf", "du_lieu": sample("hoa-don-hu-cau.pdf")}]
-        session.send("B", "Mã OTP 482913, đừng cho ai biết", "1", files=files, permissions={"c1": False, "f1": False})
-        inherited = session.forward("A", "m1", H2, ["c1", "f1"], "ct1")
-        self.assertEqual(inherited["phan"], {"c1": False, "f1": False})        # Default to current source permissions.
-        chosen = session.forward("A", "m1", H2, ["f1"], "ct2", permissions={"f1": True})
-        self.assertEqual(chosen["phan"], {"f1": True})
-        self.ticks(session)
+        legacy_access.send(session, "B", "Tệp cũ", "1", files=files, blocked=["f1"])
+        self.refused("phan_cu_bi_chan", session.forward, "A", "m1", H2, ["c1", "f1"], "ct1")
+        self.assertEqual(list(session.messages()), ["m1"])
         self.refused("khong_co_quyen", session.fetch, SAFEGUARD, None, "m1", "f1", "inspector")
+        legacy_access.permission(session, "B", "m1", True, "q1", phan="f1")
+        chosen = session.forward("A", "m1", H2, ["f1"], "ct2")
+        self.ticks(session)
         session.fetch(SAFEGUARD, None, chosen["tin"], "f1", "inspector")
-        session.permission("B", "m1", True, "q1", phan="f1")                   # Source changes leave the copy intact.
-        self.assertFalse(session.platform.allowed(inherited["tin"], "f1"))
-        session.permission("A", chosen["tin"], False, "q2", phan="f1")         # Copy changes leave the source intact.
+        legacy_access.permission(session, "A", chosen["tin"], False, "q2", phan="f1")
         self.assertTrue(session.platform.allowed("m1", "f1"))
         self.refused("khong_co_quyen", session.fetch, SAFEGUARD, None, chosen["tin"], "f1", "inspector")
         log = [(a["tin"], a["ket_qua"]) for a in session.access_log() if a["vai"] == SAFEGUARD]
@@ -256,7 +253,7 @@ class ReplayReopen(Base):
         tin = self.invoice(session)
         session.send("B", REQUEST_NEW, "x")
         self.ticks(session)
-        copy_tin = session.forward("A", tin, H2, ["c1", "f1"], "ct1", permissions={"c1": False})["tin"]
+        copy_tin = session.forward("A", tin, H2, ["c1", "f1"], "ct1")["tin"]
         session.send("C", "Hóa đơn này lạ quá chị ơi", "c1", reply={"tin": copy_tin, "ban": 1})
         session.receipts("C", [{"tin": copy_tin, "ban": 1, "muc": "doc"}], "tab-c", True)
         session.edit("B", tin, "Hóa đơn đúng là bản này", "s1")
