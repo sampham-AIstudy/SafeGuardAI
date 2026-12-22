@@ -27,7 +27,7 @@ input[type=checkbox] { width: 24px; height: 24px; margin: 0; flex: none; }
 textarea::placeholder { color: var(--muted); }
 /* Preserve the flow of URLs inside messages. */
 :where(button, summary, a[href]) { min-width: 28px; min-height: 32px; }
-:where(a[href]:not(.msg-link)) { display: inline-block; }
+:where(a[href]:not(.msg-link)) { display: inline-flex; align-items: center; }
 summary { cursor: pointer; }
 @media (max-width: 900px), (pointer: coarse) {
   input:is([type=checkbox], [type=radio]) { width: 24px; height: 24px; }

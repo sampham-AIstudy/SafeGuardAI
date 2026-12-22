@@ -138,6 +138,11 @@ button:has(> .steady) { display: inline-grid; place-items: center; }
 @keyframes send-ring { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { #send[aria-busy=true]::after { animation: none; border-color: currentColor; } }
 
+/* The message menu floats: chat.js puts it where all of it shows. It scrolls only in a window lower than the menu itself. */
+.bubble-row .menu { position: fixed; margin: 0; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; }
+.lightbox { justify-content: safe center; }   /* In a low window the top stays within reach. */
+@media (max-width: 760px) { .composer > :is(#replybar, #attachment, #recorder):not([hidden]) { margin-bottom: 6px; } }
+
 /* Focus keeps the shape of the control. Inside a scrolling list or a tight menu the ring is drawn inwards, or it gets cut. */
 :is(.convs .conv, .tray-item .remove, .menu button):focus-visible { outline-offset: -3px; }
 /* On a light control with its own border the ring sits on that border and takes its place, so no second frame shows

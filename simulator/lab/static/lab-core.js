@@ -406,6 +406,12 @@ const LabCore = (() => {
     return Number.isInteger(at) && block.dang_chon ? at : null;
   }
 
+  // That number counts every platform event, receipts too. A sentence names the last mốc the reader can see before it:
+  // the strip and the list show only mốc given to Core. list: [{moc}] as shown, in order. null: none comes before.
+  function cutShown(list, at) {
+    return (list || []).filter((e) => e.moc <= at).at(-1)?.moc ?? null;
+  }
+
   // Lines between mốc, from how each processed mốc was actually handled (che_do_xu_ly), plus the choice point.
   // list: [{moc, che}] in mốc order, che "dung_lai" | "truc_tiep" | null (not processed, skipped). A line goes before
   // the first mốc of each run of one mode; an all-live start needs none. at is a half position: m - 0.5 sits before
@@ -414,7 +420,7 @@ const LabCore = (() => {
     const name = ten || "Core";
     const at = new Map();
     const add = (pos, text) => at.set(pos, [...(at.get(pos) || []), text]);
-    if (Number.isInteger(chosenAt) && chosenAt > 0) add(chosenAt + 0.5, `Chọn ${name} sau mốc ${chosenAt}`);
+    if (Number.isInteger(chosenAt) && chosenAt > 0 && list?.length) add(chosenAt + 0.5, cutShown(list, chosenAt) === null ? `Chọn ${name} trước mốc đầu tiên` : `Chọn ${name} sau mốc ${cutShown(list, chosenAt)}`);
     let prev = null;
     for (const e of list || []) {
       if (e.che !== "dung_lai" && e.che !== "truc_tiep") continue;
@@ -500,7 +506,7 @@ const LabCore = (() => {
   return { CORE_KINDS, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
     selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
-    missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, cells, cellWord, cutAt,
+    missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, cells, cellWord, cutAt, cutShown,
     modeMarks, inputCounts, systemLine, affectedBy, facts };
 })();
 if (typeof module !== "undefined") module.exports = LabCore;

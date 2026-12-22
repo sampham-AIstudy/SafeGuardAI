@@ -94,6 +94,13 @@ assert.equal(C.hasCore({ core_cu: { ma: "cu" } }), true);
   assert.deepEqual(C.modeMarks([re(1), re(2), re(5), live(6), { moc: 7, che: null }], 5, "B").map((m) => m.at), [0.5, 5.5]);
   for (const m of [...aba, ...both]) assert.doesNotMatch(m.text, /trên là|trước vạch/);
   assert.deepEqual(C.modeMarks([], null, "A"), []);
+  // Receipts 4-6 are not on the strip: the line keeps its place after 6 but names mốc 3, the last one shown (#9455).
+  assert.deepEqual(C.modeMarks([re(1), re(3), live(7)], 6, "B").map((m) => [m.at, m.text]),
+    [[0.5, "B dựng lại từ đây"], [6.5, "Chọn B sau mốc 3 · B xử lý trực tiếp từ đây"]]);
+  assert.equal(C.modeMarks([live(7)], 6, "B")[0].text, "Chọn B trước mốc đầu tiên");
+  assert.deepEqual(C.modeMarks([], 6, "B"), [], "no list yet, no sentence");
+  assert.equal(C.cutShown([{ moc: 1 }, { moc: 3 }, { moc: 7 }], 6), 3);
+  assert.equal(C.cutShown([{ moc: 7 }], 6), null);
 }
 
 // Messages are counted once: the history already holds the event's own message (#9293, edits too).

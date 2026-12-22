@@ -12,7 +12,7 @@ function coreLine(s) {
   if (!s.core) return el("div", { class: "core none" }, "Chưa có lựa chọn Core");
   if (!s.core.dang_chon) return el("div", { class: "core none" }, "Chưa có Core xử lý");
   if (s.core.kha_dung === false) return el("div", { class: "core off" }, `Core đã chọn: ${s.core.dang_chon} · không khả dụng trong Lab này`);
-  return el("div", { class: "core" }, "Core xử lý: ", el("b", {}, s.core.dang_chon));
+  return el("div", { class: "core", title: `Mã: ${s.core.dang_chon}` }, "Core xử lý: ", el("b", {}, s.core.ten || s.core.dang_chon));
 }
 
 async function loadSessions() {

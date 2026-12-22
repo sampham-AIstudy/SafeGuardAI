@@ -666,13 +666,13 @@ function progress(entry) {
 }
 
 // Lines between mốc from how the selected version actually handled each one, plus when it was chosen (#9293).
-function modeMarks() {
+function modeMarks(list = coreEvents()) {
   const entry = C.selectedEntry(S.core);
-  const list = coreEvents().map((ev) => {
+  const marks = list.map((ev) => {
     const item = stepItem(ev.moc);
     return { moc: ev.moc, che: item && item.trang_thai !== "chua_xu_ly" ? item.che_do_xu_ly : null };
   });
-  return C.modeMarks(list, C.cutAt(S.core), entry ? entry.ten || entry.ma : "");
+  return C.modeMarks(marks, C.cutAt(S.core), entry ? entry.ten || entry.ma : "");
 }
 
 // Put each mark before the first row past its position; marks past the last row go at the end.
@@ -782,7 +782,7 @@ function renderDong() {
   const snippets = new Map(quotes ? S.index.moc.map((e) => [e.moc, C.eventLabel(e, people(), convs()).sub]) : []);
   const conv = currentConv();
   const line = (m) => el("li", { class: `dong-cut${m.mode ? "" : " chon"}`, role: "separator" }, el("span", {}, m.text));
-  const rows = withMarks(events, modeMarks(), line, (ev) => {
+  const rows = withMarks(events, modeMarks(S.all ? S.ix?.moc : undefined), line, (ev) => {
     const label = C.eventLabel(ev, people(), convs());
     const c = C.cells(ev, stepItem(ev.moc));
     const st = ev.giao_core ? C.listState(stepItem(ev.moc) || { trang_thai: "chua_xu_ly" }) : { code: "khong_giao_core", text: "không giao Core" };
@@ -879,7 +879,7 @@ function renderHead() {
   const label = ev ? C.eventLabel(ev, people(), convs()) : null;
   const item = stepItem(S.moc);
   const c = ev ? C.cells(ev, item) : null;
-  const cut = C.cutAt(block);
+  const cut = C.cutShown(coreEvents(), C.cutAt(block));
   const status = el("div", { class: "insp-status", id: "istatus" },
     el("div", { class: "insp-moc" }, el("b", {}, S.moc ? `Mốc ${S.moc}` : "—"), label ? ` · ${label.title}` : null),
     el("div", { class: "chips" },
@@ -1202,7 +1202,8 @@ function memoryBody(step) {
   const files = step.doc_tep || [];
   const revoked = step.an_sau_xu_ly || [];
   const gone = (k) => revoked.some((src) => k.endsWith(`:${src}`) || k.includes(`${src}.`) || k.endsWith(src));
-  return [el("h4", {}, `Bộ nhớ của ${selected()} đã đọc · ${reads.length}`),
+  const entry = C.selectedEntry(S.core);
+  return [el("h4", {}, `Bộ nhớ của ${entry && entry.ten || selected()} đã đọc · ${reads.length}`),
     el("p", { class: "small muted" }, "Chỉ tên khóa và mốc ghi, không có giá trị dẫn xuất."),
     reads.length ? el("ul", { class: "mono small" }, reads.map(([k, m]) => el("li", { class: gone(k) ? "muted" : "" },
       `${k} · ghi ở mốc ${m}${gone(k) ? " · nguồn đã gỡ" : ""}`))) : el("p", { class: "muted small" }, "Không đọc bộ nhớ."),
@@ -1377,13 +1378,24 @@ $("corechip").addEventListener("click", () => setPop(!S.popOpen));
 // on the page, never a listener on the panel itself. It looks at where the press began: selecting text that ends
 // outside, dragging its scrollbar and a control replaced by its own click all belong to the panel.
 const outsidePop = (e) => S.popOpen && !e.composedPath().some((n) => n.id === "corepop" || n.id === "corechip");
-document.addEventListener("pointerdown", (e) => { if (outsidePop(e)) setPop(false); });
-document.addEventListener("click", (e) => { if (e.detail === 0 && outsidePop(e)) setPop(false); });   // Keyboard, screen reader.
+// The legend of the strip follows the same rule.
+const legend = () => $("daiside").querySelector(".dai-help[open]");
+const outsideLegend = (e) => legend() && !e.composedPath().some((n) => n.classList?.contains("dai-help"));
+const closeOutside = (e) => { if (outsidePop(e)) setPop(false); if (outsideLegend(e)) legend().open = false; };
+document.addEventListener("pointerdown", closeOutside);
+document.addEventListener("click", (e) => { if (e.detail === 0) closeOutside(e); });   // Keyboard, screen reader.
 // A press in Chat never reaches this page (it is a frame), but it takes the focus there.
-window.addEventListener("blur", () => { if (S.popOpen && document.activeElement?.closest?.(".frames")) setPop(false); });
+window.addEventListener("blur", () => {
+  if (!document.activeElement?.closest?.(".frames")) return;
+  if (S.popOpen) setPop(false);
+  if (legend()) legend().open = false;
+});
+// Both float under the bar, whose height varies, and scroll inside when the window is lower than they are.
+new ResizeObserver(() => document.body.style.setProperty("--bar-h", `${$("bar").offsetHeight}px`)).observe($("bar"));
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.defaultPrevented) return;
   if (S.popOpen) { e.preventDefault(); setPop(false, true); return; }
+  if (legend()) { e.preventDefault(); const help = legend(); help.open = false; help.querySelector("summary").focus(); return; }
   if (S.ret && !e.target.closest?.("input, textarea, select")) { e.preventDefault(); goBack(); return; }
   if (S.open && !WIDE.matches && !e.target.closest?.("input, textarea, select")) { e.preventDefault(); setOpen(false); }
 });

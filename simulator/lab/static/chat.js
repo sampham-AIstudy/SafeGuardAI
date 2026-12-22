@@ -13,7 +13,7 @@ let sending = false;
 let replyTo = null;          // Snapshot tin, ban, nguoi_gui and chu when the user chooses Reply.
 let rec = null;              // Recording stages include xin_quyen, dang_thu, nghe_lai and loi.
 const images = new Map();    // Cache one blob URL promise per download URL per tab.
-const loaded = new Map();    // Reuse loaded blob URLs to avoid flicker.
+const imageNodes = new Map(); // Keep loaded photos too: a new element is empty for a moment, so the list would jump.
 const mediaNodes = new Map(); // Keep media elements across redraws to avoid interrupting playback.
 // Use a per-tab receipt ID. Require at least half the bubble in view for doc.
 const TAB = "tab-" + (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(16).slice(2, 10));
@@ -399,7 +399,8 @@ function jump(tin) {
 // .back-context button or Esc returns there. Cleared when the conversation changes.
 function jumpFromGuard(ref) {
   const box = document.getElementById("messages");
-  if (!backJump) backJump = { top: box.scrollTop, bottom: box.scrollHeight - box.scrollTop - box.clientHeight < 40, ref };
+  noteScroll();
+  if (!backJump) backJump = { top: box.scrollTop, bottom: followEnd, ref };
   else backJump.ref = ref;
   const tin = ref.split("@")[0];
   backJump.tin = tin;   // Keeps the .flash mark through redraws until the reader goes back.
@@ -416,8 +417,7 @@ function returnFromJump() {
   backJump = null;
   document.querySelectorAll("#messages .flash").forEach((row) => row.classList.remove("flash"));
   document.querySelectorAll("#messages [aria-current]").forEach((row) => row.removeAttribute("aria-current"));
-  const box = document.getElementById("messages");
-  box.scrollTop = bottom ? box.scrollHeight : top;
+  if (bottom) toEnd(); else document.getElementById("messages").scrollTop = top;
   renderGuard(state.toi);
   const used = document.querySelector(`#guard [data-ref="${CSS.escape(ref)}"]`);
   if (used) {
@@ -448,18 +448,22 @@ function revealInGuard(node) {
 
 // ---- tin ----
 function imageNode(part) {
+  if (imageNodes.has(part.url)) return imageNodes.get(part.url);
   if (!images.has(part.url)) {
     images.set(part.url, fetch(part.url).then((r) => {
       if (!r.ok) throw new Error(String(r.status));
       return r.blob();
-    }).then((blob) => { const src = URL.createObjectURL(blob); loaded.set(part.url, src); return src; }));
+    }).then((blob) => URL.createObjectURL(blob)));
   }
-  const img = el("img", { class: "photo", alt: part.ten, title: part.ten, src: loaded.get(part.url) });
+  // No name on the picture before it is there, or the browser draws a broken picture with that name.
+  const img = el("img", { class: "photo", alt: "", title: part.ten });
   const holder = el("button", { type: "button", class: "photo-box", title: "Xem ảnh lớn" }, img);
+  imageNodes.set(part.url, holder);
+  img.addEventListener("load", () => { img.alt = part.ten; });
   images.get(part.url).then((src) => {
-    if (img.getAttribute("src") !== src) img.src = src;
+    img.src = src;
     holder.addEventListener("click", () => openLightbox(src, part));
-  }).catch(() => { images.delete(part.url); holder.replaceChildren(el("span", { class: "small muted" }, "Không tải được ảnh")); });
+  }).catch(() => { images.delete(part.url); imageNodes.delete(part.url); holder.replaceChildren(el("span", { class: "small muted" }, "Không tải được ảnh")); });
   return holder;
 }
 
@@ -565,6 +569,16 @@ function receiptNode(m) {
     icon(r.muc === "gui" ? "check" : "doubleCheck") || (r.muc === "gui" ? "✓ " : "✓✓ "), r.nhan, r.ban_cu ? el("span", { class: "muted" }, ` · ${r.ban_cu}`) : null);
 }
 
+// A reader away from the end keeps their place when a redraw adds or changes something above it.
+// The message with the open menu is the one to hold, or else the first one in sight.
+function heldRow(box) {
+  const b = box.getBoundingClientRect();
+  if (!b.height) return null;
+  const rows = [...box.querySelectorAll(".bubble-row")].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; });
+  const row = rows.find((x) => x.dataset.tin === String(menuFor)) || rows[0];
+  return row ? { tin: row.dataset.tin, top: row.getBoundingClientRect().top } : null;
+}
+
 function renderMessages() {
   const box = document.getElementById("messages");
   // A refresh replaces the menu, even while the keyboard is inside it.
@@ -572,7 +586,9 @@ function renderMessages() {
   const focusedRow = active.closest(".bubble-row");
   const menuIndex = focusedRow ? [...focusedRow.querySelectorAll(".more, .menu button, .menu input")].indexOf(active) : -1;
   const rowFocused = active === focusedRow ? focusedRow.dataset.tin : null;   // Evidence message focused from the warning.
-  const atBottom = resetScroll || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  noteScroll();
+  const atBottom = resetScroll || followEnd;
+  const held = atBottom ? null : heldRow(box);
   resetScroll = false;
   box.removeAttribute("aria-busy");
   box.replaceChildren();
@@ -634,7 +650,13 @@ function renderMessages() {
   const others = state.tin.filter((m) => !m.cua_toi).length;
   if (otherCount !== null && others > otherCount && !atBottom) unseenNew += others - otherCount;
   otherCount = others;
-  if (atBottom) { box.scrollTop = box.scrollHeight; unseenNew = 0; }
+  if (atBottom) { toEnd(); unseenNew = 0; }
+  else if (held) {
+    const row = [...box.children].find((x) => x.dataset.tin === held.tin);
+    const off = row ? row.getBoundingClientRect().top - held.top : 0;
+    if (Math.abs(off) >= 1) { box.scrollTop += off; noteScroll(); }
+  }
+  placeMenu();
   if (menuIndex >= 0) {
     const row = [...box.children].find(item => item.dataset.key === focusedRow.dataset.key);
     row?.querySelectorAll(".more, .menu button, .menu input")[menuIndex]?.focus({ preventScroll: true });
@@ -679,9 +701,38 @@ function messageMenu(m) {
   return el("div", { class: "menu", onclick: (e) => e.stopPropagation() }, items);
 }
 
-document.addEventListener("click", () => {
-  if (menuFor !== null) { menuFor = null; lastSignature = ""; if (state) render(); }
-});
+function closeMenu() {
+  if (menuFor === null) return;
+  menuFor = null;
+  lastSignature = "";
+  if (state) render();
+}
+document.addEventListener("click", closeMenu);
+window.addEventListener("blur", closeMenu);   // A press in the Lab page around this frame.
+window.addEventListener("resize", () => placeMenu());
+
+// The menu floats over the list, so opening and closing it never moves a message. It goes under the message, or above
+// it, or beside its button when the message is taller than the list, and always stays inside the window in full.
+let menuGone = 0;
+function placeMenu() {
+  cancelAnimationFrame(menuGone);
+  const menu = messagesBox.querySelector(".menu");
+  const list = messagesBox.getBoundingClientRect();
+  if (!menu || !list.height) return;
+  const line = menu.parentElement.querySelector(".bubble-line");
+  const more = line.querySelector(".more").getBoundingClientRect(), bubble = line.querySelector(".bubble").getBoundingClientRect();
+  if (more.bottom <= list.top || more.top >= list.bottom) {   // Its message was scrolled away.
+    menuGone = requestAnimationFrame(closeMenu);
+    return;
+  }
+  const w = menu.offsetWidth, h = menu.offsetHeight, edge = 8;
+  const spots = [bubble.bottom + 4, bubble.top - 4 - h, more.bottom + 4, more.top - 4 - h];
+  const free = (from, to) => spots.find((y) => y >= from && y + h <= to);
+  const top = free(list.top + 4, list.bottom - 4) ?? free(edge, innerHeight - edge) ?? Math.max(edge, Math.min(spots[0], innerHeight - edge - h));
+  const left = menu.parentElement.classList.contains("mine") ? bubble.right - w : bubble.left;
+  menu.style.top = `${top}px`;
+  menu.style.left = `${Math.max(edge, Math.min(left, innerWidth - edge - w))}px`;
+}
 
 async function act(path, body, okText) {
   // The Lab page hides Inspector data derived from sources while a message is being recalled.
@@ -1043,9 +1094,7 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
     text.value = "";
     const result = await act("gui", body);
     if (!result) text.value = value;
-    else { setAttachment(null); replyTo = null; lastSignature = ""; render(); }
-    const box = document.getElementById("messages");
-    box.scrollTop = box.scrollHeight;
+    else { setAttachment(null); replyTo = null; lastSignature = ""; render(); toEnd(); }   // Your own message always comes into view.
   } catch (error) {
     toast("Không đọc được tệp: " + error.message);
   } finally {
@@ -1098,20 +1147,38 @@ chat.addEventListener("drop", (event) => {
   addFiles(event.dataTransfer.files);
 });
 const messagesBox = document.getElementById("messages");
-let stuckToBottom = true;   // Keep the bottom anchored when the composer grows.
-messagesBox.addEventListener("scroll", () => {
-  stuckToBottom = messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 40;
-  if (unseenNew && stuckToBottom) { unseenNew = 0; renderPill(); }
-});
-if (typeof ResizeObserver !== "undefined") {
-  new ResizeObserver(() => { if (stuckToBottom) messagesBox.scrollTop = messagesBox.scrollHeight; }).observe(messagesBox);
+// Follow the end of the list until the reader scrolls up. Being far from the end is not proof of that: a photo that has
+// just loaded also leaves the list far from its end, often before the browser reports our own last scroll. Only a place
+// higher than the one we left counts as the reader moving.
+let followEnd = true, lastTop = 0;
+function noteScroll() {
+  if (!messagesBox.clientHeight) return;   // A role that is not on screen has no layout.
+  const top = messagesBox.scrollTop;
+  const left = messagesBox.scrollHeight - top - messagesBox.clientHeight;
+  if (left < 8) followEnd = true;
+  else if (top < lastTop) followEnd = false;
+  lastTop = top;
 }
-// Account for delayed image and video sizing after paint.
-for (const type of ["load", "loadedmetadata"]) {
-  messagesBox.addEventListener(type, () => { if (stuckToBottom) messagesBox.scrollTop = messagesBox.scrollHeight; }, true);
-}
-document.getElementById("newpill").addEventListener("click", () => {
+function toEnd() {
   messagesBox.scrollTop = messagesBox.scrollHeight;
+  followEnd = true;
+  lastTop = messagesBox.scrollTop;
+}
+function keepEnd() {
+  noteScroll();
+  if (followEnd && messagesBox.clientHeight) toEnd();
+  placeMenu();
+}
+messagesBox.addEventListener("scroll", () => {
+  noteScroll();
+  if (unseenNew && followEnd) { unseenNew = 0; renderPill(); }
+  placeMenu();
+});
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(keepEnd).observe(messagesBox);   // The composer or a warning grew.
+for (const type of ["load", "loadedmetadata"]) messagesBox.addEventListener(type, keepEnd, true);   // Photos and video get their size late.
+messagesBox.addEventListener("error", () => requestAnimationFrame(keepEnd), true);   // A player that fails becomes a file card.
+document.getElementById("newpill").addEventListener("click", () => {
+  toEnd();
   unseenNew = 0;
   renderPill();
 });
@@ -1248,7 +1315,7 @@ async function sendVoice() {
     replyTo = null;
     lastSignature = "";
     render();
-    messagesBox.scrollTop = messagesBox.scrollHeight;
+    toEnd();
   }
   renderRecorder();
 }

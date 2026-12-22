@@ -72,7 +72,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .core-chip.chua_co_core .core-name, .core-chip.khong_kha_dung .core-name { color: var(--muted); }
 .core-chip:disabled { opacity: 1; cursor: default; }
 .core-chip:disabled .core-name { color: var(--muted); font-weight: 400; }
-.core-pop { position: absolute; right: 0; top: calc(100% + 6px); width: min(400px, calc(100vw - 16px)); background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 20, 24, .14); padding: 14px; z-index: 30; }
+.core-pop { position: absolute; right: 0; top: calc(100% + 6px); width: min(400px, calc(100vw - 16px)); background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 20, 24, .14); padding: 14px; z-index: 30; max-height: calc(100dvh - var(--bar-h, 56px) - 14px); overflow: auto; }
 .pop-title { font-weight: 700; margin-bottom: 8px; }
 .core-pop p { margin: 0 0 10px; }
 .core-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -115,7 +115,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .dai-help > summary::-webkit-details-marker { display: none; }
 .dai-help > summary::after { content: none; }
 .dai-help[open] > summary { background: var(--ink); color: #fff; border-color: var(--ink); }
-.dai-legend { position: absolute; right: 0; top: 36px; z-index: 25; width: 300px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 20, 24, .14); padding: 10px 14px; }
+.dai-legend { position: absolute; right: 0; top: 36px; z-index: 25; width: 300px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 20, 24, .14); padding: 10px 14px; max-height: calc(100dvh - var(--bar-h, 56px) - 52px); overflow: auto; }
 .dai-legend p { margin: 0 0 6px; }
 .dai-legend ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: 1fr; gap: 3px; }
 .dai-legend li { display: flex; align-items: center; gap: 8px; }
@@ -261,7 +261,8 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .msg-head > span { white-space: pre-wrap; }   /* Keep the space before each dot. */
 .msg-head .go { margin-left: auto; }
 .part { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 15px; }
-.part button { display: inline-flex; align-items: center; gap: 6px; }
+.part button { display: inline-block; }   /* Plain text flow: the words, not the icon, share the line of the file name. */
+.part button .glyph { margin-right: 6px; }
 .part .pk { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
 .part.hidden { color: var(--muted); }
 .part .pv { display: block; max-width: min(260px, 100%); max-height: 200px; border: 1px solid var(--line); border-radius: 6px; margin-top: 4px; flex-basis: 100%; object-fit: contain; }
