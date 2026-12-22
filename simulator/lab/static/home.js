@@ -5,8 +5,10 @@
 const homeUi = uiStore("home");
 keepOpen(homeUi, "timing", document.getElementById("timing"));
 
+// A normal Lab without Core answers core: {} for each session. Then nothing about Core is shown (#9200, #9293).
 function coreLine(s) {
   if (s.phien_cu) return el("div", { class: "core off" }, `Phiên cũ · hệ ${s.he} đã tắt, chỉ mở Chat và bản ghi đã lưu`);
+  if (s.core && !Object.keys(s.core).length) return null;
   if (!s.core) return el("div", { class: "core none" }, "Chưa có lựa chọn Core");
   if (!s.core.dang_chon) return el("div", { class: "core none" }, "Chưa có Core xử lý");
   if (s.core.kha_dung === false) return el("div", { class: "core off" }, `Core đã chọn: ${s.core.dang_chon} · không khả dụng trong Lab này`);
@@ -70,5 +72,15 @@ document.getElementById("new").addEventListener("submit", async (event) => {
   }
 });
 
+// The note about choosing a version shows only in technical check mode, which runs labelled test processors.
+async function loadMode() {
+  try {
+    const lab = await api("/api/lab", undefined, { retries: 1 });
+    const note = document.getElementById("corenote");
+    if (lab && lab.che_do_lab === "kiem_thu" && note) note.hidden = false;
+  } catch { /* Keep the note hidden. */ }
+}
+
 kindChanged();
 loadSessions();
+loadMode();

@@ -31,7 +31,7 @@ def normalized(rows):
 
 def old_runs():
     logs = ROOT / ".local/v3"
-    demo = json.loads((ROOT / "simulator/lab/static/v3-example.json").read_text())
+    demo = json.loads((ROOT / "simulator/lab/fixtures/v3-example.json").read_text())
     for run, stem in zip(demo, ["omni-long", "final-control"], strict=True):
         raw = read_rows(logs / (stem + ".log"))
         assert normalized(raw) == run and len(run) == 3

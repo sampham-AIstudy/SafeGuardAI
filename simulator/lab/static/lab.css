@@ -104,6 +104,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .col.rv .no { color: var(--amber); font-weight: 700; }
 .col.on .no { color: var(--ink); font-weight: 700; }
 .dai-cut { flex: none; width: 3px; margin: 0 3px; background: var(--ink); border-radius: 2px; }
+.dai-cut.chon, .lg-cut.chon { background: repeating-linear-gradient(180deg, var(--ink) 0 3px, transparent 3px 6px); }
 .dai-side { display: flex; align-items: center; gap: 8px; padding-top: 2px; position: relative; }
 .dai-sum { white-space: nowrap; }
 .dai-help > summary { list-style: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; color: var(--muted); }
@@ -124,6 +125,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .c.inp.ok { background: var(--ink); }
 .c.inp.part { background: repeating-linear-gradient(135deg, #6d6d75 0 3px, #dcdce0 3px 6px); }
 .c.inp.none { border: 1px dashed #a3a3aa; }
+.c.inp.chua_ro { border: 1px dotted var(--ink); background: #ececef; }
 .c.inp.dang { border: 1px dashed var(--ink); background: repeating-linear-gradient(90deg, transparent 0 3px, #c9c9cf 3px 6px); }
 .c.inp.loi { border: 2px solid var(--red); }
 .c.inp.na, .c.as.none, .c.pf.none { height: 2px; margin-top: 4px; max-width: 10px; background: #c4c4ca; }
@@ -168,6 +170,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .dong-cut { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 14px; color: var(--muted); border-bottom: 0 !important; }
 .dong-cut::before, .dong-cut::after { content: ""; flex: 1; height: 2px; background: var(--ink); }
 .dong-cut b { color: var(--ink); }
+.dong-cut.chon::before, .dong-cut.chon::after { height: 0; background: none; border-top: 2px dashed var(--ink); }
 .st { font-size: 12px; padding: 0 6px; border-radius: 4px; border: 1px solid #b9b9c0; color: var(--ink); white-space: nowrap; }
 .st.dung_lai { border-style: dashed; }
 .st.truc_tiep { border-color: var(--ink); }

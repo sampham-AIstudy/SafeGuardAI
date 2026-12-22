@@ -67,6 +67,53 @@ assert.equal(C.hasCore({ core_cu: { ma: "cu" } }), true);
   assert.equal(C.cellWord("pf", "none"), "không có quyết định");
 }
 
+// Input lane uses the server's missing count over the whole input, history included (/buoc so_thieu, #9293).
+{
+  const ev = { moc: 7, loai: "tin", tin: "m4", giao_core: ["chu"], phan: [{ ma: "c1", loai: "chu" }] };
+  const row = { moc: 7, trang_thai: "xong", che_do_xu_ly: "truc_tiep", an_sau_xu_ly: [], nhan_dinh: { co: false }, nen_tang: null };
+  assert.equal(C.cells(ev, { ...row, so_thieu: 1 }).inp, "part", "an image missing in the history makes the lane partial");
+  assert.equal(C.cells(ev, { ...row, so_thieu: 0 }).inp, "ok");
+  assert.equal(C.cells(ev, row).inp, "chua_ro", "never claim complete without the count");
+  assert.equal(C.cells(ev, { ...row, so_thieu: 0, an_sau_xu_ly: ["m2.v1.f1"] }).inp, "part", "removed after processing");
+  assert.equal(C.cellWord("inp", "part"), "có phần thiếu/gỡ");
+  assert.notEqual(C.cellWord("inp", "chua_ro"), "đủ phần");
+}
+
+// Lines follow how each mốc was handled, not the choice point (#9293: A→B→A).
+{
+  const live = (moc) => ({ moc, che: "truc_tiep" }), re = (moc) => ({ moc, che: "dung_lai" });
+  // A handled 1-4 live; B was chosen at 3 and A again at 3: no rebuild, only the choice.
+  const aba = C.modeMarks([live(1), live(2), live(3), live(4)], 3, "Bộ thử A");
+  assert.deepEqual(aba, [{ at: 3.5, text: "Chọn Bộ thử A sau mốc 3", mode: false }]);
+  for (const m of aba) assert.doesNotMatch(m.text, /dựng lại/);
+  // A live 1-3, B chosen, A chosen again after 8: 4-8 rebuilt, 9 live.
+  const both = C.modeMarks([live(1), live(2), live(3), re(4), re(5), re(6), re(7), re(8), live(9)], 8, "A");
+  assert.deepEqual(both.map((m) => [m.at, m.text, m.mode]), [
+    [3.5, "A dựng lại từ đây", true], [8.5, "Chọn A sau mốc 8 · A xử lý trực tiếp từ đây", true]]);
+  // B chosen after 5 with 1-5 rebuilt: one line before 1, one at the switch to live.
+  assert.deepEqual(C.modeMarks([re(1), re(2), re(5), live(6), { moc: 7, che: null }], 5, "B").map((m) => m.at), [0.5, 5.5]);
+  for (const m of [...aba, ...both]) assert.doesNotMatch(m.text, /trên là|trước vạch/);
+  assert.deepEqual(C.modeMarks([], null, "A"), []);
+}
+
+// Messages are counted once: the history already holds the event's own message (#9293, edits too).
+{
+  assert.deepEqual(C.inputCounts({ lich_su: [{ tin: "m1" }], su_kien: { loai: "tin", tin: "m1" } }), { msgs: 1, before: 0, current: true, other: false, history: 1 });
+  assert.equal(C.inputCounts({ lich_su: [{ tin: "m1" }], su_kien: { loai: "sua", tin: "m1", ban: 2 } }).before, 0, "an edit of m1 has no message before it");
+  assert.equal(C.inputCounts({ lich_su: [{ tin: "m1" }, { tin: "m2" }], su_kien: { loai: "quyen", tin: "m2" } }).before, 2);
+  assert.equal(C.facts({ trang_thai: "xong", dau_vao: { lich_su: [{ tin: "m1" }], su_kien: { loai: "tin", tin: "m1" } } })[0].v, "1 tin");
+}
+
+// Progress counts mốc given to Core, as the strip does (receipts are not Core mốc).
+{
+  const entry = { trang_thai: "theo_kip", da_xu_ly_den: 19, moc_dich: 18 };
+  const mocs = [1, 2, 3, 6, 7, 8, 10, 12, 14, 16, 18];
+  assert.equal(C.progressText(entry, mocs), "theo kịp · 11/11 mốc");
+  assert.equal(C.progressText({ ...entry, trang_thai: "dang_xu_ly", da_xu_ly_den: 9 }, mocs), "đang xử lý · 6/11 mốc");
+  assert.equal(C.progressText(entry), "theo kịp", "without the list, never show the raw event number");
+  assert.equal(C.progressText({ ...entry, trang_thai: "loi", loi: { moc: 7 }, da_xu_ly_den: 6 }, mocs), "lỗi ở mốc 7 · dừng ở 4/11 mốc");
+}
+
 // Cut between rebuilt and live mốc: only for the version currently selected.
 assert.equal(C.cutAt({ dang_chon: "thu-b", lan_chon: { tai_moc: 9 } }), 9);
 assert.equal(C.cutAt({ dang_chon: null, lan_chon: { tai_moc: 9 } }), null);

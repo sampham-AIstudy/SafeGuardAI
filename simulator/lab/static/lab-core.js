@@ -50,15 +50,20 @@ const LabCore = (() => {
   }
 
   // ---- Progress (separate from the mốc being read) ----
-  function progressText(entry) {
+  // da_xu_ly_den counts every platform event (receipts too), while the strip shows only mốc given to Core. With the
+  // list of Core mốc (coreMocs) progress is counted in those mốc, so it matches the strip ("7/11 mốc"). Without the
+  // list (index not loaded yet) no count is shown rather than the raw event number.
+  function progressText(entry, coreMocs) {
     if (!entry) return "";
     if (entry.kha_dung === false) return "không khả dụng trong Lab này";
-    const done = entry.da_xu_ly_den || 0, target = entry.moc_dich || 0;
+    const known = Array.isArray(coreMocs);
+    const upTo = (n) => (coreMocs || []).filter((m) => m <= n).length;
+    const count = known ? ` · ${upTo(entry.da_xu_ly_den || 0)}/${upTo(entry.moc_dich || 0)} mốc` : "";
     switch (entry.trang_thai) {
-      case "theo_kip": return `theo kịp · đã xử lý đến mốc ${done}`;
-      case "dang_xu_ly": return `đang xử lý · ${done}/${target}`;
-      case "loi": return `lỗi ở mốc ${entry.loi ? entry.loi.moc : "?"} · dừng ở ${done}/${target}`;
-      case "dung": return `đã dừng ở mốc ${done}/${target} · không được chọn`;
+      case "theo_kip": return `theo kịp${count}`;
+      case "dang_xu_ly": return `đang xử lý${count}`;
+      case "loi": return `lỗi ở mốc ${entry.loi ? entry.loi.moc : "?"}${count ? ` · dừng ở${count.slice(2)}` : ""}`;
+      case "dung": return `đã dừng${count} · không được chọn`;
       case "chua_chay": return "chưa từng chạy trong phiên này";
       default: return entry.trang_thai || "";
     }
@@ -292,9 +297,9 @@ const LabCore = (() => {
   }
 
   // Headline for one version at one mốc. Never mentions another version's result.
-  function stepHeadline(step, name, entry) {
+  function stepHeadline(step, name, entry, coreMocs) {
     const s = step || {};
-    const progress = entry ? ` ${name} đang ở mốc ${entry.da_xu_ly_den || 0}/${entry.moc_dich || 0}.` : "";
+    const progress = entry ? ` ${name}: ${progressText(entry, coreMocs)}.` : "";
     switch (s.trang_thai) {
       case "khong_giao_core":
         return { tone: "neutral", title: "Sự kiện này không giao cho Core", text: "Biên nhận và khả năng nền tảng có mốc nhưng không đi vào Core." };
@@ -364,7 +369,10 @@ const LabCore = (() => {
 
   // ---- Strip and timeline cells (content-free) ----
   // From one platform event of the index and the selected version's /buoc row: no text, no snippet, only kinds,
-  // flags and statuses. inp: "ok" | "part" (some part hidden or removed) | "none" (not processed) | "dang" | "loi" | "na";
+  // flags and statuses. inp: "ok" | "part" (some part of the whole input, history included, was missing at processing
+  // or removed after it) | "chua_ro" (finished, but the missing count is not known yet) | "none" (not processed) |
+  // "dang" | "loi" | "na". The missing count comes from the server (/buoc so_thieu, the same refinement as the
+  // detail's thieu_nguon), never from the event alone: "ok" is only claimed when that count is 0.
   // as: "co" | "khong" | "xet" (needs re-review: the value is not shown) | "none"; pf: "canh_bao" | "khong" | "none".
   function cells(ev, item) {
     const kinds = ev && ev.giao_core;
@@ -372,7 +380,9 @@ const LabCore = (() => {
     const st = item ? item.trang_thai : "chua_xu_ly";
     const hiddenPart = Array.isArray(ev.phan) && ev.phan.some((p) => p && p.an);
     const removed = !!(item && item.an_sau_xu_ly && item.an_sau_xu_ly.length);
-    const inp = st === "xong" ? (hiddenPart || removed ? "part" : "ok") : st === "dang_xu_ly" ? "dang" : st === "loi" ? "loi" : "none";
+    const missing = item && Number.isInteger(item.so_thieu) ? item.so_thieu : null;
+    const inp = st === "xong" ? (hiddenPart || removed || missing > 0 ? "part" : missing === 0 ? "ok" : "chua_ro")
+      : st === "dang_xu_ly" ? "dang" : st === "loi" ? "loi" : "none";
     const rv = !!(item && item.can_xet_lai);
     const as = st !== "xong" ? "none" : rv ? "xet" : item.nhan_dinh && item.nhan_dinh.co ? "co" : item.nhan_dinh ? "khong" : "none";
     const n = item && item.nen_tang;
@@ -382,16 +392,49 @@ const LabCore = (() => {
 
   // Words for the same cells (tooltips, timeline rows and screen readers).
   const CELL_WORDS = {
-    inp: { ok: "đủ phần", part: "có phần ẩn/gỡ", none: "chưa xử lý", dang: "đang xử lý", loi: "lỗi", na: "không giao Core" },
+    inp: { ok: "đủ phần", part: "có phần thiếu/gỡ", chua_ro: "chưa rõ thiếu phần", none: "chưa xử lý", dang: "đang xử lý", loi: "lỗi", na: "không giao Core" },
     as: { co: "có nhận định", khong: "không có nhận định", xet: "cần xét lại", none: "—" },
     pf: { canh_bao: "cảnh báo", khong: "không cảnh báo", none: "không có quyết định" },
   };
   const cellWord = (lane, code) => (CELL_WORDS[lane] && CELL_WORDS[lane][code]) || code;
 
-  // Where the selected version switched from rebuilding to live: last mốc it rebuilt (lan_chon.tai_moc).
+  // When the selected version was chosen: after mốc lan_chon.tai_moc. This is only the moment of choosing. It does
+  // not say how any mốc was processed: a version chosen again keeps the mốc it already processed live (A→B→A).
   function cutAt(block) {
     const at = block && block.lan_chon && block.lan_chon.tai_moc;
     return Number.isInteger(at) && block.dang_chon ? at : null;
+  }
+
+  // Lines between mốc, from how each processed mốc was actually handled (che_do_xu_ly), plus the choice point.
+  // list: [{moc, che}] in mốc order, che "dung_lai" | "truc_tiep" | null (not processed, skipped). A line goes before
+  // the first mốc of each run of one mode; an all-live start needs none. at is a half position: m - 0.5 sits before
+  // mốc m, tai_moc + 0.5 after the mốc where the version was chosen. Lines at one place are joined.
+  function modeMarks(list, chosenAt, ten) {
+    const name = ten || "Core";
+    const at = new Map();
+    const add = (pos, text) => at.set(pos, [...(at.get(pos) || []), text]);
+    if (Number.isInteger(chosenAt) && chosenAt > 0) add(chosenAt + 0.5, `Chọn ${name} sau mốc ${chosenAt}`);
+    let prev = null;
+    for (const e of list || []) {
+      if (e.che !== "dung_lai" && e.che !== "truc_tiep") continue;
+      if (e.che !== prev && !(prev === null && e.che === "truc_tiep"))
+        add(e.moc - 0.5, e.che === "dung_lai" ? `${name} dựng lại từ đây` : `${name} xử lý trực tiếp từ đây`);
+      prev = e.che;
+    }
+    return [...at].sort((a, b) => a[0] - b[0]).map(([pos, texts]) => ({ at: pos, text: texts.join(" · "), mode: texts.some((t) => !t.startsWith("Chọn ")) }));
+  }
+
+  // Messages in a step's input. lich_su already holds the message of a tin/sua event, so count distinct tin across
+  // the history and the event, and "before" excludes the event's own message.
+  function inputCounts(input) {
+    if (!input) return { msgs: 0, before: 0, current: false, other: false, history: 0 };
+    const ev = input.su_kien;
+    const own = ev && ev.tin && (ev.loai === "tin" || ev.loai === "sua") ? ev.tin : null;
+    const history = input.lich_su || [];
+    const tins = new Set(history.map((m) => m && m.tin).filter(Boolean));
+    const current = !!own && tins.has(own);
+    if (own) tins.add(own);
+    return { msgs: tins.size, before: tins.size - (own ? 1 : 0), current, other: !!ev && !own, history: history.length };
   }
 
   // One line for a platform event shown in Chat or the strip. Content-free.
@@ -419,8 +462,7 @@ const LabCore = (() => {
   // The three fact cells at the top of a record. Each states one part; none of them is a verdict.
   function facts(step) {
     const input = step && step.dau_vao;
-    const msgs = input ? (input.lich_su || []).length + (input.su_kien && input.su_kien.tin && (input.su_kien.loai === "tin" || input.su_kien.loai === "sua") ? 1 : 0) : 0;
-    const other = input && input.su_kien && !(input.su_kien.loai === "tin" || input.su_kien.loai === "sua");
+    const { msgs, other } = inputCounts(input);
     const removed = (step && step.an_sau_xu_ly) || [];
     const missing = (step && step.thieu_nguon) || [];
     const done = step && step.trang_thai === "xong";
@@ -428,7 +470,7 @@ const LabCore = (() => {
     const d = step ? decisionText(step.nen_tang) : null;
     return [
       { k: "Đầu vào", v: input ? `${msgs} tin${other ? " + 1 sự kiện" : ""}` : "Chưa có",
-        s: removed.length ? `${removed.length} phần đã gỡ` : missing.length ? `${missing.length} phần thiếu` : input ? "không thiếu nguồn" : "" },
+        s: [missing.length ? `${missing.length} phần thiếu` : "", removed.length ? `${removed.length} phần đã gỡ` : ""].filter(Boolean).join(" · ") || (input ? "không thiếu nguồn" : "") },
       { k: "Nhận định", v: !done ? "Chưa có" : r && r.loai === "bo_thu" ? "Không có" : r && r.danh_gia !== undefined && r.danh_gia !== null ? "Có (dạng thô)" : "Không có",
         s: !done ? "" : r && r.loai === "bo_thu" ? "bộ thử không đánh giá" : "" },
       { k: "Nền tảng", v: !done ? "Chưa có" : d ? d.v : "Không có",
@@ -457,6 +499,6 @@ const LabCore = (() => {
     selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
     missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, cells, cellWord, cutAt,
-    systemLine, affectedBy, facts };
+    modeMarks, inputCounts, systemLine, affectedBy, facts };
 })();
 if (typeof module !== "undefined") module.exports = LabCore;

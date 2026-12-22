@@ -30,7 +30,7 @@ Môi trường Modal dùng Python của modal-client, SDK 1.7.0. [Bộ chạy](.
 
 ## Kết quả trên một hội thoại hư cấu
 
-[Bản ghi Inspector](../../simulator/lab/static/v3-example.json) giữ ba trạng thái của mỗi cấu hình V3, bỏ mã phiên bản xử lý ngẫu nhiên. Cùng ảnh và chữ nguồn ở mỗi mốc. Đây là kiểm kỹ thuật có điều chỉnh sau khi xem kết quả. Không dùng nhãn của ca này để tính độ chính xác.
+[Bản ghi Inspector](../../simulator/lab/fixtures/v3-example.json) giữ ba trạng thái của mỗi cấu hình V3, bỏ mã phiên bản xử lý ngẫu nhiên. Cùng ảnh và chữ nguồn ở mỗi mốc. Đây là kiểm kỹ thuật có điều chỉnh sau khi xem kết quả. Không dùng nhãn của ca này để tính độ chính xác.
 
 | Cấu hình | Chỉ có ảnh | Đề nghị đổi tài khoản | Sửa thành hủy |
 |---|---|---|---|

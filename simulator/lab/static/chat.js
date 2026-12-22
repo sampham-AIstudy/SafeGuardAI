@@ -179,7 +179,7 @@ function labMarks() {
     byTin.set(i.tin, i);                       // Latest version of the message.
     if (!first.has(i.tin)) first.set(i.tin, i.moc);   // Its place in time: when it was sent.
   }
-  return { byTin, first, sys: items.filter((i) => i.dong), cut: Number.isInteger(labMoc.cut) ? labMoc.cut : null, chon: labMoc.chon, ten: labMoc.ten, stale: !!labMoc.mo };
+  return { byTin, first, sys: items.filter((i) => i.dong), vach: (Array.isArray(labMoc.vach) ? labMoc.vach : []).filter((v) => v && Number.isFinite(v.at) && typeof v.text === "string"), chon: labMoc.chon, ten: labMoc.ten, stale: !!labMoc.mo };
 }
 
 function pickMoc(moc) {
@@ -601,11 +601,12 @@ function renderMessages() {
   // Lab marks: platform lines and the live/replay divider go in mốc order between messages. They carry no keys, so
   // focus and receipt code that scans rows by data-tin skips them.
   const marks = labMarks();
-  const queue = marks ? [...marks.sys.map((i) => ({ at: i.moc, i })), ...(marks.cut !== null ? [{ at: marks.cut + 0.5, cut: true }] : [])].sort((a, b) => a.at - b.at) : [];
+  // Each line comes from the Lab page and says how the selected version handled the mốc after it, or when it was chosen.
+  const queue = marks ? [...marks.sys.map((i) => ({ at: i.moc, i })), ...marks.vach.map((v) => ({ at: v.at, line: v }))].sort((a, b) => a.at - b.at) : [];
   const flush = (upTo) => {
     while (queue.length && queue[0].at < upTo) {
       const q = queue.shift();
-      if (q.cut) box.append(el("div", { class: "moc-divider", role: "separator" }, el("span", {}, `${marks.ten || "Core"} xử lý trực tiếp từ đây · trên là dựng lại`)));
+      if (q.line) box.append(el("div", { class: `moc-divider${q.line.mode ? "" : " chon"}`, role: "separator" }, el("span", {}, q.line.text)));
       else box.append(el("button", { type: "button", class: `sys-line${q.i.moc === marks.chon ? " moc-on" : ""}${marks.stale ? " stale" : ""}`,
         title: `Mở mốc ${q.i.moc} trong Inspector`, onclick: pickMoc(q.i.moc) }, el("span", { class: "moc-no" }, `${q.i.rv ? "▲ " : ""}mốc ${q.i.moc}`), q.i.dong));
     }

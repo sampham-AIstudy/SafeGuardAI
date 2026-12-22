@@ -79,3 +79,4 @@ a { color: var(--ink); }
 .embedded .moc-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0; color: var(--accent); font-size: 12px; }
 .embedded .moc-divider::before, .embedded .moc-divider::after { content: ""; flex: 1; border-top: 1px dashed #9aa3b5; }
 .embedded .moc-divider span { max-width: 80%; text-align: center; }
+.embedded .moc-divider:not(.chon)::before, .embedded .moc-divider:not(.chon)::after { border-top: 2px solid var(--accent); }

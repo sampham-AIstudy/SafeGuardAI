@@ -4,7 +4,7 @@ Từ thư mục dự án, dùng cây làm việc có đủ [móc máy chủ V3/V
 
 ## Xem bản ghi không gọi mô hình
 
-Chạy `python3 -B -m simulator.lab --port 8767`, mở địa chỉ máy chủ in ra, chọn **Xem 6 mốc bản ghi hư cấu** hoặc vào `/static/v4.html`. Bản ghi công khai trong Lab chứa sáu ảnh chụp trạng thái V4 theo thứ tự của `.local/v4/probe/local-3.log`, tách từ trường `view`. Các mốc trước vẫn xem lại được vì đây là ví dụ cố định. Không đưa phiên thật vào tệp này.
+Chạy `python3 -B -m simulator.lab --port 8767`, mở địa chỉ máy chủ in ra, chọn **Xem 6 mốc bản ghi hư cấu** hoặc xem [bản ghi](../../simulator/lab/fixtures/v4-example.json). Bản ghi công khai trong Lab chứa sáu ảnh chụp trạng thái V4 theo thứ tự của `.local/v4/probe/local-3.log`, tách từ trường `view`. Các mốc trước vẫn xem lại được vì đây là ví dụ cố định. Không đưa phiên thật vào tệp này.
 
 1. Bắt đầu ở mốc 2. Chọn mã nguồn của c2 để xem câu gốc, chọn c2 dưới nguồn để quay lại. Bộ kiểm đồng ý nhưng chi tiết trích không khớp nguyên văn. C3 phụ thuộc vào c2 nên cũng không đạt. Kiểm c5 để thấy điều còn thiếu.
 2. Mở phần liên hệ, truy xuất, đầu vào từng lượt và đối chứng. Cả hai nguồn đã xuất hiện từ đầu. Nhánh xem toàn bộ có thể kết luận khác dù không trích thêm nguồn. Không dùng kết quả đó để tính công tìm thêm.

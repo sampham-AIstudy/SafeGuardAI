@@ -392,11 +392,11 @@ function renderCore() {
   const test = block && block.che_do_lab === "kiem_thu";
   chip.className = `core-chip ${state.code}${test ? " test" : ""}`;
   chip.disabled = legacy();
-  chip.title = entry && state.code === "ok" ? `Core xử lý phiên · ${C.progressText(entry)}` : "Core xử lý phiên";
+  chip.title = entry && state.code === "ok" ? `Core xử lý phiên · ${progress(entry)}` : "Core xử lý phiên";
   chip.replaceChildren(...nodes(
     el("span", { class: "core-name" }, S.selecting ? `Đang đổi sang ${S.selecting.ten}…` : state.text),
     entry && entry.loai === "thu" && !S.selecting ? testTag(entry.nhan, state.text) : null,
-    entry && state.code === "ok" && !S.selecting ? el("span", { class: "core-progress" }, C.progressText(entry)) : null,
+    entry && state.code === "ok" && !S.selecting ? el("span", { class: "core-progress" }, progress(entry)) : null,
     legacy() ? null : icon("down")));
   const strip = $("mode");
   const lines = [];
@@ -428,7 +428,7 @@ function renderPop() {
         d.loai === "thu" ? testTag(d.nhan) : null,
         newest && newest.ma === d.ma ? el("span", { class: "tag" }, "mới nhất") : null,
         on ? el("span", { class: "tag on" }, "đang xử lý") : null),
-      el("div", { class: "small muted" }, C.progressText(d)),
+      el("div", { class: "small muted" }, progress(d)),
       d.loi ? el("div", { class: "small bad" }, `Lỗi ở mốc ${d.loi.moc}: ${d.loi.chi_tiet}`) : null,
       (!on || retry) && d.kha_dung ? el("button", { type: "button", class: "small", disabled: !!S.selecting,
         onclick: () => choose(d) }, retry ? "Thử lại từ mốc lỗi" : "Chọn xử lý") : null);
@@ -655,6 +655,36 @@ function coreEvents() {
   return ((S.ix && S.ix.moc) || []).filter((e) => e.giao_core);
 }
 
+// Progress counted in mốc given to Core, so the chip matches the strip (not every platform event, receipts too).
+function coreMocs() {
+  return S.ix ? coreEvents().map((e) => e.moc) : null;
+}
+function progress(entry) {
+  return C.progressText(entry, coreMocs());
+}
+
+// Lines between mốc from how the selected version actually handled each one, plus when it was chosen (#9293).
+function modeMarks() {
+  const entry = C.selectedEntry(S.core);
+  const list = coreEvents().map((ev) => {
+    const item = stepItem(ev.moc);
+    return { moc: ev.moc, che: item && item.trang_thai !== "chua_xu_ly" ? item.che_do_xu_ly : null };
+  });
+  return C.modeMarks(list, C.cutAt(S.core), entry ? entry.ten || entry.ma : "");
+}
+
+// Put each mark before the first row past its position; marks past the last row go at the end.
+function withMarks(events, marks, draw, row) {
+  const out = [];
+  let i = 0;
+  for (const ev of events) {
+    while (i < marks.length && marks[i].at < ev.moc) out.push(draw(marks[i++]));
+    out.push(row(ev));
+  }
+  if (events.length) while (i < marks.length) out.push(draw(marks[i++]));
+  return out;
+}
+
 function cellTitle(ev, c) {
   const label = C.eventLabel(ev, people(), convs());
   return `Mốc ${ev.moc} · ${label.title}${c.re ? " · dựng lại" : c.st === "xong" ? " · trực tiếp" : ""} · đầu vào: ${C.cellWord("inp", c.inp)} · nhận định: ${C.cellWord("as", c.as)} · nền tảng: ${C.cellWord("pf", c.pf)}`;
@@ -673,25 +703,18 @@ function renderOverview() {
 
 function renderStrip() {
   const events = coreEvents();
-  const cut = C.cutAt(S.core);
   const conv = currentConv();
-  const entry = C.selectedEntry(S.core);
-  const name = entry ? entry.ten || entry.ma : "";
-  const cols = [];
-  let placed = false;
-  const cutMark = () => el("span", { class: "dai-cut", title: `${name}: trước vạch là dựng lại, từ vạch là trực tiếp (chọn bản sau mốc ${cut})` });
-  for (const ev of events) {
-    if (cut !== null && !placed && ev.moc > cut) { cols.push(cutMark()); placed = true; }
+  const cutMark = (m) => el("span", { class: `dai-cut${m.mode ? "" : " chon"}`, title: m.text, "aria-label": m.text, role: "separator" });
+  const cols = withMarks(events, modeMarks(), cutMark, (ev) => {
     const c = C.cells(ev, stepItem(ev.moc));
     const other = conv && convOfEvent(ev) && convOfEvent(ev) !== conv;
     const current = S.open && ev.moc === S.moc;
     const title = cellTitle(ev, c);
-    cols.push(el("button", { type: "button", class: `col${c.re ? " re" : ""}${c.rv ? " rv" : ""}${other ? " other" : ""}${current ? " on" : ""}`,
+    return el("button", { type: "button", class: `col${c.re ? " re" : ""}${c.rv ? " rv" : ""}${other ? " other" : ""}${current ? " on" : ""}`,
       dataset: { moc: String(ev.moc) }, title, "aria-label": title, "aria-current": current ? "true" : null, onclick: () => showMoc(ev.moc) },
     el("span", { class: "no" }, c.rv ? el("b", { "aria-hidden": "true" }, "▲") : null, String(ev.moc)),
-    el("i", { class: `c inp ${c.inp}` }), el("i", { class: `c as ${c.as}` }), el("i", { class: `c pf ${c.pf}` })));
-  }
-  if (cut !== null && !placed && events.length) cols.push(cutMark());
+    el("i", { class: `c inp ${c.inp}` }), el("i", { class: `c as ${c.as}` }), el("i", { class: `c pf ${c.pf}` }));
+  });
   const scroller = $("daiscroll");
   const left = scroller.scrollLeft;
   const grid = el("div", { class: "dai-grid", id: "daigrid" },
@@ -707,13 +730,14 @@ function renderStrip() {
         el("p", {}, "Mỗi cột là một mốc giao Core. Ba hàng: Đầu vào · Nhận định · Nền tảng."),
         el("ul", {},
           el("li", {}, el("i", { class: "c inp ok" }), "đủ phần"),
-          el("li", {}, el("i", { class: "c inp part" }), "có phần bị ẩn hoặc đã gỡ"),
+          el("li", {}, el("i", { class: "c inp part" }), "có phần thiếu lúc xử lý hoặc đã gỡ"),
           el("li", {}, el("i", { class: "c inp none" }), "chưa xử lý"),
           el("li", {}, el("i", { class: "c as khong" }), "không có nhận định"),
           el("li", {}, el("i", { class: "c pf khong" }), "không cảnh báo"),
           el("li", {}, el("i", { class: "c pf canh_bao" }), "cảnh báo"),
           el("li", {}, el("span", { class: "lg-re" }), "nền xám: dựng lại"),
-          el("li", {}, el("span", { class: "lg-cut" }), "vạch: bắt đầu trực tiếp"),
+          el("li", {}, el("span", { class: "lg-cut" }), "vạch liền: đổi dựng lại/trực tiếp"),
+          el("li", {}, el("span", { class: "lg-cut chon" }), "vạch đứt: lúc chọn bản này"),
           el("li", {}, el("b", { class: "lg-rv" }, "▲"), "cần xét lại: nguồn đã gỡ sau khi xử lý"),
           el("li", {}, el("span", { class: "lg-oth" }), "mờ: hội thoại khác")),
         el("p", { class: "muted" }, "Ô chỉ ghi trạng thái từng phần, không phải kết luận.")))));
@@ -743,24 +767,16 @@ function renderDong() {
   const events = dongEvents();
   const quotes = S.open && indexShown();
   const snippets = new Map(quotes ? S.index.moc.map((e) => [e.moc, C.eventLabel(e, people(), convs()).sub]) : []);
-  const cut = C.cutAt(S.core);
   const conv = currentConv();
-  const entry = C.selectedEntry(S.core);
-  const name = entry ? entry.ten || entry.ma : "";
-  const rows = [];
-  let placed = false;
-  for (const ev of events) {
-    if (cut !== null && !placed && ev.moc > cut) {
-      rows.push(el("li", { class: "dong-cut" }, el("span", {}, el("b", {}, name), ` xử lý trực tiếp từ đây · trên là dựng lại`)));
-      placed = true;
-    }
+  const line = (m) => el("li", { class: `dong-cut${m.mode ? "" : " chon"}`, role: "separator" }, el("span", {}, m.text));
+  const rows = withMarks(events, modeMarks(), line, (ev) => {
     const label = C.eventLabel(ev, people(), convs());
     const c = C.cells(ev, stepItem(ev.moc));
     const st = ev.giao_core ? C.listState(stepItem(ev.moc)) : { code: "khong_giao_core", text: "không giao Core" };
     const on = S.open && ev.moc === S.moc;
     const other = conv && convOfEvent(ev) && convOfEvent(ev) !== conv;
     const sub = snippets.get(ev.moc);
-    rows.push(el("li", { class: `${c.re ? "re" : ""}${other ? " other" : ""}` }, el("button", { type: "button", class: `moc-item${on ? " on" : ""}`, "aria-current": on ? "true" : null,
+    return el("li", { class: `${c.re ? "re" : ""}${other ? " other" : ""}` }, el("button", { type: "button", class: `moc-item${on ? " on" : ""}`, "aria-current": on ? "true" : null,
       dataset: { moc: String(ev.moc), key: `moc-${ev.moc}` }, onclick: () => showMoc(ev.moc) },
     el("span", { class: "moc-n" }, c.rv ? el("b", { class: "rv" }, "▲") : null, ev.moc),
     el("span", { class: "moc-text" }, el("span", { class: "moc-title" }, label.title),
@@ -770,9 +786,8 @@ function renderDong() {
       el("span", { class: "lane", title: "Đầu vào" }, el("i", { class: `c inp ${c.inp}` }), el("span", { class: "lw" }, C.cellWord("inp", c.inp))),
       el("span", { class: "lane", title: "Nhận định" }, el("i", { class: `c as ${c.as}` }), el("span", { class: "lw" }, C.cellWord("as", c.as))),
       el("span", { class: "lane", title: "Nền tảng" }, el("i", { class: `c pf ${c.pf}` }), el("span", { class: "lw" }, C.cellWord("pf", c.pf)))]
-      : el("span", { class: "lane none muted small" }, "không giao Core"))));
-  }
-  if (cut !== null && !placed && events.length) rows.push(el("li", { class: "dong-cut" }, el("span", {}, el("b", {}, name), " xử lý trực tiếp từ đây · trên là dựng lại")));
+      : el("span", { class: "lane none muted small" }, "không giao Core")));
+  });
   replaceKeepingPlace($("moclist"), el("ol", { class: `moc-list${overviewStale() ? " stale" : ""}`, id: "moclist", "aria-busy": String(overviewStale()) },
     rows.length ? rows : el("li", { class: "empty small" }, S.ix ? "Không có mốc nào theo bộ lọc này." : "Đang tải mốc…")));
   const all = coreEvents();
@@ -791,7 +806,7 @@ function mocMessage(pid) {
     return { moc: ev.moc, loai: ev.loai, tin: ev.tin || null, ban: ev.ban || null, hoi_thoai: convOfEvent(ev),
       dong: ev.loai === "tin" || ev.loai === "sua" ? null : C.systemLine(ev, people()), re: c.re, rv: c.rv };
   });
-  return { type: "lab-moc", items, cut: C.cutAt(S.core), chon: S.open ? S.moc : null, ten: entry ? entry.ten || entry.ma : "", mo: overviewStale(), core: true };
+  return { type: "lab-moc", items, vach: modeMarks(), chon: S.open ? S.moc : null, ten: entry ? entry.ten || entry.ma : "", mo: overviewStale(), core: true };
 }
 
 function postMoc() {
@@ -841,7 +856,7 @@ function renderHead() {
   const step = viewStep();
   const head = el("div", { class: "insp-core", id: "icore" },
     el("span", { class: "kicker" }, "Inspector"),
-    entry ? el("b", { title: `${C.progressText(entry)} · sự kiện mới nhất: mốc ${block.moc_moi_nhat}` }, C.coreName(entry)) : el("b", {}, C.selectionState(block).text),
+    entry ? el("b", { title: `${progress(entry)} · sự kiện mới nhất: mốc ${block.moc_moi_nhat}` }, C.coreName(entry)) : el("b", {}, C.selectionState(block).text),
     entry && entry.loai === "thu" ? testTag(entry.nhan) : null,
     entry && entry.loai === "that" ? el("span", { class: "label-real" }, "Core") : null,
     entry && entry.kha_dung === false ? el("span", { class: "label-off" }, "không khả dụng · chỉ đọc bản ghi đã lưu") : null,
@@ -858,7 +873,7 @@ function renderHead() {
       c && c.st === "xong" ? el("span", { class: `chip ${c.re ? "re" : "live"}` }, c.re ? `Dựng lại${cut !== null ? ` · chọn bản sau mốc ${cut}` : ""}` : "Trực tiếp") : null,
       c && c.rv ? el("span", { class: "chip warn" }, "▲ cần xét lại") : null,
       ev && !ev.giao_core ? el("span", { class: "chip" }, "không giao Core") : null,
-      entry && entry.trang_thai !== "theo_kip" && entry.kha_dung !== false ? el("span", { class: "chip" }, C.progressText(entry)) : null));
+      entry && entry.trang_thai !== "theo_kip" && entry.kha_dung !== false ? el("span", { class: "chip" }, progress(entry)) : null));
   replaceKeepingPlace($("istatus"), status);
 }
 
@@ -1017,7 +1032,7 @@ function renderStep() {
     if (ev) out.append(...[affectedSection(ev), eventSection(ev)].filter(Boolean));
     return replaceKeepingPlace(box, out);
   }
-  const head = C.stepHeadline(step, name, entry);
+  const head = C.stepHeadline(step, name, entry, coreMocs());
   out.append(el("div", { class: `head ${head.tone}` },
     err ? el("p", { class: "small bad" }, `Lần tải lại gần nhất lỗi: ${err.text}. Bản đang hiện đã kiểm quyền với ${S.stepMeta.rev} sự kiện và chưa có sự kiện nào sau đó.`) : null,
     el("div", { class: "head-line" }, el("b", {}, head.title), el("span", { class: "muted" }, ` · ${name} · mốc ${step.moc}`), step.lan > 1 ? el("span", { class: "muted" }, ` · lần ${step.lan}`) : null),
@@ -1113,7 +1128,8 @@ function inputSection(step) {
   const history = input.lich_su || [];
   const delivered = input.su_kien;
   const removed = (step.an_sau_xu_ly || []).length;
-  return numbered("input", 1, "Đầu vào Core thực nhận", `${history.length} tin trước${removed ? ` · ${removed} phần đã gỡ` : ""}`,
+  const counts = C.inputCounts(input);   // History already holds the event's own message: count it once.
+  return numbered("input", 1, "Đầu vào Core thực nhận", `${counts.before} tin trước${removed ? ` · ${removed} phần đã gỡ` : ""}`,
     horizon && !horizon.ok ? el("p", { class: "small bad" }, `Sai mốc: đầu vào có sự kiện p${horizon.moc} sau mốc ${step.moc}.`) : null,
     delivered ? el("div", { class: "sub" }, el("h4", {}, "Sự kiện được giao"), deliveredBody(delivered)) : null,
     makeFold(ui, `hist-${selected()}`, `Lịch sử được giao · ${history.length} tin`, el("ol", { class: "msgs" }, history.map((m, i) => messageBlock(m, "input", i)))),
