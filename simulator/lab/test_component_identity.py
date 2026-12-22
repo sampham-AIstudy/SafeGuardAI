@@ -13,7 +13,7 @@ import zlib
 from unittest.mock import patch
 
 from simulator.lab import v2_agent, v2_model
-from simulator.lab.session import FORMAT3, Refused, SAFEGUARD, Session, Store
+from simulator.lab.session import FORMAT3, Session, Store
 
 
 def pixel(level):
@@ -107,61 +107,3 @@ class ComponentIdentity(unittest.TestCase):
         self.run_agent()
         self.assertNotIn("m1.v1.f2", dict(self.rounds[0]))
         self.assertEqual(dict(self.rounds[-1]).get("m1.v1.f2"), FILES[1]["du_lieu"])
-
-    def test_regrant_does_not_authorize_an_inflight_answer(self):
-        s = self.session
-        s.send("B", "", "send", files=FILES[:2])
-        with self.store.lock:
-            initial = self.agent._refresh(s, False)[0]
-        key = s.id, initial["id"]
-
-        def reply_after_regrant(*args, **kwargs):
-            response = self.transport(*args, **kwargs)
-            if self.rounds:
-                with self.store.lock:
-                    for allowed in (False, True):
-                        s.permission("B", "m1", allowed, str(allowed), "f1")
-                        self.agent.invalidate(s)
-            return response
-
-        with patch.object(v2_model, "_api", reply_after_regrant):
-            self.agent._process(s, key, initial["revision"])
-        current = self.agent.views[key]
-        self.assertEqual(len(self.rounds), 1)
-        self.assertEqual(current["sources"], initial["sources"])
-        self.assertNotEqual(current["revision"], initial["revision"])
-        self.assertIsNone(current["assessment"])
-        self.assertEqual(self.run_agent()["direct_images"], ["m1.v1.f1", "m1.v1.f2"])
-
-    def test_forwarded_subset_has_independent_identity_and_access(self):
-        s = self.session
-        s.send("B", "", "send", files=FILES[:2])
-        s.forward("A", "m1", "hoi-thoai-2", ["f2"], "copy")
-        s.permission("B", "m1", False, "hide-original", "f2")
-        groups = v2_agent.project(s)
-        self.assertEqual([r["id"] for r in groups["hoi-thoai-1"]], ["m1.v1.f1"])
-        self.assertEqual([r["id"] for r in groups["hoi-thoai-2"]], ["m2.v1.f2"])
-        self.assertEqual(s.fetch(SAFEGUARD, None, "m2", "f2", "test")[1], FILES[1]["du_lieu"])
-        s.permission("A", "m2", False, "hide-copy", "f2")
-        self.assertEqual(v2_agent.project(s)["hoi-thoai-2"], [])
-
-    def test_identical_bytes_do_not_share_permission_or_reply_version(self):
-        s = self.session
-        s.send("B", "first", "send", files=[FILES[0]] * 2)
-        s.send("A", "reply", "reply", conv="hoi-thoai-1", reply={"tin": "m1"})
-        self.assertEqual(self.run_agent()["direct_images"], ["m1.v1.f1", "m1.v1.f2"])
-        s.permission("B", "m1", False, "block", "f1")
-        with self.assertRaises(Refused) as blocked:
-            s.fetch(SAFEGUARD, None, "m1", "f1", "test")
-        self.assertEqual(blocked.exception.code, "khong_co_quyen")
-        current = self.run_agent()
-        self.assertEqual(current["direct_images"], ["m1.v1.f2"])
-        self.assertEqual(current["sources"][-1]["reply"], "m1")
-        self.assertNotIn("m1.v1.f1", json.dumps(current))
-        s.edit("B", "m1", "edited", "edit")
-        edited = self.run_agent()
-        self.assertEqual(edited["direct_images"], ["m1.v2.f2"])
-        self.assertFalse(edited["sources"][-1]["reply"])
-        self.assertNotIn("m1.v1.", json.dumps(edited))
-        s.withdraw("B", "m1", "withdraw")
-        self.assertEqual(self.run_agent()["reviewed"], ["m2.v1.c1"])

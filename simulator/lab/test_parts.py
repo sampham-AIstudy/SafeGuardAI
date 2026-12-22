@@ -26,9 +26,9 @@ FILES = [dict(ten="pixel.png", du_lieu=pixel(i)) for i in (10, 50, 100, 200)]
 
 
 class PartIdentity(Base):
-    def test_four_images_in_one_or_separate_messages(self):
-        for batches in ([FILES], [[f] for f in FILES]):
-            with self.subTest(messages=len(batches)):
+    def test_images_in_one_or_separate_messages_including_duplicate(self):
+        for batches in ([FILES], [[f] for f in FILES], [[*FILES, FILES[0]]]):
+            with self.subTest(widths=list(map(len, batches))):
                 s = self.create()
                 expected = []
                 for i, files in enumerate(batches, 1):
