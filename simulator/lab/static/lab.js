@@ -725,7 +725,7 @@ function renderStrip() {
     const title = cellTitle(ev, c);
     return el("button", { type: "button", class: `col${c.re ? " re" : ""}${c.rv ? " rv" : ""}${other ? " other" : ""}${current ? " on" : ""}`,
       dataset: { moc: String(ev.moc) }, title, "aria-label": title, "aria-current": current ? "true" : null, onclick: () => showMoc(ev.moc) },
-    el("span", { class: "no" }, c.rv ? el("b", { "aria-hidden": "true" }, "▲") : null, String(ev.moc)),
+    el("span", { class: "no" }, String(ev.moc)),   // The triangle is in the row of assessments below it.
     el("i", { class: `c inp ${c.inp}` }), el("i", { class: `c as ${c.as}` }), el("i", { class: `c pf ${c.pf}` }));
   });
   const scroller = $("daiscroll");
@@ -736,7 +736,7 @@ function renderStrip() {
   scroller.scrollLeft = left;
   const review = events.filter((e) => C.cells(e, stepItem(e.moc)).rv).length;
   const side = el("div", { class: "dai-side", id: "daiside" },
-    el("span", { class: "small muted dai-sum" }, `${events.length} mốc${review ? ` · ▲ ${review}` : ""}`),
+    el("span", { class: "small muted dai-sum" }, `${events.length} mốc`, review ? [" · ", icon("review", "cần xét lại"), String(review)] : null),
     keepOpen(ui, "dai-help", el("details", { class: "dai-help" },
       el("summary", { title: "Chú giải dải mốc", "aria-label": "Chú giải dải mốc" }, icon("question") || "?"),
       el("div", { class: "dai-legend small" },
@@ -751,7 +751,7 @@ function renderStrip() {
           el("li", {}, el("span", { class: "lg-re" }), "nền xám: dựng lại"),
           el("li", {}, el("span", { class: "lg-cut" }), "vạch liền: đổi dựng lại/trực tiếp"),
           el("li", {}, el("span", { class: "lg-cut chon" }), "vạch đứt: lúc chọn bản này"),
-          el("li", {}, el("b", { class: "lg-rv" }, "▲"), "cần xét lại: nguồn đã gỡ sau khi xử lý"),
+          el("li", {}, el("span", { class: "lg-rv" }, icon("review")), "cần xét lại: nguồn đã gỡ sau khi xử lý"),
           el("li", {}, el("span", { class: "lg-oth" }), "mờ: hội thoại khác")),
         el("p", { class: "muted" }, "Ô chỉ ghi trạng thái từng phần, không phải kết luận.")))));
   replaceKeepingPlace($("daiside"), side);
@@ -791,10 +791,10 @@ function renderDong() {
     const sub = snippets.get(ev.moc);
     return el("li", { class: `${c.re ? "re" : ""}${other ? " other" : ""}` }, el("button", { type: "button", class: `moc-item${on ? " on" : ""}`, "aria-current": on ? "true" : null,
       dataset: { moc: String(ev.moc), key: `moc-${ev.moc}` }, onclick: () => showMoc(ev.moc) },
-    el("span", { class: "moc-n" }, c.rv ? el("b", { class: "rv" }, "▲") : null, ev.moc),
+    el("span", { class: "moc-n" }, el("span", {}, String(ev.moc)), c.rv ? icon("review") : null),
     el("span", { class: "moc-text" }, el("span", { class: "moc-title" }, label.title),
       sub ? el("span", { class: "moc-sub" }, sub) : null,
-      el("span", { class: `st ${st.code}` }, c.rv ? st.text.split(" · ").filter((t) => t !== "cần xét lại").join(" · ") : st.text)),   // ▲ and the lane already say it.
+      el("span", { class: `st ${st.code}` }, c.rv ? st.text.split(" · ").filter((t) => t !== "cần xét lại").join(" · ") : st.text)),   // The mark and the lane already say it.
     ev.giao_core ? [
       el("span", { class: "lane", title: "Đầu vào" }, el("i", { class: `c inp ${c.inp}` }), el("span", { class: "lw" }, C.cellWord("inp", c.inp))),
       el("span", { class: "lane", title: "Nhận định" }, el("i", { class: `c as ${c.as}` }), el("span", { class: "lw" }, C.cellWord("as", c.as))),
@@ -804,7 +804,7 @@ function renderDong() {
   replaceKeepingPlace($("moclist"), el("ol", { class: `moc-list${overviewStale() ? " stale" : ""}`, id: "moclist", "aria-busy": String(overviewStale()) },
     rows.length ? rows : el("li", { class: "empty small" }, S.ix ? "Không có mốc nào theo bộ lọc này." : "Đang tải mốc…")));
   const all = coreEvents();
-  $("dongsum").textContent = `${all.length} mốc giao Core · ▲ ${all.filter((e) => C.cells(e, stepItem(e.moc)).rv).length}${quotes ? "" : " · trích đoạn hiện khi mở Inspector"}`;
+  $("dongsum").replaceChildren(`${all.length} mốc giao Core · `, icon("review", "cần xét lại"), `${all.filter((e) => C.cells(e, stepItem(e.moc)).rv).length}${quotes ? "" : " · trích đoạn hiện khi mở Inspector"}`);
   for (const b of $("filt").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.loc === S.loc));
 }
 
@@ -884,7 +884,7 @@ function renderHead() {
     el("div", { class: "insp-moc" }, el("b", {}, S.moc ? `Mốc ${S.moc}` : "—"), label ? ` · ${label.title}` : null),
     el("div", { class: "chips" },
       c && c.st === "xong" ? el("span", { class: `chip ${c.re ? "re" : "live"}` }, c.re ? `Dựng lại${cut !== null ? ` · chọn bản sau mốc ${cut}` : ""}` : "Trực tiếp") : null,
-      c && c.rv ? el("span", { class: "chip warn" }, "▲ cần xét lại") : null,
+      c && c.rv ? el("span", { class: "chip warn" }, icon("review"), "cần xét lại") : null,
       ev && !ev.giao_core ? el("span", { class: "chip" }, "không giao Core") : null,
       entry && entry.trang_thai !== "theo_kip" && entry.kha_dung !== false ? el("span", { class: "chip" }, progress(entry)) : null));
   replaceKeepingPlace($("istatus"), status);
@@ -988,6 +988,12 @@ function messageBlock(message, owner, i) {
     el("ul", { class: "parts" }, (message.phan || []).map((p) => partRow(message, p, owner))));
 }
 
+// First card of the Inspector. The tone shows in the title, the icon and the line style, so it never rests on hue.
+const HEAD_ICON = { wait: "clock", bad: "alert", none: "info", neutral: "info" };
+function headCard(tone, attrs, title, ...body) {
+  return el("div", { class: `head ${tone}`, ...attrs }, el("div", { class: "head-line" }, HEAD_ICON[tone] ? icon(HEAD_ICON[tone]) : null, el("span", {}, title)), body);
+}
+
 function renderStep() {
   const box = $("step");
   const out = el("article", { class: "step", id: "step", tabindex: "-1" });
@@ -1003,17 +1009,17 @@ function renderStep() {
     return replaceKeepingPlace(box, out);
   }
   if (S.selecting) {
-    out.append(el("div", { class: "head wait" }, el("b", {}, "Đang đổi Core xử lý"), el("p", {}, `Đang chuyển sang ${S.selecting.ten}. Chỉ hiện bản ghi sau khi máy chủ xác nhận bản được chọn.`)));
+    out.append(headCard("wait", null, el("b", {}, "Đang đổi Core xử lý"), el("p", {}, `Đang chuyển sang ${S.selecting.ten}. Chỉ hiện bản ghi sau khi máy chủ xác nhận bản được chọn.`)));
     return replaceKeepingPlace(box, out);
   }
   const ev = S.index && S.index.moc.find((e) => e.moc === S.moc);
   if (!core) {
-    out.append(el("div", { class: "head none" }, el("b", {}, "Không có Core xử lý"),
+    out.append(headCard("none", null, el("b", {}, "Không có Core xử lý"),
       el("p", {}, block.tinh_trang === "chua_co_core" ? "Lab này chưa có bản Core khả dụng. Sự kiện nền tảng vẫn được ghi." : "Phiên chưa chọn Core.")));
     // No Core: the event content follows the same rule; say why it is hidden (HTTP code, lost connection).
     const fail = S.indexError || S.revError;
     if (ev && indexShown()) out.append(eventSection(ev));
-    else if (fail || S.index) out.append(el("div", { class: `head ${fail ? "bad" : "wait"}`, role: fail ? "alert" : null },
+    else if (fail || S.index) out.append(headCard(fail ? "bad" : "wait", { role: fail ? "alert" : null },
       el("b", {}, fail ? "Không tải được sự kiện" : "Đang kiểm lại nguồn"),
       el("p", {}, fail ? `${S.indexError ? `Danh sách mốc: ${S.indexError}` : `Kiểm nguồn: ${S.revError}`}. Nội dung sự kiện tạm ẩn. Đang thử lại mỗi giây.`
         : "Nội dung sự kiện chỉ hiện khi máy chủ xác nhận danh sách mốc còn đúng.")));
@@ -1038,7 +1044,7 @@ function renderStep() {
           ? `Chưa có xác nhận mới trong ${R.validMs / 1000} giây. Lab che bản ghi, trích đoạn, dấu đọc tệp và ảnh cho tới khi có.`
           : `Bản ghi của ${name} tại mốc ${S.moc} chỉ hiện khi máy chủ vừa xác nhận nguồn còn đúng, trong vòng ${R.validMs / 1000} giây.`;
     const denied = [...previews.values()].find((p) => p.state === "che" && p.view === key);
-    out.append(el("div", { class: `head ${fail ? "bad" : "wait"}`, role: fail ? "alert" : null, "aria-busy": fail ? null : "true" },
+    out.append(headCard(fail ? "bad" : "wait", { role: fail ? "alert" : null, "aria-busy": fail ? null : "true" },
       el("b", {}, title), el("p", {}, text),
       denied ? el("p", { class: "small" }, `Ảnh ${denied.tin} bản ${denied.ban} đã bị che: ${denied.text}. Lab che toàn bộ bản ghi đã đọc trước đó và tải lại.`) : null,
       S.indexError ? el("p", { class: "small bad" }, `Danh sách mốc: ${S.indexError}. Đang thử lại.`) : null));
@@ -1046,9 +1052,9 @@ function renderStep() {
     return replaceKeepingPlace(box, out);
   }
   const head = C.stepHeadline(step, name, entry, coreMocs());
-  out.append(el("div", { class: `head ${head.tone}` },
+  out.append(headCard(head.tone, null,
+    [el("b", {}, head.title), el("span", { class: "muted" }, ` · ${name} · mốc ${step.moc}`), step.lan > 1 ? el("span", { class: "muted" }, ` · lần ${step.lan}`) : null],
     err ? el("p", { class: "small bad" }, `Lần tải lại gần nhất lỗi: ${err.text}. Bản đang hiện đã kiểm nguồn với ${S.stepMeta.rev} sự kiện và chưa có sự kiện nào sau đó.`) : null,
-    el("div", { class: "head-line" }, el("b", {}, head.title), el("span", { class: "muted" }, ` · ${name} · mốc ${step.moc}`), step.lan > 1 ? el("span", { class: "muted" }, ` · lần ${step.lan}`) : null),
     head.text ? el("p", {}, head.text) : null,
     step.loi ? el("p", { class: "mono small bad" }, step.loi) : null,
     step.xong_sau_bo_chon ? el("p", { class: "flag" }, `Kết quả về sau khi ${name} bị bỏ chọn. Chỉ thuộc ${name}, không đi tới nền tảng.`) : null,
@@ -1082,7 +1088,7 @@ function deniedNote() {
   const d = S.denied;
   const operator = d.code === "can_quyen_dieu_khien";
   const when = d.checking ? "Đang kiểm lại…" : d.timer ? `Tự kiểm lại lúc ${new Date(d.next).toLocaleTimeString("vi-VN")} (giãn dần tới 30 giây một lần).` : "";
-  return el("div", { class: "head bad", role: "alert" },
+  return headCard("bad", { role: "alert" },
     el("b", {}, operator ? "Mất quyền điều khiển Lab" : "Máy chủ từ chối trang Lab"),
     el("p", {}, `Máy chủ trả HTTP 403 (${d.code || "đang đọc lý do"}). Inspector đã che toàn bộ bản ghi, danh sách mốc, trích đoạn, dấu đọc tệp và ảnh, và ngừng tự hỏi máy chủ.`),
     operator ? el("p", {}, "Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab, rồi bấm Kiểm lại ngay.") : null,
@@ -1105,7 +1111,7 @@ function affectedSection(ev) {
   const hit = C.affectedBy(ev, S.steps);
   return section("affect", "Sự kiện nền tảng · mốc bị ảnh hưởng",
     el("p", { class: "small" }, C.systemLine(ev, people())),
-    hit.length ? el("div", { class: "affected" }, hit.map((m) => el("button", { type: "button", class: "small", dataset: { key: `af-${m}` }, onclick: () => setMoc(m, { focusStep: true }) }, `Mốc ${m} ▲`)))
+    hit.length ? el("div", { class: "affected" }, hit.map((m) => el("button", { type: "button", class: "small", dataset: { key: `af-${m}` }, onclick: () => setMoc(m, { focusStep: true }) }, icon("review", "cần xét lại"), `Mốc ${m}`)))
       : el("p", { class: "small muted" }, ev.loai === "quyen" && ev.doc_duoc ? "Cấp lại quyền không khôi phục phần đã gỡ." : "Chưa bản ghi nào của bản này phải gỡ nguồn vì sự kiện này."));
 }
 

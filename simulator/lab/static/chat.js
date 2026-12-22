@@ -587,7 +587,7 @@ function renderMessages() {
       const { mark, item } = queue.shift();
       if (mark) box.append(el("div", { class: `moc-divider${mark.mode ? "" : " chon"}`, role: "separator" }, el("span", {}, mark.text)));
       else box.append(el("button", { type: "button", class: `sys-line${item.moc === marks.chon ? " moc-on" : ""}${marks.stale ? " stale" : ""}`, dataset: { moc: item.moc },
-        title: `Mở mốc ${item.moc} trong Inspector${item.rv ? " · cần xét lại" : ""}`, onclick: pickMoc(item.moc) }, el("span", { class: "moc-no" }, `${item.rv ? "▲ " : ""}mốc ${item.moc}`), item.dong));
+        title: `Mở mốc ${item.moc} trong Inspector${item.rv ? " · cần xét lại" : ""}`, onclick: pickMoc(item.moc) }, el("span", { class: "moc-no" }, item.rv ? icon("review") : null, `mốc ${item.moc}`), item.dong));
     }
   };
   for (const m of state.tin) {
@@ -620,7 +620,8 @@ function renderMessages() {
     row.append(el("div", { class: "meta" },
       el("span", { title: `${m.tin} · bản ${m.ban}` }, fmtClock(m.wall)),
       mark ? el("button", { type: "button", class: `moc-badge${mark.rv ? " rv" : ""}${marks.stale ? " stale" : ""}`, title: `Mở mốc ${mark.moc} trong Inspector${m.ban > 1 ? " · lúc gửi, trước khi sửa" : ""}${mark.rv ? " · cần xét lại" : ""}`,
-        onclick: pickMoc(mark.moc) }, `${mark.rv ? "▲ " : ""}mốc ${mark.moc}`) : null,
+        onclick: pickMoc(mark.moc) }, mark.rv ? icon("review") : null, `mốc ${mark.moc}`) : null,
+      highlight.has(m.tin) ? el("span", { class: "basis-tag" }, "căn cứ") : null,   // In words: a ring alone would be lost under the focus ring.
       m.da_sua ? el("span", {}, "đã sửa") : null,
       receiptNode(m),
       (m.da_chuyen_tiep || []).map((f) => el("button", { type: "button", class: "fwd-sent", disabled: f.thu_hoi,

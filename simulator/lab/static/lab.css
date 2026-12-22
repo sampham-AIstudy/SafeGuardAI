@@ -56,6 +56,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .role .avatar { width: 28px; height: 28px; font-size: 13px; }
 .role .glyph { width: 13px; height: 13px; color: var(--muted); }
 .role[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 700; }
+.role[aria-pressed=true]:focus-visible { border-color: var(--accent); box-shadow: none; outline-offset: -1px; }   /* One ring, not a second one around the first. */
 .bar-return { font-size: 13px; padding: 4px 10px; border-color: var(--accent); color: var(--ink); white-space: nowrap; }
 .bar-return { display: inline-flex; align-items: center; }
 .bar-return .glyph, .bar-insp .glyph { width: 16px; height: 16px; margin-right: 6px; }
@@ -103,7 +104,6 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .col.other:not(.on) .c { opacity: .35; }   /* Another conversation: only the shapes fade, the number stays readable. */
 .col.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 .col .no { font-family: var(--ui); font-size: 12px; line-height: 16px; color: var(--muted); text-align: center; white-space: nowrap; }
-.col .no b, .moc-n .rv { color: var(--amber); font-size: 10px; margin-right: 1px; }
 .col.rv .no { color: var(--amber); font-weight: 700; }
 .col.on .no { color: var(--ink); font-weight: 700; }
 .dai-cut { flex: none; width: 3px; margin: 0 3px; background: var(--ink); border-radius: 2px; }
@@ -120,9 +120,11 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .dai-legend ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: 1fr; gap: 3px; }
 .dai-legend li { display: flex; align-items: center; gap: 8px; }
 .dai-legend .c { width: 22px; flex: none; margin: 0; }
+.dai-legend .c.as { width: 12px; margin: 0 5px; }
 .lg-re, .lg-cut, .lg-oth { display: inline-block; width: 22px; height: 12px; border-radius: 3px; flex: none; }
-.lg-re { background: #e8e8eb; } .lg-cut { width: 3px; margin: 0 9px; background: var(--ink); } .lg-oth { background: var(--ink); opacity: .3; }
-.lg-rv { color: var(--amber); width: 22px; text-align: center; }
+.lg-re { background: #e8e8eb; } .lg-cut { width: 3px; margin: 0 9.5px; background: var(--ink); } .lg-oth { background: var(--ink); opacity: .3; }
+.lg-rv { width: 22px; flex: none; display: grid; place-items: center; }
+.dai-legend .lg-rv .glyph { width: 12px; height: 12px; margin: 0; }
 
 /* Cells: shape and line style, never hue alone. */
 .c { display: block; height: 8px; width: 100%; max-width: 26px; margin: 0 auto; border-radius: 3px; font-style: normal; }
@@ -154,6 +156,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .all-ev input { width: 16px; height: 16px; }
 .dong-sum { margin-left: auto; }
 .dong-head, .moc-item { display: grid; grid-template-columns: 56px minmax(0, 1fr) repeat(3, 170px); gap: 0 12px; align-items: center; }
+.dong-head > :first-child { width: 21px; text-align: right; white-space: nowrap; }
 .dong-head { font-size: 13px; color: var(--muted); padding: 0 10px 6px; border-bottom: 1px solid var(--line); position: sticky; top: -12px; background: #fff; z-index: 1; }
 .moc-list { list-style: none; margin: 0; padding: 0; }
 .moc-list.stale { opacity: .5; }
@@ -165,7 +168,10 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .moc-item:hover { background: var(--hover); }
 .moc-item.on { background: var(--accent-soft); }
 .moc-item.on .moc-n { color: var(--ink); font-weight: 700; }
-.moc-n { color: var(--muted); font-size: 14px; }
+/* Right-aligned digits (three fit); the mark has its own place after them, so it never moves a number. */
+.moc-n { display: grid; grid-template-columns: 21px 10px; gap: 3px; align-items: center; color: var(--muted); font-size: 14px; }
+.moc-n > span { justify-self: end; }
+.moc-n .rv { width: 10px; height: 10px; margin: 0; }
 .moc-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; align-items: flex-start; }
 .moc-title { font-weight: 700; }
 .moc-sub { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -206,15 +212,21 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .moc-step button { padding: 0 10px; flex: none; }
 #prev, #next { display: grid; place-items: center; width: 36px; padding: 0; }
 .moc-step .glyph { width: 16px; height: 16px; }
-.moc-step select { flex: 1 1 0; width: 0; min-width: 0; padding: 0 8px; }
+.moc-step select { flex: 1 1 0; width: 0; min-width: 0; padding: 0 8px; text-overflow: ellipsis; }
 .step { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 16px 40px; outline: none; }
 .step:focus-visible { outline-offset: -3px; }
 :is(.col, .moc-item):focus-visible { outline-offset: -3px; }
-.step .head { border-left: 4px solid var(--ink); padding: 10px 12px; background: var(--rail); border-radius: 0 8px 8px 0; }
+/* The same card shape as the blocks below. Waiting: dashed line and a clock. Error: red line and a warning sign.
+   Nothing to show: an info sign. A normal record has no sign. */
+.step .head { border: 1px solid #b9b9c0; border-radius: 10px; padding: 9px 12px; background: var(--rail); }
+.head-line { display: flex; gap: 6px; align-items: flex-start; }
+.head-line > span { min-width: 0; }
+.head-line > .glyph { width: 16px; height: 16px; flex: none; margin-top: 4px; }
 .step .head p { margin: 2px 0 0; font-size: 14px; }
-.step .head.wait { border-left-style: dashed; border-left-color: #8d8d95; }
-.step .head.bad { border-left-color: var(--red); }
-.step .head.none, .step .head.neutral { border-left-color: #b9b9c0; }
+.step .head.wait { border-style: dashed; border-color: #8d8d95; }
+.step .head.bad { border-color: var(--red); }
+.step .head.bad .head-line > .glyph { color: var(--red); }
+.step .head.none, .step .head.neutral { border-color: var(--line); }
 .step .flag { font-size: 14px; display: flex; gap: 6px; align-items: flex-start; }
 .step .flag.warn { color: var(--amber); background: var(--amber-soft); border-radius: 6px; padding: 4px 8px; margin-top: 6px; }
 .step .flag .glyph { width: 16px; height: 16px; flex: none; margin-top: 3px; }
@@ -227,12 +239,13 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .fact .v { font-size: 15px; font-weight: 700; line-height: 1.3; }
 .fact .s { font-size: 13px; color: var(--muted); line-height: 1.3; }
 .blk { margin-top: 14px; }
-.blk h3 { font-size: 15px; margin: 0 0 6px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
-.blk h3 .aside { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); }
+.blk h3 { font-size: 15px; margin: 0 0 6px; color: var(--ink); display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.blk h3 .aside { margin-left: auto; text-align: right; font-weight: 400; font-size: 13px; color: var(--muted); }
 .blk h4 { font-size: 14px; margin: 8px 0 4px; color: var(--muted); }
 .blk p { margin: 4px 0; }
 .blk.input, .blk.assess, .blk.platform { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .blk.affect { border: 1px dashed #a3a3aa; border-radius: 10px; padding: 8px 12px; }
+.blk.event > .go { margin-top: 8px; }
 .affected { display: flex; gap: 6px; flex-wrap: wrap; }
 .pf-rows { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 10px; margin: 0; font-size: 15px; }
 .pf-rows dt { color: var(--muted); }

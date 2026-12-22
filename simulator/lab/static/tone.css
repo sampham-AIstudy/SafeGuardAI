@@ -46,7 +46,6 @@ a { color: var(--ink); }
 .bubble { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
 .bubble-row.mine .bubble { background: #2b2b30; color: #fff; box-shadow: none; }
 .bubble-row.mine .bubble .quote, .bubble-row.mine .quote { --fill: #f1f1f3; --bar: #9d9da5; color: var(--ink); }
-.bubble-row.basis .bubble { box-shadow: 0 0 0 2px #c2843c; }
 .bubble-row.mine .msg-link, .bubble-row.mine a { color: #fff; }
 .convs .conv.active { background: var(--accent-soft); color: var(--ink); box-shadow: none; }
 .conv.active .conv-preview, .conv.active .conv-side { color: var(--muted); }
@@ -69,11 +68,10 @@ a { color: var(--ink); }
 @media (max-width: 1288px) { .embedded .chat-shell .chat { border-right: 0; } }   /* It meets the Inspector's own edge. */
 
 /* Lab marks in the embedded chat (#9235): mốc numbers, platform lines and the live/replay divider. No warning card. */
-.embedded .moc-badge { font: inherit; font-size: 12px; line-height: 1; display: inline-flex; align-items: center; height: 20px; min-width: 0; min-height: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); cursor: pointer; }
+.embedded .moc-badge { font: inherit; gap: 4px; font-size: 12px; line-height: 1; display: inline-flex; align-items: center; height: 20px; min-width: 0; min-height: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); cursor: pointer; }
 .embedded .moc-badge:hover { border-color: #9d9da5; color: var(--ink); }
 .embedded .moc-badge.rv { color: var(--amber); border-color: #ead7b6; background: var(--amber-soft); }
 .embedded .moc-badge.stale, .embedded .sys-line.stale { opacity: .55; }
-.embedded .bubble-row.moc-on .bubble { box-shadow: 0 0 0 2px var(--rail), 0 0 0 4px var(--accent); }
 .embedded .bubble-row.moc-on .moc-badge { background: var(--accent); border-color: var(--accent); color: #fff; }
 .embedded .sys-line { align-self: center; display: flex; gap: 8px; align-items: baseline; max-width: 92%; min-height: 28px; margin: 6px auto; padding: 4px 14px; border: 0; border-radius: 14px; line-height: 20px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; text-align: center; cursor: pointer; }
 .embedded .sys-line:hover { background: var(--hover); color: var(--ink); }
@@ -92,6 +90,10 @@ a { color: var(--ink); }
 .avatar { line-height: 1; }
 .avatar.sm { width: 24px; height: 24px; font-size: 12px; }
 .glyph { vertical-align: middle; }
+.glyph.rv { width: 9px; height: 9px; margin: 0 4px 0 0; color: var(--amber); fill: currentColor; stroke: none; vertical-align: baseline; }
+:is(.moc-badge, .chip.warn, .affected button, #filt button) > .glyph.rv { margin: 0; }
+:is(.moc-on .moc-badge, [aria-pressed=true]) > .glyph.rv { color: inherit; }   /* On a dark fill. */
+:is(.chip.warn, .affected button, #filt button):has(> .rv) { display: inline-flex; align-items: center; gap: 5px; }
 button:has(> .steady) { display: inline-grid; place-items: center; }
 :is(.link-host, #newpill, .rb-text > b, .fwd-label > span, #recorder > :is(button, span), .conv-preview, .media-head, .guard .title) > .glyph:first-child { margin-inline: 0 6px; }
 .chip.ref { font-family: var(--ui); }
@@ -102,7 +104,9 @@ button:has(> .steady) { display: inline-grid; place-items: center; }
 .dot-count, .order { line-height: 1; }
 :is(.bubble-line .more, .reply-bar .remove, .tray-item .remove) { display: grid; place-items: center; flex: none; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; }
 .conv-side .warn, .conv-side .ask { display: grid; place-items: center; height: 20px; }
-.meta { min-height: 28px; }
+.meta { min-height: 28px; margin: 3px 0 0; }   /* The line starts and ends where the message does; 3 px keep a ring off the pill below. */
+.bubble-row .bubble.gone { padding-inline: 0; }   /* No fill, so the words themselves are the edge. */
+.basis-tag { color: var(--amber); font-weight: 700; }
 .meta button { min-height: 24px; }
 .meta > :not(.moc-badge) { line-height: 20px; }
 .meta .receipt { padding: 0; }
@@ -117,6 +121,7 @@ button:has(> .steady) { display: inline-grid; place-items: center; }
 .bubble.has-file > .fwd-label { padding: 4px 12px 0; margin: 0; }
 .bubble-row .bubble .media a { color: var(--ink); }
 .bubble .media { padding: 8px 10px; }
+:is(audio, video)::-webkit-media-controls-current-time-display, :is(audio, video)::-webkit-media-controls-time-remaining-display { font-family: var(--ui); }   /* The browser's own player otherwise shows its clock in Arial. */
 .media .media-meta { align-items: baseline; gap: 0 8px; }
 .media .media-meta a { min-height: 0; padding: 0; }
 
@@ -135,10 +140,19 @@ button:has(> .steady) { display: inline-grid; place-items: center; }
 
 /* Focus keeps the shape of the control. Inside a scrolling list or a tight menu the ring is drawn inwards, or it gets cut. */
 :is(.convs .conv, .tray-item .remove, .menu button):focus-visible { outline-offset: -3px; }
-/* A message row gets focus after a jump. The ring follows the message, not the full-width row. */
+/* On a light control with its own border the ring sits on that border and takes its place, so no second frame shows
+   inside it. A dark control keeps 2 px of air, or the ring would run into the fill. */
+:is(button, input, select, textarea):focus-visible, .dai-help > summary:focus-visible { outline-offset: -1px; border-color: var(--accent); }
+:is(button.primary, button[aria-pressed=true], .new-pill, .moc-on .moc-badge):focus-visible, .composer #send:focus-visible { outline-offset: 2px; border-color: transparent; }
+/* A message carries one ring at most, always an outline, so two marks cannot draw one ring inside the other.
+   Amber: evidence of the card (also written as "căn cứ"). Slate: the open mốc. Thicker slate: you are here, after a jump
+   or by keyboard. The later rule wins. The ring follows the message, not the full-width row. */
 .bubble-row:focus-visible { outline: none; }
-.bubble-row:focus-visible .bubble { outline: 3px solid var(--accent); outline-offset: 3px; }
+.bubble-row:is(.basis, .flash, .moc-on, :focus-visible) .bubble { box-shadow: none; outline: 2px solid #c2843c; outline-offset: 2px; }
+.bubble-row.moc-on .bubble { outline-color: var(--accent); }
+.bubble-row:is(.flash, :focus-visible) .bubble { outline: 3px solid var(--accent); }
 @media (pointer: coarse) {
+  .editor { position: relative; z-index: 1; }   /* Above the enlarged touch layer of the line below, which took the lower edge of its buttons. */
   .media .media-meta { min-height: 36px; align-content: center; }
   :is(.moc-badge, .meta button, .media-meta a, .sys-line, .dai-help > summary) { position: relative; }
   :is(.moc-badge, .meta button, .media-meta a, .sys-line, .dai-help > summary)::after { content: ""; display: block; position: absolute; inset: 50% auto auto 50%; width: max(100% + 4px, 36px); height: 36px; margin: 0; border: 0; transform: translate(-50%, -50%); }

@@ -42,6 +42,7 @@
     stop: "M5 5h14v14H5z",
     search: "M3 10a7 7 0 1 1 14 0 7 7 0 1 1-14 0M15 15l6 6",
     layers: "m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
+    review: "M12 3 22 21H2z",   // Filled, see .glyph.rv: the page font holds no triangle, so a typed one came from another font.
     activity: "M2 12h5l3-8 4 16 3-8h5",
   };
   window.sgIcon = name => {
@@ -50,7 +51,7 @@
     const path = document.createElementNS(ns, "path");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("class", "glyph");
+    svg.setAttribute("class", name === "review" ? "glyph rv" : "glyph");
     path.setAttribute("d", paths[name] || paths.info);
     if (name === "more") path.setAttribute("stroke-width", "3");
     svg.append(path);
