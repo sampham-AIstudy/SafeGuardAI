@@ -110,13 +110,13 @@ async function refresh() {
     history.replaceState(null, "", `#${conv}`);
   }
   document.getElementById("clock").textContent = `nhịp ${state.nhip}`;
-  if (lightbox && !state.tin.some((m) => !m.thu_hoi && (m.phan || []).some((p) => p.url === lightbox.url))) lightbox.close();   // Recalled while it was open.
+  const left = closeRecalled();
   const signature = JSON.stringify([state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
     lastSignature = signature;
-    if (editing !== null && document.querySelector(".editor")) renderGuard(state.toi);   // Preserve edits in progress.
-    else render();
+    render();
   }
+  if (left !== null) focusRow(left);
   if (EMBED && state.hoi_thoai && state.hoi_thoai !== embedConv) {
     embedConv = state.hoi_thoai;
     toLab({ type: "lab-chat", hoi_thoai: embedConv });
@@ -124,6 +124,37 @@ async function refresh() {
   if (embedJump) { const wanted = embedJump; embedJump = null; labJump(wanted); }
   loadOthers();
   flushReceipts();
+}
+
+// Whatever shows a message's content over or inside the list goes when that message is recalled, here or in any other
+// window: a large photo, the forward and link boxes, the edit box. Another message's recall leaves them open.
+// Returns the message to focus when the keyboard was in what closed.
+function closeRecalled() {
+  const lost = (tin) => { const m = state.tin.find((x) => x.tin === tin); return !m || m.thu_hoi; };
+  let left = null;
+  if (overlay && lost(overlay.tin)) {
+    const { tin, node, busy, close } = overlay;
+    const inside = node.contains(document.activeElement) || document.activeElement === document.body;
+    close();
+    if (!busy) toast("Tin bạn đang xem vừa bị thu hồi.");   // A forward under way reports its own result.
+    if (inside) left = tin;
+  }
+  if (editing !== null && lost(editing)) {
+    if (messagesBox.querySelector(".editor")?.contains(document.activeElement)) left = editing;
+    editing = null;
+    toast("Tin bạn đang sửa vừa bị thu hồi, nên không sửa được nữa.");
+  }
+  return left;
+}
+
+// The controls the keyboard was on are gone: stay at the same message, without scrolling and without taking the
+// keyboard from the Lab page around this frame.
+const keyboardHere = () => !EMBED || window.parent.document.activeElement === window.frameElement;
+function focusRow(tin) {
+  if (!keyboardHere()) return;
+  const row = messagesBox.querySelector(`.bubble-row[data-tin="${CSS.escape(String(tin))}"]`);
+  row?.setAttribute("tabindex", "-1");
+  row?.focus({ preventScroll: true });
 }
 
 // The Lab page opens a message from the Inspector: switch to its conversation and mark it.
@@ -152,8 +183,8 @@ window.addEventListener("message", (event) => {
     embedActive = data.active === true;
     if (embedActive && !was && state) {
       lastSignature = "";
-      if (editing !== null && document.querySelector(".editor")) showEditor();   // Words typed so far stay.
-      else render();
+      render();
+      showEditor();
       refresh();
     }
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
@@ -163,7 +194,7 @@ window.addEventListener("message", (event) => {
     labCore = data.core === true;
     labMoc = data.items.length ? data : null;
     // Not while another conversation loads: the box then shows the switching state, never the old messages.
-    if (state && editing === null && ChatCore.sendTarget(state, conv)) {
+    if (state && ChatCore.sendTarget(state, conv)) {
       renderMessages();
       // A mốc picked in the Lab page: bring its message or platform line into view once.
       if (labMoc && labMoc.chon !== null && labMoc.chon !== was) document.querySelector("#messages .moc-on")?.scrollIntoView({ block: "nearest" });
@@ -254,6 +285,7 @@ function switchConversation(id, jumpTo) {
   if (id === state.hoi_thoai && id === conv) { if (jumpTo) jump(jumpTo); return; }
   if (rec) { toast("Đang có tin thoại chưa gửi: gửi hoặc hủy trước khi đổi hội thoại."); return; }
   if (sending) return;
+  overlay?.close();   // Its message is about to leave the screen.
   applyDraft(ChatCore.switchDraft(drafts, conv || state.hoi_thoai, id, { text: text.value, replyTo, tray }));
   editing = null;
   menuFor = null;
@@ -453,7 +485,7 @@ function revealInGuard(node) {
 }
 
 // ---- tin ----
-function imageNode(part) {
+function imageNode(part, tin) {
   if (imageNodes.has(part.url)) return imageNodes.get(part.url);
   if (!images.has(part.url)) {
     images.set(part.url, fetch(part.url).then((r) => {
@@ -468,7 +500,7 @@ function imageNode(part) {
   img.addEventListener("load", () => { img.alt = part.ten; });
   images.get(part.url).then((src) => {
     img.src = src;
-    holder.addEventListener("click", () => openLightbox(src, part));
+    holder.addEventListener("click", () => openLightbox(src, part, tin));
   }).catch(() => { images.delete(part.url); imageNodes.delete(part.url); holder.replaceChildren(el("span", { class: "small muted" }, "Không tải được ảnh")); });
   return holder;
 }
@@ -515,19 +547,19 @@ function mediaNode(part) {
   return box;
 }
 
-function partNode(p) {
-  if (p.dang === "anh" && !p.byte_loi) return imageNode(p);
+function partNode(p, tin) {
+  if (p.dang === "anh" && !p.byte_loi) return imageNode(p, tin);
   if ((p.dang === "am_thanh" || p.dang === "video") && feature("media")) return mediaNode(p);
   return fileCard(p);
 }
 
 // Render links as styled text without href and preview domain and address on click.
-function captionNode(textValue, links) {
+function captionNode(textValue, links, tin) {
   if (!links || !links.length) return el("div", { class: "caption" }, textValue);
   const hosts = [...new Set(links.map((x) => x.mien).filter(Boolean))];
   return el("div", { class: "caption" },
     ChatCore.splitLinks(textValue, links).map((s) => (s.url
-      ? el("a", { href: "#", class: "msg-link", title: `Liên kết tới ${s.mien || "?"} · bấm để xem trước khi mở`, onclick: (e) => { e.preventDefault(); e.stopPropagation(); openLink(s.url, s.mien); } }, s.url)
+      ? el("a", { href: "#", class: "msg-link", title: `Liên kết tới ${s.mien || "?"} · bấm để xem trước khi mở`, onclick: (e) => { e.preventDefault(); e.stopPropagation(); openLink(s.url, s.mien, tin); } }, s.url)
       : s.chu)),
     el("div", { class: "link-hosts" }, hosts.map((h) => el("span", { class: "link-host", title: "Tên miền của liên kết (Lab không mở trang này)" }, icon("link"), h))));
 }
@@ -564,8 +596,8 @@ function bubbleBody(m) {
   return el("div", { class: `bubble${files.length ? " has-file" : ""}${onlyImage ? " bare" : ""}${files.length > 1 ? " multi" : ""}` },
     forwardNode(m),
     quoteNode(m),
-    files.length ? el("div", { class: "files" }, files.map(partNode)) : null,
-    text ? captionNode(text, m.lien_ket) : null);
+    files.length ? el("div", { class: "files" }, files.map((p) => partNode(p, m.tin))) : null,
+    text ? captionNode(text, m.lien_ket, m.tin) : null);
 }
 
 function receiptNode(m) {
@@ -634,7 +666,11 @@ function renderMessages() {
   const rested = !resetScroll && farFromEnd() < 8 ? box.scrollHeight : null;
   resetScroll = false;
   box.removeAttribute("aria-busy");
-  box.replaceChildren();
+  // An open edit box is never taken out of the page, so its words, caret and half-typed letters survive every redraw.
+  const kept = editing === null ? null : box.querySelector(".editor")?.closest(`.bubble-row[data-tin="${CSS.escape(String(editing))}"]`);
+  for (const node of [...box.childNodes]) if (node !== kept) node.remove();
+  const place = (node) => { if (kept && !keptPlaced) kept.before(node); else box.append(node); };
+  let keptPlaced = false;
   if (!state.tin.length) box.append(el("div", { class: "empty small" }, "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
   // Lab marks: platform lines, edits and the live/replay divider go in mốc order between messages. They carry no
   // message key, so focus and receipt code that scans rows by data-tin skips them.
@@ -644,8 +680,8 @@ function renderMessages() {
   const flush = (upTo) => {
     while (queue.length && queue[0].at < upTo) {
       const { mark, item } = queue.shift();
-      if (mark) box.append(el("div", { class: `moc-divider${mark.mode ? "" : " chon"}`, role: "separator" }, el("span", {}, mark.text)));
-      else box.append(el("button", { type: "button", class: `sys-line${item.moc === marks.chon ? " moc-on" : ""}${marks.stale ? " stale" : ""}`, dataset: { moc: item.moc },
+      if (mark) place(el("div", { class: `moc-divider${mark.mode ? "" : " chon"}`, role: "separator" }, el("span", {}, mark.text)));
+      else place(el("button", { type: "button", class: `sys-line${item.moc === marks.chon ? " moc-on" : ""}${marks.stale ? " stale" : ""}`, dataset: { moc: item.moc },
         title: `Mở mốc ${item.moc} trong Inspector${item.rv ? " · cần xét lại" : ""}`, onclick: pickMoc(item.moc) }, el("span", { class: "moc-no" }, item.rv ? icon("review") : null, `mốc ${item.moc}`), item.dong));
     }
   };
@@ -655,7 +691,12 @@ function renderMessages() {
     const mine = m.cua_toi;
     const row = el("div", { class: `bubble-row${mine ? " mine" : " peer"}${highlight.has(m.tin) ? " basis" : ""}${backJump && backJump.tin === m.tin ? " flash" : ""}${mark && mark.moc === marks.chon ? " moc-on" : ""}`,
       "aria-current": backJump && backJump.tin === m.tin ? "true" : null, dataset: { tin: m.tin, key: `${m.tin}@${m.ban}` } });
-    if (editing === m.tin) {
+    const open = kept && editing === m.tin;
+    if (open) {
+      kept.className = row.className;
+      kept.dataset.key = row.dataset.key;
+      kept.querySelector(".meta").remove();
+    } else if (editing === m.tin) {
       const hasFile = (m.phan || []).some((p) => p.loai === "tep");
       const area = el("textarea", { rows: 3, placeholder: hasFile ? "Chú thích (có thể để trống)" : "" }, m.noi_dung);
       row.append(el("div", { class: "editor" }, area, el("div", { class: "acts" },
@@ -680,7 +721,7 @@ function renderMessages() {
         } }, icon("more") || "⋯")));
       if (menuFor === m.tin && !m.thu_hoi) row.append(messageMenu(m));
     }
-    row.append(el("div", { class: "meta" },
+    (open ? kept : row).append(el("div", { class: "meta" },
       el("span", { title: `${m.tin} · bản ${m.ban}` }, fmtClock(m.wall)),
       mark ? el("button", { type: "button", class: `moc-badge${mark.rv ? " rv" : ""}${marks.stale ? " stale" : ""}`, title: `Mở mốc ${mark.moc} trong Inspector${m.ban > 1 ? " · lúc gửi, trước khi sửa" : ""}${mark.rv ? " · cần xét lại" : ""}`,
         onclick: pickMoc(mark.moc) }, mark.rv ? icon("review") : null, `mốc ${mark.moc}`) : null,
@@ -691,7 +732,7 @@ function renderMessages() {
         title: f.thu_hoi ? "Bản sao bạn chuyển tiếp đã được thu hồi riêng" : `Mở bản sao trong hội thoại với ${f.toi}`,
         onclick: (e) => { e.stopPropagation(); switchConversation(f.hoi_thoai, f.tin); } },
       icon("forward"), f.toi, f.thu_hoi ? " · đã thu hồi" : null))));
-    box.append(row);
+    if (open) keptPlaced = true; else place(row);
   }
   flush(Infinity);
   const others = state.tin.filter((m) => !m.cua_toi).length;
@@ -700,11 +741,12 @@ function renderMessages() {
   box.style.padding = "";
   if (atBottom) { if (box.scrollHeight !== rested) toEnd(); unseenNew = 0; }
   else if (held) { keepRow(box, held); if (!holding()) noteScroll(); }
-  if (editing !== null) showEditor();
+  if (editing !== null && !kept) showEditor();   // Once open, the reader may scroll away from it.
   placeMenu();
   if (menuIndex >= 0) {
     const row = [...box.children].find(item => item.dataset.key === focusedRow.dataset.key);
-    row?.querySelectorAll(".more, .menu button, .menu input")[menuIndex]?.focus({ preventScroll: true });
+    const same = row?.querySelectorAll(".more, .menu button, .menu input")[menuIndex];
+    if (same) same.focus({ preventScroll: true }); else focusRow(focusedRow.dataset.tin);   // Recalled: it has no button any more.
   }
   if (rowFocused) {
     const row = [...box.children].find(item => item.dataset.tin === rowFocused);
@@ -798,7 +840,7 @@ async function actNow(path, body, okText) {
     await refresh();
     return result;
   } catch (error) {
-    toast("Không thực hiện được: " + error.message);
+    if (path !== "sua" || error.code !== "tin_da_thu_hoi") toast("Không thực hiện được: " + error.message);   // The edit box says it as it closes.
     await refresh();
     return null;
   }
@@ -834,8 +876,9 @@ function openForward(m) {
   const close = () => {
     bg.remove();
     document.removeEventListener("keydown", onKey);
-    if (document.activeElement === document.body || !document.activeElement) {
-      document.querySelector(`.bubble-row[data-tin="${CSS.escape(String(source.tin))}"] .more`)?.focus();
+    overlay = null;
+    if (keyboardHere() && (document.activeElement === document.body || !document.activeElement)) {
+      document.querySelector(`.bubble-row[data-tin="${CSS.escape(String(source.tin))}"] .more`)?.focus({ preventScroll: true });
     }
   };
   const bg = el("div", { class: "lightbox link-modal", onclick: (e) => { if (e.target === bg) close(); } });
@@ -844,15 +887,17 @@ function openForward(m) {
     if (!body || busy) return;
     const target = others.find((c) => c.id === dest);
     busy = true;
+    if (overlay) overlay.busy = true;
     draw();
     try {
       await api(`${BASE}/chuyen_tiep`, { ma_yeu_cau: requestId(), ...body });
       toast(`Đã chuyển tiếp tới ${target.ban.ten}`, "ok");
-      close();
+      if (bg.isConnected) close();
     } catch (error) {
-      toast("Không chuyển tiếp được: " + error.message);
-      if (error.code === "tin_goc_da_doi" || error.code === "tin_goc_da_thu_hoi") close();
-      else { busy = false; draw(); }
+      toast("Không chuyển tiếp được: " + (error.code === "tin_goc_da_thu_hoi" ? "tin gốc vừa bị thu hồi." : error.message));
+      if (!bg.isConnected) { /* Closed meanwhile, by the reader or by the recall. */ }
+      else if (error.code === "tin_goc_da_doi" || error.code === "tin_goc_da_thu_hoi") close();
+      else { busy = false; if (overlay) overlay.busy = false; draw(); }
     }
     lastSignature = "";
     await refresh();
@@ -885,6 +930,7 @@ function openForward(m) {
   };
   draw();
   document.body.append(bg);
+  overlay = { tin: source.tin, node: bg, close };
   focusOverlay(bg, bg.querySelector("input"));
   document.addEventListener("keydown", onKey);
 }
@@ -898,9 +944,9 @@ function withdraw(tin) {
   if (confirm("Thu hồi tin này? Cả hai người sẽ chỉ thấy \"Tin đã được thu hồi\".")) act("thu_hoi", { tin });
 }
 
-let lightbox = null;   // The photo open at full size: { url, close }.
-function openLightbox(src, part) {
-  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); lightbox = null; };
+let overlay = null;   // The box open over the page and the message it shows: { tin, node, close, busy }.
+function openLightbox(src, part, tin) {
+  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); overlay = null; };
   const onKey = (e) => { if (e.key === "Escape") close(); };
   const bg = el("div", { class: "lightbox", onclick: close },
     el("img", { src, alt: part.ten }),
@@ -908,14 +954,14 @@ function openLightbox(src, part) {
       el("a", { href: `${part.url}&tai=1`, download: part.ten }, "Tải về"),
       el("button", { type: "button", onclick: close }, "Đóng")));
   document.body.append(bg);
-  lightbox = { url: part.url, close };
+  overlay = { tin, node: bg, close };
   focusOverlay(bg, bg.querySelector("button"));
   document.addEventListener("keydown", onKey);
 }
 
 // Show the punycode domain and exact address. Open only the simulated page.
-function openLink(url, host) {
-  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); };
+function openLink(url, host, tin) {
+  const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); overlay = null; };
   const onKey = (e) => { if (e.key === "Escape") close(); };
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); copyButton.replaceChildren(steady("Đã sao chép", "Sao chép địa chỉ")); } catch (error) { toast("Không sao chép được: " + error.message); }
@@ -934,6 +980,7 @@ function openLink(url, host) {
         el("button", { type: "button", onclick: () => window.open(`/lien-ket?u=${encodeURIComponent(url)}`, "_blank", "noopener") }, "Mở trang mô phỏng"),
         el("button", { type: "button", class: "primary", onclick: close }, "Đóng"))));
   document.body.append(bg);
+  overlay = { tin, node: bg, close };
   focusOverlay(bg, bg.querySelector("button.primary"));
   document.addEventListener("keydown", onKey);
 }
@@ -950,11 +997,13 @@ function startReply(m) {
 
 function renderReplyBar() {
   const bar = document.getElementById("replybar");
+  const focused = bar.contains(document.activeElement);
   // Judge the source only once this draft's own conversation is loaded; another conversation's messages
   // say nothing about it (#9074: Sỏi → Bút → Sỏi dropped the link while Bút's state was still shown).
   if (replyTo && state && ChatCore.replyStatus(state, conv, replyTo) === "mat") {
     toast("Tin bạn đang trả lời vừa bị thu hồi; tin của bạn sẽ gửi như tin thường.");
     replyTo = null;
+    if (focused) text.focus({ preventScroll: true });
   }
   if (!replyTo) { bar.hidden = true; bar.replaceChildren(); return; }
   const loaded = ChatCore.replyStatus(state, conv, replyTo) === "con";
@@ -963,9 +1012,10 @@ function renderReplyBar() {
   bar.hidden = false;
   bar.replaceChildren(
     el("div", { class: "rb-text" }, el("b", {}, icon("reply"), `Trả lời ${nameOf(replyTo.nguoi_gui)}`),
-      el("span", { class: "q-text" }, glyphText(replyTo.chu.length > 100 ? replyTo.chu.slice(0, 99) + "…" : replyTo.chu)),
+      el("span", { class: "q-text" }, loaded ? glyphText(replyTo.chu.length > 100 ? replyTo.chu.slice(0, 99) + "…" : replyTo.chu) : "Đang mở lại tin gốc…"),   // It may have been recalled meanwhile.
       edited ? el("span", { class: "q-note" }, `tin gốc vừa được sửa; bạn đang trả lời bản ${replyTo.ban} bạn đã thấy`) : null),
     el("button", { type: "button", class: "remove", title: "Bỏ trả lời", "aria-label": "Bỏ trả lời", onclick: () => { replyTo = null; lastSignature = ""; render(); } }, icon("close") || "✕"));
+  if (focused) bar.querySelector(".remove").focus({ preventScroll: true });
 }
 
 // Receipts

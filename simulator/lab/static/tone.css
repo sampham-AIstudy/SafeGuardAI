@@ -156,6 +156,7 @@ button:has(> .steady) { display: inline-grid; place-items: center; }
 .bubble-row:is(.basis, .flash, .moc-on, :focus-visible) .bubble { box-shadow: none; outline: 2px solid #c2843c; outline-offset: 2px; }
 .bubble-row.moc-on .bubble { outline-color: var(--accent); }
 .bubble-row:is(.flash, :focus-visible) .bubble { outline: 3px solid var(--accent); }
+.bubble-row:is(.basis, .flash, .moc-on, :focus-visible) .bubble.gone { max-width: none; padding-inline: 6px; margin-inline: -6px; white-space: nowrap; }   /* Room for the ring; the words stay where they are. */
 @media (pointer: coarse) {
   .editor { position: relative; z-index: 1; }   /* Above the enlarged touch layer of the line below, which took the lower edge of its buttons. */
   .media .media-meta { min-height: 36px; align-content: center; }
