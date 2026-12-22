@@ -14,7 +14,7 @@ Chủ dự án đã thử Lab ở cổng 8780 sau khi khởi động lại bằn
 
 Reviewer chưa nhận `0842cdc` vì ba lỗi giao diện, rồi nghiệm thu `11c2640` ([công cụ đo](../.local/reviewer-9435/)). Trong phiên mới, cả 66 phần gồm chữ, ảnh, tệp, ghi âm và video đều tới đủ hai bộ thử. Đổi A sang B rồi về A đạt 64/64 phép kiểm. Kho cũ mở được, mốc giữ nguyên và nội dung từng bị chặn vẫn bị che. Bộ kiểm có sẵn đạt 122/122 bài Python Lab và 3 bộ JS. Designer tự báo hồi quy trình duyệt 172/172. `test_component_identity.py` nằm ngoài bộ 122, có 3/6 bài lỗi vì còn gọi hàm quyền đã bỏ.
 
-Ba điểm không chặn còn lại là hộp sửa tin có thể khuất nút Lưu, menu tin đổi chỗ khi có tin mới, và ảnh lớn đang mở không tự đóng khi tin bị thu hồi. Chưa kiểm trên Edge, Windows và màn cảm ứng thật. Chờ chủ dự án đồng ý chuyển cổng 8780 sang bản mới và chốt Safeguard có giữ nội dung tin đã thu hồi hay không, trong lúc chờ vẫn gỡ nội dung. Vision chưa đổi.
+Theo #9486, Designer sửa nốt ba lỗi nhỏ ở `8635b9a`: hộp sửa tin khuất nút Lưu, menu tin đổi chỗ khi có tin mới, và ảnh lớn không tự đóng khi tin bị thu hồi. Reviewer nghiệm thu `8635b9a`, hộp sửa hiện trọn 120/120 lần và menu đứng yên 38/38 cảnh. Lead chạy lại đạt 122/122 bài Python Lab và 3 bộ JS. Ba góp ý không chặn chưa làm: phiên rất dài mở lại thì dải mốc đứng ở mốc 1, con trỏ nằm ở đầu tin khi sửa, và cửa sổ rất thấp làm khuất mép trên hộp sửa. Chưa kiểm trên Edge, Windows, màn cảm ứng thật và Core thật. Chờ chủ dự án đồng ý chuyển cổng 8780 sang `8635b9a` và chốt Safeguard có giữ nội dung tin đã thu hồi hay không, trong lúc chờ vẫn gỡ nội dung. Vision chưa đổi.
 
 Theo định hướng ở #9474, sau khi chủ dự án chốt Lab sẽ bổ sung Evaluation rồi mới đến Core. Bước đầu không bắt buộc tiếng Việt. Chưa có lệnh bắt đầu Evaluation hoặc Core.
 
