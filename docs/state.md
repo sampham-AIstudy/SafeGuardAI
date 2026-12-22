@@ -6,7 +6,7 @@ Mục tiêu theo [Vision](vision.md): Safeguard tự nhận biết, liên kết 
 |---|---|---|
 | Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn. Các kết luận nghiên cứu bị rơi đã được đưa lại ở `92bca38` | Đã xong, cả phần ngoài Git (#9676) |
 | Lab | Tạm khép (#9597). Dùng được, chỉ có Chat vì chưa có Core | Phát sinh thì làm tiếp |
-| Evaluation | Có bộ đo từng kỹ năng. Ưu tiên tìm bộ công khai cho phần còn thiếu, chỉ tự xây khi đã tìm kỹ mà không có (#9682) | Đã khảo sát và kiểm chéo (`5a04755`), đã lập bảng 19 kiểu lừa đảo (`e30ae56`). Đang chuẩn bị lượt chấm thử 8 cuộc do agent trong team chấm (#9753). Chờ chủ dự án chốt hướng cho các kiểu còn thiếu |
+| Evaluation | Có bộ đo từng kỹ năng. Ưu tiên tìm bộ công khai cho phần còn thiếu, chỉ tự xây khi đã tìm kỹ mà không có (#9682) | Đã khảo sát và kiểm chéo (`5a04755`), đã lập bảng 19 kiểu lừa đảo (`e30ae56`). Đã chấm thử 8 cuộc bằng agent (`322cc2b`), phải viết rõ lại tiêu chí trước khi mở rộng. Chờ chủ dự án chốt hướng cho các kiểu còn thiếu |
 | Core | Chưa có mã mới | Sau Evaluation, chờ lệnh bắt đầu |
 
 Thứ tự Lab, Evaluation rồi Core do chủ dự án chốt ở #9474. Bước đầu của Evaluation không bắt buộc tiếng Việt, ưu tiên đo đúng năng lực (#9474). Tệp này không cấp quyền bắt đầu hay chạy tiếp việc nào.
@@ -47,6 +47,7 @@ Bản chủ dự án đang dùng ở cổng 8780 là `c60483a`, chế độ thư
 - **Bộ cần xin quyền, theo hồ sơ:** FraudRecon rộng nhất nhưng tiếng Trung. ScamBranch có cặp sát nhưng là tiếng Ấn pha Anh. COVA-X tiếng Anh, có tình cảm và đầu tư, phải viết thư cho tác giả, chưa thấy ca lành. Chưa xin bộ nào. Lead đề xuất tạm không xin ScamBranch, Researcher đánh giá nên xem khi cần cặp sát.
 - **Chưa thấy:** tin sửa hoặc thu hồi gắn với cảnh báo, chat kèm biên lai và kết cục cùng vụ, mốc thiệt hại ngoài đời. Phần xét lại dừng vì hết giờ, phải tìm nốt trước khi tự xây phần đó.
 - **Ngôn ngữ của người chấm (#9753):** nhóm của chủ dự án chỉ đọc tiếng Việt. Dữ liệu tiếng khác do agent trong team chấm. Phải ghi rõ đó là nhãn do mô hình chấm, không gọi là nhãn người và không dùng thay kiểm chứng của người.
+- **Kết quả chấm thử 8 cuộc (#9764):** [trang kết quả](topics/evaluation/pilot-9753.md). Reviewer và Engineer chấm, Researcher kiểm chéo. Hai bên trùng tin đầu đủ căn cứ ở 7/7 cuộc có cảnh báo, trùng kết luận cuối 7/8. Cả hai trái nhãn người ở một ca lành, nên 0/2 cặp lừa và lành được cả hai chấm đúng. Mẫu nhỏ, là nhãn do mô hình chấm, chưa đo Core. Lead đọc lại hai ca lành: cần tách "đáng nhắc nguy cơ" khỏi "kết luận là lừa" trước khi dùng SEConvo đo báo nhầm.
 - **Không theo các bộ phải xin quyền:** FraudRecon bỏ vì không có người đọc tiếng Trung. COVA-X không xin, chủ dự án cho rằng tác giả thường không duyệt (#9753).
 - **Chờ chủ dự án:** hướng cho các kiểu còn thiếu, ngưỡng báo nhầm, có nới giới hạn cho bộ có lời người thật hay không. Chưa thiết kế hay viết hội thoại tự xây nào.
 - **Người chấm (#9670):** ít nhất bốn người, có thể hơn, và có người có thể không chấm hết. Lead đề xuất chia thành đợt 6 cặp, mỗi hội thoại hai người chấm riêng, nhắm 4 đợt và chấm thử một đợt trước. Chủ dự án chưa duyệt cách chia này, và nó tạm dừng theo #9682.
