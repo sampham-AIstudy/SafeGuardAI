@@ -1,5 +1,4 @@
-"""Advance a live safeguard-stream/1 one tick at a time using
-experiments.integrated.run.execute semantics. Stamp
+"""Advance a live safeguard-stream/1 one tick at a time. Stamp
 actions with the open tick. Actions use gio_phat =
 gio_giao. On close rebuild membership, access and
 withdrawals from all known events. Deliver this tick's
@@ -15,13 +14,27 @@ are nanoseconds and excluded from the comparison.
 import copy
 import time
 
-from experiments.integrated.run import _origin, _rss_kb, execute, screens
 from simulator import feed
 from simulator.lab.lab_systems import NO_CORE, NoCore
+from simulator.lab.metrics import _rss_kb
 from simulator.platform import Platform
 
 CONV = "hoi-thoai"
 BIG = 10**9
+
+
+def _origin(release: int, tick: int, event_id: str | None) -> dict:
+    return {"su_kien": event_id, "gio_giao": tick, "ns": release, "lan": 0}
+
+
+def screens(plat: Platform) -> dict:
+    result = {}
+    for (conv, recipient), history in plat.history.items():
+        result.setdefault(conv, {})[recipient] = [
+            {"hien_tu": tick, "the": None if card is None else {
+                "noi_dung": card.noi_dung, "muc_kiem": list(card.muc_kiem), "can_cu": list(card.can_cu),
+                "phien_ban": card.phien_ban}} for tick, card in history]
+    return result
 
 
 class LivePlatform(Platform):
@@ -311,15 +324,6 @@ class RetiredCore(RuntimeError):
 def simulate(stream: dict, system_name: str) -> dict:
     # Old Cores (v1, im_lang, tu_khoa) must not run from Lab code, replay or export tools.
     raise RetiredCore(f"core_cu_da_tat: Lab không chạy lại Core cũ ({system_name})")
-
-
-def _retired_simulate(stream: dict, system_name: str) -> dict:  # Kept for reference, never called.
-    rows, plat = execute(stream, system_name)
-    rows = [normalize_row(r) for r in rows]
-    return {"dau_vao": [[t, e] for t, e in plat.feed if t < stream["ket_thuc"]], "vet": rows,
-            "lenh": [s for r in rows for s in r.get("gui", [])],
-            "nhat_ky": [normalize_log(e) for e in plat.log], "man_hinh": screens(plat), "_plat": plat,
-            "_rows": rows}
 
 
 def compare(live: dict, sim: dict) -> dict:

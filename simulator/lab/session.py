@@ -15,10 +15,9 @@ import threading
 import time
 
 from simulator import feed
-from simulator.lab.engine import CONV, Engine, _clean_config, compare, live_view, normalize_row, simulate
+from simulator.lab.engine import CONV, Engine, normalize_row
 from simulator.lab.lab_systems import NO_CORE, RecordedSystem
 from simulator.messaging import protocol
-from simulator.messaging import replay as platform_replay
 from simulator.messaging.project import V1Projection
 from simulator.messaging.state import SAFEGUARD, PlatformState
 
@@ -960,41 +959,6 @@ class Session:
         """Retired. Replay ran a retired system over the pre-gate stream; saved replays stay readable."""
         raise Refused("core_cu_da_tat", 410)
 
-    def _retired_replay(self, system: str) -> dict:
-        """Former replay, kept unchanged for reference and never called by the Lab.
-        """
-        stream = self.engine.stream()
-        platform = None
-        if self.rich:
-            exported = self.export_platform(stream["ket_thuc"])
-            platform = self._platform_check(exported, platform_replay.run(exported, system), stream)
-            sim = platform.pop("_sim") or simulate(stream, system)
-            saved_stream = {"v1": stream, "nen_tang": self.export_platform(stream["ket_thuc"], with_bytes=False)}
-        else:
-            sim = simulate(stream, system)
-            saved_stream = stream
-        live = live_view(self.engine)
-        report = compare(live, sim) if system == self.system else None
-        if report is not None and platform is not None:
-            report["nen_tang"] = platform
-            report["khop"] = report["khop"] and platform["khop"]
-        browser = self.environment_report()
-        rid = f"{self.id}-pl{1 + self.store.db.execute('SELECT COUNT(*) FROM phat_lai WHERE phien=?', (self.id,)).fetchone()[0]}"
-        plat = sim["_plat"]
-        result = {"vet": sim["_rows"],
-                  "nhat_ky": sim["nhat_ky"], "man_hinh": sim["man_hinh"], "tuong_duong": report,
-                  "rieng_moi_truong": browser,
-                  "so_sanh_he": None if report else _system_diff(live, sim)}
-        if platform is not None:
-            result["nen_tang"] = platform
-        result["vet_dau_vao"] = _row_inputs(sim["_rows"], plat.feed)
-        self.store.db.execute("INSERT INTO phat_lai VALUES (?,?,?,?,?,?,?)",
-                              (rid, self.id, system, time.time_ns(), stream["ket_thuc"], _dumps(saved_stream),
-                               _dumps(result)))
-        return {"id": rid, "he": system, "ket_thuc": stream["ket_thuc"], "tuong_duong": _brief(report),
-                "so_sanh_he": result["so_sanh_he"],
-                **({"nen_tang": _brief_platform(platform)} if platform is not None else {})}
-
     def _platform_check(self, exported: dict, result: dict, stream: dict) -> dict:
         """Group D checks whether independent replay reproduces the V1 stream, platform truth and file bytes."""
         end = exported["ket_thuc"]
@@ -1070,28 +1034,3 @@ def _first_event_diff(left: list, right: list) -> dict | None:
         if a != b:
             return {"vi_tri": index, "phien": a, "phat_lai": b}
     return None
-
-
-def _system_diff(live: dict, sim: dict) -> dict:
-    """Require identical inputs across systems and count decisions and commands for comparison."""
-    def count(view):
-        accepted = [e for e in view["nhat_ky"] if e["chap_nhan"]]
-        return {"luot": len(view["vet"]), "lenh": len(view["lenh"]), "lenh_duoc_nhan": len(accepted),
-                "tao": sum(e["lenh"]["hanh_dong"] == "tao" for e in accepted)}
-    return {"dau_vao_giong_nhau": live["dau_vao"] == sim["dau_vao"], "phien": count(live), "phat_lai": count(sim)}
-
-
-def _row_inputs(rows: list, feed_entries: list) -> list:
-    """Pair Simulator trace rows with actual events in delivery order."""
-    out, index = [], 0
-    for row in rows:
-        if row["loai"] == "hen_gio":
-            out.append(None)
-            continue
-        if row.get("su_kien") is None:
-            out.append(None)
-            continue
-        # Each event has one contiguous trace entry including errors.
-        out.append(feed_entries[index][1])
-        index += 1
-    return out

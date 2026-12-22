@@ -24,7 +24,7 @@ import time
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, quote, urlparse
 
-from experiments.integrated.run import percentiles
+from simulator.lab.metrics import percentiles
 from simulator.lab.core_runs import NORMAL, Runs
 from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions

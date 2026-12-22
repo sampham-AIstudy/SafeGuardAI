@@ -10,6 +10,8 @@ import base64
 import hashlib
 import json
 import secrets
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -980,16 +982,32 @@ class RetiredSystemTest(Base):
             db.execute("UPDATE vet SET du_lieu=? WHERE phien=? AND so=?", (json.dumps(row, ensure_ascii=False), s.id, so))
             db.execute("UPDATE phien SET he='v1' WHERE id=?", (s.id,))
         self.lab.close()
-        with mock.patch("experiments.integrated.v1.V1.__init__", side_effect=AssertionError("V1 ran")), \
-                mock.patch("experiments.integrated.baselines.Silent.__init__", side_effect=AssertionError("ran")):
-            self.lab = self.open_lab()
-            with self.lab.lock:
-                s = self.lab.session(s.id)
-                card = s.engine.screen_entry("A")
-                s.send("B", "Tin mới sau khi mở lại", "rq-2")
-            self.lab.tick_now(s.id, 2)
-            with self.lab.lock:
-                block = self.lab.runs.core_block(s)
+        # An isolated interpreter also catches imports at Lab startup, before any tests run.
+        probe = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from simulator.lab.server import Lab
+
+lab = Lab(sys.argv[2], run_clock=False)
+try:
+    session = lab.session(sys.argv[3])
+    assert session.legacy and session.engine.screen_entry("A")
+finally:
+    lab.close()
+forbidden = ("experiments", "simulator.lab.v2_", "simulator.lab.v3_", "simulator.lab.v4_")
+loaded = [name for name in sys.modules if name.startswith(forbidden)]
+assert not loaded, loaded
+"""
+        subprocess.run([sys.executable, "-I", "-B", "-c", probe, str(Path(__file__).resolve().parents[2]),
+                        self.db, s.id], check=True)
+        self.lab = self.open_lab()
+        with self.lab.lock:
+            s = self.lab.session(s.id)
+            card = s.engine.screen_entry("A")
+            s.send("B", "Tin mới sau khi mở lại", "rq-2")
+        self.lab.tick_now(s.id, 2)
+        with self.lab.lock:
+            block = self.lab.runs.core_block(s)
         self.assertTrue(s.legacy)
         self.assertEqual(card["the"]["noi_dung"], "Thẻ đã lưu (kiểm kỹ thuật)")
         self.assertEqual(block["core_cu"], {"ma": "v1", "kha_dung": False, "ly_do": "core_cu_da_tat"})

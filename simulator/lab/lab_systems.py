@@ -8,11 +8,17 @@ row get no command.
 """
 
 from collections import deque
+from dataclasses import dataclass
 
-from experiments.integrated.core import Output
 
 NO_CORE = "khong_core"
 RETIRED_NOTE = "core_cu_da_tat"
+
+
+@dataclass
+class Output:
+    commands: list
+    trace: dict
 
 
 class NoCore:
