@@ -1,6 +1,6 @@
 # Ranh giới xử lý dữ liệu
 
-Safeguard hướng tới tích hợp phía máy chủ với nhà vận hành. [Sessions](../../lab/session-contract.md) mô phỏng giao đủ phần của tin mới ở đúng mốc. Không còn lựa chọn cho phép hoặc cấm đọc từng phần khi gửi. Quyền điều khiển Lab, khả năng xem Chat từng vai và điều kiện truy cập dữ liệu ngoài Lab là ba việc riêng.
+Safeguard hướng tới tích hợp phía máy chủ với nhà vận hành. [Sessions](../../lab/session-contract.md) mô phỏng giao đủ phần của tin mới ở đúng mốc. Không còn lựa chọn cho phép hoặc cấm đọc từng phần khi gửi. Quyền điều khiển Lab, khả năng xem Chat từng vai và điều kiện truy cập dữ liệu ngoài Sessions là ba việc riêng.
 
 ## Dữ liệu nhạy cảm, bản gốc và lịch sử
 

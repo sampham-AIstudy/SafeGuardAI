@@ -17,7 +17,7 @@ python3 -m simulator.lab --port 8780 --db ../../lab-thu-nguoi-dung/lab.sqlite3
 
 - Bản này là `c60483a`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
 - Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ. Lab đang chạy nền thì đường dẫn nằm trong những dòng đầu của `.local/lab-thu-nguoi-dung/may-chu.log`. Không gửi đường dẫn này cho ai.
-- **Không chạy lệnh này khi Lab đang mở.** Máy chủ thứ hai sẽ tự sang cổng khác và ghi vào cùng kho phiên.
+- **Không chạy lệnh này khi Lab đang mở.** Máy chủ thứ hai sẽ tự sang cổng khác và ghi vào cùng kho phiên. Chương trình chưa chặn việc này, một bên có thể báo lỗi và hiện hội thoại cũ.
 
 ## Chạy Lab mới
 
@@ -67,7 +67,7 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 - Kết quả dựng lại cho tin cũ được ghi riêng theo từng bản, không đẩy cảnh báo mới vào Chat (#9205).
 - Giữ phông Inconsolata (#9386) và giao diện hiện tại.
 
-Đây là phạm vi dữ liệu trong Lab mô phỏng. Không suy ra quyền dùng dữ liệu ngoài Lab. [Định hướng Core](../core/direction.md) xét quan hệ trong từng hội thoại.
+Đây là phạm vi dữ liệu trong Lab mô phỏng. Không suy ra quyền dùng dữ liệu ngoài Sessions. [Định hướng Core](../core/direction.md) xét quan hệ trong từng hội thoại.
 
 ## Yêu cầu khi hiển thị và kiểm
 

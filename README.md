@@ -34,7 +34,7 @@ flowchart TD
 | **Lab › Sessions** | Mô phỏng nền tảng nhắn tin. Quản lý tin, phiên bản và phần đính kèm. Quyết định có cảnh báo không, cảnh báo ai và lúc nào. | Phiên chạy đẹp chưa chứng minh năng lực. Đã phát lệnh, thẻ đã hiện, người dùng đã đọc và đã tránh thiệt hại là bốn điều khác nhau. |
 | **Sessions › Messages** | Tạo tình huống: đóng vai, nhắn, sửa, thu hồi. Màn hình hiện ghi là "Chat". | Tình huống là hư cấu, không cho biết tần suất ngoài đời. |
 | **Sessions › Inspector** | Cho thấy Core đã nhận gì, trả gì và dựa vào đâu, tại từng mốc. | Chỉ hiện điều hệ thống ghi lại, không phải mọi điều diễn ra trong mô hình. |
-| **Lab › Evaluations** | Đo Core trên các benchmark đáng tin và phù hợp với điều cần đo. Giấu đáp án, cố định bài, chấm và so với cách làm đơn giản. | Benchmark uy tín vẫn có thể không đo đúng việc. [Bài đo kỹ năng](docs/evaluation/README.md) chưa chứng minh hệ tự nhận ra nguy cơ trong hội thoại. |
+| **Lab › Evaluations** | Mục tiêu là đo Core trên các benchmark đáng tin và phù hợp với điều cần đo. Không gửi đáp án cho hệ được chấm, cố định bài, chấm và so với cách làm đơn giản. | Mười bộ đang nối chưa bộ nào đủ cả hai điều đó cho việc nhận ra lừa đảo. [Bài đo kỹ năng](docs/evaluation/README.md) chưa chứng minh hệ tự nhận ra nguy cơ trong hội thoại. |
 
 Cùng một bản Core phải chạy được ở cả Sessions và Evaluations. Hiện hai bên chưa dùng chung đầu vào.
 

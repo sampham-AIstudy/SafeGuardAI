@@ -1,4 +1,4 @@
-# Bộ chạy Evaluation `eval-suite/1` · vận hành
+# Bộ chạy Evaluations `eval-suite/1` · vận hành
 
 Bộ chạy đo một hệ bất kỳ trên các benchmark ở `.local/evaluation/`, độc lập với Core. Nó không gọi mô hình. Hệ được đo là một chương trình riêng, nhận đầu vào và trả dự đoán qua dòng JSON. Ranh giới giữa các phần được chốt trong [CONTRACT.md](CONTRACT.md).
 
@@ -19,7 +19,7 @@ flowchart LR
 
 ## Môi trường
 
-Chạy từ gốc dự án. Evaluation dùng môi trường Pixi riêng trong `evaluation/suite/` với Python 3.12, `pyarrow` và `ujson`. Tên `default` dưới đây thuộc môi trường này. Lab dùng môi trường `lab` ở gốc dự án.
+Chạy từ gốc dự án. Evaluations dùng môi trường Pixi riêng trong `evaluation/suite/` với Python 3.12, `pyarrow` và `ujson`. Tên `default` dưới đây thuộc môi trường này. Sessions dùng môi trường `lab` ở gốc dự án.
 
 ```bash
 pixi install --locked --manifest-path evaluation/suite/pixi.toml
@@ -147,7 +147,7 @@ Từ gốc dự án, lệnh sau chạy đủ **116 bài** của Evaluation. Cầ
 pixi run --locked --manifest-path evaluation/suite/pixi.toml test
 ```
 
-Để chỉ kiểm **43 bài của bộ chạy**, thay `test` bằng `test-runner`. Lệnh `pixi run --locked -e lab test` ở gốc kiểm Lab, nhắn tin và JavaScript riêng.
+Để chỉ kiểm **43 bài của bộ chạy**, thay `test` bằng `test-runner`. Lệnh `pixi run --locked -e lab test` ở gốc kiểm Sessions, nhắn tin và JavaScript riêng.
 
 Có thể dùng Python của Evaluation để xem tên từng bài trong cả bốn phần.
 

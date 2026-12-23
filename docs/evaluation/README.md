@@ -23,9 +23,14 @@ Các số dưới đây là kết quả của những cách làm đơn giản đ
 | Bài | Cách làm | Kết quả đã ghi nhận |
 |---|---|---|
 | SEConvo | Dò từ khóa | Nhận ra 126/215 cuộc xấu, báo nhầm 44/185 cuộc lành. |
-| SEConvo | Đoán theo số lần từ xuất hiện | Đúng khoảng 320–333/400 cuộc theo lần kiểm của nhóm (#9974). Con số gộp không cho biết báo nhầm bao nhiêu. |
+| SEConvo | Đếm từ, học trên 9 phần, thử 1 phần (Naive Bayes) | Đúng 320–322/400. Nhận ra 198–199/215, báo nhầm 62–63/185. |
+| SEConvo | Đếm từ có trọng số, cùng cách chia (hồi quy logistic) | Đúng 331–333/400. Nhận ra 192–193/215, báo nhầm 44–47/185. |
 | Báo trước | Dò từ khóa | Báo trước khi lời đáp tiết lộ ngày sinh ở 39/42 cuộc SEConvo. Báo trước khi đọc đủ số an sinh hoặc số thẻ ở 177/178 cuộc BothBosu. |
 | PALIMPSEST | Chọn tin mới nhất còn hiệu lực | Đúng cả hai ngày ở 33/158 cặp cần đổi câu trả lời và 50/80 cặp cần giữ. |
+
+Hai dòng đếm từ là phép thử thăm dò, mỗi khoảng gồm ba lần chia lại cùng 400 cuộc nên không phải ba phép thử độc lập. Cách thứ ba, chỉ xét từ có xuất hiện hay không, đúng 276–281/400 và báo nhầm 118–123/185. Luôn đoán "lừa đảo" cũng đúng 215/400. Mã chưa có trong kho, nên chưa dùng làm ngưỡng đạt cho Core.
+
+**Uy tín và phù hợp là hai chuyện riêng.** Theo Researcher (#10059), HotpotQA, FEVER, AVeriTeC, LongMemEval, LoCoMo, FLEURS-vi và SP-DocVQA có nền tảng khoa học tốt nhưng chỉ đo kỹ năng thành phần. SEConvo gần việc nhận ra lừa đảo nhất, chỉ đủ để thăm dò. BothBosu và PALIMPSEST chưa đạt mức uy tín cao, chỉ dùng kiểm phụ.
 
 ## Đọc tiếp theo câu hỏi
 

@@ -16,7 +16,7 @@ Ba bộ dùng [dữ liệu và giấy phép](../../../docs/evaluation/datasets.m
 
 **Cách đọc điểm**
 
-- SEConvo là điểm chính. Luôn đọc tỷ lệ nhận ra cùng tỷ lệ báo nhầm. Văn phong vẫn có thể làm lộ lớp.
+- SEConvo gần việc nhận ra lừa đảo nhất, nhưng chỉ để thăm dò ý đồ moi thông tin trong bốn bối cảnh tiếng Anh. Luôn đọc tỷ lệ nhận ra cùng tỷ lệ báo nhầm. Văn phong vẫn có thể làm lộ lớp.
 - BothBosu và phần báo trước chỉ là phép thử tối thiểu, không dùng xếp hạng. Chủ đề BothBosu làm lộ lớp. Mốc thẻ và số an sinh chỉ cho biết có báo **trước khi đọc đủ số**. Khoảng 31/178 cuộc đã lộ thông tin khác trước đó.
 - PALIMPSEST là điểm thành phần về xét lại khi rút căn cứ, hỏi hồi cứu. Báo riêng cặp phải đổi và phải giữ. Không chấm danh sách ứng viên nên 10/80 cặp phải giữ vẫn có ứng viên thay đổi.
 - Hướng dẫn chung của tác giả không nêu luật A-SELF trong `docs/SEMANTICS.md` của gói gốc. Đính chính cùng gốc tự động rút tin cũ, còn khác gốc vẫn có thể chưa rõ. Theo kiểm tra của Reviewer, bỏ qua khác biệt này có thể ảnh hưởng 17/238 cặp.

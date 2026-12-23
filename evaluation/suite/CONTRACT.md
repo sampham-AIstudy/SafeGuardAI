@@ -174,7 +174,7 @@ Dùng để phát lại theo thứ tự cho hệ nhận sự kiện nền tảng
  "checkpoints": [{"id": "q1", "after": "p7", "task_key": "t-…", "payload": {…}}]}
 ```
 
-- `hu_cau` là `false`: dữ liệu benchmark không phải hội thoại hư cấu của Lab, nên luồng không được nạp vào Messaging Platform.
+- `hu_cau` là `false`: dữ liệu benchmark không phải hội thoại hư cấu của Sessions, nên luồng không được nạp vào Messaging Platform.
 - Mốc hỏi `checkpoints` không phải sự kiện nền tảng. Đó là lúc Evaluation yêu cầu hệ trả lời.
 - Bộ chuyển thể chung `generic-single/1` của Engineer chỉ dùng khi module không có `events()`. Kết quả qua chuyển thể luôn được ghi là "bản chuyển thể", không phải điểm theo thước gốc.
 
