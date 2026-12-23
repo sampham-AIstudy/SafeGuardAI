@@ -52,9 +52,10 @@ class Reports(unittest.TestCase):
                     self.safe(page)
                     self.assertIn("Chưa đo", page)
                     self.assertIn("0 USD", page)
+                    self.assertNotIn("Ẩn mã lượt", page)
                     for name in bench.conditions[cid].metrics:
                         self.assertIn(name, page)
-        self.assertEqual(count, 11)
+        self.assertEqual(count, 15)
 
     def test_longmem_protocol_and_scorer_are_separate(self):
         for cid in ("s", "m", "oracle"):
@@ -106,6 +107,31 @@ class Reports(unittest.TestCase):
         page = render_run(a)
         for text in ("0 / 4 mục", "Thiếu kho", "Chưa đo", "Sự kiện chuyển thể", "Quá hạn"):
             self.assertIn(text, page)
+
+    def test_early_warning_never_without_false_alarms(self):
+        for bid, name in (("seconvo", "before_date"), ("bothbosu", "before_number"), ("bothbosu", "before_date")):
+            with self.subTest(bid=bid, name=name):
+                a, b = [fixture(bid, "stream", side) for side in "ab"]
+                for r, alarms in ((a, 5), (b, 0)):
+                    r["run"]["interface"]["kind"] = "events"
+                    r["score"]["metrics"][name] = dict(value=1.0, numerator=2, denominator=2)
+                    r["score"]["metrics"]["seconvo_any_fpr"] = dict(value=alarms/7, numerator=alarms, denominator=7)
+                cells = [c for c in render_run(a).split("<td>") if "2 / 2 mục" in c]
+                self.assertEqual(len(cells), 1)
+                self.assertIn("5 / 7 mục", cells[0].split("</td>")[0])
+                self.assertIn("Hỏi sau từng tin", render_run(a))
+                result = pair(a, b)
+                result.update(metric=name, direction="higher_is_better")
+                page = render_compare(result, a, b)
+                self.safe(page)
+                head = page.split("Trạng thái theo cặp")[0]
+                for text in ("5 / 7 mục", "0 / 7 mục"):
+                    self.assertIn(text, head)
+                a["score"]["metrics"]["seconvo_any_fpr"] = dict(value=None, reason=PRIVATE)
+                page = render_run(a)
+                self.safe(page)
+                self.assertNotIn("2 / 2 mục", page)
+                self.assertIn("Mẫu thiếu cuộc lành SEConvo", page)
 
     def test_pair_cer_and_guard(self):
         a, b = [fixture("fleurs-vi", "test", i) for i in "ab"]

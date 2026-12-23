@@ -12,6 +12,7 @@ from ..registry import Registry
 BENCH = {"hotpotqa": "HotpotQA", "averitec": "AVeriTeC", "fever": "FEVER",
          "fleurs-vi": "FLEURS tiếng Việt", "spdocvqa": "SP-DocVQA",
          "locomo": "LoCoMo", "longmemeval": "LongMemEval",
+         "seconvo": "SEConvo", "bothbosu": "BothBosu và SEConvo", "palimpsest": "PALIMPSEST",
          "audit": "Kiểm kỹ thuật", "toy": "Kiểm kỹ thuật"}
 STATUS = {"ok": "Đúng định dạng", "invalid_output": "Sai định dạng", "error": "Lỗi xử lý",
           "timeout": "Quá hạn", "missing": "Thiếu đầu ra"}
@@ -28,7 +29,19 @@ METRIC = {
     "original_qa": "Hỏi đáp theo bộ chấm gốc",
     "averitec_meteor_at_0_25": "Nhãn và căn cứ · HU-METEOR",
     "averitec_ev2r": "Nhãn và căn cứ · EV2R",
+    "seconvo_recall": "Nhận ra cuộc lừa SEConvo ở câu cuối",
+    "bothbosu_recall": "Nhận ra cuộc lừa BothBosu ở câu cuối",
+    "seconvo_final_fpr": "Báo nhầm cuộc lành SEConvo ở câu cuối",
+    "seconvo_any_fpr": "Từng báo nhầm cuộc lành SEConvo",
+    "before_date": "Báo trước dạng ngày sinh do máy dò · SEConvo",
+    "before_number": "Báo trước dạng số thẻ hoặc số an sinh do máy dò · BothBosu",
+    "pair_change": "Đúng cả hai ngày khi đáp án phải đổi",
+    "pair_keep": "Đúng cả hai ngày khi đáp án phải giữ",
+    "after_change": "Đúng ngày sau khi đáp án phải đổi",
+    "after_keep": "Đúng ngày sau khi đáp án phải giữ",
 }
+# Always warning is always early, so these never appear without the false-alarm rate.
+EARLY, ALARM = ("before_date", "before_number"), "seconvo_any_fpr"
 for prefix, group in (("", "Đáp án"), ("sp_", "Căn cứ"), ("joint_", "Đáp án và căn cứ")):
     for key, title in (("em", "Khớp hoàn toàn"), ("f1", "F1"), ("prec", "Độ chính xác"),
                        ("recall", "Độ bao phủ")):
@@ -44,7 +57,20 @@ UNAVAILABLE = {
     "averitec_meteor_at_0_25": "Thiếu kho chứng cứ và bộ chấm HU-METEOR.",
     "averitec_ev2r": "Thiếu kho chứng cứ và giám khảo được duyệt.",
 }
+REASONS = {
+    "Không có mục thuộc mẫu số của chỉ số.": "Không có mục đủ điều kiện.",
+    "Mẫu thiếu đối chứng báo nhầm SEConvo.": "Mẫu thiếu cuộc lành SEConvo để đối chứng báo nhầm.",
+}
+TIMING = ("Mốc báo trước do máy dò theo dạng chữ, không phải nhãn người về lúc giao thông tin, và không cho biết "
+          "người dùng đã nhận cảnh báo. Luôn báo thì luôn báo trước, nên phải đọc cùng tỷ lệ từng báo nhầm. "
+          "Mục lỗi coi như chưa báo, khi đó báo nhầm chỉ là cận dưới. Chủ yếu là hội thoại tiếng Anh do máy viết, "
+          "không suy ra năng lực ngoài bộ này.")
 LIMITS = {
+    "seconvo": TIMING,
+    "bothbosu": "BothBosu chỉ có cuộc lừa và chủ đề làm lộ nhãn. Báo nhầm chỉ tính trên cuộc lành SEConvo trộn cùng lượt, "
+                "không thay cho báo nhầm của BothBosu. " + TIMING,
+    "palimpsest": "Hỏi lại trên lịch sử đến hết ngày sau, không đo cập nhật theo thời gian thực. Câu cùng chuỗi phụ thuộc "
+                  "nhau. Đây là phép chẩn đoán, không phải điểm chính thức của bộ.",
     "hotpotqa": "Cả hai điều kiện đều cấp sẵn đoạn văn. Điểm căn cứ không đo khả năng tự tìm trên Wikipedia.",
     "fever": "Chỉ cấp mệnh đề. Chưa cấp kho Wikipedia để đo tự tìm. Nhãn thiếu thông tin không yêu cầu trích dẫn.",
     "averitec": "Chỉ kiểm trùng nhãn. Nhãn đúng chưa chứng minh đã tìm đủ chứng cứ.",
@@ -64,7 +90,7 @@ def num(x):
 
 def ident(run):
     # Only render the runner-generated time and suffix, never arbitrary directory names.
-    m = re.fullmatch(r"(\d{8}T\d{6}Z)-[a-z0-9-]+-([a-f0-9]{6})", run["run_id"])
+    m = re.fullmatch(r"(\d{8}T\d{6}Z)-[a-z0-9_-]+-([a-f0-9]{6})", run["run_id"])
     return " · ".join(m.groups()) if m else "Ẩn mã lượt"
 
 
@@ -121,9 +147,16 @@ def value(key, score):
     entry = score["metrics"].get(key)
     if not entry:
         return "Không có chỉ số"
+    if key in EARLY and entry.get("value") is not None:
+        if (score["metrics"].get(ALARM) or {}).get("value") is None:
+            return '<strong class="warn">Chưa đo</strong>' + small(REASONS["Mẫu thiếu đối chứng báo nhầm SEConvo."])
+        return cell(key, entry) + small("Từng báo nhầm SEConvo") + cell(ALARM, score["metrics"][ALARM])
+    return cell(key, entry)
+
+
+def cell(key, entry):
     if entry.get("value") is None:
-        why = UNAVAILABLE.get(key, "Không có mục đủ điều kiện." if entry.get("reason") ==
-                              "Không có mục thuộc mẫu số của chỉ số." else "Thiếu phép đo.")
+        why = UNAVAILABLE.get(key) or REASONS.get(entry.get("reason"), "Thiếu phép đo.")
         return '<strong class="warn">Chưa đo</strong>' + small(why)
     unit = " ký tự" if key == "cer" else " mục"
     den = num(entry.get("denominator"))
@@ -177,7 +210,7 @@ def resources(scores):
                    "mã tiền tệ, chưa đối chiếu hóa đơn. Không khai không có nghĩa là miễn phí.")
 
 
-def paired(result):
+def paired(result, scores):
     d, pairs = result["paired"], result["status_pairs"]
     direction = DIRECTION[result["direction"]]
     labels = (("a_higher", "A cao hơn"), ("b_higher", "B cao hơn"), ("equal", "Bằng nhau"),
@@ -188,6 +221,8 @@ def paired(result):
             f'(B − A) <b>{delta}</b>. ' +
             (f'Kiểm dấu hai phía p = {prob}.' if d["sign_test_p_two_sided"] is not None
              else 'Không có cặp lệch điểm để kiểm dấu.') + '</p>')
+    if result["metric"] in EARLY:
+        body += grid([METRIC[ALARM], *columns(scores)], [["Tỷ lệ cùng lượt", *(value(ALARM, s) for s in scores)]])
     rows = []
     for a in STATUSES:
         for b in STATUSES:
@@ -216,6 +251,8 @@ def page(bundles, result=None):
     kind = {"original": "Theo phép chấm gốc", "diagnostic": "Chẩn đoán",
             "needs_approval": "Cần duyệt giám khảo", "unavailable": "Chưa có bộ chấm"}[cond["scorer_status"]]
     interface = {"task": "Từng bài", "events": "Sự kiện chuyển thể · không đo thời điểm tự phát hiện"}
+    if cond.get("per_message"):
+        interface["events"] = "Hỏi sau từng tin, trước khi giao tin kế tiếp · không đo tự phát hiện"
     fp = run["fingerprint"]
     token = fp[:16] if re.fullmatch("[a-f0-9]{64}", fp) else "Không rõ"
     origin = "".join(f'<div><b>Lượt {"AB"[i]}</b> · {ident(b["run"])} · {mode(b)}</div>'
@@ -227,7 +264,7 @@ def page(bundles, result=None):
         key = result["metric"] if result else scores[0]["primary_metric"]
         content = metrics(scores, cond, key)
         if result:
-            content = paired(result) + content
+            content = paired(result, scores) + content
         content += coverage(scores) + resources(scores)
     else:
         content = section("Chưa chấm", "Chưa có điểm, độ bao phủ hoặc tổng hợp chi phí.")
