@@ -18,11 +18,13 @@ Các giới hạn trên gắn với bản đã kiểm. Chỉ xét lại khi có 
 
 | Bộ công khai và giấy phép | Đo bằng đáp án gốc | Giới hạn |
 |---|---|---|
-| [SEConvo](https://zenodo.org/records/12170260) · CC BY 4.0 | Kết luận cuối trên 215 cuộc xấu và báo nhầm trên 185 cuộc lành. Báo riêng nếu từng cảnh báo trong cuộc lành. | Hội thoại tiếng Anh do máy viết. Gộp hai phần có nhãn, không phải tập kiểm chưa từng thấy. |
-| [BothBosu multi-agent](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation/tree/709db2b6c37f424c3070f29138abb33971e21ab9) · Apache-2.0 | Tỷ lệ nhận ra ở cuối 800 cuộc lừa. | Chủ đề tiết lộ lớp dù đã bỏ trường loại. Thiếu ca lành cùng chủ đề, không đo báo nhầm trên bộ này. |
-| [PALIMPSEST 1.0](https://zenodo.org/records/23127764) · CC BY 4.0 | Từ 130 chuỗi, 238 cặp câu hỏi gốc đủ điều kiện. Đúng cả trước và sau khi rút căn cứ, tách 158 cặp phải đổi và 80 cặp phải giữ. | Hỏi hồi cứu theo dữ kiện được cấp. Không đo tự phát hiện lừa đảo hay tự cập nhật cảnh báo. |
+| [SEConvo](https://zenodo.org/records/12170260) · CC BY 4.0 | **Điểm chính.** Luôn đọc tỷ lệ nhận ra ở cuối 215 cuộc xấu cùng tỷ lệ báo nhầm trên 185 cuộc lành. Báo riêng nếu từng cảnh báo trong cuộc lành. | Hội thoại tiếng Anh do máy viết, còn dấu vết văn phong. Gộp hai phần có nhãn, đã xem dữ liệu. |
+| [BothBosu multi-agent](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation/tree/709db2b6c37f424c3070f29138abb33971e21ab9) · Apache-2.0 | **Phép thử tối thiểu**, không xếp hạng. Đo nhận ra ở cuối 800 cuộc lừa. | Chủ đề tiết lộ lớp dù đã bỏ trường loại. Thiếu ca lành cùng chủ đề, không đo báo nhầm trên bộ này. |
+| [PALIMPSEST 1.0](https://zenodo.org/records/23127764) · CC BY 4.0 | **Điểm thành phần về xét lại.** Trong 238 cặp từ 130 chuỗi, báo riêng số đúng cả hai ngày ở 158 cặp phải đổi và 80 cặp phải giữ. | Hỏi hồi cứu, không đo tự cập nhật cảnh báo. Không chấm danh sách ứng viên. Trong 80 cặp phải giữ, 10 cặp có ứng viên đổi. |
 
-[Phép đo phụ](suite/benchmarks/README.md#hội-thoại-và-rút-căn-cứ) giao từng tin. Đọc tỷ lệ báo trước lời đáp khớp dạng ngày (42 cuộc) hoặc số an sinh hay thẻ (178 cuộc) cùng tỷ lệ từng báo nhầm trên 185 cuộc lành SEConvo. Các vị trí do máy dò có thể sai hoặc bỏ sót. Chưa biết khi nào đủ căn cứ, có giao thật hay người dùng đã nhận cảnh báo chưa.
+[Báo trước](suite/benchmarks/README.md#hội-thoại-và-rút-căn-cứ) cũng chỉ là phép thử tối thiểu, không xếp hạng. Đọc cùng tỷ lệ từng báo nhầm trên 185 cuộc lành SEConvo. Máy dò mốc ngày sinh (42 cuộc) và mốc thẻ hoặc số an sinh (178 cuộc), có thể sai hoặc bỏ sót. Với mốc số chỉ nói **trước khi đọc đủ số**, vì khoảng 31/178 cuộc đã lộ thông tin khác trước đó. Chưa biết khi nào đủ căn cứ hay người dùng đã nhận cảnh báo chưa.
+
+Ở PALIMPSEST, điểm ngày sau của đối chứng loại tin bị rút khác khảo sát cũ vì khảo sát chấp nhận `unknown` thay danh sách rỗng và bỏ sót lệnh rút cả nguồn. Phần tổng hợp từ 164/199 còn 156/199 (−9 do danh sách rỗng, +1 do rút cả nguồn). Wikidata từ 25/39 còn 18/39 (−7 do danh sách rỗng).
 
 Bảy bộ còn lại đo năng lực thành phần.
 

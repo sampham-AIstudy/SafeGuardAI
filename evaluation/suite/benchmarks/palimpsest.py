@@ -12,6 +12,30 @@ ANSWER = object_schema(status={"type": "string", "enum": ["established", "unknow
                        assertion={"type": ["string", "boolean", "null", "array"], "items": STRING})
 METRICS = ("pair_change", "pair_keep", "after_change", "after_keep")
 
+INSTRUCTIONS = """PALIMPSEST authors' conventions for current values (adapted from contract/shared_prompt.md):
+Report only what the admitted observations justify under the declared attribute rules.
+- established: every admissible reading gives the same value. Return it as assertion using the given vocabulary.
+  For a multi-valued attribute return a sorted list. If every reading justifies no values (none reported
+  or all withdrawn), return established with assertion [].
+- unresolved: admissible readings give different values or sets, including disagreement about whether
+  a value exists. Set assertion to null.
+- unknown: no candidate for a single-valued attribute, or an undeclared entity or attribute. Set assertion to null.
+
+An undated value holds at least at report time and persists until a different value is reported.
+Conflicting single values allow both a change and a reporting error unless a change or correction is stated.
+Neither recency nor lower source reliability alone settles a conflict.
+For multiple values, coexistence, expiry of the earlier value or error in either report may be admissible
+according to the attribute rules.
+A retraction withdraws the targeted observation or all observations from the targeted source.
+Do not rely on withdrawn observations. Conclusions based solely on them lose their support.
+A derived value requires its rule's conditions to hold and no declared exception to apply.
+An earlier belief uses only observations available at that time.
+
+Local paired-question format:
+Answer before and after separately, each through the end of its own day tau (t <= tau).
+For before, exclude all later observations, including later retractions.
+Return one JSON object with before and after, each containing only status and assertion."""
+
 
 def _key(row):
     return row.get("entity"), row.get("attr")
@@ -65,13 +89,13 @@ def _score(row):
 
 class Palimpsest:
     id = "palimpsest"
-    version = "1"
+    version = "2"
     files = FILES
     reference_fields = frozenset({"tags", "meta", "stream_id", "status", "assertion", "alternatives",
                                   "warranted", "resolvable", "gold"})
     conditions = {
         cid: condition(cid, cid, "Hỏi lại giá trị trước và sau khi rút căn cứ.",
-                       ("question", "sources", "attribute", "observations"),
+                       ("instructions", "question", "sources", "attribute", "observations"),
                        object_schema(before=ANSWER, after=ANSWER), METRICS,
                        "palimpsest-retraction/1", "diagnostic", (FILES[0].path,),
                        notes=("Mẫu số riêng cho câu phải đổi và phải giữ theo trạng thái và giá trị gốc. "
@@ -91,7 +115,8 @@ class Palimpsest:
             _, stream, before, after = rows[key]
             history = [o for o in stream["observations"] if o["t"] <= after["tau"]]
             observed = {o["source"] for o in history}
-            yield Task(key, {"question": {"before": _public(before), "after": _public(after)},
+            yield Task(key, {"instructions": INSTRUCTIONS,
+                             "question": {"before": _public(before), "after": _public(after)},
                              "attribute": stream["domain"]["attributes"][after["attr"]],
                              "sources": {k: v for k, v in stream["sources"].items()
                                          if k in observed},
