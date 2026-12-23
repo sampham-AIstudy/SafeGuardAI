@@ -4,6 +4,12 @@
 
 Ghi chú mô tả nguồn ở ngày khảo sát. Mỗi nhóm dẫn sang phần tổng hợp để phân biệt công bố của tác giả với kết quả trên Safeguard. Đối chiếu phiên bản, điều khoản và phạm vi áp dụng trước khi dùng, nhất là luật, API và dịch vụ.
 
+## Cách đọc bằng chứng
+
+Mỗi chủ đề tổng hợp một câu hỏi và trỏ tới nguồn. Ghi chú nguồn ghi điều tác giả công bố, ngày đọc, điều kiện và giới hạn. Ưu tiên bản kiểm đúng phiên bản khi nhận xét về dữ liệu. Tách điều quan sát được khỏi suy luận, đề xuất và câu hỏi chưa giải quyết.
+
+Khi một kết quả đổi, ghi điều gì đã bác kết luận cũ, dùng trên mẫu nào và đường dẫn để kiểm lại. Ghi trạng thái hiện hành ở một nơi. Với mã quyết định D cũ, tra `git show 9d370ed:docs/decisions.md`. Tài liệu lịch sử không cấp quyền chạy thử, thu thập dữ liệu hay sử dụng dịch vụ.
+
 ## Đo thế nào và dữ liệu cho biết gì?
 
 [Tổng hợp theo chủ đề](../evaluation/README.md)

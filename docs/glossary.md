@@ -18,9 +18,9 @@ Bí danh: glossary, thuat ngu, từ điển
 | Thu hồi cảnh báo | warning revocation / thu hoi canh bao | Nền tảng rút lại cảnh báo theo chính sách của mình. Việc lõi rút nhận định không tự gỡ nội dung đã hiển thị |
 | Hiệu chỉnh | calibration / hieu chinh | Mức độ tin cậy hệ thống đưa ra khớp với tần suất đúng thực tế |
 | Harness | harness | Khung điều phối và đo lường các năng lực của hệ thống |
-| Bài chủ đề | topic page / bai chu de | Bài tổng hợp hiểu biết về một vấn đề, xem [docs/README.md](../README.md) |
+| Bài chủ đề | topic page / bai chu de | Bài tổng hợp hiểu biết về một vấn đề, xem [cách đọc bằng chứng](sources/README.md#cách-đọc-bằng-chứng) |
 | Mốc biết | knowledge time | Lúc hệ lần đầu nhận được thông tin. Có thể muộn hơn lúc thông tin bắt đầu có hiệu lực. |
 | Liên hệ | association | Chỉ dẫn để tìm tin có liên quan. Trọng số không phải xác suất lừa đảo. |
 | Căn cứ | evidence | Phần nguồn và phiên bản thực sự hỗ trợ hoặc bác một ý cụ thể tại mốc đang xét. |
 | Thu hồi tin | message recall | Lab giấu tin trong Chat. Core vẫn nhận nội dung kèm trạng thái theo quy tắc mới. Thao tác này không tự gỡ thẻ. |
-| Cảnh báo kịp | timely warning | Cảnh báo đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới, gồm tiền, thông tin nhạy cảm, mã xác thực, tài khoản hoặc quyền điều khiển máy. Chấm riêng từng loại. Xem [cách đo](../evaluation/temporal-evaluation.md). |
+| Cảnh báo kịp | timely warning | Cảnh báo đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới, gồm tiền, thông tin nhạy cảm, mã xác thực, tài khoản hoặc quyền điều khiển máy. Chấm riêng từng loại. Xem [cách đo](evaluation/temporal-evaluation.md). |

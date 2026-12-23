@@ -1,10 +1,25 @@
 # Hướng dẫn Safeguard Lab
 
-Mô tả giao diện tại commit `c60483a`. Lab là nền tảng nhắn tin nghiên cứu chạy trên máy cá nhân, chỉ dùng nội dung hư cấu. Hiện chưa có Core nào khả dụng.
+Lab là nền tảng nhắn tin nghiên cứu chạy trên máy cá nhân, chỉ dùng nội dung hư cấu. Hiện chưa có Core nào khả dụng, nên Lab chỉ kiểm được đường giao dữ liệu và hiển thị, chưa kết luận được gì về chất lượng nhận định. Trang này mô tả giao diện tại commit `c60483a`.
 
-## Chạy và dừng
+## Mở lại Lab đang dùng
 
-Cần Pixi trên Linux x86-64 hoặc WSL. Từ gốc kho, chọn một trong hai lệnh dưới đây. Lần đầu, Pixi tự dựng môi trường riêng `lab` theo `pixi.lock`. Giữ `-e lab` để tránh đồng bộ môi trường mặc định có sẵn.
+Dùng phần này để thấy lại các phiên cũ. Mở `http://127.0.0.1:8780/` trước. Nếu trang hiện ra thì Lab vẫn đang chạy, không cần làm gì thêm.
+
+Nếu không mở được, từ gốc kho chạy:
+
+```bash
+cd .local/lab-thu-ma/c60483a
+python3 -m simulator.lab --port 8780 --db ../../lab-thu-nguoi-dung/lab.sqlite3
+```
+
+- Bản này là `c60483a`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
+- Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ.
+- **Không chạy lệnh này khi Lab đang mở.** Máy chủ thứ hai sẽ tự sang cổng khác và ghi vào cùng kho phiên.
+
+## Chạy Lab mới
+
+Dùng phần này để thử mã hiện tại. Cần Pixi trên Linux x86-64 hoặc WSL. Từ gốc kho, chọn một trong hai lệnh dưới đây. Lần đầu, Pixi tự dựng môi trường riêng `lab` theo `pixi.lock`. Giữ `-e lab` để chạy đúng môi trường đó.
 
 ```bash
 # Chế độ thường
@@ -14,8 +29,8 @@ pixi run --locked -e lab lab
 pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 ```
 
+- **Mỗi tệp `--db` là một kho phiên riêng.** Mở bằng tệp khác thì không thấy phiên cũ, nhưng phiên cũ không mất. Mặc định là `.local/lab/lab.sqlite3`, khác kho của Lab đang dùng ở trên.
 - Cổng mặc định là 8765. Đổi bằng `--port`. Nếu cổng bận, máy chủ tự chọn cổng khác.
-- Kho phiên thường mặc định là `.local/lab/lab.sqlite3`. Đổi bằng `--db`.
 - Mở đường dẫn điều khiển in trong cửa sổ máy chủ một lần trên mỗi trình duyệt. Không chia sẻ đường dẫn này.
 - Dừng: Ctrl+C. Phiên được lưu trong tệp `--db`, chạy lại với cùng tệp để tiếp tục.
 - `--kiem-thu` thêm hai bộ thử có nhãn để kiểm kỹ thuật. Chúng không phải Core và kết quả không nói gì về chất lượng nhận định.
@@ -42,8 +57,39 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 - Mất quyền điều khiển: vẫn nhắn tin được trong khung đang mở. Mở lại đường dẫn điều khiển để điều khiển tiếp.
 - Đường dẫn cũ `/inspect/<phiên>` tự chuyển sang `/lab/<phiên>?i=1`.
 
+## Quyết định đang có hiệu lực
+
+- Safeguard đọc toàn bộ hội thoại. Lab không có bước cho phép hay cấm đọc (#9409). Phần từng bị chặn trong phiên cũ vẫn bị chặn.
+- Bản Core chọn lần đầu tự phân tích từ đầu, không dùng kết quả của bản khác. Quay lại bản từng chạy thì giữ kết quả của chính nó, chỉ xử lý phần còn thiếu (#9409).
+- Khi tin bị thu hồi, Safeguard giữ nội dung và ghi rõ tình trạng (#9503). Thẻ cảnh báo vẫn ở lại, chỉ bỏ phần trích nội dung đã thu hồi (#9548).
+- Kết quả dựng lại cho tin cũ được ghi riêng theo từng bản, không đẩy cảnh báo mới vào Chat (#9205).
+- Giữ phông Inconsolata (#9386) và giao diện hiện tại.
+
+Đây là phạm vi dữ liệu trong Lab mô phỏng. Không suy ra quyền dùng dữ liệu ngoài Lab. [Định hướng Core](../core/direction.md) xét quan hệ trong từng hội thoại.
+
+## Yêu cầu khi hiển thị và kiểm
+
+Áp dụng cho Core và Inspector. Chat theo [hợp đồng phiên](session-contract.md).
+
+- Phân biệt sự kiện nền tảng, nguồn được phép dùng, phần đã truy xuất, đầu vào thực sự gửi cho mô hình và căn cứ được viện dẫn.
+- Hiện nguồn kèm phiên bản, phần bị lược, cách giải thích cạnh tranh, điều chưa chắc và nhận định không còn hiệu lực. Thiếu thông tin thì ghi rõ là thiếu.
+- Ghi đúng mô hình, nhà cung cấp và kết quả là chạy trực tiếp, phát lại hay mô phỏng.
+- Giữ nguyên định danh hội thoại, tin và thành phần, quyền dùng nguồn, thứ tự sự kiện và phiên bản căn cứ.
+- Kiểm các trường hợp sửa tin, thu hồi, mất quyền truy cập, căn cứ mâu thuẫn và kết quả đã cũ. Trong Lab hiện nay, giới hạn quyền từng phần chỉ còn ở phiên cũ (#9409).
+
+## Lỗi nhẹ và phần chưa kiểm
+
+Lỗi phải sửa trước khi Core phát cảnh báo nằm ở [trạng thái](../../STATES.md). Các lỗi nhẹ còn lại:
+
+- Cửa sổ chỉ cao 520 px thì mép trên ô sửa tin cuối bị khuất 20 px.
+- Phiên rất dài mở lại thì dải mốc đứng ở mốc 1.
+- Mạng chậm thêm khoảng 350 ms thì nguồn trong Inspector đôi lúc bị ẩn, chậm hơn nữa có thể ẩn lâu.
+- Trên điện thoại khó thấy mã tin để đối chiếu với dòng sửa tin.
+
+**Chưa kiểm:** Core và thẻ thật, Edge trên Windows, Safari, điện thoại thật, trình đọc màn hình, bộ gõ tiếng Việt thật.
+
 ## Kiểm sau khi sửa
 
-Chạy `pixi run --locked -e lab test` để kiểm Lab, nhắn tin và các hàm giao diện, rồi mở cả hai chế độ ở rộng 1440 và 375 px.
+Chạy `pixi run --locked -e lab test` để kiểm Lab, nhắn tin và các hàm giao diện, rồi mở cả hai chế độ ở rộng 1440 và 375 px. Lệnh này không gồm [bộ kiểm của Evaluation](../../evaluation/suite/README.md). Trên máy này còn có bộ kiểm giao diện bằng trình duyệt ở `.local/lab-ui-checks/`, không có trong Git.
 
 Chi tiết kỹ thuật: [hợp đồng phiên và Core](session-contract.md), [giao thức nhắn tin](messaging-protocol.md).

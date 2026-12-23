@@ -1,11 +1,34 @@
 # Safeguard
 
-Safeguard nghiên cứu cách nhận ra dấu hiệu lừa đảo khi cuộc trò chuyện còn đang diễn ra. Core dự kiến trả nhận định, nguồn ủng hộ, phản chứng và điều chưa rõ. Nền tảng nhắn tin quyết định có cảnh báo, cảnh báo ai và lúc nào.
+Safeguard nghiên cứu cách nhận ra dấu hiệu lừa đảo khi cuộc trò chuyện còn đang diễn ra. Dự án chưa có Core, tức phần đọc hiểu và suy luận, nên chưa có cảnh báo thật.
 
-- [Lab](docs/lab/README.md) chạy từ gốc kho trên Linux x86-64 hoặc WSL với Pixi bằng `pixi run --locked -e lab lab`. Chế độ thường chỉ có Chat. Chưa có Core thật.
-- [Evaluation](docs/evaluation/datasets.md) có bài đo từng năng lực. Chưa đo được việc tự phát hiện lừa đảo và xét lại theo từng tin.
-- [Định hướng Core](docs/core/direction.md) mô tả mục tiêu và những câu hỏi còn mở.
+## Mở gì trước?
 
-**Cảnh báo kịp** khi đến trước lúc người dùng giao tiền, thông tin nhạy cảm, mã xác thực, tài khoản hoặc quyền điều khiển máy. ICFD-31k có nhãn theo quy tắc, BothBosu lộ lớp qua loại ca, SGC-250 đã lộ một phần. Xem [giới hạn và số liệu](docs/evaluation/datasets.md) trước khi chọn bộ đo.
+| Bạn muốn biết | Mở trang |
+|---|---|
+| Đang làm tới đâu, chờ quyết gì | [Trạng thái](STATES.md) |
+| Mở và dùng Lab nhắn tin | [Lab](docs/lab/README.md) |
+| Đo được gì, chưa đo được gì | [Evaluation](docs/evaluation/README.md) |
+| Core sẽ làm gì, đã học được gì | [Core](docs/core/README.md) |
+| Dự án muốn đi tới đâu | [Tầm nhìn](docs/vision.md) |
 
-[Trạng thái](STATES.md) · [Tầm nhìn](docs/vision.md) · [Tra cứu](docs/README.md) · [Bài học thực nghiệm](docs/core/lessons.md) · [Mốc lưu](docs/archive.md)
+## Ba phần của dự án
+
+| Phần | Trách nhiệm | Cần phân biệt |
+|---|---|---|
+| **Lab**, nền tảng nhắn tin mô phỏng | Quản lý tin, phiên bản và phần đính kèm. Quyết định có cảnh báo không, cảnh báo ai và lúc nào. | Đã phát lệnh, thẻ đã hiện, người dùng đã đọc và đã tránh thiệt hại là bốn điều khác nhau. |
+| **Core**, chưa có | Tìm liên hệ, truy nguồn, xét cách giải thích cạnh tranh. Trả nhận định kèm nguồn ủng hộ, phản chứng và điều chưa rõ. | Thấy hai tin liên quan không xác nhận nội dung đúng. Mất một lý do không bác mọi lý do khác. |
+| **Evaluation**, máy chấm | Giấu đáp án, cố định bài, chấm và so kết quả. | [Bài đo kỹ năng](docs/evaluation/README.md) chưa chứng minh hệ tự nhận ra nguy cơ trong hội thoại. |
+
+**Cảnh báo kịp** là đến trước lúc người dùng giao thứ kẻ lừa đang nhắm tới: tiền, thông tin nhạy cảm, mã xác thực, tài khoản hoặc quyền điều khiển máy.
+
+## Từng thư mục là gì?
+
+| Thư mục | Bên trong |
+|---|---|
+| `docs/` | Tài liệu. `lab/`, `core/`, `evaluation/` đều có trang mở đầu `README.md` |
+| `simulator/` | Mã của Lab |
+| `evaluation/` | [Máy chấm](evaluation/suite/README.md) và hồ sơ kiểm dữ liệu |
+| `data/`, `.local/` | Dữ liệu và kết quả trên máy này, không có trong Git |
+
+Tra cứu thêm: [chủ đề nghiên cứu](docs/core/README.md#năng-lực-cần-có) · [thư viện nguồn và cách đọc bằng chứng](docs/sources/README.md) · [thuật ngữ](docs/glossary.md) · [khôi phục hồ sơ cũ](docs/archive.md)

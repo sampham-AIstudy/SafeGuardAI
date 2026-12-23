@@ -1,10 +1,27 @@
-# Năng lực Safeguard cần có
+# Core
 
-[Vision, mục 3](../vision.md) xác định bảy năng lực cần nghiên cứu. Safeguard cần nhận biết thông tin đa phương thức, liên kết nguồn, duy trì bộ nhớ động, truy xuất theo ngữ cảnh, tự suy luận, điều chỉnh nhận định và truy nguyên căn cứ. Xem [State](../../STATES.md) để biết phần nào đã được tích hợp hoặc kiểm chứng.
+Core là phần đọc hiểu cuộc trò chuyện và đưa ra nhận định kèm căn cứ. **Hiện chưa có mã Core và chưa chọn mô hình.** Chỉ chủ dự án được cho bắt đầu. Việc đang chờ xem ở [trạng thái](../../STATES.md).
+
+| Muốn biết | Mở trang |
+|---|---|
+| Core sẽ đi hướng nào, còn tám câu hỏi kỹ thuật nào | [Định hướng Core](direction.md) (#8555) |
+| Các lần thử trước sai ở đâu | [Bài học thực nghiệm](lessons.md). Đọc trước khi thử một hướng |
+| Từng năng lực cần nghiên cứu gì | [Bảng năng lực](#năng-lực-cần-có) bên dưới |
+
+Các Core V1 đến V4.1 đã loại khỏi hướng phát triển và rời kho. Các hướng thực nghiệm cũ, #8144 và M4 đã dừng. Cần tra lại thì xem [khôi phục hồ sơ cũ](../archive.md).
+
+## Giới hạn dịch vụ và mô hình
+
+- Jev tắt. Không dùng Google AI Studio miễn phí.
+- Chỉ xét Modal và Cloudflare Workers AI với nội dung hư cấu phù hợp, sau khi xác minh hạn mức miễn phí.
+- Không tự chuyển sang mô hình yếu hơn.
+
+## Năng lực cần có
+
+[Vision, mục 3](../vision.md) xác định bảy năng lực cần nghiên cứu. Safeguard cần nhận biết thông tin đa phương thức, liên kết nguồn, duy trì bộ nhớ động, truy xuất theo ngữ cảnh, tự suy luận, điều chỉnh nhận định và truy nguyên căn cứ. Xem [trạng thái](../../STATES.md) để biết phần nào đã được tích hợp hoặc kiểm chứng.
 
 Bảng dưới phân tích các năng lực này cùng điều kiện kỹ thuật hỗ trợ. Trong [Lab](../lab/session-contract.md), Core được cấp toàn bộ nội dung mới đến từng mốc và tình trạng thu hồi. Thay đổi quyền từng phần chỉ còn liên quan đến kho cũ hoặc nền tảng khác. Nền tảng quyết định và thực hiện can thiệp theo chính sách của mình.
 Bí danh: capabilities, yêu cầu năng lực, nang luc
-
 
 | Năng lực | Ý nghĩa | Chủ đề liên quan |
 |---|---|---|
