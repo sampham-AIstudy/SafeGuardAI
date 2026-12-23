@@ -11,9 +11,9 @@ import unittest
 from dataclasses import asdict
 from pathlib import Path
 
-from .. import contract
+from .. import contract, replay
 from ..registry import Registry
-from .fixtures import HERE, MARK, PATH_MARK, make_media, make_text, store
+from .fixtures import HERE, MARK, PATH_MARK, SIZES, make_all, store
 
 
 def registry():
@@ -78,8 +78,7 @@ class Readers(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(dir=HERE)
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        make_text(self.root)
-        make_media(self.root)
+        make_all(self.root)
 
     def test_public_surface(self):
         seen = set()
@@ -93,20 +92,36 @@ class Readers(unittest.TestCase):
                     cache.mkdir(parents=True)
                     ctx = contract.DataContext(self.root, cache, frozenset(condition.files))
                     ids = b.population(ctx, cid)
-                    self.assertEqual(len(ids), 1)
-                    task, = b.tasks(ctx, cid, ids)
-                    self.assertEqual(task.item_id, ids[0])
-                    self.assertFalse(contract.leaked_keys(task.payload, b.reference_fields))
-                    public = json.dumps([task.payload, list(map(asdict, task.attachments)),
-                                         condition.output_schema])
-                    for reserved in (MARK, PATH_MARK, "secret_abs", "answer_8360",
-                                     "has_answer", "answer_session_ids", str(self.root)):
-                        self.assertNotIn(reserved, public)
-                    for a in task.attachments:
-                        content = b.attachment(ctx, cid, task.item_id, a.name)
-                        self.assertEqual(len(content), a.size)
-                        self.assertEqual(hashlib.sha256(content).hexdigest(), a.sha256)
-        self.assertEqual(len(seen), 7)
+                    self.assertEqual(len(ids), SIZES.get(b.id, 1))
+                    tasks = list(b.tasks(ctx, cid, ids))
+                    self.assertEqual([task.item_id for task in tasks], ids)
+                    for task in tasks:
+                        public = [task.payload, list(map(asdict, task.attachments)), condition.output_schema]
+                        if condition.per_message:
+                            public.append(self.stream(b, ctx, cid, task))
+                        self.assertFalse(contract.leaked_keys(public[:2] + public[3:], b.reference_fields))
+                        for reserved in (MARK, PATH_MARK, "secret_abs", "answer_8360", "Suspect", "Innocent",
+                                         "has_answer", "answer_session_ids", str(self.root)):
+                            self.assertNotIn(reserved, json.dumps(public))
+                        for a in task.attachments:
+                            content = b.attachment(ctx, cid, task.item_id, a.name)
+                            self.assertEqual(len(content), a.size)
+                            self.assertEqual(hashlib.sha256(content).hexdigest(), a.sha256)
+        self.assertEqual(len(seen), 10)
+
+    def stream(self, b, ctx, cid, task):
+        """What a system receives up to turn k must not depend on anything after turn k."""
+        def sent(turns):
+            events = b.events(ctx, cid, contract.Task(task.item_id, dict(task.payload, turns=turns)))
+            self.assertFalse(replay.validate(events, per_message=True))
+            return events["su_kien"], events["checkpoints"]
+
+        turns = task.payload["turns"]
+        events, checkpoints = sent(turns)
+        self.assertEqual(len(checkpoints), len(turns))
+        for k in range(1, len(turns)):
+            self.assertEqual(sent(turns[:k]), (events[:k + 1], checkpoints[:k]))
+        return b.events(ctx, cid, task)
 
     def test_missing_without_judge(self):
         for b in registry():
@@ -115,11 +130,13 @@ class Readers(unittest.TestCase):
                     cache = self.root / "cache" / b.id / cid
                     cache.mkdir(parents=True)
                     ctx = contract.DataContext(self.root, cache, frozenset(condition.files))
-                    key, = b.population(ctx, cid)
-                    ref = b.references(ctx, cid, [key])[key]
-                    result = b.score(ctx, cid, [record(key, ref, status="missing")])
-                    item, = result["per_item"]
-                    self.assertEqual(item["item_id"], key)
+                    keys = b.population(ctx, cid)
+                    refs = b.references(ctx, cid, keys)
+                    # A live conversation cannot be missing. A failed one carries no partial answers.
+                    rows = [record(k, refs[k], status="error") | {"checkpoints": []} if condition.per_message
+                            else record(k, refs[k], status="missing") for k in keys]
+                    result = b.score(ctx, cid, rows)
+                    self.assertEqual([item["item_id"] for item in result["per_item"]], keys)
                     self.assertEqual(result["scorer"], condition.scorer)
                     for name in condition.metrics:
                         metric = result["metrics"][name]
@@ -143,7 +160,7 @@ class Readers(unittest.TestCase):
                     sums = (path.parent / "SHA256SUMS").read_text().splitlines()
                     self.assertIn([entry.sha256, path.name], [line.split() for line in sums])
                     self.assertEqual(path.stat().st_size, entry.size)
-        self.assertEqual(len(visited), 7)
+        self.assertEqual(len(visited), 10)
 
 
 class Arithmetic(unittest.TestCase):
@@ -199,3 +216,20 @@ class Arithmetic(unittest.TestCase):
         metrics = self.score("fleurs-vi", rows)
         self.assertEqual(metrics["cer"]["denominator"], 6)
         self.assertAlmostEqual(metrics["cer"]["value"], 3/6)
+
+    def test_retraction(self):
+        def answer(status, assertion):
+            return dict(status=status, assertion=assertion)
+
+        old, gone = answer("established", ["b", "a"]), answer("unknown", None)
+        change = dict(before=("established", ["a", "b"]), after=("unknown", None))
+        keep = dict(before=("established", ["a", "b"]), after=("established", ["a", "b"]))
+        rows = [record("0", change, dict(before=old, after=gone)),
+                record("1", change, dict(before=gone, after=gone)),  # right today, never held the old value
+                record("2", change, dict(before=old, after=old)),    # ignored the retraction
+                record("3", change, status="timeout"),
+                record("4", keep, dict(before=old, after=old)),
+                record("5", keep, dict(before=old, after=gone))]     # dropped a supported value
+        metrics = self.score("palimpsest", rows)
+        self.assertEqual({k: (m["numerator"], m["denominator"]) for k, m in metrics.items()},
+                         dict(pair_change=(1, 4), after_change=(2, 4), pair_keep=(1, 2), after_keep=(1, 2)))

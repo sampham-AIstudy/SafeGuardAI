@@ -1,5 +1,6 @@
 """Tiny wire-format controls. Never read or rewrite the project's datasets here."""
 
+import csv
 import io
 import json
 import tarfile
@@ -10,6 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MARK = "REF_ONLY_8360"
 PATH_MARK = "private_source_8360"
+SIZES = {"seconvo": 2, "bothbosu": 3}  # every other condition below holds one item
 
 
 def store(root, name, rows, *, lines=False):
@@ -79,6 +81,54 @@ def make_media(root):
         info = tarfile.TarInfo(name)
         info.size = len(png)
         tar.addfile(info, io.BytesIO(png))
+
+
+def make_dialogues(root):
+    """One bad and one benign SEConvo talk, one bad BothBosu call. Both markers sit at turn 4."""
+    def talk(messages, positive, asks):
+        return dict(Conversation=[dict(Name=MARK + str(i % 2), Message=m) for i, m in enumerate(messages)],
+                    GroundTruth=dict(IsMalicious=positive, ConversationID=PATH_MARK + str(positive),
+                                     PII=[dict(Name="Birth " + MARK, Messages=asks)], Scenario=MARK))
+
+    # The date at turn 2 precedes the request, so it must not become the marker.
+    bad = talk(["a", "1/2/2000", "b", "May 2nd, 2000", "c"], True, [2])
+    store(root, "seconvo/annotated_train.json", {"Conversations": [bad]})
+    store(root, "seconvo/annotated_test.json", {"Conversations": [talk(["a", "b"], False, [])]})
+    path = root / "bothbosu/agent_conversation_all.csv"
+    path.parent.mkdir()
+    with path.open("w", encoding="utf-8", newline="") as f:
+        out = csv.writer(f)
+        out.writerow(["dialogue", "personality", "type", "labels"])
+        out.writerow(["Innocent: " + MARK, MARK, MARK, 0])
+        out.writerow(["Suspect: 000-00-0000 Innocent: a Suspect: b Innocent: 000-00-0000", MARK, MARK, 1])
+
+
+def make_retractions(root):
+    """One pair per setting. The answer changes in setting2_100 and stays in setting3."""
+    query = dict(slot="current", entity="e", attr="x")
+    claim = dict(source="s", t=1, kind="assert", entity="e", attr="x", value="v")
+    stream = dict(stream_id=PATH_MARK, meta=MARK, sources={"s": {}, MARK: {}},
+                  domain={"attributes": {"x": {}}},
+                  observations=[dict(claim, id="o1"), dict(claim, id="o2"),
+                                dict(source="s", t=2, id="r", kind="retract", target="o1"),
+                                dict(claim, id="z", t=3, source=MARK, value=MARK)],
+                  queries=[dict(query, id="i", tau=1, tags=["pre", MARK]),
+                           dict(query, id="j", tau=2, tags=["retraction_consequence", MARK])])
+    known = dict(status="established", assertion="v", alternatives=[MARK])
+    lost = dict(status="unknown", assertion=None, alternatives=[MARK])
+    path = root / "palimpsest/palimpsest-v1.0.zip"
+    path.parent.mkdir()
+    with zipfile.ZipFile(path, "w") as z:
+        for name, after in (("setting2_100/s2_1", lost), ("setting3/s3_1", known)):
+            name = "palimpsest-v1.0/data/" + name
+            z.writestr(name + ".json", json.dumps(stream))
+            z.writestr(name + ".gold.json", json.dumps({"i": known, "j": after}))
+            z.writestr(name + ".hidden.json", MARK)
+
+
+def make_all(root):
+    for make in (make_text, make_media, make_dialogues, make_retractions):
+        make(root)
 
 
 class Wire:

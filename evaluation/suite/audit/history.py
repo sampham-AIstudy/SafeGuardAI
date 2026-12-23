@@ -229,6 +229,45 @@ def _inputs(root, run, tasks, flag):
         flag("audit.identity", "Bộ chạy ghi cảnh báo về đầu vào cần kiểm riêng.", "warning")
 
 
+def _answers(root, run, outcomes, mode, flag):
+    """Rebuild each conversation from the delivery log. The timing metrics rest on this list."""
+    if not run["condition"].get("per_message"):
+        if any("checkpoints" in o for o in outcomes):
+            flag("audit.answers", "Có câu trả lời từng tin ở điều kiện không hỏi từng tin.")
+        return
+    if mode != "live" or run["interface"]["kind"] != "events":
+        flag("audit.answers", "Hỏi từng tin phải chạy trực tiếp trên luồng sự kiện.")
+        return
+    log = {}
+    for row in _read(root, "replay.jsonl"):
+        log.setdefault(row["task_key"], []).append(row)
+    if not log.keys() <= {o["task_key"] for o in outcomes}:
+        flag("audit.answers", "Nhật ký phát lại có mục ngoài mẫu.")
+    for o in outcomes:
+        stream = _read(root, "inputs/events/" + o["task_key"] + ".json")
+        after = {cp["after"]: cp["id"] for cp in stream["checkpoints"]}
+        plan = []
+        for e in stream["su_kien"]:
+            plan.append(("event", e["id"]))
+            if e["id"] in after:
+                plan.append(("checkpoint", after[e["id"]]))
+        rows = log.get(o["task_key"], [])
+        seen = [("checkpoint", r["checkpoint"]) if "checkpoint" in r else ("event", r["event"]) for r in rows]
+        good = [r["status"] == "received" if "checkpoint" in r else r["sent"] is True for r in rows]
+        answers = [r["prediction"]["output"] for r, ok in zip(rows, good) if ok and "checkpoint" in r]
+        if seen != plan[:len(seen)] or not all(good[:-1]):
+            flag("audit.answers", "Tin sau được giao trước khi có câu trả lời hợp lệ, hoặc sai thứ tự.")
+            return
+        if o["status"] == "ok":
+            valid = (seen == plan and all(good) and len(answers) == len(after) > 0
+                     and o["checkpoints"] == answers and o["output"] == answers[-1])
+        else:
+            valid = o["checkpoints"] == [] and not (seen == plan and all(good))
+        if not valid:
+            flag("audit.answers", "Câu trả lời từng tin đưa vào chấm không khớp nhật ký phát lại.")
+            return
+
+
 def _audit(root, flag):
     if root.is_symlink() or not root.is_dir():
         raise ValueError("expected directory")
@@ -285,6 +324,7 @@ def _audit(root, flag):
                     pred.get("task_key") != key or pred.get("schema", "eval-io/1") != "eval-io/1")):
             flag("audit.output", "Dự đoán và kết quả chuẩn hóa không nhất quán.")
             break
+    _answers(root, run, outcomes, system["mode"], flag)
     if not (root / "score.json").exists():
         flag("audit.no_score", "Chưa có tệp điểm để đối chiếu.", "warning")
         return

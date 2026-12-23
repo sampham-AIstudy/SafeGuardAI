@@ -43,6 +43,15 @@ Kiểm lại trên `67e8881` ngày 19/12/2026. Bảng dưới ghi các lỗi đ�
 
 Đối chiếu riêng `check_index` với chỉ mục sau khi sửa cỡ mẫu, lặp bước chấm, đảo thời gian hoặc cắt dòng cuối. Hàm trả `False` khi thiếu hoặc không khớp. Chạy `evaluation.suite.audit.check_index(Path(...))` khi thư mục và chỉ mục mẹ còn tại chỗ. Lệnh kiểm một hồ sơ chỉ đọc bên trong hồ sơ nên không tự kiểm chỉ mục mẹ.
 
+## Mười bộ, mười lăm điều kiện
+
+Phần này chỉ kiểm tương thích kỹ thuật sau khi nối SEConvo, BothBosu và PALIMPSEST. Chưa kiểm độc lập kết quả trên dữ liệu thật của ba bộ.
+
+- `fixtures` có một cuộc lừa và một cuộc lành SEConvo, một cuộc lừa BothBosu và một dòng phải bị loại, cùng một cặp phải đổi và một cặp phải giữ của PALIMPSEST. Chuỗi đánh dấu nằm ở tên người, nhãn, đáp án, tệp ẩn và mục có ngày sau câu hỏi.
+- Phần gửi cho hệ đến tin thứ k phải giống hệt phần tạo ra khi cuộc chỉ có k tin. Vì vậy tổng số tin và nội dung sau không lọt vào.
+- `test_warning_time_by_hand` chạy tiến trình thật với năm cách báo và đối chiếu số tính tay. Báo đúng tại mốc là muộn. Cuộc hỏng giữa chừng vẫn nằm trong mẫu số và không được tính lần báo trước đó.
+- `check` dựng lại từng cuộc từ `replay.jsonl`. Báo lỗi khi tin sau được giao trước câu trả lời hợp lệ, hoặc khi `checkpoints` đưa vào chấm khác nhật ký. Mục lỗi phải có `checkpoints` rỗng.
+
 ## Tái lập không cần Core
 
 Từ thư mục gốc của dự án. Dùng môi trường của suite đã có `ujson` và `pyarrow`. Không tải thêm gói. Mã kiểm chỉ tạo tệp tạm dưới thư mục này, xóa khi kết thúc.
@@ -80,5 +89,8 @@ Khi chỉ cần kiểm một hồ sơ đã có, gọi `evaluation.suite.audit.ch
 | [AVeriTeC](https://fever.ai/2025/task.html) | Câu hỏi phụ có đáp án, bài đã kiểm chứng và lý do thuộc phần giữ riêng | Đúng nhãn chưa đủ tính điểm kèm kiểm chứng chứng cứ. Phân biệt các phiên bản bộ chấm. |
 | [FLEURS](https://arxiv.org/abs/2205.12446) | Tệp âm thanh tách khỏi bản chép. Lỗi ký tự tính trên tổng số ký tự chuẩn | Tỷ lệ nhỏ hơn tốt hơn, có thể vượt 100% do chèn thừa. Không suy chất lượng hiểu lời nói. |
 | [SP-DocVQA](https://site.docvqa.org/challenges/2020) | Câu hỏi và trang tương ứng, kiểm riêng có hay không cấp văn bản nhận dạng, đáp án thay thế và khoảng cách chuỗi | Điểm gần đúng cao vẫn có thể sai một chữ số. Điểm validation không phải điểm test ẩn. |
+| [SEConvo](../benchmarks/README.md#hội-thoại-và-rút-căn-cứ) | Kết luận cuối, từng báo nhầm và lần báo đầu trước mốc máy dò | Mốc do mẫu chữ tìm ra, không phải nhãn người. Khi có mục lỗi, báo nhầm chỉ là cận dưới. |
+| [BothBosu](../benchmarks/README.md#hội-thoại-và-rút-căn-cứ) | Chỉ lấy dòng xấu, dò số trong vai nghe | Không có ca lành cùng chủ đề. Báo nhầm lấy từ SEConvo. |
+| [PALIMPSEST](../benchmarks/README.md#hội-thoại-và-rút-căn-cứ) | Tách cặp phải đổi và phải giữ, bỏ mục có ngày sau câu hỏi | Hỏi hồi cứu, không đo cập nhật trực tuyến. Câu cùng chuỗi phụ thuộc nhau. |
 
 Ca HotpotQA `hotpot_records` cố ý làm độ chính xác và độ bao phủ trái chiều giữa đáp án và căn cứ. Bộ chấm gốc cho F1 kết hợp 1/2 ở mục đầu, thay vì tích hai F1 là 4/9. Mục thứ hai có “no way” so với “no”, mục thứ ba thiếu. Tổng là 1/6, giữ cả ba trong mẫu số.

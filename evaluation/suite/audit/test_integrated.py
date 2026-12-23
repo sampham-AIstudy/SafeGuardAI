@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import re
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,9 +13,25 @@ from pathlib import Path
 from .. import compare, report, runner
 from ..contract import ContractError, DataContext, LockedFile
 from ..registry import Registry
-from .fixtures import HERE, MARK, PATH_MARK, make_media, make_text, store
+from .fixtures import HERE, MARK, PATH_MARK, SIZES, make_all, store
 from .history import check, check_index
 from .test_benchmarks import record
+
+# Warn at the listed turns. Exit on receipt of turn argv[2], before any question about it.
+WARNER = """
+import json, sys
+warn, stop = json.loads(sys.argv[1]), int(sys.argv[2])
+turn = 0
+for line in sys.stdin:
+    msg = json.loads(line)
+    if msg["type"] == "event":
+        turn += msg["event"]["loai"] == "tin"
+        if stop and turn == stop:
+            sys.exit(3)
+        continue
+    print(json.dumps(dict(schema="eval-io/1", type="prediction", task_key=msg["task_key"],
+                          checkpoint=msg["checkpoint"], output={"warn": turn in warn})), flush=True)
+"""
 
 
 class Integrated(unittest.TestCase):
@@ -81,7 +98,7 @@ class Integrated(unittest.TestCase):
             self.assertIsNone(m[name]["value"])
             self.assertTrue(m[name]["reason"])
 
-    def _missing(self, bench, cid):
+    def _prepare(self, bench, cid):
         # The registry used by the renderer stays untouched. Only the cloned reader
         # has temporary locks, since none of these tiny files are production data.
         spec = bench.conditions[cid]
@@ -93,24 +110,105 @@ class Integrated(unittest.TestCase):
 
         clone.files = tuple(lock(name) for name in spec.files)
         reg = {bench.id: clone}
-        run = runner.prepare(reg, bench.id, cid, seed="tech", n=1, full_verify=True,
+        run = runner.prepare(reg, bench.id, cid, seed="tech", n=SIZES.get(bench.id, 1), full_verify=True,
+                             interface="events" if spec.per_message else "task",
                              data_root=self.root, runs_root=self.root/"runs", note=MARK)
-        task, = run.jsonl("inputs/tasks.jsonl")
-        packet = json.dumps(task)
+        tasks = run.jsonl("inputs/tasks.jsonl")
+        self.assertEqual(len(tasks), SIZES.get(bench.id, 1))
+        packet = json.dumps(tasks) + "".join(p.read_text() for p in run.path.glob("inputs/events/*"))
         for hidden in (MARK, PATH_MARK, "secret_abs", "answer_8360", "has_answer", "question_type"):
             self.assertNotIn(hidden, packet)
         self.assertNotIn(str(self.root/"cache"), packet)
-        for a in task["attachments"]:
+        for a in (a for task in tasks for a in task["attachments"]):
             self.assertTrue(Path(a["path"]).is_relative_to(run.path/"inputs"/"files"))
-        store(self.root, "empty", [], lines=True)
-        runner.ingest(run, self.root/"empty", system_name=MARK)
+        return reg, run
+
+    def _score(self, reg, run):
         score = runner.score(reg, run, data_root=self.root)
-        self.assertEqual(score["coverage"]["missing"], 1)
         self.assertTrue(check_index(run.path))
         self.assertFalse([e for e in check(run.path) if e["level"] == "error"])
+        return score
+
+    def _missing(self, bench, cid):
+        """Nothing usable comes back: an empty file, or a live process that exits at once."""
+        reg, run = self._prepare(bench, cid)
+        store(self.root, "empty", [], lines=True)
+        live = bench.conditions[cid].per_message
+        if live:
+            with self.assertRaises(ContractError):
+                runner.ingest(run, self.root/"empty", system_name=MARK)
+            runner.execute(run, [sys.executable, "-c", WARNER, "[]", "1", MARK])
+        else:
+            runner.ingest(run, self.root/"empty", system_name=MARK)
+        score = self._score(reg, run)
+        self.assertEqual(score["coverage"]["error" if live else "missing"], score["n"])
         return run
 
-    def _html(self, output):
+    def _warn(self, name, turns, stop=0):
+        reg, run = self._prepare(self.reg.get(name), "stream")
+        runner.execute(run, [sys.executable, "-c", WARNER, json.dumps(turns), str(stop)])
+        return run, self._score(reg, run)
+
+    def test_warning_time_by_hand(self):
+        # SEConvo: bad talk of 5 turns and benign talk of 2. BothBosu: bad call of 4 turns.
+        # Both markers are at turn 4. Columns: final recall, warned before the marker,
+        # final and any false alarm, then the same recall and lead for BothBosu.
+        make_all(self.root)
+        names = ("seconvo_recall", "before_date", "seconvo_final_fpr", "seconvo_any_fpr",
+                 "bothbosu_recall", "before_number")
+        for turns, stop, *expected in (
+            ([3], 0, 0, 1, 0, 0, 0, 1),
+            ([4], 0, 0, 0, 0, 0, 1, 0),  # at the marker is too late
+            ([1], 0, 0, 1, 0, 1, 0, 1),
+            ([1, 2, 3, 4, 5], 0, 1, 1, 1, 1, 1, 1),
+            ([1], 3, 0, 0, 0, 1, 0, 0),  # a broken conversation keeps no early credit
+        ):
+            for bench in ("seconvo", "bothbosu"):
+                with self.subTest(bench=bench, turns=turns, stop=stop):
+                    run, score = self._warn(bench, turns, stop)
+                    metrics = score["metrics"]
+                    wanted = dict(zip(names, expected))
+                    self.assertEqual({k: m["value"] for k, m in metrics.items()},
+                                     {k: wanted[k] for k in metrics})
+                    self.assertEqual(len(metrics), 4 if bench == "seconvo" else 6)
+                    self.assertEqual({m["denominator"] for m in metrics.values()}, {1})
+                    failed = [o for o in run.jsonl("outcomes.jsonl") if o["status"] == "error"]
+                    self.assertEqual(len(failed), (score["n"] - 1) if stop else 0)
+                    self.assertTrue(all(o["checkpoints"] == [] and o["output"] is None for o in failed))
+
+    def test_answers_must_match_delivery_log(self):
+        # Rewrites each file along with its hashes, so only the cross-check can object.
+        make_all(self.root)
+
+        def first(rows, key):
+            return next(r for r in rows if key in r)
+
+        def swap(rows):
+            i = next(i for i, r in enumerate(rows) if "checkpoint" in r)
+            rows[i], rows[i + 1] = rows[i + 1], rows[i]
+
+        for stop, name, edit in (
+            (0, "outcomes.jsonl", lambda rows: rows[0]["checkpoints"][0].update(warn=True)),
+            (0, "outcomes.jsonl", lambda rows: rows[0]["checkpoints"].pop(0)),
+            (0, "outcomes.jsonl", lambda rows: rows[0].pop("checkpoints")),
+            (3, "outcomes.jsonl", lambda rows: next(r for r in rows if r["status"] == "error").update(
+                checkpoints=[{"warn": True}])),
+            (0, "replay.jsonl", swap),
+            (0, "replay.jsonl", lambda rows: rows.remove(first(rows, "checkpoint"))),
+            (0, "replay.jsonl", lambda rows: first(rows, "checkpoint").update(status="timeout")),
+        ):
+            with self.subTest(file=name, line=edit.__code__.co_firstlineno):
+                run, _ = self._warn("seconvo", [], stop)
+                rows = run.jsonl(name)
+                edit(rows)
+                store(run.path, name, rows, lines=True)
+                seal = run.read_json("seal.json")
+                seal["files"][name] = hashlib.sha256((run.path/name).read_bytes()).hexdigest()
+                store(run.path, "seal.json", seal)
+                codes = {e["code"] for e in check(run.path) if e["level"] == "error"}
+                self.assertTrue(codes and codes <= {"audit.answers", "audit.format"}, codes)
+
+    def _html(self, output, live=False):
         mode, (page,) = output
         self.assertEqual(mode, "reports")
         html = page.read_text(encoding="utf-8")
@@ -119,13 +217,12 @@ class Integrated(unittest.TestCase):
         for private in (MARK, PATH_MARK, str(self.root)):
             self.assertNotIn(private, html)
         self.assertIn("Chưa nghiệm thu Core", html)
-        self.assertIn("Nhập tệp dự đoán", html)
-        self.assertIn("Thiếu đầu ra", html)
+        self.assertIn("Bộ chạy trực tiếp" if live else "Nhập tệp dự đoán", html)
+        self.assertIn("Lỗi xử lý" if live else "Thiếu đầu ra", html)
         return html
 
-    def test_eleven_conditions_to_html(self):
-        make_text(self.root)
-        make_media(self.root)
+    def test_all_conditions_to_html(self):
+        make_all(self.root)
         # Second locked Hotpot file is used for release integrity only, never read by tasks().
         import pyarrow as pa
         import pyarrow.parquet as pq
@@ -137,7 +234,7 @@ class Integrated(unittest.TestCase):
             for cid, cond in b.conditions.items():
                 with self.subTest(name=name, condition=cid):
                     run = runs[name, cid] = self._missing(b, cid)
-                    html = self._html(report.render([run], out))
+                    html = self._html(report.render([run], out), cond.per_message)
                     for metric in cond.metrics:
                         self.assertIn(metric, html)
                     if name == "hotpotqa":
@@ -151,18 +248,24 @@ class Integrated(unittest.TestCase):
                         self.assertIn("Thấp hơn tốt hơn", html)
                         chars = len(MARK.replace("_", ""))
                         self.assertIn(f"{chars} / {chars} ký tự", html)
-        self.assertEqual(len(runs), 11)
+        self.assertEqual(len(runs), 15)
         for name, cid1, cid2 in (("hotpotqa", "distractor", "fullwiki"),
                                  ("longmemeval", "s", "oracle"),
-                                 ("fleurs-vi", "validation", "test")):
+                                 ("fleurs-vi", "validation", "test"),
+                                 ("palimpsest", "setting2_100", "setting3")):
             with self.subTest(name=name), self.assertRaises(ContractError):
                 compare.compare(runs[name, cid1], runs[name, cid2])
-        for name, cid in (("longmemeval", "oracle"), ("fever", "dev")):
-            a = runs[name, cid]
-            b = self._missing(self.reg.get(name), cid)
-            result = compare.compare(a, b)
-            self.assertEqual(result["status_pairs"], {"missing|missing": 1})
-            html = self._html(report.render_comparison(a, b, result, out))
-            self.assertIn("Trạng thái theo cặp", html)
-            self.assertEqual(result["paired"]["unscored"], int(name == "longmemeval"))
-            self.assertEqual(result["paired"]["equal"], int(name == "fever"))
+        # Primary metric over the fixture: items outside its denominator stay unscored.
+        for name, cid, equal, unscored in (("longmemeval", "oracle", 0, 1), ("fever", "dev", 1, 0),
+                                           ("palimpsest", "setting2_100", 1, 0),
+                                           ("seconvo", "stream", 1, 1), ("bothbosu", "stream", 1, 2)):
+            with self.subTest(compared=name):
+                live = self.reg.get(name).conditions[cid].per_message
+                a = runs[name, cid]
+                b = self._missing(self.reg.get(name), cid)
+                result = compare.compare(a, b)
+                status = "error" if live else "missing"
+                self.assertEqual(result["status_pairs"], {f"{status}|{status}": SIZES.get(name, 1)})
+                self.assertEqual((result["paired"]["equal"], result["paired"]["unscored"]), (equal, unscored))
+                html = self._html(report.render_comparison(a, b, result, out), live)
+                self.assertIn("Trạng thái theo cặp", html)
