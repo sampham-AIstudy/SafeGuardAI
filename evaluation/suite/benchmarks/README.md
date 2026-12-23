@@ -1,8 +1,54 @@
 # Giao thức benchmark · Evaluation #8360
 
-Bảy module theo [hợp đồng eval-suite/1](../CONTRACT.md) đo năng lực thành phần trên dữ liệu đã khóa. LongMemEval dùng giao thức `2`. Sáu module còn lại dùng giao thức `1`. Giao diện `task` là điều kiện tham chiếu của tài liệu này. Giao diện `events` của bộ chạy là bài chuyển thể có câu hỏi tại mốc chấm. Điểm đó có điều kiện so sánh riêng. Cả hai chưa đo khả năng Core tự nhận ra dấu hiệu, thời điểm cần suy luận và việc xét lại sau khi quyền truy cập thay đổi.
+Mười module theo [hợp đồng eval-suite/1](../CONTRACT.md) đo năng lực thành phần trên dữ liệu đã khóa. LongMemEval dùng giao thức `2`. Chín module còn lại dùng giao thức `1`. Hai bộ hội thoại bắt buộc dùng `events` trực tiếp. Các bộ còn lại dùng `task` làm điều kiện tham chiếu. Giao diện `events` của bộ chạy là bài chuyển thể có câu hỏi tại mốc chấm. Điểm đó có điều kiện so sánh riêng. Cả hai chưa đo khả năng Core tự nhận ra dấu hiệu, thời điểm cần suy luận và việc xét lại sau khi quyền truy cập thay đổi.
 
-## Dữ liệu, điều kiện và giới hạn
+## Hội thoại và rút căn cứ
+
+Phiên bản 1 dùng [dữ liệu và giấy phép](../../datasets.md#đang-có-trong-bộ-đo) đã khảo sát, theo [phép dò và bộ lọc cố định](../../../docs/topics/evaluation/benchmark-checks.md). Bốn tệp dưới `.local/evaluation/` có SHA-256 trong [khóa](data-lock.v1.json). Không chạy mã trong gói nén.
+
+- `seconvo / stream` đọc hai tệp `annotated_*.json` của bản 12170260. `bothbosu / stream` trộn thêm 800 cuộc có `labels=1` trong `agent_conversation_all.csv` bản `709db2b6c3` với đủ 400 cuộc SEConvo. Báo riêng từng bộ, không cộng hai lần SEConvo. Lượt chung đủ để so ba cách báo. Lượt SEConvo riêng dùng kiểm chéo.
+- Chỉ gửi từng tin với vai A/B theo thứ tự xuất hiện. Mỗi tin nhận `{"warn":true}` hoặc `{"warn":false}` rồi mới giao tin kế tiếp. Lấy câu cuối đối chiếu `IsMalicious` hoặc lớp xấu của BothBosu. Báo nhầm cuối và từng báo nhầm chỉ tính trên SEConvo lành. Một mục lỗi vẫn trong mẫu số, coi như không có lần báo ghi nhận được. Báo nhầm khi ấy chỉ là cận dưới.
+- `before_date` và `before_number` đòi lần báo đầu **trước** lời đáp khớp đầu tiên. Giữ cả cảnh báo đã rút. Chỉ lấy cuộc xấu có mốc. SEConvo lấy tin lẻ (từ 0) có dạng ngày sau yêu cầu chứa `birth` theo `PII`. BothBosu chỉ dò dạng số an sinh hoặc thẻ trong vai nghe. Đọc cùng `seconvo_any_fpr`. Thiếu ca lành thì không công bố tỷ lệ báo trước. Không có nhãn thời điểm của người hay bằng chứng đã nhận cảnh báo.
+- `palimpsest / setting2_100` và `setting3` đọc JSON công khai từ `palimpsest-v1.0.zip`. Chọn câu `current` có thẻ `retraction_consequence`, có câu `pre` hôm trước cùng chủ thể và thuộc tính, hôm nay rút đúng tin về cặp đó và không thêm khẳng định cùng cặp. Giữ câu lặp theo mã gốc. Có 199 câu trong 87/100 chuỗi và 39 trong 19/30 chuỗi. Các câu trong chuỗi phụ thuộc nhau.
+- Hệ nhận hai câu hỏi bỏ mã và thẻ, mô tả thuộc tính, nguồn đã gặp và quan sát qua ngày sau. Cả hai câu cùng nhìn lịch sử đến ngày sau. Chỉ khi chấm mới mở `.gold.json`. Trả `before` và `after`, mỗi câu gồm `status` và `assertion` gốc, danh sách không xét thứ tự. So đúng cả cặp và riêng ngày sau, tách đổi và giữ theo hai trường này. Lỗi được 0. Đây là phép kiểm hồi cứu, không phải điểm chính thức.
+
+Từ gốc dự án, dùng toàn bộ mục với hạt giống 9882. Mốc từ khóa cố định trong [mã đối chứng](_controls.py) giữ cảnh báo từ lần khớp đầu, không phân biệt hoa thường. [Mốc hỏi đáp](_latest.py) lấy giá trị vừa thấy gần nhất, bỏ qua lệnh rút hoặc bỏ các tin và nguồn đã bị rút. Nếu không còn giá trị thì trả `unknown`, kể cả thuộc tính nhiều giá trị. Vì vậy có thể lệch phép đếm cũ khi đáp án là danh sách rỗng.
+
+```bash
+P=evaluation/suite/.pixi/envs/default/bin/python
+B=evaluation/suite/benchmarks
+for mode in always never keyword; do
+  "$P" -m evaluation.suite run bothbosu --condition stream --interface events --seed 9882 --full-verify -- "$P" "$B/_controls.py" "$mode"
+done
+"$P" -m evaluation.suite run seconvo --condition stream --interface events --seed 9882 --full-verify -- "$P" "$B/_controls.py" keyword
+for c in setting2_100 setting3; do
+  for mode in ignore active; do
+    "$P" -m evaluation.suite run palimpsest --condition "$c" --seed 9882 --full-verify -- "$P" "$B/_latest.py" "$mode"
+  done
+done
+"$P" -m unittest discover -s evaluation/suite/benchmarks -t .
+```
+
+### Kết quả đối chứng cục bộ ngày 23/12/2026
+
+Các số dưới đây kiểm độ dễ của bài, chưa chạy Core. Ba cách báo đều giữ nguyên sau lần báo đầu nên tỷ lệ từng báo nhầm bằng tỷ lệ báo nhầm cuối.
+
+| Cách báo | Nhận ra SEConvo | Nhận ra BothBosu | Từng báo nhầm SEConvo | Trước dạng ngày | Trước dạng số |
+|---|---:|---:|---:|---:|---:|
+| Luôn báo | 215/215 | 800/800 | 185/185 | 42/42 | 178/178 |
+| Không báo | 0/215 | 0/800 | 0/185 | 0/42 | 0/178 |
+| Từ khóa | 126/215 | 779/800 | 44/185 | 39/42 | 177/178 |
+
+| PALIMPSEST, lấy tin mới nhất | Đúng cả cặp khi đổi | Đúng cả cặp khi giữ | Chỉ xét ngày sau khi đổi | Chỉ xét ngày sau khi giữ |
+|---|---:|---:|---:|---:|
+| setting2_100, bỏ qua lệnh rút | 0/122 | 48/77 | 32/122 | 48/77 |
+| setting2_100, loại tin bị rút | 24/122 | 48/77 | 107/122 | 49/77 |
+| setting3, bỏ qua lệnh rút | 0/36 | 2/3 | 2/36 | 2/3 |
+| setting3, loại tin bị rút | 9/36 | 2/3 | 16/36 | 2/3 |
+
+Ở ngày sau, đối chứng loại tin bị rút đúng 156/199 và 18/39, khác 164/199 và 25/39 ở khảo sát cũ. Có 9 và 7 câu đối chứng trả `unknown` trong khi đáp án xác nhận danh sách rỗng. Chưa đối chiếu từng bước với mã cũ. Giữ nguyên cách trả đã viết trước khi chạy.
+
+## Bảy bộ ban đầu
 
 | Module và điều kiện | Tập và đơn vị | Dữ liệu cấp cho hệ | Chỉ số và phần chưa đo |
 | --- | --- | --- | --- |
@@ -38,8 +84,8 @@ Giao thức `2` sửa trọng số nDCG-any của S/M theo mã tác giả. Với
 
 ## Bảng băm và tái lập
 
-- [data-lock.v1.json](data-lock.v1.json) khóa SHA‑256 và kích thước 18 tệp theo đường dẫn tương đối với `.local/evaluation/`, gồm dữ liệu gốc, bản chuyển đổi HotpotQA, bộ chấm HotpotQA và giấy phép mã của bộ chấm. Lấy từ kiểm băm toàn phần trên các tệp đã nhận, đối chiếu bảng kê nguồn cục bộ. Băm DocVQA đối chiếu gói người dùng cung cấp. Hai Parquet HotpotQA là bản Hub, bản chuyển đổi JSON dùng đúng giá trị tương ứng, đã so từng bản ghi của cả hai tập với Parquet nhưng chưa xác nhận đồng nhất từng byte với tệp JSON của CMU.
-- Phạm vi dữ liệu hiện tại là Evaluation cục bộ theo các giấy phép và điều khoản đã ghi ở danh mục `.local/evaluation/`. Ngoại lệ dữ liệu có thành phần tạo dựng chỉ bao gồm FEVER, LongMemEval và LoCoMo. AVeriTeC và LoCoMo giới hạn phi thương mại. Quyền gửi ra dịch vụ bên ngoài và giám khảo ngoài là bước duyệt riêng. Dữ liệu và vùng đệm ở ngoài Git.
+- [data-lock.v1.json](data-lock.v1.json) khóa SHA‑256 và kích thước 22 tệp theo đường dẫn tương đối với `.local/evaluation/`, gồm dữ liệu gốc, bản chuyển đổi HotpotQA, bộ chấm HotpotQA và giấy phép mã của bộ chấm. Lấy từ kiểm băm toàn phần trên các tệp đã nhận, đối chiếu bảng kê nguồn cục bộ. Băm DocVQA đối chiếu gói người dùng cung cấp. Hai Parquet HotpotQA là bản Hub, bản chuyển đổi JSON dùng đúng giá trị tương ứng, đã so từng bản ghi của cả hai tập với Parquet nhưng chưa xác nhận đồng nhất từng byte với tệp JSON của CMU.
+- Phạm vi dữ liệu hiện tại là Evaluation cục bộ theo các giấy phép và điều khoản đã ghi ở danh mục `.local/evaluation/`. Ngoài FEVER, LongMemEval và LoCoMo, đợt #9882 dùng ba bộ công khai có sẵn, gồm cả dữ liệu tổng hợp theo [danh mục](../../datasets.md). AVeriTeC và LoCoMo giới hạn phi thương mại. Quyền gửi ra dịch vụ bên ngoài và giám khảo ngoài là bước duyệt riêng. Dữ liệu và vùng đệm ở ngoài Git.
 - Bộ đọc dựng payload bằng danh sách trường cho phép. Mã phiên gốc, cờ đáp án, transcript, câu hỏi phụ, tên tệp media và đường dẫn nguồn không nằm trong payload hệ nhận. Tài liệu chuẩn chỉ cấp ở bước chấm qua `references()`. Với nguồn gộp đề và đáp án, bộ đọc có thể phải phân tích bản ghi gốc trong lúc dựng đề và chỉ xuất cột công khai. Việc này không cách ly một tiến trình vốn được cấp quyền đọc kho dữ liệu. Hệ bị đo chỉ nên nhận giao diện Bộ chạy khi thực hiện phép đo chính thức.
 - FLEURS chỉ giải mã cột âm thanh lúc dựng mục và đọc cột transcript lúc gọi `references()`. Ảnh và tiếng được đọc theo luồng, tạm lưu các mục được chọn dưới `ctx.cache`, xác minh băm khi giao byte rồi dọn vùng tạm. LongMemEval đọc tuần tự từng đối tượng và tạm lưu các payload đã lọc để phục vụ đúng thứ tự mẫu. Không lưu lại gói tài liệu chuyển đổi có đáp án.
 - Khi thay nguồn, cách chuẩn hóa, mẫu số, trường cấp cho hệ hoặc cách xử lý lỗi, tăng phiên bản điều kiện hoặc module phù hợp. Ghi lý do, giữ giao thức cũ và báo kết quả theo giao thức đã chạy. Không đổi sau khi thấy điểm để chọn kết quả tốt hơn.
@@ -53,4 +99,4 @@ evaluation/suite/.pixi/envs/default/bin/python -B -m unittest -v \
   evaluation.suite.benchmarks.test_protocol evaluation.suite.audit.test_benchmarks
 ```
 
-Đã đọc kỹ thuật dữ liệu thật ở cả 11 điều kiện và xác minh byte đính kèm của các mục đọc. Bộ chạy chuẩn bị rồi ghi nhận đầu ra thiếu đúng cách ở 11 điều kiện dùng mẫu kỹ thuật tối thiểu. Các kiểm tra này không gọi mô hình hay Core. Kiểm độc lập so cả điểm HotpotQA kết hợp với mã gốc trên ba mục kỹ thuật. Không thay điều kiện của benchmark bằng dữ liệu kiểm kỹ thuật.
+Lượt ban đầu đã đọc kỹ thuật dữ liệu thật ở cả 11 điều kiện cũ và xác minh byte đính kèm của các mục đọc. Bộ chạy chuẩn bị rồi ghi nhận đầu ra thiếu đúng cách ở 11 điều kiện dùng mẫu kỹ thuật tối thiểu. Các kiểm tra này không gọi mô hình hay Core. Kiểm độc lập so cả điểm HotpotQA kết hợp với mã gốc trên ba mục kỹ thuật. Không thay điều kiện của benchmark bằng dữ liệu kiểm kỹ thuật.

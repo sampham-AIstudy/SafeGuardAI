@@ -24,11 +24,11 @@ class ProtocolTests(unittest.TestCase):
         self.root = Path(tmp.name)
         self.ctx = DataContext(self.root, self.root / "cache")
 
-    def test_registry_has_seven_benchmarks_and_eleven_conditions(self):
+    def test_registry_has_ten_benchmarks_and_fifteen_conditions(self):
         registry = Registry()
         self.assertFalse(registry.errors)
-        self.assertEqual(len(registry.benchmarks), 7)
-        self.assertEqual(sum(len(b.conditions) for b in registry.benchmarks.values()), 11)
+        self.assertEqual(len(registry.benchmarks), 10)
+        self.assertEqual(sum(len(b.conditions) for b in registry.benchmarks.values()), 15)
 
     def test_document_exact_case_spaces_and_boundary(self):
         rows = [

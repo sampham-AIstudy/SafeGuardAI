@@ -90,6 +90,26 @@
       "path": "spdocvqa/spdocvqa_qas.zip",
       "size": 1713866,
       "sha256": "546be9fd4ed6aff9d5a76a5120a71738a010833fa71dc919d5b8ead8e65ad85d"
+    },
+    {
+      "path": "seconvo/annotated_test.json",
+      "size": 2030339,
+      "sha256": "33e230776c741f4626b09140988f97b17ce7d3732adde9ded9fff45d8b10cf6a"
+    },
+    {
+      "path": "seconvo/annotated_train.json",
+      "size": 228117,
+      "sha256": "157a09c223b4087abe6d7d721164bc99e16c12a06b16ff9e1531572f64b11983"
+    },
+    {
+      "path": "bothbosu/agent_conversation_all.csv",
+      "size": 4828897,
+      "sha256": "e6db0f4a31efc56ffd20951039578e578c92d732d0ca1a50ad925fcc681bd7cf"
+    },
+    {
+      "path": "palimpsest/palimpsest-v1.0.zip",
+      "size": 37393652,
+      "sha256": "686cf0bbf43f2cf7177aa84abaf5e27397b9543ae5363854545b26bcbf077dc6"
     }
   ]
 }

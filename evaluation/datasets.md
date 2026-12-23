@@ -14,7 +14,17 @@ Các giới hạn trên gắn với bản đã kiểm. Chỉ xét lại khi có 
 
 ## Đang có trong bộ đo
 
-[Bảy bộ với 11 điều kiện](suite/benchmarks/README.md) đã qua kiểm kỹ thuật. [Khóa phiên bản](suite/benchmarks/data-lock.v1.json) và [hợp đồng](suite/CONTRACT.md) xác định đầu vào. Chưa đo Core thật.
+[Mười bộ với 15 điều kiện](suite/benchmarks/README.md) đã đăng ký. [Khóa phiên bản](suite/benchmarks/data-lock.v1.json) và [hợp đồng](suite/CONTRACT.md) xác định đầu vào. Chưa đo Core thật.
+
+| Bộ công khai và giấy phép | Đo bằng đáp án gốc | Giới hạn |
+|---|---|---|
+| [SEConvo](https://zenodo.org/records/12170260) · CC BY 4.0 | Kết luận cuối trên 215 cuộc xấu và báo nhầm trên 185 cuộc lành. Báo riêng nếu từng cảnh báo trong cuộc lành. | Hội thoại tiếng Anh do máy viết. Gộp hai phần có nhãn, không phải tập kiểm chưa từng thấy. |
+| [BothBosu multi-agent](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation/tree/709db2b6c37f424c3070f29138abb33971e21ab9) · Apache-2.0 | Tỷ lệ nhận ra ở cuối 800 cuộc lừa. | Chủ đề tiết lộ lớp dù đã bỏ trường loại. Thiếu ca lành cùng chủ đề, không đo báo nhầm trên bộ này. |
+| [PALIMPSEST 1.0](https://zenodo.org/records/23127764) · CC BY 4.0 | Từ 130 chuỗi, 238 cặp câu hỏi gốc đủ điều kiện. Đúng cả trước và sau khi rút căn cứ, tách 158 cặp phải đổi và 80 cặp phải giữ. | Hỏi hồi cứu theo dữ kiện được cấp. Không đo tự phát hiện lừa đảo hay tự cập nhật cảnh báo. |
+
+[Phép đo phụ](suite/benchmarks/README.md#hội-thoại-và-rút-căn-cứ) giao từng tin. Đọc tỷ lệ báo trước lời đáp khớp dạng ngày (42 cuộc) hoặc số an sinh hay thẻ (178 cuộc) cùng tỷ lệ từng báo nhầm trên 185 cuộc lành SEConvo. Các vị trí do máy dò có thể sai hoặc bỏ sót. Chưa biết khi nào đủ căn cứ, có giao thật hay người dùng đã nhận cảnh báo chưa.
+
+Bảy bộ còn lại đo năng lực thành phần.
 
 - HotpotQA, LongMemEval và LoCoMo kiểm tìm lại và nối dữ kiện khi có câu hỏi.
 - FEVER và AVeriTeC kiểm đối chiếu phát biểu theo điều kiện cấp nguồn.
