@@ -20,7 +20,6 @@ __pycache__/
 /build/
 /dist/
 .pixi/
-/.agents/skills/devflow/
 
 # Local credentials and environment overrides.
 /.aws/

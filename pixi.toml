@@ -3,7 +3,7 @@ name = "mini-safeguard"
 channels = ["conda-forge"]
 platforms = ["linux-64"]
 
-# Keep Lab separate from existing default and speech environments.
+# Lab and messaging use this environment. Evaluation has its own manifest in evaluation/suite/.
 [environments]
 lab = ["lab"]
 

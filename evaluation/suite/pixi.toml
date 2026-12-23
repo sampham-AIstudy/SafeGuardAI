@@ -11,4 +11,5 @@ ujson = ">=5"
 
 [tasks]
 suite = { cmd = "python -m evaluation.suite", cwd = "../.." }
-test = { cmd = "python -m unittest discover -s evaluation/suite/tests -t .", cwd = "../.." }
+test = { cmd = "python -B -m unittest discover -s evaluation/suite -t .", cwd = "../.." }
+test-runner = { cmd = "python -B -m unittest discover -s evaluation/suite/tests -t .", cwd = "../.." }
