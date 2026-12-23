@@ -1,6 +1,6 @@
 # Testbed nhắn tin và mô phỏng hội thoại
 
-**Giới hạn của ICFD-31k.** Nhãn đoạn khớp quy tắc từ khóa hoặc thời lượng. Không dùng để suy ra mốc đủ căn cứ hay lúc người dùng bị thiệt hại. [Kiểm toán phiên bản đã ghim](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) · [Đối chiếu dữ liệu](../../evaluation/datasets.md).
+**Giới hạn của ICFD-31k.** Nhãn đoạn khớp quy tắc từ khóa hoặc thời lượng. Không dùng để suy ra mốc đủ căn cứ hay lúc người dùng bị thiệt hại. [Kiểm toán phiên bản đã ghim](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) · [Đối chiếu dữ liệu](../evaluation/datasets.md).
 
 Tóm tắt: testbed giao thức, mô phỏng người tham gia và thử nghiệm tác động cảnh báo đo các đích khác nhau. Đọc ngày 2026-12-05.
 

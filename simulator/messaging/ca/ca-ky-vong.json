@@ -1,5 +1,5 @@
 {
- "ghi_chu": "Tình huống viết tay cho đợt 1 D38, dữ liệu hư cấu. Mỗi ca liệt kê thao tác nền tảng [nhịp, tác nhân, sự kiện] và kết quả mong đợi viết tay từ đặc tả docs/project/lab-messaging-protocol.md, không sinh bằng mã. Phần tệp ghi 'mau' là tên tệp trong simulator/messaging/mau; bộ nạp thay bằng phần tệp đầy đủ (băm, kiểu, kích thước). Sự kiện mo_hoi_thoai ở nhịp 0 được thêm tự động. 'truy_cap' kiểm cổng sau sự kiện thứ 'sau' (đếm từ 1, không tính mo_hoi_thoai); 'ket_qua' null là được phép.",
+ "ghi_chu": "Tình huống viết tay cho đợt 1 D38, dữ liệu hư cấu. Mỗi ca liệt kê thao tác nền tảng [nhịp, tác nhân, sự kiện] và kết quả mong đợi viết tay từ đặc tả docs/lab/messaging-protocol.md, không sinh bằng mã. Phần tệp ghi 'mau' là tên tệp trong simulator/messaging/mau; bộ nạp thay bằng phần tệp đầy đủ (băm, kiểu, kích thước). Sự kiện mo_hoi_thoai ở nhịp 0 được thêm tự động. 'truy_cap' kiểm cổng sau sự kiện thứ 'sau' (đếm từ 1, không tính mo_hoi_thoai); 'ket_qua' null là được phép.",
  "ca": [
   {"ten": "anh_kem_chu",
    "mo_ta": "Mây gửi ảnh hóa đơn kèm chú thích, mọi phần được đọc.",

@@ -13,4 +13,4 @@ Một tin chứa câu yêu cầu chuyển tiền chứng minh rằng chuỗi ch�
 
 Thay giả thuyết cũ, giữ nguyên thông tin đã đến và quyền. So cả biểu diễn lưu lại, thứ hạng, nguồn bị bỏ qua và nhận định về sau. Có đối chứng cố ý cho giả thuyết chi phối để biết phép so bắt được sai lệch. Lưu lý do mở truy vấn tách khỏi điều nguồn trả lời. Nếu kết quả tìm phụ thuộc giả thuyết, thử hướng đối nghịch hoặc đọc lại độc lập.
 
-[Đường đi của căn cứ và vòng phản hồi](evidence-lineage-and-feedback.md) · [Giới hạn EXP-004, 018–020](../../project/bai-hoc.md)
+[Đường đi của căn cứ và vòng phản hồi](evidence-lineage-and-feedback.md) · [Giới hạn EXP-004, 018–020](../../core/lessons.md)

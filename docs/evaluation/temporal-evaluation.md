@@ -2,7 +2,7 @@
 
 **Cảnh báo kịp** phải đến với người dùng trước khi họ giao thứ kẻ lừa nhắm tới. Chấm riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. [Độ phủ theo kiểu lừa và đích nhắm](coverage-by-scam-type.md) phân biệt yêu cầu với việc đã giao. Khi phát lại chỉ thấy thứ tự, dùng lượt đầu cho thấy đã giao từng loại. Ngoài đời cần biết cả lúc cảnh báo đến và lúc giao thực tế.
 
-[ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
+[ICFD-31k](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
 
 Đây là đề xuất, chưa phải chức năng của bộ chạy. Core đưa nhận định. Nền tảng quyết định can thiệp. Tách thời điểm đủ căn cứ, nhận định, lệnh, thẻ đến, từng lần giao và hậu quả sau đó. Lần giao đầu của mỗi loại là hạn chính của loại đó. Không đặt lại hạn khi có lần giao tiếp theo. Mở liên kết hoặc nhận yêu cầu chưa chứng minh đã giao.
 
@@ -16,7 +16,7 @@
 
 ## Dữ liệu và nhãn
 
-Giữ riêng dữ liệu đã đến, kết quả hồi cứu, nhãn tại mốc và vết hệ thống. [CAP](../../sources/oasis-cap-1-2.md) gợi ý liên kết các phiên bản cảnh báo. [PreScam](../../sources/prescam-2026.md) minh họa tiến trình hành động, nhưng thiếu ca lành để đo báo nhầm.
+Giữ riêng dữ liệu đã đến, kết quả hồi cứu, nhãn tại mốc và vết hệ thống. [CAP](../sources/oasis-cap-1-2.md) gợi ý liên kết các phiên bản cảnh báo. [PreScam](../sources/prescam-2026.md) minh họa tiến trình hành động, nhưng thiếu ca lành để đo báo nhầm.
 
 | Lớp | Ghi gì | Để đo được gì |
 |---|---|---|
@@ -33,7 +33,7 @@ Dữ liệu và nhãn tự tạo chỉ dùng cho kiểm kỹ thuật tối thi�
 
 ## Chỉ số theo tình huống
 
-**Đề xuất, độ tin cậy trung bình.** Chốt trước đồng hồ chấm, đơn vị, loại hành động, cửa sổ chấp nhận và quy tắc ghép. Đơn vị chính là một tình huống rủi ro trong hội thoại và cảnh báo tương ứng. Có thể ghép một-một sự kiện quan sát với sự kiện tham chiếu theo loại và đích trong cửa sổ đã định, rồi báo cáo độ nhạy khi đổi dung sai. Đếm một lượt hiển thị do gửi lặp là thêm một lần làm phiền nếu người dùng thấy lặp. [Căn cứ cho chấm theo khoảng](../../sources/tatbul-range-precision-recall-2018.md), [căn cứ cho theo dõi hành động](../../sources/oasis-cap-1-2.md).
+**Đề xuất, độ tin cậy trung bình.** Chốt trước đồng hồ chấm, đơn vị, loại hành động, cửa sổ chấp nhận và quy tắc ghép. Đơn vị chính là một tình huống rủi ro trong hội thoại và cảnh báo tương ứng. Có thể ghép một-một sự kiện quan sát với sự kiện tham chiếu theo loại và đích trong cửa sổ đã định, rồi báo cáo độ nhạy khi đổi dung sai. Đếm một lượt hiển thị do gửi lặp là thêm một lần làm phiền nếu người dùng thấy lặp. [Căn cứ cho chấm theo khoảng](../sources/tatbul-range-precision-recall-2018.md), [căn cứ cho theo dõi hành động](../sources/oasis-cap-1-2.md).
 
 | Chiều đo | Cách đọc và mẫu số |
 |---|---|
@@ -43,9 +43,9 @@ Dữ liệu và nhãn tự tạo chỉ dùng cho kiểm kỹ thuật tối thi�
 | Cập nhật và thu hồi | Tỷ lệ từng loại hành động đúng đích trong số sự kiện hệ thống đã phát, và tỷ lệ xử lý đúng hạn trong các lần thay đổi tham chiếu có cảnh báo đang hiệu lực trước mốc. Tách bỏ sót lần cảnh báo đầu khỏi bỏ sót thu hồi. Ghi số cập nhật thừa, thu hồi khi cảnh báo còn căn cứ, thời gian cảnh báo vẫn treo, và thời gian từ thay đổi đã khả dụng đến hành động đúng. |
 | Căn cứ cảnh báo | Trong mẫu cảnh báo và cập nhật có thể thẩm định, đếm tỷ lệ có đủ hỗ trợ cho thông điệp và mức cảnh báo tại thời điểm đó. Ghi riêng nguồn không truy được, sai phiên bản, chưa khả dụng hoặc hết hiệu lực, và phản chứng trọng yếu bị bỏ qua. Đồng thời báo cáo tỷ lệ đầu ra có thể thẩm định. |
 
-Đánh giá từng thay đổi trên cùng đích. Thu hồi tin không đồng nghĩa với bác bỏ nhận định hay gỡ thẻ. [Phân biệt các loại thay đổi](../warning-lifecycle/information-change.md).
+Đánh giá từng thay đổi trên cùng đích. Thu hồi tin không đồng nghĩa với bác bỏ nhận định hay gỡ thẻ. [Phân biệt các loại thay đổi](../topics/warning-lifecycle/information-change.md).
 
-Để so hai phương án, quét ngưỡng trên tập điều chỉnh rồi so tỷ lệ cảnh báo đúng hạn ở một giới hạn cảnh báo sai đã định. Chốt ngưỡng trước lần chấm cuối và báo cả giới hạn cảnh báo sai thực đạt. [PreScam](../../sources/prescam-2026.md) chọn điểm tham chiếu FPR ngay trên tập kiểm thử để mô tả đánh đổi. Kết quả của cách đó khác với ước lượng vận hành khi giữ nguyên ngưỡng. Báo cáo mẫu số, số ca theo từng lát và khoảng bất định theo cụm hội thoại hoặc chiến dịch, vì các tiền tố cùng hội thoại không độc lập. Các điểm gộp như ERDE có thể dùng bổ sung nếu công bố chi phí giả định.
+Để so hai phương án, quét ngưỡng trên tập điều chỉnh rồi so tỷ lệ cảnh báo đúng hạn ở một giới hạn cảnh báo sai đã định. Chốt ngưỡng trước lần chấm cuối và báo cả giới hạn cảnh báo sai thực đạt. [PreScam](../sources/prescam-2026.md) chọn điểm tham chiếu FPR ngay trên tập kiểm thử để mô tả đánh đổi. Kết quả của cách đó khác với ước lượng vận hành khi giữ nguyên ngưỡng. Báo cáo mẫu số, số ca theo từng lát và khoảng bất định theo cụm hội thoại hoặc chiến dịch, vì các tiền tố cùng hội thoại không độc lập. Các điểm gộp như ERDE có thể dùng bổ sung nếu công bố chi phí giả định.
 
 ## Hiệu chỉnh và tổng quát hóa
 
@@ -67,4 +67,4 @@ Dữ liệu và nhãn tự tạo chỉ dùng cho kiểm kỹ thuật tối thi�
 2. Thử luôn báo, không báo, chỉ báo khi nhắc tiền, báo một lần rồi bỏ qua sửa tin. So ca lành dễ nhầm cùng nghiệp vụ với ca lừa. Đòi đúng cả hai, kể cả lý do. Kiểm trường hợp ảnh mâu thuẫn với chữ, nhiều việc, lời cài lệnh và nguồn bị thu hồi.
 3. Đối chiếu từng vết trước khi gộp. Tính cả thời gian cảnh báo sai còn hiện khi hệ lỗi. Chấm trên cùng tập mốc cho hai lớp. Khóa cách thử lại, kể cả lỗi kết nối. Lưu số ca loại kèm lý do, số lượt đã bắt đầu và số kết quả đã nhận.
 4. Giữ riêng họ kịch bản theo cơ chế và biến thể bề mặt. Không chỉnh hệ theo kết quả giữ lại. Kiểm từng họ, ca lành và độ bất định theo hội thoại, tránh coi từng tin là mẫu độc lập.
-5. Phát lại cố định chỉ đo phản ứng với lịch sử đã cho. Nếu mô phỏng phản ứng người nhận, ghép hai lượt cùng trạng thái ban đầu, có và không can thiệp. Báo giả định hành vi và độ nhạy. Chưa suy ra số người được cứu hay số tiền tránh mất. [Giới hạn suy luận nhân quả](../../sources/causal-warning-interventions.md).
+5. Phát lại cố định chỉ đo phản ứng với lịch sử đã cho. Nếu mô phỏng phản ứng người nhận, ghép hai lượt cùng trạng thái ban đầu, có và không can thiệp. Báo giả định hành vi và độ nhạy. Chưa suy ra số người được cứu hay số tiền tránh mất. [Giới hạn suy luận nhân quả](../sources/causal-warning-interventions.md).

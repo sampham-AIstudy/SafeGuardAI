@@ -53,13 +53,13 @@ Bản nội bộ synthetic-v1 có 250 hội thoại tiếng Việt một đối 
 
 ## Giới hạn suy rộng
 
-- **Hiểu miền.** [Nguồn tiếng Việt](vietnamese-scam-data-sources.md) và [quy trình hợp lệ](../reasoning/legitimate-process-knowledge.md) giúp đặt giả thuyết cạnh tranh. Thông báo vụ việc không cho mẫu số ca lành hoặc tần suất thực.
-- **Kiểm cơ chế.** [Các lô đã chạy](../../project/bai-hoc.md) cô lập lỗi thời điểm, tự củng cố, bỏ sót quan hệ và sai phạm vi. Các tập phát triển và tập ẩn đã dùng không còn là kiểm chứng mới khi thiết kế đã dựa vào kết quả đó.
+- **Hiểu miền.** [Nguồn tiếng Việt](vietnamese-scam-data-sources.md) và [quy trình hợp lệ](../topics/reasoning/legitimate-process-knowledge.md) giúp đặt giả thuyết cạnh tranh. Thông báo vụ việc không cho mẫu số ca lành hoặc tần suất thực.
+- **Kiểm cơ chế.** [Các lô đã chạy](../core/lessons.md) cô lập lỗi thời điểm, tự củng cố, bỏ sót quan hệ và sai phạm vi. Các tập phát triển và tập ẩn đã dùng không còn là kiểm chứng mới khi thiết kế đã dựa vào kết quả đó.
 - **Đo khái quát.** Cần nguồn được phép, đủ ca lành cùng bối cảnh, diễn tiến quan sát được, trường hợp thiếu dữ liệu và xác minh kết cục. Không dùng cảnh báo hiện ra để suy ngược tác dụng.
 
 ## Đối chiếu hồ sơ đã lưu
 
-[PhishVN](../../../evaluation/audits/capability-audit-2026-11-07/phishvn.json) có 336 tin gốc mô phỏng cấp tin, audit thấy split gốc chỉ có train. [PhishRewrite](../../../evaluation/audits/capability-audit-2026-11-07/phishrewrite.json) có biến thể viết lại nhóm theo ca gốc, chưa có nhãn nghĩa do người chấm cho bản phát hành đã xét. [BABILong](../../../evaluation/audits/capability-audit-2026-11-07/babilong.json) giúp tách truy xuất/suy luận khỏi độ dài ngữ cảnh, audit 900 mục giới hạn và ghi 4 khác biệt ở ví dụ bộ chấm công khai. Xem [kiểm tra mới](benchmark-checks.md) cho ICFD-31k, ba bản BothBosu và tệp SCAMBENCH trên Zenodo.
+[PhishVN](../../evaluation/audits/capability-audit-2026-11-07/phishvn.json) có 336 tin gốc mô phỏng cấp tin, audit thấy split gốc chỉ có train. [PhishRewrite](../../evaluation/audits/capability-audit-2026-11-07/phishrewrite.json) có biến thể viết lại nhóm theo ca gốc, chưa có nhãn nghĩa do người chấm cho bản phát hành đã xét. [BABILong](../../evaluation/audits/capability-audit-2026-11-07/babilong.json) giúp tách truy xuất/suy luận khỏi độ dài ngữ cảnh, audit 900 mục giới hạn và ghi 4 khác biệt ở ví dụ bộ chấm công khai. Xem [kiểm tra mới](benchmark-checks.md) cho ICFD-31k, ba bản BothBosu và tệp SCAMBENCH trên Zenodo.
 
 ## Ba nhóm sau khảo sát
 

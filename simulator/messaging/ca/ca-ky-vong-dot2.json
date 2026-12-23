@@ -1,5 +1,5 @@
 {
- "ghi_chu": "Tình huống viết tay cho lab-messaging/2 (đợt 2 D38). Kết quả mong đợi được viết tay từ đặc tả docs/project/lab-messaging-protocol.md, không sinh từ mã. Tệp mẫu ở simulator/messaging/mau; dữ liệu hư cấu. Mỗi thao tác: [nhịp, tác nhân, sự kiện]. mong_doi.v1: [nhịp, sự kiện V1 không có id/giờ/hội thoại]. dang: dạng các phần của bản cuối theo thứ tự. bien_nhan: [nhịp, người, bản, mức, trạng thái tab].",
+ "ghi_chu": "Tình huống viết tay cho lab-messaging/2 (đợt 2 D38). Kết quả mong đợi được viết tay từ đặc tả docs/lab/messaging-protocol.md, không sinh từ mã. Tệp mẫu ở simulator/messaging/mau; dữ liệu hư cấu. Mỗi thao tác: [nhịp, tác nhân, sự kiện]. mong_doi.v1: [nhịp, sự kiện V1 không có id/giờ/hội thoại]. dang: dạng các phần của bản cuối theo thứ tự. bien_nhan: [nhịp, người, bản, mức, trạng thái tab].",
  "ca": [
   {
    "ten": "nhieu_tep_dung_thu_tu",

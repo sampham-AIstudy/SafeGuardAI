@@ -1,6 +1,6 @@
 # Liên kết thông tin đến muộn: đã có gì và còn cần đo gì
 
-Tóm tắt: **Suy luận từ tài liệu.** Các cơ chế đã biết cho phép biểu đạt quan hệ lộ muộn và cập nhật kết quả theo căn cứ. EXP-006 dùng ba mốc trên tập phát triển văn bản hư cấu và dừng trước tập giữ lại. Phạm vi xem lại đủ để tìm chi tiết cũ và chi phí khi hội thoại dài vẫn chưa được đo. [Kết quả EXP-006](../../project/bai-hoc.md#tìm-được-nguồn-chưa-đủ-để-hiểu-đúng).
+Tóm tắt: **Suy luận từ tài liệu.** Các cơ chế đã biết cho phép biểu đạt quan hệ lộ muộn và cập nhật kết quả theo căn cứ. EXP-006 dùng ba mốc trên tập phát triển văn bản hư cấu và dừng trước tập giữ lại. Phạm vi xem lại đủ để tìm chi tiết cũ và chi phí khi hội thoại dài vẫn chưa được đo. [Kết quả EXP-006](../../core/lessons.md#tìm-được-nguồn-chưa-đủ-để-hiểu-đúng).
 Bí danh: liên kết muộn, late linking, thông tin đến muộn, bác bỏ muộn, sửa lại liên kết cũ, phân giải thực thể tăng dần, incremental entity resolution, belief revision, temporal knowledge graph memory, lien ket muon, thong tin den muon
 Rà soát lần cuối: 2026-12-09
 
@@ -38,7 +38,7 @@ Cột “nguồn” ghi phần đã mở. Chi tiết trong các ghi chú nguồn
 
 ## 4. Điều còn mở sau EXP-006
 
-Kế hoạch EXP-006 nêu tham chiếu gián tiếp, nối nhiều hiện vật, vai tự khai và phản chứng ở ba mốc cắt. Các nhánh nhận cùng tiền tố ở mỗi mốc. EXP-006 không thay đổi có kiểm soát khoảng cách giữa hai căn cứ hay độ dài hội thoại, và chưa kiểm việc rút một cảnh báo đã phát khi nhận phản chứng muộn. Việc viện dẫn một ca đổi kết luận giữa các mốc chỉ minh họa dạng bài toán. Kế hoạch EXP-006 (`da80ad2:docs/experiments/EXP-006-relation-extraction/plan.md`) · [Kết quả EXP-006](../../project/bai-hoc.md#tìm-được-nguồn-chưa-đủ-để-hiểu-đúng).
+Kế hoạch EXP-006 nêu tham chiếu gián tiếp, nối nhiều hiện vật, vai tự khai và phản chứng ở ba mốc cắt. Các nhánh nhận cùng tiền tố ở mỗi mốc. EXP-006 không thay đổi có kiểm soát khoảng cách giữa hai căn cứ hay độ dài hội thoại, và chưa kiểm việc rút một cảnh báo đã phát khi nhận phản chứng muộn. Việc viện dẫn một ca đổi kết luận giữa các mốc chỉ minh họa dạng bài toán. Kế hoạch EXP-006 (`da80ad2:docs/experiments/EXP-006-relation-extraction/plan.md`) · [Kết quả EXP-006](../../core/lessons.md#tìm-được-nguồn-chưa-đủ-để-hiểu-đúng).
 
 **Giá trị sử dụng còn lại của đề xuất đo.** Chú giải thứ tự đến, khoảng cách và chiều ủng hộ hay bác bỏ giúp tách lỗi bỏ sót ứng viên khỏi lỗi kiểm ứng viên. Ba đối chứng từng nêu là toàn tiền tố, cửa sổ gần, và cửa sổ gần cộng tra theo khóa. Có thể đối chiếu độ phủ của bước sinh ứng viên theo quy tắc mà chưa cần gọi mô hình. Kết quả từ chèn đoạn đệm trung tính chỉ có giá trị chẩn đoán. Tập giữ lại của EXP-006 chưa được viết. [Cập nhật quan hệ](README.md#cập-nhật-và-truy-hồi).
 

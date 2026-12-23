@@ -1,5 +1,5 @@
 """Project platform events to the text-only V1 safeguard-stream/1
-using chieu-v1/1. See docs/project/lab-messaging-protocol.md
+using chieu-v1/1. See docs/lab/messaging-protocol.md
 for emission order. Preserve edits, withdrawals and
 permissions. Under /2 reply text projects normally but reply
 metadata, receipts, voice and media do not produce events.

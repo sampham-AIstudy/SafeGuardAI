@@ -1,6 +1,6 @@
 # Giao thức nhắn tin của Lab
 
-Định dạng hiện tại là `lab-messaging/3`. Xem [phần mở rộng hội thoại và chuyển tiếp](#đợt-3-lab-messaging3) cùng các quy tắc kế thừa bên dưới. [Hợp đồng phiên và Core](lab-phien-core.md) quy định đầu vào, cách hiển thị và cách từ chối truy cập hiện nay.
+Định dạng hiện tại là `lab-messaging/3`. Xem [phần mở rộng hội thoại và chuyển tiếp](#đợt-3-lab-messaging3) cùng các quy tắc kế thừa bên dưới. [Hợp đồng phiên và Core](session-contract.md) quy định đầu vào, cách hiển thị và cách từ chối truy cập hiện nay.
 
 - Phiên mới giao toàn bộ nội dung theo mốc. Không còn thao tác cấp hay rút quyền đọc từng phần trong giao diện. Sau thu hồi, Core nhận nội dung và tình trạng thu hồi, Chat giấu nội dung. Thẻ đang hiện không tự biến mất.
 - Nhật ký cũ và phép chiếu chữ giải thích dữ liệu lịch sử. Không áp lại cách chặn cũ cho tin mới. Không phục hồi phần từng bị ẩn.
@@ -24,7 +24,7 @@ Sửa tin chỉ đổi phần chữ, đúng như ứng dụng nhắn tin thườ
 
 ## Sự kiện
 
-Mỗi sự kiện có `id` (`p1`, `p2`, … theo thứ tự ghi), `loai`, `hoi_thoai`, `gio_phat`, `gio_giao` và `nguoi`. Mốc giao cho Core được xác định theo [hợp đồng phiên](lab-phien-core.md).
+Mỗi sự kiện có `id` (`p1`, `p2`, … theo thứ tự ghi), `loai`, `hoi_thoai`, `gio_phat`, `gio_giao` và `nguoi`. Mốc giao cho Core được xác định theo [hợp đồng phiên](session-contract.md).
 
 | `loai` | Trường riêng |
 |---|---|
@@ -48,7 +48,7 @@ Máy chủ kiểm mọi lần lấy tệp; biết mã tài sản không đủ đ
 | Người trong hội thoại | Tin chưa thu hồi và phần thuộc phiên bản hiện hành. |
 | Core | Mọi phần của tin mới khi đến mốc. Nội dung đã thu hồi theo cơ chế mới vẫn còn cho Core, kèm dấu thu hồi. Với lịch sử quyền cũ, tuân theo cả giới hạn tại mốc và trạng thái cuối của nhật ký. |
 
-Chat không cấp lại tệp đã thu hồi. Lệnh đổi quyền đọc bị từ chối với 410. Khi gửi, sửa hay chuyển tiếp, máy chủ từ chối các trường chỉnh quyền với 400 `quyen_doc_da_bo`. Xem [hợp đồng Chat](lab-phien-core.md#hợp-đồng-chat-cho-giao-diện-9409).
+Chat không cấp lại tệp đã thu hồi. Lệnh đổi quyền đọc bị từ chối với 410. Khi gửi, sửa hay chuyển tiếp, máy chủ từ chối các trường chỉnh quyền với 400 `quyen_doc_da_bo`. Xem [hợp đồng Chat](session-contract.md#hợp-đồng-chat-cho-giao-diện-9409).
 
 ## Phép chiếu `chieu-v1/1` sang `safeguard-stream/1`
 
@@ -77,7 +77,7 @@ Trong phép chiếu lịch sử, bỏ chú thích được chiếu thành thu qu
 - Byte tệp nằm trong bảng `tep`, mỗi SHA-256 một bản. Tài sản mới và thao tác gửi được ghi trong cùng một giao dịch; lỗi giữa chừng không để lại tin hay byte mồ côi. Khi mở lại, mỗi tài sản được băm lại; thiếu hoặc lệch băm được báo theo từng tệp.
 - Bảng `truy_cap` ghi mọi lần lấy tệp: vai, người, tin, phần, tài sản, nguồn yêu cầu và kết quả.
 
-Xem [giới hạn số tệp, dung lượng và cách gửi](lab-guide.md#dùng-ở-chế-độ-thường).
+Xem [giới hạn số tệp, dung lượng và cách gửi](README.md#dùng-ở-chế-độ-thường).
 
 ## Phân biệt dữ liệu có sẵn và dữ liệu đã dùng
 

@@ -1,6 +1,6 @@
 # Điều phối xử lý trong Core
 
-Đây là các phương án cần kiểm. Trong [Lab](../../project/lab-phien-core.md), Core nhận toàn bộ tin mới theo mốc và giữ nội dung thu hồi kèm trạng thái. Các trường hợp mất quyền dưới đây là ràng buộc khi đổi nền tảng hoặc đọc phiên cũ.
+Đây là các phương án cần kiểm. Trong [Lab](../../lab/session-contract.md), Core nhận toàn bộ tin mới theo mốc và giữ nội dung thu hồi kèm trạng thái. Các trường hợp mất quyền dưới đây là ràng buộc khi đổi nền tảng hoặc đọc phiên cũ.
 
 ## Phân bổ ngân sách và dừng
 
@@ -33,7 +33,7 @@
 | Tiến độ và lỗi | Trạng thái hoàn tất, tạm thời, thiếu quan sát, quá hạn, lỗi và khả năng thử lại. Chỉ rõ ngữ cảnh nào có thể tiếp tục dùng ở lượt sau. | Hết thời gian và quan sát âm có nghĩa riêng. Khi đổi phiên bản phép xử lý, lập lại hoặc kiểm tính tương thích của cache và dẫn xuất bị ảnh hưởng. |
 | Ghi và tác động ngoài | Đề nghị ghi hoặc gọi công cụ, dữ liệu chuyển đi, phạm vi được phép và định danh thao tác để đối soát khi thử lại. | Tác vụ tính toán chỉ đề nghị tác động. Việc ghi, gọi công cụ hoặc công bố theo quyền cần kiểm tra riêng ở điểm thực hiện. |
 
-**Suy luận về hướng chú ý.** Giả thuyết có thể khiến hệ mở thêm phép truy xuất. Cần lưu phân biệt lý do truy xuất với nguồn trả quan sát, phạm vi đã tìm và các hướng bỏ qua. EXP-004 kiểm được một số đường qua chỉ mục và cache, với giới hạn khi một kết luận cũ bị ghi lại thành gốc quan sát mới. Do đó khai báo nguồn cần được kiểm ở ranh giới tiếp nhận, và quan sát sau tác động của hệ cần mang bối cảnh đó. Dùng cùng một giao diện cho hai năng lực vẫn chưa đủ nếu một năng lực ghi giả thuyết thành quan sát hoặc biến lý do truy vấn thành tín hiệu xếp hạng dùng lâu dài. [Kết quả EXP-004](../../project/bai-hoc.md#phải-biết-điều-gì-vừa-đổi), [truy nguồn và phản hồi](../fact-vs-interpretation/evidence-lineage-and-feedback.md).
+**Suy luận về hướng chú ý.** Giả thuyết có thể khiến hệ mở thêm phép truy xuất. Cần lưu phân biệt lý do truy xuất với nguồn trả quan sát, phạm vi đã tìm và các hướng bỏ qua. EXP-004 kiểm được một số đường qua chỉ mục và cache, với giới hạn khi một kết luận cũ bị ghi lại thành gốc quan sát mới. Do đó khai báo nguồn cần được kiểm ở ranh giới tiếp nhận, và quan sát sau tác động của hệ cần mang bối cảnh đó. Dùng cùng một giao diện cho hai năng lực vẫn chưa đủ nếu một năng lực ghi giả thuyết thành quan sát hoặc biến lý do truy vấn thành tín hiệu xếp hạng dùng lâu dài. [Kết quả EXP-004](../../core/lessons.md#phải-biết-điều-gì-vừa-đổi), [truy nguồn và phản hồi](../fact-vs-interpretation/evidence-lineage-and-feedback.md).
 
 ## Trạng thái, tải song song và khả năng quan sát
 
@@ -47,5 +47,5 @@
 
 - So đọc toàn bộ từ đầu, chỉ xử lý tin mới, tích lũy liên hệ và cập nhật phần chịu ảnh hưởng. Giữ cùng thông tin, hạn và ngân sách. Tính cả chi phí xây chỉ mục và sửa sai lệch tích lũy.
 - So tự chọn điểm chú ý với được chỉ sẵn tin cần xem. Dành chỗ cho tín hiệu yếu và phản chứng ngoài danh sách. Một bước chưa đủ kết luận có thể giúp chọn bước tiếp theo. Đo chi phí cơ hội khi hai việc cùng cần xử lý.
-- So giả thuyết cạnh tranh với đọc độc lập. Kiểm cả nguồn đã cung cấp và nguồn được dùng trước khi quyết định. Các phương án từng gọi S1 trong thiết kế cũ không xác định vai trò System 1 của [định hướng hiện nay](../../project/dinh-huong-core-2026-12-20.md).
+- So giả thuyết cạnh tranh với đọc độc lập. Kiểm cả nguồn đã cung cấp và nguồn được dùng trước khi quyết định. Các phương án từng gọi S1 trong thiết kế cũ không xác định vai trò System 1 của [định hướng hiện nay](../../core/direction.md).
 - Một phép thử chọn mã có thể gần bão hòa dù việc suy luận còn yếu. Ghi đúng xác suất trúng ngẫu nhiên, chọn cùng tập mốc cho hai lớp và tính cả lỗi kết nối. Xem phép thử đã dừng ở `da80ad2:docs/topics/reasoning/jev-ceiling-probe-plan.md`. Không xem cấu hình dịch vụ lịch sử là cấu hình hiện hành.

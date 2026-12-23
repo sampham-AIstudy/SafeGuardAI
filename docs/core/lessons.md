@@ -1,8 +1,8 @@
 # Những lỗi cần bắt trước khi tin vào điểm Core
 
-Các phép thử dưới đây đã dừng. Kết quả chỉ áp dụng cho lô, cách chấm và cấu hình được dẫn. Nhiều lô là ca hư cấu đã mở. Không suy ra tỷ lệ ngoài đời hay lấy hạn cũ làm định nghĩa [cảnh báo kịp](../topics/evaluation/temporal-evaluation.md).
+Các phép thử dưới đây đã dừng. Kết quả chỉ áp dụng cho lô, cách chấm và cấu hình được dẫn. Nhiều lô là ca hư cấu đã mở. Không suy ra tỷ lệ ngoài đời hay lấy hạn cũ làm định nghĩa [cảnh báo kịp](../evaluation/temporal-evaluation.md).
 
-Mỗi dòng dẫn về tag `archive/pre-clean-2026-12-22` tại `da80ad2`. Đọc bằng `git show` theo sau là phần mã và đường dẫn trong bảng. Dòng ghi riêng sau đường dẫn. [Cách khôi phục](legacy-archive.md) chỉ lấy lại phần trong Git, không gồm vết chạy riêng.
+Mỗi dòng dẫn về tag `archive/pre-clean-2026-12-22` tại `da80ad2`. Đọc bằng `git show` theo sau là phần mã và đường dẫn trong bảng. Dòng ghi riêng sau đường dẫn. [Cách khôi phục](../archive.md) chỉ lấy lại phần trong Git, không gồm vết chạy riêng.
 
 ## Chọn phép thử và mô hình
 

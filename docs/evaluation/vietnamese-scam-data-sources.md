@@ -2,13 +2,13 @@
 
 **Cảnh báo kịp** phải đến với người dùng trước khi họ giao thứ kẻ lừa nhắm tới. Chấm riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. [Độ phủ theo kiểu lừa và đích nhắm](coverage-by-scam-type.md) phân biệt yêu cầu với việc đã giao. Khi phát lại chỉ thấy thứ tự, dùng lượt đầu cho thấy đã giao từng loại. Ngoài đời cần biết cả lúc cảnh báo đến và lúc giao thực tế.
 
-[ICFD-31k](../../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../../../evaluation/datasets.md).
+[ICFD-31k](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
 
 **Lưu ý khi đọc tên kiểu.** [Kiểm theo nội dung](benchmark-checks.md#đếm-theo-kiểu-và-đích-nhắm) thấy 498/500 cuộc xấu VietAntiScamCall nhắc ngân hàng ngay lời đầu, kể cả toàn bộ 34 nhãn tình cảm và 34 nhãn đầu tư. Chỉ coi 81 cuộc khớp mẫu mã một lần là ứng viên. adamtc có lời đọc mã phiên điều khiển máy, khác mã xác thực ngân hàng.
 
 Các phương án khảo sát dưới đây chưa được duyệt. Không tự dựng ca hay nhãn để chấm. Các điều khoản ghi theo ngày khảo sát, cần kiểm lại trước khi dùng.
 
-**Khảo sát ngày 2026-12-07.** Chưa xác minh được bộ chat lừa đảo thật, nhiều lượt, tiếng Việt có quyền tái sử dụng rõ, ca lành đối chứng và nhãn kết cục. Bộ SMS của Trần Nguyễn Thái Tuấn và cộng sự giúp khảo sát dấu hiệu trong từng tin. Cảnh báo công khai giúp lập danh mục thủ đoạn. Dữ liệu đối tác, nếu có ca lành, tiền tố và kết cục xác minh, là nguồn duy nhất trong khảo sát có thể đo diễn tiến và hiệu chỉnh. [Phiếu nguồn và phạm vi đã đọc](../../sources/vietnamese-scam-data-source-audit-2026-12-07.md).
+**Khảo sát ngày 2026-12-07.** Chưa xác minh được bộ chat lừa đảo thật, nhiều lượt, tiếng Việt có quyền tái sử dụng rõ, ca lành đối chứng và nhãn kết cục. Bộ SMS của Trần Nguyễn Thái Tuấn và cộng sự giúp khảo sát dấu hiệu trong từng tin. Cảnh báo công khai giúp lập danh mục thủ đoạn. Dữ liệu đối tác, nếu có ca lành, tiền tố và kết cục xác minh, là nguồn duy nhất trong khảo sát có thể đo diễn tiến và hiệu chỉnh. [Phiếu nguồn và phạm vi đã đọc](../sources/vietnamese-scam-data-source-audit-2026-12-07.md).
 
 ## Nguồn đã đối chiếu
 
@@ -39,13 +39,13 @@ Hai cột sau ghi **dữ kiện công bố** và **suy luận về khả năng d
 [S8]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s6-đến-s8-cảnh-báo-và-đầu-mối-công-khai
 [S10]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s10-prescam
 
-**Suy luận về độ đại diện.** Q-A cần khung lấy mẫu và ca đối chứng. Q-B cần thứ tự, mốc biết và nguồn để nhận ra tín hiệu cùng gốc. Q-C cần kỳ vọng và phạm vi quan sát để phân biệt vắng thật với bị che, đến trễ hoặc ngoài kênh. Q-F cần dữ liệu đúng năng lực và đo chi phí riêng. Q-H cần biến cố, cửa sổ, kết cục xác minh và tỷ lệ nền hoặc xác suất lấy mẫu. Ca chưa được báo cáo và giao dịch bị chặn đều cần nhãn riêng. [Định nghĩa các câu hỏi](../reasoning/README.md#câu-hỏi-mở).
+**Suy luận về độ đại diện.** Q-A cần khung lấy mẫu và ca đối chứng. Q-B cần thứ tự, mốc biết và nguồn để nhận ra tín hiệu cùng gốc. Q-C cần kỳ vọng và phạm vi quan sát để phân biệt vắng thật với bị che, đến trễ hoặc ngoài kênh. Q-F cần dữ liệu đúng năng lực và đo chi phí riêng. Q-H cần biến cố, cửa sổ, kết cục xác minh và tỷ lệ nền hoặc xác suất lấy mẫu. Ca chưa được báo cáo và giao dịch bị chặn đều cần nhãn riêng. [Định nghĩa các câu hỏi](../topics/reasoning/README.md#câu-hỏi-mở).
 
 ## Pháp lý và quyền riêng tư
 
 - **Dữ kiện.** Luật 91/2025/QH15 yêu cầu mục đích cụ thể, phạm vi rõ và thời hạn lưu phù hợp (Điều 3, 18). Điều 9, 11, 19 quy định đồng ý và ngoại lệ. Điều 16 quy định việc công khai theo mục đích. Điều 29(5) đặt điều kiện riêng về đọc tin nhắn hoặc ghi âm cuộc gọi đối với nhà cung cấp thuộc phạm vi điều đó. Nghị định 356, Điều 10(1), cho phép dùng dữ liệu để nghiên cứu AI với điều kiện tuân thủ quy định bảo vệ dữ liệu cá nhân. **Suy luận.** Quyền đọc trang, đồng ý đăng bài hoặc đồng ý dùng dữ liệu để vận hành dịch vụ chưa xác lập quyền gom và tái sử dụng để nghiên cứu. [Đối chiếu pháp lý][S11].
 - **Dữ kiện.** Khử nhận dạng đòi hỏi dữ liệu mới không xác định hoặc giúp xác định người cụ thể (Điều 2, Điều 3(7)). Điều 14(6) yêu cầu bảo vệ quá trình khử nhận dạng và hạn chế tái nhận dạng. Lịch sử giao dịch và thông tin xác thực ngân hàng thuộc nhóm nhạy cảm theo Nghị định 356. **Suy luận.** Che tên hay thay số bằng mã vẫn có thể để lộ người qua mốc giờ, ảnh, giọng hoặc tổ hợp sự kiện hiếm. Giấy phép bản quyền và quyền xử lý dữ liệu cá nhân cần được kiểm riêng. [Đối chiếu pháp lý][S11].
-- **Đề xuất nếu được duyệt dùng dữ liệu thật.** Chốt căn cứ, mục đích, vai trò, quyền chuyển giao và trách nhiệm xóa trước khi nhận. Ưu tiên đối tác xử lý tại chỗ, giới hạn trường và quyền đọc, mã hóa, định hạn giữ/xóa cả bản sao và dẫn xuất còn khả năng nhận dạng, chỉ xuất kết quả tổng hợp. Đối chiếu đánh giá tác động và chuyển xuyên biên giới theo Điều 20–22 nếu áp dụng. Điều 27 Luật 91 và bảo mật khách hàng áp dụng riêng với ngân hàng. Đây là khảo sát tài liệu, không phải ý kiến pháp lý. [Chủ đề quyền riêng tư](../integration-privacy/README.md), [đối chiếu pháp lý][S11].
+- **Đề xuất nếu được duyệt dùng dữ liệu thật.** Chốt căn cứ, mục đích, vai trò, quyền chuyển giao và trách nhiệm xóa trước khi nhận. Ưu tiên đối tác xử lý tại chỗ, giới hạn trường và quyền đọc, mã hóa, định hạn giữ/xóa cả bản sao và dẫn xuất còn khả năng nhận dạng, chỉ xuất kết quả tổng hợp. Đối chiếu đánh giá tác động và chuyển xuyên biên giới theo Điều 20–22 nếu áp dụng. Điều 27 Luật 91 và bảo mật khách hàng áp dụng riêng với ngân hàng. Đây là khảo sát tài liệu, không phải ý kiến pháp lý. [Chủ đề quyền riêng tư](../topics/integration-privacy/README.md), [đối chiếu pháp lý][S11].
 
 [S11]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s11-pháp-lý-và-quyền-riêng-tư
 

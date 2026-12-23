@@ -2,7 +2,7 @@
 
 ## Mốc trước đợt dọn 22/12/2026
 
-Tag cục bộ `archive/pre-clean-2026-12-22` trỏ tới `da80ad24f8da493b783f002c8a60acf445ffc4c5`. [Bài học](bai-hoc.md) dẫn đúng bản này. Tag có thể chưa có ở máy khác. Nếu kho có commit, có thể tra trực tiếp mà không đổi nhánh.
+Tag cục bộ `archive/pre-clean-2026-12-22` trỏ tới `da80ad24f8da493b783f002c8a60acf445ffc4c5`. [Bài học](core/lessons.md) dẫn đúng bản này. Tag có thể chưa có ở máy khác. Nếu kho có commit, có thể tra trực tiếp mà không đổi nhánh.
 
 ```sh
 git show da80ad2:docs/experiments/EXP-002-hybrid-retrieval/results.md

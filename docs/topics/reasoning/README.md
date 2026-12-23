@@ -25,6 +25,6 @@ Luật so khớp cần trường đã đọc đúng. Tìm kiếm xấp xỉ dễ
 
 ## Câu hỏi mở
 
-Các mã dưới đây giúp đọc chéo [khảo sát nguồn](../evaluation/vietnamese-scam-data-sources.md). Q-A hỏi dạng căn cứ nào xuất hiện trong thực tế. Q-B xét cách cộng tín hiệu phụ thuộc nhau. Q-C xét khi nào thiếu vắng có giá trị. Q-D kiểm liên kết muộn, xa. Q-E tách lỗi hiểu khỏi lỗi diễn đạt. Q-F so năng lực trong giới hạn chi phí. Q-G hỏi điều gì phải đổi khi nguồn thay đổi. Q-H yêu cầu định nghĩa rõ biến cố trước khi hiệu chỉnh.
+Các mã dưới đây giúp đọc chéo [khảo sát nguồn](../../evaluation/vietnamese-scam-data-sources.md). Q-A hỏi dạng căn cứ nào xuất hiện trong thực tế. Q-B xét cách cộng tín hiệu phụ thuộc nhau. Q-C xét khi nào thiếu vắng có giá trị. Q-D kiểm liên kết muộn, xa. Q-E tách lỗi hiểu khỏi lỗi diễn đạt. Q-F so năng lực trong giới hạn chi phí. Q-G hỏi điều gì phải đổi khi nguồn thay đổi. Q-H yêu cầu định nghĩa rõ biến cố trước khi hiệu chỉnh.
 
-Xem [thử nghiệm đã dừng](../../project/bai-hoc.md) và [cách giữ riêng họ chưa thấy](../evaluation/temporal-evaluation.md).
+Xem [thử nghiệm đã dừng](../../core/lessons.md) và [cách giữ riêng họ chưa thấy](../../evaluation/temporal-evaluation.md).

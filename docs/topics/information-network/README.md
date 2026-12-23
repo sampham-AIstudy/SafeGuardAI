@@ -1,6 +1,6 @@
 # Một tin mới có thể đổi liên hệ giữa hai tin cũ
 
-Theo [định hướng Core](../../project/dinh-huong-core-2026-12-20.md), mỗi tin trọn vẹn là một nút trong hội thoại. Có thể trỏ tới một vùng ảnh hoặc đoạn âm thanh trong tin. Hai tin liên quan chặt khi tin sau **hủy** yêu cầu trước. Trọng số liên quan giúp tìm, chưa nói hai tin đồng ý.
+Theo [định hướng Core](../../core/direction.md), mỗi tin trọn vẹn là một nút trong hội thoại. Có thể trỏ tới một vùng ảnh hoặc đoạn âm thanh trong tin. Hai tin liên quan chặt khi tin sau **hủy** yêu cầu trước. Trọng số liên quan giúp tìm, chưa nói hai tin đồng ý.
 
 ## Tìm ứng viên
 

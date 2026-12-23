@@ -1,6 +1,6 @@
 # Mô phỏng đủ cho kết luận nào?
 
-[Lab](../../project/lab-guide.md) cho phép chuyển vai và quan sát tác động của sửa, thu hồi, chuyển tiếp. Chế độ thường chưa có Core. Không suy từ phiên mẫu sang tần suất lừa đảo hay tác dụng đối với người dùng thật.
+[Lab](../../lab/README.md) cho phép chuyển vai và quan sát tác động của sửa, thu hồi, chuyển tiếp. Chế độ thường chưa có Core. Không suy từ phiên mẫu sang tần suất lừa đảo hay tác dụng đối với người dùng thật.
 
 ## Độ trung thực theo loại kết luận
 
@@ -14,6 +14,6 @@
 
 ## Kiểm khả năng thay môi trường
 
-Đối chiếu [luồng sự kiện](../../project/lab-messaging-protocol.md) ở đầu vào từng mốc cùng trạng thái thực sự quan sát được, kể cả sau mở lại. Thay bộ chuyển đổi, giữ nguyên nội dung có thể thấy. Ghi riêng khác biệt do nền tảng và do hệ. Nếu có môi trường đích, kiểm từng chiều và thay đổi giả định tới khi kết luận đảo chiều. Chưa xác minh tương đương với ứng dụng thật.
+Đối chiếu [luồng sự kiện](../../lab/messaging-protocol.md) ở đầu vào từng mốc cùng trạng thái thực sự quan sát được, kể cả sau mở lại. Thay bộ chuyển đổi, giữ nguyên nội dung có thể thấy. Ghi riêng khác biệt do nền tảng và do hệ. Nếu có môi trường đích, kiểm từng chiều và thay đổi giả định tới khi kết luận đảo chiều. Chưa xác minh tương đương với ứng dụng thật.
 
-[Điều kiện quan sát](../integration-privacy/README.md) · [Phép đo đề xuất](../evaluation/temporal-evaluation.md) · [Độ tin cậy của mô phỏng](../../sources/simulation-validity-and-transfer.md).
+[Điều kiện quan sát](../integration-privacy/README.md) · [Phép đo đề xuất](../../evaluation/temporal-evaluation.md) · [Độ tin cậy của mô phỏng](../../sources/simulation-validity-and-transfer.md).

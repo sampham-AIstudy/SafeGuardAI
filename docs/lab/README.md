@@ -46,4 +46,4 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 
 Chạy `pixi run --locked -e lab test` để kiểm Lab, nhắn tin và các hàm giao diện, rồi mở cả hai chế độ ở rộng 1440 và 375 px.
 
-Chi tiết kỹ thuật: [hợp đồng phiên và Core](lab-phien-core.md), [giao thức nhắn tin](lab-messaging-protocol.md).
+Chi tiết kỹ thuật: [hợp đồng phiên và Core](session-contract.md), [giao thức nhắn tin](messaging-protocol.md).

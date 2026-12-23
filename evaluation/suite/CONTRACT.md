@@ -163,7 +163,7 @@ Trước khi đọc đáp án, bộ chạy kiểm lại niêm phong và băm l�
 
 ## 5. Luồng sự kiện `eval-events/1`
 
-Dùng để phát lại theo thứ tự cho hệ nhận sự kiện nền tảng. Sự kiện theo đúng tên trường của `lab-messaging/3` (xem `docs/project/lab-messaging-protocol.md`).
+Dùng để phát lại theo thứ tự cho hệ nhận sự kiện nền tảng. Sự kiện theo đúng tên trường của `lab-messaging/3` (xem `docs/lab/messaging-protocol.md`).
 
 ```json
 {"schema": "eval-events/1", "platform_schema": "lab-messaging/3",

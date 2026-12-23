@@ -1,6 +1,6 @@
 """Define versioned lab-messaging/1, /2 and /3
 platform formats and validation. See
-docs/project/lab-messaging-protocol.md. This
+docs/lab/messaging-protocol.md. This
 module is independent of registered EXP-017 code.
 """
 

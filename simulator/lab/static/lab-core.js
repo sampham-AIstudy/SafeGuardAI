@@ -152,7 +152,7 @@ const LabCore = (() => {
     return { moc: last.moc, ban: last.ban, exact: false };
   }
 
-  // ---- Permission revision (#9076 contract, docs/project/lab-phien-core.md §4) ----
+  // ---- Permission revision (#9076 contract, docs/lab/session-contract.md §4) ----
   // Every response under /api/lab/{sid}/ carries N, the number of platform events the server had recorded when
   // it checked read access: header X-Lab-Revision and top-level phien_ban_quyen (also on 403/404). A missing or
   // contradictory number counts as no number.

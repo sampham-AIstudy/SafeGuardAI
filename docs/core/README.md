@@ -1,8 +1,8 @@
 # Năng lực Safeguard cần có
 
-[Vision, mục 3](../vision.md) xác định bảy năng lực cần nghiên cứu. Safeguard cần nhận biết thông tin đa phương thức, liên kết nguồn, duy trì bộ nhớ động, truy xuất theo ngữ cảnh, tự suy luận, điều chỉnh nhận định và truy nguyên căn cứ. Xem [State](../state.md) để biết phần nào đã được tích hợp hoặc kiểm chứng.
+[Vision, mục 3](../vision.md) xác định bảy năng lực cần nghiên cứu. Safeguard cần nhận biết thông tin đa phương thức, liên kết nguồn, duy trì bộ nhớ động, truy xuất theo ngữ cảnh, tự suy luận, điều chỉnh nhận định và truy nguyên căn cứ. Xem [State](../../STATES.md) để biết phần nào đã được tích hợp hoặc kiểm chứng.
 
-Bảng dưới phân tích các năng lực này cùng điều kiện kỹ thuật hỗ trợ. Trong [Lab](../project/lab-phien-core.md), Core được cấp toàn bộ nội dung mới đến từng mốc và tình trạng thu hồi. Thay đổi quyền từng phần chỉ còn liên quan đến kho cũ hoặc nền tảng khác. Nền tảng quyết định và thực hiện can thiệp theo chính sách của mình.
+Bảng dưới phân tích các năng lực này cùng điều kiện kỹ thuật hỗ trợ. Trong [Lab](../lab/session-contract.md), Core được cấp toàn bộ nội dung mới đến từng mốc và tình trạng thu hồi. Thay đổi quyền từng phần chỉ còn liên quan đến kho cũ hoặc nền tảng khác. Nền tảng quyết định và thực hiện can thiệp theo chính sách của mình.
 Bí danh: capabilities, yêu cầu năng lực, nang luc
 
 
@@ -17,7 +17,7 @@ Bí danh: capabilities, yêu cầu năng lực, nang luc
 | Đánh giá độc lập | Giả thuyết không chi phối biểu diễn; không kế thừa kết luận cũ làm tiền đề | [Suy luận](../topics/reasoning/README.md), [Dữ kiện và diễn giải](../topics/fact-vs-interpretation/README.md) |
 | Xét lại nhận định | Trả nhận định, nguy cơ suy ra và điều chưa xác định. Cập nhật hoặc rút nhận định khi nguồn, phiên bản hoặc quyền thay đổi | [Suy luận](../topics/reasoning/README.md) |
 | Truy nguyên căn cứ | Đối chiếu từng nhận định với nguồn và phiên bản còn được phép dùng, phân biệt quan sát với suy diễn | [Dữ kiện và diễn giải](../topics/fact-vs-interpretation/README.md) |
-| Harness | Điều phối các năng lực; đo chất lượng, độ trễ, tài nguyên | [Đo lường](../topics/evaluation/README.md) |
+| Harness | Điều phối các năng lực; đo chất lượng, độ trễ, tài nguyên | [Đo lường](../evaluation/README.md) |
 | Tích hợp | Gắn vào nền tảng nhắn tin; thay thế được từng thành phần | [Tích hợp](../topics/integration-privacy/README.md) |
 | Chất lượng phi chức năng | Độ trễ, mở rộng, ổn định, bảo trì, tài nguyên, bảo mật, riêng tư | Mọi chủ đề |
 
@@ -25,4 +25,4 @@ Bí danh: capabilities, yêu cầu năng lực, nang luc
 
 Đo riêng việc đọc nguồn, tìm đúng phiên bản, suy luận trên nguồn đã cấp và tự phát hiện khi chưa có câu hỏi. Đổi một phần của tin rồi kiểm nhận định nào cần đổi, phần nào phải giữ. So [bộ điều phối](../topics/harness/README.md) với đọc lại toàn bộ trên cùng dữ kiện và ngân sách. Kiểm [giới hạn mô phỏng](../topics/simulated-platform/README.md) trước khi suy rộng.
 
-Core sửa nhận định và nền tảng cập nhật [thẻ cảnh báo](../topics/warning-lifecycle/README.md) là hai việc khác nhau. [Cảnh báo kịp](../topics/evaluation/temporal-evaluation.md) phải đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới.
+Core sửa nhận định và nền tảng cập nhật [thẻ cảnh báo](../topics/warning-lifecycle/README.md) là hai việc khác nhau. [Cảnh báo kịp](../evaluation/temporal-evaluation.md) phải đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới.

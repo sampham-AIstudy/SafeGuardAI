@@ -52,4 +52,4 @@
 3. **Cần phân giải trình tự đến mức nào?** Căn chỉnh chỉ đáng xét nơi phân biệt được bước chưa tới hạn, bước ngoài vùng quan sát và bước thực sự lệch. Nếu quyết định chủ yếu phụ thuộc vai/ủy quyền, khung quan hệ có thể trả lời với ít trạng thái thời gian hơn.
 4. **Khi nào một kiểm tra độc lập có thể đổi quyết định trước hạn?** Phải biết tín hiệu nào được phép lấy và có giá trị phân biệt. Nếu cùng một bằng chứng khó đến kịp, lựa chọn điều phối và cách thể hiện chưa biết thay đổi. Không đặt ngưỡng dựa trên mô tả công khai.
 
-**Lịch sử hiểu biết.** 2026-12-07: bổ sung ví dụ có nguồn về quy trình hợp lệ và đối chiếu K3 trên giấy. Đánh giá hiện vật và giá trị bổ sung của A, B+, C ở [tài liệu dữ liệu theo D19](../evaluation/existing-evidence-by-data-need.md).
+**Lịch sử hiểu biết.** 2026-12-07: bổ sung ví dụ có nguồn về quy trình hợp lệ và đối chiếu K3 trên giấy. Đánh giá hiện vật và giá trị bổ sung của A, B+, C ở [tài liệu dữ liệu theo D19](../../evaluation/existing-evidence-by-data-need.md).

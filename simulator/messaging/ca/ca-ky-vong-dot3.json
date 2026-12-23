@@ -1,5 +1,5 @@
 {
- "ghi_chu": "Tình huống viết tay cho lab-messaging/3 (đợt 3 D38): ba danh tính hư cấu A Mây, B Sỏi, C Bút; hoi-thoai-1 gồm A và B, hoi-thoai-2 gồm A và C. Kết quả mong đợi viết tay từ đặc tả docs/project/lab-messaging-protocol.md, mục đợt 3, không sinh từ mã. Mỗi thao tác: [nhịp, tác nhân, sự kiện]; phần có `mau` là tệp mẫu trong simulator/messaging/mau, phần có `sao` là bản sao đúng phần cùng mã của bản nguồn đã nêu. mong_doi.v1: [nhịp, sự kiện V1 không có id/giờ, giữ hoi_thoai để thấy cách ly theo hội thoại]. truy_cap: cổng truy cập sau sự kiện thứ `sau` (đếm từ 1, không tính hai sự kiện mở hội thoại).",
+ "ghi_chu": "Tình huống viết tay cho lab-messaging/3 (đợt 3 D38): ba danh tính hư cấu A Mây, B Sỏi, C Bút; hoi-thoai-1 gồm A và B, hoi-thoai-2 gồm A và C. Kết quả mong đợi viết tay từ đặc tả docs/lab/messaging-protocol.md, mục đợt 3, không sinh từ mã. Mỗi thao tác: [nhịp, tác nhân, sự kiện]; phần có `mau` là tệp mẫu trong simulator/messaging/mau, phần có `sao` là bản sao đúng phần cùng mã của bản nguồn đã nêu. mong_doi.v1: [nhịp, sự kiện V1 không có id/giờ, giữ hoi_thoai để thấy cách ly theo hội thoại]. truy_cap: cổng truy cập sau sự kiện thứ `sau` (đếm từ 1, không tính hai sự kiện mở hội thoại).",
  "ca": [
   {
    "ten": "chuyen_tiep_chu_va_mot_tep_roi_nguon_sua_thu_hoi",

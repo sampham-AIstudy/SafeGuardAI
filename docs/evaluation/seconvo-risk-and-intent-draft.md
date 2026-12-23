@@ -1,6 +1,6 @@
 # Khi nào đáng nhắc nguy cơ, khi nào đủ căn cứ nói có ý đồ lừa?
 
-**Bản nháp ngày 23/12/2026 · Bản 2, chỉ thử luật trên dữ liệu cũ.** Xem [phiếu ngắn](pilot-9797-form.md) và [thiết kế đã chốt](pilot-9797.md). Xin giấy tờ qua kênh chưa xác minh có thể tạo nguy cơ ngay cả khi việc tuyển dụng có thật. Nhãn lành của SEConvo không đủ để kết luận lời nhắc lúc đó là báo nhầm. Theo [Vision](../../vision.md), Safeguard nêu nguy cơ và căn cứ, nền tảng quyết định can thiệp.
+**Bản nháp ngày 23/12/2026 · Bản 2, chỉ thử luật trên dữ liệu cũ.** Xem [phiếu ngắn](pilot-9797-form.md) và [thiết kế đã chốt](pilot-9797.md). Xin giấy tờ qua kênh chưa xác minh có thể tạo nguy cơ ngay cả khi việc tuyển dụng có thật. Nhãn lành của SEConvo không đủ để kết luận lời nhắc lúc đó là báo nhầm. Theo [Vision](../vision.md), Safeguard nêu nguy cơ và căn cứ, nền tảng quyết định can thiệp.
 
 ## 1. Tác giả thực sự gán nhãn gì?
 

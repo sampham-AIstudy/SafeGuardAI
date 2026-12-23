@@ -1,12 +1,12 @@
 # Thư viện nguồn theo câu hỏi
 
-**Cảnh báo kịp** là đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới. ICFD-31k có nhãn theo quy tắc, BothBosu lộ lớp qua loại ca và SGC-250 đã lộ một phần. [Xem giới hạn và bản kiểm trước khi chọn dữ liệu](../../evaluation/datasets.md).
+**Cảnh báo kịp** là đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới. ICFD-31k có nhãn theo quy tắc, BothBosu lộ lớp qua loại ca và SGC-250 đã lộ một phần. [Xem giới hạn và bản kiểm trước khi chọn dữ liệu](../evaluation/datasets.md).
 
 Ghi chú mô tả nguồn ở ngày khảo sát. Mỗi nhóm dẫn sang phần tổng hợp để phân biệt công bố của tác giả với kết quả trên Safeguard. Đối chiếu phiên bản, điều khoản và phạm vi áp dụng trước khi dùng, nhất là luật, API và dịch vụ.
 
 ## Đo thế nào và dữ liệu cho biết gì?
 
-[Tổng hợp theo chủ đề](../topics/evaluation/README.md)
+[Tổng hợp theo chủ đề](../evaluation/README.md)
 
 - [Murray và cộng sự, Park và cộng sự](behavioral-agent-simulation.md) · Mô hình tác nhân, ảnh hưởng chéo và giới hạn dự đoán phản ứng
 - [Hernán–Robins và Perdomo và cộng sự](causal-warning-interventions.md) · Thử nghiệm mục tiêu, kết cục theo chiến lược và dự báo có phản hồi
