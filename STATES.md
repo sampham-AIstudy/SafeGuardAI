@@ -4,6 +4,8 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc chưa xong 
 
 ## Bạn cần quyết
 
+Chủ dự án đang đọc báo cáo hiện trạng chi tiết và sẽ tự nêu phần cần xử lý kèm lý do (#10067). Các mục dưới đây chưa được duyệt. Không giao việc hay sửa lỗi trước khi có danh sách đó.
+
 1. **Có dùng ba mức lên tiếng không?** Im lặng, nhắc xác minh, cảnh báo lừa đảo (#9947). Team khuyên có. Nếu dùng, vụ lừa chỉ được nhắc xác minh vẫn tính là bỏ sót, và số lần nhắc ở cuộc lành được báo riêng.
 2. **Có cho thử 6 cặp hội thoại tiếng Việt không?** Về người quen xin tiền, cần khoảng bốn người trong nhóm, người làm Core không được xem (#9947). Team khuyên có. Nếu không, chỉ kết luận được trên hội thoại tiếng Anh.
 3. **Có duyệt câu mới cho trang Tầm nhìn không?** Đưa cách chia #10036 vào hai chỗ, nguyên văn ở #10049. Tầm nhìn hiện còn dùng nghĩa cũ.
