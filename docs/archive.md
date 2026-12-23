@@ -1,6 +1,34 @@
 # Khôi phục hồ sơ cũ
 
+## Đợt dọn 23/12/2026
+
+Chủ dự án duyệt ở #9975. Vết thí nghiệm, hồ sơ kiểm và đồ thử giao diện cũ rời `.local/` vào kho nén ngoài dự án, `mini-safeguard/backups/mini-safeguard-2026-12-23/` trong vùng làm việc của Lead. Mỗi kho đã giải nén thử và khớp từng tệp với bản gốc.
+
+| Tệp | Chứa gì |
+|---|---|
+| `history.bundle` | Toàn bộ lịch sử Git, nhánh và tag tới hết đợt dọn |
+| `private-data.tar.xz` | `evaluation/private` và `data/benchmarks`. Không gửi ra ngoài |
+| `archive/experiments.tar.xz` | `exp002` đến `exp021`, `m1` đến `m4`, `study-8144`, `sgc-v1-d43`, `babilong-retrieval`, `media-scope-probe*`. Có thể chứa nội dung bộ riêng, không gửi ra ngoài |
+| `archive/reviews.tar.xz` | `reviewer-*`, `engineer-8995`, `lab-core-runs`, `reouverture-*`, `runs`, `v2-model`, `v21`, `v3`, `v4`, `v4-model` |
+| `archive/interface.tar.xz` | `designer-9552`, `ui-*`, `ui-redesign-9205`. Có thể chứa khóa phiên thử cũ |
+| `archive/evaluation.tar.xz` | `evaluation/suite-dev`, tệp khóa của `evaluation/verify` |
+| `ui-8935-notes/` | Ghi chú và kịch bản của gói `ui-8935`, không có khóa |
+| `env/` | Danh sách gói của năm môi trường cũ và khóa Pixi trước 05/12 |
+
+Đường dẫn trong kho nén tính từ `.local/`. Danh sách tệp và mã băm nằm cạnh từng kho. Lấy lại một mục, ví dụ `exp007`, vào thư mục mới:
+
+```sh
+grep exp007 archive/experiments.sha256
+mkdir khoi-phuc && tar -xpf archive/experiments.tar.xz -C khoi-phuc exp007
+```
+
+**Không lấy lại được:** ảnh và phiên thử của `ui-8935`, trọng số tải dở và đệm Python cũ. Năm môi trường cũ đã xóa, chỉ còn danh sách gói. Môi trường `m3d-template-env` không có khóa đủ nên có thể không dựng lại được y hệt, `torch` ở đó là bản CPU. Hướng dẫn trong `.local/benchmark-survey/pilot-9797*` còn gọi `.pixi/envs/default` đã xóa, cần đọc lại thì thay bằng `.pixi/envs/lab`. Bảy liên kết trong `engineer-8995/original` trỏ về thư mục dự án và không còn dùng được. E5 và BGE-M3 chuyển từ `.local/exp002-probe/` sang `.local/models/`.
+
+Hồ sơ trước ngày này ghi `Shared/<tên>` thì nay ở `Shared/mini-safeguard/<tên>`. Trang tài liệu đã gộp xem bằng `git show 33b7414:<đường dẫn>`, bản trước khi đổi chỗ bằng `git show 1cf38a6:<đường dẫn cũ>`. Kho nén và bản sao vẫn nằm trên cùng ổ đĩa với dự án.
+
 ## Mốc trước đợt dọn 22/12/2026
+
+Từ 1.102 còn 360 tệp trong Git. Hồ sơ chi tiết của Lab và các Core cũ xem bằng `git show da80ad2:docs/state.md`. Kết quả kiểm sau đợt đó xem bằng `git show 33b7414:STATES.md`.
 
 Tag cục bộ `archive/pre-clean-2026-12-22` trỏ tới `da80ad24f8da493b783f002c8a60acf445ffc4c5`. [Bài học](core/lessons.md) dẫn đúng bản này. Tag có thể chưa có ở máy khác. Nếu kho có commit, có thể tra trực tiếp mà không đổi nhánh.
 
@@ -9,7 +37,7 @@ git show da80ad2:docs/experiments/EXP-002-hybrid-retrieval/results.md
 git ls-tree -r --name-only da80ad2 -- docs/experiments experiments evaluation
 ```
 
-Bản lưu riêng của Lead ở `backups/mini-safeguard-pre-clean-2026-12-22/history.bundle` ngoài kho. Từ thư mục chứa bundle, chọn tên thư mục đích mới. Chạy bước checkout **trong bản sao** vì bundle lưu tag, sau khi nhân bản thư mục làm việc có thể trống.
+Bản lưu riêng của Lead ở `mini-safeguard/backups/mini-safeguard-pre-clean-2026-12-22/history.bundle` trong vùng làm việc của Lead, ngoài kho. Từ thư mục chứa bundle, chọn tên thư mục đích mới. Chạy bước checkout **trong bản sao** vì bundle lưu tag, sau khi nhân bản thư mục làm việc có thể trống.
 
 ```sh
 git clone --no-checkout history.bundle mini-safeguard-archive
@@ -37,11 +65,11 @@ Chủ dự án duyệt ở #9676. Trước khi xóa, mã băm trên máy khớp 
 | Bộ chiếu ảnh của Qwen3-VL-4B | [mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/blob/1cd86afb9a95c410a6038ab3b40d8b578c892266/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf) | `30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d` | `.local/m1-model/` |
 | GPT-OSS-20B | [gpt-oss-20b-MXFP4.gguf](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/blob/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf) | `27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901` | `.local/models/` |
 
-E5, BGE-M3 và Whisper Tiny được giữ lại. 14 thư mục thử giao diện cũ trong `.local/` cũng đã xóa. Ghi chú, mã thử và số đo của chúng nằm ở bản nén riêng của Lead, `backups/mini-safeguard-designer-notes-2026-12-23/`, cùng máy. Ảnh chụp màn hình không lấy lại được.
+E5, BGE-M3 và Whisper Tiny được giữ lại. 14 thư mục thử giao diện cũ trong `.local/` cũng đã xóa. Ghi chú, mã thử và số đo của chúng nằm ở bản nén riêng của Lead, `mini-safeguard/backups/mini-safeguard-designer-notes-2026-12-23/`, cùng máy. Ảnh chụp màn hình không lấy lại được.
 
 ## Mốc trước đợt tổ chức lại 05/12/2026
 
-**Dữ kiện.** Tag chú giải cục bộ `archive/pre-reorg-2026-12-05` trỏ tới commit `5822121beda62f0aa7e03de6b77130899426f6c2` trên `g3m`. Git bundle riêng ngoài repository chứa tag và toàn bộ lịch sử tới commit này. Hồ sơ tổ chức lại nằm ở Git 9d370ed (D10). Hồ sơ khảo sát tại `da80ad2:docs/project/repository-survey.md`.
+**Dữ kiện.** Tag chú giải cục bộ `archive/pre-reorg-2026-12-05` trỏ tới commit `5822121beda62f0aa7e03de6b77130899426f6c2` trên `g3m`. Hồ sơ tổ chức lại nằm ở Git 9d370ed (D10). Hồ sơ khảo sát tại `da80ad2:docs/project/repository-survey.md`.
 
 Ví dụ lệnh đọc mã cũ qua SHA mà không cần đổi nhánh:
 
@@ -52,16 +80,12 @@ git show 5822121:src/safeguard/service/http.py
 git show 5822121:pixi.toml
 ```
 
-### Bản sao và kiểm phục hồi
+### Bản sao đã mất
 
-Bản sao nằm trong thư mục riêng `backups/mini-safeguard-pre-reorg-2026-12-05/` tại vùng làm việc của Engineer trên cùng máy. Thư mục quyền `0700`, hai bản lưu quyền `0600`. `git-anchor.txt` ghi SHA và tag. `SHA256SUMS` ghi checksum của `history.bundle` và `local-inputs.tar`. `restore-verification.log` ghi kết quả trích xuất và khôi phục. Bản lưu đầy đủ nằm ngoài Git.
-
-- **Git.** `sha256sum -c SHA256SUMS`, `git bundle verify` và `git fsck --full --no-reflogs` đều đạt. Nhập bundle vào kho Git rỗng trong thư mục tạm, kiểm đúng commit, đối chiếu các mục do `git ls-tree` trả về rồi giải nén được 263 tệp được theo dõi ngoài tài liệu.
-- **Tài nguyên ngoài Git.** Khôi phục từ tar vào thư mục tạm rồi đối chiếu kích cỡ, SHA-256, quyền và đích symlink của các mục. Khớp 29 tệp benchmark, 15 tệp QC/scorer riêng, 1 mô hình Whisper, 9 tệp kết quả kiểm cũ và prefix Pixi gồm 24.279 tệp thường, 2.969 symlink. Dữ liệu benchmark chỉ được sao chép và băm để xác minh bản sao.
-- **Chạy lại bản cũ.** Cây đã phục hồi dùng Python 3.14.4 từ prefix Pixi `speech` đã phục hồi và Whisper Tiny đã lưu. Lệnh tương đương `python -I -B tests/run_checks.py --output-dir <thư-mục-kết-quả>` với `SAFEGUARD_TEST_SPEECH_MODEL` trỏ tới bản phục hồi. Kết quả `Ran 675 tests in 17.960s`, `OK (skipped=3)`, 1.858 ca con, 23/23 ca kiểm schema, 0 lỗi và 0 lần truy cập benchmark bị chặn trong suite. Chạy với môi trường biến được giới hạn; các test dùng fixture tổng hợp.
+Bản sao riêng của Engineer, gồm `history.bundle` và `local-inputs.tar`, từng phục hồi thử đạt nhưng **không còn từ ngày 23/12/2026**, do bị xóa cùng thư mục cũ trong đợt dọn OpenBot. Mã và lịch sử tới mốc này vẫn còn trong Git và hai bundle mới hơn. Mất hẳn: môi trường Pixi cũ và chín tệp kết quả kiểm cũ. Chi tiết lần kiểm phục hồi xem `git show 33b7414:docs/archive.md`.
 
 ### Phạm vi dọn và giới hạn
 
 Đợt dọn đã đưa `src/`, `tests/`, manifest/lock Pixi gốc, `pyproject.toml` và `pytest.ini` của implementation cũ ra khỏi cây hiện hành và giữ nguyên audit, danh mục đánh giá, quy tắc bỏ qua dữ liệu, benchmark/QC gốc và môi trường cục bộ. Reader và test cũ có thể truy xuất từ snapshot để cân nhắc tái sử dụng theo nhu cầu.
 
-Phép kiểm xác nhận phục hồi mã, tệp và lần chạy tổng hợp trên máy hiện tại. Chưa thử phục hồi trên máy thứ hai, cài lại gói từ nguồn bên ngoài hoặc chạy dữ liệu đánh giá. Bản sao cùng máy chưa bảo vệ đủ trước sự cố mất ổ đĩa.
+Chưa thử phục hồi trên máy thứ hai.
