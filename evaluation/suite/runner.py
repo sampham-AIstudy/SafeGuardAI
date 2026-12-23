@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import data, identity, replay, sampling
 from .contract import (CONTRACT_VERSION, IO_SCHEMA, STATUSES, ContractError, digest, leaked_keys,
-                       strict_json, validate_output)
+                       prediction_error, strict_json)
 from .registry import DATA_ROOT, Registry, context
 from .runs import RUNS_ROOT, Run, append_index, code_state, host, new_run_id, utcnow
 from .system import Gpu, Worker
@@ -71,6 +71,8 @@ def prepare(reg: Registry, bench_id: str, condition: str, *, sample_file: Path |
     cond = b.conditions[condition]
     if interface not in ("task", "events"):
         raise ContractError("interface must be task or events")
+    if cond.per_message and (interface != "events" or not callable(getattr(b, "events", None))):
+        raise ContractError("per_message requires --interface events and a benchmark events() adapter")
     replay.pace_delay(pace)
     if interface == "task" and pace != PACE_DEFAULT:
         raise ContractError("pace applies only to the events interface")
@@ -186,7 +188,7 @@ def _write_events(run, b, ctx, cond, task, line) -> str:
             cp["task_key"] = line["task_key"]  # the system sees only the opaque key
     else:
         stream = replay.generic_single(line, b.id, cond.id)
-    problems = replay.validate(stream)
+    problems = replay.validate(stream, per_message=cond.per_message)
     if problems:
         raise ContractError(f"{line['task_key']}: event stream invalid: " + "; ".join(problems[:5]))
     leaks = leaked_keys(stream, b.reference_fields, "events")
@@ -212,16 +214,10 @@ def _outcome(key: str, status: str, pred: dict | None, schema: dict, **extra) ->
     """Normalize one result. Self-reported usage and cost are kept apart from measurements."""
     out = {"task_key": key, "status": status, "output": None, "error": extra.pop("error", None)}
     if pred is not None and status == "received":
-        if pred.get("error"):
-            out.update(status="error", error=str(pred["error"])[:2000])
-        elif "output" not in pred or pred["output"] is None:
-            out.update(status="invalid_output", error="prediction has no output")
+        if problem := prediction_error(pred, schema):
+            out.update(status=problem[0], error=problem[1])
         else:
-            problems = validate_output(pred["output"], schema)
-            if problems:
-                out.update(status="invalid_output", error="; ".join(problems[:10]))
-            else:
-                out.update(status="ok", output=pred["output"])
+            out.update(status="ok", output=pred["output"])
     elif status == "received":
         out["status"] = "invalid_output"
     if pred is not None:
@@ -282,6 +278,7 @@ def execute(run: Run, cmd: list[str], *, cwd: Path | None = None, gpu: bool = Fa
                     stdout_log=run.path / "stdout-extra.log", gpu=Gpu() if gpu else None)
     t0, counts = time.monotonic(), {}
     events_mode = m["interface"]["kind"] == "events"
+    per_message = m["condition"].get("per_message", False)
     index = {e["task_key"]: e for e in run.jsonl("tasks.jsonl")}
     try:
         with run.open_jsonl("predictions.jsonl") as preds, run.open_jsonl("outcomes.jsonl") as outs, \
@@ -298,13 +295,16 @@ def execute(run: Run, cmd: list[str], *, cwd: Path | None = None, gpu: bool = Fa
                         raise ContractError(f"{key}: event stream changed after prepare")
                     worker.stop()  # each item replays into a fresh process: no state crosses items
                     r = replay.play(json.loads(raw), worker, run_id=run.path.name, deadline_s=deadline_s,
-                                    pace=m["pace"], log=rlog.write)
+                                    pace=m["pace"], log=rlog.write,
+                                    checkpoint_schema=task["output_schema"] if per_message else None)
                 else:
                     r = worker.ask(line.rstrip("\n"), key, deadline_s)
                 if r["prediction"] is not None:
                     preds.write({"received_at": utcnow(), "task_key": key, "line": r["prediction"]})
                 o = _outcome(key, r["status"], r["prediction"], task["output_schema"], error=r["error"],
                              started_at=started, measured=r["resources"], worker_start=r["worker_start"])
+                if per_message:
+                    o["checkpoints"] = r["checkpoints"] if o["status"] == "ok" else []
                 counts[o["status"]] = counts.get(o["status"], 0) + 1
                 outs.write(o)
     except BaseException as e:
@@ -327,6 +327,8 @@ def execute(run: Run, cmd: list[str], *, cwd: Path | None = None, gpu: bool = Fa
 
 def ingest(run: Run, predictions: Path, *, system_name: str = "") -> Run:
     _require(run, "prepared", "ingest_rejected")
+    if run.read_json("run.json")["condition"].get("per_message"):
+        raise ContractError("per_message requires live events, file predictions are not allowed")
     tasks = {}
     for line in _lines(run.path / "inputs" / "tasks.jsonl"):
         t = json.loads(line)
@@ -412,6 +414,9 @@ def score(reg: Registry, run: Run, *, data_root: Path = DATA_ROOT) -> dict:
             raise ContractError(f"references() missing {len(missing)} items")
         records = [{"item_id": keys[o["task_key"]], "status": o["status"], "output": o["output"],
                     "reference": refs[keys[o["task_key"]]]} for o in outcomes]
+        if cond.per_message:
+            for record, outcome in zip(records, outcomes, strict=True):
+                record["checkpoints"] = outcome["checkpoints"]
         _require_scorer(run, b, locked_id, "before score()")
         result = b.score(ctx, cond.id, records)
         _require_scorer(run, b, locked_id, "after score()")
@@ -422,7 +427,9 @@ def score(reg: Registry, run: Run, *, data_root: Path = DATA_ROOT) -> dict:
     coverage = {s: 0 for s in STATUSES}
     for o in outcomes:
         coverage[o["status"]] += 1
-    walls = [o["measured"]["wall_ms"] for o in outcomes if o.get("measured")]
+    # A failed event delivery never reached the timed question. Keep the error in coverage.
+    walls = [o["measured"]["wall_ms"] for o in outcomes
+             if o.get("measured") and o["measured"]["wall_ms"] is not None]
     cost = _reported_cost(outcomes)
     doc = {"scored_at": utcnow(), "references_loaded_at": loaded_at, "fingerprint": m["fingerprint"],
            "benchmark": b.id, "condition": cond.id, "n": len(outcomes), "coverage": coverage,

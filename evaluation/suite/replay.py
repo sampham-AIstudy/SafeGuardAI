@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import time
 
-from .contract import EVENTS_SCHEMA, ContractError
+from .contract import EVENTS_SCHEMA, ContractError, prediction_error
 
 PLATFORM_SCHEMA = "lab-messaging/3"
 GENERIC = "generic-single/1"
@@ -78,7 +78,8 @@ def generic_single(task: dict, benchmark: str, condition: str) -> dict:
                              "payload": {"question": payload["question"]}}]}
 
 
-def validate(stream: dict) -> list[str]:
+def validate(stream: dict, *, per_message: bool | None = None) -> list[str]:
+    """Infer multi-message streams for standalone checks. Prepare always supplies the condition."""
     problems = []
     if stream.get("schema") != EVENTS_SCHEMA:
         problems.append(f"schema must be {EVENTS_SCHEMA}")
@@ -88,19 +89,22 @@ def validate(stream: dict) -> list[str]:
     if ad.get("label") != "bản chuyển thể" or not ad.get("adapter"):
         problems.append("adaptation must name its adapter and carry label 'bản chuyển thể'")
     events = stream.get("su_kien") or []
-    ids = [e.get("id") for e in events if isinstance(e, dict)]
     cps = stream.get("checkpoints") or []
     if not cps:
         problems.append("at least one checkpoint is required")
-    last = -1
-    for cp in cps:
-        if cp.get("after") not in ids:
-            problems.append(f"checkpoint {cp.get('id')} refers to unknown event")
-            continue
-        pos = ids.index(cp["after"])
-        if pos < last:
-            problems.append(f"checkpoint {cp.get('id')} is out of order")
-        last = pos
+    if per_message or (per_message is None and len(cps) > 1):
+        messages = [e.get("id") for e in events if isinstance(e, dict) and e.get("loai") == "tin"]
+        if [cp.get("after") for cp in cps] != messages:
+            problems.append("per_message requires one checkpoint after each message, in order")
+        names = [cp.get("id") for cp in cps]
+        if not all(isinstance(k, str) and k for k in names) or len(set(names)) != len(names):
+            problems.append("checkpoint ids must be unique nonempty strings")
+        if not all(isinstance(cp.get("payload"), dict) for cp in cps):
+            problems.append("each checkpoint needs a payload object")
+    elif len(cps) > 1:
+        problems.append("multiple checkpoints require per_message")
+    elif cps and not any(isinstance(e, dict) and e.get("id") == cps[0].get("after") for e in events):
+        problems.append("checkpoint refers to unknown event")
     try:
         from simulator.messaging import protocol  # frozen platform code, read-only use
     except ImportError:
@@ -121,38 +125,66 @@ def pace_delay(pace: str) -> float:
     raise ContractError(f"unknown pace {pace!r}; use sync or fixed:<ms>")
 
 
-def play(stream: dict, worker, *, run_id: str, deadline_s: float, pace: str, log) -> dict:
-    """Deliver events in order and ask the single scored checkpoint.
-
-    Returns the Worker.ask result of the checkpoint, with delivery timing.
-    """
+def play(stream: dict, worker, *, run_id: str, deadline_s: float, pace: str, log,
+         checkpoint_schema: dict | None = None) -> dict:
+    """Send only the next prefix, blocking on each validated answer before continuing."""
     cps = stream["checkpoints"]
-    if len(cps) != 1:
-        raise ContractError("the runner scores exactly one checkpoint per item")
-    cp = cps[0]
+    per_message = checkpoint_schema is not None
+    if not per_message and len(cps) != 1:
+        raise ContractError("multiple checkpoints require per_message")
     step = pace_delay(pace)
     t0, prev_tick = time.monotonic(), None
-    key = cp["task_key"]
+    key = cps[0]["task_key"]
+    answers = []
+
+    def remaining():
+        # Legacy event adapters give the single question its own deadline.
+        return max(0, deadline_s - (time.monotonic() - t0)) if per_message else deadline_s
+
+    def elapsed_ms():
+        return round((time.monotonic() - t0) * 1000, 1)
+
     for e in stream["su_kien"]:
         if step and prev_tick is not None:
-            time.sleep(max(0, e["gio_phat"] - prev_tick) * step)
+            delay = max(0, e["gio_phat"] - prev_tick) * step
+            time.sleep(min(delay, remaining()) if per_message else delay)
         prev_tick = e["gio_phat"]
         ok = worker.send(json.dumps({"schema": "eval-io/1", "type": "event", "run_id": run_id, "task_key": key,
                                      "event": e, "assets": {k: v for k, v in stream.get("tai_san", {}).items()
                                                             if k in json.dumps(e)}}, ensure_ascii=False),
-                         timeout=deadline_s)
-        log({"task_key": key, "event": e["id"], "t_ms": round((time.monotonic() - t0) * 1000, 1), "sent": ok})
+                         timeout=remaining())
+        log({"task_key": key, "event": e["id"], "t_ms": elapsed_ms(), "sent": ok})
         if not ok:
-            return {"status": "error", "prediction": None, "error": "system closed stdin during replay",
-                    "resources": {"wall_ms": None}, "worker_start": worker.starts}
-        if e["id"] == cp["after"]:
-            break
-    if not worker.alive():
-        return {"status": "error", "prediction": None, "error": "system exited during replay",
-                "resources": {"wall_ms": None}, "worker_start": worker.starts}
-    line = json.dumps({"schema": "eval-io/1", "type": "checkpoint", "run_id": run_id, "task_key": key,
-                       "checkpoint": cp["id"], "payload": cp["payload"], "deadline_ms": int(deadline_s * 1000)},
-                      ensure_ascii=False)
-    r = worker.ask(line, key, deadline_s)
-    r["replay_ms"] = round((time.monotonic() - t0) * 1000, 1)
-    return r
+            expired = not remaining()
+            return {"status": "timeout" if expired else "error", "prediction": None,
+                    "error": "deadline during replay" if expired else "system closed stdin during replay",
+                    "resources": {"wall_ms": elapsed_ms() if per_message else None}, "worker_start": worker.starts}
+        cp = cps[len(answers)]
+        if e["id"] != cp["after"]:
+            continue
+        budget = remaining()
+        line = json.dumps({"schema": "eval-io/1", "type": "checkpoint", "run_id": run_id, "task_key": key,
+                           "checkpoint": cp["id"], "payload": cp["payload"], "deadline_ms": int(budget * 1000)},
+                          ensure_ascii=False)
+        r = worker.ask(line, key, budget, restart=False)
+        r["replay_ms"] = elapsed_ms()
+        if not per_message:
+            return r
+        pred = r["prediction"]
+        if r["status"] == "received":
+            if pred.get("checkpoint") != cp["id"]:
+                r.update(status="error", error="missing or mismatched checkpoint")
+            elif problem := prediction_error(pred, checkpoint_schema):
+                r.update(status=problem[0], error=problem[1])
+            elif not remaining():
+                r.update(status="timeout", error="conversation deadline exceeded")
+        log({"task_key": key, "checkpoint": cp["id"], "after": e["id"], **r})
+        # Per-question resources stay in the sealed log, only elapsed time spans the conversation.
+        r["resources"] = {"wall_ms": r["replay_ms"]}
+        if r["status"] != "received":
+            r["error"] = f"checkpoint {cp['id']}: {r['error']}"
+            return r
+        answers.append(pred["output"])
+        if len(answers) == len(cps):
+            return {**r, "checkpoints": answers}
+    raise ContractError("event stream ended before all checkpoints")

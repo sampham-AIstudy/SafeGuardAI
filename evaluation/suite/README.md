@@ -103,11 +103,30 @@ for line in sys.stdin:
     if msg["type"] == "event":          # chỉ có ở giao diện sự kiện
         continue                        # cập nhật trạng thái của hệ, không trả lời
     output = {"answer": "…"}            # đúng output_schema của điều kiện
-    print(json.dumps({"schema": "eval-io/1", "type": "prediction",
-                      "task_key": msg["task_key"], "output": output}), flush=True)
+    pred = {"schema": "eval-io/1", "type": "prediction",
+            "task_key": msg["task_key"], "output": output}
+    if msg["type"] == "checkpoint":
+        pred["checkpoint"] = msg["checkpoint"]
+    print(json.dumps(pred), flush=True)
 ```
 
 Ví dụ đủ các trường hợp lỗi nằm ở `tests/fake_system.py`. Đó chỉ là hệ giả cho kiểm kỹ thuật.
+
+## Đo hội thoại từng tin
+
+Với điều kiện `per_message=True`, chạy trực tiếp bằng `--interface events`. Dùng `run` hoặc lần lượt `prepare`, `execute` và `score`. Đường `task` và nhập tệp dự đoán bị chặn. Mỗi cuộc dùng một tiến trình và một thời hạn, tính cả nhịp phát.
+
+Đọc từng `event`, giữ trạng thái trong cuộc. Khi nhận `checkpoint`, trả một câu, chép cả `task_key` và `checkpoint` từ yêu cầu vào dòng `prediction` rồi đẩy ngay ra stdout (`flush=True`). Bộ chạy đợi câu hợp lệ mới gửi tin tiếp theo. Xem [ví dụ và hợp đồng từng tin](CONTRACT.md#51-hỏi-từng-tin).
+
+- Xem `outcomes.jsonl` để lấy danh sách `checkpoints` theo thứ tự và `output` cuối cuộc. Cảnh báo đầu tiên ở vị trí đầu có `warn` bằng `true`, đếm từ 1.
+- Xem `replay.jsonl` để đối chiếu tin đã giao, mốc đã hỏi, dự đoán và lỗi. Nếu hệ dừng giữa cuộc, mục đó vẫn tính vào mẫu số, không chấm dở và không khởi động lại giữa cuộc. Với luồng một mốc cũ, lỗi trước khi hỏi không có thời gian trả lời nên không tăng `items_timed`.
+- Chỉ chạy chương trình tin cậy hoặc đã cách ly khỏi thư mục đầu vào. Thứ tự giao trên stdin không ngăn chương trình tự đọc tệp trên máy.
+
+Kiểm tra từ gốc dự án bằng hệ giả và tin kỹ thuật, không cần tải dữ liệu.
+
+```bash
+evaluation/suite/.pixi/envs/default/bin/python -B -m unittest -v evaluation.suite.tests.test_replay
+```
 
 ## Tài nguyên, thời gian, chi phí
 
@@ -148,9 +167,8 @@ Sau khi thêm khóa mã chấm (20/12/2026, cây có `23e498b` của Researcher)
 
 - Đã kiểm kỹ thuật trên 7 bộ thật (11 điều kiện) bằng hệ không có mô hình. Chưa có số đo năng lực nào của hệ thật.
 - LongMemEval `m` nạp tệp lớn: dựng tổng thể khoảng 36 giây, chuẩn bị 3 mục khoảng 63 giây. FLEURS `test` dùng khoảng 2,2 GB RAM khi chuẩn bị. Đây là chi phí đọc trong module, không phải giới hạn của bộ chạy.
-- Một mục, một mốc chấm. Đánh giá theo nhiều mốc thời gian trong một hội thoại cần hợp đồng `/2`.
 - Chạy tuần tự một hệ một mục. Chưa có chạy song song hay tiếp tục lần chạy dở; lần chạy dở được giữ ở trạng thái `failed`, chạy lại là lần chạy mới.
-- Bộ chuyển thể chung `generic-single/1` chỉ là đường kỹ thuật. Chưa module nào có `events()`, nên luồng sự kiện của LoCoMo và LongMemEval hiện là bản chuyển thể chung, chưa phải trình bày theo thời gian thật của bộ gốc.
+- Bộ chuyển thể chung `generic-single/1` chỉ là đường kỹ thuật. Luồng sự kiện của LoCoMo và LongMemEval hiện là bản chuyển thể chung, chưa phải trình bày theo thời gian thật của bộ gốc.
 - Proxy đệm toàn bộ phản hồi, nên hệ dùng stream nhận một khối. Nội dung không đổi, thời gian từng token phía hệ thì đổi.
 - Proxy chỉ thấy lời gọi HTTP đi qua nó. Mô hình nạp trong tiến trình của hệ thì không có vết độc lập.
 - Kiểm dấu trong `compare` chỉ là chẩn đoán. Phép thống kê chính thức thuộc giao thức của Researcher.

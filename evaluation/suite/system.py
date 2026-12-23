@@ -172,10 +172,13 @@ class Worker:
             return False
         return self._write_all(line.encode() + b"\n", time.monotonic() + timeout) is None
 
-    def ask(self, task_line: str, task_key: str, deadline_s: float) -> dict:
+    def ask(self, task_line: str, task_key: str, deadline_s: float, *, restart: bool = True) -> dict:
         """Send one task and wait for its prediction. The deadline covers writing the
         input and reading the reply; stdout is drained while stdin is written."""
         if not self.alive():
+            if not restart:  # Never ask a fresh process about events it did not receive.
+                return {"status": "error", "prediction": None, "error": "system exited during replay",
+                        "resources": {"wall_ms": None}, "worker_start": self.starts}
             if self.proc is not None:
                 self.kill()
             self.start()

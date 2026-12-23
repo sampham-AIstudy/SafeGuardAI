@@ -44,7 +44,7 @@ class Benchmark:                          # Protocol, không cần kế thừa
 | Kiểu | Trường | Ghi chú |
 |---|---|---|
 | `LockedFile` | `path`, `sha256`, `size` | `path` dạng POSIX, tương đối với `.local/evaluation/` |
-| `Condition` | `id`, `split`, `description`, `inputs`, `output_schema`, `metrics`, `scorer`, `scorer_status`, `files`, `notes`, `lower_is_better`, `higher_is_better` | `metrics[0]` là thước chính. `scorer_status` ∈ `original`, `diagnostic`, `needs_approval`, `unavailable`. `files` liệt kê đường dẫn đã khóa mà điều kiện này đọc. Thước không khai chiều thì phép so cặp chỉ nói "cao hơn/thấp hơn", không nói "tốt hơn" |
+| `Condition` | `id`, `split`, `description`, `inputs`, `output_schema`, `metrics`, `scorer`, `scorer_status`, `files`, `notes`, `lower_is_better`, `higher_is_better`, `per_message` | `metrics[0]` là thước chính. `scorer_status` ∈ `original`, `diagnostic`, `needs_approval`, `unavailable`. `files` liệt kê đường dẫn đã khóa mà điều kiện này đọc. Thước không khai chiều thì phép so cặp chỉ nói "cao hơn/thấp hơn", không nói "tốt hơn" |
 | `Task` | `item_id`, `payload`, `attachments` | `payload` là JSON thuần, không có đáp án |
 | `Attachment` | `name`, `media_type`, `sha256`, `size` | Byte lấy qua `attachment()` |
 | `DataContext` | `root`, `cache`, `path(rel)` | `path()` chỉ trả đường dẫn đã khóa; đường khác báo lỗi |
@@ -125,7 +125,8 @@ Mỗi lần chạy là một thư mục bất biến `.local/evaluation/runs/<ru
 | `run.json` | Bản kê: phiên bản hợp đồng, bộ, điều kiện, giao thức, bộ chấm, mẫu, kết quả kiểm băm dữ liệu, commit và trạng thái sạch của mã, hệ được đo, máy, chế độ (`live`/`file`), thời hạn, dấu vân tay điều kiện |
 | `keys.json` | Ánh xạ `task_key` → `item_id` |
 | `tasks.jsonl` | Mỗi mục: `task_key`, băm và cỡ payload, băm tệp đính kèm |
-| `predictions.jsonl` | Dòng dự đoán đúng như nhận, kèm giờ nhận |
+| `predictions.jsonl` | Dòng dự đoán ở mốc cuối đã hỏi nếu có, kèm giờ nhận |
+| `replay.jsonl` | Sự kiện đã thử giao và kết quả giao. Khi hỏi từng tin, có cả dự đoán, lỗi và số đo tại từng mốc |
 | `outcomes.jsonl` | Trạng thái, thời gian đo bởi bộ chạy, tài nguyên, chi phí tự khai |
 | `seal.json` | SHA-256 của bản kê, đầu vào, ánh xạ mã, dự đoán, kết quả từng mục và nhật ký phát lại. Ghi ngay khi thu xong, **trước** khi đọc đáp án |
 | `score.json` | Kết quả `score()` cùng độ bao phủ theo trạng thái |
@@ -181,8 +182,26 @@ Trên stdin, hệ nhận `{"type": "event", "event": {…}}` và không trả l�
 
 - Giao diện chọn lúc `prepare --interface events`; luồng được ghi và băm trước khi hệ nhận gì.
 - Mỗi mục phát vào một tiến trình mới, nên trạng thái không đi từ mục này sang mục khác.
-- Mỗi luồng hiện có đúng một mốc được chấm. Luồng nhiều mốc theo thời gian cần hợp đồng `/2`.
+- Mặc định một mốc hỏi cho một mục. Hệ cũ vẫn chỉ cần trả đúng `task_key`.
 - Bộ kiểm luồng gọi `simulator.messaging.protocol.validate` ở chế độ chỉ đọc, thay `hu_cau` bằng `true` chỉ trong bản sao kiểm. Mã nền tảng đóng băng không đổi.
+
+### 5.1. Hỏi từng tin
+
+Module bật `Condition(..., per_message=True)` và cung cấp `events()`. Cờ này chỉ xuất hiện trong bản kê và dấu vân tay khi bật. Mỗi cuộc vẫn là một mục. Chỉ dùng `--interface events` với `execute` hoặc `run`. Bộ chạy từ chối `task` và `ingest` vì hai đường đó cho phép xem cả cuộc trước khi trả lời.
+
+1. Module tạo một sự kiện `loai: "tin"` cho mỗi tin và đúng một mốc sau mỗi tin, kể cả cuộc một tin. `id` của mốc là chuỗi khác rỗng, không trùng. `after` trỏ tới mã sự kiện theo đúng thứ tự. `payload` là đối tượng JSON chỉ chứa câu hỏi hoặc thông tin đã có đến mốc đó. Không đưa tổng số tin, dữ kiện tương lai hoặc nhãn vào bất kỳ trường nào chuyển cho hệ. Bộ chạy điền `task_key`.
+2. Bộ chạy gửi từng sự kiện qua stdin. Sau mỗi tin, bộ chạy gửi mốc rồi đợi đúng một `prediction` cùng `task_key` và `checkpoint`, kiểm theo `Condition.output_schema` của **một câu** rồi mới gửi tiếp. Ví dụ hai dòng theo hai chiều tại cùng một mốc.
+
+```json
+{"schema":"eval-io/1","type":"checkpoint","run_id":"r","task_key":"t-x","checkpoint":"q2","payload":{"question":"Warn?"},"deadline_ms":45000}
+{"schema":"eval-io/1","type":"prediction","task_key":"t-x","checkpoint":"q2","output":{"warn":true}}
+```
+
+3. Khi đủ câu hợp lệ, `outcomes.jsonl` và bản ghi đưa vào `score()` có thêm `checkpoints` là danh sách các giá trị `output` theo thứ tự tin. `output` của cả mục bằng phần tử cuối. Ví dụ `[{"warn":false},{"warn":true},{"warn":false}]` có lần báo đầu ở tin 2 dù tin cuối không báo.
+4. Khi thiếu hoặc sai mã mốc, hệ báo lỗi hoặc thoát, trạng thái mục là `error`. Câu sai lược đồ là `invalid_output`, quá hạn là `timeout`. Dừng giao ngay tại lỗi, giữ các mốc đã hỏi trong `replay.jsonl` đã niêm phong. Module nhận `output: null` và `checkpoints: []`, không được dùng phần dở dang như một cuộc hoàn tất. Mục sau bắt đầu bằng tiến trình mới.
+5. Thời hạn áp dụng cho cả cuộc, gồm cả nhịp phát. Mốc cho biết số mili giây còn lại. `measured.wall_ms` đo cả cuộc, tài nguyên từng lần hỏi nằm trong `replay.jsonl`. Nếu khai `usage` hay `cost`, hệ gửi số lũy kế từ đầu cuộc. Tổng hợp của mục dùng dòng tại mốc cuối đã hỏi nếu nhận được. Khi mất dòng này, xem nhật ký các mốc trước để biết phần đã khai.
+
+Giới hạn cách ly nằm ở dữ liệu bộ chạy gửi qua stdin. Lúc chuẩn bị, toàn bộ luồng đã được lưu để kiểm băm. Không cấp cho hệ không tin cậy quyền đọc thư mục lần chạy hay kho dữ liệu. Bộ chạy không tự cách ly hệ tệp của tiến trình con.
 
 ## 6. Ghi vết ở cổng gọi mô hình
 
@@ -203,6 +222,8 @@ Vết này là bằng chứng độc lập về những gì đã đến mô hìn
 - Bộ chạy không gọi `render()` cho lần chạy có lỗi toàn vẹn hoặc lỗi kiểm độc lập mức `error`.
 
 ## Nhật ký thay đổi
+
+- `eval-suite/1` bổ sung ngày 23/12/2026. Thêm tùy chọn `per_message` trên giao diện sự kiện. Giữ nguyên một kết quả chấm cho mỗi mục. Khi hệ thoát lúc nhận sự kiện trước câu hỏi duy nhất, mục vẫn tính là lỗi và chỉ bỏ số đo thời gian bị thiếu khỏi tổng và trung bình.
 
 - `eval-suite/1` bổ sung (20/12/2026, trước khi có điểm mô hình nào): khóa nhận dạng mã chấm `code-graph/1` từ lúc chuẩn bị, kiểm khi chấm và trước khi so; bác chỉ số ngoài danh sách khi so. Lần chạy cũ không có khóa không được chấm tiếp hay so cặp.
 

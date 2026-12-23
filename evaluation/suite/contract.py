@@ -55,6 +55,7 @@ class Condition:
     notes: tuple[str, ...] = ()
     lower_is_better: tuple[str, ...] = ()   # metrics where a smaller value is better (error rates)
     higher_is_better: tuple[str, ...] = ()  # undeclared metrics get no better/worse wording in comparisons
+    per_message: bool = False
 
     def __post_init__(self):
         if not set(self.lower_is_better) | set(self.higher_is_better) <= set(self.metrics):
@@ -68,6 +69,7 @@ class Condition:
 
     def as_dict(self) -> dict:
         return {"id": self.id, "split": self.split, "description": self.description,
+                **({"per_message": True} if self.per_message else {}),  # preserve old fingerprints
                 "inputs": list(self.inputs), "output_schema": self.output_schema,
                 "metrics": list(self.metrics), "scorer": self.scorer,
                 "scorer_status": self.scorer_status, "files": list(self.files), "notes": list(self.notes),
@@ -196,6 +198,18 @@ def leaked_keys(payload: Any, forbidden: Iterable[str], where: str = "payload") 
         for i, v in enumerate(payload):
             out += leaked_keys(v, forbidden, f"{where}[{i}]")
     return out
+
+
+def prediction_error(pred: dict, schema: dict) -> tuple[str, str] | None:
+    """Check the same prediction contract for tasks and individual checkpoints."""
+    if pred.get("error"):
+        return "error", str(pred["error"])[:2000]
+    if pred.get("output") is None:
+        return "invalid_output", "prediction has no output"
+    problems = validate_output(pred["output"], schema)
+    if problems:
+        return "invalid_output", "; ".join(problems[:10])
+    return None
 
 
 def validate_output(output: Any, schema: dict) -> list[str]:
