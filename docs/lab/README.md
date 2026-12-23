@@ -14,7 +14,7 @@ python3 -m simulator.lab --port 8780 --db ../../lab-thu-nguoi-dung/lab.sqlite3
 ```
 
 - Bản này là `c60483a`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
-- Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ.
+- Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ. Lab đang chạy nền thì đường dẫn nằm trong những dòng đầu của `.local/lab-thu-nguoi-dung/may-chu.log`. Không gửi đường dẫn này cho ai.
 - **Không chạy lệnh này khi Lab đang mở.** Máy chủ thứ hai sẽ tự sang cổng khác và ghi vào cùng kho phiên.
 
 ## Chạy Lab mới

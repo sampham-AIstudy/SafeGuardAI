@@ -15,14 +15,14 @@ Chủ dự án duyệt ở #9975. Vết thí nghiệm, hồ sơ kiểm và đồ
 | `ui-8935-notes/` | Ghi chú và kịch bản của gói `ui-8935`, không có khóa |
 | `env/` | Danh sách gói của năm môi trường cũ và khóa Pixi trước 05/12 |
 
-Đường dẫn trong kho nén tính từ `.local/`. Danh sách tệp và mã băm nằm cạnh từng kho. Lấy lại một mục, ví dụ `exp007`, vào thư mục mới:
+Đường dẫn trong bốn kho `archive/` tính từ `.local/`, trong `private-data.tar.xz` tính từ gốc dự án. Danh sách tệp và mã băm nằm cạnh từng kho. Lấy lại một mục, ví dụ `exp007`, vào thư mục mới:
 
 ```sh
 grep exp007 archive/experiments.sha256
 mkdir khoi-phuc && tar -xpf archive/experiments.tar.xz -C khoi-phuc exp007
 ```
 
-**Không lấy lại được:** ảnh và phiên thử của `ui-8935`, trọng số tải dở và đệm Python cũ. Năm môi trường cũ đã xóa, chỉ còn danh sách gói. Môi trường `m3d-template-env` không có khóa đủ nên có thể không dựng lại được y hệt, `torch` ở đó là bản CPU. Hướng dẫn trong `.local/benchmark-survey/pilot-9797*` còn gọi `.pixi/envs/default` đã xóa, cần đọc lại thì thay bằng `.pixi/envs/lab`. Bảy liên kết trong `engineer-8995/original` trỏ về thư mục dự án và không còn dùng được. E5 và BGE-M3 chuyển từ `.local/exp002-probe/` sang `.local/models/`.
+**Không lấy lại được:** ảnh và phiên thử của `ui-8935`, trọng số tải dở và đệm Python cũ. Năm môi trường cũ đã xóa, còn danh sách gói và tệp khóa, chưa thử cài lại. Riêng khóa của `m3d-template-env` không đủ các gói Python nên có thể không dựng lại được y hệt, `torch` ở đó là bản CPU. Hướng dẫn trong `.local/benchmark-survey/pilot-9797*` còn gọi `.pixi/envs/default` đã xóa, cần đọc lại thì thay bằng `.pixi/envs/lab`. Bảy liên kết trong `engineer-8995/original` trỏ về thư mục dự án và không còn dùng được. E5 và BGE-M3 chuyển từ `.local/exp002-probe/` sang `.local/models/`.
 
 Hồ sơ trước ngày này ghi `Shared/<tên>` thì nay ở `Shared/mini-safeguard/<tên>`. Trang tài liệu đã gộp xem bằng `git show 33b7414:<đường dẫn>`, bản trước khi đổi chỗ bằng `git show 1cf38a6:<đường dẫn cũ>`. Kho nén và bản sao vẫn nằm trên cùng ổ đĩa với dự án.
 
