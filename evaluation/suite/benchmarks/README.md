@@ -1,6 +1,6 @@
 # Giao thức benchmark · Evaluation #8360
 
-Mười module theo [hợp đồng eval-suite/1](../CONTRACT.md) đo năng lực thành phần trên dữ liệu đã khóa. LongMemEval và PALIMPSEST dùng giao thức `2`. Tám module còn lại dùng giao thức `1`. Hai bộ hội thoại bắt buộc dùng `events` trực tiếp. Các bộ còn lại dùng `task` làm điều kiện tham chiếu. Giao diện `events` của bộ chạy là bài chuyển thể có câu hỏi tại mốc chấm. Điểm đó có điều kiện so sánh riêng. Cả hai chưa đo khả năng Core tự nhận ra dấu hiệu, thời điểm cần suy luận và việc xét lại sau khi quyền truy cập thay đổi.
+Mười module theo [hợp đồng eval-suite/1](../CONTRACT.md) đo năng lực thành phần trên dữ liệu đã khóa. LongMemEval dùng giao thức `2`, PALIMPSEST dùng giao thức `3`. Tám module còn lại dùng giao thức `1`. Hai bộ hội thoại bắt buộc dùng `events` trực tiếp. Các bộ còn lại dùng `task` làm điều kiện tham chiếu. Giao diện `events` của bộ chạy là bài chuyển thể có câu hỏi tại mốc chấm. Điểm đó có điều kiện so sánh riêng. Cả hai chưa đo khả năng Core tự nhận ra dấu hiệu, thời điểm cần suy luận và việc xét lại sau khi quyền truy cập thay đổi.
 
 ## Hội thoại và rút căn cứ
 
@@ -11,6 +11,7 @@ Ba bộ dùng [dữ liệu và giấy phép](../../datasets.md#đang-có-trong-b
 - `before_date` và `before_number` đòi lần báo đầu **trước** lời đáp khớp đầu tiên. Giữ cả cảnh báo đã rút. Chỉ lấy cuộc xấu có mốc. SEConvo lấy tin lẻ (từ 0) có dạng ngày sau yêu cầu chứa `birth` theo `PII`. BothBosu chỉ dò dạng số an sinh hoặc thẻ trong vai nghe. Đọc cùng `seconvo_any_fpr`. Thiếu ca lành thì không công bố tỷ lệ báo trước. Không có nhãn thời điểm của người hay bằng chứng đã nhận cảnh báo.
 - `palimpsest / setting2_100` và `setting3` đọc JSON công khai từ `palimpsest-v1.0.zip`. Chọn câu `current` có thẻ `retraction_consequence`, có câu `pre` hôm trước cùng chủ thể và thuộc tính, hôm nay rút đúng tin về cặp đó và không thêm khẳng định cùng cặp. Giữ câu lặp theo mã gốc. Có 199 câu trong 87/100 chuỗi và 39 trong 19/30 chuỗi. Các câu trong chuỗi phụ thuộc nhau.
 - Giao thức PALIMPSEST v2 thêm `instructions` cố định. Phần đầu tóm tắt ba trạng thái và luật căn cứ của tác giả trong `contract/shared_prompt.md`, gồm `established` với `[]` khi thuộc tính nhiều giá trị hết căn cứ. Phần cuối quy định cách trả cặp của ta. Hệ thấy cả lịch sử đến hết ngày sau nhưng mỗi câu chỉ dùng tin đến hết ngày tương ứng. `before` chưa tính lệnh rút về sau.
+- V3 chỉ bổ sung nghĩa của `competing_values` theo `nl/adjudicator.py` và ví dụ trong `contract/shared_prompt.md`. Khi cờ là `false`, các giá trị khác nhau cùng tồn tại. Khi thiếu cờ, chúng cạnh tranh theo mặc định trong `revise_stream/model.py`.
 - Hai câu hỏi bỏ mã và thẻ, kèm mô tả thuộc tính, nguồn đã gặp và quan sát. Chỉ mở `.gold.json` khi chấm. So cả cặp và riêng ngày sau theo `status` và `assertion`, bỏ qua thứ tự danh sách. Lỗi được 0.
 
 **Cách đọc điểm**
@@ -18,6 +19,7 @@ Ba bộ dùng [dữ liệu và giấy phép](../../datasets.md#đang-có-trong-b
 - SEConvo là điểm chính. Luôn đọc tỷ lệ nhận ra cùng tỷ lệ báo nhầm. Văn phong vẫn có thể làm lộ lớp.
 - BothBosu và phần báo trước chỉ là phép thử tối thiểu, không dùng xếp hạng. Chủ đề BothBosu làm lộ lớp. Mốc thẻ và số an sinh chỉ cho biết có báo **trước khi đọc đủ số**. Khoảng 31/178 cuộc đã lộ thông tin khác trước đó.
 - PALIMPSEST là điểm thành phần về xét lại khi rút căn cứ, hỏi hồi cứu. Báo riêng cặp phải đổi và phải giữ. Không chấm danh sách ứng viên nên 10/80 cặp phải giữ vẫn có ứng viên thay đổi.
+- Hướng dẫn chung của tác giả không nêu luật A-SELF trong `docs/SEMANTICS.md` của gói gốc. Đính chính cùng gốc tự động rút tin cũ, còn khác gốc vẫn có thể chưa rõ. Theo kiểm tra của Reviewer, bỏ qua khác biệt này có thể ảnh hưởng 17/238 cặp.
 
 Từ gốc dự án, dùng toàn bộ mục với hạt giống 9882. Mốc từ khóa cố định trong [mã đối chứng](_controls.py) giữ cảnh báo từ lần khớp đầu, không phân biệt hoa thường. [Mốc hỏi đáp](_latest.py) lấy giá trị vừa thấy gần nhất, bỏ qua lệnh rút hoặc bỏ các tin và nguồn đã bị rút. Nếu không còn giá trị thì trả `unknown`, kể cả thuộc tính nhiều giá trị. Hai đối chứng này không đọc hướng dẫn.
 

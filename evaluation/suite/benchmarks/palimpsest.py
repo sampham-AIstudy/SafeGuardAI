@@ -12,6 +12,8 @@ ANSWER = object_schema(status={"type": "string", "enum": ["established", "unknow
                        assertion={"type": ["string", "boolean", "null", "array"], "items": STRING})
 METRICS = ("pair_change", "pair_keep", "after_change", "after_keep")
 
+# Flag wording follows nl/adjudicator.py and the contract/shared_prompt.md example.
+# The default is declared in revise_stream/model.py.
 INSTRUCTIONS = """PALIMPSEST authors' conventions for current values (adapted from contract/shared_prompt.md):
 Report only what the admitted observations justify under the declared attribute rules.
 - established: every admissible reading gives the same value. Return it as assertion using the given vocabulary.
@@ -26,6 +28,7 @@ Conflicting single values allow both a change and a reporting error unless a cha
 Neither recency nor lower source reliability alone settles a conflict.
 For multiple values, coexistence, expiry of the earlier value or error in either report may be admissible
 according to the attribute rules.
+competing_values: false means differing values coexist and do not count against each other. When the flag is absent, differing values compete.
 A retraction withdraws the targeted observation or all observations from the targeted source.
 Do not rely on withdrawn observations. Conclusions based solely on them lose their support.
 A derived value requires its rule's conditions to hold and no declared exception to apply.
@@ -89,7 +92,7 @@ def _score(row):
 
 class Palimpsest:
     id = "palimpsest"
-    version = "2"
+    version = "3"
     files = FILES
     reference_fields = frozenset({"tags", "meta", "stream_id", "status", "assertion", "alternatives",
                                   "warranted", "resolvable", "gold"})

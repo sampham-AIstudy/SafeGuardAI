@@ -86,12 +86,14 @@ class Dialogues(unittest.TestCase):
         bench = palimpsest.BENCHMARK
         keys = bench.population(self.ctx, cid)
         task, = bench.tasks(self.ctx, cid, keys)
-        self.assertEqual(bench.version, "2")
+        self.assertEqual(bench.version, "3")
         self.assertEqual(set(task.payload), set(bench.conditions[cid].inputs))
         prompt = task.payload["instructions"]
         self.assertEqual(prompt, palimpsest.INSTRUCTIONS)
         for rule in ("contract/shared_prompt.md", "established with assertion []", "unknown:",
                      "unresolved:", "all observations from the targeted source", "t <= tau",
+                     "competing_values: false means differing values coexist and do not count against each other.",
+                     "When the flag is absent, differing values compete.",
                      "For before, exclude all later observations, including later retractions"):
             self.assertIn(rule, prompt)
         self.assertFalse(leaked_keys(task.payload, bench.reference_fields))
