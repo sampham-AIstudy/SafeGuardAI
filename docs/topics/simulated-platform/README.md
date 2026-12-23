@@ -1,6 +1,6 @@
 # Mô phỏng đủ cho kết luận nào?
 
-[Lab](../../lab/README.md) cho phép chuyển vai và quan sát tác động của sửa, thu hồi, chuyển tiếp. Chế độ thường chưa có Core. Không suy từ phiên mẫu sang tần suất lừa đảo hay tác dụng đối với người dùng thật.
+[Sessions](../../lab/README.md) cho phép chuyển vai và quan sát tác động của sửa, thu hồi, chuyển tiếp. Chế độ thường chưa có Core. Không suy từ phiên mẫu sang tần suất lừa đảo hay tác dụng đối với người dùng thật.
 
 ## Độ trung thực theo loại kết luận
 

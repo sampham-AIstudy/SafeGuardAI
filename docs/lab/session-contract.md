@@ -1,4 +1,6 @@
-# Lab theo phiên và bản Core
+# Sessions theo phiên và bản Core
+
+Trong trang kỹ thuật này, "Lab" là ứng dụng chứa Sessions và "Chat" là Messages. [Cách chia các phần](../../README.md#dự-án-được-chia-thế-nào).
 
 **Theo #9409, Lab cung cấp toàn bộ phần của mỗi tin mới cho bản Core được chọn. Mỗi bản tự xử lý lần đầu từ mốc 1 và chỉ xử lý bù khi quay lại.** Máy chủ dùng chung lịch sử hội thoại và tách bộ nhớ, đầu vào, kết quả theo cặp (phiên, bản). Đây là cấu hình cung cấp dữ liệu của Lab hư cấu. Giao thức nền tảng chung và giới hạn truy cập ngoài Lab giữ nguyên.
 

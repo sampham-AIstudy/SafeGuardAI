@@ -14,7 +14,7 @@
 
 **Bài thử theo lượt.** Với BothBosu multi-agent, tách đưa thông tin thẻ, khởi tạo chuyển, xác nhận đã trả, giao mã truy cập và xác nhận đã kết nối. Từ khóa đầu tiên chỉ giúp tìm mẫu. Không tính lời hứa hay đang kết nối là đã giao quyền. Ghi rõ bên xác nhận, không dùng lời đến sau để biện minh cho cảnh báo trước đó. [Hai định nghĩa cho kết quả khác nhau](benchmark-checks.md#hai-cách-đếm-trên-bothbosu). So với luôn báo ngay ở lời đầu, ghi số lần quá sớm và kiểm báo nhầm trên SEConvo riêng. Không dùng tỷ lệ báo nhầm khác miền làm ước lượng cho BothBosu.
 
-**Thu hồi.** PALIMPSEST cho đối chiếu câu trả lời trước và sau khi rút đúng nguồn. Giữ kết luận vẫn có thể phải đổi căn cứ. Trong Lab, Safeguard giữ nội dung và trạng thái đã thu hồi, thẻ vẫn còn nhưng bỏ phần trích bị thu hồi. Chưa thấy dữ liệu nối cả ba việc này với nhận định nguy cơ trong cùng vụ.
+**Thu hồi.** PALIMPSEST cho đối chiếu câu trả lời trước và sau khi rút đúng nguồn. Giữ kết luận vẫn có thể phải đổi căn cứ. Trong Sessions, Safeguard giữ nội dung và trạng thái đã thu hồi, thẻ vẫn còn nhưng bỏ phần trích bị thu hồi. Chưa thấy dữ liệu nối cả ba việc này với nhận định nguy cơ trong cùng vụ.
 
 ## Nhắc xác minh và kết luận lừa đảo
 
@@ -73,7 +73,7 @@ Dữ liệu và nhãn tự tạo chỉ dùng cho kiểm kỹ thuật tối thi�
 
 ## Kiểm phép đo trước khi so Core
 
-1. Phát cùng tiền tố với hai kết thúc khác nhau. Chỉ giao thông tin đã đến và khóa kết quả trước tin kế. Không lộ nhãn, mốc giao hoặc tên tệp gợi đáp án. So đầu vào với Lab. Phân biệt giữ nguyên, chưa đủ căn cứ, không thấy nguy cơ, im lặng, lỗi và quá hạn.
+1. Phát cùng tiền tố với hai kết thúc khác nhau. Chỉ giao thông tin đã đến và khóa kết quả trước tin kế. Không lộ nhãn, mốc giao hoặc tên tệp gợi đáp án. So đầu vào với Sessions. Phân biệt giữ nguyên, chưa đủ căn cứ, không thấy nguy cơ, im lặng, lỗi và quá hạn.
 2. Thử luôn báo, không báo, chỉ báo khi nhắc tiền, báo một lần rồi bỏ qua sửa tin. So ca lành dễ nhầm cùng nghiệp vụ với ca lừa. Đòi đúng cả hai, kể cả lý do. Kiểm trường hợp ảnh mâu thuẫn với chữ, nhiều việc, lời cài lệnh và nguồn bị thu hồi.
 3. Đối chiếu từng vết trước khi gộp. Tính cả thời gian cảnh báo sai còn hiện khi hệ lỗi. Chấm trên cùng tập mốc cho hai lớp. Khóa cách thử lại, kể cả lỗi kết nối. Lưu số ca loại kèm lý do, số lượt đã bắt đầu và số kết quả đã nhận.
 4. Giữ riêng họ kịch bản theo cơ chế và biến thể bề mặt. Không chỉnh hệ theo kết quả giữ lại. Kiểm từng họ, ca lành và độ bất định theo hội thoại, tránh coi từng tin là mẫu độc lập.

@@ -1,4 +1,4 @@
-# Giao thức nhắn tin của Lab
+# Giao thức nhắn tin của Sessions
 
 Định dạng hiện tại là `lab-messaging/3`. Xem [phần mở rộng hội thoại và chuyển tiếp](#đợt-3-lab-messaging3) cùng các quy tắc kế thừa bên dưới. [Hợp đồng phiên và Core](session-contract.md) quy định đầu vào, cách hiển thị và cách từ chối truy cập hiện nay.
 

@@ -1,6 +1,8 @@
-# Hướng dẫn Safeguard Lab
+# Sessions: môi trường mô phỏng trong Lab
 
-Lab là nền tảng nhắn tin nghiên cứu chạy trên máy cá nhân, chỉ dùng nội dung hư cấu. Hiện chưa có Core nào khả dụng, nên Lab chỉ kiểm được đường giao dữ liệu và hiển thị, chưa kết luận được gì về chất lượng nhận định. Trang này mô tả giao diện tại commit `c60483a`.
+Sessions mô phỏng nền tảng nhắn tin trên máy cá nhân, chỉ dùng nội dung hư cấu. **Messages** tạo tình huống, trên màn hình ghi là "Chat". **Inspector** cho thấy Core đã nhận gì, trả gì và dựa vào đâu. Phần đo năng lực của Lab nằm ở [Evaluations](../evaluation/README.md).
+
+Ứng dụng tên Safeguard Lab hiện chỉ chứa Sessions, nên "Lab" trong các bước dưới đây là ứng dụng này. Hiện chưa có Core nào khả dụng, nên Lab chỉ kiểm được đường giao dữ liệu và hiển thị, chưa kết luận được gì về chất lượng nhận định. Trang này mô tả giao diện tại commit `c60483a`.
 
 ## Mở lại Lab đang dùng
 

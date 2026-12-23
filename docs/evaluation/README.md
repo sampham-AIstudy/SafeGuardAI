@@ -1,4 +1,6 @@
-# Safeguard đã đo được gì?
+# Evaluations: Safeguard đã đo được gì?
+
+Evaluations là phần của Lab dùng benchmark để đo năng lực Core. Quan sát từng ca nằm ở [Sessions](../lab/README.md).
 
 **Chưa biết Safeguard nhận ra bao nhiêu vụ lừa đảo hay báo nhầm bao nhiêu lần.** Nhóm đã nối 10 bộ dữ liệu vào chương trình chấm. Nhóm chưa dùng bộ đo này để chấm phần phân tích của Safeguard (Core) hay mô hình nào.
 
@@ -8,7 +10,7 @@
 |---|---|---|
 | Có phân biệt được lừa với lành? | Trong 400 cuộc trò chuyện tiếng Anh, đối chiếu kết luận cuối với đánh giá của người đọc. Đếm cả những lần báo nhầm giữa cuộc. | Chỉ có bốn bối cảnh xin thông tin. Nhiều cuộc lành cũng khó phân xử. Chưa biết kết quả với hội thoại tiếng Việt. |
 | Có lên tiếng trước khi người dùng giao thông tin? | Xem hệ lên tiếng trước hay sau khi lời đáp có ngày sinh, số an sinh hoặc số thẻ. | Chưa biết người dùng nhận cảnh báo lúc nào. Họ có thể đã lộ thông tin khác từ trước. |
-| Có đổi ý đúng khi một nguồn bị bác bỏ? | Hỏi lại cùng một việc ở hai ngày. Có khi cần đổi câu trả lời, có khi vẫn phải giữ. | Trong Lab, hệ vẫn giữ và đánh dấu tin bị thu hồi. Việc người gửi rút tin chưa đủ để bác bỏ nội dung. Chưa đo được hệ có tự xét lại nguy cơ hay không. |
+| Có đổi ý đúng khi một nguồn bị bác bỏ? | Hỏi lại cùng một việc ở hai ngày. Có khi cần đổi câu trả lời, có khi vẫn phải giữ. | Trong Sessions, hệ vẫn giữ và đánh dấu tin bị thu hồi. Việc người gửi rút tin chưa đủ để bác bỏ nội dung. Chưa đo được hệ có tự xét lại nguy cơ hay không. |
 
 **Báo kịp** nghĩa là cảnh báo đến với người dùng trước khi họ giao thứ bị nhắm tới. Phải xét riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. Chưa có bài nào chứng minh người dùng đã tránh được thiệt hại.
 
@@ -36,7 +38,7 @@ Các số dưới đây là kết quả của những cách làm đơn giản đ
 
 - **Đã chốt.** Đo lừa đảo nói chung (#9729). Bước đầu ưu tiên đo đúng việc, chưa bắt buộc tiếng Việt (#9474). Tìm kỹ nguồn sẵn có trước khi tự xây (#9682). Dùng dữ liệu công khai với nhãn gốc, không gán hoặc tinh chỉnh thêm. Ghi rõ phần chưa có dữ liệu (#9882). Đã dừng gán nhãn từng tin (#9879).
 - **Chưa duyệt (#9947).** Nhóm đề nghị ba mức gồm im lặng, nhắc xác minh và cảnh báo lừa đảo. Đề nghị thử sáu cặp hội thoại tiếng Việt về người quen xin tiền cũng đang chờ duyệt. [Điều kiện và ý kiến khác nhau](pilots.md#đề-nghị-chưa-duyệt).
-- **Chưa đo được** liệu lý do cảnh báo có đúng, tin sửa hoặc thu hồi có làm hệ tự xét lại, hay một ảnh biên nhận có khớp cuộc trò chuyện và kết cục thật. Chưa có đầu vào chung đã kiểm giữa Lab và bộ chấm cho toàn bộ quá trình.
+- **Chưa đo được** liệu lý do cảnh báo có đúng, tin sửa hoặc thu hồi có làm hệ tự xét lại, hay một ảnh biên nhận có khớp cuộc trò chuyện và kết cục thật. Chưa có đầu vào chung đã kiểm giữa Sessions và bộ chấm cho toàn bộ quá trình.
 
 ## Hồ sơ kỹ thuật ngày 23/12/2026
 

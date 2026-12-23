@@ -1,6 +1,6 @@
 # Điều phối xử lý trong Core
 
-Đây là các phương án cần kiểm. Trong [Lab](../../lab/session-contract.md), Core nhận toàn bộ tin mới theo mốc và giữ nội dung thu hồi kèm trạng thái. Các trường hợp mất quyền dưới đây là ràng buộc khi đổi nền tảng hoặc đọc phiên cũ.
+Đây là các phương án cần kiểm. Trong [Sessions](../../lab/session-contract.md), Core nhận toàn bộ tin mới theo mốc và giữ nội dung thu hồi kèm trạng thái. Các trường hợp mất quyền dưới đây là ràng buộc khi đổi nền tảng hoặc đọc phiên cũ.
 
 ## Phân bổ ngân sách và dừng
 
