@@ -1,19 +1,50 @@
-# Đánh giá Safeguard
+# Safeguard đã đo được gì?
 
-**Cảnh báo kịp** phải đến với người dùng trước khi họ giao thứ kẻ lừa nhắm tới. Chấm riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. [Độ phủ theo kiểu lừa và đích nhắm](coverage-by-scam-type.md) phân biệt yêu cầu với việc đã giao. Khi phát lại chỉ thấy thứ tự, dùng lượt đầu cho thấy đã giao từng loại. Ngoài đời cần biết cả lúc cảnh báo đến và lúc giao thực tế.
+**Chưa biết Safeguard nhận ra bao nhiêu vụ lừa đảo hay báo nhầm bao nhiêu lần.** Nhóm đã nối 10 bộ dữ liệu vào chương trình chấm. Nhóm chưa dùng bộ đo này để chấm phần phân tích của Safeguard (Core) hay mô hình nào.
 
-[ICFD-31k](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
+## Ba câu hỏi có thể kiểm tra
 
-**Khảo sát nguồn mở 23/12/2026.** [Chọn bộ theo từng nhu cầu](existing-evidence-by-data-need.md), [danh mục và quyền](benchmark-catalog.md), [kiểm lối tắt](benchmark-checks.md), [nhật ký tìm](benchmark-search.md). Sau kiểm chéo, ưu tiên SEConvo cho ý đồ và báo nhầm, BothBosu multi-agent để chấm thêm mốc giao trong lời thoại, PALIMPSEST cho câu hỏi sau khi rút nguồn. Mỗi bộ chỉ kiểm một phần. Chưa xác minh được bộ có cả lúc người dùng nhận cảnh báo và lúc giao thực tế theo từng loại.
-
-## Chọn câu hỏi trước khi chọn dữ liệu
-
-| Cần biết | Đọc ở đâu | Lỗi cần phát hiện |
+| Câu hỏi | Bài kiểm tra cho biết gì? | Còn thiếu gì? |
 |---|---|---|
-| Hệ đã hiểu và tìm lại được gì khi được hỏi? | [Bài đo thành phần](../../evaluation/suite/benchmarks/README.md) | Trả lời đúng nhờ thứ tự, độ dài hay tên tệp. |
-| Có tự nhận ra và xét lại đúng lúc? | [Phát lại từng mốc](temporal-evaluation.md) | Thấy trước tương lai, chỉ đúng sau khi đã giao, giữ nhầm lời cũ sau đính chính. |
-| Dữ liệu có cho phép kết luận đó? | [Phạm vi bằng chứng](existing-evidence-by-data-need.md) và [khảo sát tiếng Việt](vietnamese-scam-data-sources.md) | Lẫn tin rác với lừa đảo, chỉ có ca dương, lộ mẫu hoặc thiếu kết cục. |
-| Đã chứng minh tác dụng ngoài đời? | [Giới hạn mô phỏng](../topics/simulated-platform/README.md) | Coi thẻ đã vẽ là người dùng đã đọc hoặc đã tránh giao thứ bị nhắm tới. |
+| Có phân biệt được lừa với lành? | Trong 400 cuộc trò chuyện tiếng Anh, đối chiếu kết luận cuối với đánh giá của người đọc. Đếm cả những lần báo nhầm giữa cuộc. | Chỉ có bốn bối cảnh xin thông tin. Nhiều cuộc lành cũng khó phân xử. Chưa biết kết quả với hội thoại tiếng Việt. |
+| Có lên tiếng trước khi người dùng giao thông tin? | Xem hệ lên tiếng trước hay sau khi lời đáp có ngày sinh, số an sinh hoặc số thẻ. | Chưa biết người dùng nhận cảnh báo lúc nào. Họ có thể đã lộ thông tin khác từ trước. |
+| Có đổi ý đúng khi một nguồn bị bác bỏ? | Hỏi lại cùng một việc ở hai ngày. Có khi cần đổi câu trả lời, có khi vẫn phải giữ. | Trong Lab, hệ vẫn giữ và đánh dấu tin bị thu hồi. Việc người gửi rút tin chưa đủ để bác bỏ nội dung. Chưa đo được hệ có tự xét lại nguy cơ hay không. |
+
+**Báo kịp** nghĩa là cảnh báo đến với người dùng trước khi họ giao thứ bị nhắm tới. Phải xét riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. Chưa có bài nào chứng minh người dùng đã tránh được thiệt hại.
+
+## Vì sao điểm cao vẫn có thể gây hiểu lầm?
+
+**Chỉ dò từ khóa đã nhận ra 779 trong 800 cuộc lừa** trên BothBosu. Bộ này thiếu cuộc lành cùng chủ đề. Một chương trình cứ gặp đúng chủ đề là báo cũng có thể đạt điểm cao.
+
+Các số dưới đây là kết quả của những cách làm đơn giản để xem đề dễ đến đâu. **Không số nào là điểm của Safeguard.**
+
+| Bài | Cách làm | Kết quả đã ghi nhận |
+|---|---|---|
+| SEConvo | Dò từ khóa | Nhận ra 126/215 cuộc xấu, báo nhầm 44/185 cuộc lành. |
+| SEConvo | Đoán theo số lần từ xuất hiện | Đúng khoảng 320–333/400 cuộc theo lần kiểm của nhóm (#9974). Con số gộp không cho biết báo nhầm bao nhiêu. |
+| Báo trước | Dò từ khóa | Báo trước khi lời đáp tiết lộ ngày sinh ở 39/42 cuộc SEConvo. Báo trước khi đọc đủ số an sinh hoặc số thẻ ở 177/178 cuộc BothBosu. |
+| PALIMPSEST | Chọn tin mới nhất còn hiệu lực | Đúng cả hai ngày ở 33/158 cặp cần đổi câu trả lời và 50/80 cặp cần giữ. |
+
+## Đọc tiếp theo câu hỏi
+
+- [Bộ nào phù hợp, còn thiếu kiểu lừa nào?](datasets.md) Xem cả giới hạn khi [dùng dữ liệu tiếng Việt](vietnamese-scam-data-sources.md).
+- [Tính thời điểm cảnh báo thế nào?](temporal-evaluation.md) Phân biệt lời nhắc xác minh và cảnh báo lừa đảo. [Các lượt chấm thử](pilots.md) cho thấy vì sao hai mô hình có thể cùng sai.
+- [Dữ liệu đến từ đâu, được phép dùng đến đâu?](benchmark-catalog.md) Đối chiếu với [các phép đếm và cách phát hiện mẹo đoán đáp án](benchmark-checks.md).
+- [Bộ chấm hoạt động thế nào?](../../evaluation/suite/README.md) Xem [từng bài và cách so điểm](../../evaluation/suite/benchmarks/README.md), [giới hạn mô phỏng](../topics/simulated-platform/README.md) và [việc còn chờ quyết định](../../STATES.md).
+
+## Phạm vi đã chốt và phần chưa duyệt
+
+- **Đã chốt.** Đo lừa đảo nói chung (#9729). Bước đầu ưu tiên đo đúng việc, chưa bắt buộc tiếng Việt (#9474). Tìm kỹ nguồn sẵn có trước khi tự xây (#9682). Dùng dữ liệu công khai với nhãn gốc, không gán hoặc tinh chỉnh thêm. Ghi rõ phần chưa có dữ liệu (#9882). Đã dừng gán nhãn từng tin (#9879).
+- **Chưa duyệt (#9947).** Nhóm đề nghị ba mức gồm im lặng, nhắc xác minh và cảnh báo lừa đảo. Đề nghị thử sáu cặp hội thoại tiếng Việt về người quen xin tiền cũng đang chờ duyệt. [Điều kiện và ý kiến khác nhau](pilots.md#đề-nghị-chưa-duyệt).
+- **Chưa đo được** liệu lý do cảnh báo có đúng, tin sửa hoặc thu hồi có làm hệ tự xét lại, hay một ảnh biên nhận có khớp cuộc trò chuyện và kết cục thật. Chưa có đầu vào chung đã kiểm giữa Lab và bộ chấm cho toàn bộ quá trình.
+
+## Hồ sơ kỹ thuật ngày 23/12/2026
+
+Đã nối 10 bộ với 15 điều kiện, gồm ba bài mới SEConvo, BothBosu multi-agent và PALIMPSEST bằng tiếng Anh, phần lớn do máy viết (`2086d47`, `46ce662`, `5e3ab39`, `47a3c7c`). Kết quả 116/116 là số bài kiểm kỹ thuật đạt ở mốc này. Reviewer đã kiểm số đo đơn giản. Xong bước nối dữ liệu, việc đánh giá vẫn còn mở (#9945).
+
+Bộ chạy giao từng tin và chờ trả lời. Nếu chương trình được chấm dừng đột ngột, mục đó ghi lỗi, các mục khác vẫn chấm (`2086d47`). Luôn đọc số lỗi cùng số báo nhầm. Cần kiểm cả khả năng đoán theo thứ tự, độ dài, tên tệp và việc dùng nhầm tin tương lai.
+
+Bảy bộ còn lại kiểm từng kỹ năng như tìm thông tin, đối chiếu lời nói với nguồn, đọc tài liệu và chép lời. Điểm ở các bài có câu hỏi sẵn không cho biết hệ có tự phát hiện nguy cơ hay không.
 
 ## Câu hỏi và giả thuyết
 

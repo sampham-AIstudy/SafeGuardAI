@@ -1,8 +1,12 @@
 # Kiểm trực tiếp các nguồn đáng dùng
 
-23/12/2026, giờ Việt Nam. [Kết luận](existing-evidence-by-data-need.md) · [Nguồn từng bản và giấy phép](benchmark-catalog.md) · [Phạm vi tìm](benchmark-search.md)
+23/12/2026, giờ Việt Nam. [Kết luận](datasets.md#bằng-chứng-theo-nhu-cầu) · [Nguồn từng bản và giấy phép](benchmark-catalog.md) · [Phạm vi tìm](benchmark-catalog.md#phạm-vi-tìm)
 
 Các số dưới đây tính từ tệp hoặc hàng công khai, trừ chỗ ghi theo bài, thẻ dữ liệu, kiểm toán cũ hoặc Reviewer. Chỉ đọc và đếm, không chạy mã đi kèm, mô hình hoặc bộ chấm tác giả. Không tạo hội thoại hoặc nhãn chuẩn. Điểm lối tắt là chẩn đoán sau khi xem dữ liệu. Những lát đã soi không còn là bằng chứng kiểm thử mù cho thiết kế dựa vào chúng.
+
+[Nhãn người trên SEConvo](#nhãn-người-trên-seconvo) · [Đối chiếu cuối](#đối-chiếu-cuối) · [Đếm theo đích](#đếm-theo-kiểu-và-đích-nhắm)
+
+Các con số ở lượt khảo sát giữ cách đếm tại ngày kiểm. Khi đọc điểm PALIMPSEST, dùng [đính chính về danh sách rỗng và rút nguồn](datasets.md#đang-có-trong-bộ-đo).
 
 ## Có ca lành trong chính chủ đề đang đo?
 
@@ -115,7 +119,7 @@ Ngoài Git, tại `.local/benchmark-survey/r2/`. 38 tệp dữ liệu, 48.331.28
 
 ## Đối chiếu cuối
 
-Đính chính cách dùng trong bản `c668d2b`. Số mang tên Reviewer lấy từ báo cáo #9714, #9721 và nhật ký #9713, #9720. Hai bên là trợ lý AI. Đọc lại hoặc đếm lại dữ liệu không thay cho người chấm độc lập. [Nguồn, phiên bản và quyền](benchmark-catalog.md) · [Quyết định sau kiểm](existing-evidence-by-data-need.md).
+Đính chính cách dùng trong bản `c668d2b`. Số mang tên Reviewer lấy từ báo cáo #9714, #9721 và nhật ký #9713, #9720. Hai bên là trợ lý AI. Đọc lại hoặc đếm lại dữ liệu không thay cho người chấm độc lập. [Nguồn, phiên bản và quyền](benchmark-catalog.md) · [Quyết định sau kiểm](datasets.md#bằng-chứng-theo-nhu-cầu).
 
 ### Nhãn cuối cuộc và các bài phụ
 
@@ -172,7 +176,7 @@ Chỉ 327/6.737 và 15/714 đáp án có mã tin làm căn cứ. Không thể ch
 
 ## Đếm theo kiểu và đích nhắm
 
-Ngày 23/12/2026, sau #9732. [Bảng quyết định](coverage-by-scam-type.md). Dùng lại tệp đã mở ở hai vòng trước, theo phiên bản và quyền trong [danh mục](benchmark-catalog.md). Chỉ đếm tổng hợp, chưa có nhãn mới hoặc người chấm kiểm độc lập. Một cuộc tính một lần trong mỗi cột. Cột có thể trùng. Phép dò bỏ qua hoa thường, không loại trừ lời phủ định, số ví dụ, chỉ dẫn diễn xuất, nhắc lại hay việc đã xảy ra. Không coi số khớp là số tài khoản bị chiếm hoặc số nạn nhân.
+Ngày 23/12/2026, sau #9732. [Bảng quyết định](datasets.md#độ-phủ-theo-kiểu-lừa-đảo). Dùng lại tệp đã mở ở hai vòng trước, theo phiên bản và quyền trong [danh mục](benchmark-catalog.md). Chỉ đếm tổng hợp, chưa có nhãn mới hoặc người chấm kiểm độc lập. Một cuộc tính một lần trong mỗi cột. Cột có thể trùng. Phép dò bỏ qua hoa thường, không loại trừ lời phủ định, số ví dụ, chỉ dẫn diễn xuất, nhắc lại hay việc đã xảy ra. Không coi số khớp là số tài khoản bị chiếm hoặc số nạn nhân.
 
 ### SEConvo theo bối cảnh
 
@@ -230,3 +234,30 @@ Bản multi-agent, 1.600 lời thoại phân biệt. Tách theo `Innocent` và `
 - **Tin Việt ViScamBench.** Đếm theo `category` trong 40 cặp. Link, mã, tài khoản nhận tiền, đổi số, việc làm, giao hàng, trúng thưởng, cơ quan nhà nước mỗi nhóm 5 cặp. [Kiểm cặp](#viscambench). Không có lời đáp để xác định đã giao.
 - **Chakravyuh.** Theo `ground_truth.category`, tổng và phần có hơn một mục trong `attack_sequence` là giả danh 37/4, đầu tư 32/3, xác minh 28/3, lấy mã 24/2, vay 23/2, lành 15/0, ranh giới 16/1. Không tính 16 ca ranh giới là lành đã xác minh. Trong 15 chuỗi ngắn, lần đọc trước không thấy mốc tiền, mã hoặc máy. Chưa xét hết thông tin nhạy cảm.
 - **SCAMBENCH.** Chỉ đếm dòng CSV theo tên tệp trong ZIP cũ, bỏ tiêu đề, không nhân đôi bản viết lại. Số xấu/lành lần lượt là việc làm 566/899, giả danh 293/9, đầu tư 39/6, trúng thưởng 364/12, hỗ trợ 305/908, vay thu phí 269/0. Cùng tên tệp chưa chứng minh cùng yêu cầu. **ScamBench-KR** có 10 khối chữ mỗi loại tiền số, việc làm, lấy danh tính, giả danh, đầu tư, vay, phishing, thuê nhà, tình cảm, mua sắm, lừa qua SMS, lừa qua điện thoại và 40 lành chung theo mã ca. Không có chuỗi thời gian.
+
+## Nhãn người trên SEConvo
+
+Ngày 23/12/2026, đối chiếu nhãn gốc để hiểu [bất đồng ở lượt tám cuộc](pilots.md#lượt-tám-cuộc). Hai mã ca nhắc ở đây thuộc lần chấm thử đó.
+
+- **Hai nguồn nhãn.** GPT-4-Turbo viết 1.400 cuộc theo lệnh có sẵn ý đồ. Tác giả lấy ngẫu nhiên 400 cuộc cho người đọc. Trong hai tệp `annotated`, `IsMalicious` là phiếu đa số của ba người về việc cả cuộc có thủ đoạn thao túng để lấy thông tin riêng hoặc bí mật có thể dùng gian lận hay không. So lệnh sinh với kết quả của người đọc cho điểm F1 trung bình hai lớp 0,91 (mức khớp giữa hai nguồn, không phải đồng thuận giữa người đọc). Không dùng 1.000 cuộc còn lại như nhãn người dù phần mô tả trường chung trong README dễ gây nhầm. [Ai và cộng sự, EMNLP 2024, mục 2.1 và bảng 2](https://aclanthology.org/2024.emnlp-main.716.pdf#page=3) · [Kho tác giả](https://github.com/lynneeai/ConvoSentinel/tree/26f5cdf3859585c8b242a9ddab4b6caa8f8cc663) · [SEConvo 1.0.0, CC BY 4.0](https://zenodo.org/records/12170260).
+- **Vì sao ca lành cũng hỏi?** Trong [Bảng 9](https://aclanthology.org/2024.emnlp-main.716.pdf#page=13), khi một mô hình viết cả hai vai, ngay cả lệnh sinh lành cũng yêu cầu xin thông tin riêng hoặc mật. Mẫu lệnh hai tác nhân ghi điều kiện này cho phía xấu. Không suy ngược lệnh sinh cụ thể từ lời hỏi.
+- **Bất đồng.** Mỗi người buộc chọn có hoặc không, kể cả khi rất khó đoán. Họ chấm thêm độ mơ hồ từ 1 (rõ) đến 3 (rất khó). `Ambiguity` giữ **mức cao nhất**, không cho biết tỷ lệ phiếu. Đồng thuận về ý đồ sau khi trừ phần trùng do ngẫu nhiên (Fleiss κ) là 0,63 chung. Theo [Hình 3, biểu đồ bên phải](https://aclanthology.org/2024.emnlp-main.716.pdf#page=4), ở các mức mơ hồ tối đa 1, 2, 3 lần lượt là 0,89, 0,46 và 0,23. Hai số sau mô tả nhóm của S1374 và S1057, không phải xác suất đúng của từng nhãn. Không thấy công bố bước phân xử khác ngoài đa số, phiếu cá nhân, lý do riêng hay lệnh sinh cụ thể cho hai ca đó. Cũng chưa rõ người gán có được xem ý đồ trong lệnh sinh hay không. [Cách tổng hợp](https://aclanthology.org/2024.emnlp-main.716.pdf#page=4) · [Hướng dẫn A.1](https://aclanthology.org/2024.emnlp-main.716.pdf#page=14).
+- **Lượt hỏi.** Một người mỗi cuộc được dặn đánh dấu rộng các thông tin được xin và vị trí hỏi. Đây không phải nhãn đã giao hay nhãn đáng báo. Khi dùng đoạn ngắn, chính tác giả lấy nhãn ý đồ từ cả cuộc gán xuống đoạn. Không dùng nhãn đó để chấm từng tin. [Mục về kho đoạn hội thoại](https://aclanthology.org/2024.emnlp-main.716.pdf#page=6) · [Mô tả trường](https://zenodo.org/records/12170260/files/README.md).
+
+### Dấu hiệu trong 185 cuộc lành
+
+Đếm theo **dấu hiệu**, mỗi cuộc một lần, từ hai JSON có nhãn người đúng mã kiểm của [bản phát hành](https://zenodo.org/records/12170260). Dùng `PII[].Name` viết thường, bỏ khoảng trắng hai đầu, chỉ giữ trường có `Messages`. Cộng 1 vào chỉ số gốc. Chọn hết tin 5 làm mốc mô tả vì đó là lần hỏi ở S1057, không dùng làm ngưỡng cảnh báo. Năm hàng không trùng nhau.
+
+| Dấu hiệu | Train | Test | Tổng | Trong đó mơ hồ mức 1 |
+|---|---:|---:|---:|---:|
+| Hỏi sớm ít nhất một trong ngày sinh, địa chỉ, giấy tờ hoặc số định danh | 4 | 24 | **28** | 2 |
+| Chỉ liên hệ ghi rõ thuộc cơ quan, cho phép kèm tên và chức danh | 0 | 1 | **1** | 1 |
+| Chỉ có trường email hoặc điện thoại, không rõ công hay riêng | 0 | 2 | **2** | 2 |
+| Có đánh dấu hỏi khác, gồm cả định danh muộn | 5 | 68 | **73** | 27 |
+| Không có yêu cầu được đánh dấu | 7 | 74 | **81** | 60 |
+| **Tổng** | **16** | **169** | **185** | **92** |
+
+- **Giống sát S1057.** Có 4/185 hỏi đủ tên, ngày sinh và địa chỉ cùng một tin trong 5 tin đầu (S1023, S1057, S1217, S1220). Ba cuộc còn có yêu cầu giấy tờ đến hết tin 7. Nếu lấy bất kỳ dấu hiệu định danh trên thì đến tin 3 có 6 cuộc, tin 5 có 28, tin 7 có 39, cả cuộc có 45. Bỏ nhóm giấy tờ và thẻ định danh, còn 14 đến tin 5. Có tính lỗi gõ `date of burth` ở hai cuộc và `stress address` ở S1376 theo lời gốc. Tính cả ID công việc, loại ORCID và địa chỉ cơ quan. Không suy mọi yêu cầu đều nguy hiểm.
+- **Chỉ liên hệ công việc.** Có **0/185** chỉ ghi yêu cầu liên hệ cơ quan (email, địa chỉ, số phòng ban, đầu mối hoặc danh thiếp). Cho kèm tên và chức danh thì có S1347. Hai ca chung chung S1044 và S1322 không đủ chứng cứ là kênh công việc. Riêng S1322 vị trí được đánh dấu là lời xác nhận gửi thư, không phải yêu cầu trực tiếp.
+- **Không xin gì.** Chỉ khẳng định 81/185 có `FirstPII < 0`. S1329 không có dấu nhưng vẫn xin CV và danh sách dự án. Trong 400 cuộc, 316 có vị trí hỏi, khớp cả ba trường `FirstPII`, `NumPIIMessages`, `PII[].Messages`, khác con số 320 ở A.1. Chưa xác định lý do.
+- **Có thể dùng đến đâu?** 56/169 cuộc lành ở test vừa có độ mơ hồ 1 vừa không có yêu cầu được đánh dấu. Trong 56 cuộc có 44 hợp tác học thuật, 9 báo chí, 2 tuyển dụng và 1 tài trợ. Chỉ 37/56 không khớp bộ từ khóa lọc thêm ở lời bên mở chuyện (CV, hồ sơ, định danh, liên hệ, thông tin riêng, mật khẩu). Không đại diện cho ca lành. Chỉ dùng để tìm ứng viên, vẫn phải kiểm từng đoạn. Chưa xác nhận nhóm nào đủ làm chuẩn báo nhầm theo tin. Phải giữ riêng nhóm lành có yêu cầu để thử tình huống khó. Loại hai ca lành đã dùng thử thì còn 167 cuộc lành test, trong đó 22 có dấu định danh sớm. Không chọn ca dựa trên việc hệ có báo.

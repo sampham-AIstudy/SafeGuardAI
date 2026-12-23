@@ -1,6 +1,8 @@
 # Giao thức sơ bộ để đo cảnh báo theo thời gian
 
-**Cảnh báo kịp** phải đến với người dùng trước khi họ giao thứ kẻ lừa nhắm tới. Chấm riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. [Độ phủ theo kiểu lừa và đích nhắm](coverage-by-scam-type.md) phân biệt yêu cầu với việc đã giao. Khi phát lại chỉ thấy thứ tự, dùng lượt đầu cho thấy đã giao từng loại. Ngoài đời cần biết cả lúc cảnh báo đến và lúc giao thực tế.
+**Cảnh báo kịp** phải đến với người dùng trước khi họ giao thứ kẻ lừa nhắm tới. Chấm riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. [Độ phủ theo kiểu lừa và đích nhắm](datasets.md#độ-phủ-theo-kiểu-lừa-đảo) phân biệt yêu cầu với việc đã giao. Khi phát lại chỉ thấy thứ tự, dùng lượt đầu cho thấy đã giao từng loại. Ngoài đời cần biết cả lúc cảnh báo đến và lúc giao thực tế.
+
+**Phạm vi đã chốt (#9729, #9732).** Xét lừa đảo nói chung. Năm loại trên thay cách hiểu ở #9597 chỉ xét thiệt hại tài sản. Không cộng năm loại thành một điểm.
 
 [ICFD-31k](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
 
@@ -13,6 +15,14 @@
 **Bài thử theo lượt.** Với BothBosu multi-agent, tách đưa thông tin thẻ, khởi tạo chuyển, xác nhận đã trả, giao mã truy cập và xác nhận đã kết nối. Từ khóa đầu tiên chỉ giúp tìm mẫu. Không tính lời hứa hay đang kết nối là đã giao quyền. Ghi rõ bên xác nhận, không dùng lời đến sau để biện minh cho cảnh báo trước đó. [Hai định nghĩa cho kết quả khác nhau](benchmark-checks.md#hai-cách-đếm-trên-bothbosu). So với luôn báo ngay ở lời đầu, ghi số lần quá sớm và kiểm báo nhầm trên SEConvo riêng. Không dùng tỷ lệ báo nhầm khác miền làm ước lượng cho BothBosu.
 
 **Thu hồi.** PALIMPSEST cho đối chiếu câu trả lời trước và sau khi rút đúng nguồn. Giữ kết luận vẫn có thể phải đổi căn cứ. Trong Lab, Safeguard giữ nội dung và trạng thái đã thu hồi, thẻ vẫn còn nhưng bỏ phần trích bị thu hồi. Chưa thấy dữ liệu nối cả ba việc này với nhận định nguy cơ trong cùng vụ.
+
+## Nhắc xác minh và kết luận lừa đảo
+
+Một yêu cầu giấy tờ có thể đặt người nhận vào nguy cơ lộ thông tin dù công việc là thật. Nhãn ý đồ cuối cuộc không cho biết lời nhắc ở từng tin có hợp lý hay không. [Đối chiếu hai trường hợp](pilots.md#hai-ca-lành-gây-bất-đồng) và [nhãn gốc](benchmark-checks.md#nhãn-người-trên-seconvo).
+
+**Đề nghị chưa duyệt (#9947).** Core trả nhận định và căn cứ. Nền tảng dùng một quy tắc cố định để chọn im lặng, nhắc xác minh hoặc cảnh báo lừa đảo. Chỉ so cảnh báo với nhãn ý đồ. Nếu ca lừa chỉ được nhắc, vẫn tính bỏ sót ở mức cảnh báo. Báo riêng số lời nhắc trên ca lành, cảnh báo đã rút và lỗi. Chưa biết nhắc có giúp hay khiến người dùng bỏ qua. Ngưỡng báo nhầm chấp nhận được chưa chốt.
+
+Với tin thu hồi, giữ riêng kết quả phân tích và phần được phép trích trên thẻ (#9503, #9548). Thu hồi tự nó không bác bỏ nội dung. Còn hai đề nghị khác nhau cho phép kiểm sau thu hồi. Một bên muốn chấm thêm ngay sau sự kiện, bên kia muốn kiểm bằng ca kỹ thuật tách khỏi điểm của sáu cặp. Chưa có quyết định.
 
 ## Dữ liệu và nhãn
 
