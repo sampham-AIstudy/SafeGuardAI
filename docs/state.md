@@ -6,7 +6,7 @@ Mục tiêu theo [Vision](vision.md): Safeguard tự nhận biết, liên kết 
 |---|---|---|
 | Dọn kho (#9600) | Đã gỡ Core cũ, mã thí nghiệm, Inspector cũ và tài liệu cũ. Reviewer đã kiểm độc lập và nhận `2ac1f95`, không có lỗi chặn. Các kết luận nghiên cứu bị rơi đã được đưa lại ở `92bca38` | Đã xong, cả phần ngoài Git (#9676) |
 | Lab | Tạm khép (#9597). Dùng được, chỉ có Chat vì chưa có Core | Phát sinh thì làm tiếp |
-| Evaluation | Dùng bộ công khai có sẵn với nhãn gốc, không gán hay tinh chỉnh thêm (#9882) | Đã nối SEConvo, BothBosu multi-agent và PALIMPSEST vào bộ đo (`2086d47`, `46ce662`, `5e3ab39`, `47a3c7c`), 116/116 bài kiểm đạt. Mới chạy mốc đơn giản, chưa đo Core hay mô hình nào. Reviewer đang kiểm độc lập số liệu và cách chấm. Phần không bộ nào đo được thì ghi là giới hạn |
+| Evaluation | Dùng bộ công khai có sẵn với nhãn gốc, không gán hay tinh chỉnh thêm (#9882) | Đã nối SEConvo, BothBosu multi-agent và PALIMPSEST vào bộ đo (`2086d47`, `46ce662`, `5e3ab39`, `47a3c7c`), 116/116 bài kiểm đạt. Mới chạy mốc đơn giản, chưa đo Core hay mô hình nào. Reviewer đã kiểm: số liệu đúng. SEConvo làm điểm chính. BothBosu và phần báo trước chỉ là phép thử tối thiểu, không xếp hạng. PALIMPSEST đo xét lại, đang bổ sung hướng dẫn trả lời của tác giả vì 137/238 cặp cần quy ước đó. Phần không bộ nào đo được thì ghi là giới hạn |
 | Core | Chưa có mã mới | Sau Evaluation, chờ lệnh bắt đầu |
 
 Thứ tự Lab, Evaluation rồi Core do chủ dự án chốt ở #9474. Bước đầu của Evaluation không bắt buộc tiếng Việt, ưu tiên đo đúng năng lực (#9474). Tệp này không cấp quyền bắt đầu hay chạy tiếp việc nào.
