@@ -4,11 +4,11 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 ## Đang làm
 
-Đợt sửa lỗi Messages (#10113) đã xong ở `817b249`. Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Không việc nào đang chạy. Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
+Đợt sửa lỗi Messages (#10113) đã xong ở `817b249`. Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M9` `M10`: xem mô tả chi tiết rồi quyết | Chờ quyết | Chủ dự án | Chủ dự án đánh giá (#10185) |
+| `M9` `M10`: bàn phương án lưu cuộc trò chuyện vào tệp rồi nhập khi demo (#10188). Chỉ bàn, chưa viết mã | Đang làm | Engineer, Researcher, Designer | Không |
 
 ## Từng phần đang ở đâu
 
