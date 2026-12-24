@@ -4,11 +4,10 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 ## Đang làm
 
-Sửa các lỗi của Messages. Chủ dự án giao Lead tự sắp thứ tự, và yêu cầu tái hiện rồi xác định nguyên nhân trước khi sửa (#10113). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
+Đợt sửa lỗi Messages (#10113) đã xong ở `817b249`. Còn mở: `M4` chờ thiết kế thẻ của Core, `M12` và `M15` là lỗi nhẹ. Không việc nào đang chạy. Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| Sửa `M13` `M14` và thêm ba bài kiểm (#10175) | Đang làm | Engineer | Không |
 | `M9` `M10`: chọn phương án | Chờ quyết | Chủ dự án | Chủ dự án chọn A, B hoặc C |
 
 ## Từng phần đang ở đâu
