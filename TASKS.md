@@ -2,7 +2,7 @@
 
 Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các vấn đề chưa xử lý để làm dần (#10071). [Trạng thái](STATES.md) chỉ ghi việc đang làm và giới hạn đang có hiệu lực.
 
-**Đợt sửa lỗi Messages (#10113) đã xong.** Team đang bàn phương án cho `M9` và `M10` (#10188), chưa viết mã. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
+**Đợt sửa lỗi Messages (#10113) đã xong.** Team đã có đề xuất chung cho `M9` và `M10` (#10188), chờ chủ dự án duyệt, chưa viết mã. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
 
 ## Cách dùng
 
@@ -48,14 +48,14 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Messages | [M6](docs/audit-2026-12-24.md#m6) | Tin mới đến mà không thấy trên màn hình nhỏ | Vừa | Không | Xong (`de06674`) |
 | Messages | [M7](docs/audit-2026-12-24.md#m7) | Ô sửa tin cuối bị khuất một phần | Nhẹ | Không | Xong (`de06674`), còn trường hợp ở `M12` |
 | Messages | [M8](docs/audit-2026-12-24.md#m8) | Các chi tiết nhỏ về giao diện | Nhẹ | Không | Xong (`de06674` đến `dba3879`) |
-| Messages | [M10](docs/audit-2026-12-24.md#m10) | Danh bạ, tên và giờ gửi của tình huống chưa được giao cho Core | Vừa* | Không | Đang bàn phương án với team (#10188) |
+| Messages | [M10](docs/audit-2026-12-24.md#m10) | Danh bạ, tên và giờ gửi của tình huống chưa được giao cho Core | Vừa* | Không | Đã có đề xuất, chờ chủ dự án duyệt (#10188) |
 | Messages | [M11](docs/audit-2026-12-24.md#m11) | Dễ lạc vai khi một người đóng nhiều vai | Nhẹ* | Không | Xong (`ab571e0`, `825586d`) |
 | Messages | [M12](docs/audit-2026-12-24.md#m12) | Màn hình rất thấp đang có thẻ cảnh báo thì ô sửa vẫn bị che mép trên | Nhẹ | Không | Bỏ qua: chủ dự án thao tác trên máy tính (#10185) |
 | Messages | [M13](docs/audit-2026-12-24.md#m13) | Gửi lại tin thoại sau khi mất mạng và thu hồi thì mất bản ghi | Vừa | Không | Xong (`1e77fb7`) |
 | Messages | [M14](docs/audit-2026-12-24.md#m14) | Mất kết nối mà thanh trên cùng vẫn ghi đã xử lý kịp | Nhẹ | Không | Xong (`817b249`) |
 | Messages | [M15](docs/audit-2026-12-24.md#m15) | Hai thẻ trình duyệt cùng sửa một tin thì bản lưu sau đè bản trước, không báo | Nhẹ | Không | Bỏ qua: chủ dự án chỉ thao tác trên một thẻ (#10185) |
 | Messages | [D2](docs/audit-2026-12-24.md#d2) | Tên trên màn hình chưa theo cách chia mới | Nhẹ* | Chủ dự án duyệt tên | Chờ |
-| Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Đang bàn phương án với team (#10188) |
+| Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Đã có đề xuất, chờ chủ dự án duyệt (#10188) |
 | Inspector | [I3](docs/audit-2026-12-24.md#i3) | Có loại lỗi của Core không hiện ở Inspector | Vừa | Không | Chờ |
 | Inspector | [I6](docs/audit-2026-12-24.md#i6) | Còn từ khó hiểu | Nhẹ | Không | Chờ |
 | Inspector | [I7](docs/audit-2026-12-24.md#i7) | Các lỗi hiển thị nhỏ đã biết từ trước | Nhẹ | Không | Chờ |

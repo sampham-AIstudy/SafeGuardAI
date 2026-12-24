@@ -8,7 +8,7 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M9` `M10`: bàn phương án lưu cuộc trò chuyện vào tệp rồi nhập khi demo (#10188). Chỉ bàn, chưa viết mã | Đang làm | Engineer, Researcher, Designer | Không |
+| `M9` `M10`: [đề xuất](docs/audit-2026-12-24.md#m9) lưu cuộc trò chuyện vào tệp rồi nhập khi demo (#10188). Chưa viết mã | Chờ duyệt | Research Lead | Chủ dự án duyệt đề xuất |
 
 ## Từng phần đang ở đâu
 
