@@ -4,7 +4,7 @@
 
 **Phạm vi đã chốt (#9729, #9732).** Xét lừa đảo nói chung. Năm loại trên thay cách hiểu ở #9597 chỉ xét thiệt hại tài sản. Không cộng năm loại thành một điểm.
 
-[ICFD-31k](datasets.md#ba-giới-hạn-cần-biết-trước-khi-chọn-bộ-đo) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
+[BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
 
 Đây là đề xuất, chưa phải chức năng của bộ chạy. Core đưa nhận định. Nền tảng quyết định can thiệp. Tách thời điểm đủ căn cứ, nhận định, lệnh, thẻ đến, từng lần giao và hậu quả sau đó. Lần giao đầu của mỗi loại là hạn chính của loại đó. Không đặt lại hạn khi có lần giao tiếp theo. Mở liên kết hoặc nhận yêu cầu chưa chứng minh đã giao.
 

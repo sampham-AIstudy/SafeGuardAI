@@ -4,11 +4,12 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 ## Đang làm
 
-Chưa có việc nào được giao. Các vấn đề và việc còn thiếu nằm ở [danh sách việc](TASKS.md), chia theo Sessions, Evaluations, Core và việc chung (#10075) để xử lý dần. Đang chờ chủ dự án chọn việc tiếp theo. Không giao việc hay sửa lỗi trước đó.
+Team đang xem Messages hiện có gì và hoạt động thế nào (#10094). Lượt này chỉ đọc và thử, không sửa mã. Các vấn đề và việc còn thiếu nằm ở [danh sách việc](TASKS.md), chia theo Sessions, Evaluations, Core và việc chung (#10075) để xử lý dần. Chưa lỗi nào được giao sửa. Chủ dự án chọn việc của Messages sau khi đọc kết quả.
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| Chọn việc tiếp theo | Chờ quyết | Chủ dự án | Việc chung đã quyết xong (#10083). Lead đề nghị các việc nặng của Sessions |
+| Tìm hiểu Messages hiện tại | Đang làm | Engineer: cách hoạt động. Designer: dùng thử. Researcher: dựng được tình huống nào. Lead tổng hợp | Ba phần kết quả |
+| Chọn việc của Messages | Chờ quyết | Chủ dự án | Kết quả tìm hiểu ở trên |
 
 ## Từng phần đang ở đâu
 

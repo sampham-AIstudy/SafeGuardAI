@@ -1,7 +1,5 @@
 # Nguồn phương pháp thiết kế EXP-005
 
-**Giới hạn của ICFD-31k.** Nhãn đoạn khớp quy tắc từ khóa hoặc thời lượng. Không dùng để suy ra mốc đủ căn cứ hay lúc người dùng bị thiệt hại. [Kiểm toán phiên bản đã ghim](../evaluation/datasets.md#ba-giới-hạn-cần-biết-trước-khi-chọn-bộ-đo) · [Đối chiếu dữ liệu](../evaluation/datasets.md).
-
 Đọc ngày 2026-12-06. Ghi chú này lưu nguồn và điều kiện của dự toán. Thiết kế ban đầu ở `da80ad2:docs/topics/reasoning/exp005-research-design.md`. Xem [giới hạn kết quả EXP-005](../core/lessons.md#tìm-được-nguồn-chưa-đủ-để-hiểu-đúng).
 
 | Nguồn đã mở | Dữ kiện và giới hạn |
@@ -9,7 +7,7 @@
 | [Gardner và cộng sự, Evaluating Models’ Local Decision Boundaries via Contrast Sets, Findings of EMNLP, ACL, 11/2020](https://aclanthology.org/2020.findings-emnlp.117/) | **Đã xác minh** tóm tắt và §1–2 của bài. Tác giả đề xuất sửa mẫu nhỏ, có ý nghĩa, thường đổi nhãn chuẩn và giữ dấu vết bề mặt. Họ thử trên 10 tác vụ NLP và ghi nhận hiệu năng thường giảm trên tập đối sánh. Kết quả đó chưa đo nhận diện lừa đảo trong hội thoại. |
 | [Oren và cộng sự, Proving Test Set Contamination in Black Box Language Models, arXiv, 10/2023, bản sửa 11/2023](https://arxiv.org/abs/2310.17623) | **Đã xác minh** tóm tắt bản tác giả. Phép kiểm xét chênh lệch hợp lý giữa thứ tự chuẩn và thứ tự hoán vị khi ví dụ có tính hoán đổi được. Phạm vi là bằng chứng trùng tập công khai trong điều kiện của phép kiểm. Nó không chứng nhận rằng một cơ chế chưa từng xuất hiện trong tiền huấn luyện. |
 | [Connor, Sample Size for Testing Differences in Proportions for the Paired-Sample Design, Biometrics, 03/1987](https://pubmed.ncbi.nlm.nih.gov/3567305/) và [Almonte và cộng sự, phụ lục tính mẫu ESTAMPA, BMJ Open, 05/2020](https://bmjopen.bmj.com/content/bmjopen/10/5/e035796/DC1/embed/inline-supplementary-material-1.pdf?download=true) | **Đã xác minh** tóm tắt của Connor và phụ lục ESTAMPA. Phụ lục dùng xấp xỉ của Connor để lập cỡ mẫu so tỷ lệ theo cặp, thay các giả định về hai hướng bất đồng. Tóm tắt Connor nêu đây là xấp xỉ cho cặp; chưa đọc toàn văn bài gốc. Cỡ mẫu dưới đây là tính lại theo giả định EXP-005. |
-| [Sun và cộng sự, PreScam, arXiv v1, 05/2026](https://arxiv.org/html/2605.12243v1) và [Ahuja, Prateek và Singh, ICFD-31k, IJCAI, 08/2026](https://ijcai.org/proceedings/2026/786) | **Đã đối chiếu** Bảng 1 và §6.2 của PreScam, §3 và mô tả chia tập của ICFD-31k. Hai nguồn khác đích và nguồn dữ liệu. Ghi chú riêng lưu phạm vi ở [PreScam](prescam-2026.md) và [ICFD-31k](icfd-31k-2026.md). Không mở các bộ dữ liệu. |
+| [Sun và cộng sự, PreScam, arXiv v1, 05/2026](https://arxiv.org/html/2605.12243v1) | **Đã đối chiếu** Bảng 1 và §6.2 của PreScam. Ghi chú riêng lưu phạm vi ở [PreScam](prescam-2026.md). Không mở bộ dữ liệu. |
 
 ## Phép tính minh họa
 

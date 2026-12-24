@@ -1,6 +1,6 @@
 # Nguồn đối chiếu cho khảo sát dữ liệu lừa đảo tiếng Việt
 
-**Cảnh báo kịp** khi đến với người dùng trước lúc họ giao thứ kẻ lừa đang nhắm tới. Thiếu một trong hai mốc thì chưa đo được. [ICFD-31k](../evaluation/datasets.md#ba-giới-hạn-cần-biết-trước-khi-chọn-bộ-đo) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../evaluation/datasets.md).
+**Cảnh báo kịp** khi đến với người dùng trước lúc họ giao thứ kẻ lừa đang nhắm tới. Thiếu một trong hai mốc thì chưa đo được. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](../evaluation/datasets.md).
 
 Mở các nguồn dưới đây ngày 07/12/2026 (giờ Việt Nam). **Đã xác minh** nghĩa là đã đọc thông tin trên tài liệu sơ cấp hoặc báo cáo audit được dẫn. Các mô tả về cách thu, gán nhãn hoặc khử nhận dạng là thông tin **do tác giả báo cáo**, chưa kiểm trên dữ liệu. [Bản khảo sát](../evaluation/vietnamese-scam-data-sources.md).
 
@@ -13,11 +13,9 @@ Mở các nguồn dưới đây ngày 07/12/2026 (giờ Việt Nam). **Đã xác
 
 - **Đã xác minh từ mô tả.** `vichetkao`, *Multilingual Scam Spam/Ham Dataset*, Hugging Face, 11/08/2026 theo metadata. Thẻ ghi 12.800 hàng, tập train, chín ngôn ngữ gồm tiếng Việt, nhãn ham/spam và MIT. Metadata cho biết quyền tệp duyệt thủ công. Trang mô tả chỉ cho xem các điều kiện truy cập chi tiết sau đăng nhập. Chưa xác minh số hàng tiếng Việt, bộ gốc, kỳ thu, tỷ lệ dữ liệu thật hay quyền gắn với từng nguồn. [Thẻ công khai](https://huggingface.co/datasets/vichetkao/Scam_Message_9_Language), [metadata](https://huggingface.co/api/datasets/vichetkao/Scam_Message_9_Language).
 
-## S3 SGC-250 và ICFD-31k
+## S3 SGC-250
 
 - **Đã xác minh từ hồ sơ dự án.** *Sổ đăng ký dữ liệu đánh giá*, Safeguard, 03/12/2026, đọc bằng `git show 11aa9a5:evaluation/datasets.md`. Hồ sơ đối chiếu tại `da80ad2:docs/project/repository-survey.md`. Xem [giới hạn của phép đo](../evaluation/datasets.md#sgc-250-chỉ-làm-mốc-hồi-cứu). SGC-250 `synthetic-v1` là nguồn nội bộ, 125 ca mỗi lớp. Sổ không có ID Hub hay quyền cấp lại. Chưa kiểm manifest, ngày phát hành, bộ chấm hay dữ liệu riêng của bản này.
-- **Đã xác minh từ bài báo và điều khoản.** Rishi Ahuja, Kumar Prateek và Simranjit Singh, *ICFD-31k*, kỷ yếu IJCAI 2026, §3, §5–6 và tuyên bố đạo đức. Thẻ nhóm tác giả và metadata Hub xác nhận phạm vi tiếng Anh/Hinglish, hội thoại tổng hợp và truy cập có kiểm soát. Điều khoản của tác giả yêu cầu trích dẫn và giới hạn mục đích nghiên cứu, giáo dục và đánh giá phục vụ phòng thủ. Triển khai thương mại cần phép rõ bằng văn bản. Sổ nội bộ gọi tắt là “phi thương mại”. Điều kiện triển khai ở đây theo văn bản của tác giả. Metadata kho được cập nhật 24/11/2026. Chưa so nội dung bản đã audit với bản hiện hành. [Bài IJCAI](https://ijcai.org/proceedings/2026/786), [thẻ tác giả](https://github.com/SPELLAILab/ICFD-31k/blob/main/DATASET_CARD.md), [điều khoản dữ liệu](https://raw.githubusercontent.com/SPELLAILab/ICFD-31k/main/LICENSE-DATA.md), [metadata Hub](https://huggingface.co/api/datasets/rishia2220/icfd-31k).
-- **Đội dự án đã kiểm trên bản ghim cũ.** *ICFD-31k adoption audit result*, Safeguard, gói 07/11/2026. Đọc lại mục phân phối nhãn và quy tắc tạo nhãn theo đoạn qua `git show 11aa9a5:evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.md`. Bản dữ liệu `e91937a7`, mã tham chiếu `5d023116`. Audit ghi 1.111.071 nhãn đoạn khớp quy tắc, 4.477/4.500 ca dương trong test và có một lớp chú giải thưa khác. Trong khảo sát này chỉ đối chiếu báo cáo tổng hợp và bản sao điều khoản. Chưa tái chạy audit.
 
 ## S4 ViScamDial
 

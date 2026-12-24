@@ -4,8 +4,7 @@
 
 Chủ dự án duyệt ở #10089. Các phần này không phục vụ Sessions hay Evaluations, và Core mới chưa chọn mô hình.
 
-- **Ba hồ sơ kiểm dữ liệu** của ICFD-31k, SCAMBENCH và nhóm PhishVN, PhishRewrite, BABILong, kèm môi trường riêng của ICFD. [Kết luận và lệnh xem lại](evaluation/datasets.md#hồ-sơ-kiểm-đã-gỡ).
-- **Dữ liệu ICFD-31k** ở `data/benchmarks/icfd-31k`. Đã khớp từng tệp với bản trong `private-data.tar.xz` trước khi xóa.
+- **Hồ sơ kiểm dữ liệu** của SCAMBENCH và nhóm PhishVN, PhishRewrite, BABILong. [Kết luận và lệnh xem lại](evaluation/datasets.md#hồ-sơ-kiểm-đã-gỡ).
 - **Công cụ `ffmpeg`** ở `.local/tools/media`, bản 9.1 từ conda-forge. Tệp khai báo và khóa giữ ở `env/media-tools.*` cạnh kho nén.
 - **Ba mô hình** dưới đây. Trước khi xóa, mã băm trên máy khớp với mã Hugging Face công bố ở đúng revision.
 

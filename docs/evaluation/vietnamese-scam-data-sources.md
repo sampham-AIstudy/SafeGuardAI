@@ -2,7 +2,7 @@
 
 **Cảnh báo kịp** phải đến với người dùng trước khi họ giao thứ kẻ lừa nhắm tới. Chấm riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. [Độ phủ theo kiểu lừa và đích nhắm](datasets.md#độ-phủ-theo-kiểu-lừa-đảo) phân biệt yêu cầu với việc đã giao. Khi phát lại chỉ thấy thứ tự, dùng lượt đầu cho thấy đã giao từng loại. Ngoài đời cần biết cả lúc cảnh báo đến và lúc giao thực tế.
 
-[ICFD-31k](datasets.md#ba-giới-hạn-cần-biết-trước-khi-chọn-bộ-đo) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
+[BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
 
 **Lưu ý khi đọc tên kiểu.** [Kiểm theo nội dung](benchmark-checks.md#đếm-theo-kiểu-và-đích-nhắm) thấy 498/500 cuộc xấu VietAntiScamCall nhắc ngân hàng ngay lời đầu, kể cả toàn bộ 34 nhãn tình cảm và 34 nhãn đầu tư. Chỉ coi 81 cuộc khớp mẫu mã một lần là ứng viên. adamtc có lời đọc mã phiên điều khiển máy, khác mã xác thực ngân hàng.
 
@@ -18,7 +18,7 @@ Hai cột sau ghi **dữ kiện công bố** và **suy luận về khả năng d
 |---|---|---|
 | SMS của Trần Nguyễn Thái Tuấn và cộng sự [S1] | 2.991 SMS tiếng Việt (08/2026), nhãn hợp lệ/rác–lừa đảo. Mẫu 300 SMS (07/2026) chưa rõ mức trùng với bản đầy đủ. Tác giả báo tin thật, người đóng góp đồng ý và định danh đã được che. README nêu miễn thẩm định đạo đức (IRB exemption, mã `IRB-2026-NLP-0428`) của một "Hội đồng Đạo đức của tổ chức" không nêu tên. CC BY 4.0, phải ghi công. Chưa kiểm kỳ thu, quyền của người xuất hiện trong tin và khả năng tái nhận dạng. | Q-A ở mức từng tin. Lớp dương gộp rác với lừa đảo. Mẫu tự nguyện, thiếu ngữ cảnh và diễn tiến. Tệp đầy đủ có trường `date` ở từng tin, làm tăng khả năng tái nhận dạng. |
 | Scam_Message_9_Language [S2] | 12.800 tin trong chín ngôn ngữ có tiếng Việt (08/2026), một tập train, nhãn thường/rác. Thẻ ghi MIT, còn tệp phải đăng nhập, chấp nhận điều kiện và được duyệt. Chưa rõ cỡ lát tiếng Việt, nguồn gốc, thời điểm thu và quyền từ nguồn gốc. | Cho Q-A về độ bao phủ từ ngữ nếu xác minh được nguồn. Thiếu ngữ cảnh, nhãn kết cục và kiểm sai lệch giữa ngôn ngữ. |
-| SGC-250 và ICFD-31k [S3] | **SGC-250** `synthetic-v1` có 250 chat chữ 1–1 tiếng Việt, 125 lừa đảo/125 bình thường, ngoài Git, nội bộ và cần quyền đọc. Danh mục 03/12/2026 chưa ghi ngày phát hành. **ICFD-31k** (IJCAI 2026) có 31.000 cuộc gọi tổng hợp Anh/Hinglish, nhãn cuối và theo đoạn tích lũy. Truy cập có kiểm soát, chỉ dùng nghiên cứu, giáo dục và đánh giá phục vụ phòng thủ, phải trích dẫn. Triển khai thương mại cần phép bằng văn bản. | Dùng kiểm cách đo hay so phương pháp có kiểm soát (Q-F), không suy ra Q-A/B/C/H ngoài thực tế. Audit bản ICFD đã ghim thấy tập test 4.477/4.500 ca dương và nhãn đoạn theo quy tắc từ khóa/thời gian. SGC cân bằng theo thiết kế. |
+| SGC-250 [S3] | **SGC-250** `synthetic-v1` có 250 chat chữ 1–1 tiếng Việt, 125 lừa đảo/125 bình thường, ngoài Git, nội bộ và cần quyền đọc. Danh mục 03/12/2026 chưa ghi ngày phát hành. | Dùng kiểm cách đo hay so phương pháp có kiểm soát (Q-F), không suy ra Q-A/B/C/H ngoài thực tế. SGC cân bằng theo thiết kế. |
 | [adamtc](https://huggingface.co/datasets/adamtc/scam_dialogues) | Kiểm ngày 23/12/2026, bản `123b204a85`, Apache-2.0. Có 3.840 hội thoại tổng hợp, chỉ có train. | Không có chủ đề nào chứa cả hai lớp. Chỉ dùng [kiểm lối tắt](benchmark-checks.md), không coi là cặp đối chứng. |
 | [ViScamBench](https://github.com/NamAnh-dev/viscambench) | [Cặp tự viết MIT](https://github.com/NamAnh-dev/viscambench/blob/main/data/README.md), một người viết. | 40 cặp, 80 tin đơn thuộc 8 nhóm, có đổi số, OTP và tài khoản nhận tiền. ChatGPT đã rà, còn bốn nhãn mơ hồ (11, 12, 22, 24). [Kiểm chéo](benchmark-checks.md#viscambench) thấy nhiều cặp đổi cả yêu cầu cuối. Cần người Việt duyệt trước khi dùng làm bài phụ. Không đo báo kịp hay tỷ lệ báo nhầm. Phép cài lệnh dựa trên VNPhish, quyền riêng. |
 | [VietAntiScamCall](https://github.com/khanhtran2992/VietAntiScamCall) | Kiểm ngày 23/12/2026, bản tổng hợp 999 cuộc, chưa rõ quyền. | [Độ dài lời đầu một vai](benchmark-checks.md) đã cho AUC 0,9855. Không dùng làm chuẩn tự phát hiện sớm. Có 81 cuộc khớp mẫu mã OTP ở lời phía phải, có thể chấm mốc nếu rõ quyền. |
@@ -29,15 +29,15 @@ Hai cột sau ghi **dữ kiện công bố** và **suy luận về khả năng d
 | Dữ liệu đối tác [S8], [S11] | Luồng sự kiện hoặc gói báo cáo từ nền tảng, tra soát và kết cục giao dịch từ ngân hàng. Chưa xác nhận đối tác, cỡ, thời kỳ, nhãn hay quyền truy cập. Mã hóa đầu cuối giới hạn nội dung nền tảng thấy. Ngân hàng phải bảo mật thông tin khách hàng. | Có triển vọng nhất cho Q-A/B/C/F/H nếu có cả ca lành, tiền tố và kết cục xác minh. Nguồn báo cáo bỏ sót các vụ không gửi báo cáo. Ngân hàng thường chỉ thấy đoạn thanh toán. Dấu vết của hệ cảnh báo đang chạy có thể thay đổi kết cục. |
 | Tái dựng từ mô tả vụ việc [S10] | PreScam (05/2026) tái cấu trúc 11.573 ca từ báo cáo BBB năm 2024–2025, 20 nhóm, nhãn hành động và phản ứng theo lượt. Chưa xác minh giấy phép dữ liệu hoặc lát tiếng Việt. Biến thể Việt Nam sẽ cần tạo và ghi quyền theo từng nguồn. | Kiểm cơ chế Q-B/C/F và gợi ý Q-A. Cách tái dựng có thể chi phối lượt, mốc và nhãn. Không đo tỷ lệ thực hay hiệu chỉnh Q-H. |
 
-[S1]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s1-sms-của-trần-nguyễn-thái-tuấn-và-cộng-sự
-[S2]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s2-scam_message_9_language
-[S3]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s3-sgc-250-và-icfd-31k
-[S4]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s4-viscamdial
-[S5]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s5-hai-bản-phishvn
+[S1]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s1-sms-của-trần-nguyễn-thái-tuấn-và-cộng-sự
+[S2]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s2-scam_message_9_language
+[S3]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s3-sgc-250
+[S4]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s4-viscamdial
+[S5]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s5-hai-bản-phishvn
 [S6–S8]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s6-đến-s8-cảnh-báo-và-đầu-mối-công-khai
-[S9]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s9-bài-đăng-công-khai
-[S8]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s6-đến-s8-cảnh-báo-và-đầu-mối-công-khai
-[S10]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s10-prescam
+[S9]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s9-bài-đăng-công-khai
+[S8]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s6-đến-s8-cảnh-báo-và-đầu-mối-công-khai
+[S10]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s10-prescam
 
 **Suy luận về độ đại diện.** Q-A cần khung lấy mẫu và ca đối chứng. Q-B cần thứ tự, mốc biết và nguồn để nhận ra tín hiệu cùng gốc. Q-C cần kỳ vọng và phạm vi quan sát để phân biệt vắng thật với bị che, đến trễ hoặc ngoài kênh. Q-F cần dữ liệu đúng năng lực và đo chi phí riêng. Q-H cần biến cố, cửa sổ, kết cục xác minh và tỷ lệ nền hoặc xác suất lấy mẫu. Ca chưa được báo cáo và giao dịch bị chặn đều cần nhãn riêng. [Định nghĩa các câu hỏi](../topics/reasoning/README.md#câu-hỏi-mở).
 
@@ -47,7 +47,7 @@ Hai cột sau ghi **dữ kiện công bố** và **suy luận về khả năng d
 - **Dữ kiện.** Khử nhận dạng đòi hỏi dữ liệu mới không xác định hoặc giúp xác định người cụ thể (Điều 2, Điều 3(7)). Điều 14(6) yêu cầu bảo vệ quá trình khử nhận dạng và hạn chế tái nhận dạng. Lịch sử giao dịch và thông tin xác thực ngân hàng thuộc nhóm nhạy cảm theo Nghị định 356. **Suy luận.** Che tên hay thay số bằng mã vẫn có thể để lộ người qua mốc giờ, ảnh, giọng hoặc tổ hợp sự kiện hiếm. Giấy phép bản quyền và quyền xử lý dữ liệu cá nhân cần được kiểm riêng. [Đối chiếu pháp lý][S11].
 - **Đề xuất nếu được duyệt dùng dữ liệu thật.** Chốt căn cứ, mục đích, vai trò, quyền chuyển giao và trách nhiệm xóa trước khi nhận. Ưu tiên đối tác xử lý tại chỗ, giới hạn trường và quyền đọc, mã hóa, định hạn giữ/xóa cả bản sao và dẫn xuất còn khả năng nhận dạng, chỉ xuất kết quả tổng hợp. Đối chiếu đánh giá tác động và chuyển xuyên biên giới theo Điều 20–22 nếu áp dụng. Điều 27 Luật 91 và bảo mật khách hàng áp dụng riêng với ngân hàng. Đây là khảo sát tài liệu, không phải ý kiến pháp lý. [Chủ đề quyền riêng tư](../topics/integration-privacy/README.md), [đối chiếu pháp lý][S11].
 
-[S11]: ../../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s11-pháp-lý-và-quyền-riêng-tư
+[S11]: ../sources/vietnamese-scam-data-source-audit-2026-12-07.md#s11-pháp-lý-và-quyền-riêng-tư
 
 ## Phương án để quyết định
 

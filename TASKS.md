@@ -117,4 +117,4 @@ Không thuộc riêng phần nào: trang Tầm nhìn, kho mã, sao lưu và môi
 | [D5](docs/audit-2026-12-24.md#d5) | Bản sao lưu nằm cùng ổ đĩa với dự án | Nặng* | Không | Bỏ qua: chủ dự án thấy không cần sao lưu thêm (#10083) |
 | [D1](docs/audit-2026-12-24.md#d1) | Trang Tầm nhìn còn dùng nghĩa cũ của "Lab" | Vừa* | Không | Xong (`ce15598`) |
 | [D4](docs/audit-2026-12-24.md#d4) | Kho mã đang công khai, chưa có giấy phép | Vừa* | Chủ dự án quyết công khai và giấy phép | Để sau (#10083) |
-| [D6](docs/audit-2026-12-24.md#d6) | Hai môi trường còn dùng, của Sessions và Evaluations, chưa được cài thử từ đầu | Nhẹ* | Không | Để sau (#10083) |
+| [D6](docs/audit-2026-12-24.md#d6) | Chưa thử cài Sessions và Evaluations lại từ đầu, như trên một máy mới | Nhẹ* | Không | Để sau (#10083) |

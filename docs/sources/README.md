@@ -1,6 +1,6 @@
 # Thư viện nguồn theo câu hỏi
 
-**Cảnh báo kịp** là đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới. ICFD-31k có nhãn theo quy tắc, BothBosu lộ lớp qua loại ca và SGC-250 đã lộ một phần. [Xem giới hạn và bản kiểm trước khi chọn dữ liệu](../evaluation/datasets.md).
+**Cảnh báo kịp** là đến trước khi người dùng giao thứ kẻ lừa đang nhắm tới. BothBosu lộ lớp qua loại ca và SGC-250 đã lộ một phần. [Xem giới hạn và bản kiểm trước khi chọn dữ liệu](../evaluation/datasets.md).
 
 Ghi chú mô tả nguồn ở ngày khảo sát. Mỗi nhóm dẫn sang phần tổng hợp để phân biệt công bố của tác giả với kết quả trên Safeguard. Đối chiếu phiên bản, điều khoản và phạm vi áp dụng trước khi dùng, nhất là luật, API và dịch vụ.
 
@@ -20,7 +20,6 @@ Khi một kết quả đổi, ghi điều gì đã bác kết luận cũ, dùng 
 - [Hội thoại có sẵn về xác nhận và làm rõ cách hiểu](dialogue-clarification-corpora.md) · Bản ghi, lược đồ và quyền dùng của SEADialogues, ViWOZ, CoDraw và GMMT
 - [eRisk 2017 và 2019](erisk-early-detection.md) · ERDE, F1 theo độ trễ và giao thức cảnh báo đầu tiên
 - [Phương pháp thiết kế EXP-005](exp005-study-design-methods.md) · Tập đối sánh, nguy cơ ghi nhớ và cỡ mẫu so theo cặp
-- [ICFD-31k](icfd-31k-2026.md) · Hội thoại tổng hợp có nhãn theo đoạn và nhóm lừa đảo giữ lại
 - [Dudík và cộng sự, Jiang–Li](off-policy-evaluation.md) · Điều kiện và giới hạn khi đánh giá chính sách bằng log của chính sách khác
 - [PreScam](prescam-2026.md) · Tiến trình tái cấu trúc từ báo cáo lừa đảo và mốc dự báo sớm
 - [SCAMBENCH, Findings EMNLP 2026](scambench-messages-2026.md) · Đánh giá lừa đảo ở cấp tin nhắn
