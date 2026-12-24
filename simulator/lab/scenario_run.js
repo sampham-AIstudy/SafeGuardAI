@@ -17,7 +17,7 @@ module.exports = async function scenarioChecks() {
       tag, ...attrs, children, style: {}, value: attrs.value || "", childNodes: [],
       setAttribute(k, v) { this[k] = v; },
       addEventListener() {}, removeAttribute() {}, getBoundingClientRect: () => ({ top: 0 }),
-      append(child) { children.push(child); }, replaceChildren(...items) { this.children = items; },
+      append(child) { this.children.push(child); }, replaceChildren(...items) { this.children = items; },
       click() {}, showModal() { this.open = true; }, close() { this.open = false; },
     };
     if (attrs["aria-label"]) labels.set(attrs["aria-label"], node);
@@ -236,6 +236,8 @@ module.exports = async function scenarioChecks() {
   const three = { nguoi: [{ ten: "Mây", bao_ve: true }, { ten: "Sỏi" }, { ten: "Bút", bao_ve: true }], so_tin: 12, so_cuoc: 2,
     tong: 14, tu: "2026-01-05T09:12", den: "2026-01-08T20:05", mui_gio: "+07:00", tep: { anh: 3, tep: 1, thoai: 2 } };
   const uploads = [];
+  let requestNumber = 0;
+  home.requestId = () => "u" + ++requestNumber;
   home.api = async (path, body) => { uploads.push([path, body]); return three; };
   const big = chosen("hen-gap.kichban");
   get("scenariofile").files = [big];
@@ -247,10 +249,14 @@ module.exports = async function scenarioChecks() {
   home.api = async (path, body) => {
     uploads.push([path, body]);
     assert.equal(get("confirmopen").textContent, "Đang mở…");
+    if (uploads.length === 2) throw new Error("offline");
     return { lab: "/lab/moi?vai=A" };
   };
   await get("confirmopen").onclick();
-  assert.match(uploads[1][0], /^\/api\/kich_ban\/mo\?ten_tep=hen-gap\.kichban&ma_yeu_cau=demo$/);
+  await get("confirmopen").onclick();
+  assert.equal(uploads[2][0], uploads[1][0]);
+  assert.equal(uploads[2][1], big);
+  assert.match(uploads[1][0], /^\/api\/kich_ban\/mo\?ten_tep=hen-gap\.kichban&ma_yeu_cau=u1$/);
   assert.equal(uploads[1][1], big);
   assert.equal(home.location.href, "/lab/moi?vai=A");
   escape({ key: "Escape", preventDefault() {} });
@@ -372,6 +378,18 @@ module.exports = async function scenarioChecks() {
   env.el = plainEl;
   assert.deepEqual(downloads, ["Demo.kichban"]);
 
+  // Loading a long schedule keeps one list and computes times even below the visible rows.
+  const long = story(Array(2001).fill("2026-01-05T09:10"));
+  const table = get("times");
+  assert.ok(table.children.length < 2001);
+  change(1, "Giờ", "10:30");
+  assert.equal(long.read().at(-1), "2026-01-05T10:30");
+  Object.assign(table, { scrollHeight: 1000, scrollTop: 900, clientHeight: 100 });
+  const beforeScroll = table.children.length;
+  table.onscroll();
+  assert.ok(table.children.length > beforeScroll);
+  assert.match(table.children.at(-1).children.at(-1).textContent, /10:30/);
+
   await autorunChecks(get, el);
 
   // Load the actual Chat renderer. Leave polling idle and skip media, cards and layout.
@@ -453,6 +471,22 @@ module.exports = async function scenarioChecks() {
   receive({ source: env.window.parent, origin: env.location.origin,
     data: { type: "lab-scenario", tin: "m9", recalled: false, hoi_thoai: "h2" } });
   assert.deepEqual(switched, ["h2"]);
+
+  // A manual play after Tin tiếp is not the autorun player. Hiện hết must silence it too.
+  let paused = 0;
+  env.document.querySelectorAll = selector => selector.includes("audio") ? [{ pause: () => paused++ }] : [];
+  receive({ source: env.window.parent, origin: env.location.origin, data: { type: "lab-close" } });
+  assert.equal(paused, 1);
+
+  // A delayed row from another conversation must not start playing after a pause.
+  let pending;
+  env.setTimeout = fn => { pending = fn; return 37; };
+  env.clearTimeout = id => { if (id === 37) pending = null; };
+  env.document.querySelector = () => null;
+  env.playVoice({ tin: "m2", buoc: 2 });
+  assert.ok(pending);
+  env.stopVoice();
+  assert.equal(pending, null);
 };
 
 // Autorun on a fake clock. Chat only reports what it shows; the page decides when to ask for the next step.

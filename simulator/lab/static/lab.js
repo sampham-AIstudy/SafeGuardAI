@@ -186,7 +186,11 @@ const chatLink = {
     if (action === "play") post(frameFor(S.vai), message);
     else for (const frame of frames.values()) post(frame, message);
   },
-  close() { for (const frame of frames.values()) post(frame, { type: "lab-close" }); },
+  close() {
+    if (S.view !== "chat") setView("chat");
+    if (!chatVisible()) setOpen(false);
+    for (const frame of frames.values()) post(frame, { type: "lab-close" });
+  },
 };
 
 function sendJump(pid, conv, tin) {

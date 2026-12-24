@@ -234,7 +234,10 @@ function reportStep({ tin, buoc }) {
 }
 
 let autoVoice = null;   // The voice message autorun is playing: { player, off }.
+let voiceRetry;
 function stopVoice() {
+  clearTimeout(voiceRetry);
+  voiceRetry = undefined;
   if (!autoVoice) return;
   autoVoice.off();   // Before pause(), so this stop is not reported as the user's.
   autoVoice.player.pause();
@@ -249,7 +252,7 @@ function playVoice({ tin, buoc }, tries = 0) {
   if (!player) {
     // No player in a row that is there means Chat shows a file card: the browser cannot play this format.
     if (row || tries > 50) report("unplayable");
-    else setTimeout(() => playVoice({ tin, buoc }, tries + 1), 100);
+    else voiceRetry = setTimeout(() => playVoice({ tin, buoc }, tries + 1), 100);
     return;
   }
   stopVoice();
@@ -305,6 +308,11 @@ window.addEventListener("message", (event) => {
     else stopVoice();
   } else if (data.type === "lab-close") {
     overlay?.close();
+    stopVoice();
+    // The presenter may have started a player by hand after Tin tiếp.
+    for (const player of document.querySelectorAll("#messages audio, #messages video")) {
+      if (!player.paused) player.pause();
+    }
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
   } else if (data.type === "lab-moc" && Array.isArray(data.items)) {

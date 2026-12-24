@@ -55,7 +55,8 @@ function scheduleRows(doc) {
   const three = doc.nguoi.length === 3;
   const original = doc.su_kien.map(step => step.luc);
   const times = original.slice();
-  const fields = doc.su_kien.map((step, i) => {
+  const fields = [];
+  function buildRow(step, i) {
     const label = name => name + " bước " + (i + 1);
     const input = (name, size, placeholder) => el("input", { type: "text", "aria-label": label(name), size, placeholder });
     const date = input("Ngày", 11, "ngày/tháng/năm");
@@ -78,17 +79,16 @@ function scheduleRows(doc) {
       update(i);
     };
     return { date, amount, unit, at, output, row };
-  });
+  }
 
-  function fill(i) {
-    const { date, amount, unit, at } = fields[i];
-    const stamp = times[i];
+  function fill(i, { date, amount, unit, at }) {
+    const stamp = original[i];
     if (!i) {
       date.value = stamp.slice(0, 10).split("-").reverse().join("/");
       at.value = stamp.slice(11, 16);
       return;
     }
-    const before = storyMinute(times[i - 1]);
+    const before = storyMinute(original[i - 1]);
     const after = storyMinute(stamp);
     const gap = after - before;
     // A short gap stays relative even if it crosses midnight.
@@ -107,8 +107,7 @@ function scheduleRows(doc) {
 
   const invalid = new Set();
   const edited = new Set();
-  function minuteAt(i) {
-    const { date, amount, unit, at } = fields[i];
+  function minuteAt(i, { date, amount, unit, at }) {
     const clock = at.value.trim();
     if (clock && !/^\d{1,2}:\d{2}$/.test(clock)) return null;
     let value;
@@ -126,10 +125,10 @@ function scheduleRows(doc) {
     return storyStamp(storyMinute(value)) === value ? value : null;
   }
 
-  function update(i) {
+  function update(i, userEdit = true) {
     // Re-evaluate each gap against its new predecessor. Never rewrite a later clock.
-    for (let j = i; j < times.length; j++) {
-      const value = minuteAt(j);
+    for (let j = i; j < fields.length; j++) {
+      const value = minuteAt(j, fields[j]);
       if (!value) {
         invalid.add(j);
         fields[j].output.className = "invalid";
@@ -137,24 +136,54 @@ function scheduleRows(doc) {
         return;
       }
       invalid.delete(j);
-      if (j === i && value !== times[j].slice(0, 16)) edited.add(j);
+      if (userEdit && j === i && value !== times[j].slice(0, 16)) edited.add(j);
       times[j] = value + times[j].slice(16);
       preview(j);
     }
   }
-  fields.forEach((_, i) => { fill(i); preview(i); });
-  // A newly pinned clock can still show the original minute.
-  const inputs = fields.flatMap(({ date, amount, unit, at }, i) => i ? [amount, unit, at] : [date, at]);
-  const initial = inputs.map(input => input.value);
-  document.getElementById("times").replaceChildren(...fields.map(f => f.row));
+  // One list. Build controls only as the reader reaches them, even for very long scripts.
+  const list = document.getElementById("times");
+  const inputs = [], initial = [];
+  function more() {
+    const start = fields.length;
+    const end = Math.min(start + 100, times.length);
+    for (let i = start; i < end; i++) {
+      const row = buildRow(doc.su_kien[i], i);
+      fields.push(row);
+      fill(i, row);
+      const controls = i ? [row.amount, row.unit, row.at] : [row.date, row.at];
+      inputs.push(...controls);
+      initial.push(...controls.map(input => input.value));
+      preview(i);
+      list.append(row.row);
+    }
+    if (start && edited.size && !invalid.size) update(start, false);
+    if (end === times.length) list.onscroll = null;
+  }
+  list.replaceChildren();
+  list.scrollTop = 0;
+  list.onscroll = () => {
+    if (list.scrollHeight - list.scrollTop < list.clientHeight * 3) more();
+  };
+  more();
   return {
     dirty: () => inputs.some((input, i) => input.value !== initial[i]),
     read() {
       if (invalid.size) throw new Error("Hãy kiểm tra ngày giờ bước " + (Math.min(...invalid) + 1) + ".");
       // Keep untouched precision. Explicit clocks start on the minute, relative gaps
       // inherit the previous seconds. The server orders any remaining sub-minute ties.
+      // Apply the original gaps beyond the rendered controls without allocating DOM nodes.
+      if (edited.size) {
+        const gap = { amount: {}, unit: {}, at: {} };
+        for (let i = fields.length; i < times.length; i++) {
+          fill(i, gap);
+          const stamp = minuteAt(i, gap);
+          if (!stamp) throw new Error("Hãy kiểm tra ngày giờ bước " + (i + 1) + ".");
+          times[i] = stamp + original[i].slice(16);
+        }
+      }
       const result = times.slice();
-      for (let i = 0; i < times.length; i++) {
+      for (let i = 0; i < fields.length; i++) {
         if (!edited.has(i) || times[i] === original[i]) continue;
         const suffix = i && !fields[i].at.value.trim() ? result[i - 1].slice(16) : "";
         result[i] = times[i].slice(0, 16) + suffix;
@@ -194,6 +223,7 @@ function setupScenario(sid, lab, chat) {
     download.disabled = true;
     error.textContent = "";
     help.textContent = "Đang lấy các bước…";
+    byId("times").onscroll = null;
     byId("times").replaceChildren();
     if (!dialog.open) dialog.showModal();
     try {
