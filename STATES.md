@@ -1,6 +1,6 @@
 # Trạng thái
 
-Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm và giới hạn đang có hiệu lực. Nó không cấp quyền bắt đầu hay chạy tiếp việc nào.
+Cập nhật: 25/12/2026, Research Lead. Trang này chỉ ghi việc đang làm và giới hạn đang có hiệu lực. Nó không cấp quyền bắt đầu hay chạy tiếp việc nào.
 
 ## Đang làm
 
@@ -8,7 +8,9 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M9` `M10`: [lưu cuộc trò chuyện vào tệp rồi diễn lại](docs/audit-2026-12-24.md#m9) | Bản đầu xong ở `d66083a`. Reviewer chấp nhận và đồng ý mời dùng thử (#10308) | Lead | Chủ dự án thử bản mới ở cổng 8781 (#10313), rồi trả lời có dùng nó thay bản cũ không |
+| `M16` `M17`: [báo mất kết nối bằng tiếng Việt](docs/audit-2026-12-24.md#m16), [một dạng giờ cho mọi phiên](docs/audit-2026-12-24.md#m17) | Đã giao (#10331) | Engineer | Bản sửa, rồi Reviewer kiểm |
+| `M18`: [ảnh, ghi âm, ba người và tự chạy](docs/audit-2026-12-24.md#m18) | Đã giao phần cách dùng (#10331) | Designer, sau đó Engineer | Cách dùng chốt xong và `M16`, `M17` xong |
+| `M9` `M10`: [lưu rồi diễn lại](docs/audit-2026-12-24.md#m9) | Bản đầu xong ở `d66083a`. Chủ dự án đã thử, chưa thấy chỗ nào chưa ổn (#10331) | Lead | Chủ dự án trả lời có dùng bản cổng 8781 thay bản cũ không |
 
 ## Từng phần đang ở đâu
 

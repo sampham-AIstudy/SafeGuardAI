@@ -1,8 +1,8 @@
 # Danh sách việc
 
-Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các vấn đề chưa xử lý để làm dần (#10071). [Trạng thái](STATES.md) chỉ ghi việc đang làm và giới hạn đang có hiệu lực.
+Cập nhật: 25/12/2026, Research Lead. Đây là nơi duy nhất giữ các vấn đề chưa xử lý để làm dần (#10071). [Trạng thái](STATES.md) chỉ ghi việc đang làm và giới hạn đang có hiệu lực.
 
-**Đợt sửa lỗi Messages (#10113) đã xong.** Bản đầu của `M9` và `M10` đã xong ở `d66083a`, chờ chủ dự án dùng thử. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
+**Đợt sửa lỗi Messages (#10113) đã xong.** Chủ dự án đã thử bản đầu của `M9` và `M10`, chưa thấy chỗ nào chưa ổn (#10331). Đang làm `M16`, `M17` và `M18` (#10331). Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
 
 ## Cách dùng
 
@@ -54,11 +54,11 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Messages | [M13](docs/audit-2026-12-24.md#m13) | Gửi lại tin thoại sau khi mất mạng và thu hồi thì mất bản ghi | Vừa | Không | Xong (`1e77fb7`) |
 | Messages | [M14](docs/audit-2026-12-24.md#m14) | Mất kết nối mà thanh trên cùng vẫn ghi đã xử lý kịp | Nhẹ | Không | Xong (`817b249`) |
 | Messages | [M15](docs/audit-2026-12-24.md#m15) | Hai thẻ trình duyệt cùng sửa một tin thì bản lưu sau đè bản trước, không báo | Nhẹ | Không | Bỏ qua: chủ dự án chỉ thao tác trên một thẻ (#10185) |
-| Messages | [M16](docs/audit-2026-12-24.md#m16) | Mất kết nối ở vài chỗ vẫn báo bằng tiếng Anh | Nhẹ | Không | Chờ |
-| Messages | [M17](docs/audit-2026-12-24.md#m17) | Dạng giờ cho biết phiên gõ tay hay phiên mở từ tệp | Nhẹ* | Xong trước khi đo Core | Chờ |
+| Messages | [M16](docs/audit-2026-12-24.md#m16) | Mất kết nối ở vài chỗ vẫn báo bằng tiếng Anh | Nhẹ | Không | Đang làm, Engineer (#10331) |
+| Messages | [M17](docs/audit-2026-12-24.md#m17) | Dạng giờ cho biết phiên gõ tay hay phiên mở từ tệp | Nhẹ* | Xong trước khi đo Core | Đang làm, Engineer (#10331) |
 | Messages | [D2](docs/audit-2026-12-24.md#d2) | Tên trên màn hình chưa theo cách chia mới | Nhẹ* | Chủ dự án duyệt tên | Chờ |
 | Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Xong bản đầu (`78e94bf`, `2130a64`, `10e5e4b`, `d66083a`), phần còn lại ở `M18` |
-| Messages | [M18](docs/audit-2026-12-24.md#m18) | Tệp hội thoại chưa có ảnh, ghi âm, ba người và tự chạy | Thiếu | Không | Để sau (#10206) |
+| Messages | [M18](docs/audit-2026-12-24.md#m18) | Tệp hội thoại chưa có ảnh, ghi âm, ba người và tự chạy | Thiếu | `M16`, `M17` | Đang làm (#10331). Designer chốt cách dùng, rồi Engineer làm |
 | Inspector | [I3](docs/audit-2026-12-24.md#i3) | Có loại lỗi của Core không hiện ở Inspector | Vừa | Không | Chờ |
 | Inspector | [I6](docs/audit-2026-12-24.md#i6) | Còn từ khó hiểu | Nhẹ | Không | Chờ |
 | Inspector | [I7](docs/audit-2026-12-24.md#i7) | Các lỗi hiển thị nhỏ đã biết từ trước | Nhẹ | Không | Chờ |
