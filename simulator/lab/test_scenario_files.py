@@ -5,12 +5,14 @@ Only the made-up sample files in simulator/messaging/mau and a few hand-made byt
 import base64
 from copy import deepcopy
 import json
+import os
 import time
 from unittest.mock import patch
 import urllib.error
 import urllib.request
 from http.client import HTTPConnection
 import tempfile
+import unittest
 from urllib.parse import urlencode
 
 from simulator.lab import scenario
@@ -389,6 +391,21 @@ class Files(HttpBase):
         self.assertEqual(db.execute("SELECT COUNT(*) FROM tep_cho").fetchone()[0], 0)
         self.opened(raw)
 
+    @unittest.skipUnless(os.environ.get("LAB_BIG"), "Set LAB_BIG=1 to run the 200 MiB round trip.")
+    def test_two_hundred_mib_round_trip(self):
+        size = 10 * 1024 * 1024
+        sid, chat = self.create(PEOPLE2)
+        for i in range(20):
+            head = f"%PDF-1.4\n%{i:02d}\n".encode()
+            self.post(chat["A"], "gui", tep=[attach(f"giay-{i}.pdf", head + os.urandom(size - len(head)))])
+        raw = self.save(sid)
+        self.assertGreater(len(raw), 20 * size)
+        self.empty_store()
+        self.assertEqual(self.upload("kiem", raw)[0], 200)
+        again = self.opened(raw)
+        self.step(again, 0, True)
+        self.assertEqual(self.save(again), raw)
+
     def test_opening_and_saving_do_not_hold_the_lab_lock(self):
         sid, chat = self.create(PEOPLE2)
         self.post(chat["A"], "gui", tep=[attach("a.png", PNG)])
@@ -463,5 +480,4 @@ class ProcessorInput(HttpBase):
 
 
 if __name__ == "__main__":
-    import unittest
     unittest.main()

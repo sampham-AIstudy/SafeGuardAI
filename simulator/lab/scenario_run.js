@@ -648,6 +648,12 @@ async function autorunChecks(get, el) {
   assert.deepEqual(played("play"), []);
   assert.equal(requests[0].options, undefined);
   assert.equal(auto.textContent, "Tự chạy");
+  // Autorun sends exactly what Tin tiếp sends, so the server cannot tell them apart.
+  const sentByHand = JSON.stringify({ buoc: requests[0].buoc, het: requests[0].het });
+  open();
+  await press(auto);
+  assert.equal(JSON.stringify({ buoc: requests[0].buoc, het: requests[0].het }), sentByHand);
+  assert.deepEqual(Object.keys(requests[0]).sort(), ["at", "buoc", "het", "options"]);
 
   // Looking elsewhere pauses; Hiện hết stops and shows everything.
   open();
