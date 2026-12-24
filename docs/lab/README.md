@@ -81,7 +81,7 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 
 ## Lỗi nhẹ và phần chưa kiểm
 
-Lỗi phải sửa trước khi Core phát cảnh báo nằm ở [trạng thái](../../STATES.md). Các lỗi nhẹ còn lại:
+Lỗi phải sửa trước khi Core phát cảnh báo nằm ở [danh sách việc](../../TASKS.md). Các lỗi nhẹ còn lại:
 
 - Cửa sổ chỉ cao 520 px thì mép trên ô sửa tin cuối bị khuất 20 px.
 - Phiên rất dài mở lại thì dải mốc đứng ở mốc 1.

@@ -6,7 +6,8 @@ Safeguard nghiên cứu cách nhận ra dấu hiệu lừa đảo khi cuộc tr�
 
 | Bạn muốn biết | Mở trang |
 |---|---|
-| Đang làm tới đâu, chờ quyết gì | [Trạng thái](STATES.md) |
+| Đang làm tới đâu, giới hạn nào đang có hiệu lực | [Trạng thái](STATES.md) |
+| Còn những việc gì, làm nhóm nào trước | [Danh sách việc](TASKS.md) |
 | Mở và dùng Sessions, nơi mô phỏng cuộc trò chuyện | [Sessions](docs/lab/README.md) |
 | Đo được gì, chưa đo được gì | [Evaluations](docs/evaluation/README.md) |
 | Core sẽ làm gì, đã học được gì | [Core](docs/core/README.md) |

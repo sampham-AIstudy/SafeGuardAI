@@ -37,7 +37,7 @@ Hai dòng đếm từ là phép thử thăm dò, mỗi khoảng gồm ba lần c
 - [Bộ nào phù hợp, còn thiếu kiểu lừa nào?](datasets.md) Xem cả giới hạn khi [dùng dữ liệu tiếng Việt](vietnamese-scam-data-sources.md).
 - [Tính thời điểm cảnh báo thế nào?](temporal-evaluation.md) Phân biệt lời nhắc xác minh và cảnh báo lừa đảo. [Các lượt chấm thử](pilots.md) cho thấy vì sao hai mô hình có thể cùng sai.
 - [Dữ liệu đến từ đâu, được phép dùng đến đâu?](benchmark-catalog.md) Đối chiếu với [các phép đếm và cách phát hiện mẹo đoán đáp án](benchmark-checks.md).
-- [Bộ chấm hoạt động thế nào?](../../evaluation/suite/README.md) Xem [từng bài và cách so điểm](../../evaluation/suite/benchmarks/README.md), [giới hạn mô phỏng](../topics/simulated-platform/README.md) và [việc còn chờ quyết định](../../STATES.md).
+- [Bộ chấm hoạt động thế nào?](../../evaluation/suite/README.md) Xem [từng bài và cách so điểm](../../evaluation/suite/benchmarks/README.md), [giới hạn mô phỏng](../topics/simulated-platform/README.md) và [việc còn chờ quyết định](../../TASKS.md).
 
 ## Phạm vi đã chốt và phần chưa duyệt
 

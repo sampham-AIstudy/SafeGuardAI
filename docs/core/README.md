@@ -1,6 +1,6 @@
 # Core
 
-Core là phần trí tuệ được thí nghiệm trong Lab. Nó đọc hiểu cuộc trò chuyện và đưa ra nhận định kèm căn cứ. **Hiện chưa có mã Core và chưa chọn mô hình.** Chỉ chủ dự án được cho bắt đầu. Việc đang chờ xem ở [trạng thái](../../STATES.md).
+Core là phần trí tuệ được thí nghiệm trong Lab. Nó đọc hiểu cuộc trò chuyện và đưa ra nhận định kèm căn cứ. **Hiện chưa có mã Core và chưa chọn mô hình.** Chỉ chủ dự án được cho bắt đầu. Việc đang chờ xem ở [danh sách việc](../../TASKS.md).
 
 | Muốn biết | Mở trang |
 |---|---|
