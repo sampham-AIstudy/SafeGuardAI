@@ -3,6 +3,10 @@
 "use strict";
 const assert = require("node:assert/strict");
 const C = require("./static/lab-core.js");
+const css = require("node:fs").readFileSync(require.resolve("./static/lab.css"), "utf8");
+assert.match(css, /@media\s*\(max-width:\s*600px\)\s*\{\s*\.dai\s*\{\s*display:\s*none\b/, "hide the marker strip on phones");
+assert.equal(C.chatProgress({}, false).noCore, true);
+assert.ok(!C.chatProgress(null, false).noCore);
 
 for (const [loai, kha_dung, trang_thai, live] of [
   ["thu", true, "theo_kip", false], ["that", true, "loi", false], ["that", false, "theo_kip", false],
@@ -10,6 +14,7 @@ for (const [loai, kha_dung, trang_thai, live] of [
 ]) {
   const block = { dang_chon: "a", ds: [{ ma: "a", loai, kha_dung, trang_thai }] };
   assert.equal(C.chatProgress(block, false).live, live);
+  assert.equal(C.chatProgress(block, false).noCore, loai === "thu");
   assert.equal(C.chatProgress(block, true).status, "offline");
 }
 
@@ -233,8 +238,34 @@ assert.deepEqual(C.mocForVersion(before, "m4", 2), { moc: 6, ban: 1, exact: fals
 assert.deepEqual(C.mocForVersion(after, "m4", null), { moc: 15, ban: 2, exact: true });
 assert.equal(C.mocForVersion(after, "m9", 1), null);
 
-// ---- #8993 finding 3: send only to the conversation on screen ----
 const vm = require("node:vm"), fs = require("node:fs"), path = require("node:path");
+{
+  // Exercise the actual role button, including the label read by assistive technology.
+  const target = { addEventListener() {} };
+  let button;
+  const page = vm.createContext({
+    LabCore: C, URLSearchParams, AbortController, location: { pathname: "/lab/test", search: "" },
+    ResizeObserver: class { observe() {} },
+    document: { ...target, getElementById: () => target }, window: target, matchMedia: () => target,
+    uiStore: () => new Map(), icon: name => name, el: (tag, attrs, ...children) => ({ tag, attrs, children }),
+    replaceKeepingPlace: (_, roles) => { button = roles.children[0][0]; },
+  });
+  const run = code => vm.runInContext(code, page);
+  run(fs.readFileSync(path.join(__dirname, "static", "lab.js"), "utf8").replace(/\nstart\(\);\s*$/, ""));
+  run('S.lab = {nguoi:[{id:"A", ten:"Mây", bao_ve:true}], vai:{A:{}}}; S.core = {}; renderRoles()');
+  assert.match(button.attrs["aria-label"], /chưa có Core/);
+  assert.ok(!button.children.includes("shield"));
+  run('S.core = {dang_chon:"x", ds:[{ma:"x", loai:"that", kha_dung:true, trang_thai:"loi"}]}; renderRoles()');
+  assert.equal(button.attrs["aria-label"], "Đóng vai Mây · vai cần bảo vệ");
+  assert.ok(!button.children.includes("shield"));
+  run('S.core.ds[0].trang_thai = "theo_kip"; S.core.ds[0].da_xu_ly_den = 3; renderRoles()');
+  assert.ok(button.children.includes("shield"));
+  assert.equal(run('pendingChats.add("A"); chatProgress().pending'), true);
+  assert.equal(run('pendingChats.clear(); chatProgress().pending'), false);
+  assert.equal(run('S.ix = {moc:[{giao_core:true, moc:4}]}; chatProgress().pending'), true);
+}
+
+// ---- #8993 finding 3: send only to the conversation on screen ----
 const chatCtx = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "static", "chat-core.js"), "utf8") + "\nthis.ChatCore = ChatCore;", chatCtx);
 const T = chatCtx.ChatCore.sendTarget;

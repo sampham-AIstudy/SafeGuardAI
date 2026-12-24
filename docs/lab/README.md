@@ -40,7 +40,7 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 ## Dùng ở chế độ thường
 
 1. Tạo phiên hai hoặc ba người ở Danh sách phiên.
-2. Chọn tên ở thanh trên để đóng vai. “Vai cần bảo vệ” cho biết lựa chọn khi tạo phiên. Hiện chưa có Core phân tích tin.
+2. Chọn tên ở thanh trên để đóng vai. “Vai cần bảo vệ” cho biết lựa chọn khi tạo phiên. Khi chưa có Core hoặc chỉ có bộ thử, Chat trong trang phiên ghi thêm “chưa có Core”. Khi Core gặp lỗi hoặc mất kết nối, nhãn chỉ ghi “Vai cần bảo vệ”, không hiện khiên.
 3. Phiên ba người có hai cuộc riêng. Vai A chọn nhắn với B hoặc C và có thể chuyển tiếp giữa hai cuộc. Ở màn hình nhỏ, hàng “Nhắn với” dùng để đổi cuộc. Chuyển tiếp cần phiên ba người.
 4. Chat hỗ trợ ảnh, tệp, tin thoại, trả lời, sửa, thu hồi và xem trước đường dẫn. Trang xem trước là trang của Lab, không mở trang thật. Khi thu hồi, hai vai mất nội dung trong Chat nhưng Safeguard vẫn giữ nội dung kèm dấu thu hồi.
 
@@ -58,7 +58,7 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 
 ## Phần chỉ hiện khi phiên có Core hoặc bộ thử
 
-- **Tiến độ trong Chat** cho biết bộ thử đang chạy, đã chạy xong hay dừng vì lỗi. Bộ thử không đánh giá lừa đảo. Nếu chưa có thông tin hoặc mất kết nối, Chat ghi rõ chưa biết tiến độ. Cửa sổ Chat mở riêng không nhận tiến độ từ trang phiên.
+- **Tiến độ trong Chat** cho biết bộ thử đang chạy, đã chạy xong hay dừng vì lỗi. Bộ thử không đánh giá lừa đảo. Khi thấy tin mới ở cuộc khác, tin sửa hay tin thu hồi, Chat chờ danh sách mốc và tiến độ xử lý cùng xác nhận rồi mới báo xong. Đổi cuộc không xóa thay đổi đang chờ. Nếu chưa có thông tin hoặc mất kết nối, Chat ghi rõ chưa biết tiến độ. Cửa sổ Chat mở riêng không nhận tiến độ từ trang phiên.
 - **Dải mốc và Dòng mốc** cho thấy các lần nền tảng giao dữ liệu. Khi cửa sổ rộng tối đa 600 px, vào Dòng mốc để xem vì dải mốc trên Chat được ẩn.
 - **Inspector:** ở từng mốc, phần đầu vào đã giao, nhận định trả về, quyết định của nền tảng và phần không còn xem được.
 - **Thẻ cảnh báo trong Chat:** do nền tảng quyết định hiện. Nếu căn cứ bị thu hồi, thẻ ở nguyên chỗ và nói rõ căn cứ đã gỡ.

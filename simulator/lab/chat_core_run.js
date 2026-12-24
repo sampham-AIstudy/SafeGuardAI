@@ -19,10 +19,12 @@ const clock = (ns) => (ns ? `t${ns}` : "?");
   const last = { tin: "m1", ban: 2, moc: 4 };
   assert.match(C.guardText(null), /Chưa rõ/);
   assert.match(C.guardText({ status: "loi", errorAt: 8 }), /lỗi ở mốc 8/);
-  assert.match(C.guardText(status, [], last), /đang chạy/);
-  assert.match(C.guardText(status, [last], last), /không đánh giá/);
-  assert.match(C.guardText(status, [last], { ...last, ban: 3 }), /đang chạy/);
-  assert.match(C.guardText({ ...status, kind: "that", live: true }, [last], last), /Chưa rõ mức độ/);
+  assert.equal(C.unindexed({ tin: [last] }, []).size, 1);
+  assert.equal(C.unindexed({ tin: [{ ...last, ban: 3 }] }, [last]).size, 1);
+  assert.equal(C.unindexed({ tin: [{ ...last, thu_hoi: true }] }, [last]).size, 1);
+  assert.match(C.guardText(status, !C.unindexed({ tin: [last] }, [last]).size), /không đánh giá/);
+  assert.match(C.guardText({ ...status, pending: true }, true), /Chưa rõ/);
+  assert.match(C.guardText({ ...status, kind: "that", live: true }, true), /Chưa rõ mức độ/);
 }
 
 {
@@ -202,11 +204,49 @@ function chatPage(embedded = false, storage = new Map()) {
     },
     CSS: { escape: String }, uiStore: () => storage, setInterval() {}, api: () => new Promise(() => {}),
   });
-  page.window.parent = embedded ? {} : page.window;
+  page.window.parent = embedded ? { postMessage() {} } : page.window;
   page.window.frameElement = { hidden: embedded };
   const evaluate = code => vm.runInContext(code, page);
   evaluate(fs.readFileSync(path.join(__dirname, "static", "chat.js"), "utf8"));
   return { page, node, handlers, evaluate };
+}
+
+{
+  const { page, node, evaluate } = chatPage(true);
+  page.el = (_, attrs, shield, label) => ({ shield, label });
+  page.icon = name => name;
+  node.replaceChildren = badge => { node.badge = badge; };
+  for (const [input, label, shield] of [
+    [{ live: false, noCore: true }, "Vai cần bảo vệ · chưa có Core", null],
+    [{ live: false, kind: "that", status: "loi" }, "Vai cần bảo vệ", null],
+    [{ status: "offline" }, "Vai cần bảo vệ", null],
+    [{ live: true }, "Được bảo vệ", "shield"],
+  ]) {
+    page.input = input;
+    evaluate("progress = input; renderProtection({bao_ve:true}, {})");
+    assert.deepEqual(node.badge, { label, shield });
+  }
+}
+
+{
+  const { node, evaluate } = chatPage(true);
+  evaluate('labCore = true; state = {tin: [{tin:"m1", ban:1}, {tin:"m2", ban:1}]}; labMoc = {items: [{tin:"m1", ban:1, moc:3}, {tin:"m2", ban:1, moc:4}]}; progress = {status:"theo_kip", kind:"thu", through:4}');
+  const guard = () => { evaluate("renderGuard({bao_ve:true})"); return node.textContent; };
+  assert.match(guard(), /đã chạy xong/);
+  evaluate("state.tin[0].ban++");
+  assert.doesNotMatch(guard(), /đã chạy xong/, "an earlier message was edited");
+  evaluate("state.tin = []");
+  assert.doesNotMatch(guard(), /đã chạy xong/, "switching chats cannot confirm an edit");
+  evaluate('labMoc.items.push({tin:"m1", ban:2, moc:5, loai:"sua"})');
+  assert.doesNotMatch(guard(), /đã chạy xong/);
+  evaluate("progress.through = 5");
+  assert.match(guard(), /đã chạy xong/);
+  evaluate('state.cac_hoi_thoai = [{tin_cuoi:{tin:"m3"}}]');
+  assert.doesNotMatch(guard(), /đã chạy xong/, "another conversation changed");
+  evaluate('progress.kind = "that"; progress.live = true');
+  assert.doesNotMatch(guard(), /Đã xử lý/);
+  evaluate('labMoc.items.push({tin:"m3", ban:1, moc:6}); progress.through = 6');
+  assert.match(guard(), /Đã xử lý/);
 }
 
 {
@@ -285,7 +325,7 @@ async function draftRetry() {
   const first = chatPage(false, storage);
   first.evaluate('conv = "ab"; text.value = "draft B"; rememberDraft(); conv = "ac"; text.value = "draft C"; rememberDraft()');
   let id = 0;
-  const attempts = [], notes = [];
+  const attempts = [], storedAtSend = [], notes = [];
   function reload() {
     const { page, node, handlers, evaluate } = chatPage(false, storage);
     evaluate('conv = "ab"; restoreDraft(conv); state = {hoi_thoai: conv, cac_hoi_thoai: [], tin: []}');
@@ -294,7 +334,7 @@ async function draftRetry() {
     page.toast = message => notes.push(message);
     page.setAttachment = page.render = page.toEnd = () => {};
     page.act = async (path, body) => {
-      assert.equal(storage.get("draft:ab:gui")?.id, body.ma_yeu_cau, "save the request before sending");
+      storedAtSend.push(storage.get("draft:ab:gui")?.id);
       attempts.push(body.ma_yeu_cau);
       if (attempts.length === 1) return null; // Lost reply, followed by reload.
       if (attempts.length === 2) {
@@ -306,6 +346,7 @@ async function draftRetry() {
     return { node, evaluate, send: () => handlers.submit({ preventDefault() {} }) };
   }
   await reload().send();
+  assert.deepEqual(storedAtSend, ["1"], "save the request before sending");
   const chat = reload();
   await Promise.all([chat.send(), chat.send()]);
   assert.deepEqual(attempts, ["1", "1"]);
@@ -313,6 +354,7 @@ async function draftRetry() {
   assert.match(notes.at(-1), /thu hồi.*Gửi/);
   await chat.send();
   assert.deepEqual(attempts, ["1", "1", "2"]);
+  assert.deepEqual(storedAtSend, attempts);
   assert.equal(chat.node.value, "");
   chat.evaluate('restoreDraft("ac")');
   assert.equal(chat.node.value, "draft C");

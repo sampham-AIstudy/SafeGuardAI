@@ -310,7 +310,23 @@ var ChatCore = (function () {
       : gone > 1 ? "Các tin liên quan đã được thu hồi." : "Tin liên quan đã được thu hồi.";
   }
 
-  function guardText(progress, items, last) {
+  // Chat and the index poll independently. Keep only outstanding IDs and versions
+  // across thread switches. A withdrawal supersedes every numbered version.
+  function unindexed(state, items, previous) {
+    const needed = new Map(previous);
+    function observe(m) {
+      const version = m.thu_hoi ? Infinity : m.ban ?? 1; // Previews only carry an ID.
+      needed.set(m.tin, Math.max(needed.get(m.tin) || 0, version));
+    }
+    for (const m of state.tin) observe(m);
+    for (const c of state.cac_hoi_thoai || []) if (c.tin_cuoi) observe(c.tin_cuoi);
+    for (const e of items) {
+      if (e.loai === "thu_hoi_tin" || (e.loai !== "quyen" && e.ban >= needed.get(e.tin))) needed.delete(e.tin);
+    }
+    return needed;
+  }
+
+  function guardText(progress, indexed) {
     const unknown = "Chưa rõ đã kiểm tra đến đâu.";
     switch (progress?.status) {
       case "offline": return "Chưa rõ đã kiểm tra đến đâu: mất kết nối.";
@@ -321,8 +337,8 @@ var ChatCore = (function () {
         ? `Dừng vì lỗi ở mốc ${progress.errorAt}. Tin từ mốc đó chưa được kiểm tra.` : "Dừng vì lỗi. " + unknown;
       case "dang_xu_ly":
       case "theo_kip": {
-        const done = progress.status === "theo_kip" && (!last || items.some(e =>
-          e.tin === last.tin && (last.thu_hoi ? e.loai === "thu_hoi_tin" : e.ban === last.ban) && e.moc <= progress.through));
+        const done = progress.status === "theo_kip";
+        if (done && (!indexed || progress.pending)) return unknown;
         if (progress.kind === "thu") return done ? "Bộ thử đã chạy xong nhưng không đánh giá tin nào." : "Bộ thử đang chạy, chưa xong tin mới nhất.";
         if (progress.live) return done ? "Đã xử lý đến tin mới nhất. Chưa rõ mức độ rủi ro." : "Đang kiểm tra tin mới…";
       }
@@ -365,6 +381,6 @@ var ChatCore = (function () {
     return state.tin.filter(m => !m.cua_toi && !m.thu_hoi && m.da_bao && !m.da_bao.includes("doc")).length;
   }
 
-  return { unreadCount, measureVoice, readDraft, retryId, guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
+  return { unreadCount, measureVoice, readDraft, retryId, unindexed, guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
     micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardBody, cardBasis, recallNote };
 })();

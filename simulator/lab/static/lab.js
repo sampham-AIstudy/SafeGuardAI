@@ -89,6 +89,7 @@ function frameFor(pid) {
   frame.addEventListener("load", () => {
     frame.dataset.ready = "1";
     frame._mocSig = null;
+    if (pendingChats.delete(pid)) refreshProgress();
     syncActive();
     postMoc();
     const queued = frame._queued;
@@ -123,17 +124,22 @@ function showRole(pid, { quiet = false } = {}) {
 }
 
 const unread = new Map();
+const pendingChats = new Set();
 let coreFailures = 0;
-const chatProgress = () => C.chatProgress(S.core, !!S.denied || coreFailures >= 2);
+const progressPending = entry => entry?.trang_thai === "theo_kip" &&
+  (pendingChats.size > 0 || !Number.isInteger(entry.da_xu_ly_den) || (coreMocs()?.at(-1) || 0) > entry.da_xu_ly_den);
+const chatProgress = () => ({ ...C.chatProgress(S.core, !!S.denied || coreFailures >= 2),
+  pending: progressPending(C.selectedEntry(S.core)) });
 function renderRoles() {
-  const live = chatProgress().live;
+  const { live, noCore } = chatProgress();
   const box = $("roles");
   const order = people().map((p) => p.id).filter((id) => S.lab.vai[id]);
   const next = el("div", { class: "role-list", id: "roles" }, order.map((pid) => {
     const p = people().find((x) => x.id === pid);
     const on = pid === S.vai;
     const count = on ? 0 : unread.get(pid) || 0;
-    const protection = p.bao_ve ? (live ? " · được Safeguard bảo vệ" : " · vai cần bảo vệ, chưa có Core") : " · không được bảo vệ";
+    const role = noCore ? " · vai cần bảo vệ, chưa có Core" : " · vai cần bảo vệ";
+    const protection = p.bao_ve ? (live ? " · được Safeguard bảo vệ" : role) : " · không được bảo vệ";
     const title = `Đóng vai ${p.ten}${protection}${count ? ` · ${count} tin chưa xem` : ""}`;
     return el("button", { type: "button", class: `role${on ? " on" : ""}`, "aria-pressed": String(on), dataset: { vai: pid },
       title, "aria-label": title, onclick: () => showRole(pid) },
@@ -159,6 +165,11 @@ window.addEventListener("message", (event) => {
   if (data.type === "lab-unread" && Number.isSafeInteger(data.count) && data.count >= 0) {
     unread.set(pid, data.count);
     if (pid !== S.vai) renderRoles();
+  }
+  else if (data.type === "lab-pending" && typeof data.pending === "boolean") {
+    if (data.pending) pendingChats.add(pid); else pendingChats.delete(pid);
+    refreshProgress();
+    postMoc();
   }
   else if (data.type === "lab-chat" && typeof data.hoi_thoai === "string") { ui.set("conv:" + pid, data.hoi_thoai); if (pid === S.vai) renderOverview(); }
   else if (data.type === "lab-inspector" && pid === S.vai && typeof data.tin === "string") openAtTin(data.tin, Number.isFinite(data.ban) ? data.ban : null);
@@ -682,6 +693,7 @@ function coreMocs() {
   return S.ix ? coreEvents().map((e) => e.moc) : null;
 }
 function progress(entry) {
+  if (progressPending(entry)) return "Chưa rõ đã kiểm tra đến đâu.";
   return C.progressText(entry, coreMocs());
 }
 

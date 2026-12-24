@@ -558,7 +558,10 @@ const LabCore = (() => {
     const code = selectionState(block).code;
     const status = code === "ok" ? entry?.trang_thai : code;
     const live = entry?.loai === "that" && entry.kha_dung === true && ["theo_kip", "dang_xu_ly"].includes(status);
-    return { status, live, kind: entry?.loai, errorAt: entry?.loi?.moc, through: entry?.da_xu_ly_den };
+    // Normal Lab without a Core returns {} or just the permission revision.
+    const noCore = entry?.loai === "thu" || status === "chua_co_core"
+      || (!!block && Object.keys(block).every(k => k === "phien_ban_quyen"));
+    return { status, live, noCore, kind: entry?.loai, errorAt: entry?.loi?.moc, through: entry?.da_xu_ly_den };
   }
 
   return { CORE_KINDS, chatProgress, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,

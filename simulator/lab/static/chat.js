@@ -421,16 +421,24 @@ function quotaText() {
 
 function renderProtection(me, peer) {
   const active = me.bao_ve && progress?.live;
-  const label = me.bao_ve ? (active ? "Được bảo vệ" : EMBED ? "Vai cần bảo vệ · chưa có Core" : "Vai cần bảo vệ")
+  const role = EMBED && progress?.noCore ? "Vai cần bảo vệ · chưa có Core" : "Vai cần bảo vệ";
+  const label = me.bao_ve ? (active ? "Được bảo vệ" : role)
     : peer.bao_ve ? `Cần bảo vệ: ${peer.ten}` : "Không được bảo vệ";
   const box = document.getElementById("protect");
   if (box.textContent !== label) box.replaceChildren(el("span", { class: active ? "protected" : "unprotected muted" }, active ? icon("shield") : null, label));
 }
 
+let unindexed = new Map();
 function renderGuard(me) {
+  const items = labMoc?.items || [];
+  const wasPending = unindexed.size > 0;
+  unindexed = EMBED && labCore ? ChatCore.unindexed(state, items, unindexed) : new Map();
+  const pending = unindexed.size > 0;
+  if (pending !== wasPending) toLab({ type: "lab-pending", pending });
+  const confirmed = !pending && Number.isInteger(progress?.through) && (items.at(-1)?.moc || 0) <= progress.through;
   const status = !me.bao_ve ? "Bạn không được Safeguard bảo vệ trong phiên này."
     : !EMBED ? "Cửa sổ riêng này không cho biết tin đã được kiểm tra hay chưa."
-    : ChatCore.guardText(progress, labMoc?.items || [], state.tin.at(-1));
+    : ChatCore.guardText(progress, confirmed);
   const guard = document.getElementById("guard");
   const screen = state.the;
   const card = screen && screen.the;
