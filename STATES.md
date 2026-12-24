@@ -4,11 +4,15 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 ## Đang làm
 
-Team đã xem xong Messages hiện có gì và hoạt động thế nào (#10094), không sửa mã. Các vấn đề và việc còn thiếu nằm ở [danh sách việc](TASKS.md), chia theo Sessions, Evaluations, Core và việc chung (#10075) để xử lý dần. Chưa lỗi nào được giao sửa. Đang chờ chủ dự án chọn việc của Messages.
+Sửa các lỗi của Messages. Chủ dự án giao Lead tự sắp thứ tự, và yêu cầu tái hiện rồi xác định nguyên nhân trước khi sửa (#10113). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| Chọn việc của Messages | Chờ quyết | Chủ dự án | Chủ dự án đọc bản tổng hợp và trả lời Lead |
+| `M3` `M4`: thẻ cảnh báo sau khi thu hồi | Đang làm | Engineer | Không |
+| `M1` `M2` `M5` `M6` `M7` `M8` `M11`: tái hiện, chốt cách hiện | Đang làm | Designer | Không |
+| Sửa bảy lỗi trên | Chưa bắt đầu | Engineer | Hai việc trên |
+| Kiểm lại toàn bộ bản sửa | Chưa bắt đầu | Reviewer | Bản sửa |
+| `M9` `M10`: nêu yêu cầu, chưa sửa mã | Đang làm | Researcher | Sau đó Lead trình phương án để chủ dự án duyệt |
 
 ## Từng phần đang ở đâu
 
