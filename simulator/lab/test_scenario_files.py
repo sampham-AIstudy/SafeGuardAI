@@ -6,6 +6,7 @@ import base64
 from copy import deepcopy
 import json
 import os
+import re
 import time
 from unittest.mock import patch
 import urllib.error
@@ -446,6 +447,46 @@ class ProcessorInput(HttpBase):
         self.assertEqual(len(self.inputs), count)
 
     upload, opened = Files.upload, Files.opened
+    ok, create, chats, post, times, save, step = (Files.ok, Files.create, Files.chats, Files.post, Files.times,
+                                                   Files.save, Files.step)
+
+    def delivered_times(self, sid):
+        with self.lab.lock:
+            count = len(platform_events(self.lab.session(sid)))
+        self.wait_for(count)
+        found = []
+
+        def collect(value):
+            if isinstance(value, dict):
+                found.extend([value["luc"]] if "luc" in value else [])
+                value = value.values()
+            if isinstance(value, (list, tuple, type({}.values()))):
+                for item in value:
+                    collect(item)
+
+        for _, event, history, *_ in self.inputs:
+            rows = [row for row in [event, *history] if row.get("loai") != "mo_hoi_thoai"]
+            self.assertEqual([row for row in rows if "luc" not in row], [])
+        collect(self.inputs)
+        self.inputs = []
+        return found
+
+    def test_edited_and_file_messages_of_three_people_give_minute_times(self):
+        sid, chat = self.create(PEOPLE3)
+        one, two = "hoi-thoai-1", "hoi-thoai-2"
+        self.post(chat["A"], "gui", noi_dung="Xem", tep=[attach("a.png", PNG)], hoi_thoai=one)
+        self.post(chat["C"], "gui", noi_dung="Chào", hoi_thoai=two)
+        self.post(chat["A"], "sua", tin="m1", noi_dung="Xem giúp")
+        self.post(chat["A"], "chuyen_tiep", tin="m1", den=two, phan=["c1", "f1"])
+        self.post(chat["B"], "gui", tep=[attach("t.wav", VOICE, "ghi_am")], hoi_thoai=one)
+        self.post(chat["A"], "thu_hoi", tin="m1")
+        typed = self.delivered_times(sid)
+        again = self.opened(self.save(sid))
+        self.step(again, 0, True)
+        for found in (typed, self.delivered_times(again)):
+            self.assertGreater(len(found), 8)
+            for value in found:
+                self.assertRegex(value, re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\+07:00$"))
 
     def test_same_input_step_by_step_and_all_at_once(self):
         people = [{"id": pid, "ten": p["ten"], **({"bao_ve": True} if p.get("bao_ve") else {})}
