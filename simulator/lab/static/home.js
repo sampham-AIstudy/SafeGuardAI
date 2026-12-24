@@ -99,7 +99,11 @@ function setupImport() {
   const cancel = byId("cancelopen");
   cancel.onclick = () => { if (!cancel.disabled) dialog.close(); };
   guardScenarioDialog(dialog, cancel.onclick);
-  dialog.onclose = () => { version++; body = null; };
+  dialog.onclose = () => {
+    if (dialog.open) return; // A new file was selected before the old close event arrived.
+    version++;
+    body = null;
+  };
   picker.onchange = async () => {
     const file = picker.files[0];
     if (!file) return;
@@ -116,7 +120,7 @@ function setupImport() {
       try {
         raw = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
       } catch {
-        throw new Error("Không đọc được tệp. Hãy chọn tệp JSON UTF-8 lưu từ Messages.");
+        throw new Error("Không đọc được tệp. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp.");
       }
       const data = await api("/api/kich_ban/kiem", { tep: raw });
       if (check !== version) return;

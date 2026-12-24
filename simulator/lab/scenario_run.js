@@ -65,7 +65,7 @@ module.exports = async function scenarioChecks() {
   const change = (index, label, value) => {
     const target = labels.get(label + " bước " + index);
     target.value = value;
-    rows[index - 1].children.find(n => n?.class === "controls").oninput({ target });
+    get("times").children[index - 1].children.find(n => n?.class === "controls").oninput({ target });
   };
   const result = index => rows[index - 1].children.at(-1).textContent;
   change(2, "Giờ", "09:12");
@@ -131,7 +131,23 @@ module.exports = async function scenarioChecks() {
   shared.document.getElementById = get;
   Object.assign(env, { toast: shared.toast, Blob, URL: { createObjectURL: () => "blob:test" } });
   await get("savefile").onclick();
+  const posts = [];
+  env.api = async (_, body) => {
+    posts.push(body.gio);
+    if (posts.length === 1) throw new TypeError("Failed to fetch");
+    return doc;
+  };
+  change(1, "Ngày", "31/2/2026");
+  await get("download").onclick();
+  assert.match(get("saveerror").textContent, /bước 1/);
+  assert.ok(get("schedule").open && !posts.length);
+  change(1, "Ngày", "6/1/2026");
+  await get("download").onclick();
+  assert.match(get("saveerror").textContent, /kết nối/);
+  assert.ok(get("schedule").open && !get("download").disabled);
+  assert.equal(posts[0][0], "2026-01-06T09:10");
   const saving = get("download").onclick();
+  assert.deepEqual(posts[1], posts[0]);
   escape({ key: "Escape", preventDefault() {} });
   assert.ok(get("schedule").open);
   await saving;
@@ -152,8 +168,14 @@ module.exports = async function scenarioChecks() {
   });
   get("new").elements = { ten2: {} };
   vm.runInContext(source("home.js"), home);
+  get("scenariofile").files = [{ name: "bad.json", arrayBuffer: () => Buffer.from([255]) }];
+  await get("scenariofile").onchange();
+  assert.match(get("openerror").textContent, /Hãy chọn tệp đã lưu bằng nút Lưu thành tệp\./);
+  escape({ key: "Escape", preventDefault() {} });
+  assert.ok(!get("preview").open);
   get("scenariofile").files = [{ name: "demo.json", arrayBuffer: () => Buffer.from(JSON.stringify(doc)) }];
   await get("scenariofile").onchange();
+  get("preview").onclose(); // The previous dialog's close arrives after the new file is ready.
   const opening = get("confirmopen").onclick();
   assert.equal(typeof failOpen, "function");
   for (let i = 0; i < 5; i++) {
@@ -164,6 +186,38 @@ module.exports = async function scenarioChecks() {
   await opening;
   escape({ key: "Escape", preventDefault() {} });
   assert.ok(!get("preview").open);
+
+  // Midnight must not turn a short interval into a fixed clock. Include 24 h and 26 h.
+  const story = times => env.scheduleRows({ nguoi: doc.nguoi, su_kien: times.map((luc, i) =>
+    ({ tin: "m" + (i + 1), tu: "A", luc })) });
+  const nearDay = story(["2026-01-05T23:00", "2026-01-06T01:00", "2026-01-07T00:59"]);
+  assert.equal(labels.get("Đơn vị bước 2").value, "60");
+  assert.equal(labels.get("Khoảng cách bước 3").value, "1439");
+  change(1, "Giờ", "9:00");
+  assert.equal(nearDay.read()[2], "2026-01-06T10:59");
+  const stamps = ["05T21:03", "05T21:06", "05T23:50", "06T00:10", "07T00:10", "08T02:10"]
+    .map(t => "2026-01-" + t);
+  const night = story(stamps);
+  assert.deepEqual([...night.read()], stamps);
+  assert.equal(labels.get("Giờ bước 4").value, "");
+  assert.equal(labels.get("Khoảng cách bước 4").value, "20");
+  assert.equal(labels.get("Đơn vị bước 5").value, "1440");
+  assert.equal(labels.get("Giờ bước 5").value, "");
+  assert.equal(labels.get("Giờ bước 6").value, "02:10");
+  change(1, "Giờ", "9:00");
+  assert.deepEqual([...night.read()].slice(2), ["2026-01-05T11:47", "2026-01-05T12:07",
+    "2026-01-06T12:07", "2026-01-07T02:10"]);
+  change(1, "Giờ", "21:30");
+  assert.equal(night.read()[3], "2026-01-06T00:37");
+  change(1, "Giờ", "21:03");
+  change(2, "Khoảng cách", "30");
+  assert.equal(night.read()[3], "2026-01-06T00:37");
+  const reopened = story(night.read());
+  change(2, "Khoảng cách", "3");
+  assert.equal(reopened.read()[3], "2026-01-06T00:10");
+  change(4, "Giờ", "00:15");
+  change(1, "Giờ", "21:05");
+  assert.equal(reopened.read()[3], "2026-01-06T00:15");
 
   const example = { nguoi: doc.nguoi, su_kien: ["18:10:50.123456", "18:11:05"].map((time, i) =>
     ({ tin: "m" + (i + 1), tu: "A", luc: "2026-01-05T" + time })) };

@@ -74,8 +74,11 @@ function scheduleRows(doc) {
       at.value = stamp.slice(11, 16);
       return;
     }
-    const gap = storyMinute(stamp) - storyMinute(times[i - 1]);
-    const days = Math.floor(storyMinute(stamp) / 1440) - Math.floor(storyMinute(times[i - 1]) / 1440);
+    const before = storyMinute(times[i - 1]);
+    const after = storyMinute(stamp);
+    const gap = after - before;
+    // A short gap stays relative even if it crosses midnight.
+    const days = gap >= 1440 ? Math.floor(after / 1440) - Math.floor(before / 1440) : 0;
     unit.value = days > 0 ? "1440" : gap && gap % 60 === 0 ? "60" : "1";
     amount.value = String(days > 0 ? days : gap / Number(unit.value));
     at.value = days > 0 && gap !== days * 1440 ? stamp.slice(11, 16) : "";
@@ -185,7 +188,10 @@ function setupScenario(sid, lab, refreshChat) {
     byId("times").inert = true;
     download.disabled = save.disabled = true;
     try {
-      const doc = await api(base + "/luu", { gio: editor.read() });
+      const doc = await api(base + "/luu", { gio: editor.read() }).catch(e => {
+        if (e.name === "TypeError") throw new Error("Mất kết nối với Lab. Các giờ vừa chỉnh vẫn còn. Khi có kết nối, hãy bấm Lưu lại.");
+        throw e;
+      });
       const file = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
       const url = URL.createObjectURL(file);
       el("a", { href: url, download: scenarioFilename(lab.phien.ten) }).click();
