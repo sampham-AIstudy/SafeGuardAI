@@ -12,9 +12,9 @@ Trọng tâm nghiên cứu là năng lực xử lý thông tin và trí tuệ c�
 
 **Safeguard** nhận thông tin hợp lệ từ nền tảng, nhận biết và liên kết các nguồn liên quan, tổ chức, lưu trữ và truy xuất trong phạm vi quyền hạn. Khi cần, hệ thống chủ động khai thác thêm thông tin được phép dùng. Hệ thống suy luận và trả cho nền tảng nhận định về dấu hiệu lừa đảo, căn cứ, nguy cơ suy ra và những điều chưa xác định. Hệ thống xét lại, cập nhật hoặc rút nhận định khi nguồn hay quyền sử dụng thay đổi.
 
-**Safeguard Lab** mô phỏng nền tảng để tích hợp, quan sát và đánh giá Safeguard. Thời điểm huy động suy luận sâu là câu hỏi của lõi. Thời điểm cảnh báo thuộc chính sách nền tảng.
+**Safeguard Lab** là phòng thí nghiệm để phát triển và kiểm chứng Core, phần trí tuệ của Safeguard. **Sessions** mô phỏng nền tảng nhắn tin, trong đó Messages tạo tình huống, Inspector cho thấy Core đã nhận gì, trả gì và dựa vào đâu. **Evaluations** đo năng lực của Core trên các benchmark đáng tin và phù hợp với điều cần đo. Thời điểm huy động suy luận sâu là câu hỏi của lõi. Thời điểm cảnh báo thuộc chính sách nền tảng.
 
-Trong Safeguard Lab, Safeguard đọc toàn bộ tin nhắn của phiên, không có bước cấp quyền cho từng nguồn. Khi một tin bị thu hồi, Safeguard vẫn giữ nội dung và ghi rõ tình trạng đã thu hồi, còn người trong Chat chỉ thấy tin đã được thu hồi. Phần từng bị chặn trong phiên cũ vẫn bị chặn.
+Trong **Sessions**, Safeguard đọc toàn bộ tin nhắn của phiên, không có bước cấp quyền cho từng nguồn. Khi một tin bị thu hồi, Safeguard vẫn giữ nội dung và ghi rõ tình trạng đã thu hồi, còn người trong Messages chỉ thấy tin đã được thu hồi. Phần từng bị chặn trong phiên cũ vẫn bị chặn.
 
 Giữ định hướng phía máy chủ (D2), tích hợp với nhà vận hành nền tảng (D7) và phân biệt điều kiện quan sát với năng lực xử lý (D8). Nền tảng có thể chỉ cung cấp một phần nội dung hoặc metadata. Safeguard tôn trọng quyền riêng tư, bảo mật, mã hóa và quyền truy cập ở từng nguồn. Khả năng kỹ thuật không tự cấp quyền lưu giữ, tra cứu bên ngoài hay liên hệ người dùng. Hệ thống không gắn với một ngôn ngữ hoặc ứng dụng cụ thể.
 
