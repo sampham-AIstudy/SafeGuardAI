@@ -307,6 +307,26 @@ var ChatCore = (function () {
       : gone > 1 ? "Các tin liên quan đã được thu hồi." : "Tin liên quan đã được thu hồi.";
   }
 
-  return { placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
+  function guardText(progress, items, last) {
+    const unknown = "Chưa rõ đã kiểm tra đến đâu.";
+    switch (progress?.status) {
+      case "offline": return "Chưa rõ đã kiểm tra đến đâu: mất kết nối.";
+      case "khong_kha_dung": return "Chưa kiểm tra: bản đã chọn không chạy trong Lab này.";
+      case "chua_chon":
+      case "chua_co_core": return "Chưa kiểm tra: phiên chưa chọn Core.";
+      case "loi": return Number.isInteger(progress.errorAt)
+        ? `Dừng vì lỗi ở mốc ${progress.errorAt}. Tin từ mốc đó chưa được kiểm tra.` : "Dừng vì lỗi. " + unknown;
+      case "dang_xu_ly":
+      case "theo_kip": {
+        const done = progress.status === "theo_kip" && (!last || items.some(e =>
+          e.tin === last.tin && (last.thu_hoi ? e.loai === "thu_hoi_tin" : e.ban === last.ban) && e.moc <= progress.through));
+        if (progress.kind === "thu") return done ? "Bộ thử đã chạy xong nhưng không đánh giá tin nào." : "Bộ thử đang chạy, chưa xong tin mới nhất.";
+        if (progress.live) return done ? "Đã xử lý đến tin mới nhất. Chưa rõ mức độ rủi ro." : "Đang kiểm tra tin mới…";
+      }
+    }
+    return unknown;
+  }
+
+  return { guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
     micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardBody, cardBasis, recallNote };
 })();

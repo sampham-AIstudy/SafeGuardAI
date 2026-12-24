@@ -4,6 +4,15 @@
 const assert = require("node:assert/strict");
 const C = require("./static/lab-core.js");
 
+for (const [loai, kha_dung, trang_thai, live] of [
+  ["thu", true, "theo_kip", false], ["that", true, "loi", false], ["that", false, "theo_kip", false],
+  ["that", true, "dang_xu_ly", true], ["that", true, "theo_kip", true],
+]) {
+  const block = { dang_chon: "a", ds: [{ ma: "a", loai, kha_dung, trang_thai }] };
+  assert.equal(C.chatProgress(block, false).live, live);
+  assert.equal(C.chatProgress(block, true).status, "offline");
+}
+
 // Late responses: only the newest request of a kind may render.
 const g = C.gate();
 const first = g.begin("step");

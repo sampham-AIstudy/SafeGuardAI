@@ -551,7 +551,17 @@ const LabCore = (() => {
   };
   const previewBlocked = (code) => PREVIEW_BLOCKED[code] || code || "không rõ lý do";
 
-  return { CORE_KINDS, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
+  // Pass only progress, never Inspector content or error details, into role frames.
+  function chatProgress(block, offline) {
+    if (offline) return { status: "offline" };
+    const entry = selectedEntry(block);
+    const code = selectionState(block).code;
+    const status = code === "ok" ? entry?.trang_thai : code;
+    const live = entry?.loai === "that" && entry.kha_dung === true && ["theo_kip", "dang_xu_ly"].includes(status);
+    return { status, live, kind: entry?.loai, errorAt: entry?.loi?.moc, through: entry?.da_xu_ly_den };
+  }
+
+  return { CORE_KINDS, chatProgress, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
     selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
     missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, chatOnly, cells, cellWord, cutAt, cutShown,

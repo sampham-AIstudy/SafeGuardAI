@@ -14,6 +14,17 @@ const names = { A: "Bút", B: "Mây" };
 const name = (id) => names[id] || id;
 const clock = (ns) => (ns ? `t${ns}` : "?");
 
+{
+  const status = { status: "theo_kip", kind: "thu", through: 4 };
+  const last = { tin: "m1", ban: 2, moc: 4 };
+  assert.match(C.guardText(null), /Chưa rõ/);
+  assert.match(C.guardText({ status: "loi", errorAt: 8 }), /lỗi ở mốc 8/);
+  assert.match(C.guardText(status, [], last), /đang chạy/);
+  assert.match(C.guardText(status, [last], last), /không đánh giá/);
+  assert.match(C.guardText(status, [last], { ...last, ban: 3 }), /đang chạy/);
+  assert.match(C.guardText({ ...status, kind: "that", live: true }, [last], last), /Chưa rõ mức độ/);
+}
+
 // Punycode, missing schemes and malformed links.
 assert.equal(C.linkHost("https://Example.COM/x"), "example.com");
 assert.equal(C.linkHost("www.ví-dụ.vn"), "www.xn--v-d-rma6749a.vn");

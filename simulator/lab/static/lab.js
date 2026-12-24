@@ -122,16 +122,19 @@ function showRole(pid, { quiet = false } = {}) {
   if (changed && !quiet) announce(`Đang đóng vai ${nameOf(pid)}`);
 }
 
+let coreFailures = 0;
+const chatProgress = () => C.chatProgress(S.core, !!S.denied || coreFailures >= 2);
 function renderRoles() {
+  const live = chatProgress().live;
   const box = $("roles");
   const order = people().map((p) => p.id).filter((id) => S.lab.vai[id]);
   const next = el("div", { class: "role-list", id: "roles" }, order.map((pid) => {
     const p = people().find((x) => x.id === pid);
     const on = pid === S.vai;
     return el("button", { type: "button", class: `role${on ? " on" : ""}`, "aria-pressed": String(on), dataset: { vai: pid },
-      title: `Đóng vai ${p.ten}${p.bao_ve ? " · được Safeguard bảo vệ" : " · không được bảo vệ"}`, onclick: () => showRole(pid) },
+      title: `Đóng vai ${p.ten}${p.bao_ve ? (live ? " · được Safeguard bảo vệ" : " · vai cần bảo vệ, chưa có Core") : " · không được bảo vệ"}`, onclick: () => showRole(pid) },
     el("span", { class: `avatar ${pid}`, "aria-hidden": "true" }, p.ten.slice(0, 1).toUpperCase()),
-    el("span", { class: "role-name" }, p.ten), p.bao_ve ? icon("shield", "được bảo vệ") : null);
+    el("span", { class: "role-name" }, p.ten), live && p.bao_ve ? icon("shield", "được bảo vệ") : null);
   }));
   replaceKeepingPlace(box, next);
 }
@@ -358,6 +361,7 @@ function once(name, fn) {
 // ---------------- Core selection ----------------
 function applyCore(block) {
   const before = selected();
+  coreFailures = 0;
   S.core = block;
   if (before !== block.dang_chon) {
     // Never keep or show the previous version's records under the new selection.
@@ -415,6 +419,7 @@ function renderCore() {
   strip.hidden = !lines.length;
   strip.replaceChildren(...lines.map(([kind, text]) => el("div", { class: `strip ${kind}` }, icon("info"), text)));
   if (S.popOpen) renderPop();
+  renderRoles();
   renderOverview();
 }
 
@@ -489,7 +494,10 @@ async function pollCore() {
   if (S.selecting || S.denied) return;
   const seq = G.begin("core");
   let block;
-  try { block = (await labFetch(`${LAB}/core`)).data; } catch { return; }
+  try { block = (await labFetch(`${LAB}/core`)).data; } catch {
+    if (G.current("core", seq) && ++coreFailures === 2) { renderRoles(); postMoc(); }
+    return;
+  }
   if (!G.current("core", seq) || S.selecting) return;
   applyCore(block);
   renderCore();
@@ -864,7 +872,7 @@ function mocMessage(pid) {
 function postMoc() {
   for (const [pid, frame] of frames) {
     if (frame.dataset.ready !== "1") continue;
-    const message = mocMessage(pid);
+    const message = { ...mocMessage(pid), progress: chatProgress() };
     const sig = JSON.stringify(message);
     if (frame._mocSig === sig) continue;
     frame._mocSig = sig;

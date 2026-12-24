@@ -43,7 +43,7 @@ let embedJump = null;          // Jump asked by the Lab page before the first st
 let embedReport = null;        // Jump asked by the Lab page that waits for its conversation to load.
 // Mốc marks sent by the Lab page when a Core is selected (#9235): mốc numbers, platform events and the line where
 // the selected version went live. They carry no message text and never add a warning card to an old message.
-let labMoc = null;
+let labMoc = null, progress = null;
 // The Lab page has a Core. Without one, Chat shows no Inspector entry, no processing step number and no line saying that
 // there is no warning, since nothing is looking for one. A saved warning card still shows.
 let labCore = !EMBED || new URLSearchParams(location.search).has("core");
@@ -193,13 +193,13 @@ window.addEventListener("message", (event) => {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
   } else if (data.type === "lab-moc" && Array.isArray(data.items)) {
     const was = labMoc ? labMoc.chon : null;
-    if (labCore !== (data.core === true)) {
-      labCore = data.core === true;
-      if (state && ChatCore.sendTarget(state, conv)) renderGuard(state.toi);
-    }
+    labCore = data.core === true;
+    progress = data.progress;
     labMoc = data.items.length ? data : null;
     // Not while another conversation loads: the box then shows the switching state, never the old messages.
     if (state && ChatCore.sendTarget(state, conv)) {
+      renderProtection(state.toi, state.ban);
+      renderGuard(state.toi);
       renderMessages();
       // A mốc picked in the Lab page: bring its message or platform line into view once.
       if (labMoc && labMoc.chon !== null && labMoc.chon !== was) document.querySelector("#messages .moc-on")?.scrollIntoView({ block: "nearest" });
@@ -239,9 +239,7 @@ function render() {
   avatar.textContent = me.ten.slice(0, 1).toUpperCase();
   avatar.className = `avatar ${me.id}`;
   document.getElementById("me").textContent = `Bạn là ${me.ten}`;
-  document.getElementById("protect").replaceChildren(me.bao_ve
-    ? el("span", { class: "protected", title: "Danh tính này được Safeguard bảo vệ trong phiên" }, icon("shield"), "Được bảo vệ")
-    : el("span", { class: "unprotected muted", title: "Safeguard không bảo vệ danh tính này trong phiên" }, "Không được bảo vệ"));
+  renderProtection(me, peer);
   document.getElementById("peer").textContent = peer.ten;
   document.getElementById("peer").title = state.ten_phien || "";
   const many = rich() && state.gioi_han.tep_moi_tin > 1;
@@ -356,7 +354,18 @@ function quotaText() {
   return `tối đa ${fmtSize(g.tep_toi_da)} mỗi tệp${perMessage} · phiên đã dùng ${fmtSize(g.da_dung)}, còn ${fmtSize(g.con_lai)} trong ${fmtSize(g.phien_toi_da)}`;
 }
 
+function renderProtection(me, peer) {
+  const active = me.bao_ve && progress?.live;
+  const label = me.bao_ve ? (active ? "Được bảo vệ" : EMBED ? "Vai cần bảo vệ · chưa có Core" : "Vai cần bảo vệ")
+    : peer.bao_ve ? `Cần bảo vệ: ${peer.ten}` : "Không được bảo vệ";
+  const box = document.getElementById("protect");
+  if (box.textContent !== label) box.replaceChildren(el("span", { class: active ? "protected" : "unprotected muted" }, active ? icon("shield") : null, label));
+}
+
 function renderGuard(me) {
+  const status = !me.bao_ve ? "Bạn không được Safeguard bảo vệ trong phiên này."
+    : !EMBED ? "Cửa sổ riêng này không cho biết tin đã được kiểm tra hay chưa."
+    : ChatCore.guardText(progress, labMoc?.items || [], state.tin.at(-1));
   const guard = document.getElementById("guard");
   const screen = state.the;
   const card = screen && screen.the;
@@ -365,7 +374,7 @@ function renderGuard(me) {
   guard.hidden = !card && !labCore;
   if (!card) {
     guard.className = "guard";
-    guard.replaceChildren(...nodes(me.bao_ve ? [icon("shield"), "Chưa có cảnh báo cho bạn."] : "Bạn không được Safeguard bảo vệ trong phiên này."));
+    if (guard.textContent !== status) guard.textContent = status;
   } else {
     const question = card.loai_the === "hoi";
     // Evidence sits right under the warning with names that tell messages apart;
@@ -386,7 +395,8 @@ function renderGuard(me) {
     const note = ChatCore.recallNote(card);   // Same card, same level: only the words of a recalled message are gone.
     const next = nodes(
       el("div", { class: "title" }, icon(question ? "help" : "alert"), question ? "Safeguard cần làm rõ" : "Cảnh báo từ Safeguard"),
-      el("div", {}, card.noi_dung, note ? ` ${note}` : null), refs, more);
+      el("div", {}, card.noi_dung, note ? ` ${note}` : null), refs, more,
+      me.bao_ve && ["loi", "offline"].includes(progress?.status) ? el("div", {}, status) : null);
     const look = question ? "guard" : "guard on";
     // Nothing new in the card: leave it alone, so it neither blinks nor is read out again.
     const same = guard.className === look && guard.childNodes.length === next.length && next.every((n, i) => n.isEqualNode(guard.childNodes[i]));
