@@ -8,11 +8,10 @@ Sửa các lỗi của Messages. Chủ dự án giao Lead tự sắp thứ tự,
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M3` `M4`: thẻ cảnh báo sau khi thu hồi | Đang làm | Engineer | Không |
-| `M1` `M2` `M5` `M6` `M7` `M8` `M11`: tái hiện, chốt cách hiện | Đang làm | Designer | Không |
-| Sửa bảy lỗi trên | Chưa bắt đầu | Engineer | Hai việc trên |
-| Kiểm lại toàn bộ bản sửa | Chưa bắt đầu | Reviewer | Bản sửa |
-| `M9` `M10`: nêu yêu cầu, chưa sửa mã | Đang làm | Researcher | Sau đó Lead trình phương án để chủ dự án duyệt |
+| `M3` `M4`: thẻ cảnh báo sau khi thu hồi | Chờ kiểm. `M4` mới sửa một phần | Reviewer | Không |
+| Sửa `M1` `M2` `M5` `M6` `M7` `M8` `M11`, cả bảy đã tái hiện | Đang làm | Engineer | Không |
+| Kiểm lại bảy bản sửa trên | Chưa bắt đầu | Reviewer | Bản sửa |
+| `M9` `M10`: chọn phương án | Chờ quyết | Chủ dự án | Lead trình cùng kết quả sửa lỗi |
 
 ## Từng phần đang ở đâu
 
