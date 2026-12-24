@@ -193,7 +193,7 @@ Ngày 23/12/2026 theo giờ Việt Nam (bắt đầu 22/12 UTC). Các lượt tr
 
 - `git show 33b7414:docs/evaluation/benchmark-search.md`
 
-Đọc trước [danh mục đã kiểm](datasets.md), [các kiểm toán](../../evaluation/audits/), hồ sơ PreScam, [nguồn tiếng Việt](vietnamese-scam-data-sources.md), [thời điểm](temporal-evaluation.md) và bảy bài đang có. Chỉ khảo sát, không đăng nhập, xin quyền, liên hệ tác giả, nhận điều khoản hay gửi dữ liệu dự án. Phần do Researcher thực hiện không tải hội thoại thật có người nhận diện được. Không sao chép nguyên văn mẫu vào báo cáo.
+Đọc trước [danh mục đã kiểm](datasets.md), [kiểm toán BothBosu và SGC-250](../../evaluation/audits/), [hồ sơ kiểm đã gỡ](datasets.md#hồ-sơ-kiểm-đã-gỡ), hồ sơ PreScam, [nguồn tiếng Việt](vietnamese-scam-data-sources.md), [thời điểm](temporal-evaluation.md) và bảy bài đang có. Chỉ khảo sát, không đăng nhập, xin quyền, liên hệ tác giả, nhận điều khoản hay gửi dữ liệu dự án. Phần do Researcher thực hiện không tải hội thoại thật có người nhận diện được. Không sao chép nguyên văn mẫu vào báo cáo.
 
 **Cách lọc.** Bước một xét vai người nhận, đơn vị nhãn, khả năng xem từng lượt và ca âm. Giữ cả phép đo khác miền có thể dùng riêng. Bước hai ưu tiên bản công khai đọc được có quyền rõ, đối chứng gần và mốc hoặc căn cứ. Với bản hạn chế chỉ đọc hồ sơ, ví dụ công bố và điều kiện. Danh mục trên phân biệt rõ nguồn đã đọc với mô tả. [Kết quả trực tiếp](benchmark-checks.md) dùng phép đếm, so trường và đối chứng đơn giản. Không kiểm định chất lượng nhãn bằng cách tự tạo đáp án.
 

@@ -14,7 +14,7 @@ Only --ffmpeg regenerates the following checked-in, hashed assets:
 - clip-hu-cau.avi: MJPEG served as a generic download.
 
 The original build used bitexact flags and one thread with ffmpeg 9.1 from
-conda-forge in .local/tools/media (pixi). Tests do not require ffmpeg.
+conda-forge, which is no longer installed here. Tests do not require ffmpeg.
 """
 
 import argparse

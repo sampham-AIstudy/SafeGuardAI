@@ -1,5 +1,23 @@
 # Khôi phục hồ sơ cũ
 
+## Đợt gỡ phần không dùng 24/12/2026
+
+Chủ dự án duyệt ở #10089. Các phần này không phục vụ Sessions hay Evaluations, và Core mới chưa chọn mô hình.
+
+- **Ba hồ sơ kiểm dữ liệu** của ICFD-31k, SCAMBENCH và nhóm PhishVN, PhishRewrite, BABILong, kèm môi trường riêng của ICFD. [Kết luận và lệnh xem lại](evaluation/datasets.md#hồ-sơ-kiểm-đã-gỡ).
+- **Dữ liệu ICFD-31k** ở `data/benchmarks/icfd-31k`. Đã khớp từng tệp với bản trong `private-data.tar.xz` trước khi xóa.
+- **Công cụ `ffmpeg`** ở `.local/tools/media`, bản 9.1 từ conda-forge. Tệp khai báo và khóa giữ ở `env/media-tools.*` cạnh kho nén.
+- **Ba mô hình** dưới đây. Trước khi xóa, mã băm trên máy khớp với mã Hugging Face công bố ở đúng revision.
+
+| Mô hình | Tệp công khai | SHA-256 | Thư mục cũ |
+|---|---|---|---|
+| E5 | [model.onnx](https://huggingface.co/intfloat/multilingual-e5-small/blob/8d923955b027282ba975c0a4c825486c9ca4c490/onnx/model.onnx) | `ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665` | `.local/models/e5/` |
+| E5 | [tokenizer.json](https://huggingface.co/intfloat/multilingual-e5-small/blob/8d923955b027282ba975c0a4c825486c9ca4c490/tokenizer.json) | `0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39` | `.local/models/e5/` |
+| BGE-M3 | [model.onnx](https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/onnx/model.onnx) | `f84251230831afb359ab26d9fd37d5936d4d9bb5d1d5410e66442f630f24435b` | `.local/models/bge-m3/onnx/` |
+| BGE-M3 | [model.onnx_data](https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/onnx/model.onnx_data) | `1eebfb28493f67bba03ce0ef64bfdc7fc5a3bd9d7493f818bb1d78cd798416b4` | `.local/models/bge-m3/onnx/` |
+| BGE-M3 | [tokenizer.json](https://huggingface.co/BAAI/bge-m3/blob/5617a9f61b028005a4858fdac845db406aefb181/tokenizer.json) | `21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08` | `.local/models/bge-m3/` |
+| Whisper Tiny | [ggml-tiny.bin](https://huggingface.co/ggerganov/whisper.cpp/blob/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.bin) | `be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21` | `.local/models/` |
+
 ## Đợt dọn 23/12/2026
 
 Chủ dự án duyệt ở #9975. Vết thí nghiệm, hồ sơ kiểm và đồ thử giao diện cũ rời `.local/` vào kho nén ngoài dự án, `mini-safeguard/backups/mini-safeguard-2026-12-23/` trong vùng làm việc của Lead. Mỗi kho đã giải nén thử và khớp từng tệp với bản gốc.
@@ -65,7 +83,7 @@ Chủ dự án duyệt ở #9676. Trước khi xóa, mã băm trên máy khớp 
 | Bộ chiếu ảnh của Qwen3-VL-4B | [mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/blob/1cd86afb9a95c410a6038ab3b40d8b578c892266/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf) | `30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d` | `.local/m1-model/` |
 | GPT-OSS-20B | [gpt-oss-20b-MXFP4.gguf](https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/blob/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf) | `27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901` | `.local/models/` |
 
-E5, BGE-M3 và Whisper Tiny được giữ lại. 14 thư mục thử giao diện cũ trong `.local/` cũng đã xóa. Ghi chú, mã thử và số đo của chúng nằm ở bản nén riêng của Lead, `mini-safeguard/backups/mini-safeguard-designer-notes-2026-12-23/`, cùng máy. Ảnh chụp màn hình không lấy lại được.
+E5, BGE-M3 và Whisper Tiny được giữ lại ở đợt này, rồi gỡ ngày 24/12. 14 thư mục thử giao diện cũ trong `.local/` cũng đã xóa. Ghi chú, mã thử và số đo của chúng nằm ở bản nén riêng của Lead, `mini-safeguard/backups/mini-safeguard-designer-notes-2026-12-23/`, cùng máy. Ảnh chụp màn hình không lấy lại được.
 
 ## Mốc trước đợt tổ chức lại 05/12/2026
 

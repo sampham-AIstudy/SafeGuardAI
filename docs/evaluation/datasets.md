@@ -173,7 +173,7 @@ Bảng khảo sát ngày 23/12 phân loại điều kiện cần cho từng câu
 
 | Bản đã xem | Vì sao không dùng làm chuẩn chính | Phạm vi còn giá trị |
 |---|---|---|
-| [ICFD-31k](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) `e91937a7` | 1.111.071/1.111.071 nhãn đoạn khớp quy tắc từ khóa hoặc thời lượng. Nhãn có thể phụ thuộc kết cục và thời lượng toàn cuộc gọi. Luôn báo lừa đạt 4.477/4.500 (99,49%) và báo nhầm cả 23 ca lành. | Kiểm lỗi do phân bố lớp và nhãn phụ thuộc tương lai. Không dùng để xác định lúc đủ căn cứ hay kịp ngăn thiệt hại. [Hồ sơ kỹ thuật](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.md). |
+| ICFD-31k `e91937a7` | 1.111.071/1.111.071 nhãn đoạn khớp quy tắc từ khóa hoặc thời lượng. Nhãn có thể phụ thuộc kết cục và thời lượng toàn cuộc gọi. Luôn báo lừa đạt 4.477/4.500 (99,49%) và báo nhầm cả 23 ca lành. Có 1.942 hội thoại mà cùng phần chữ nhận nhãn khác nhau theo thời điểm. | Kiểm lỗi do phân bố lớp và nhãn phụ thuộc tương lai. Không dùng để xác định lúc đủ căn cứ hay kịp ngăn thiệt hại. [Hồ sơ đã gỡ](#hồ-sơ-kiểm-đã-gỡ). |
 | [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) `709db2b6` | Trường loại ca tách đúng 320/320 ví dụ kiểm tra. Chỉ độ dài đã cho AUC khoảng 0,785. Hội thoại tổng hợp. | Kiểm lối tắt bằng siêu dữ liệu và độ dài. Ẩn trường loại ca vẫn chưa loại trừ lối tắt trong lời thoại. |
 | [SGC-250](#sgc-250-chỉ-làm-mốc-hồi-cứu) `synthetic-v1` | Chỉ có chữ, tổng hợp, nội bộ và đã lộ một phần. Không dùng làm tập kiểm độc lập. Độ trễ theo tin không đo lúc mất tài sản. | Tham khảo lịch sử. Dữ liệu và công cụ chấm riêng ở ngoài Git. |
 
@@ -196,11 +196,21 @@ Thông tin truy cập ghi ngày 03/12/2026. Kiểm lại giấy phép, phạm vi
 | PhishVN (nội dung) | [Zenodo 23634300](https://zenodo.org/records/23634300) | Bị hạn chế truy cập | CC BY 4.0 | Tiếng Việt mô phỏng; bản gốc chỉ có train, trùng nguồn giữa train và test thuộc bản dẫn xuất |
 | BothBosu | [BothBosu/multi-agent-scam-conversation](https://huggingface.co/datasets/BothBosu/multi-agent-scam-conversation) @ `709db2b6` | Mở | Apache-2.0 | Tiếng Anh, hội thoại tổng hợp |
 
-[PhishVN](../../evaluation/audits/capability-audit-2026-11-07/phishvn.json) có 336 tin gốc mô phỏng cấp tin, audit thấy split gốc chỉ có train. [PhishRewrite](../../evaluation/audits/capability-audit-2026-11-07/phishrewrite.json) có biến thể viết lại nhóm theo ca gốc, chưa có nhãn nghĩa do người chấm cho bản phát hành đã xét. [BABILong](../../evaluation/audits/capability-audit-2026-11-07/babilong.json) giúp tách truy xuất/suy luận khỏi độ dài ngữ cảnh, audit 900 mục giới hạn và ghi 4 khác biệt ở ví dụ bộ chấm công khai. Xem [kiểm tra mới](benchmark-checks.md) cho ICFD-31k, ba bản BothBosu và tệp SCAMBENCH trên Zenodo.
+PhishVN có 336 tin gốc mô phỏng cấp tin, audit thấy split gốc chỉ có train. Trường nguồn và mô hình sinh tách đúng cả 336 nhãn, chỉ độ dài đã đạt AUC 0,787. PhishRewrite có biến thể viết lại nhóm theo ca gốc, chưa có nhãn nghĩa do người chấm cho bản phát hành đã xét. Trường nguồn cũng tách đúng cả 28.201 nhãn, và cả 4.000 bản viết lại đều từ email lừa đảo ở tập kiểm tra. BABILong giúp tách truy xuất/suy luận khỏi độ dài ngữ cảnh, audit 900 mục giới hạn và ghi 4 khác biệt ở ví dụ bộ chấm công khai. Xem [kiểm tra mới](benchmark-checks.md) cho ICFD-31k, ba bản BothBosu và tệp SCAMBENCH trên Zenodo.
 
-[SCAMBENCH](../../evaluation/audits/scambench-review-2026-11-07/review.json) ngày 07/11 mới đối chiếu cách làm và số tác giả. Phân biệt với lần đếm theo tệp ngày 23/12. Giữ các bản PhishRewrite cùng nguồn ở một phía khi chia dữ liệu. Những kiểm chứng cũ có thể cần đường dẫn và dữ liệu riêng của thời điểm đó.
+SCAMBENCH ngày 07/11 mới đối chiếu cách làm và số tác giả. Tác giả chỉ rà tay 120 bản viết lại, giữ 115 (kappa 0,56), và 98,5% tin lành thuộc hai nhóm việc làm và hỗ trợ kỹ thuật. Phân biệt với lần đếm theo tệp ngày 23/12. Giữ các bản PhishRewrite cùng nguồn ở một phía khi chia dữ liệu. Những kiểm chứng cũ có thể cần đường dẫn và dữ liệu riêng của thời điểm đó.
 
-- [Kiểm tính phù hợp với môi trường cũ](../../evaluation/audits/local-suitability-audit-2026-11-08/aggregate.json) chỉ phản ánh cấu hình tại thời điểm kiểm. [Nguồn tiếng Việt](vietnamese-scam-data-sources.md) tách tin đơn, mô tả vụ việc và hội thoại có kết cục.
+- [Kiểm SGC-250 ngày 08/11](../../evaluation/audits/local-suitability-audit-2026-11-08/aggregate.json) đối chiếu nhãn, cặp gần giống và bộ chấm. Chưa có người độc lập rà nhãn và chưa chạy bộ phát hiện nào. [Nguồn tiếng Việt](vietnamese-scam-data-sources.md) tách tin đơn, mô tả vụ việc và hội thoại có kết cục.
+
+## Hồ sơ kiểm đã gỡ
+
+Chủ dự án duyệt gỡ ba hồ sơ dưới đây ở #10089 vì không phục vụ bộ nào đang dùng. Kết luận nằm ở trang này và [kiểm tra mới](benchmark-checks.md). Hồ sơ của BothBosu và SGC-250 vẫn ở [`evaluation/audits`](../../evaluation/audits/).
+
+| Hồ sơ | Xem lại từ Git |
+|---|---|
+| ICFD-31k | `git show 6df2e95:evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md` |
+| PhishVN, PhishRewrite, BABILong | `git show 6df2e95:evaluation/audits/capability-audit-2026-11-07/phishvn.json`, cùng thư mục có `phishrewrite.json` và `babilong.json` |
+| SCAMBENCH | `git show 6df2e95:evaluation/audits/scambench-review-2026-11-07/review.json` |
 
 ## Tra bản trước khi gộp
 

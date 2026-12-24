@@ -2,7 +2,7 @@
 
 **Cảnh báo kịp** phải đến với người dùng trước khi họ giao thứ kẻ lừa nhắm tới. Chấm riêng tiền, thông tin nhạy cảm, mã xác thực, tài khoản và quyền điều khiển máy. [Độ phủ theo kiểu lừa và đích nhắm](datasets.md#độ-phủ-theo-kiểu-lừa-đảo) phân biệt yêu cầu với việc đã giao. Khi phát lại chỉ thấy thứ tự, dùng lượt đầu cho thấy đã giao từng loại. Ngoài đời cần biết cả lúc cảnh báo đến và lúc giao thực tế.
 
-[ICFD-31k](../../evaluation/audits/icfd-31k-audit-2026-11-07/REPORT.vi.md) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
+[ICFD-31k](datasets.md#ba-giới-hạn-cần-biết-trước-khi-chọn-bộ-đo) gán nhãn đoạn theo từ khóa và thời lượng, không xác định được hạn này. [BothBosu](../../evaluation/audits/bothbosu-audit-2026-11-07/aggregate.json) lộ lớp qua loại ca. SGC-250 tổng hợp chỉ có chữ và đã lộ một phần. [Giới hạn từng bản và quyền sử dụng](datasets.md).
 
 **Lưu ý khi đọc tên kiểu.** [Kiểm theo nội dung](benchmark-checks.md#đếm-theo-kiểu-và-đích-nhắm) thấy 498/500 cuộc xấu VietAntiScamCall nhắc ngân hàng ngay lời đầu, kể cả toàn bộ 34 nhãn tình cảm và 34 nhãn đầu tư. Chỉ coi 81 cuộc khớp mẫu mã một lần là ứng viên. adamtc có lời đọc mã phiên điều khiển máy, khác mã xác thực ngân hàng.
 
