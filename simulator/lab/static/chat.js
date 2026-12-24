@@ -777,7 +777,8 @@ function renderMessages() {
     } else if (editing === m.tin) {
       const hasFile = (m.phan || []).some((p) => p.loai === "tep");
       const edit = chatUi.get(draftKey("edit"));
-      const area = el("textarea", { rows: 3, placeholder: hasFile ? "Chú thích (có thể để trống)" : "" },
+      const area = el("textarea", { rows: 3, "aria-label": hasFile ? "Sửa chú thích" : "Sửa tin nhắn",
+        placeholder: hasFile ? "Chú thích (có thể để trống)" : "" },
         edit?.tin === m.tin ? edit.text : m.noi_dung);
       area.addEventListener("input", () => chatUi.set(draftKey("edit"), { tin: m.tin, text: area.value }));
       row.append(el("div", { class: "editor" }, area, el("div", { class: "acts" },
