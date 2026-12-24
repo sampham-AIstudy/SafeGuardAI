@@ -30,11 +30,13 @@ function storyDate(stamp) {
 function gapText(before, after) {
   const minutes = storyMinute(after) - storyMinute(before);
   const days = Math.floor(storyMinute(after) / 1440) - Math.floor(storyMinute(before) / 1440);
-  if (minutes < 0) return "Sớm hơn bước trước " + (-minutes) + " phút. Hãy chỉnh lại giờ.";
+  const span = Math.abs(minutes);
+  const duration = [Math.floor(span / 60) + " giờ", span % 60 + " phút"]
+    .filter(x => !x.startsWith("0 ")).join(" ");
+  if (minutes < 0) return "Sớm hơn bước trước " + duration + ". Hãy chỉnh lại giờ.";
   if (!minutes) return "Cùng phút với bước trước";
   if (days) return days === 1 ? "Hôm sau" : days + " ngày sau bước trước";
-  return "Sau bước trước " + [Math.floor(minutes / 60) + " giờ", minutes % 60 + " phút"]
-    .filter(x => !x.startsWith("0 ")).join(" ");
+  return "Sau bước trước " + duration;
 }
 
 function scheduleRows(doc) {
@@ -88,38 +90,48 @@ function scheduleRows(doc) {
 
   const invalid = new Set();
   const edited = new Set();
-  function update(i) {
-    const { date, amount, unit, at, output } = fields[i];
-    const day = date.value.split("/").reverse().join("-");
-    const time = at.value.trim();
+  function minuteAt(i) {
+    const { date, amount, unit, at } = fields[i];
+    const clock = at.value.trim();
+    if (clock && !/^\d{1,2}:\d{2}$/.test(clock)) return null;
     let value;
-    if (!i && /^\d{4}-\d\d-\d\d$/.test(day)) value = day + "T" + time;
-    if (i && /^-?\d+$/.test(amount.value)) {
+    if (!i) {
+      const parts = date.value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!parts || !clock) return null;
+      value = parts[3] + "-" + parts[2].padStart(2, "0") + "-" + parts[1].padStart(2, "0") + "T";
+    } else {
+      if (!/^-?\d+$/.test(amount.value)) return null;
       value = storyStamp(storyMinute(times[i - 1]) + Number(amount.value) * Number(unit.value));
-      if (value && time) value = value.slice(0, 11) + time;
+      if (!value || !clock) return value;
     }
-    const delta = value ? storyMinute(value) - storyMinute(times[i]) : NaN;
-    if (!Number.isFinite(delta) || storyStamp(storyMinute(value)) !== value ||
-        times.slice(i).some(t => !storyStamp(storyMinute(t) + delta))) {
-      invalid.add(i);
-      output.className = "invalid";
-      output.textContent = "Kiểm tra ngày/tháng/năm, số nguyên và giờ 24 giờ (HH:mm).";
-      return;
-    }
-    invalid.delete(i);
-    if (delta) edited.add(i);
+    value = value.slice(0, 11) + clock.padStart(5, "0");
+    // Reject dates and times that Date would silently roll into the next day.
+    return storyStamp(storyMinute(value)) === value ? value : null;
+  }
+
+  function update(i) {
+    // Re-evaluate each gap against its new predecessor. Never rewrite a later clock.
     for (let j = i; j < times.length; j++) {
-      // Preserve the original seconds and fractions during whole-minute shifts.
-      times[j] = storyStamp(storyMinute(times[j]) + delta) + times[j].slice(16);
-      if (invalid.has(j)) continue;
-      if (j > i && fields[j].at.value) fill(j);
+      const value = minuteAt(j);
+      if (!value) {
+        invalid.add(j);
+        fields[j].output.className = "invalid";
+        fields[j].output.textContent = "Nhập khoảng cách bằng số nguyên, ngày theo ngày/tháng/năm và giờ theo dạng 24 giờ. Ví dụ 05/01/2026 và 09:10.";
+        return;
+      }
+      invalid.delete(j);
+      if (j === i && value !== times[j].slice(0, 16)) edited.add(j);
+      times[j] = value + times[j].slice(16);
       preview(j);
     }
   }
   fields.forEach((_, i) => { fill(i); preview(i); });
+  // A newly pinned clock can still show the original minute.
+  const inputs = fields.flatMap(({ date, amount, unit, at }, i) => i ? [amount, unit, at] : [date, at]);
+  const initial = inputs.map(input => input.value);
   document.getElementById("times").replaceChildren(...fields.map(f => f.row));
   return {
-    dirty: () => invalid.size > 0 || times.some((t, i) => t !== original[i]),
+    dirty: () => inputs.some((input, i) => input.value !== initial[i]),
     read() {
       if (invalid.size) throw new Error("Hãy kiểm tra ngày giờ bước " + (Math.min(...invalid) + 1) + ".");
       // Keep untouched precision. Explicit clocks start on the minute, relative gaps
@@ -127,7 +139,7 @@ function scheduleRows(doc) {
       const result = times.slice();
       for (let i = 0; i < times.length; i++) {
         if (!edited.has(i) || times[i] === original[i]) continue;
-        const suffix = i && !fields[i].at.value ? result[i - 1].slice(16) : "";
+        const suffix = i && !fields[i].at.value.trim() ? result[i - 1].slice(16) : "";
         result[i] = times[i].slice(0, 16) + suffix;
       }
       return result;
@@ -147,7 +159,7 @@ function setupScenario(sid, lab, refreshChat) {
   }
   byId("times").oninput = () => { error.textContent = ""; };
   byId("cancelsave").onclick = discard;
-  dialog.oncancel = event => { event.preventDefault(); discard(); };
+  guardScenarioDialog(dialog, discard);
   save.onclick = async () => {
     editor = null;
     save.disabled = true;
@@ -159,7 +171,7 @@ function setupScenario(sid, lab, refreshChat) {
     try {
       const doc = await api(base + "/luu");
       editor = scheduleRows(doc);
-      help.textContent = "Giờ UTC" + doc.mui_gio + ". Dùng ngày/tháng/năm và giờ 24 giờ. Đổi một bước sẽ dịch các bước sau. Để trống giờ từ bước 2 nếu chỉ cần khoảng cách.";
+      help.textContent = "Giờ UTC" + doc.mui_gio + ". Dùng ngày/tháng/năm và giờ 24 giờ. Từ bước 2, để trống ô “lúc” để cộng khoảng cách. Nếu có giờ, Lab giữ giờ đó trên ngày vừa tính khi bạn sửa bước trước.";
       download.disabled = false;
     } catch (e) {
       help.textContent = "";
@@ -179,7 +191,7 @@ function setupScenario(sid, lab, refreshChat) {
       el("a", { href: url, download: scenarioFilename(lab.phien.ten) }).click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       dialog.close();
-      toast("Đã lưu tệp. Muốn chỉnh tiếp, hãy mở tệp này.", "ok");
+      toast("Đã lưu tệp. Muốn chỉnh tiếp, hãy mở tệp này.", "ok", 10000);
     } catch (e) {
       error.textContent = e.message;
     } finally {

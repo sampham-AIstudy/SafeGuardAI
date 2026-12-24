@@ -36,7 +36,7 @@ def parse(raw):
     try:
         doc = json.loads(raw.lstrip("\ufeff"), object_pairs_hook=unique)
     except json.JSONDecodeError as exc:
-        raise Invalid(f"Không đọc được JSON ở dòng {exc.lineno}, cột {exc.colno}. Hãy kiểm tra dấu câu. Hoặc lưu lại tệp từ Messages.") from None
+        raise Invalid(f"Không đọc được JSON ở dòng {exc.lineno}, cột {exc.colno}. Hãy kiểm tra dấu câu. Hoặc lưu lại bằng nút Lưu thành tệp.") from None
     except (UnicodeError, ValueError, RecursionError):
         raise Invalid("Không đọc được tệp. Hãy lưu lại dưới dạng JSON UTF-8.") from None
     validate(doc)

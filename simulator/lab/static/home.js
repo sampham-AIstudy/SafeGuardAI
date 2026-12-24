@@ -96,7 +96,9 @@ function setupImport() {
   const date = stamp => stamp.slice(0, 10).split("-").reverse().join("/") + " " + stamp.slice(11, 16);
   let body, version = 0;
   byId("openfile").onclick = again.onclick = () => picker.click();
-  byId("cancelopen").onclick = () => dialog.close();
+  const cancel = byId("cancelopen");
+  cancel.onclick = () => { if (!cancel.disabled) dialog.close(); };
+  guardScenarioDialog(dialog, cancel.onclick);
   dialog.onclose = () => { version++; body = null; };
   picker.onchange = async () => {
     const file = picker.files[0];
@@ -132,14 +134,12 @@ function setupImport() {
   };
   confirm.onclick = async () => {
     if (!body || confirm.disabled) return;
-    confirm.disabled = again.disabled = byId("cancelopen").disabled = true;
-    dialog.oncancel = e => e.preventDefault();
+    confirm.disabled = again.disabled = cancel.disabled = true;
     try {
       location.href = (await api("/api/kich_ban/mo", body)).lab;
     } catch (e) {
       error.textContent = e.message;
-      confirm.disabled = again.disabled = byId("cancelopen").disabled = false;
-      dialog.oncancel = null;
+      confirm.disabled = again.disabled = cancel.disabled = false;
     }
   };
 }

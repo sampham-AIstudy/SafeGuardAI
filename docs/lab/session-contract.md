@@ -68,6 +68,8 @@ Các đường sau dành cho người điều khiển, dưới `/api/kich_ban/`.
 | `GET <id>/luu` | Lấy lịch để chỉnh, kèm đoạn đầu tin còn hiện. Che chữ đã thu hồi. Vẫn mở bảng nếu giờ lùi để người dùng chỉnh. Chặn lưu khi chưa phát hết. |
 | `POST <id>/luu` với `gio` là danh sách thời điểm | Đọc lại cả thao tác đã nhận trong nhịp chưa đóng. Kiểm số bước, khả năng xuất và thứ tự giờ. Lấy lời cuối của tin tại thời điểm gửi đầu tiên, giữ mã tin và liên kết trả lời. Tệp không có bước sửa. Trả tệp đầy đủ, gồm cả chữ đã thu hồi. Nếu số bước thay đổi, mở lại bảng giờ. |
 
+Trình duyệt tính lại từng bước theo thứ tự từ bước vừa sửa. Lab cộng khoảng cách vào thời điểm bước trước. Nếu ô “lúc” có giá trị, Lab lấy ngày của kết quả đó và dùng giờ trong ô. Không tự nhảy sang hôm sau để tránh lỗi giờ lùi. Tệp chỉ lưu thời điểm đã tính. Khi mở lại, Lab dựng các ô từ những thời điểm này.
+
 ### Đầu vào bộ xử lý
 
 Cả khi xử lý trực tiếp và dựng lại, `StepContext` có đúng sáu thuộc tính.
@@ -97,7 +99,7 @@ Khi vừa hiện tin thứ ba của tệp mẫu, lịch sử gồm `m1, m2, m3`.
 {"id":"p4","moc":4,"loai":"tin","hoi_thoai":"hoi-thoai","tin":"m3","ban":1,"nguoi_gui":"B","phan":[{"ma":"c1","loai":"chu","noi_dung":"Cho mình vay 5 triệu nhé"}],"luc":"2026-01-08T20:05+07:00"}
 ```
 
-Kiểm máy chủ bằng `pixi run --locked -e lab python -B -m unittest simulator.lab.test_scenario -v`. Kiểm cách tính giờ, đóng bảng và cuộn Chat bằng `pixi run --locked -e lab node simulator/lab/lab_core_run.js`. Bài Node dùng giao diện mô phỏng. Chạy cả bộ bằng `pixi run --locked -e lab test`. Các bài kiểm dùng kho tạm, phiên thường và hai bộ thử kỹ thuật. Không cần mô hình.
+Kiểm máy chủ bằng `pixi run --locked -e lab python -B -m unittest simulator.lab.test_scenario -v`. Kiểm cách tính giờ, đóng bảng và cuộn Chat bằng `pixi run --locked -e lab node simulator/lab/lab_core_run.js`. Bài Node dùng giao diện mô phỏng và thử đưa trạng thái cũ tới Chat trước khi nhận dấu thu hồi. Để kiểm cách trình duyệt đóng bảng, sửa một giờ rồi nhấn Esc 5 lần liên tiếp, mỗi lần chọn giữ. Kiểm tra giờ vẫn còn. Lần thứ 6 chọn bỏ và kiểm tra bảng đóng. Chạy cả bộ bằng `pixi run --locked -e lab test`. Các bài kiểm dùng kho tạm, phiên thường và hai bộ thử kỹ thuật. Không cần mô hình.
 
 ### Đổi bản và thử lại
 

@@ -166,11 +166,23 @@ function fmtWall(ns) {
   return d.toLocaleTimeString("vi-VN", { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0");
 }
 
-function toast(text, kind = "warn") {
+// A repeated Escape may produce a non-cancelable native close. Handle the key
+// before that happens, even while all dialog buttons are disabled.
+function guardScenarioDialog(dialog, cancel) {
+  dialog.setAttribute("closedby", "none");
+  document.addEventListener("keydown", event => {
+    if (!dialog.open || event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    event.preventDefault();
+    if (!event.repeat) cancel();
+  }, true);
+  dialog.oncancel = event => { event.preventDefault(); cancel(); };
+}
+
+function toast(text, kind = "warn", duration = 4000) {
   const box = document.getElementById("toast") || document.body.appendChild(el("div", { id: "toast" }));
   const item = el("div", { class: `toast ${kind}` }, text);
   box.append(item);
-  setTimeout(() => item.remove(), 4000);
+  setTimeout(() => item.remove(), duration);
 }
 
 // Child-index path of node inside root, and back.

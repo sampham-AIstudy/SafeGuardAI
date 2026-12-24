@@ -281,7 +281,7 @@ class Demo(HttpBase):
         self.assertEqual(self.save()["su_kien"][1]["luc"], first)
 
     def test_import_hints(self):
-        for raw, hint in [("{", "Hoặc lưu lại tệp từ Messages."), ("{}", "Lưu thành tệp"),
+        for raw, hint in [("{", "Hoặc lưu lại bằng nút Lưu thành tệp."), ("{}", "Lưu thành tệp"),
                           (SAMPLE.replace('"tu": "B"', '"tu": "Bút"'), "Dùng A cho Mây, B cho Bút.")]:
             with self.subTest(hint=hint):
                 code, value = self.call("POST", ROOT + "kiem", {"tep": raw})

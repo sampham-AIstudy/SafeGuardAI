@@ -16,7 +16,7 @@ module.exports = async function scenarioChecks() {
       setAttribute(k, v) { this[k] = v; },
       addEventListener() {}, removeAttribute() {}, getBoundingClientRect: () => ({ top: 0 }),
       append(child) { children.push(child); }, replaceChildren(...items) { this.children = items; },
-      showModal() { this.open = true; }, close() { this.open = false; },
+      click() {}, showModal() { this.open = true; }, close() { this.open = false; },
     };
     if (attrs["aria-label"]) labels.set(attrs["aria-label"], node);
     return node;
@@ -36,8 +36,14 @@ module.exports = async function scenarioChecks() {
       return { buoc: body.buoc + 1, tong: 6, tin: "m1", thu_hoi: false };
     },
   });
+  let escape;
+  const shared = vm.createContext({ document: { addEventListener(type, fn) {
+    if (type === "keydown") escape = fn;
+  } } });
+  vm.runInContext(source("common.js"), shared);
+  env.guardScenarioDialog = shared.guardScenarioDialog;
   vm.runInContext(source("scenario.js"), env);
-  env.setupScenario("demo", { core: {}, kich_ban: { buoc: 0, tong: 6 } }, (...args) => jumps.push(args));
+  env.setupScenario("demo", { phien: { ten: "Demo" }, core: {}, kich_ban: { buoc: 0, tong: 6 } }, (...args) => jumps.push(args));
   assert.equal(get("demo-note").hidden, false);
   const next = get("nextstep");
   const click = detail => next.onclick({ detail, currentTarget: next });
@@ -62,26 +68,102 @@ module.exports = async function scenarioChecks() {
     rows[index - 1].children.find(n => n?.class === "controls").oninput({ target });
   };
   const result = index => rows[index - 1].children.at(-1).textContent;
+  change(2, "Giờ", "09:12");
+  let pinnedPrompt = false;
+  env.window.confirm = () => { pinnedPrompt = true; return false; };
+  get("cancelsave").onclick();
+  assert.ok(pinnedPrompt && get("schedule").open);
+  change(2, "Giờ", "");
   change(2, "Khoảng cách", "5");
   assert.match(result(2), /09:15/);
-  assert.match(result(3), /08\/01\/2026 · 20:08/);
+  assert.match(result(3), /08\/01\/2026 · 20:05/);
   change(3, "Đơn vị", "1440");
   change(3, "Giờ", "20:05");
   assert.match(result(3), /Thứ Năm, 08\/01\/2026 · 20:05 · 3 ngày sau bước trước$/);
   assert.equal(env.gapText("2026-01-05T23:50", "2026-01-06T00:10"), "Hôm sau");
   assert.equal(env.gapText("2026-01-05T22:12", "2026-01-08T20:05"), "3 ngày sau bước trước");
   assert.match(result(5), /20:07/);
+  change(1, "Ngày", "5/1/2026");
+  change(1, "Giờ", "9:10");
+  assert.match(result(1), /05\/01\/2026 · 09:10/);
+  change(3, "Giờ", "19:30");
+  change(2, "Khoảng cách", "7");
+  assert.match(result(2), /09:17/);
+  assert.equal(labels.get("Giờ bước 3").value, "19:30");
+  assert.match(result(3), /08\/01\/2026 · 19:30/);
+  assert.match(result(4), /19:31/);
+  change(1, "Ngày", "6/1/2026");
+  assert.match(result(3), /09\/01\/2026 · 19:30/);
+  change(4, "Giờ", "6:20");
+  assert.match(result(4), /Sớm hơn bước trước 13 giờ 10 phút/);
+  assert.match(result(5), /06:21/);
+  change(3, "Giờ", "20:05");
+  assert.match(result(4), /06:20/);
+  change(4, "Giờ", "");
+  assert.match(result(4), /20:06/);
   change(4, "Đơn vị", "60");
   assert.match(result(4), /21:05/);
   get("schedule").oncancel({ preventDefault() {} });
   assert.ok(get("schedule").open);
   change(1, "Ngày", "31/02/2026");
-  assert.match(result(1), /Kiểm tra/);
+  assert.match(result(1), /Ví dụ 05\/01\/2026 và 09:10\./);
+  change(1, "Ngày", "5/1/2026");
+  change(1, "Giờ", "24:00");
+  assert.match(result(1), /Ví dụ/);
+  change(1, "Giờ", "9:10");
+  let prompts = 0;
+  env.window.confirm = () => { prompts++; return false; };
+  for (let i = 0; i < 5; i++) {
+    let prevented = false;
+    escape({ key: "Escape", preventDefault() { prevented = true; } });
+    assert.ok(prevented && get("schedule").open);
+    assert.equal(prompts, i + 1);
+  }
   get("schedule").oncancel({ preventDefault() {} });
   assert.ok(get("schedule").open);
   env.window.confirm = () => true;
-  get("cancelsave").onclick();
+  escape({ key: "Escape", preventDefault() {} });
   assert.ok(!get("schedule").open);
+
+  // Exercise the save path, including the actual lifetime passed to the toast timer.
+  let duration;
+  Object.assign(shared, { el, setTimeout: (_, ms) => { duration = ms; } });
+  shared.document.getElementById = get;
+  Object.assign(env, { toast: shared.toast, Blob, URL: { createObjectURL: () => "blob:test" } });
+  await get("savefile").onclick();
+  const saving = get("download").onclick();
+  escape({ key: "Escape", preventDefault() {} });
+  assert.ok(get("schedule").open);
+  await saving;
+  assert.ok(!get("schedule").open);
+  assert.equal(duration, 10000);
+
+  // Press Escape while the file import is in flight and again after a failed request.
+  let failOpen;
+  const home = vm.createContext({
+    el, TextDecoder, location: {}, guardScenarioDialog: shared.guardScenarioDialog,
+    document: { getElementById: get, querySelectorAll: () => [] },
+    keepOpen() {}, uiStore() {}, requestId: () => "demo",
+    api: async path => {
+      if (path.endsWith("/mo")) return new Promise((_, reject) => { failOpen = reject; });
+      if (path.endsWith("/kiem")) return { nguoi: doc.nguoi, tu: doc.su_kien[0].luc, den: doc.su_kien.at(-1).luc };
+      return [];
+    },
+  });
+  get("new").elements = { ten2: {} };
+  vm.runInContext(source("home.js"), home);
+  get("scenariofile").files = [{ name: "demo.json", arrayBuffer: () => Buffer.from(JSON.stringify(doc)) }];
+  await get("scenariofile").onchange();
+  const opening = get("confirmopen").onclick();
+  assert.equal(typeof failOpen, "function");
+  for (let i = 0; i < 5; i++) {
+    escape({ key: "Escape", preventDefault() {} });
+    assert.ok(get("preview").open);
+  }
+  failOpen(new Error("offline"));
+  await opening;
+  escape({ key: "Escape", preventDefault() {} });
+  assert.ok(!get("preview").open);
 
   const example = { nguoi: doc.nguoi, su_kien: ["18:10:50.123456", "18:11:05"].map((time, i) =>
     ({ tin: "m" + (i + 1), tu: "A", luc: "2026-01-05T" + time })) };
@@ -95,9 +177,13 @@ module.exports = async function scenarioChecks() {
 
   // Load the actual Chat renderer. Leave polling idle and skip media, cards and layout.
   const noop = () => {};
+  let receive;
+  env.window.parent = { postMessage: noop };
+  env.window.addEventListener = (type, fn) => { if (type === "message") receive = fn; };
+  env.document.documentElement = { classList: { add: noop } };
   Object.assign(env, {
-    crypto, URLSearchParams, location: { pathname: "/chat/test", hash: "" }, uiStore: noop,
-    ChatCore: { sendTarget: () => true }, setInterval: noop, api: () => new Promise(noop), icon: noop,
+    crypto, URLSearchParams, location: { pathname: "/chat/test", hash: "", search: "?nhung=1", origin: "test" }, uiStore: noop,
+    ChatCore: { sendTarget: () => true, freshAnswer: () => true, unreadCount: () => 0 }, setInterval: noop, api: () => new Promise(noop), icon: noop,
   });
   vm.runInContext(source("chat.js"), env);
   for (const name of ["renderProtection", "renderAttachment", "renderReplyBar", "renderGuard", "renderConversations",
@@ -127,4 +213,27 @@ module.exports = async function scenarioChecks() {
   shown = row(0);
   frame();
   assert.equal(list.scrollTop, 500);
+
+  // Deliver the real parent message, then apply a stale poll before the recall arrives.
+  Object.assign(env, { reportCard: noop, flushReceipts: noop, loadOthers: noop, render: noop });
+  const reveal = recalled => receive({ source: env.window.parent, origin: env.location.origin,
+    data: { type: "lab-scenario", tin: "m1", recalled } });
+  async function poll(recalled) {
+    env.api = async () => ({ tin: [{ tin: "m1", thu_hoi: recalled }] });
+    await env.refresh();
+    env.api = () => new Promise(noop);
+  }
+  shown = row(100);
+  list.scrollTop = 0;
+  reveal(false);
+  await poll(false);
+  assert.equal(list.scrollTop, 100, "Chat must scroll on the revealed send");
+  list.scrollTop = 0;
+  reveal(true);
+  await poll(false);
+  assert.equal(list.scrollTop, 0, "a stale poll must not consume the recall");
+  await poll(true);
+  assert.equal(list.scrollTop, 100, "scroll when the recall arrives");
+  await poll(true);
+  assert.equal(list.scrollTop, 100, "do not scroll again on the next poll");
 };
