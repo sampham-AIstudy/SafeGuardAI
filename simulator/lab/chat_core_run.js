@@ -230,15 +230,20 @@ function chatPage(embedded = false, storage = new Map()) {
 
 {
   const { node, evaluate } = chatPage(true);
+  const reports = [];
+  node.parent.postMessage = message => reports.push(plain(message));
   evaluate('labCore = true; state = {tin: [{tin:"m1", ban:1}, {tin:"m2", ban:1}]}; labMoc = {items: [{tin:"m1", ban:1, moc:3}, {tin:"m2", ban:1, moc:4}]}; progress = {status:"theo_kip", kind:"thu", through:4}');
   const guard = () => { evaluate("renderGuard({bao_ve:true})"); return node.textContent; };
   assert.match(guard(), /đã chạy xong/);
   evaluate("state.tin[0].ban++");
   assert.doesNotMatch(guard(), /đã chạy xong/, "an earlier message was edited");
+  assert.deepEqual(reports, [{ type: "lab-pending", pending: true }]);
   evaluate("state.tin = []");
   assert.doesNotMatch(guard(), /đã chạy xong/, "switching chats cannot confirm an edit");
+  assert.equal(reports.length, 1);
   evaluate('labMoc.items.push({tin:"m1", ban:2, moc:5, loai:"sua"})');
   assert.doesNotMatch(guard(), /đã chạy xong/);
+  assert.deepEqual(reports[1], { type: "lab-pending", pending: false });
   evaluate("progress.through = 5");
   assert.match(guard(), /đã chạy xong/);
   evaluate('state.cac_hoi_thoai = [{tin_cuoi:{tin:"m3"}}]');

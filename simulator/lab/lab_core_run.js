@@ -239,7 +239,7 @@ assert.deepEqual(C.mocForVersion(after, "m4", null), { moc: 15, ban: 2, exact: t
 assert.equal(C.mocForVersion(after, "m9", 1), null);
 
 const vm = require("node:vm"), fs = require("node:fs"), path = require("node:path");
-{
+async function labStatus() {
   // Exercise the actual role button, including the label read by assistive technology.
   const target = { addEventListener() {} };
   let button;
@@ -260,9 +260,31 @@ const vm = require("node:vm"), fs = require("node:fs"), path = require("node:pat
   assert.ok(!button.children.includes("shield"));
   run('S.core.ds[0].trang_thai = "theo_kip"; S.core.ds[0].da_xu_ly_den = 3; renderRoles()');
   assert.ok(button.children.includes("shield"));
+  const span = {};
+  target.querySelector = selector => selector === ".core-progress" ? span : null;
+  target.replaceChildren = () => {};
+  page.nodes = (...children) => children;
+  page.renderOverview = page.refreshProgress;
   assert.equal(run('pendingChats.add("A"); chatProgress().pending'), true);
+  page.refreshProgress();
+  assert.equal(span.textContent, "Chưa rõ đã kiểm tra đến đâu.");
   assert.equal(run('pendingChats.clear(); chatProgress().pending'), false);
   assert.equal(run('S.ix = {moc:[{giao_core:true, moc:4}]}; chatProgress().pending'), true);
+  page.refreshProgress();
+  assert.equal(span.textContent, "Chưa rõ đã kiểm tra đến đâu.");
+
+  run("S.ix = null; refreshProgress()");
+  page.labFetch = async () => { throw new TypeError("offline"); };
+  await page.pollCore();
+  assert.equal(span.textContent, "theo kịp");
+  await page.pollCore();
+  assert.equal(run("chatProgress().status"), "offline");
+  assert.match(span.textContent, /mất kết nối/i);
+  assert.doesNotMatch(target.title, /theo kịp/);
+  page.labFetch = async () => ({ data: run("S.core") });
+  await page.pollCore();
+  assert.equal(span.textContent, "theo kịp");
+  assert.match(target.title, /theo kịp/);
 }
 
 // ---- #8993 finding 3: send only to the conversation on screen ----
@@ -326,6 +348,7 @@ function page() {
 }
 
 async function main() {
+  await labStatus();
   assert.equal(C.revisions().validMs, 500);
   assert.equal(C.revisions().marginMs, 50, "content leaves at send + 450 ms so it is gone from every frame before 500");
   // (a) Second Lab window withdraws image m2 at p11 while this page's image request (prepared at p10) is held.

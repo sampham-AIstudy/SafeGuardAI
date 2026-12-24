@@ -126,9 +126,10 @@ function showRole(pid, { quiet = false } = {}) {
 const unread = new Map();
 const pendingChats = new Set();
 let coreFailures = 0;
+const progressOffline = () => coreFailures >= 2;
 const progressPending = entry => entry?.trang_thai === "theo_kip" &&
   (pendingChats.size > 0 || !Number.isInteger(entry.da_xu_ly_den) || (coreMocs()?.at(-1) || 0) > entry.da_xu_ly_den);
-const chatProgress = () => ({ ...C.chatProgress(S.core, !!S.denied || coreFailures >= 2),
+const chatProgress = () => ({ ...C.chatProgress(S.core, !!S.denied || progressOffline()),
   pending: progressPending(C.selectedEntry(S.core)) });
 function renderRoles() {
   const { live, noCore } = chatProgress();
@@ -515,7 +516,9 @@ async function pollCore() {
   const seq = G.begin("core");
   let block;
   try { block = (await labFetch(`${LAB}/core`)).data; } catch {
-    if (G.current("core", seq) && ++coreFailures === 2) { renderRoles(); postMoc(); }
+    if (!G.current("core", seq) || progressOffline()) return;
+    coreFailures++;
+    if (progressOffline()) renderCore();
     return;
   }
   if (!G.current("core", seq) || S.selecting) return;
@@ -693,6 +696,7 @@ function coreMocs() {
   return S.ix ? coreEvents().map((e) => e.moc) : null;
 }
 function progress(entry) {
+  if (progressOffline()) return "Mất kết nối.";
   if (progressPending(entry)) return "Chưa rõ đã kiểm tra đến đâu.";
   return C.progressText(entry, coreMocs());
 }

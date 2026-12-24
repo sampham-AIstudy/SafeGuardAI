@@ -61,6 +61,7 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 ## Phần chỉ hiện khi phiên có Core hoặc bộ thử
 
 - **Tiến độ trong Chat** cho biết bộ thử đang chạy, đã chạy xong hay dừng vì lỗi. Bộ thử không đánh giá lừa đảo. Khi thấy tin mới ở cuộc khác, tin sửa hay tin thu hồi, Chat chờ danh sách mốc và tiến độ xử lý cùng xác nhận rồi mới báo xong. Đổi cuộc không xóa thay đổi đang chờ. Nếu chưa có thông tin hoặc mất kết nối, Chat ghi rõ chưa biết tiến độ. Cửa sổ Chat mở riêng không nhận tiến độ từ trang phiên.
+- **Thanh trên cùng** hiện “Mất kết nối.” khi hai lần hỏi tiến độ liên tiếp đều thất bại. Khi nhận lại phản hồi, thanh hiển thị tiến độ vừa nhận hoặc “Chưa rõ đã kiểm tra đến đâu.” nếu vẫn còn thay đổi đang chờ xác nhận.
 - **Dải mốc và Dòng mốc** cho thấy các lần nền tảng giao dữ liệu. Khi cửa sổ rộng tối đa 600 px, vào Dòng mốc để xem vì dải mốc trên Chat được ẩn.
 - **Inspector:** ở từng mốc, phần đầu vào đã giao, nhận định trả về, quyết định của nền tảng và phần không còn xem được.
 - **Thẻ cảnh báo trong Chat:** do nền tảng quyết định hiện. Nếu căn cứ bị thu hồi, thẻ ở nguyên chỗ và nói rõ căn cứ đã gỡ.
