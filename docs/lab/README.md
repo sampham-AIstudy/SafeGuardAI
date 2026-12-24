@@ -71,7 +71,8 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 
 - Safeguard đọc toàn bộ hội thoại. Lab không có bước cho phép hay cấm đọc (#9409). Phần từng bị chặn trong phiên cũ vẫn bị chặn.
 - Bản Core chọn lần đầu tự phân tích từ đầu, không dùng kết quả của bản khác. Quay lại bản từng chạy thì giữ kết quả của chính nó, chỉ xử lý phần còn thiếu (#9409).
-- Khi tin bị thu hồi, Safeguard giữ nội dung và ghi rõ tình trạng (#9503). Thẻ cảnh báo vẫn ở lại và phải bỏ phần trích nội dung đã thu hồi (#9548). Thẻ cũ thiếu thông tin về nguồn trích nên Chat có thể thay cả lời thẻ bằng lời chung, kể cả khi tin ở cuộc khác trong phiên.
+- Khi tin bị thu hồi, Safeguard giữ nội dung và ghi rõ tình trạng (#9503). Thẻ vẫn ở lại và phải bỏ phần trích nội dung đã thu hồi (#9548). Máy chủ so cả chữ có dấu và không dấu trên mọi thẻ. Chỉ cần trùng một cặp chữ cái liền nhau, thẻ có thể mất chi tiết dù tin ở cuộc khác trong phiên.
+- Khi thẻ chuyển sang lời chung và cuộc đang xem không có tin thu hồi, Chat chỉ báo Safeguard đã rút gọn lời cảnh báo hoặc câu hỏi. Nếu cuộc đang xem có tin thu hồi, Chat giữ ghi chú thu hồi như trước. Mức cảnh báo không đổi.
 - Kết quả dựng lại cho tin cũ được ghi riêng theo từng bản, không đẩy cảnh báo mới vào Chat (#9205).
 - Giữ phông Inconsolata (#9386) và giao diện hiện tại.
 

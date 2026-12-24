@@ -1090,23 +1090,83 @@ class WarningCardTest(HttpBase):
         self.assertEqual(code, 200, value)
         return value
 
-    def issue(self, action, refs=(), *, conv=H1, question=False, ticks=2, body=None):
+    def issue(self, action, refs=(), *, conv=H1, question=False, ticks=2, body=None, recipient="A", checks=None):
         with self.lab.lock:
             s = self.lab.session(self.sid)
             event = s.engine.events[-1]
-            cmd = {"hanh_dong": action, "hoi_thoai": conv, "nguoi_nhan": "A", "he": "v1"}
+            cmd = {"hanh_dong": action, "hoi_thoai": conv, "nguoi_nhan": recipient, "he": "v1"}
             if action != "go":
-                cmd.update(noi_dung=body or f'Check "{self.quote}"', can_cu=list(refs),
-                           muc_kiem=[f"gọi lại {self.quote} qua số đã biết để xác nhận người nhận",
-                                     f"không gửi {self.quote} cho bất kỳ ai, kể cả người xưng là nhân viên",
-                                     "không đăng nhập hay nhập thông tin qua liên kết " + self.quote,
-                                     "kiểm tra người gửi qua kênh khác", self.quote])
+                if checks is None:
+                    checks = [f"gọi lại {self.quote} qua số đã biết để xác nhận người nhận",
+                              f"không gửi {self.quote} cho bất kỳ ai, kể cả người xưng là nhân viên",
+                              "không đăng nhập hay nhập thông tin qua liên kết " + self.quote,
+                              "kiểm tra người gửi qua kênh khác", self.quote]
+                cmd.update(noi_dung=body or f'Check "{self.quote}"', can_cu=list(refs), muc_kiem=checks)
             if question:
                 cmd["loai_the"] = "hoi"
             use_recording(s, [{"he": "v1", "su_kien": event["id"], "gio_giao": s.open_tick,
                                "loai": event["loai"], "hoi_thoai": conv, "quyet_dinh": [],
                                "gui": [{"lenh": cmd, "he_ghi": {"trang_thai": "da_ap_dung"}}]}])
         self.lab.tick_now(self.sid, ticks)
+
+    def assert_private_quote_hidden(self, text, body, *, files=None, checks=(), question=False):
+        # B can only see A–B. Keep the checklist empty unless it is the target of the test.
+        s = self.lab.session(self.sid)
+        s.send("C", text, "1", conv=self.h2, files=files)
+        s.send("A", "current", "2", conv=H1)
+        self.issue("tao", ["m2@1"], body=body, recipient="B", checks=list(checks), question=question)
+        before = self.get(self.b + "/trang_thai")
+        self.assertEqual([c["id"] for c in before["cac_hoi_thoai"]], [H1])
+        self.assertNotIn(self.h2, json.dumps(before))
+        card = before["the"]["the"]
+        self.assertEqual((card["noi_dung"], card["muc_kiem"], card["loi_chung"]), (body, list(checks), False))
+        self.assertFalse(card["co_tin_thu_hoi"])
+        self.assertEqual(card["trang_thai_can_cu"], [{"tin": "m2", "thu_hoi": False, "moc_thu_hoi": None}])
+        s.withdraw("C", "m1", "3")
+        advice = ("Bạn đã xác minh yêu cầu này chưa?" if question
+                  else "Hãy dừng lại và kiểm tra trước khi làm theo yêu cầu.")
+        expected = {**before["the"], "the": {**card, "loi_chung": True, "noi_dung": advice,
+                                            "muc_kiem": ["Xác minh với người gửi qua một kênh bạn đã biết."]}}
+        # No new fields, references, recall status or changes outside the card.
+        self.assertEqual(self.get(self.b + "/the"), expected)
+        self.assertEqual(self.get(self.b + "/the?hoi_thoai=" + H1), expected)
+        self.assertEqual(self.get(self.b + "/trang_thai"), {**before, "the": expected})
+
+    def test_uncited_unaccented_name(self):
+        self.assert_private_quote_hidden("Bảo", "Mật khẩu nhà là Bao.")
+
+    def test_uncited_short_unaccented_name(self):
+        self.assert_private_quote_hidden("Tú", "Tu")
+
+    def test_uncited_different_tone_position(self):
+        self.assert_private_quote_hidden("Hoà", "Hòa")
+
+    def test_uncited_stroked_d_in_checklist(self):
+        self.assert_private_quote_hidden("Đỗ", "Xác nhận?", checks=["Do"], question=True)
+
+    def test_uncited_case_difference(self):
+        self.assert_private_quote_hidden("XYZ", "xyz")
+
+    def test_uncited_unicode_forms(self):
+        # Full-width X and decomposed a with a hook above. Removing marks alone is insufficient.
+        self.assert_private_quote_hidden("\uff38a\u0309", "Xả")
+
+    def test_uncited_file_with_unrelated_caption(self):
+        self.assert_private_quote_hidden("xyz", "Kiểm tra", files=[{"ten": "sample.png", "du_lieu": PNG}])
+
+    def test_uncited_exactly_two_letters(self):
+        self.assert_private_quote_hidden("axyb", "xy")
+
+    def test_recalled_basis_with_paraphrase_only(self):
+        s = self.lab.session(self.sid)
+        s.send("B", "Gửi mã", "1", conv=H1)
+        self.issue("tao", ["m1@1"], body="Đừng tiết lộ OTP.", checks=[])
+        self.assertFalse(self.get(self.a + "/the")["the"]["loi_chung"])
+        s.withdraw("B", "m1", "2")
+        card = self.get(self.a + "/the")["the"]
+        self.assertTrue(card["trang_thai_can_cu"][0]["thu_hoi"])
+        self.assertTrue(card["loi_chung"])
+        self.assertNotIn("OTP", card["noi_dung"])
 
     def test_uncited_quote_from_another_chat_before_edit(self):
         s = self.lab.session(self.sid)

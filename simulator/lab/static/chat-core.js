@@ -297,11 +297,14 @@ var ChatCore = (function () {
     return out;
   }
 
-  // Said once under the advice after a recall. Without a recalled basis, only the conversation is mentioned.
+  // Explain shortened wording without attributing it to activity outside this conversation.
   function recallNote(card) {
     const basis = cardBasis(card);
     const gone = basis.filter((b) => b.gone).length;
-    if (!gone && !card.co_tin_thu_hoi) return "";
+    if (!gone && !card.co_tin_thu_hoi) {
+      if (!card.loi_chung) return "";
+      return card.loai_the === "hoi" ? "Safeguard đã rút gọn câu hỏi này." : "Safeguard đã rút gọn lời cảnh báo này.";
+    }
     // Short on purpose: the card keeps its height on a phone, and its title and advice already say it still stands.
     return !gone ? "Hội thoại này có tin đã được thu hồi." : gone < basis.length ? "Có tin liên quan đã được thu hồi."
       : gone > 1 ? "Các tin liên quan đã được thu hồi." : "Tin liên quan đã được thu hồi.";

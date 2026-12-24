@@ -257,15 +257,17 @@ def _safe_checks(checks: list[str]) -> list[str]:
     return result or [verify]
 
 
-def _quote_units(text: str) -> tuple[set[str], set[str]]:
-    """Conservative overlap check for legacy cards, which lack quote provenance.
+_QuoteUnits = tuple[set[str], set[str]]
+
+
+def _quote_units(folded: str) -> _QuoteUnits:
+    """Conservative overlap check for cards without per-quote provenance.
 
     Even a partial literal quote of a word shares an adjacent pair of letters.
     Also guard standalone letters, individual digits (account numbers can lose
     separators) and symbols. Common pairs can over-hide unrelated cards. Never
     use this check as attribution for newly generated or paraphrased content.
     """
-    folded = unicodedata.normalize("NFKC", text).casefold()
     units = {c for c in folded if not c.isalpha() and not c.isspace()}
     for word in re.findall(r"[^\W\d_]+", folded):
         if len(word) == 1:
@@ -274,6 +276,16 @@ def _quote_units(text: str) -> tuple[set[str], set[str]]:
             units.update(a + b for a, b in zip(word, word[1:]))
     # Match one-letter words even if the other side embeds them in a longer word.
     return units, units.union(folded)
+
+
+def _quote_forms(text: str) -> tuple[_QuoteUnits, _QuoteUnits]:
+    """Keep the original comparison and also catch missing or shifted Vietnamese marks."""
+    folded = unicodedata.normalize("NFKC", text).casefold()
+    # Vietnamese đ does not decompose into d and a combining mark.
+    plain = "".join(c for c in unicodedata.normalize("NFD", folded) if not unicodedata.combining(c))
+    plain = unicodedata.normalize("NFC", plain.replace("đ", "d"))
+    exact = _quote_units(folded)
+    return exact, (exact if plain == folded else _quote_units(plain))
 
 
 def _may_quote_withdrawal(card: dict, messages: dict, issued: int) -> bool:
@@ -293,11 +305,10 @@ def _may_quote_withdrawal(card: dict, messages: dict, issued: int) -> bool:
                 fields = [card["noi_dung"], *card["muc_kiem"]]
                 if not all(isinstance(field, str) for field in fields):
                     return True
-                wording = _quote_units(" ".join(fields))
-            card_units, card_fragments = wording
-            units, fragments = _quote_units(version["noi_dung"])
-            if not card_units.isdisjoint(fragments) or not units.isdisjoint(card_fragments):
-                return True
+                wording = _quote_forms(" ".join(fields))
+            for (card_units, card_fragments), (units, fragments) in zip(wording, _quote_forms(version["noi_dung"])):
+                if not card_units.isdisjoint(fragments) or not units.isdisjoint(card_fragments):
+                    return True
     return False
 
 
