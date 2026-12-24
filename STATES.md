@@ -8,7 +8,7 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M9` `M10`: [đề xuất](docs/audit-2026-12-24.md#m9) lưu cuộc trò chuyện vào tệp rồi nhập khi demo (#10188). Đã duyệt bản đầu (#10206) | Reviewer chấp nhận `78e94bf` về kỹ thuật (#10233). Đang sửa các điểm khi dùng thử (#10230, #10233) | Engineer sửa, sau đó Designer và Reviewer kiểm lại | Không |
+| `M9` `M10`: [đề xuất](docs/audit-2026-12-24.md#m9) lưu cuộc trò chuyện vào tệp rồi nhập khi demo (#10188). Đã duyệt bản đầu (#10206) | Reviewer chấp nhận `2130a64` về kỹ thuật (#10278). Còn lỗi Esc làm mất giờ vừa chỉnh (#10276) và vài điểm nhỏ. Trước khi gắn Core: dạng giờ của phiên từ tệp và phiên gõ tay còn khác nhau (#10278) | Engineer sửa, sau đó Designer và Reviewer kiểm lại | Không |
 
 ## Từng phần đang ở đâu
 
