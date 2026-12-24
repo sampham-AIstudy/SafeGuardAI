@@ -85,7 +85,9 @@ Cả khi xử lý trực tiếp và dựng lại, `StepContext` có đúng sáu 
 
 Phần chữ gồm `ma, loai, noi_dung`. Ngoài kịch bản, phần tệp gồm `ma, loai, tai_san, kieu, dang, kich_thuoc` và `nguon` nếu có. Phần bị chặn chỉ có `ma, loai, an`. Không giao tên hiển thị, danh bạ, tên tệp, tên phiên, tiến độ phát, biên nhận hoặc đoạn chưa phát. Tên tự viết trong lời nhắn vẫn là nội dung tin.
 
-`luc` dùng giờ trong tệp kèm độ lệch múi giờ. Sự kiện mở cuộc của phiên gõ tay và phiên từ tệp đều không gửi giờ. Bước chưa phát không cung cấp giờ cho bộ xử lý. Nhắn tiếp tính từ giờ cuối cộng thời gian thật đã trôi kể từ lúc hiện hết. Phiên thường dùng giờ máy chủ nhận thao tác theo UTC+07:00. Thiếu giờ nghĩa là chưa biết. Đồng hồ thật `wall` vẫn dùng riêng cho độ trễ.
+Trong `su_kien` và `lich_su`, bộ xử lý nhận `luc` theo phút, luôn ở UTC+07:00. Lab đổi múi giờ trước, rồi bỏ giây và phần lẻ, không làm tròn. Ví dụ, `2026-01-04T22:40:01.5-03:30` và `2026-01-05T09:10:00.123456+07:00` đều thành `2026-01-05T09:10+07:00`. Nếu đổi múi giờ vượt miền năm 0001–9999, Lab dùng phút đầu hoặc cuối của miền. Phút là độ mịn chung của bảng soạn và tệp mẫu. Thứ tự vẫn theo `moc`, kể cả khi hai bước cùng phút. Sự kiện mở cuộc, giờ chưa biết và bước chưa phát không cung cấp giờ cho bộ xử lý.
+
+Quy tắc này chỉ áp dụng khi giao dữ liệu, kể cả dựng lại từ kho cũ. Phiên gõ tay lấy giờ máy chủ nhận thao tác. Phiên từ tệp lấy giờ và múi giờ gốc, khi nhắn tiếp thì cộng thời gian thật đã trôi kể từ lúc hiện hết vào giờ cuối. Kho, Chat, tệp xuất và bản ghi đầu vào đã giao trước đây không bị viết lại. Đồng hồ thật `wall` vẫn dùng riêng cho độ trễ. Giá trị ngày giờ, nhịp nhắn và loại thao tác vẫn có thể khác giữa các tình huống.
 
 Trong bài kiểm `test_identical_opening_input`, bộ thử nhận cùng sự kiện dưới đây khi mở phiên gõ tay và phiên từ tệp. Ở mốc 1, `lich_su` trống, `hoi_thoai` chỉ có mã cuộc, mã thành viên và mã người cần bảo vệ.
 
@@ -191,7 +193,7 @@ Mọi đường sau cần cookie điều khiển.
 
 | Phương thức, đường dẫn | Trả về |
 |---|---|
-| `POST /api/phien` `{nguoi:[{ten, bao_ve, danh_ba?}…], dinh_dang?, ten?, tick_ms?, tre_hien_thi?}` | 201 `{id, lab, inspector, cua_so, vai, core, hoi_thoai}`. `he` khác `khong_core` thì trả 410 `core_cu_da_tat`. Mặc định dùng định dạng mới nhất. |
+| `POST /api/phien` `{nguoi:[{ten, bao_ve, danh_ba?}…], dinh_dang?, ten?, tick_ms?, tre_hien_thi?, ma_yeu_cau?}` | 201 `{id, lab, inspector, cua_so, vai, core, hoi_thoai}`. `he` khác `khong_core` thì trả 410 `core_cu_da_tat`. Mặc định dùng định dạng mới nhất. Nếu có `ma_yeu_cau` (1–80 ký tự ASCII gồm chữ, số, dấu gạch dưới hoặc gạch ngang), gửi lại cùng nội dung trả cùng phiên, kể cả sau khi khởi động lại. Đổi nội dung mà dùng lại mã trả 409. Bảng `tao_phien` lưu mã, dấu băm yêu cầu và mã phiên trong cùng giao dịch tạo phiên. |
 | `GET /api/lab` | Trước khi tạo phiên, trả `{che_do_lab, nhan_che_do, ds, moi_nhat}`. Danh mục sắp theo bản mới trước. Ở chế độ thường chưa có bản, `ds=[]`, `moi_nhat=null`, `nhan_che_do=null`. |
 | `GET /api/phien` | Mỗi mục có `phien_cu`, `hoat_dong_cuoi` (nano giây Unix lớn nhất giữa lúc tạo, thao tác có nhịp và lần chọn bản gần nhất) và `core` (rỗng theo mục 5.1, null với phiên cũ chưa từng chọn, nếu có bản trả `{dang_chon, ten, ban, kha_dung}`). Tên và số bản là null khi thiếu trong danh mục. |
 | `GET /api/lab/{sid}` | `{phien:{id, ten, tao_luc, dinh_dang, phien_cu, lab_moi}, nguoi, vai, hoi_thoai:[{id, thanh_vien, bao_ve}], core}` |

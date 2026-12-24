@@ -1,13 +1,14 @@
 """HTTP, persistence and processor boundaries for the portable two-person demo."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from datetime import datetime
 import json
 from pathlib import Path
 import time
 from unittest.mock import Mock, patch
 
 from simulator.lab import scenario
-from simulator.lab.core_runs import NORMAL, TEST, platform_events
+from simulator.lab.core_runs import NORMAL, TEST, platform_events, processor_minute
 from simulator.lab.lab_thu import TestProcessor as Probe
 from simulator.lab.test_core_runs import HttpBase
 
@@ -80,6 +81,27 @@ class Demo(HttpBase):
             self.assertEqual(self.lab.store.db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
         self.load()
         self.assertEqual(self.advance(0), 1)
+
+    def test_retry_creation_after_lost_reply(self):
+        body = {"nguoi": json.loads(SAMPLE)["nguoi"], "ma_yeu_cau": "create"}
+        with ThreadPoolExecutor(2) as pool:
+            ids = list(pool.map(lambda _: self.ok("/api/phien", body)["id"], range(2)))
+        self.assertEqual(ids[0], ids[1])
+        self.stop_server()
+        self.start_server()
+        self.assertEqual(self.ok("/api/phien", body)["id"], ids[0])
+        self.assertEqual(self.call("POST", "/api/phien", dict(body, ten="Khác"))[0], 409)
+        self.assertEqual(self.call("POST", "/api/phien", dict(body, ma_yeu_cau=""))[0], 400)
+        self.assertEqual(len(self.lab.store.sessions()), 1)
+        self.assertNotEqual(self.ok("/api/phien", dict(body, ma_yeu_cau="next"))["id"], ids[0])
+
+    def test_retry_creation_after_setup_failure(self):
+        body = {"nguoi": json.loads(SAMPLE)["nguoi"], "ma_yeu_cau": "retry"}
+        with patch.object(self.lab.runs, "_choose", side_effect=RuntimeError("setup")):
+            self.assertEqual(self.call("POST", "/api/phien", body)[0], 500)
+        self.assertFalse(self.lab.store.sessions())
+        self.ok("/api/phien", body)
+        self.assertEqual(len(self.lab.store.sessions()), 1)
 
     def test_contacts_survive_reopen(self):
         for n in (2, 3):
@@ -324,6 +346,52 @@ class ProcessorInput(HttpBase):
             time.sleep(.01)
         self.assertEqual(len(self.inputs), count)
 
+    def test_processor_calendar_limits(self):
+        self.assertEqual(processor_minute("0001-01-01T00:00+14:00"), "0001-01-01T00:00+07:00")
+        self.assertEqual(processor_minute("9999-12-31T23:59-14:00"), "9999-12-31T23:59+07:00")
+
+    def test_same_processor_minutes_across_sources(self):
+        doc = json.loads(SAMPLE)
+        doc["mui_gio"] = "-03:30"
+        doc["su_kien"] = doc["su_kien"][:2]
+        doc["su_kien"][0]["luc"] = "2026-01-04T22:40:01.5"
+        doc["su_kien"][1]["luc"] = "2026-01-04T22:40:12"
+        stamp = int(datetime.fromisoformat("2026-01-05T09:10:00+07:00").timestamp()) * 10**9
+        live = self.call("POST", "/api/phien", {"nguoi": doc["nguoi"]})[1]
+        for i, step in enumerate(doc["su_kien"]):
+            body = {"noi_dung": step["chu"], "ma_yeu_cau": str(i)}
+            if i:
+                body["tra_loi"] = {"tin": "m1"}
+            with patch("time.time_ns", return_value=stamp + i * 10**9 + 123456789):
+                self.assertEqual(self.call("POST", live["vai"][step["tu"]]["api"] + "/gui", body)[0], 200)
+        self.wait_for(3)
+        opened = self.call("POST", ROOT + "mo", {"tep": json.dumps(doc), "ma_yeu_cau": "open"})[1]
+        sid = opened["id"]
+        path = ROOT + sid
+        with patch("time.time_ns", return_value=stamp):
+            self.assertEqual(self.call("POST", path + "/phat", {"buoc": 0, "het": True})[0], 200)
+        self.wait_for(6)
+        self.assertEqual(self.inputs[:3], self.inputs[3:])
+        self.assertEqual([row[1]["luc"] for row in self.inputs[1:3]], ["2026-01-05T09:10+07:00"] * 2)
+        self.assertEqual([m["tin"] for m in self.inputs[2][2]], ["m1", "m2"])
+        self.stop_server()
+        self.start_server()
+        times = [step["luc"] for step in doc["su_kien"]]
+        self.assertEqual(self.call("POST", path + "/luu", {"gio": times})[1], doc)
+        chat = self.call("GET", "/api/lab/" + sid)[1]["vai"]["A"]["api"]
+        with patch("time.time_ns", return_value=stamp + 61_123_456_789):
+            self.assertEqual(self.call("POST", chat + "/gui", {"ma_yeu_cau": "extra", "noi_dung": "Ba"})[0], 200)
+        self.wait_for(7)
+        self.assertEqual(self.inputs[6][1]["luc"], "2026-01-05T09:11+07:00")
+        self.assertEqual([m["luc"] for m in self.inputs[6][2]],
+                         ["2026-01-05T09:10+07:00"] * 2 + ["2026-01-05T09:11+07:00"])
+        with self.lab.lock:
+            session = self.lab.session(sid)
+            self.assertEqual(session.event_time["p4"], "2026-01-04T22:41:13.123456-03:30")
+            self.lab.runs.select(session, "thu-b", "again")
+        self.wait_for(11)
+        self.assertEqual(self.inputs[3:7], self.inputs[7:])
+
     def test_identical_opening_input(self):
         code, _ = self.call("POST", "/api/phien", {"nguoi": json.loads(SAMPLE)["nguoi"]})
         self.assertIn(code, (200, 201))
@@ -421,7 +489,9 @@ class ProcessorInput(HttpBase):
         self.assertEqual(self.inputs[:3], self.inputs[3:])
         self.assertNotIn("luc", self.inputs[0][1])
         for _, event, *_ in self.inputs[1:3]:
-            self.assertEqual(event["luc"], scenario.real_time(session.event_wall[event["id"]]))
+            raw = scenario.real_time(session.event_wall[event["id"]])
+            self.assertEqual(session.event_time[event["id"]], raw)
+            self.assertEqual(event["luc"], raw[:16] + "+07:00")
         self.assertNotIn("Riêng", str(self.inputs))
         self.assertNotIn("thu_hoi", self.inputs[1][2][0])
         self.assertTrue(self.inputs[2][2][0]["thu_hoi"])

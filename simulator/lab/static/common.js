@@ -136,6 +136,27 @@ function requestId() {
   return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 }
 
+// Scope the ID to one form or dialog. A changed payload is a new operation.
+function retryBody() {
+  let previous, id;
+  return body => {
+    const signature = JSON.stringify(body);
+    if (signature !== previous) {
+      previous = signature;
+      id = requestId();
+    }
+    return { ...body, ma_yeu_cau: id };
+  };
+}
+
+// Translate only failures from fetch or reading its body. Keep server rejections separate.
+function requestFailure(error) {
+  if (error.name === "TypeError") throw Object.assign(new Error("Mất kết nối với Lab."), { name: "NetworkError" });
+  if (error.name === "TimeoutError") throw Object.assign(new Error("Máy chủ không trả lời kịp."), { name: error.name });
+  if (error.name === "SyntaxError") throw new Error("Không đọc được phản hồi của Lab.");
+  throw error;
+}
+
 class ApiError extends Error {
   constructor(code, status) { super(nhan(code)); this.code = code; this.status = status; }
 }
@@ -144,20 +165,21 @@ async function api(path, body, { retries = 3 } = {}) {
   const init = body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   };
-  let lastError;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const response = await fetch(path, init);
-      const value = await response.json();
-      if (!response.ok) throw new ApiError(value.loi || "loi", response.status);
+      const response = await fetch(path, init).catch(requestFailure);
+      const value = await response.json().catch(error => {
+        if (!response.ok) throw new ApiError("loi_may_chu", response.status);
+        requestFailure(error);
+      });
+      if (!response.ok) throw new ApiError(value?.loi || "loi_may_chu", response.status);
       return value;
     } catch (error) {
-      if (error instanceof ApiError) throw error;
-      lastError = error;   // Retry network failures with the same request ID for server deduplication.
+      if (error.name !== "NetworkError" || attempt === retries) throw error;
+      // Retry network failures with the same request ID for server deduplication.
       await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
     }
   }
-  throw lastError;
 }
 
 function fmtWall(ns) {

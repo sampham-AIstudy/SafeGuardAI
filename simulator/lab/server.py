@@ -12,6 +12,7 @@ Retired system activation and replay answer 410. Legacy Inspector V2/V3/V4 views
 
 import base64
 import binascii
+import hashlib
 import json
 import mimetypes
 import re
@@ -825,12 +826,33 @@ class Handler(BaseHTTPRequestHandler):
                 raise Refused(RETIRED, 410)
             people = body.get("nguoi") or []
             default = FORMAT3 if isinstance(people, list) and len(people) == 3 else FORMAT2   # Newest for the count.
-            session = Session.create(lab.store, people=people, system=NO_CORE,
-                                     tick_ms=int(body.get("tick_ms", 500)), display_delay=int(body.get("tre_hien_thi", 1)),
-                                     name=str(body.get("ten", "")), dinh_dang=str(body.get("dinh_dang") or default))
-            lab.sessions[session.id] = session
-            lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
-            core = lab.runs.on_create(session)
+            request = body.get("ma_yeu_cau")
+            db = lab.store.db
+            saved = None
+            if "ma_yeu_cau" in body:
+                if not isinstance(request, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", request):
+                    raise Refused("thieu_ma_yeu_cau")
+                signature = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+                saved = db.execute("SELECT phien, dau FROM tao_phien WHERE yeu_cau=?", (request,)).fetchone()
+            if saved:
+                if saved[1] != signature:
+                    raise Refused("ma_yeu_cau_da_dung", 409)
+                session = lab.session(saved[0])
+                core = lab.runs.core_block(session)
+            else:
+                # Persist the retry key and the initial selection together, before exposing the session.
+                with db:
+                    db.execute("BEGIN")
+                    session = Session.create(lab.store, people=people, system=NO_CORE,
+                                             tick_ms=int(body.get("tick_ms", 500)),
+                                             display_delay=int(body.get("tre_hien_thi", 1)),
+                                             name=str(body.get("ten", "")), dinh_dang=str(body.get("dinh_dang") or default))
+                    if request:
+                        db.execute("INSERT INTO tao_phien VALUES (?,?,?)", (request, session.id, signature))
+                    core = lab.runs.on_create(session)
+                lab.sessions[session.id] = session
+                lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
+                lab.runs.after_change(session)
             # Keep the inspector field for existing clients and bookmarks.
             out = {"id": session.id, "lab": f"/lab/{session.id}", "inspector": f"/inspect/{session.id}",
                    "cua_so": _windows(session), "vai": _roles(session), "core": core}

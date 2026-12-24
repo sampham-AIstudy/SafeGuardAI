@@ -104,8 +104,11 @@ async function refresh() {
       if (state) render();
       return;
     }
-    document.getElementById("clock").textContent = "mất kết nối máy chủ…";
-    if (!ChatCore.sendTarget(state, conv)) { switchError = error instanceof ApiError ? `${error.message} (HTTP ${error.status})` : "mất kết nối máy chủ"; renderSwitching(); }
+    document.getElementById("clock").textContent = error.message;
+    if (!ChatCore.sendTarget(state, conv)) {
+      switchError = error instanceof ApiError ? `${error.message} (HTTP ${error.status})` : error.message;
+      renderSwitching();
+    }
     return;
   }
   // Discard responses for previously selected conversations, and answers to requests sent before one
@@ -999,7 +1002,9 @@ async function actNow(path, body, okText) {
     await refresh();
     return result;
   } catch (error) {
-    if (path !== "sua" || error.code !== "tin_da_thu_hoi") toast("Không thực hiện được: " + error.message);   // The edit box says it as it closes.
+    // The edit box explains a recall when it closes. A lost reply does not imply a rejected send.
+    if (error.name === "NetworkError") toast(error.message + " Chưa nhận được xác nhận. Hãy thử lại khi có kết nối.");
+    else if (path !== "sua" || error.code !== "tin_da_thu_hoi") toast("Không thực hiện được: " + error.message);
     await refresh();
     return null;
   }
@@ -1028,6 +1033,7 @@ function openForward(m) {
   const choices = ChatCore.forwardDefaults(source);
   for (const c of choices) if (source.phan.find((p) => p.ma === c.ma).byte_loi) c.chon = false;
   const author = m.cua_toi ? "bạn" : nameOf(m.nguoi_gui);
+  const forwardBody = retryBody();
   let busy = false;
   const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
   // The menu button that opened the dialog was redrawn: return focus to this message's
@@ -1049,11 +1055,12 @@ function openForward(m) {
     if (overlay) overlay.busy = true;
     draw();
     try {
-      await api(`${BASE}/chuyen_tiep`, { ma_yeu_cau: requestId(), ...body });
+      await api(`${BASE}/chuyen_tiep`, forwardBody(body));
       toast(`Đã chuyển tiếp tới ${target.ban.ten}`, "ok");
       if (bg.isConnected) close();
     } catch (error) {
-      toast("Không chuyển tiếp được: " + (error.code === "tin_goc_da_thu_hoi" ? "tin gốc vừa bị thu hồi." : error.message));
+      if (error.name === "NetworkError") toast(error.message + " Chưa nhận được xác nhận. Hãy bấm lại trong hộp này.");
+      else toast("Không chuyển tiếp được: " + (error.code === "tin_goc_da_thu_hoi" ? "tin gốc vừa bị thu hồi." : error.message));
       if (!bg.isConnected) { /* Closed meanwhile, by the reader or by the recall. */ }
       else if (error.code === "tin_goc_da_doi" || error.code === "tin_goc_da_thu_hoi") close();
       else { busy = false; if (overlay) overlay.busy = false; draw(); }

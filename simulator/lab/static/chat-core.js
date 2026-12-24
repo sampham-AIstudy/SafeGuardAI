@@ -329,7 +329,7 @@ var ChatCore = (function () {
   function guardText(progress, indexed) {
     const unknown = "Chưa rõ đã kiểm tra đến đâu.";
     switch (progress?.status) {
-      case "offline": return "Chưa rõ đã kiểm tra đến đâu: mất kết nối.";
+      case "offline": return progress.failure ? unknown + " " + progress.failure : "Chưa rõ đã kiểm tra đến đâu: mất kết nối.";
       case "khong_kha_dung": return "Chưa kiểm tra: bản đã chọn không chạy trong Lab này.";
       case "chua_chon":
       case "chua_co_core": return "Chưa kiểm tra: phiên chưa chọn Core.";

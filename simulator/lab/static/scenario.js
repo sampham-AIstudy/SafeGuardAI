@@ -165,12 +165,13 @@ function setupScenario(sid, lab, refreshChat) {
   guardScenarioDialog(dialog, discard);
   save.onclick = async () => {
     editor = null;
+    download.textContent = "Lưu";
     save.disabled = true;
     download.disabled = true;
     error.textContent = "";
     help.textContent = "Đang lấy các bước…";
     byId("times").replaceChildren();
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     try {
       const doc = await api(base + "/luu");
       editor = scheduleRows(doc);
@@ -179,19 +180,22 @@ function setupScenario(sid, lab, refreshChat) {
     } catch (e) {
       help.textContent = "";
       error.textContent = e.message;
+      if (e.name === "NetworkError") {
+        download.textContent = "Thử lại";
+        download.disabled = false;
+      }
     } finally {
       save.disabled = false;
     }
   };
   download.onclick = async () => {
+    if (!editor) return save.onclick();
+    error.textContent = "";
     saving = true;
     byId("times").inert = true;
     download.disabled = save.disabled = true;
     try {
-      const doc = await api(base + "/luu", { gio: editor.read() }).catch(e => {
-        if (e.name === "TypeError") throw new Error("Mất kết nối với Lab. Các giờ vừa chỉnh vẫn còn. Khi có kết nối, hãy bấm Lưu lại.");
-        throw e;
-      });
+      const doc = await api(base + "/luu", { gio: editor.read() });
       const file = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
       const url = URL.createObjectURL(file);
       el("a", { href: url, download: scenarioFilename(lab.phien.ten) }).click();
@@ -199,7 +203,9 @@ function setupScenario(sid, lab, refreshChat) {
       dialog.close();
       toast("Đã lưu tệp. Muốn chỉnh tiếp, hãy mở tệp này.", "ok", 10000);
     } catch (e) {
-      error.textContent = e.message;
+      error.textContent = e.name === "NetworkError"
+        ? e.message + " Các giờ vừa chỉnh vẫn còn. Khi có kết nối, hãy bấm Lưu lại."
+        : e.message;
     } finally {
       saving = false;
       byId("times").inert = false;

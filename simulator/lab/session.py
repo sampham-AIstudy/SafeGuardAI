@@ -36,6 +36,7 @@ STATUS = {"tin_khong_ton_tai": 404, "phan_khong_thuoc_ban_hien_hanh": 404, "phan
           "hoi_thoai_khong_ton_tai": 404,
           "tep_hong": 500, "phien_cu_chi_van_ban": 404}
 SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS tao_phien(yeu_cau TEXT PRIMARY KEY, phien TEXT UNIQUE NOT NULL, dau TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS kich_ban(phien TEXT PRIMARY KEY, yeu_cau TEXT UNIQUE, tep TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS phien(id TEXT PRIMARY KEY, tao_luc INTEGER, he TEXT, tick_ms INTEGER,
     cau_hinh TEXT, nguoi TEXT, cua_so TEXT, next_tick INTEGER, ten TEXT);

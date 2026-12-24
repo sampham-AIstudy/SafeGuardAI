@@ -125,11 +125,12 @@ function showRole(pid, { quiet = false } = {}) {
 
 const unread = new Map();
 const pendingChats = new Set();
-let coreFailures = 0;
+let coreFailures = 0, coreError = "";
 const progressOffline = () => coreFailures >= 2;
 const progressPending = entry => entry?.trang_thai === "theo_kip" &&
   (pendingChats.size > 0 || !Number.isInteger(entry.da_xu_ly_den) || (coreMocs()?.at(-1) || 0) > entry.da_xu_ly_den);
 const chatProgress = () => ({ ...C.chatProgress(S.core, !!S.denied || progressOffline()),
+  failure: progressOffline() ? coreError : "",
   pending: progressPending(C.selectedEntry(S.core)) });
 function renderRoles() {
   const { live, noCore } = chatProgress();
@@ -217,7 +218,7 @@ async function labFetch(path, { body, start, blob = false, signal = null, ms = n
   const sent = clock();
   const init = { cache: "no-store", signal: bounded(ms || (blob ? BLOB_MS : FETCH_MS), signal) };
   if (body !== undefined) Object.assign(init, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const response = await fetch(path, init);
+  const response = await fetch(path, init).catch(requestFailure);
   const header = response.headers.get("X-Lab-Revision");
   const early = C.revisionOf(header, null);
   const refused = response.status === 403;
@@ -226,7 +227,13 @@ async function labFetch(path, { body, start, blob = false, signal = null, ms = n
     if (early === null) deny(null);
     else { R.invalidate(); invalidateSources({ reload: false }); }
   }
-  const data = blob && response.ok ? await response.blob() : await response.json().catch(() => null);
+  const data = blob && response.ok ? await response.blob().catch(requestFailure) : await response.json().catch(error => {
+    if (response.ok) {
+      if (early === null) noteRevision(null, t, sent);
+      requestFailure(error);
+    }
+    return null;
+  });
   const rev = C.revisionOf(header, blob && response.ok ? null : data);
   if (early === null) noteRevision(rev, t, sent, { reload: !refused });   // Number only in the body (or a mismatch: rev is null).
   const at = R.tick();
@@ -383,6 +390,7 @@ function once(name, fn) {
 function applyCore(block) {
   const before = selected();
   coreFailures = 0;
+  coreError = "";
   S.core = block;
   if (before !== block.dang_chon) {
     // Never keep or show the previous version's records under the new selection.
@@ -515,10 +523,14 @@ async function pollCore() {
   if (S.selecting || S.denied) return;
   const seq = G.begin("core");
   let block;
-  try { block = (await labFetch(`${LAB}/core`)).data; } catch {
-    if (!G.current("core", seq) || progressOffline()) return;
+  try { block = (await labFetch(`${LAB}/core`)).data; } catch (error) {
+    if (!G.current("core", seq)) return;
+    const message = error.name === "NetworkError" ? "Mất kết nối." : error.message;
     coreFailures++;
-    if (progressOffline()) renderCore();
+    if (progressOffline() && coreError !== message) {
+      coreError = message;
+      renderCore();
+    }
     return;
   }
   if (!G.current("core", seq) || S.selecting) return;
@@ -696,7 +708,7 @@ function coreMocs() {
   return S.ix ? coreEvents().map((e) => e.moc) : null;
 }
 function progress(entry) {
-  if (progressOffline()) return "Mất kết nối.";
+  if (progressOffline()) return coreError;
   if (progressPending(entry)) return "Chưa rõ đã kiểm tra đến đâu.";
   return C.progressText(entry, coreMocs());
 }
@@ -1533,6 +1545,9 @@ async function start() {
   } catch (error) {
     $("sname").textContent = error.status === 403 ? "Cần quyền điều khiển Lab" : "Không mở được phiên";
     $("smeta").textContent = error.status === 403 ? "Mở đường dẫn điều khiển in trong cửa sổ máy chủ một lần." : error.message;
+    if (error.name === "NetworkError") {
+      $("smeta").append(" ", el("button", { type: "button", onclick: () => location.reload() }, "Tải lại phiên"));
+    }
     document.body.classList.add("lab-failed");
     return;
   }

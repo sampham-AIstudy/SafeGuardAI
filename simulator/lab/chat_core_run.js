@@ -18,6 +18,7 @@ const clock = (ns) => (ns ? `t${ns}` : "?");
   const status = { status: "theo_kip", kind: "thu", through: 4 };
   const last = { tin: "m1", ban: 2, moc: 4 };
   assert.match(C.guardText(null), /Chưa rõ/);
+  assert.match(C.guardText({ status: "offline", failure: "Máy chủ gặp lỗi" }), /Máy chủ gặp lỗi/);
   assert.match(C.guardText({ status: "loi", errorAt: 8 }), /lỗi ở mốc 8/);
   assert.equal(C.unindexed({ tin: [last] }, []).size, 1);
   assert.equal(C.unindexed({ tin: [{ ...last, ban: 3 }] }, [last]).size, 1);

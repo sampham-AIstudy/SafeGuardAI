@@ -14,6 +14,7 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
 from simulator.lab.lab_thu import LABEL as TEST_LABEL, TestProcessor
 from simulator.lab.session import SAFEGUARD, Refused, _dumps
@@ -190,6 +191,21 @@ def gate_event(event: dict, moc: int, view: list) -> dict:
     return out
 
 
+PROCESSOR_ZONE = timezone(timedelta(hours=7))
+
+
+def processor_minute(stamp: str) -> str:
+    """Project only the delivered clock, leaving the original offset and precision in the session."""
+    source = datetime.fromisoformat(stamp)
+    try:
+        local = source.astimezone(PROCESSOR_ZONE)
+    except OverflowError:
+        # A valid file at either calendar limit can cross year 1 or 9999 in this zone.
+        limit = datetime.min if source.year == 1 else datetime.max
+        local = limit.replace(tzinfo=PROCESSOR_ZONE)
+    return local.isoformat(timespec="minutes")
+
+
 def processor_order(events, moc, event, view, times):
     """Keep platform offsets for navigation only. Receipts must not change the processor's IDs."""
     order = {}
@@ -201,7 +217,7 @@ def processor_order(events, moc, event, view, times):
         if key in row:
             source = row[key]
             if source in times and row.get("loai") != "mo_hoi_thoai":
-                row["luc"] = times[source]
+                row["luc"] = processor_minute(times[source])
             row[key] = f"p{order[int(source[1:])]}"
         if "moc_thu_hoi" in row:
             row["moc_thu_hoi"] = order[row["moc_thu_hoi"]]

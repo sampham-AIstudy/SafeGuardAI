@@ -44,6 +44,8 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 3. Phiên ba người có hai cuộc riêng. Vai A chọn nhắn với B hoặc C và có thể chuyển tiếp giữa hai cuộc. Ở màn hình nhỏ, hàng “Nhắn với” dùng để đổi cuộc. Chuyển tiếp cần phiên ba người.
 4. Chat hỗ trợ ảnh, tệp, tin thoại, trả lời, sửa, thu hồi và xem trước đường dẫn. Trang xem trước là trang của Lab, không mở trang thật. Khi thu hồi, hai vai mất nội dung trong Chat nhưng Safeguard vẫn giữ nội dung kèm dấu thu hồi.
 
+**Khi mất kết nối.** Giữ nguyên trang và nội dung đang nhập, đợi máy chủ hoạt động lại rồi bấm lại thao tác vừa làm. Dùng **Tải lại danh sách** nếu danh sách chưa hiện, **Kiểm tra lại** nếu vừa chọn tệp, hoặc **Thử lại** nếu bảng giờ chưa tải được. Nếu đang chỉnh giờ, bấm **Lưu** lại. Khi chưa nhận được xác nhận, bấm lại với cùng nội dung trong cùng biểu mẫu hoặc hộp đang mở sẽ dùng lại mã yêu cầu để tránh tạo trùng phiên hoặc tin chuyển tiếp. Đổi nội dung, đóng hộp rồi mở lại hay tải lại trang có thể bắt đầu yêu cầu mới.
+
 **Tin chưa xem.** Số bên cạnh tên một vai khác cộng các tin đến chưa xem trong mọi cuộc của vai đó. Trên chín tin, nút ghi “9+”. Đổi vai khi đang thu âm sẽ dừng thu. Quay lại vai cũ để nghe thử, gửi hoặc hủy.
 
 **Nháp.** Nếu trình duyệt cho lưu trong thẻ, tải lại vẫn giữ chữ, tin đang trả lời và ô đang sửa, tách riêng theo phiên, vai và cuộc. Tệp chỉ còn tên để chọn lại. Tin thoại phải thu lại. Chat không tự gửi nháp. Nếu tải lại khi chưa nhận được xác nhận, bấm gửi lại với đúng nội dung và tệp cũ sẽ dùng lại mã yêu cầu để tránh gửi hai lần. Khi gửi thành công, nháp đã gửi được xóa. Đóng thẻ có thể mất nháp.

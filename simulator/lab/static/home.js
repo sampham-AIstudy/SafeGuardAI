@@ -24,7 +24,8 @@ async function loadSessions() {
   } catch (error) {
     list.replaceChildren(el("li", { class: "empty small" }, error.status === 403
       ? "Cần quyền điều khiển Lab: mở đường dẫn điều khiển in trong cửa sổ máy chủ một lần."
-      : `Không tải được danh sách phiên: ${error.message}`));
+      : [`Không tải được danh sách phiên: ${error.message} `,
+        el("button", { type: "button", onclick: loadSessions }, "Tải lại danh sách")]));
     document.getElementById("new").querySelector("button[type=submit]").disabled = error.status === 403;
     return;
   }
@@ -47,6 +48,7 @@ function kindChanged() {
 }
 document.getElementById("kind").addEventListener("change", kindChanged);
 
+const createBody = retryBody();
 let creating = false;
 document.getElementById("new").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -63,10 +65,12 @@ document.getElementById("new").addEventListener("submit", async (event) => {
   button.disabled = true;
   button.textContent = "Đang tạo…";
   try {
-    const created = await api("/api/phien", body, { retries: 0 });
+    const created = await api("/api/phien", createBody(body), { retries: 0 });
     location.href = created.lab;
   } catch (error) {
-    toast("Không tạo được phiên: " + error.message);
+    toast(error.name === "NetworkError"
+      ? "Mất kết nối với Lab. Chưa rõ phiên đã tạo chưa. Khi có kết nối, giữ nguyên thông tin và bấm Tạo và vào Chat lần nữa."
+      : "Không tạo được phiên: " + error.message);
     creating = false;
     button.disabled = false;
     button.textContent = "Tạo và vào Chat";
@@ -94,7 +98,7 @@ function setupImport() {
   const dialog = byId("preview"), picker = byId("scenariofile"), confirm = byId("confirmopen");
   const error = byId("openerror"), summary = byId("summary"), again = byId("chooseagain");
   const date = stamp => stamp.slice(0, 10).split("-").reverse().join("/") + " " + stamp.slice(11, 16);
-  let body, version = 0;
+  let body, retryFile, version = 0;
   byId("openfile").onclick = again.onclick = () => picker.click();
   const cancel = byId("cancelopen");
   cancel.onclick = () => { if (!cancel.disabled) dialog.close(); };
@@ -102,12 +106,17 @@ function setupImport() {
   dialog.onclose = () => {
     if (dialog.open) return; // A new file was selected before the old close event arrived.
     version++;
-    body = null;
+    body = retryFile = null;
   };
   picker.onchange = async () => {
     const file = picker.files[0];
     if (!file) return;
     picker.value = "";
+    return checkFile(file);
+  };
+  async function checkFile(file) {
+    retryFile = null;
+    confirm.textContent = "Mở phiên";
     const check = ++version;
     confirm.disabled = true;
     body = null;
@@ -134,10 +143,18 @@ function setupImport() {
       if (check !== version) return;
       summary.textContent = "Chưa tạo phiên.";
       error.textContent = e.message;
+      if (e.name === "NetworkError") {
+        retryFile = file;
+        confirm.textContent = "Kiểm tra lại";
+        confirm.disabled = false;
+      }
     }
-  };
+  }
   confirm.onclick = async () => {
-    if (!body || confirm.disabled) return;
+    if (confirm.disabled) return;
+    if (retryFile) return checkFile(retryFile);
+    if (!body) return;
+    error.textContent = "";
     confirm.disabled = again.disabled = cancel.disabled = true;
     try {
       location.href = (await api("/api/kich_ban/mo", body)).lab;

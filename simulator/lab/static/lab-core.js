@@ -534,12 +534,13 @@ const LabCore = (() => {
     ];
   }
 
-  // Plain words for a failed request: HTTP status when the server answered, otherwise a lost connection.
+  // Distinguish a server response from a timeout, a lost connection or invalid data.
   function failText(error) {
     if (error && error.code === "khong_co_phien_ban_quyen") return "phản hồi thiếu hoặc mâu thuẫn số kiểm nguồn";
     if (error && error.name === "TimeoutError") return "máy chủ không trả lời kịp";
     if (error && error.status) return `máy chủ trả lỗi HTTP ${error.status}${error.code ? ` (${error.code})` : ""}`;
-    return "mất kết nối tới máy chủ";
+    if (error?.name === "NetworkError" || error?.name === "TypeError") return "mất kết nối tới máy chủ";
+    return "không đọc được phản hồi của Lab";
   }
 
   const PREVIEW_BLOCKED = {

@@ -41,6 +41,14 @@ module.exports = async function scenarioChecks() {
     if (type === "keydown") escape = fn;
   } } });
   vm.runInContext(source("common.js"), shared);
+  // Exercise the real transport, including failures before and after the response headers.
+  shared.setTimeout = fn => fn();
+  shared.fetch = async () => { throw new TypeError("Failed to fetch"); };
+  await assert.rejects(shared.api("/api/phien"), /Mất kết nối/);
+  shared.fetch = async () => ({ ok: true, json: async () => { throw new TypeError("network"); } });
+  await assert.rejects(shared.api("/api/phien"), /Mất kết nối/);
+  shared.fetch = async () => ({ ok: true, json: async () => { throw new SyntaxError("bad JSON"); } });
+  await assert.rejects(shared.api("/api/phien"), /phản hồi/);
   env.guardScenarioDialog = shared.guardScenarioDialog;
   vm.runInContext(source("scenario.js"), env);
   env.setupScenario("demo", { phien: { ten: "Demo" }, core: {}, kich_ban: { buoc: 0, tong: 6 } }, (...args) => jumps.push(args));
@@ -58,7 +66,15 @@ module.exports = async function scenarioChecks() {
   assert.equal(env.scenarioFilename(".."), "hoi-thoai.json");
   assert.equal(env.scenarioFilename("Chào\u202e?.JSON"), "Chào__.json");
   assert.ok(Buffer.byteLength(env.scenarioFilename("🌙".repeat(80))) <= 255);
+  const fakeApi = env.api;
+  env.api = shared.api;
+  shared.fetch = async () => { throw new TypeError("Failed to fetch"); };
   await get("savefile").onclick();
+  assert.match(get("saveerror").textContent, /Mất kết nối/);
+  assert.equal(get("download").textContent, "Thử lại");
+  env.api = fakeApi;
+  await get("download").onclick();
+  assert.equal(get("download").textContent, "Lưu");
   const rows = get("times").children;
   assert.equal(rows[1].children[0].children[0], "2. Mây trả lời tin 1");
   assert.equal(rows[4].children[0].children[0], "5. Bút thu hồi tin 4");
@@ -127,15 +143,18 @@ module.exports = async function scenarioChecks() {
 
   // Exercise the save path, including the actual lifetime passed to the toast timer.
   let duration;
-  Object.assign(shared, { el, setTimeout: (_, ms) => { duration = ms; } });
+  Object.assign(shared, { el, setTimeout: (fn, ms) => { if (ms < 2000) fn(); else duration = ms; } });
   shared.document.getElementById = get;
   Object.assign(env, { toast: shared.toast, Blob, URL: { createObjectURL: () => "blob:test" } });
   await get("savefile").onclick();
   const posts = [];
-  env.api = async (_, body) => {
-    posts.push(body.gio);
-    if (posts.length === 1) throw new TypeError("Failed to fetch");
-    return doc;
+  env.api = shared.api;
+  let failure = "offline";
+  shared.fetch = async (_, init) => {
+    posts.push(JSON.parse(init.body).gio);
+    if (failure === "offline") throw new TypeError("Failed to fetch");
+    if (failure) return { ok: false, status: 400, json: async () => ({ loi: failure }) };
+    return { ok: true, json: async () => doc };
   };
   change(1, "Ngày", "31/2/2026");
   await get("download").onclick();
@@ -146,8 +165,15 @@ module.exports = async function scenarioChecks() {
   assert.match(get("saveerror").textContent, /kết nối/);
   assert.ok(get("schedule").open && !get("download").disabled);
   assert.equal(posts[0][0], "2026-01-06T09:10");
+  failure = "Bước 2 sớm hơn bước 1.";
+  const before = posts.length;
+  await get("download").onclick();
+  assert.equal(posts.length, before + 1);
+  assert.equal(get("saveerror").textContent, failure);
+  assert.ok(get("schedule").open);
+  failure = null;
   const saving = get("download").onclick();
-  assert.deepEqual(posts[1], posts[0]);
+  assert.ok(posts.every(p => JSON.stringify(p) === JSON.stringify(posts[0])));
   escape({ key: "Escape", preventDefault() {} });
   assert.ok(get("schedule").open);
   await saving;
@@ -155,11 +181,14 @@ module.exports = async function scenarioChecks() {
   assert.equal(duration, 10000);
 
   // Press Escape while the file import is in flight and again after a failed request.
-  let failOpen;
+  let serial = 0;
+  shared.crypto = { randomUUID: () => String(++serial) };
+  let failOpen, create;
+  get("new").addEventListener = (type, fn) => { if (type === "submit") create = fn; };
   const home = vm.createContext({
     el, TextDecoder, location: {}, guardScenarioDialog: shared.guardScenarioDialog,
     document: { getElementById: get, querySelectorAll: () => [] },
-    keepOpen() {}, uiStore() {}, requestId: () => "demo",
+    keepOpen() {}, uiStore() {}, requestId: () => "demo", toast() {}, retryBody: shared.retryBody,
     api: async path => {
       if (path.endsWith("/mo")) return new Promise((_, reject) => { failOpen = reject; });
       if (path.endsWith("/kiem")) return { nguoi: doc.nguoi, tu: doc.su_kien[0].luc, den: doc.su_kien.at(-1).luc };
@@ -168,13 +197,32 @@ module.exports = async function scenarioChecks() {
   });
   get("new").elements = { ten2: {} };
   vm.runInContext(source("home.js"), home);
+  const requests = [];
+  const originalApi = home.api;
+  home.api = async (_, body) => { requests.push(body.ma_yeu_cau); throw new TypeError("offline"); };
+  const field = value => ({ value });
+  const elements = { kieu: field("2"), ten: field(""), ten0: field("A"), ten1: field("B"),
+    bv0: { checked: true }, bv1: { checked: false }, tick_ms: field("500"), tre: field("1") };
+  const submit = () => create({ preventDefault() {}, target: { elements }, submitter: {} });
+  await submit();
+  await submit();
+  elements.ten.value = "Khác";
+  await submit();
+  assert.ok(requests[0] && requests[0] === requests[1] && requests[1] !== requests[2]);
+  home.api = originalApi;
   get("scenariofile").files = [{ name: "bad.json", arrayBuffer: () => Buffer.from([255]) }];
   await get("scenariofile").onchange();
   assert.match(get("openerror").textContent, /Hãy chọn tệp đã lưu bằng nút Lưu thành tệp\./);
   escape({ key: "Escape", preventDefault() {} });
   assert.ok(!get("preview").open);
   get("scenariofile").files = [{ name: "demo.json", arrayBuffer: () => Buffer.from(JSON.stringify(doc)) }];
+  home.api = shared.api;
+  shared.fetch = async () => { throw new TypeError("Failed to fetch"); };
   await get("scenariofile").onchange();
+  assert.equal(get("confirmopen").textContent, "Kiểm tra lại");
+  home.api = originalApi;
+  await get("confirmopen").onclick();
+  assert.equal(get("confirmopen").textContent, "Mở phiên");
   get("preview").onclose(); // The previous dialog's close arrives after the new file is ready.
   const opening = get("confirmopen").onclick();
   assert.equal(typeof failOpen, "function");

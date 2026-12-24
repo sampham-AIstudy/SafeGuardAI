@@ -194,6 +194,7 @@ assert.equal(C.cutAt(null), null);
 }
 
 // A bounded request that ran out of time is reported as such, not as a lost connection.
+assert.doesNotMatch(C.failText(new SyntaxError("bad JSON")), /kết nối/);
 assert.equal(C.failText(Object.assign(new Error("t"), { name: "TimeoutError" })), "máy chủ không trả lời kịp");
 assert.equal(C.failText(new TypeError("Failed to fetch")), "mất kết nối tới máy chủ");
 
@@ -274,7 +275,7 @@ async function labStatus() {
   assert.equal(span.textContent, "Chưa rõ đã kiểm tra đến đâu.");
 
   run("S.ix = null; refreshProgress()");
-  page.labFetch = async () => { throw new TypeError("offline"); };
+  page.labFetch = async () => { throw Object.assign(new Error("Mất kết nối với Lab."), { name: "NetworkError" }); };
   await page.pollCore();
   assert.equal(span.textContent, "theo kịp");
   await page.pollCore();
@@ -285,6 +286,10 @@ async function labStatus() {
   await page.pollCore();
   assert.equal(span.textContent, "theo kịp");
   assert.match(target.title, /theo kịp/);
+  page.labFetch = async () => { throw Object.assign(new Error("Máy chủ gặp lỗi"), { status: 500 }); };
+  await page.pollCore();
+  await page.pollCore();
+  assert.match(span.textContent, /Máy chủ gặp lỗi/);
 }
 
 // ---- #8993 finding 3: send only to the conversation on screen ----
