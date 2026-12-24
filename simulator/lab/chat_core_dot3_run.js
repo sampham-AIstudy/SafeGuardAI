@@ -15,6 +15,12 @@ const load = (names) => {
 const C = vm.runInContext("ChatCore", load(["chat-core.js"]));
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
+assert.equal(C.unreadCount({ cac_hoi_thoai: [{ chua_xem: 1 }, { chua_xem: 2 }] }), 3);
+assert.equal(C.unreadCount({ tin: [
+  { da_bao: [] }, { da_bao: ["nhan"] }, { da_bao: ["nhan", "doc"] },
+  { cua_toi: true, da_bao: [] }, { thu_hoi: true, da_bao: [] }, {},
+] }), 2);
+
 // Conversation list
 const conv = (id, last, extra = {}) => ({ id, ban: { id: "B", ten: "Sỏi" }, tin_cuoi: last, chua_xem: 0, can_bao_nhan: [], canh_bao: false, ...extra });
 assert.equal(C.conversationPreview(conv("hoi-thoai-1", null), "A"), "Chưa có tin nào");

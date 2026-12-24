@@ -84,7 +84,7 @@ function frameFor(pid) {
   if (frame) return frame;
   const role = S.lab.vai[pid];
   const conv = ui.get("conv:" + pid, null);
-  frame = el("iframe", { class: "chat-frame", title: `Chat của ${role.ten}`, dataset: { vai: pid },
+  frame = el("iframe", { class: "chat-frame", hidden: pid !== S.vai, title: `Chat của ${role.ten}`, dataset: { vai: pid },
     src: `${role.chat}?nhung=1${coreShown() ? "&core=1" : ""}${conv ? "#" + encodeURIComponent(conv) : ""}` });
   frame.addEventListener("load", () => {
     frame.dataset.ready = "1";
@@ -114,7 +114,7 @@ function showRole(pid, { quiet = false } = {}) {
   const changed = pid !== S.vai;
   S.vai = pid;
   ui.set("vai", pid);
-  frameFor(pid);
+  for (const id of Object.keys(S.lab.vai)) frameFor(id);
   syncActive();
   renderRoles();
   writeUrl();
@@ -122,6 +122,7 @@ function showRole(pid, { quiet = false } = {}) {
   if (changed && !quiet) announce(`Đang đóng vai ${nameOf(pid)}`);
 }
 
+const unread = new Map();
 let coreFailures = 0;
 const chatProgress = () => C.chatProgress(S.core, !!S.denied || coreFailures >= 2);
 function renderRoles() {
@@ -131,10 +132,14 @@ function renderRoles() {
   const next = el("div", { class: "role-list", id: "roles" }, order.map((pid) => {
     const p = people().find((x) => x.id === pid);
     const on = pid === S.vai;
+    const count = on ? 0 : unread.get(pid) || 0;
+    const protection = p.bao_ve ? (live ? " · được Safeguard bảo vệ" : " · vai cần bảo vệ, chưa có Core") : " · không được bảo vệ";
+    const title = `Đóng vai ${p.ten}${protection}${count ? ` · ${count} tin chưa xem` : ""}`;
     return el("button", { type: "button", class: `role${on ? " on" : ""}`, "aria-pressed": String(on), dataset: { vai: pid },
-      title: `Đóng vai ${p.ten}${p.bao_ve ? (live ? " · được Safeguard bảo vệ" : " · vai cần bảo vệ, chưa có Core") : " · không được bảo vệ"}`, onclick: () => showRole(pid) },
+      title, "aria-label": title, onclick: () => showRole(pid) },
     el("span", { class: `avatar ${pid}`, "aria-hidden": "true" }, p.ten.slice(0, 1).toUpperCase()),
-    el("span", { class: "role-name" }, p.ten), live && p.bao_ve ? icon("shield", "được bảo vệ") : null);
+    el("span", { class: "role-name" }, p.ten), live && p.bao_ve ? icon("shield", "được bảo vệ") : null,
+    count ? el("span", { class: "unread-count", "aria-hidden": "true" }, count > 9 ? "9+" : String(count)) : null);
   }));
   replaceKeepingPlace(box, next);
 }
@@ -151,7 +156,11 @@ window.addEventListener("message", (event) => {
   const pid = [...frames].find(([, f]) => f.contentWindow === event.source)?.[0];
   if (!pid) return;
   const data = event.data || {};
-  if (data.type === "lab-chat" && typeof data.hoi_thoai === "string") { ui.set("conv:" + pid, data.hoi_thoai); if (pid === S.vai) renderOverview(); }
+  if (data.type === "lab-unread" && Number.isSafeInteger(data.count) && data.count >= 0) {
+    unread.set(pid, data.count);
+    if (pid !== S.vai) renderRoles();
+  }
+  else if (data.type === "lab-chat" && typeof data.hoi_thoai === "string") { ui.set("conv:" + pid, data.hoi_thoai); if (pid === S.vai) renderOverview(); }
   else if (data.type === "lab-inspector" && pid === S.vai && typeof data.tin === "string") openAtTin(data.tin, Number.isFinite(data.ban) ? data.ban : null);
   else if (data.type === "lab-moc-chon" && pid === S.vai && Number.isInteger(data.moc) && overview()) showMoc(data.moc);
   else if (data.type === "lab-esc" && pid === S.vai) { if (S.ret) goBack(); }

@@ -357,6 +357,11 @@ var ChatCore = (function () {
     }, { once: true });
   }
 
-  return { measureVoice, readDraft, retryId, guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
+  function unreadCount(state) {
+    if (state.cac_hoi_thoai) return state.cac_hoi_thoai.reduce((n, c) => n + c.chua_xem, 0);
+    return state.tin.filter(m => !m.cua_toi && !m.thu_hoi && m.da_bao && !m.da_bao.includes("doc")).length;
+  }
+
+  return { unreadCount, measureVoice, readDraft, retryId, guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
     micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardBody, cardBasis, recallNote };
 })();

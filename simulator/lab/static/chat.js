@@ -51,7 +51,9 @@ let switchError = null;        // Why the chosen conversation has not loaded yet
 let refreshSeq = 0;            // Order of state requests; an answer older than one already applied is dropped.
 let appliedSeq = 0;
 let pollingConv;               // Conversation whose timed poll is still in flight (slow network: no pile-up).
-const onScreen = () => document.visibilityState === "visible" && embedActive;
+let lastUnread = null;
+const acting = () => !EMBED || (embedActive && !window.frameElement?.hidden && document.visibilityState === "visible");
+const onScreen = () => document.visibilityState === "visible" && acting();
 if (EMBED) document.documentElement.classList.add("embedded");
 function toLab(message) {
   if (EMBED) window.parent.postMessage(message, location.origin);
@@ -105,6 +107,13 @@ async function refresh() {
   // already applied (e.g. a request from before the user left this conversation and came back).
   if (!ChatCore.freshAnswer(asked, conv, seq, appliedSeq)) return;
   appliedSeq = seq;
+  if (EMBED) {
+    const count = ChatCore.unreadCount(next);
+    if (lastUnread !== count) toLab({ type: "lab-unread", count });
+    lastUnread = count;
+    // Until first shown a role needs only its count, no media, focus or receipts.
+    if (!state && !acting()) return;
+  }
   switchError = null;
   const initial = !state;
   state = next;
@@ -187,10 +196,12 @@ window.addEventListener("message", (event) => {
   if (data.type === "lab-hien") {
     const was = embedActive;
     embedActive = data.active === true;
-    if (embedActive && !was && state) {
-      lastSignature = "";
-      render();
-      showEditor();
+    if (!embedActive && was) {
+      if (rec?.stage === "xin_quyen") cancelRecording();
+      if (rec?.stage === "dang_thu") stopRecording();
+    }
+    if (embedActive && !was) {
+      if (state) { lastSignature = ""; render(); showEditor(); }
       refresh();
     }
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
@@ -1151,14 +1162,14 @@ function observeRows() {
 // Multiple tabs are safe because the server deduplicates by message, version, person and level.
 let receiptRetryAt = 0, receiptBackoff = 500;
 async function flushReceipts() {
-  if (!state || !feature("bien_nhan") || flushing || Date.now() < receiptRetryAt || !embedActive) return;
+  if (!state || !feature("bien_nhan") || flushing || Date.now() < receiptRetryAt || !acting()) return;
   // Inactive phase 3 chats acknowledge only versions in their loaded responses.
   const items = ChatCore.windowReceipts(state, seen, document.visibilityState === "visible", pending, otherViews);
   if (!items.length) return;
   flushing = true;
   try {
     for (const planned of ChatCore.receiptBatches(items, (state.gioi_han && state.gioi_han.bien_nhan_moi_lo) || 200)) {
-      if (!embedActive) break;   // The operator switched role while this batch was planned.
+      if (!acting()) break;   // The operator switched role while this batch was planned.
       const visible = document.visibilityState === "visible";
       const batch = planned.filter((i) => (visible || i.muc !== "doc") && !pending.has(`${i.tin}@${i.ban}:${i.muc}`));
       if (!batch.length) continue;
@@ -1166,7 +1177,7 @@ async function flushReceipts() {
       keys.forEach((k) => pending.add(k));
       let result;
       try {
-        result = await api(`${BASE}/bien_nhan`, { muc: batch, tab: TAB, hien_thi: document.visibilityState, tieu_diem: document.hasFocus() }, { retries: 1 });
+        result = await api(`${BASE}/bien_nhan`, { muc: batch, tab: TAB, hien_thi: document.visibilityState, tieu_diem: document.hasFocus() }, { retries: EMBED ? 0 : 1 });
       } catch (error) {
         keys.forEach((k) => pending.delete(k));
         receiptRetryAt = Date.now() + receiptBackoff;
@@ -1424,7 +1435,7 @@ function micFailed(name) {
 }
 
 async function startRecording() {
-  if (rec && rec.stage !== "loi") return;
+  if (!onScreen() || (rec && rec.stage !== "loi")) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") { micFailed("khong_ho_tro"); return; }
   const mine = { stage: "xin_quyen" };
   rec = mine;
@@ -1438,7 +1449,11 @@ async function startRecording() {
     if (rec === mine) micFailed(error.name || "loi");
     return;
   }
-  if (rec !== mine) { stream.getTracks().forEach((t) => t.stop()); return; }   // Canceled while requesting permission.
+  if (rec !== mine || !onScreen()) {
+    stream.getTracks().forEach((t) => t.stop());
+    if (rec === mine) cancelRecording();
+    return;
+  }   // Canceled while requesting permission.
   mine.stream = stream;
   const chunks = [];
   try {

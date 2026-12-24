@@ -185,18 +185,19 @@ assert.deepEqual(CP.receiptsToRetry(null), []);
 
 // Run the actual keyboard and scroll handlers with a small event surface.
 // Layout, paint and real focus are checked separately in a browser.
-function chatPage() {
+function chatPage(embedded = false) {
   const handlers = {};
   const node = { addEventListener() {} };
   const page = vm.createContext({
-    ChatCore: C, crypto: {}, location: { pathname: "/chat/test", hash: "" },
+    ChatCore: C, crypto: {}, location: { pathname: "/chat/test", hash: "", search: "?nhung=1" }, URLSearchParams,
     window: node, document: {
-      visibilityState: "visible", addEventListener(type, fn) { handlers[type] = fn; },
+      documentElement: { classList: { add() {} } }, visibilityState: "visible", addEventListener(type, fn) { handlers[type] = fn; },
       getElementById: () => node, querySelector: selector => selector === ".lightbox" ? null : node,
     },
     CSS: { escape: String }, uiStore: () => ({}), setInterval() {}, api: () => new Promise(() => {}),
   });
-  page.window.parent = page.window;
+  page.window.parent = embedded ? {} : page.window;
+  page.window.frameElement = { hidden: embedded };
   const evaluate = code => vm.runInContext(code, page);
   evaluate(fs.readFileSync(path.join(__dirname, "static", "chat.js"), "utf8"));
   return { page, node, handlers, evaluate };
@@ -225,6 +226,17 @@ function chatPage() {
   page.confirm = () => true;
   evaluate('withdraw("m1")');
   assert.equal(calls, 1);
+}
+
+{
+  const { evaluate, page } = chatPage(true);
+  assert.equal(evaluate("acting()"), false);
+  // Even before the parent's deactivation message arrives, a hidden frame cannot act.
+  assert.equal(evaluate("embedActive = true; acting()"), false);
+  page.window.frameElement.hidden = false;
+  assert.equal(evaluate("acting()"), true);
+  page.document.visibilityState = "hidden";
+  assert.equal(evaluate("acting()"), false);
 }
 
 async function cardReports() {
