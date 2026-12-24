@@ -114,7 +114,7 @@ Không thuộc riêng phần nào: trang Tầm nhìn, kho mã, sao lưu và môi
 
 | Mã | Việc | Mức | Cần có trước | Tình trạng |
 |---|---|---|---|---|
-| [D5](docs/audit-2026-12-24.md#d5) | Bản sao lưu nằm cùng ổ đĩa với dự án | Nặng* | Không | Bỏ qua: chủ dự án không cần giữ các phần chỉ có trên máy (#10083) |
+| [D5](docs/audit-2026-12-24.md#d5) | Bản sao lưu nằm cùng ổ đĩa với dự án | Nặng* | Không | Bỏ qua: chủ dự án thấy không cần sao lưu thêm (#10083) |
 | [D1](docs/audit-2026-12-24.md#d1) | Trang Tầm nhìn còn dùng nghĩa cũ của "Lab" | Vừa* | Không | Xong (`ce15598`) |
 | [D4](docs/audit-2026-12-24.md#d4) | Kho mã đang công khai, chưa có giấy phép | Vừa* | Chủ dự án quyết công khai và giấy phép | Để sau (#10083) |
 | [D6](docs/audit-2026-12-24.md#d6) | Một số môi trường chạy có thể không dựng lại y hệt | Nhẹ* | Không | Để sau (#10083) |
