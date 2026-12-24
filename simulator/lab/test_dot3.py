@@ -444,8 +444,17 @@ class Http(unittest.TestCase):
         original = self.call(chat + "/gui", body)[1]
         duplicate = {**original, "trung_yeu_cau": True}
         self.assertEqual(self.call(chat + "/gui", body)[1], duplicate)
+        # A is the recipient, C is outside the thread. Neither may learn of
+        # B's withdrawal by replaying B's request ID.
+        others = {role: created["vai"][role]["api"] + "/gui" for role in ("A", "C")}
+        before = {role: self.call(url, body) for role, url in others.items()}
         self.assertEqual(self.call(chat + "/thu_hoi", {"tin": original["tin"], "ma_yeu_cau": "recall"})[0], 200)
         self.assertEqual(self.call(chat + "/gui", body)[1], {**duplicate, "da_thu_hoi": True})
+        for role, url in others.items():
+            with self.subTest(role=role):
+                response = self.call(url, body)
+                self.assertNotIn("da_thu_hoi", response[1])
+                self.assertEqual(response, before[role])
         self.assertEqual(len(self.call(chat + "/trang_thai")[1]["tin"]), 1)
         self.assertEqual(self.call(chat + "/gui", {**body, "ma_yeu_cau": "next"})[1]["tin"], "m2")
 
