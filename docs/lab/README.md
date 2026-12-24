@@ -50,6 +50,8 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 
 Nếu máy chủ đã lưu tin nhưng phản hồi bị mất và tin đó đã bị thu hồi, lần bấm Gửi lại đầu tiên giữ nguyên nháp và báo tin trước đã thu hồi. Chỉ khi bấm Gửi thêm lần nữa, Chat mới tạo tin mới.
 
+Với tin thoại, nếu vẫn ở màn hình nghe lại, bạn có thể nghe bản ghi sau khi Chat báo tin trước đã thu hồi. Bấm **Gửi tin thoại** thêm lần nữa để gửi bản ghi thành một tin mới. Tải lại trang vẫn làm mất bản ghi.
+
 **Bàn phím.** Nếu có tin đến khi đang mở trình đơn ⋯, bấm Esc để quay về nút ⋯. Dùng nút “Tin mới” để trở về cuối danh sách.
 
 Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB mỗi tin, 200 MiB mỗi phiên. Phiên dạng cũ nhất chỉ nhận 1 tệp mỗi tin.

@@ -360,4 +360,35 @@ async function draftRetry() {
   assert.equal(chat.node.value, "draft C");
 }
 
-Promise.all([cardReports(), draftRetry()]).then(() => process.stdout.write("chat-core: OK\n"));
+async function voiceRetry() {
+  const { page, evaluate } = chatPage();
+  const attempts = [], notes = [], revoked = [];
+  let id = 0;
+  page.requestId = () => String(++id);
+  page.toast = message => notes.push(message);
+  page.URL = { revokeObjectURL: url => revoked.push(url) };
+  page.renderRecorder = page.render = page.toEnd = () => {};
+  page.readBase64 = async () => "YQ==";
+  page.act = async (path, body) => {
+    assert.equal(path, "gui");
+    assert.equal(body.tep[0].nguon, "ghi_am");
+    attempts.push(body.ma_yeu_cau);
+    if (attempts.length === 1) return null;
+    if (attempts.length === 2) return { tin: "m1", trung_yeu_cau: true, da_thu_hoi: true };
+    return { tin: "m2" };
+  };
+  evaluate('state = {tin: []}; rec = {stage: "nghe_lai", audio: {}, url: "blob:test", blob: {type: "audio/ogg"}}');
+  const preview = evaluate("rec.audio");
+  await page.sendVoice();
+  await Promise.all([page.sendVoice(), page.sendVoice()]);
+  assert.deepEqual(attempts, ["1", "1"]);
+  assert.deepEqual(revoked, [], "keep the recording playable after a recalled duplicate");
+  assert.equal(evaluate("rec?.audio"), preview);
+  assert.match(notes.at(-1), /thu hồi.*Bản ghi.*Gửi tin thoại/);
+  await page.sendVoice();
+  assert.deepEqual(attempts, ["1", "1", "2"]);
+  assert.deepEqual(revoked, ["blob:test"]);
+  assert.equal(evaluate("rec"), null);
+}
+
+Promise.all([cardReports(), draftRetry(), voiceRetry()]).then(() => process.stdout.write("chat-core: OK\n"));

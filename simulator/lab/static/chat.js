@@ -383,6 +383,11 @@ async function sendDraft(path, body) {
   return result;
 }
 
+// A duplicate confirms the previous send, even when the refresh after it failed.
+function recalledRetry(result) {
+  return result?.trung_yeu_cau && (result.da_thu_hoi || state.tin.some(m => m.tin === result.tin && m.thu_hoi));
+}
+
 // The chosen conversation is not loaded yet: show its name and draft, nothing from the previous one,
 // and keep sending closed until its state arrives.
 function renderSwitching() {
@@ -1332,9 +1337,7 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
     if (target.hoi_thoai) body.hoi_thoai = target.hoi_thoai;   // The conversation on screen, never one still loading.
     rememberDraft();
     const result = await sendDraft("gui", body);
-    // A replay acknowledges the old send, even after withdrawal.
-    // Its request ID is now retired. Only another explicit submit may create a new message.
-    if (result?.trung_yeu_cau && (result.da_thu_hoi || state.tin.some(m => m.tin === result.tin && m.thu_hoi))) {
+    if (recalledRetry(result)) {
       toast("Tin trước đã gửi rồi thu hồi. Nháp vẫn còn. Bấm Gửi lần nữa để gửi thành tin mới.", "info");
       return;
     }
@@ -1586,6 +1589,12 @@ async function sendVoice() {
   const result = await act("gui", { ...body, ma_yeu_cau: current.request });
   sending = false;
   if (result && rec === current) {
+    if (recalledRetry(result)) {
+      current.request = null;
+      renderRecorder();
+      toast("Tin thoại trước đã gửi rồi thu hồi. Bản ghi vẫn còn. Bấm Gửi tin thoại lần nữa để gửi thành tin mới.", "info");
+      return;
+    }
     URL.revokeObjectURL(current.url);
     rec = null;
     replyTo = null;
