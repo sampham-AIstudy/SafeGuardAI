@@ -91,6 +91,8 @@ Các đường dưới đây nối sau `/api/chat/{token}`. Mọi thao tác ghi 
 | `GET /trang_thai` | Bỏ `tin[].doc_duoc`, `tin[].quyen_phan`, `tin[].tra_loi.safeguard_doc_duoc`. Giữ `tin[].phan` là các phần thực, rỗng khi thu hồi. Không suy ra bị chặn vì thiếu cờ. |
 | `POST /quyen` | Đã đóng, trả 410 `quyen_doc_da_bo` kể cả phiên cũ. Không tạo mốc. |
 
+Khi người gửi gọi lại `POST /gui` với mã yêu cầu của tin đã thu hồi, phản hồi có `trung_yeu_cau=true` và `da_thu_hoi=true`. Chat giữ nháp, báo tin cũ đã thu hồi và bỏ mã yêu cầu cũ. Lần bấm Gửi kế tiếp dùng mã mới. Không sửa kết quả đã lưu hay tạo mốc cho lần gọi trùng.
+
 - Bỏ cờ ở ô soạn, nháp, khay tệp, ghi âm, tin đã gửi, trích dẫn và hộp chuyển tiếp. `/gui`, `/sua`, `/chuyen_tiep` trả 400 `quyen_doc_da_bo` nếu có một trong `quyen`, `doc_duoc`, `quyen_phan`, `quyen_chon`, `safeguard_doc_duoc` ở cấp ngoài, kể cả giá trị đúng, rỗng hoặc null. Áp dụng cả cho từng tệp tải lên ở `/gui`. Không tự gửi lại bỏ cờ nếu người dùng vừa chọn chặn trên giao diện cũ.
 - Kết quả gửi và chuyển tiếp bỏ bản đồ quyền `phan` và `quyen_chon`, kể cả khi lặp lại yêu cầu cũ. Mã yêu cầu của thao tác quyền đã lưu trả 409 `ma_yeu_cau_da_dung` nếu dùng lại cho tin. Chọn phần cũ bị chặn khi chuyển tiếp trả 409 `phan_cu_bi_chan`. Có thể chọn lại các phần khác. Giữ `phan_khong_ton_tai`, `tin_goc_da_doi`, `tin_goc_da_thu_hoi`, kiểm thành viên và mã lỗi tệp. Không còn kiểm `quyen_khong_hop_le` hay `quyen_khong_doi` cho thao tác mới.
 - Chỉ lịch sử cũ có `loai=quyen` và `doc_duoc`. `quyen_khi_den` chỉ có trên tin có lịch sử quyền. Giữ các dòng này để mốc khớp chi tiết, chỉ hiển thị dưới dạng lịch sử. Bỏ dòng diễn giải quyền tại mọi bước. Đổi `dau_vao.quyen_hien_hanh_den_moc` thành `dau_vao.so_su_kien_luc_xu_ly`, kể cả khi đọc bản ghi cũ.

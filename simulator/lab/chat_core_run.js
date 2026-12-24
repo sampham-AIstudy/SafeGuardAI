@@ -189,16 +189,18 @@ assert.deepEqual(CP.receiptsToRetry(null), []);
 
 // Run the actual keyboard and scroll handlers with a small event surface.
 // Layout, paint and real focus are checked separately in a browser.
-function chatPage(embedded = false) {
+function chatPage(embedded = false, storage = new Map()) {
   const handlers = {};
-  const node = { addEventListener() {} };
+  const node = { addEventListener(type, fn) { if (type === "submit") handlers.submit = fn; },
+    replaceChildren() {}, setAttribute() {}, removeAttribute() {} };
   const page = vm.createContext({
-    ChatCore: C, crypto: {}, location: { pathname: "/chat/test", hash: "", search: "?nhung=1" }, URLSearchParams,
+    ChatCore: C, crypto: require("node:crypto").webcrypto, TextEncoder,
+    location: { pathname: "/chat/test", hash: "", search: "?nhung=1" }, URLSearchParams,
     window: node, document: {
       documentElement: { classList: { add() {} } }, visibilityState: "visible", addEventListener(type, fn) { handlers[type] = fn; },
       getElementById: () => node, querySelector: selector => selector === ".lightbox" ? null : node,
     },
-    CSS: { escape: String }, uiStore: () => ({}), setInterval() {}, api: () => new Promise(() => {}),
+    CSS: { escape: String }, uiStore: () => storage, setInterval() {}, api: () => new Promise(() => {}),
   });
   page.window.parent = embedded ? {} : page.window;
   page.window.frameElement = { hidden: embedded };
@@ -278,4 +280,42 @@ async function cardReports() {
   assert.equal(attempts, 3, "skip a card that disappeared before paint");
 }
 
-cardReports().then(() => process.stdout.write("chat-core: OK\n"));
+async function draftRetry() {
+  const storage = new Map();
+  const first = chatPage(false, storage);
+  first.evaluate('conv = "ab"; text.value = "draft B"; rememberDraft(); conv = "ac"; text.value = "draft C"; rememberDraft()');
+  let id = 0;
+  const attempts = [], notes = [];
+  function reload() {
+    const { page, node, handlers, evaluate } = chatPage(false, storage);
+    evaluate('conv = "ab"; restoreDraft(conv); state = {hoi_thoai: conv, cac_hoi_thoai: [], tin: []}');
+    assert.equal(node.value, "draft B");
+    page.requestId = () => String(++id);
+    page.toast = message => notes.push(message);
+    page.setAttachment = page.render = page.toEnd = () => {};
+    page.act = async (path, body) => {
+      assert.equal(storage.get("draft:ab:gui")?.id, body.ma_yeu_cau, "save the request before sending");
+      attempts.push(body.ma_yeu_cau);
+      if (attempts.length === 1) return null; // Lost reply, followed by reload.
+      if (attempts.length === 2) {
+        // The state refresh can fail even though the duplicate reply arrived.
+        return { tin: "m1", trung_yeu_cau: true, da_thu_hoi: true };
+      }
+      return { tin: "m2" };
+    };
+    return { node, evaluate, send: () => handlers.submit({ preventDefault() {} }) };
+  }
+  await reload().send();
+  const chat = reload();
+  await Promise.all([chat.send(), chat.send()]);
+  assert.deepEqual(attempts, ["1", "1"]);
+  assert.equal(chat.node.value, "draft B", "a recalled duplicate must keep the draft");
+  assert.match(notes.at(-1), /thu hồi.*Gửi/);
+  await chat.send();
+  assert.deepEqual(attempts, ["1", "1", "2"]);
+  assert.equal(chat.node.value, "");
+  chat.evaluate('restoreDraft("ac")');
+  assert.equal(chat.node.value, "draft C");
+}
+
+Promise.all([cardReports(), draftRetry()]).then(() => process.stdout.write("chat-core: OK\n"));

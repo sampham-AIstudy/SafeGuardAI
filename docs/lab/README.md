@@ -48,6 +48,8 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 
 **Nháp.** Nếu trình duyệt cho lưu trong thẻ, tải lại vẫn giữ chữ, tin đang trả lời và ô đang sửa, tách riêng theo phiên, vai và cuộc. Tệp chỉ còn tên để chọn lại. Tin thoại phải thu lại. Chat không tự gửi nháp. Nếu tải lại khi chưa nhận được xác nhận, bấm gửi lại với đúng nội dung và tệp cũ sẽ dùng lại mã yêu cầu để tránh gửi hai lần. Khi gửi thành công, nháp đã gửi được xóa. Đóng thẻ có thể mất nháp.
 
+Nếu máy chủ đã lưu tin nhưng phản hồi bị mất và tin đó đã bị thu hồi, lần bấm Gửi lại đầu tiên giữ nguyên nháp và báo tin trước đã thu hồi. Chỉ khi bấm Gửi thêm lần nữa, Chat mới tạo tin mới.
+
 **Bàn phím.** Nếu có tin đến khi đang mở trình đơn ⋯, bấm Esc để quay về nút ⋯. Dùng nút “Tin mới” để trở về cuối danh sách.
 
 Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB mỗi tin, 200 MiB mỗi phiên. Phiên dạng cũ nhất chỉ nhận 1 tệp mỗi tin.

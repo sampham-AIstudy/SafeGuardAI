@@ -806,8 +806,14 @@ class Handler(BaseHTTPRequestHandler):
                 raise Refused("quyen_doc_da_bo")
             if action == "gui":
                 files = _decode_files(body.get("tep"), session.rules["tep_moi_tin"])
-                return 200, session.send(me, body.get("noi_dung"), request, files=files, reply=body.get("tra_loi"),
-                                         conv=body.get("hoi_thoai")), None
+                result = session.send(me, body.get("noi_dung"), request, files=files, reply=body.get("tra_loi"),
+                                      conv=body.get("hoi_thoai"))
+                # Report current status to the sender even if the following Chat poll fails.
+                if result.get("trung_yeu_cau"):
+                    original = session.messages().get(result.get("tin"))
+                    if original and original["nguoi_gui"] == me and original["thu_hoi"]:
+                        result = {**result, "da_thu_hoi": True}
+                return 200, result, None
             if action == "chuyen_tiep":
                 seen = body.get("ban")
                 if seen is not None and type(seen) is not int:

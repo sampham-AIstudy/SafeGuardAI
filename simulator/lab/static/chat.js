@@ -1324,6 +1324,12 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
     if (target.hoi_thoai) body.hoi_thoai = target.hoi_thoai;   // The conversation on screen, never one still loading.
     rememberDraft();
     const result = await sendDraft("gui", body);
+    // A replay acknowledges the old send, even after withdrawal.
+    // Its request ID is now retired. Only another explicit submit may create a new message.
+    if (result?.trung_yeu_cau && (result.da_thu_hoi || state.tin.some(m => m.tin === result.tin && m.thu_hoi))) {
+      toast("Tin trước đã gửi rồi thu hồi. Nháp vẫn còn. Bấm Gửi lần nữa để gửi thành tin mới.", "info");
+      return;
+    }
     if (result) {
       text.value = ""; setAttachment(null); replyTo = null; missingFiles = [];
       rememberDraft(); showLoss(); lastSignature = ""; render(); toEnd();

@@ -436,6 +436,19 @@ class Http(unittest.TestCase):
         status, raw = self.raw(path, None if body is None else json.dumps(body).encode())
         return status, json.loads(raw)
 
+    def test_repeat_send_after_withdrawal(self):
+        created = self.call("/api/phien", {"nguoi": PEOPLE})[1]
+        self.lab.tick_now(created["id"])
+        chat = created["vai"]["B"]["api"]
+        body = {"ma_yeu_cau": "first", "noi_dung": "test"}
+        original = self.call(chat + "/gui", body)[1]
+        duplicate = {**original, "trung_yeu_cau": True}
+        self.assertEqual(self.call(chat + "/gui", body)[1], duplicate)
+        self.assertEqual(self.call(chat + "/thu_hoi", {"tin": original["tin"], "ma_yeu_cau": "recall"})[0], 200)
+        self.assertEqual(self.call(chat + "/gui", body)[1], {**duplicate, "da_thu_hoi": True})
+        self.assertEqual(len(self.call(chat + "/trang_thai")[1]["tin"]), 1)
+        self.assertEqual(self.call(chat + "/gui", {**body, "ma_yeu_cau": "next"})[1]["tin"], "m2")
+
     def test_v3_session_over_http(self):
         status, created = self.call("/api/phien", {"nguoi": PEOPLE, "dinh_dang": FORMAT3})
         self.assertEqual(status, 201)
