@@ -8,8 +8,8 @@ Cập nhật: 25/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M16` `M17`: [báo mất kết nối bằng tiếng Việt](docs/audit-2026-12-24.md#m16), [một dạng giờ cho mọi phiên](docs/audit-2026-12-24.md#m17) | Đã giao (#10331) | Engineer | Bản sửa, rồi Reviewer kiểm |
-| `M18`: [ảnh, ghi âm, ba người và tự chạy](docs/audit-2026-12-24.md#m18) | Đã giao phần cách dùng (#10331) | Designer, sau đó Engineer | Cách dùng chốt xong và `M16`, `M17` xong |
+| `M16` `M17`: [báo mất kết nối bằng tiếng Việt](docs/audit-2026-12-24.md#m16), [một dạng giờ cho mọi phiên](docs/audit-2026-12-24.md#m17) | Đã sửa ở `cd38787` (#10343) | Reviewer | Kết quả kiểm |
+| `M18`: [ảnh, ghi âm, ba người và tự chạy](docs/audit-2026-12-24.md#m18) | Cách dùng đã chốt (#10340) | Engineer | Bản làm, rồi Designer và Reviewer kiểm |
 | `M9` `M10`: [lưu rồi diễn lại](docs/audit-2026-12-24.md#m9) | Bản đầu xong ở `d66083a`. Chủ dự án đã thử, chưa thấy chỗ nào chưa ổn (#10331) | Lead | Chủ dự án trả lời có dùng bản cổng 8781 thay bản cũ không |
 
 ## Từng phần đang ở đâu
