@@ -62,21 +62,42 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 
 ## Lưu và trình diễn một cuộc trò chuyện
 
-1. **Chuẩn bị.** Tạo phiên hai người, đặt tên hư cấu, chọn ít nhất một người cần bảo vệ. Màn hình tạo phiên đã bỏ ô “Danh bạ”. Phiên cũ có lưu lựa chọn này vẫn dùng được. Đổi vai để nhắn chữ, trả lời và thu hồi.
-2. **Lưu thành tệp.** Nhập ngày/tháng/năm và giờ 24 giờ ở bước đầu. Gõ `5/1/2026` và `9:10` hoặc `05/01/2026` và `09:10` đều được. Từ bước 2, nhập khoảng cách bằng phút, giờ hoặc ngày. Giữ nguyên mọi ô để giữ đúng giờ lúc nhắn.
+1. **Chuẩn bị.** Tạo phiên hai hoặc ba người (mặc định ba), đặt tên hư cấu. Mỗi cuộc cần ít nhất một người được bảo vệ. Đổi vai để nhắn chữ, gửi ảnh, tệp, tin thoại, trả lời, chuyển tiếp và thu hồi. Phiên cũ có lưu ô “Danh bạ” vẫn dùng được.
+2. **Lưu thành tệp.** Bảng liệt kê mọi bước theo thời gian, chung cho cả hai cuộc. Với ba người, chấm tên ở đầu dòng là vai B hoặc C của cuộc đó, và “bước trước” là dòng ngay phía trên, có thể thuộc cuộc kia. Tin có tệp ghi loại tệp, tin đã thu hồi chỉ ghi “Tin đã thu hồi”. Nhập ngày/tháng/năm và giờ 24 giờ ở bước đầu. Gõ `5/1/2026` và `9:10` hoặc `05/01/2026` và `09:10` đều được. Từ bước 2, nhập khoảng cách bằng phút, giờ hoặc ngày. Giữ nguyên mọi ô để giữ đúng giờ lúc nhắn.
    - **Để trống ô “lúc”** nếu chỉ muốn cộng khoảng cách. Nếu bước trước đổi từ 09:12 thành 09:17, bước cách 1 phút sẽ chuyển từ 09:13 thành 09:18.
    - **Điền ô “lúc”** để giữ giờ trên ngày vừa tính. Ví dụ, từ 05/01/2026 lúc 09:12, chọn **3 ngày** và gõ **20:05**. Dòng kết quả ghi **Thứ Năm, 08/01/2026 · 20:05 · 3 ngày sau bước trước**. Đổi 09:12 thành 09:17 vẫn giữ 20:05. Nếu ngày đầu chuyển sang 06/01, bước này chuyển sang 09/01, vẫn lúc 20:05.
    - **Khi mở lại tệp**, Lab chỉ biết thời điểm từng bước. Khoảng dưới 24 giờ hiện bằng phút hoặc giờ, ô “lúc” để trống. Ví dụ, từ 23:50 đến 00:10 hôm sau vẫn cách 20 phút khi bạn đổi giờ bắt đầu. Muốn giữ một giờ cụ thể, hãy điền lại ô “lúc”. Từ 24 giờ trở lên, Lab điền số ngày theo lịch và chỉ điền ô “lúc” nếu giờ khác bước trước.
-3. **Kiểm tra rồi bấm Lưu.** Nếu một bước sớm hơn bước trước, Lab báo chênh lệch ngay tại bước đó và chờ bạn sửa rồi mới lưu. Hai bước cùng phút giữ thứ tự trong tệp. Nhấn Esc hoặc **Hủy** khi đã chỉnh, rồi chọn **Hủy** trong câu hỏi “Bỏ các giờ vừa chỉnh?” để giữ thay đổi và tiếp tục sửa. Lab gợi ý tên tệp từ tên phiên và thay ký tự không dùng được. Đặt tên không tiết lộ đoạn kết. Giờ mới chỉ nằm trong tệp. Muốn chỉnh tiếp, mở tệp ấy, bấm **Hiện hết** rồi **Lưu thành tệp**.
-4. **Mở từ tệp.** Ở Danh sách phiên, chọn tệp. Kiểm tra tên tệp, tên người, vai cần bảo vệ, số tin, số bước và khoảng ngày giờ. Bản tóm tắt không hiện nội dung tin. Tệp sai thì chỉnh theo thông báo hoặc lưu lại từ phiên gốc. Bấm **Mở phiên** để tạo phiên ở bước 0 với tên lấy từ tên tệp. Trong lúc Lab đang mở phiên, Esc và nút **Hủy** tạm thời không đóng bảng.
-5. **Trình diễn.** Bấm **Tin tiếp** hoặc nhấn Enter khi đang chọn nút này. Chat cuộn đến tin vừa hiện hoặc vừa thu hồi. Vạch “hôm sau” và “3 ngày sau” tính theo ngày lịch. **Hiện hết** ở bên trái chạy nốt các bước. Tải lại trang hoặc khởi động lại máy chủ với cùng kho phiên rồi mở lại đúng phiên để tiếp tục. Chọn lại tệp từ trang đầu sẽ tạo phiên mới.
-6. **Nhắn tiếp.** Ô gõ mở sau bước cuối. Trong lúc phát, Lab khóa nhắn tay để các tin mới không xen vào phần đã soạn. Hết kịch bản, có thể nhắn rồi lưu thành tệp mới.
+3. **Kiểm tra rồi bấm Lưu.** Nếu một bước sớm hơn bước trước, Lab báo chênh lệch ngay tại bước đó và chờ bạn sửa rồi mới lưu. Hai bước cùng phút giữ thứ tự trong tệp. Nhấn Esc hoặc **Hủy** khi đã chỉnh, rồi chọn **Hủy** trong câu hỏi “Bỏ các giờ vừa chỉnh?” để giữ thay đổi và tiếp tục sửa. Lab gợi ý tên tệp từ tên phiên và thay ký tự không dùng được. Đặt tên không tiết lộ đoạn kết. Giờ mới chỉ nằm trong tệp. Muốn chỉnh tiếp, mở tệp ấy, bấm **Hiện hết** rồi **Lưu thành tệp**. Phiên hai người chỉ có chữ lưu thành tệp `.json`. Có tệp đính kèm, tin thoại hoặc người thứ ba thì Lab lưu thành một tệp `.kichban`. Bạn chỉ cần mang theo đúng một tệp đó.
+4. **Mở từ tệp.** Ở Danh sách phiên, chọn tệp `.json` hoặc `.kichban`. Kiểm tra tên tệp, tên người, vai cần bảo vệ, số tin, số cuộc, số bước, số ảnh, tệp, tin thoại và khoảng ngày giờ. Bản tóm tắt không hiện nội dung tin. Tệp sai, bị cắt hoặc thiếu ảnh thì Lab nêu lỗi và không tạo phiên. Bấm **Mở phiên** để tạo phiên ở bước 0 với tên lấy từ tên tệp. Trong lúc Lab đang mở phiên, Esc và nút **Hủy** tạm thời không đóng bảng.
+5. **Trình diễn.** Bấm **Tin tiếp** (hoặc Enter khi đang chọn nút) để hiện từng bước, **Hiện hết** để chạy nốt. Chat cuộn đến tin vừa hiện hoặc vừa thu hồi. Vạch “hôm sau” và “3 ngày sau” tính theo ngày lịch. Tải lại trang hoặc khởi động lại máy chủ với cùng kho phiên rồi mở lại đúng phiên để tiếp tục. Chọn lại tệp từ trang đầu sẽ tạo phiên mới.
+   - **Ba người.** Phiên mở ở vai A. Nếu vai đang xem có trong cuộc của bước mới thì Lab giữ vai và chuyển sang cuộc đó. Nếu không, Lab chuyển sang vai A, hiện “Đang xem vai …” vài giây và ở lại vai A. Thanh dưới ghi tên cuộc của bước mới nhất.
+6. **Tự chạy.** Bấm **Tự chạy** để Lab tự hiện các bước theo nhịp đọc, bấm **Tạm dừng** để dừng. Bấm lại thì bước kế tiếp hiện ngay. Tải lại trang thì luôn ở trạng thái dừng.
+7. **Nhắn tiếp.** Ô gõ mở sau bước cuối. Trong lúc phát, Lab khóa nhắn tay để các tin mới không xen vào phần đã soạn. Hết kịch bản, có thể nhắn rồi lưu thành tệp mới.
 
-**Tin đã sửa được lưu theo lời sau cùng. Lần sửa không được diễn lại.** Lời cuối xuất hiện ngay lúc gửi lần đầu, kể cả khi có người trả lời trước lần sửa. Liên kết trả lời và bước thu hồi vẫn giữ nguyên.
+**Nhịp tự chạy.** Giờ trong truyện không làm thời gian chờ dài thêm và không có nút chỉnh tốc độ. Lab đếm từ lúc Chat đã hiện tin và ảnh. Ảnh tải quá 5 giây thì đếm luôn.
 
-**Tệp có cả nội dung của tin đã thu hồi.** Bảng chỉnh giờ che lời đã thu hồi, nhưng khi diễn, người xem sẽ thấy lời đó từ bước gửi đến bước thu hồi. Chỉ dùng tình huống hư cấu. Bản này lưu 1 đến 500 bước, tối đa 4 MiB. Lab từ chối phiên ba người, tệp đính kèm, tin thoại và phiên cũ có quyền đọc không thể giữ trong tệp. Lưu khi còn bước chưa phát cũng bị từ chối.
+| Bước | Thời gian chờ trước bước sau |
+|---|---|
+| Gửi tin | 2 giây, cộng 1 giây cho mỗi 15 ký tự |
+| Mỗi ảnh | thêm 3 giây |
+| Mỗi tệp khác | thêm 2 giây |
+| Thu hồi | 4 giây |
+| Vừa hiện vạch ngày mới | thêm 1,5 giây |
+| Vừa đổi vai hoặc đổi cuộc | thêm 1,5 giây |
+| Ít nhất, nhiều nhất | 3 giây, 20 giây |
+| Tin thoại | đợi nghe hết rồi thêm 1 giây, hoặc theo bảng trên nếu lâu hơn |
 
-Thử [tệp mẫu](../../simulator/lab/fixtures/hoi-thoai-mau.json) có 5 tin và 6 bước. Ở bước 4 còn thấy lời nhắn, bước 5 chỉ còn dấu thu hồi. Dòng **Chưa có Core phân tích** cho biết đây là buổi diễn lại cuộc trò chuyện. Xem [định dạng và dữ liệu từng bước](session-contract.md#tệp-hội-thoại-lab-scenario1).
+**Lab tự dừng khi** bạn bấm Tạm dừng hoặc Hiện hết, đổi vai hay đổi cuộc, mở ảnh lớn hoặc xem trước đường dẫn, sang Dòng mốc, chuyển sang thẻ trình duyệt khác hoặc mất kết nối. Lab không tự chạy lại.
+
+**Âm thanh.** Khi Tự chạy, tin thoại tự phát. Nếu trình duyệt chặn tiếng, Lab đợi và nhắc bạn bấm ▶ để nghe hoặc **Tin tiếp** để bỏ qua. Định dạng trình duyệt không phát được thì Chat hiện thẻ tệp và Lab chờ 5 giây. Nên thử tiếng trên đúng máy sẽ trình diễn.
+
+**Tin đã sửa được lưu theo lời sau cùng. Lần sửa không được diễn lại.** Lời cuối xuất hiện ngay lúc gửi lần đầu, kể cả khi có người trả lời trước lần sửa. Bản chuyển tiếp cũng mang lời cuối. Liên kết trả lời và bước thu hồi vẫn giữ nguyên. Nếu lần sửa đã xóa phần chữ từng được chuyển tiếp thì Lab không lưu và chỉ ra bước đó.
+
+**Tệp có cả chữ, ảnh, tệp và tiếng của tin đã thu hồi.** Bảng chỉnh giờ che phần đã thu hồi, nhưng khi diễn, người xem sẽ thấy phần đó từ bước gửi đến bước thu hồi. Ảnh và tiếng được lưu đúng bản gốc, có thể còn vị trí chụp hoặc giọng thật. Chỉ dùng tình huống và tệp hư cấu.
+
+**Giới hạn.** Tệp `.json`: 1 đến 500 bước, tối đa 4 MiB. Tệp `.kichban`: 1 đến 2.000 bước, tối đa 200 MiB tệp đính kèm khác nhau, một tệp dùng nhiều lần chỉ tính một lần. Thu hồi không làm giảm dung lượng đã dùng. Lab từ chối lưu khi còn bước chưa phát, khi tệp trong kho đã mất hoặc hỏng, và với phiên cũ có quyền đọc không giữ được trong tệp.
+
+Thử [tệp mẫu](../../simulator/lab/fixtures/hoi-thoai-mau.json) có 5 tin và 6 bước. Ở bước 4 còn thấy lời nhắn, bước 5 chỉ còn dấu thu hồi. Dòng **Chưa có Core phân tích** cho biết đây là buổi diễn lại cuộc trò chuyện. Xem [định dạng và dữ liệu từng bước](session-contract.md#tệp-hội-thoại).
 
 ## Phần chỉ hiện khi phiên có Core hoặc bộ thử
 

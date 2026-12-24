@@ -97,6 +97,20 @@ Các đường sau dành cho người điều khiển, dưới `/api/kich_ban/`.
 | `GET <id>/luu` | Lấy lịch để chỉnh, kèm đoạn đầu chữ và tên tệp của tin còn hiện. Tin đã thu hồi chỉ ghi "Tin đã thu hồi". Kiểm byte các tệp, thiếu thì nêu bước và tên tệp. Vẫn mở bảng nếu giờ lùi để người dùng chỉnh. Chặn lưu khi chưa phát hết. |
 | `POST <id>/luu` với `gio` là danh sách thời điểm | Đọc lại cả thao tác đã nhận trong nhịp chưa đóng. Kiểm số bước, khả năng xuất và thứ tự giờ. Giữ mã tin, liên kết trả lời và chuyển tiếp. Trả JSON kiểu 1 hoặc byte kiểu 2. Nếu số bước thay đổi, mở lại bảng giờ. |
 
+**Tự chạy** chỉ là đồng hồ của trang Lab. Trang gửi đúng yêu cầu `POST <id>/phat` với `het=false` như nút Tin tiếp, máy chủ và Core không biết bước được bấm tay hay tự chạy. Khi tự chạy, mỗi yêu cầu chờ tối đa 15 giây và không tự gửi lại. Trang Lab và khung Chat (cùng nguồn gốc) trao đổi qua `postMessage`:
+
+| Tin nhắn | Chiều | Ý nghĩa |
+|---|---|---|
+| `lab-scenario {tin, recalled, hoi_thoai, buoc}` | Lab → Chat | Đổi đúng cuộc và cuộn đến tin của bước vừa phát. |
+| `lab-shown {buoc, loading, chars, images, files, voice, newDay}` | Chat → Lab | Tin đã hiện. Lab dùng các số này để tính thời gian chờ. |
+| `lab-loaded {buoc}` | Chat → Lab | Ảnh của tin đã tải xong hoặc báo lỗi. |
+| `lab-voice {action: play\|pause, tin, buoc}` | Lab → Chat | Phát hoặc tạm dừng tin thoại của bước. |
+| `lab-voice {buoc, state}` | Chat → Lab | `playing`, `paused`, `ended`, `blocked` (trình duyệt chặn tiếng) hoặc `unplayable`. |
+| `lab-user` | Chat → Lab | Người điều khiển đổi cuộc, mở ảnh lớn hay xem trước đường dẫn, nên dừng tự chạy. |
+| `lab-close` | Lab → Chat | Đóng ảnh lớn hoặc khung xem trước trước khi hiện bước mới. |
+
+Bảng nhịp nằm ở [hướng dẫn](README.md#lưu-và-trình-diễn-một-cuộc-trò-chuyện).
+
 Trình duyệt tính lại từng bước theo thứ tự từ bước vừa sửa. Lab cộng khoảng cách vào thời điểm bước trước. Nếu ô “lúc” có giá trị, Lab lấy ngày của kết quả đó và dùng giờ trong ô. Không tự nhảy sang hôm sau để tránh lỗi giờ lùi. Tệp chỉ lưu thời điểm đã tính. Khi mở lại, Lab dựng các ô từ những thời điểm này.
 
 ### Đầu vào bộ xử lý
