@@ -8,9 +8,9 @@ Sửa các lỗi của Messages. Chủ dự án giao Lead tự sắp thứ tự,
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M3` `M4`: thẻ cảnh báo sau khi thu hồi | Chờ kiểm. `M4` mới sửa một phần | Reviewer | Không |
-| Sửa `M1` `M2` `M5` `M6` `M7` `M8` `M11`, cả bảy đã tái hiện | Đang làm | Engineer | Không |
-| Kiểm lại bảy bản sửa trên | Chưa bắt đầu | Reviewer | Bản sửa |
+| Kiểm lại bảy bản sửa màn hình `M1` `M2` `M5` `M6` `M7` `M8` `M11` ở `7b944c1` | Đang làm | Reviewer | Không |
+| `M3` `M4`: chặn lời trích bỏ dấu, thêm bài kiểm, giải thích khi lời thẻ đổi | Đang làm | Engineer | Không |
+| Kiểm lại phần `M3` `M4` vừa thêm | Chưa bắt đầu | Reviewer | Bản sửa |
 | `M9` `M10`: chọn phương án | Chờ quyết | Chủ dự án | Lead trình cùng kết quả sửa lỗi |
 
 ## Từng phần đang ở đâu

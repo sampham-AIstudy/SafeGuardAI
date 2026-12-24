@@ -39,16 +39,16 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 
 | Phần | Mã | Việc | Mức | Cần có trước | Tình trạng |
 |---|---|---|---|---|---|
-| Messages | [M1](docs/audit-2026-12-24.md#m1) | Màn hình ghi "Được bảo vệ" kèm hình khiên khi chưa có Core | Nặng | Không | Đang làm: Engineer, đã tái hiện |
-| Messages | [M2](docs/audit-2026-12-24.md#m2) | "Chưa có cảnh báo cho bạn" dùng chung cho ba tình huống | Nặng | Không | Đang làm: Engineer, đã tái hiện |
-| Messages | [M3](docs/audit-2026-12-24.md#m3) | Thẻ cảnh báo có thể giữ lại câu đã thu hồi | Nặng* | Không | Chờ kiểm: Reviewer (`201a137`) |
-| Messages | [M4](docs/audit-2026-12-24.md#m4) | Thu hồi một tin làm mọi thẻ trong cùng cuộc trò chuyện thành lời chung chung | Nặng* | Không | Chờ kiểm: Reviewer. Mới sửa một phần (`201a137`) |
-| Messages | [M5](docs/audit-2026-12-24.md#m5) | Tải lại trang làm mất chữ đang gõ | Vừa | Không | Đang làm: Engineer, đã tái hiện |
-| Messages | [M6](docs/audit-2026-12-24.md#m6) | Tin mới đến mà không thấy trên màn hình nhỏ | Vừa | Không | Đang làm: Engineer, đã tái hiện |
-| Messages | [M7](docs/audit-2026-12-24.md#m7) | Ô sửa tin cuối bị khuất một phần | Nhẹ | Không | Đang làm: Engineer, đã tái hiện |
-| Messages | [M8](docs/audit-2026-12-24.md#m8) | Các chi tiết nhỏ về giao diện | Nhẹ | Không | Đang làm: Engineer, đã tái hiện |
+| Messages | [M1](docs/audit-2026-12-24.md#m1) | Màn hình ghi "Được bảo vệ" kèm hình khiên khi chưa có Core | Nặng | Không | Chờ kiểm: Reviewer (`bed8f94`) |
+| Messages | [M2](docs/audit-2026-12-24.md#m2) | "Chưa có cảnh báo cho bạn" dùng chung cho ba tình huống | Nặng | Không | Chờ kiểm: Reviewer (`bed8f94`) |
+| Messages | [M3](docs/audit-2026-12-24.md#m3) | Thẻ cảnh báo có thể giữ lại câu đã thu hồi | Nặng* | Không | Đang làm: Engineer, sửa nốt trường hợp trích lại mà bỏ dấu |
+| Messages | [M4](docs/audit-2026-12-24.md#m4) | Thu hồi một tin làm mọi thẻ trong cùng cuộc trò chuyện thành lời chung chung | Nặng* | Không | Đang làm: Engineer. Phần còn lại chờ `C1`, `C2` |
+| Messages | [M5](docs/audit-2026-12-24.md#m5) | Tải lại trang làm mất chữ đang gõ | Vừa | Không | Chờ kiểm: Reviewer (`a92c683`) |
+| Messages | [M6](docs/audit-2026-12-24.md#m6) | Tin mới đến mà không thấy trên màn hình nhỏ | Vừa | Không | Chờ kiểm: Reviewer (`de06674`) |
+| Messages | [M7](docs/audit-2026-12-24.md#m7) | Ô sửa tin cuối bị khuất một phần | Nhẹ | Không | Chờ kiểm: Reviewer (`de06674`) |
+| Messages | [M8](docs/audit-2026-12-24.md#m8) | Các chi tiết nhỏ về giao diện | Nhẹ | Không | Chờ kiểm: Reviewer (`de06674` đến `dba3879`) |
 | Messages | [M10](docs/audit-2026-12-24.md#m10) | Danh bạ, tên và giờ gửi của tình huống chưa được giao cho Core | Vừa* | Không | Chờ chủ dự án chọn phương án |
-| Messages | [M11](docs/audit-2026-12-24.md#m11) | Dễ lạc vai khi một người đóng nhiều vai | Nhẹ* | Không | Đang làm: Engineer, đã tái hiện |
+| Messages | [M11](docs/audit-2026-12-24.md#m11) | Dễ lạc vai khi một người đóng nhiều vai | Nhẹ* | Không | Chờ kiểm: Reviewer (`ab571e0`, `825586d`) |
 | Messages | [D2](docs/audit-2026-12-24.md#d2) | Tên trên màn hình chưa theo cách chia mới | Nhẹ* | Chủ dự án duyệt tên | Chờ |
 | Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Chờ chủ dự án chọn phương án |
 | Inspector | [I3](docs/audit-2026-12-24.md#i3) | Có loại lỗi của Core không hiện ở Inspector | Vừa | Không | Chờ |
