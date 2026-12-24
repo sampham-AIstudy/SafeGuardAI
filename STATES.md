@@ -8,7 +8,7 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M9` `M10`: [đề xuất](docs/audit-2026-12-24.md#m9) lưu cuộc trò chuyện vào tệp rồi nhập khi demo (#10188). Chưa viết mã | Chờ duyệt | Research Lead | Chủ dự án duyệt đề xuất |
+| `M9` `M10`: [đề xuất](docs/audit-2026-12-24.md#m9) lưu cuộc trò chuyện vào tệp rồi nhập khi demo (#10188). Đã duyệt bản đầu (#10206) | Đang làm | Engineer làm, sau đó Designer và Reviewer kiểm | Không |
 
 ## Từng phần đang ở đâu
 
@@ -26,4 +26,4 @@ Thứ tự làm là Sessions, Evaluations rồi Core (#9474). [Cách chia các p
 - Gán nhãn từng tin đã dừng, chỉ làm lại khi chủ dự án yêu cầu (#9879).
 - GitHub đang ở `6df2e95`, kho công khai và chưa có tệp giấy phép. Các commit sau đó chỉ có trên máy này. Team chỉ push khi chủ dự án yêu cầu. Việc xem lại công khai, giấy phép và điều khoản (#9676) chưa làm.
 - Chưa quyết việc nới giới hạn cho bộ dữ liệu có lời người thật (#9752). Đến khi quyết, Lead đặt mức chỉ xem mẫu đã công bố và cấu trúc.
-- Sessions của chủ dự án dùng cổng 8780, chạy từ `.local/lab-thu-ma/c60483a`, lưu phiên ở `.local/lab-thu-nguoi-dung`. Lúc kiểm 24/12 nó đang tắt. Không xóa hai chỗ này. [Cách mở lại](docs/lab/README.md#mở-lại-lab-đang-dùng).
+- Sessions của chủ dự án dùng cổng 8780, chạy từ `.local/lab-thu-ma/c60483a`, lưu phiên ở `.local/lab-thu-nguoi-dung`. Lúc kiểm 24/12 nó đang tắt. Bốn phiên thử cũ và các bản sao của chúng đã xóa theo yêu cầu (#10206), lần mở sau bắt đầu với danh sách trống. Không xóa hai chỗ này. [Cách mở lại](docs/lab/README.md#mở-lại-lab-đang-dùng).
