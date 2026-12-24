@@ -25,6 +25,15 @@ const clock = (ns) => (ns ? `t${ns}` : "?");
   assert.match(C.guardText({ ...status, kind: "that", live: true }, [last], last), /Chưa rõ mức độ/);
 }
 
+{
+  const raw = "<img src=x>";
+  assert.deepEqual(plain(C.readDraft({ text: raw, files: [raw, {}], replyTo: {} })), { text: raw, files: [raw], replyTo: null });
+  assert.equal(C.readDraft(null).text, "");
+  const pending = { signature: "same", id: "sent" };
+  assert.equal(C.retryId(pending, "same", () => "new"), "sent");
+  assert.equal(C.retryId(pending, "changed", () => "new"), "new");
+}
+
 // Punycode, missing schemes and malformed links.
 assert.equal(C.linkHost("https://Example.COM/x"), "example.com");
 assert.equal(C.linkHost("www.ví-dụ.vn"), "www.xn--v-d-rma6749a.vn");

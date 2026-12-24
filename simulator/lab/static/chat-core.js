@@ -327,6 +327,21 @@ var ChatCore = (function () {
     return unknown;
   }
 
-  return { guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
+  // Session storage can contain malformed or stale records. Never pass objects into the composer.
+  function readDraft(saved) {
+    const r = saved?.replyTo;
+    return {
+      text: typeof saved?.text === "string" ? saved.text : "",
+      replyTo: r && typeof r.tin === "string" && Number.isInteger(r.ban) && typeof r.chu === "string"
+        && typeof r.nguoi_gui === "string" ? r : null,
+      files: Array.isArray(saved?.files) ? saved.files.filter(f => typeof f === "string") : [],
+    };
+  }
+
+  function retryId(pending, signature, makeId) {
+    return pending?.signature === signature && typeof pending.id === "string" && pending.id ? pending.id : makeId();
+  }
+
+  return { readDraft, retryId, guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
     micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardBody, cardBasis, recallNote };
 })();

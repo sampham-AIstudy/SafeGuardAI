@@ -89,7 +89,7 @@ async function refresh() {
       toast("Không mở được hội thoại này: " + error.message);
       // Go back to the conversation whose state is loaded, with its own draft; otherwise the default chat.
       const back = state && state.hoi_thoai && state.hoi_thoai !== asked ? state.hoi_thoai : null;
-      if (back) { applyDraft(ChatCore.switchDraft(drafts, asked, back, { text: text.value, replyTo, tray })); }
+      if (back) restoreDraft(back, asked);
       conv = back;
       switchError = null;
       history.replaceState(null, "", back ? `#${back}` : location.pathname);
@@ -106,12 +106,15 @@ async function refresh() {
   if (!ChatCore.freshAnswer(asked, conv, seq, appliedSeq)) return;
   appliedSeq = seq;
   switchError = null;
+  const initial = !state;
   state = next;
+  if (!state.cac_hoi_thoai) conv = null;
   if (state.hoi_thoai && conv !== state.hoi_thoai) {
     conv = state.hoi_thoai;
     history.replaceState(null, "", `#${conv}`);
   }
   document.getElementById("clock").textContent = labCore ? `nhịp ${state.nhip}` : "";
+  if (initial) restoreDraft(conv);
   const left = closeRecalled();
   const signature = JSON.stringify([state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
@@ -143,7 +146,7 @@ function closeRecalled() {
   }
   if (editing !== null && lost(editing)) {
     if (messagesBox.querySelector(".editor")?.contains(document.activeElement)) left = editing;
-    editing = null;
+    clearEdit();
     toast("Tin bạn đang sửa vừa bị thu hồi, nên không sửa được nữa.");
   }
   return left;
@@ -294,8 +297,7 @@ function switchConversation(id, jumpTo) {
   if (rec) { toast("Đang có tin thoại chưa gửi: gửi hoặc hủy trước khi đổi hội thoại."); return; }
   if (sending) return;
   overlay?.close();   // Its message is about to leave the screen.
-  applyDraft(ChatCore.switchDraft(drafts, conv || state.hoi_thoai, id, { text: text.value, replyTo, tray }));
-  editing = null;
+  restoreDraft(id, conv);
   menuFor = null;
   pendingJump = jumpTo || null;
   backJump = null;
@@ -312,10 +314,61 @@ function switchConversation(id, jumpTo) {
   refresh();
 }
 
-function applyDraft(next) {
+// chatUi is per tab and role token. Keep file bytes only in this document, never in storage.
+const draftKey = (part, id = conv) => `draft:${id || ""}:${part}`;
+let missingFiles = [], missingVoice = false;
+
+function rememberDraft() {
+  const files = [...missingFiles, ...tray.map(t => t.file.name)];
+  const draft = text.value || replyTo || files.length ? { text: text.value, replyTo, files } : null;
+  chatUi.set(draftKey("compose"), draft);
+  if (!draft && !sending) chatUi.set(draftKey("gui"), null);
+}
+
+function restoreDraft(id, from) {
+  const next = ChatCore.readDraft(chatUi.get(draftKey("compose", id)));
+  const memory = from === undefined ? null : ChatCore.switchDraft(drafts, from, id, { text: text.value, replyTo, tray });
+  tray = memory?.tray || [];
   text.value = next.text;
   replyTo = next.replyTo;
-  tray = next.tray;
+  missingFiles = next.files.slice(0, Math.max(0, next.files.length - tray.length));
+  missingVoice = chatUi.get(draftKey("voice", id)) === true;
+  const edit = chatUi.get(draftKey("edit", id));
+  editing = typeof edit?.tin === "string" && typeof edit.text === "string" ? edit.tin : null;
+  showLoss();
+}
+
+function showLoss() {
+  const box = document.getElementById("lost");
+  box.hidden = !missingFiles.length && !missingVoice;
+  if (box.hidden) { box.replaceChildren(); return; }
+  box.replaceChildren(el("span", {},
+    missingFiles.length ? `Tệp chưa gửi đã mất khi tải lại trang: ${missingFiles.join(", ")}. Hãy chọn lại tệp. ` : "",
+    missingVoice ? "Tin thoại chưa gửi đã mất khi tải lại trang. Hãy thu lại." : ""),
+    el("button", { type: "button", onclick: () => {
+      missingFiles = []; missingVoice = false;
+      chatUi.set(draftKey("voice"), null);
+      rememberDraft(); showLoss();
+    } }, "Đóng"));
+}
+
+function clearEdit() {
+  editing = null;
+  chatUi.set(draftKey("edit"), null);
+  chatUi.set(draftKey("sua"), null);
+}
+
+// Persist the request ID before the network call. A reload after the server writes but before
+// the reply arrives can then retry exactly the same operation. Never persist attachment bytes.
+async function sendDraft(path, body) {
+  const key = draftKey(path);
+  const bytes = new TextEncoder().encode(JSON.stringify(body));
+  const signature = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).join(".");
+  const id = ChatCore.retryId(chatUi.get(key), signature, requestId);
+  chatUi.set(key, { signature, id });
+  const result = await act(path, { ...body, ma_yeu_cau: id });
+  if (result) chatUi.set(key, null);
+  return result;
 }
 
 // The chosen conversation is not loaded yet: show its name and draft, nothing from the previous one,
@@ -722,12 +775,15 @@ function renderMessages() {
       kept.querySelector(".meta").remove();
     } else if (editing === m.tin) {
       const hasFile = (m.phan || []).some((p) => p.loai === "tep");
-      const area = el("textarea", { rows: 3, placeholder: hasFile ? "Chú thích (có thể để trống)" : "" }, m.noi_dung);
+      const edit = chatUi.get(draftKey("edit"));
+      const area = el("textarea", { rows: 3, placeholder: hasFile ? "Chú thích (có thể để trống)" : "" },
+        edit?.tin === m.tin ? edit.text : m.noi_dung);
+      area.addEventListener("input", () => chatUi.set(draftKey("edit"), { tin: m.tin, text: area.value }));
       row.append(el("div", { class: "editor" }, area, el("div", { class: "acts" },
-        el("button", { type: "button", class: "small", onclick: () => { editing = null; lastSignature = ""; render(); } }, "Hủy"),
+        el("button", { type: "button", class: "small", onclick: () => { clearEdit(); lastSignature = ""; render(); } }, "Hủy"),
         el("button", { type: "button", class: "small primary", onclick: () => saveEdit(m.tin, area.value) }, "Lưu"))));
       setTimeout(() => {   // The caret starts after the last word, and that end of a long text is in sight.
-        area.focus({ preventScroll: true });
+        if (onScreen()) area.focus({ preventScroll: true });
         area.setSelectionRange(area.value.length, area.value.length);
         area.scrollTop = area.scrollHeight;
       }, 0);
@@ -805,7 +861,13 @@ function messageMenu(m) {
   if (canForward(m)) items.push(el("button", { type: "button", onclick: () => openForward(m) }, "Chuyển tiếp"));
   if (m.cua_toi) {
     // Forwarded copies are immutable and independently withdrawable.
-    if (!m.chuyen_tiep) items.push(el("button", { type: "button", onclick: () => { menuFor = null; editing = m.tin; lastSignature = ""; render(); } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
+    if (!m.chuyen_tiep) items.push(el("button", { type: "button", onclick: () => {
+      menuFor = null;
+      editing = m.tin;
+      chatUi.set(draftKey("edit"), { tin: m.tin, text: m.noi_dung || "" });
+      lastSignature = "";
+      render();
+    } }, !files.length ? "Sửa" : m.noi_dung ? "Sửa chú thích" : "Thêm chú thích"));
     items.push(el("button", { type: "button", onclick: () => { menuFor = null; withdraw(m.tin); } }, "Thu hồi"));
   }
   if (EMBED && labCore) items.push(el("button", { type: "button", onclick: () => { menuFor = null; lastSignature = ""; render(); toLab({ type: "lab-inspector", tin: m.tin, ban: m.ban }); } }, "Xem trong Inspector"));
@@ -960,8 +1022,12 @@ function openForward(m) {
 }
 
 async function saveEdit(tin, value) {
-  const result = await act("sua", { tin, noi_dung: value });
-  if (result) { editing = null; lastSignature = ""; render(); }
+  const key = draftKey("edit");
+  const result = await sendDraft("sua", { tin, noi_dung: value });
+  if (result && chatUi.get(key)?.tin === tin && chatUi.get(key).text === value) {
+    chatUi.set(key, null);
+    if (editing === tin && key === draftKey("edit")) { editing = null; lastSignature = ""; render(); }
+  }
 }
 
 function withdraw(tin) {
@@ -1011,8 +1077,10 @@ function openLink(url, host, tin) {
 
 // Replies
 function startReply(m) {
+  if (sending) return;
   const files = (m.phan || []).filter((p) => p.loai === "tep");
   replyTo = { tin: m.tin, ban: m.ban, nguoi_gui: m.nguoi_gui, chu: m.noi_dung || ChatCore.fileSummary(files) || "" };
+  rememberDraft();
   menuFor = null;
   lastSignature = "";
   render();
@@ -1027,6 +1095,7 @@ function renderReplyBar() {
   if (replyTo && state && ChatCore.replyStatus(state, conv, replyTo) === "mat") {
     toast("Tin bạn đang trả lời vừa bị thu hồi; tin của bạn sẽ gửi như tin thường.");
     replyTo = null;
+    rememberDraft();
     if (focused) text.focus({ preventScroll: true });
   }
   if (!replyTo) { bar.hidden = true; bar.replaceChildren(); return; }
@@ -1038,7 +1107,7 @@ function renderReplyBar() {
     el("div", { class: "rb-text" }, el("b", {}, icon("reply"), `Trả lời ${nameOf(replyTo.nguoi_gui)}`),
       el("span", { class: "q-text" }, loaded ? glyphText(replyTo.chu.length > 100 ? replyTo.chu.slice(0, 99) + "…" : replyTo.chu) : "Đang mở lại tin gốc…"),   // It may have been recalled meanwhile.
       edited ? el("span", { class: "q-note" }, `tin gốc vừa được sửa; bạn đang trả lời bản ${replyTo.ban} bạn đã thấy`) : null),
-    el("button", { type: "button", class: "remove", title: "Bỏ trả lời", "aria-label": "Bỏ trả lời", onclick: () => { replyTo = null; lastSignature = ""; render(); } }, icon("close") || "✕"));
+    el("button", { type: "button", class: "remove", title: "Bỏ trả lời", "aria-label": "Bỏ trả lời", onclick: () => { replyTo = null; rememberDraft(); lastSignature = ""; render(); } }, icon("close") || "✕"));
   if (focused) bar.querySelector(".remove").focus({ preventScroll: true });
 }
 
@@ -1137,6 +1206,7 @@ function setAttachment(file) {
 }
 
 function addFiles(list) {
+  if (sending) return;
   const files = [...list];
   if (!files.length) return;
   if (!rich()) { toast("Phiên cũ chỉ có tin chữ."); return; }
@@ -1146,13 +1216,17 @@ function addFiles(list) {
     if (file.size === 0) { toast(`${file.name}: tệp rỗng.`); continue; }
     tray.push({ file, url: /^image\/(png|jpeg|gif|webp)$/.test(file.type) ? URL.createObjectURL(file) : null });
   }
+  missingFiles = missingFiles.filter(name => !files.some(f => f.name === name));
+  rememberDraft(); showLoss();
   renderAttachment();
   document.getElementById("text").focus();
 }
 
 function removeFile(index) {
+  if (sending) return;
   const [item] = tray.splice(index, 1);
   if (item && item.url) URL.revokeObjectURL(item.url);
+  rememberDraft();
   renderAttachment();
 }
 
@@ -1191,6 +1265,7 @@ function readBase64(blob) {
 }
 
 const text = document.getElementById("text");
+text.addEventListener("input", rememberDraft);
 document.getElementById("composer").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (sending) return;
@@ -1210,6 +1285,7 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
     if (!check.ok) { toast(check.errors[0]); return; }
   }
   sending = true;
+  text.readOnly = true;
   sendBusy(files.length ? "Đang gửi tệp…" : "Đang gửi…");
   try {
     if (files.length) {
@@ -1218,14 +1294,17 @@ document.getElementById("composer").addEventListener("submit", async (event) => 
     }
     if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
     if (target.hoi_thoai) body.hoi_thoai = target.hoi_thoai;   // The conversation on screen, never one still loading.
-    text.value = "";
-    const result = await act("gui", body);
-    if (!result) text.value = value;
-    else { setAttachment(null); replyTo = null; lastSignature = ""; render(); toEnd(); }   // Your own message always comes into view.
+    rememberDraft();
+    const result = await sendDraft("gui", body);
+    if (result) {
+      text.value = ""; setAttachment(null); replyTo = null; missingFiles = [];
+      rememberDraft(); showLoss(); lastSignature = ""; render(); toEnd();
+    }   // Your own message always comes into view.
   } catch (error) {
     toast("Không đọc được tệp: " + error.message);
   } finally {
     sending = false;
+    text.readOnly = false;
     updateSend();
   }
 });
@@ -1331,6 +1410,8 @@ async function startRecording() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") { micFailed("khong_ho_tro"); return; }
   const mine = { stage: "xin_quyen" };
   rec = mine;
+  missingVoice = false;
+  showLoss();
   renderRecorder();
   let stream;
   try {
@@ -1437,19 +1518,29 @@ async function sendVoice() {
   if (!rec || rec.stage !== "nghe_lai" || sending) return;
   const target = ChatCore.sendTarget(state, conv);
   if (!target) { toast(switchError ? "Chưa gửi: chưa tải được hội thoại vừa chọn." : "Chưa gửi: hội thoại vừa chọn đang tải.", "info"); return; }
-  const current = rec;
-  const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
-  const body = { noi_dung: "", tep: [{ ten: `tin-thoai-${stamp}.${ChatCore.extensionOf(current.blob.type)}`, base64: await readBase64(current.blob), nguon: "ghi_am" }] };
-  if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
-  if (target.hoi_thoai) body.hoi_thoai = target.hoi_thoai;
   sending = true;
   renderRecorder();
-  const result = await act("gui", body);
+  const current = rec;
+  const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
+  let base64;
+  try { base64 = await readBase64(current.blob); }
+  catch (error) {
+    sending = false;
+    renderRecorder();
+    toast("Không đọc được tin thoại: " + error.message);
+    return;
+  }
+  const body = { noi_dung: "", tep: [{ ten: `tin-thoai-${stamp}.${ChatCore.extensionOf(current.blob.type)}`, base64, nguon: "ghi_am" }] };
+  if (replyTo) body.tra_loi = { tin: replyTo.tin, ban: replyTo.ban };
+  if (target.hoi_thoai) body.hoi_thoai = target.hoi_thoai;
+  current.request ||= requestId();
+  const result = await act("gui", { ...body, ma_yeu_cau: current.request });
   sending = false;
   if (result && rec === current) {
     URL.revokeObjectURL(current.url);
     rec = null;
     replyTo = null;
+    rememberDraft();
     lastSignature = "";
     render();
     toEnd();
@@ -1481,6 +1572,7 @@ function renderRecorderClock() {
 }
 
 function renderRecorder() {
+  chatUi.set(draftKey("voice"), missingVoice || (!!rec && !["loi", "xin_quyen"].includes(rec.stage)));
   const box = document.getElementById("recorder");
   document.getElementById("mic").classList.toggle("on", !!rec && rec.stage === "dang_thu");
   if (!rec) { box.hidden = true; box.replaceChildren(); return; }
@@ -1511,7 +1603,9 @@ document.getElementById("mic").addEventListener("click", () => {
   if (rec && rec.stage === "dang_thu") stopRecording();
   else startRecording();
 });
-window.addEventListener("pagehide", cancelRecording);
+window.addEventListener("pagehide", () => {
+  if (rec) { missingVoice = chatUi.get(draftKey("voice")); cancelRecording(); showLoss(); }
+});
 
 refresh();
 // A hidden role in the Lab page polls slowly; it still keeps its drafts and conversation.

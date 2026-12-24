@@ -99,6 +99,7 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
 .composer .line:focus-within { border-color: var(--accent); background: white; }
 .composer textarea { field-sizing: content; resize: none; }
 .composer .opts { position: static; }
+#lost { overflow-wrap: anywhere; max-height: 18dvh; overflow-y: auto; }
 @media (max-width:760px) {
   .convs { width: 100%; padding: 6px; border-right: 0; }
   .convs-list { gap: 4px; }
