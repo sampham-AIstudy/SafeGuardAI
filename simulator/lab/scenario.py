@@ -18,8 +18,7 @@ SCHEMA2 = "lab-scenario/2"
 MAGIC = b"LABKB\x00\x02\n"
 MAX_STEPS = 500
 MAX_BYTES = 4 * 1024 * 1024
-MAX_STEPS_2 = 2000                   # A typed session has no step limit. This one bounds replay time.
-MAX_JSON_2 = 24 * 1024 * 1024        # 2,000 steps of 2,000 characters with their file names.
+MAX_JSON_2 = 24 * 1024 * 1024        # Bound the untrusted manifest by bytes, independently of attachments.
 MAX_PACKAGE = len(MAGIC) + 8 + MAX_JSON_2 + protocol.MAX_SESSION
 DEFAULT_OFFSET = "+07:00"
 NOT_OURS = "Đây không phải tệp hội thoại của Lab. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp."
@@ -180,9 +179,11 @@ def _text(step, n):
         raise Invalid(f"Bước {n} cần 1 đến 2.000 ký tự, không có khoảng trắng thừa ở hai đầu.")
 
 
-def _steps(doc, limit):
+def _steps(doc, limit=None):
     steps = doc["su_kien"]
-    if not isinstance(steps, list) or not 1 <= len(steps) <= limit:
+    if not isinstance(steps, list) or not steps or (limit and len(steps) > limit):
+        if not limit:
+            raise Invalid("Hãy chọn hội thoại có ít nhất một bước.")
         raise Invalid(f"Hãy chọn hội thoại có từ 1 đến {limit} bước.")
     return steps
 
@@ -223,9 +224,9 @@ def validate(doc, *, check_order=True):
         active[step["tin"]] = step["tu"]
 
 
-def _assets(table):
+def _assets(table, step_count):
     """The bytes a version 2 file promises, checked against per-file and per-session limits."""
-    if not isinstance(table, list) or len(table) > MAX_STEPS_2 * protocol.MAX_FILES_PER_MESSAGE_2:
+    if not isinstance(table, list) or len(table) > step_count * protocol.MAX_FILES_PER_MESSAGE_2:
         raise Invalid(NOT_OURS)
     assets, total = {}, 0
     for item in table:
@@ -278,8 +279,8 @@ def _validate_files(doc, check_order):
     if any(not protected & {"A", other} for other in ids[1:]):
         raise Invalid("Mỗi cuộc cần ít nhất một người được bảo vệ.")
     three = len(people) == 3
-    assets = _assets(doc["tep"])
-    steps = _steps(doc, MAX_STEPS_2)
+    steps = _steps(doc)
+    assets = _assets(doc["tep"], len(steps))
     active, codes, used, count, last = {}, {}, set(), 0, None
     for n, step in enumerate(steps, 1):
         check_object(step, f"Bước {n}")

@@ -1114,9 +1114,12 @@ def _schedule_view(doc: dict, recalled: set) -> dict:
     """The time editor says what each step sends but never repeats anything about a recalled message."""
     shown = scenario.contents(doc["su_kien"])
     assets = {item["sha256"]: item for item in doc.get("tep", [])}
+    recipients = {step["tin"]: step["den"] for step in doc["su_kien"] if "den" in step}
     steps = []
     for step in doc["su_kien"]:
         view = {key: step[key] for key in ("luc", "tu", "den", "tin", "tra_loi", "thu_hoi") if key in step}
+        if "thu_hoi" in step and recipients:
+            view["den"] = recipients[step["thu_hoi"]]
         if "chuyen_tiep" in step:
             view["chuyen_tiep"] = step["chuyen_tiep"]["tin"]
         if "tin" in step:

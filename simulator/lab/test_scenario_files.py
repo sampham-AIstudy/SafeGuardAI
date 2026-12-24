@@ -129,7 +129,8 @@ class Files(HttpBase):
     def three_person_session(self):
         sid, chat = self.create(PEOPLE3)
         one, two = "hoi-thoai-1", "hoi-thoai-2"
-        self.post(chat["A"], "gui", noi_dung="Chị xem giúp", tep=[attach("thư.pdf", PDF)], hoi_thoai=one)
+        self.post(chat["A"], "gui", noi_dung="Chị xem giúp", hoi_thoai=one,
+                  tep=[attach("thư.pdf", PDF), attach("ảnh.png", PNG), attach("phim.mp4", MP4)])
         self.post(chat["C"], "gui", noi_dung="Chào", hoi_thoai=two)
         self.post(chat["A"], "chuyen_tiep", tin="m1", den=two, phan=["c1", "f1"])
         self.post(chat["A"], "chuyen_tiep", tin="m1", den=two, phan=["f1"])
@@ -183,7 +184,7 @@ class Files(HttpBase):
         self.assertEqual(doc["su_kien"][0]["chu"], "Chị xem giúp em")   # The final wording.
         code, summary = self.upload("kiem", raw)
         self.assertEqual((code, summary["so_cuoc"], summary["so_tin"], summary["tong"], summary["tep"]),
-                         (200, 2, 6, 7, {"anh": 0, "tep": 3, "thoai": 1}))
+                         (200, 2, 6, 7, {"anh": 1, "tep": 4, "thoai": 1}))
         code, data = self.upload("mo", raw)
         self.assertEqual(code, 200)
         again = data["id"]
@@ -226,8 +227,23 @@ class Files(HttpBase):
         self.assertEqual(steps[2]["chuyen_tiep"], "m1")
         self.assertEqual((steps[2]["xem_truoc"], steps[2]["tep"][0]["ten"]), ("Chị xem giúp em", "thư.pdf"))
         self.assertNotIn("xem_truoc", steps[3])
-        self.assertEqual(steps[7 - 1]["tep"][0]["nguon"], "ghi_am")
+        self.assertEqual((steps[5]["thu_hoi"], steps[5].get("den")), ("m1", "B"))
+        self.assertEqual(steps[6]["tep"][0]["nguon"], "ghi_am")
         self.assertNotIn("sha256", json.dumps(steps))
+
+    def test_long_session_uses_version_two(self):
+        # Exercise the file boundary without running thousands of clock ticks.
+        sid, chat = self.create(PEOPLE2)
+        self.post(chat["A"], "gui", noi_dung="Một")
+        session = self.lab.session(sid)
+        with self.lab.lock:
+            event = next(e for op in session.ops for e in op["du_lieu"].get("nen_tang", []) if e["loai"] == "tin")
+            events = [dict(event, tin=f"m{i}") for i in range(1, 2002)]
+            with patch.object(session, "ops", [{"du_lieu": {"nen_tang": events}}]):
+                doc = scenario.export(session)
+        self.assertEqual(doc["schema"], scenario.SCHEMA2)
+        code, summary = self.upload("kiem", scenario.pack(doc))
+        self.assertEqual((code, summary["tong"]), (200, 2001))
 
     def test_removed_forwarded_text_blocks_saving(self):
         sid, chat = self.create(PEOPLE3)

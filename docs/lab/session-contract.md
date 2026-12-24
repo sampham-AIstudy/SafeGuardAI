@@ -69,7 +69,7 @@ Các trường chung. Chỉ nhận các trường ghi ở đây, không cho lặ
 |---|---|
 | Gốc | `schema`, `hu_cau` bằng `true`, `mui_gio` là độ lệch cố định như `+07:00` (tối đa ±14:00), `nguoi`, `su_kien`. Kiểu 2 thêm `tep`. |
 | `nguoi` | Theo thứ tự `id` A, B và với kiểu 2 có thể thêm C. Mỗi người có `ten` hư cấu dài 1–40 ký tự. `bao_ve` là đúng hoặc sai, mặc định sai. Mỗi cuộc (A với B, A với C) có ít nhất một người được bảo vệ. |
-| `su_kien` | 1–500 bước ở kiểu 1, 1–2.000 bước ở kiểu 2. Mỗi bước có `tu` là người làm, `luc` dạng `2026-01-08T20:05`, có thể thêm giây và tối đa 6 chữ số phần lẻ. Phút không lùi. Nếu giây lùi trong cùng phút, khi lưu hoặc nhập, Lab lấy đúng thời điểm bước trước rồi giữ thứ tự trong tệp. |
+| `su_kien` | 1–500 bước ở kiểu 1, ít nhất một bước ở kiểu 2, trong giới hạn 24 MiB của phần mô tả. Mỗi bước có `tu` là người làm, `luc` dạng `2026-01-08T20:05`, có thể thêm giây và tối đa 6 chữ số phần lẻ. Phút không lùi. Nếu giây lùi trong cùng phút, khi lưu hoặc nhập, Lab lấy đúng thời điểm bước trước rồi giữ thứ tự trong tệp. |
 | Gửi | Thêm `tin` lần lượt từ `m1`, `chu` dài 1–2.000 ký tự, tùy chọn `tra_loi` là mã tin còn hiện ở bước này, trong cùng cuộc. Tên và chữ không có khoảng trắng thừa ở hai đầu. Kiểu 2 cho phép bỏ `chu` khi có tệp. |
 | Thu hồi | Chỉ thêm `thu_hoi` là mã tin do chính người này đã gửi và chưa thu hồi. Không tăng số tin. |
 
