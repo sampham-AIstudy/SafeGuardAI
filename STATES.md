@@ -8,7 +8,7 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M9` `M10`: [lưu cuộc trò chuyện vào tệp rồi diễn lại](docs/audit-2026-12-24.md#m9) | Bản đầu xong ở `d66083a`. Reviewer chấp nhận và đồng ý mời dùng thử (#10308) | Lead | Chủ dự án trả lời có thay bản Sessions đang dùng không |
+| `M9` `M10`: [lưu cuộc trò chuyện vào tệp rồi diễn lại](docs/audit-2026-12-24.md#m9) | Bản đầu xong ở `d66083a`. Reviewer chấp nhận và đồng ý mời dùng thử (#10308) | Lead | Chủ dự án thử bản mới ở cổng 8781 (#10313), rồi trả lời có dùng nó thay bản cũ không |
 
 ## Từng phần đang ở đâu
 
@@ -27,3 +27,4 @@ Thứ tự làm là Sessions, Evaluations rồi Core (#9474). [Cách chia các p
 - GitHub đang ở `6df2e95`, kho công khai và chưa có tệp giấy phép. Các commit sau đó chỉ có trên máy này. Team chỉ push khi chủ dự án yêu cầu. Việc xem lại công khai, giấy phép và điều khoản (#9676) chưa làm.
 - Chưa quyết việc nới giới hạn cho bộ dữ liệu có lời người thật (#9752). Đến khi quyết, Lead đặt mức chỉ xem mẫu đã công bố và cấu trúc.
 - Sessions của chủ dự án dùng cổng 8780, chạy từ `.local/lab-thu-ma/c60483a`, lưu phiên ở `.local/lab-thu-nguoi-dung`. Lúc kiểm 24/12 nó đang tắt. Bốn phiên thử cũ và các bản sao của chúng đã xóa theo yêu cầu (#10206), lần mở sau bắt đầu với danh sách trống. Không xóa hai chỗ này. [Cách mở lại](docs/lab/README.md#mở-lại-lab-đang-dùng).
+- Bản mới cho chủ dự án thử (#10313) dùng cổng 8781, chạy từ `.local/lab-thu-moi/9e6945d`, lưu phiên ở `.local/lab-thu-moi`. Bản này tách hẳn khỏi bản cổng 8780. Không xóa khi chưa hỏi.
