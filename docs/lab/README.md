@@ -58,6 +58,18 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 
 "Đã gửi" là máy chủ đã lưu. "Đã nhận" là ứng dụng người nhận đã báo nhận. Khung của vai đang ẩn có thể đếm tin nhưng không báo nhận hay xem. "Đã xem" là bong bóng đã vào vùng nhìn, không chắc người đó đã đọc.
 
+## Lưu và trình diễn một cuộc trò chuyện
+
+1. **Chuẩn bị.** Tạo phiên hai người, đặt tên hư cấu, chọn ít nhất một người cần bảo vệ. Màn hình tạo phiên đã bỏ ô “Danh bạ”. Phiên cũ có lưu lựa chọn này vẫn dùng được. Đổi vai để nhắn chữ, trả lời và thu hồi.
+2. **Lưu thành tệp.** Trong trang phiên, chỉnh ngày giờ từng bước rồi bấm **Lưu** để tải `hoi-thoai.json`. Bảng chỉnh giờ ghi rõ múi giờ. Đổi giờ một bước sẽ dịch các bước sau theo cùng khoảng thời gian. Ví dụ, sau tin ngày 05/01, đặt tin tiếp theo vào 08/01 lúc 20:05. Giữ nguyên các ô để giữ khoảng cách lúc nhắn. Việc chỉnh chỉ áp dụng cho tệp.
+3. **Mở từ tệp.** Ở Danh sách phiên, chọn tệp. Kiểm tra tên người, vai cần bảo vệ, số tin, số bước và khoảng ngày giờ. Bản tóm tắt không hiện nội dung tin. Tệp sai thì chỉnh theo thông báo hoặc lưu lại từ phiên gốc. Chỉ khi bấm **Mở phiên** với tệp hợp lệ, Lab mới tạo phiên mới ở bước 0.
+4. **Trình diễn.** Bấm **Tin tiếp** một lần cho mỗi lần gửi hoặc thu hồi. Vạch “3 ngày sau” tính theo ngày lịch, không phải chờ. **Hiện hết** chạy nốt các bước. Tải lại trang hoặc khởi động lại máy chủ với cùng kho phiên rồi mở lại đúng phiên để tiếp tục. Chọn lại tệp từ trang đầu sẽ tạo phiên mới.
+5. **Nhắn tiếp.** Ô gõ mở sau bước cuối. Trong lúc phát, Lab khóa nhắn tay để các tin mới không xen vào phần đã soạn. Hết kịch bản, có thể nhắn rồi lưu thành tệp mới.
+
+**Tệp có cả nội dung của tin đã thu hồi.** Chỉ dùng tình huống hư cấu. Bản này lưu 1 đến 500 bước, tối đa 4 MiB. Lab từ chối phiên ba người, tin sửa, tệp đính kèm, tin thoại và phiên cũ có quyền đọc không thể giữ trong tệp. Lưu khi còn bước chưa phát cũng bị từ chối.
+
+Thử [tệp mẫu](../../simulator/lab/fixtures/hoi-thoai-mau.json) có 5 tin và 6 bước. Ở bước 4 còn thấy lời nhắn, bước 5 chỉ còn dấu thu hồi. Dòng **Chưa có Core phân tích** cho biết đây là buổi diễn lại cuộc trò chuyện. Xem [định dạng và dữ liệu từng bước](session-contract.md#tệp-hội-thoại-lab-scenario1).
+
 ## Phần chỉ hiện khi phiên có Core hoặc bộ thử
 
 - **Tiến độ trong Chat** cho biết bộ thử đang chạy, đã chạy xong hay dừng vì lỗi. Bộ thử không đánh giá lừa đảo. Khi thấy tin mới ở cuộc khác, tin sửa hay tin thu hồi, Chat chờ danh sách mốc và tiến độ xử lý cùng xác nhận rồi mới báo xong. Đổi cuộc không xóa thay đổi đang chờ. Nếu chưa có thông tin hoặc mất kết nối, Chat ghi rõ chưa biết tiến độ. Cửa sổ Chat mở riêng không nhận tiến độ từ trang phiên.

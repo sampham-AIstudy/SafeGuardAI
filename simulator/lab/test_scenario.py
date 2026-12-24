@@ -1,0 +1,295 @@
+"""HTTP, persistence and processor boundaries for the portable two-person demo."""
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+import json
+from pathlib import Path
+import time
+from unittest.mock import patch
+
+from simulator.lab import scenario
+from simulator.lab.core_runs import NORMAL, TEST, platform_events
+from simulator.lab.lab_thu import TestProcessor as Probe
+from simulator.lab.test_core_runs import HttpBase
+
+SAMPLE = (Path(__file__).parent / "fixtures" / "hoi-thoai-mau.json").read_text(encoding="utf-8")
+ROOT = "/api/kich_ban/"
+
+
+class Demo(HttpBase):
+    mode = NORMAL
+
+    def ok(self, path, body=None):
+        code, data = self.call("GET" if body is None else "POST", path, body)
+        self.assertIn(code, (200, 201), data.get("loi"))
+        return data
+
+    def load(self, raw=SAMPLE, request="open"):
+        opened = self.ok(ROOT + "mo", {"tep": raw, "ma_yeu_cau": request})
+        self.sid = opened["id"]
+        self.path = ROOT + self.sid
+        self.chat = self.ok("/api/lab/" + self.sid)["vai"]["A"]["api"]
+        return self.sid
+
+    def advance(self, position, end=False):
+        return self.ok(self.path + "/phat", {"buoc": position, "het": end})["buoc"]
+
+    def messages(self):
+        return self.ok(self.chat + "/trang_thai")["tin"]
+
+    def save(self):
+        times = self.ok(self.path + "/luu")["su_kien"]
+        self.assertTrue(all("chu" not in step for step in times))
+        return self.ok(self.path + "/luu", {"gio": [s["luc"] for s in times]})
+
+    def test_validate_before_creation(self):
+        doc = json.loads(SAMPLE)
+        for index, changes in [(0, {"chu": ""}), (1, {"tra_loi": "m3"}), (2, {"tu": "C"}),
+                               (3, {"tin": "m3"}), (4, {"tu": "A"}), (5, {"tra_loi": "m4"}),
+                               (5, {"luc": "2026-01-05T10:00"}), (5, {"note": "extra"})]:
+            bad = deepcopy(doc)
+            bad["su_kien"][index].update(changes)
+            for action in ["kiem", "mo"]:
+                code, value = self.call("POST", ROOT + action, {"tep": json.dumps(bad), "ma_yeu_cau": "test"})
+                self.assertEqual(code, 400)
+                self.assertIn(f"Bước {index+1}", value["loi"])
+        for raw in ["{", '{"a":1,"a":2}', '[]', SAMPLE.replace("true", "false"), SAMPLE.replace("+07", "+15")]:
+            self.assertEqual(self.call("POST", ROOT + "mo", {"tep": raw, "ma_yeu_cau": "test"})[0], 400)
+        self.assertEqual(self.lab.store.sessions(), [])
+        self.assertEqual(self.lab.store.db.execute("SELECT COUNT(*) FROM kich_ban").fetchone()[0], 0)
+
+    def test_file_limits_and_error_location(self):
+        for raw, reason in [
+                (SAMPLE.replace('"tin": "m2"', '"tin":"m2", "tin":"m2"'), "Bước 2"),
+                ("[" * 1500 + "]" * 1500, "JSON"),
+                ("x" * (scenario.MAX_BYTES + 1), "4 MiB"),
+                (SAMPLE.replace('Chào bạn', 'x' * 2001), "Bước 2"),
+                (SAMPLE.replace('Chào bạn', r'\ud800'), "Bước 2")]:
+            code, data = self.call("POST", ROOT + "mo", {"tep": raw, "ma_yeu_cau": "bad"})
+            self.assertEqual(code, 400)
+            self.assertIn(reason, data["loi"])
+            self.assertNotIn("Chào", data["loi"])
+        self.assertEqual(self.lab.store.sessions(), [])
+        self.assertEqual(self.ok(ROOT + "kiem", {"tep": SAMPLE})["tong"], 6)
+
+    def test_open_rolls_back_if_setup_fails(self):
+        with patch.object(self.lab.runs, "_choose", side_effect=RuntimeError("setup")):
+            code, _ = self.call("POST", ROOT + "mo", {"tep": SAMPLE, "ma_yeu_cau": "open"})
+            self.assertEqual(code, 500)
+        self.assertEqual(self.lab.store.sessions(), [])
+        for table in ("kich_ban", "thao_tac", "lab_phien"):
+            self.assertEqual(self.lab.store.db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
+        self.load()
+        self.assertEqual(self.advance(0), 1)
+
+    def test_contacts_survive_reopen(self):
+        for n in (2, 3):
+            people = json.loads(SAMPLE)["nguoi"]
+            people[0]["danh_ba"] = True
+            data = self.ok("/api/phien", {"nguoi": people + ([{"ten": "C"}] if n == 3 else [])})
+            self.stop_server()
+            self.start_server()
+            lab = self.ok("/api/lab/" + data["id"])
+            self.assertTrue(lab["nguoi"][0]["danh_ba"])
+            self.assertEqual(len(lab["nguoi"]), n)
+
+    def test_sample_and_restart(self):
+        summary = self.ok(ROOT + "kiem", {"tep": SAMPLE})
+        self.assertEqual(set(summary), {"nguoi", "so_tin", "tong", "tu", "den", "mui_gio"})
+        self.assertEqual((summary["so_tin"], summary["tong"]), (5, 6))
+        self.assertFalse(self.lab.store.sessions())
+        sid = self.load()
+        self.assertEqual(self.load(), sid)
+        self.assertEqual(len(self.lab.store.sessions()), 1)
+        self.assertEqual(self.messages(), [])
+        self.assertEqual(self.call("POST", self.chat + "/gui", {"noi_dung": "x", "ma_yeu_cau": "early"})[0], 409)
+        self.assertEqual(self.call("GET", self.path + "/luu")[0], 400)
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(list(pool.map(self.advance, [0, 0])), [1, 1])
+        self.assertEqual(len(self.messages()), 1)
+        for body in (None, {"gio": ["2026-01-05T09:10"]}):
+            code, error = self.call("GET" if body is None else "POST", self.path + "/luu", body)
+            self.assertEqual(code, 400)
+            self.assertIn("hiện hết", error["loi"])
+        self.advance(1)
+        self.stop_server()
+        self.start_server()
+        self.assertEqual(self.ok("/api/lab/" + sid)["kich_ban"]["buoc"], 2)
+        self.assertEqual(self.advance(1), 2)  # Retry without the response.
+        self.assertEqual(self.advance(2), 3)
+        self.assertEqual(self.messages()[2]["luc"], "2026-01-08T20:05+07:00")
+        self.assertEqual(len(platform_events(self.lab.session(sid))), 4)
+        for path in [self.chat + "/trang_thai", "/api/lab/" + sid, self.path + "/phat"]:
+            self.assertNotIn("Đừng kể", str(self.ok(path)))
+        self.assertEqual(self.advance(3), 4)
+        self.assertEqual(self.messages()[3]["noi_dung"], "Đừng kể với ai nha")
+        self.assertEqual(self.advance(4), 5)
+        self.assertTrue(self.messages()[3]["thu_hoi"])
+        self.assertNotIn("Đừng kể", str(self.messages()))
+        self.assertEqual(self.advance(5, True), 6)
+        self.assertEqual(self.advance(5, True), 6)
+        self.assertEqual(self.save(), json.loads(SAMPLE))
+        self.assertEqual(self.call("POST", self.path + "/luu", {"gio": []}, operator=False)[0], 403)
+        self.ok(self.chat + "/gui", {"noi_dung": "Sau đó", "ma_yeu_cau": "more"})
+        again = self.save()
+        self.assertEqual(len(again["su_kien"]), 7)
+        self.assertGreaterEqual(again["su_kien"][-1]["luc"], "2026-01-08T20:09")
+
+    def test_partial_batch_resumes_after_restart(self):
+        sid = self.load()
+        session = self.lab.session(sid)
+        with patch.object(session, "withdraw", side_effect=RuntimeError("Đừng kể")):
+            code, error = self.call("POST", self.path + "/phat", {"buoc": 0, "het": True})
+        self.assertEqual(code, 500)
+        self.assertNotIn("Đừng kể", str(error))
+        self.assertEqual(len(self.messages()), 4)
+        self.stop_server()
+        self.start_server()
+        self.assertEqual(self.advance(0, True), 6)
+        self.assertEqual(self.save(), json.loads(SAMPLE))
+
+    def test_open_tick_and_round_trip(self):
+        created = self.ok("/api/phien", {"nguoi": json.loads(SAMPLE)["nguoi"]})
+        self.path = ROOT + created["id"]
+        a, b = (created["vai"][p]["api"] for p in "AB")
+        self.ok(a + "/gui", {"noi_dung": "Một", "ma_yeu_cau": "a"})
+        self.ok(b + "/gui", {"noi_dung": "Hai", "ma_yeu_cau": "b", "tra_loi": {"tin": "m1"}})
+        times = [e["luc"] for e in self.ok(self.path + "/luu")["su_kien"]]
+        self.ok(a + "/thu_hoi", {"tin": "m1", "ma_yeu_cau": "c"})
+        self.assertEqual(self.call("POST", self.path + "/luu", {"gio": times})[0], 400)
+        doc = self.save()
+        session = self.lab.session(created["id"])
+        self.assertEqual([s["luc"] for s in doc["su_kien"]],
+                         [scenario.real_time(session.event_wall[e])[:-6] for e in ("p2", "p3", "p4")])
+        self.assertEqual(doc["su_kien"][1]["tra_loi"], "m1")
+        self.assertEqual(doc["su_kien"][2]["thu_hoi"], "m1")
+        self.load(json.dumps(doc))
+        self.assertEqual(self.advance(0, True), 3)
+        self.assertEqual(self.save(), doc)
+
+    def test_unsupported_sessions(self):
+        people = json.loads(SAMPLE)["nguoi"]
+        for case, reason in [("three", "ba người"), ("edit", "sửa tin"), ("file", "tệp hoặc tin thoại")]:
+            created = self.ok("/api/phien", {"nguoi": people + ([{"ten": "C"}] if case == "three" else [])})
+            chat = created["vai"]["A"]["api"]
+            if case == "edit":
+                self.ok(chat + "/gui", {"noi_dung": "A", "ma_yeu_cau": "one"})
+                self.ok(chat + "/sua", {"tin": "m1", "noi_dung": "B", "ma_yeu_cau": "two"})
+            if case == "file":
+                self.ok(chat + "/gui", {"tep": [{"ten": "a.txt", "base64": "YQ=="}], "ma_yeu_cau": "file"})
+            code, data = self.call("GET", ROOT + created["id"] + "/luu")
+            self.assertEqual(code, 400)
+            self.assertIn(reason, data["loi"])
+
+
+class ProcessorInput(HttpBase):
+    mode = TEST
+
+    def setUp(self):
+        super().setUp()
+        self.inputs = []
+        step = Probe.step
+
+        def capture(probe, ctx):
+            result = step(probe, ctx)
+            self.inputs.append(deepcopy((ctx.moc, ctx.su_kien, ctx.lich_su, ctx.hoi_thoai,
+                                         ctx.nho.moc, ctx.nho.reads, sorted(ctx.nho.writes))))
+            return result
+
+        hook = patch.object(Probe, "step", capture)
+        hook.start()
+        self.addCleanup(hook.stop)
+
+    def wait_for(self, count):
+        end = time.monotonic() + 5
+        while len(self.inputs) < count and time.monotonic() < end:
+            time.sleep(.01)
+        self.assertEqual(len(self.inputs), count)
+
+    def test_same_input_through_third_message(self):
+        other = json.loads(SAMPLE)
+        other["nguoi"][0]["ten"] = "Khác"
+        other["su_kien"] = other["su_kien"][:4]
+        other["su_kien"][3]["chu"] = "Kết khác"
+        for i, raw in enumerate((SAMPLE, json.dumps(other))):
+            code, data = self.call("POST", ROOT + "mo", {"ma_yeu_cau": str(i), "tep": raw})
+            self.assertEqual(code, 200)
+            sid = data["id"]
+            path = ROOT + sid + "/phat"
+            self.assertEqual(self.call("POST", path, {"buoc": 0, "het": False})[0], 200)
+            if i:
+                with self.lab.lock:
+                    session = self.lab.session(sid)
+                    session.receipts("A", [{"tin": "m1", "ban": 1, "muc": "doc"}], "tab", True)
+                    self.assertEqual(len(platform_events(session)), 4)
+            for pos in (1, 2):
+                self.assertEqual(self.call("POST", path, {"buoc": pos, "het": False})[0], 200)
+            self.wait_for(4)
+            if not i:
+                first = self.inputs
+                self.inputs = []
+        self.assertEqual(first, self.inputs)
+        self.assertEqual([row[0] for row in first], [1, 2, 3, 4])
+        self.assertNotIn("luc", first[0][1])
+        self.assertEqual(first[3][1]["luc"], "2026-01-08T20:05+07:00")
+        self.assertEqual(first[3][2][1]["luc"], "2026-01-05T09:12+07:00")
+        self.assertEqual(set(first[3][1]), {"id", "moc", "loai", "hoi_thoai", "luc", "tin", "ban", "nguoi_gui", "phan"})
+        self.assertEqual(set(first[3][3][0]), {"hoi_thoai", "thanh_vien", "bao_ve"})
+        self.assertNotIn("Đừng kể", str(first))
+        self.assertNotIn("Bút", str(first))
+        self.assertNotIn("danh_ba", str(first))
+
+    def test_batch_replay_and_receipt_offsets(self):
+        code, data = self.call("POST", ROOT + "mo", {"tep": SAMPLE, "ma_yeu_cau": "batch"})
+        self.assertEqual(code, 200)
+        sid = data["id"]
+        path = ROOT + sid + "/phat"
+        self.assertEqual(self.call("POST", path, {"buoc": 0, "het": False})[0], 200)
+        with self.lab.lock:
+            session = self.lab.session(sid)
+            session.receipts("A", [{"tin": "m1", "ban": 1, "muc": "doc"}], "tab", True)
+        self.assertEqual(self.call("POST", path, {"buoc": 1, "het": True})[0], 200)
+        self.wait_for(7)
+        with self.lab.lock:
+            self.lab.runs.select(session, "thu-b", "other")
+        self.wait_for(14)
+        self.assertEqual(self.inputs[:7], self.inputs[7:])
+        self.assertNotIn("Đừng kể", str(self.inputs[:4]))
+        self.assertNotIn("thu_hoi", str(self.inputs[4]))
+        self.assertEqual(self.inputs[5][1]["luc"], "2026-01-08T20:07+07:00")
+        self.assertEqual(self.inputs[5][2][-1]["moc_thu_hoi"], 6)
+        self.assertEqual(self.inputs[6][5]["dan_xuat:m2.v1.c1"], 3)
+        # The Inspector still navigates by platform offsets including the two receipts.
+        with self.lab.lock:
+            detail = self.lab.runs.step_view(session, "thu-a", 9)
+        self.assertEqual(detail["doc_nho"]["dan_xuat:m2.v1.c1"], 5)
+
+    def test_file_name_and_contact_not_delivered(self):
+        people = json.loads(SAMPLE)["nguoi"]
+        people[0]["danh_ba"] = True
+        data = self.call("POST", "/api/phien", {"nguoi": people})[1]
+        chat = data["vai"]["A"]["api"]
+        code, _ = self.call("POST", chat + "/gui", {"ma_yeu_cau": "one",
+                                                  "tep": [{"ten": "secret.txt", "base64": "YQ=="}]})
+        self.assertEqual(code, 200)
+        self.wait_for(2)
+        self.assertNotIn("danh_ba", str(self.inputs))
+        self.assertNotIn("secret.txt", str(self.inputs))
+        self.assertIn("tai_san", self.inputs[1][1]["phan"][0])
+
+    def test_live_clock_and_reconstructed_history(self):
+        data = self.call("POST", "/api/phien", {"nguoi": json.loads(SAMPLE)["nguoi"], "ten": "Riêng"})[1]
+        chat = data["vai"]["A"]["api"]
+        self.call("POST", chat + "/gui", {"ma_yeu_cau": "one", "noi_dung": "Lời"})
+        self.call("POST", chat + "/thu_hoi", {"ma_yeu_cau": "two", "tin": "m1"})
+        self.wait_for(3)
+        with self.lab.lock:
+            session = self.lab.session(data["id"])
+            self.lab.runs.select(session, "thu-b", "other")
+        self.wait_for(6)
+        self.assertEqual(self.inputs[:3], self.inputs[3:])
+        for _, event, *_ in self.inputs[:3]:
+            self.assertEqual(event["luc"], scenario.real_time(session.event_wall[event["id"]]))
+        self.assertNotIn("Riêng", str(self.inputs))
+        self.assertNotIn("thu_hoi", self.inputs[1][2][0])
+        self.assertTrue(self.inputs[2][2][0]["thu_hoi"])
+        self.assertEqual(self.inputs[2][2][0]["phan"][0]["noi_dung"], "Lời")

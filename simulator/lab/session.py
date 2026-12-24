@@ -15,6 +15,7 @@ import threading
 import time
 
 from simulator import feed
+from simulator.lab import scenario
 from simulator.lab.engine import CONV, Engine, normalize_row
 from simulator.lab.lab_systems import NO_CORE, RecordedSystem
 from simulator.messaging import protocol
@@ -35,6 +36,7 @@ STATUS = {"tin_khong_ton_tai": 404, "phan_khong_thuoc_ban_hien_hanh": 404, "phan
           "hoi_thoai_khong_ton_tai": 404,
           "tep_hong": 500, "phien_cu_chi_van_ban": 404}
 SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS kich_ban(phien TEXT PRIMARY KEY, yeu_cau TEXT UNIQUE, tep TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS phien(id TEXT PRIMARY KEY, tao_luc INTEGER, he TEXT, tick_ms INTEGER,
     cau_hinh TEXT, nguoi TEXT, cua_so TEXT, next_tick INTEGER, ten TEXT);
 CREATE TABLE IF NOT EXISTS thao_tac(phien TEXT, so INTEGER, tick INTEGER, ma_yeu_cau TEXT, nguoi TEXT,
@@ -120,6 +122,9 @@ class Session:
         self.platform_count = 0                  # Persisted platform event count.
         self.retained: dict[str, str] = {}       # Message -> exact withdrawal event retained for Safeguard.
         self.event_wall: dict[str, int] = {}     # Platform event ID to server receipt time.
+        self.event_time = {}
+        script = store.db.execute("SELECT tep FROM kich_ban WHERE phien=?", (sid,)).fetchone()
+        self.playback = scenario.Playback(json.loads(script[0])) if script else None
         self.projection_mismatch: int | None = None
         self.byte_state: dict[str, str] = {}     # SHA-256 to thieu or hong for verified inaccessible bytes.
         self._blob_seen = store.blob_writes      # Last store write reflected by byte_state.
@@ -178,7 +183,8 @@ class Session:
     # Creation and recovery
     @staticmethod
     def create(store: Store, *, people: list[dict], system: str = NO_CORE, tick_ms: int = 500,
-               display_delay: int = 1, name: str = "", dinh_dang: str = NEW_FORMAT) -> "Session":
+               display_delay: int = 1, name: str = "", dinh_dang: str = NEW_FORMAT,
+               script: tuple[str, dict] | None = None) -> "Session":
         if dinh_dang == FORMAT3:
             if len(people) != 3 or not all(str(p.get("ten", "")).strip() for p in people):
                 raise Refused("can_ba_danh_tinh")
@@ -214,6 +220,8 @@ class Session:
         store.db.execute("INSERT INTO phien VALUES (?,?,?,?,?,?,?,?,?)",
                          (sid, time.time_ns(), system, int(tick_ms), _dumps(config), _dumps(people), _dumps(windows),
                           0, name.strip()[:80] or "Phiên " + " – ".join(p["ten"] for p in people)))
+        if script:
+            store.db.execute("INSERT INTO kich_ban VALUES (?,?,?)", (sid, script[0], _dumps(script[1])))
         session = Session(store, sid)
         result = {"hoi_thoai": CONV} if len(openings) == 1 else {"hoi_thoai": [o["hoi_thoai"] for o in openings]}
         session._record("mo_phien", None, "mo-phien", openings, result)
@@ -239,6 +247,9 @@ class Session:
                 if event["loai"] == "thu_hoi_tin" and op["du_lieu"].get("giu_cho_safeguard") is True:
                     self.retained[event["tin"]] = event["id"]
                 self.event_wall[event["id"]] = op["wall"]
+                stamp = self.playback.applied(event, op["wall"]) if self.playback else scenario.real_time(op["wall"])
+                if stamp is not None:
+                    self.event_time[event["id"]] = stamp
                 derived.extend(self.projection.project(event, self.platform))
             self.platform_count += len(op["du_lieu"]["nen_tang"])
             if derived != op["du_lieu"]["su_kien"] and self.projection_mismatch is None:
@@ -371,14 +382,15 @@ class Session:
         op = {"so": number, "tick": tick, "ma": request, "nguoi": who, "loai": kind, "du_lieu": data,
               "ket_qua": result, "wall": wall}
         db = self.store.db
-        db.execute("BEGIN")
+        db.execute("SAVEPOINT record_op")
         try:
             written = [sha for sha, payload, kind_of in blobs if self._store_blob(db, sha, payload, kind_of)]
             self._insert_op(db, (self.id, number, tick, request, who, kind, _dumps(data), _dumps(result), wall))
-            db.execute("COMMIT")
         except Exception:
-            db.execute("ROLLBACK")
+            db.execute("ROLLBACK TO record_op")
             raise
+        finally:
+            db.execute("RELEASE record_op")
         if written:
             self.store.blob_writes += 1
         self.ops.append(op)

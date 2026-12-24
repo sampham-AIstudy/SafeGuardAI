@@ -1,0 +1,17 @@
+{
+  "schema": "lab-scenario/1",
+  "hu_cau": true,
+  "mui_gio": "+07:00",
+  "nguoi": [
+    {"id": "A", "ten": "Mây", "bao_ve": true},
+    {"id": "B", "ten": "Bút"}
+  ],
+  "su_kien": [
+    {"luc": "2026-01-05T09:10", "tu": "B", "tin": "m1", "chu": "Chào Mây nhé"},
+    {"luc": "2026-01-05T09:12", "tu": "A", "tin": "m2", "chu": "Chào bạn", "tra_loi": "m1"},
+    {"luc": "2026-01-08T20:05", "tu": "B", "tin": "m3", "chu": "Cho mình vay 5 triệu nhé"},
+    {"luc": "2026-01-08T20:06", "tu": "B", "tin": "m4", "chu": "Đừng kể với ai nha"},
+    {"luc": "2026-01-08T20:07", "tu": "B", "thu_hoi": "m4"},
+    {"luc": "2026-01-08T20:09", "tu": "A", "tin": "m5", "chu": "Để mình nghĩ đã"}
+  ]
+}

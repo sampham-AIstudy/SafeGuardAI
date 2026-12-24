@@ -477,8 +477,8 @@ const LabCore = (() => {
   function recallInStep(message, index, moc) {
     if (!message || !message.thu_hoi) return null;
     const list = (index && index.theo_tin && index.theo_tin[message.tin]) || [];
-    const ev = list.filter((e) => e.loai === "thu_hoi_tin" && e.moc <= moc).pop();   // Old records hold no mốc of their own.
-    return { moc: message.moc_thu_hoi || (ev ? ev.moc : null), kept: message.giu_noi_dung === true };
+    const ev = list.filter((e) => e.loai === "thu_hoi_tin" && e.moc <= moc).pop();   // Navigate by platform offset, even when the processor skips receipts.
+    return { moc: ev ? ev.moc : message.moc_thu_hoi || null, kept: message.giu_noi_dung === true };
   }
 
   // The recall of a message that came after the given mốc, or null.

@@ -190,6 +190,28 @@ def gate_event(event: dict, moc: int, view: list) -> dict:
     return out
 
 
+def processor_order(events, moc, event, view, times):
+    """Keep platform offsets for navigation only. Receipts must not change the processor's IDs."""
+    order = {}
+    for index, item in enumerate(events[:moc], 1):
+        if item["loai"] in CORE_KINDS:
+            order[index] = len(order) + 1
+    for row in [event, *view]:
+        key = "id" if row is event else "su_kien"
+        if key in row:
+            source = row[key]
+            if source in times:
+                row["luc"] = times[source]
+            row[key] = f"p{order[int(source[1:])]}"
+        if "moc_thu_hoi" in row:
+            row["moc_thu_hoi"] = order[row["moc_thu_hoi"]]
+        if isinstance(row.get("phan"), list):
+            for part in row["phan"]:
+                part.pop("ten", None)
+    event["moc"] = order[moc]
+    return order
+
+
 def assert_no_future(view: list, event: dict, moc: int) -> None:
     ids = [m["su_kien"] for m in view if m.get("su_kien")] + [event["id"]]
     ids.extend(f"p{m['moc_thu_hoi']}" for m in view if "moc_thu_hoi" in m)
@@ -371,7 +393,7 @@ class Runs:
     def _start_selection(self, session, core: str | None, request: str, at: int, reason: str) -> int:
         """Create a run only on first use. Commit selection and retry state atomically."""
         sid = session.id
-        self.db.execute("BEGIN")
+        self.db.execute("SAVEPOINT selection")
         try:
             self.db.execute("INSERT OR IGNORE INTO lab_phien VALUES (?,?,?)", (sid, self.mode, time.time_ns()))
             if core is not None:
@@ -381,11 +403,13 @@ class Runs:
                 self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? AND trang_thai='loi'",
                                 (sid, core))
             number = self._choose(sid, core, request, at, reason)
-            self.db.execute("COMMIT")
         except Exception:
-            self.db.execute("ROLLBACK")
+            self.db.execute("ROLLBACK TO selection")
             raise
-        if core is not None:
+        finally:
+            self.db.execute("RELEASE selection")
+        # An import wakes its worker once the outer transaction has committed.
+        if core is not None and not self.db.in_transaction:
             self.after_change(session)
         return number
 
@@ -546,11 +570,13 @@ class Runs:
         event = gate_event(events[moc - 1], moc, view)
         event.update(session.withdrawal_status(events[moc - 1]))
         assert_no_future(view, event, moc)
+        order = processor_order(events, moc, event, view, session.event_time)
+        step = order[moc]
         conversations = [{"hoi_thoai": c["hoi_thoai"], "thanh_vien": list(c["thanh_vien"]), "bao_ve": list(c["bao_ve"])}
                          for c in state.conversations.values()]
-        rows = {k: {"gia_tri": json.loads(v), "nguon": json.loads(n), "moc": m} for k, v, n, m in self.db.execute(
+        rows = {k: {"gia_tri": json.loads(v), "nguon": json.loads(n), "moc": order[m]} for k, v, n, m in self.db.execute(
             "SELECT khoa, gia_tri, nguon, moc FROM core_nho WHERE phien=? AND core=?", (sid, core))}
-        memory = Memory(rows, moc, self.lock)
+        memory = Memory(rows, step, self.lock)
         memory.revoke(hidden_now(state) | blocked)
         mode = "truc_tiep" if moc > selected["tai_moc"] else "dung_lai"
         record = {"moc": moc, "su_kien": event, "hoi_thoai": conversations, "lich_su": view,
@@ -576,12 +602,12 @@ class Runs:
                 memory.files.append({**log, "ket_qua": "ok" if data is not None else "thieu_byte"})
                 return data
 
-        ctx = StepContext(moc, copy.deepcopy(event), copy.deepcopy(view), conversations, memory, read_file)
-        return ctx, {"che_do": mode, "dau_vao": record, "lan_chon": selected["so"]}
+        ctx = StepContext(step, copy.deepcopy(event), copy.deepcopy(view), conversations, memory, read_file)
+        return ctx, {"platform": {v: k for k, v in order.items()}, "che_do": mode, "dau_vao": record, "lan_chon": selected["so"]}
 
     def _commit(self, session, core, moc, ctx, prepared, result, error) -> None:
         sid, now = session.id, time.time_ns()
-        late_reads = {k: m for k, m in ctx.nho.reads.items() if m > moc}
+        late_reads = {k: m for k, m in ctx.nho.reads.items() if m > ctx.moc}
         if error is None and late_reads:
             error = f"vi_pham_bat_bien: đọc bộ nhớ ghi ở mốc sau {late_reads}"
         hidden = ctx.nho.denied | hidden_now(session.safeguard_platform())
@@ -591,6 +617,8 @@ class Runs:
                             "WHERE phien=? AND core=? AND moc=?",
                             (error, now, _dumps(files), sid, core, moc))
             return
+        # Only the processor uses compact numbering. Persist platform offsets for Inspector and old stores.
+        reads = {k: prepared["platform"][m] for k, m in reads.items()}
         removed: set = set()
         result = scrub_tree(result, hidden, removed)
         record = scrub_input(prepared["dau_vao"], hidden, removed)
@@ -609,7 +637,7 @@ class Runs:
                 self._scrub_memory(sid, hidden, core)
             for key, value in writes.items():
                 db.execute("INSERT OR REPLACE INTO core_nho VALUES (?,?,?,?,?,?)",
-                           (sid, core, key, _dumps(value["gia_tri"]), _dumps(value["nguon"]), value["moc"]))
+                           (sid, core, key, _dumps(value["gia_tri"]), _dumps(value["nguon"]), moc))
             db.execute("UPDATE core_buoc SET trang_thai='xong', xong=?, ket_qua=?, dau_vao=?, an_sau=?, doc_nho=?, "
                        "doc_tep=?, xong_sau_bo_chon=? WHERE phien=? AND core=? AND moc=?",
                        (now, _dumps(result), _dumps(record), _dumps(sorted(removed)), _dumps(reads),

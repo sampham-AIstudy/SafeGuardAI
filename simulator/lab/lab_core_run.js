@@ -566,6 +566,8 @@ async function main() {
     assert.equal(C.recallAfter(null, "m1", 3), null);
     assert.equal(C.recallInStep({ tin: "m1" }, log(true), 3), null, "no mark in the input before the recall");
     assert.deepEqual(C.recallInStep({ tin: "m1", thu_hoi: true, moc_thu_hoi: 7, giu_noi_dung: true }, null, 9), { moc: 7, kept: true });
+    assert.deepEqual(C.recallInStep({ tin: "m1", thu_hoi: true, moc_thu_hoi: 5, giu_noi_dung: true }, log(true), 9),
+      { moc: 7, kept: true }, "use the platform offset including receipts");
     assert.deepEqual(C.recallInStep({ tin: "m1", thu_hoi: true }, log(false), 9), { moc: 7, kept: false }, "old record: mốc from the index");
     assert.deepEqual(C.recallInStep({ tin: "m1", thu_hoi: true }, null, 9), { moc: null, kept: false });
     assert.equal(C.recallText({ moc: 7, kept: true }, [part, hidden]), "Đã thu hồi ở mốc 7 · Safeguard giữ nội dung");

@@ -54,7 +54,7 @@ document.getElementById("new").addEventListener("submit", async (event) => {
   const f = event.target.elements;
   const count = f.kieu.value === "3" ? 3 : 2;
   const body = {
-    nguoi: [...Array(count).keys()].map((i) => ({ ten: f[`ten${i}`].value.trim(), bao_ve: f[`bv${i}`].checked, danh_ba: f[`db${i}`].checked })),
+    nguoi: [...Array(count).keys()].map((i) => ({ ten: f[`ten${i}`].value.trim(), bao_ve: f[`bv${i}`].checked })),
     tick_ms: Number(f.tick_ms.value), tre_hien_thi: Number(f.tre.value),
   };
   if (f.ten.value.trim()) body.ten = f.ten.value.trim();
@@ -87,3 +87,59 @@ async function loadMode() {
 kindChanged();
 loadSessions();
 loadMode();
+
+// The operator chooses a local file. Only the server validates it, twice, before creating a session.
+function setupImport() {
+  const byId = id => document.getElementById(id);
+  const dialog = byId("preview"), picker = byId("scenariofile"), confirm = byId("confirmopen");
+  const error = byId("openerror"), summary = byId("summary"), again = byId("chooseagain");
+  const date = stamp => stamp.slice(0, 10).split("-").reverse().join("/") + " " + stamp.slice(11, 16);
+  let body, version = 0;
+  byId("openfile").onclick = again.onclick = () => picker.click();
+  byId("cancelopen").onclick = () => dialog.close();
+  dialog.onclose = () => { version++; body = null; };
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    if (!file) return;
+    picker.value = "";
+    const check = ++version;
+    confirm.disabled = true;
+    body = null;
+    error.textContent = "";
+    summary.textContent = "Đang kiểm tra tệp…";
+    if (!dialog.open) dialog.showModal();
+    try {
+      if (file.size > 4 * 1024 * 1024) throw new Error("Hãy chọn tệp tối đa 4 MiB.");
+      let raw;
+      try {
+        raw = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      } catch {
+        throw new Error("Không đọc được tệp. Hãy chọn tệp JSON UTF-8 lưu từ Messages.");
+      }
+      const data = await api("/api/kich_ban/kiem", { tep: raw });
+      if (check !== version) return;
+      const people = data.nguoi.map(p => p.ten + (p.bao_ve ? " (cần bảo vệ)" : "")).join(", ");
+      summary.replaceChildren(el("b", {}, people), el("br", {}), data.so_tin + " tin · " + data.tong + " bước",
+        el("br", {}), date(data.tu) + " đến " + date(data.den) + " (UTC" + data.mui_gio + ")");
+      body = { tep: raw, ma_yeu_cau: requestId() };
+      confirm.disabled = false;
+    } catch (e) {
+      if (check !== version) return;
+      summary.textContent = "Chưa tạo phiên.";
+      error.textContent = e.message;
+    }
+  };
+  confirm.onclick = async () => {
+    if (!body || confirm.disabled) return;
+    confirm.disabled = again.disabled = byId("cancelopen").disabled = true;
+    dialog.oncancel = e => e.preventDefault();
+    try {
+      location.href = (await api("/api/kich_ban/mo", body)).lab;
+    } catch (e) {
+      error.textContent = e.message;
+      confirm.disabled = again.disabled = byId("cancelopen").disabled = false;
+      dialog.oncancel = null;
+    }
+  };
+}
+setupImport();

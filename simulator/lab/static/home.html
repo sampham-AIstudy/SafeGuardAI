@@ -22,24 +22,35 @@
       <ul class="slist" id="list"><li class="empty small">Đang tải…</li></ul>
     </section>
     <section class="card" aria-labelledby="new-title">
-      <h2 id="new-title">Tạo phiên</h2>
+      <div class="scenario-actions">
+        <h2 id="new-title">Tạo phiên</h2>
+        <button type="button" id="openfile">Mở từ tệp</button>
+      </div>
+      <input type="file" hidden accept=".json,application/json" id="scenariofile">
+      <dialog class="scenario-dialog" id="preview" aria-labelledby="preview-title">
+        <h2 id="preview-title">Mở từ tệp</h2>
+        <p id="summary" role="status"></p>
+        <p id="openerror" role="alert"></p>
+        <div class="scenario-actions">
+          <button type="button" id="cancelopen">Hủy</button>
+          <button type="button" id="chooseagain">Chọn tệp khác</button>
+          <button type="button" class="primary" id="confirmopen" disabled>Mở phiên</button>
+        </div>
+      </dialog>
       <form class="new-form" id="new">
         <label class="field">Tên phiên <input type="text" name="ten" maxlength="80" placeholder="Không bắt buộc"></label>
         <label class="field">Hội thoại <select name="kieu" id="kind">
-          <option value="3" selected>3 người · A nhắn riêng với B và C</option>
-          <option value="2">2 người · 1 hội thoại</option>
+          <option value="3">3 người · A nhắn riêng với B và C</option>
+          <option value="2" selected>2 người · 1 hội thoại</option>
         </select></label>
         <div class="who" role="group" aria-label="Người tham gia hư cấu">
-          <span aria-hidden="true"></span><span class="head" aria-hidden="true">Tên hư cấu</span><span class="head" aria-hidden="true">Bảo vệ</span><span class="head" aria-hidden="true">Danh bạ</span>
+          <span aria-hidden="true"></span><span class="head" aria-hidden="true">Tên hư cấu</span><span class="head" aria-hidden="true">Bảo vệ</span>
           <span class="slot" aria-hidden="true">A</span><input type="text" name="ten0" value="Mây" maxlength="40" required aria-label="Tên người A">
           <label><input type="checkbox" name="bv0" checked><span class="sr-only">A được Safeguard bảo vệ</span></label>
-          <label><input type="checkbox" name="db0"><span class="sr-only">A đã lưu người cùng hội thoại vào danh bạ</span></label>
           <span class="slot" aria-hidden="true">B</span><input type="text" name="ten1" value="Sỏi" maxlength="40" required aria-label="Tên người B">
           <label><input type="checkbox" name="bv1"><span class="sr-only">B được Safeguard bảo vệ</span></label>
-          <label><input type="checkbox" name="db1"><span class="sr-only">B đã lưu người cùng hội thoại vào danh bạ</span></label>
           <span class="slot c3" aria-hidden="true">C</span><input class="c3" type="text" name="ten2" value="Bút" maxlength="40" aria-label="Tên người C">
           <label class="c3"><input type="checkbox" name="bv2" checked><span class="sr-only">C được Safeguard bảo vệ</span></label>
-          <label class="c3"><input type="checkbox" name="db2"><span class="sr-only">C đã lưu người cùng hội thoại vào danh bạ</span></label>
         </div>
         <p class="note">Mỗi hội thoại cần ít nhất một người được bảo vệ.</p>
         <details id="timing" hidden>

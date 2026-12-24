@@ -1073,7 +1073,7 @@ function messageBlock(message, owner, i) {
   return el("li", { class: "msg" },
     el("div", { class: "msg-head" }, el("b", {}, message.tin),
       el("span", { class: "muted" }, ` · ${message.nguoi_gui ? nameOf(message.nguoi_gui) : "người gửi ẩn"} · bản ${message.ban}`),
-      message.su_kien ? el("span", { class: "mono small muted" }, ` · ${message.su_kien}`) : null,
+      message.su_kien ? el("span", { class: "mono small muted" }, ` · ${message.su_kien}${message.luc ? " · " + message.luc : ""}`) : null,
       goButton(message.tin, key, undefined, message.ban)),
     recall ? recallTag(recall, message.phan) : null,
     el("ul", { class: "parts" }, (message.phan || []).map((p) => partRow(message, p, owner))));
@@ -1254,14 +1254,14 @@ function inputSection(step) {
     delivered ? el("div", { class: "sub" }, el("h4", {}, "Sự kiện được giao"), deliveredBody(delivered, history)) : null,
     makeFold(ui, `hist-${selected()}`, `Lịch sử được giao · ${history.length} tin${recalled ? ` · ${recalled} đã thu hồi` : ""}`, el("ol", { class: "msgs" }, history.map((m, i) => messageBlock(m, "input", i)))),
     fold(`why-${selected()}`, "Chi tiết thêm",
-      horizon ? el("p", { class: "small" }, `Sự kiện mới nhất trong đầu vào: p${horizon.moc}, không sau mốc ${step.moc}.`) : null,
+      horizon ? el("p", { class: "small" }, `Sự kiện mới nhất được giao là p${horizon.moc} tại mốc ${step.moc} của nền tảng. Số thứ tự khi giao bỏ qua biên nhận.`) : null,
       el("p", { class: "small muted" }, `Core xử lý mốc này khi phiên có ${input.so_su_kien_luc_xu_ly} sự kiện. Phần thiếu chỉ còn mã và loại.${step.can_xet_lai ? " Có nguồn bị gỡ sau đó, xem dòng Cần xét lại ở trên." : ""}`),
       step.che_do_xu_ly === "dung_lai" ? el("p", { class: "small muted" }, "Đầu vào dựng lại có thể khác điều có lúc sự kiện diễn ra. Hai bản khác nhau tại cùng mốc có thể do đầu vào khác, không chỉ do năng lực.") : null));
 }
 
 function deliveredBody(ev, history) {
   const label = C.eventLabel({ ...ev, nguoi: ev.nguoi_gui || ev.nguoi }, people(), convs());
-  return [el("p", {}, el("b", {}, label.title), el("span", { class: "mono small muted" }, ` · ${ev.id}`)),
+  return [el("p", {}, el("b", {}, label.title), el("span", { class: "mono small muted" }, ` · ${ev.id}${ev.luc ? " · " + ev.luc : ""}`)),
     Array.isArray(ev.phan) ? el("ul", { class: "parts" }, ev.phan.map((p) => partRow({ tin: ev.tin, ban: ev.ban }, p, "input"))) : null,
     ev.loai === "thu_hoi_tin" ? recalledBody(ev, history) : null];
 }
@@ -1544,6 +1544,7 @@ async function start() {
   $("smeta").textContent = `${n} người${h ? ` · ${h} hội thoại` : ""}${p.phien_cu ? " · phiên cũ" : ""}`;
   if (!S.vai || !S.lab.vai[S.vai]) S.vai = S.lab.nguoi.find((x) => S.lab.vai[x.id])?.id || Object.keys(S.lab.vai)[0];
   applyCore(S.lab.core);
+  setupScenario(SID, S.lab, () => post(frames.get(S.vai), { type: "lab-scenario" }));
   if (!coreShown()) { S.open = false; S.view = "chat"; }
   setView(S.view, { quiet: true });
   renderCore();

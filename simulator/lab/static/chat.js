@@ -74,6 +74,10 @@ function fmtClock(ns) {
   return new Date(Number(ns) / 1e6).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
+function messageClock(m) {
+  return m.luc ? m.luc.slice(11, 16) : fmtClock(m.wall);
+}
+
 function fmtClockSec(ns) {
   if (!ns) return "?";
   return new Date(Number(ns) / 1e6).toLocaleTimeString("vi-VN", { hour12: false });
@@ -204,6 +208,8 @@ window.addEventListener("message", (event) => {
       if (state) { lastSignature = ""; render(); showEditor(); }
       refresh();
     }
+  } else if (data.type === "lab-scenario") {
+    refresh();
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
   } else if (data.type === "lab-moc" && Array.isArray(data.items)) {
@@ -248,6 +254,7 @@ function loadOthers() {
 
 function render() {
   if (!ChatCore.sendTarget(state, conv)) { renderSwitching(); return; }
+  document.getElementById("composer").hidden = !!state.dang_phat;
   const me = state.toi, peer = state.ban;
   document.title = `${me.ten} · nhắn tin`;
   const avatar = document.getElementById("avatar");
@@ -518,12 +525,12 @@ function basisLabels(basis) {
     const text = (m.phan || [{ loai: "chu", noi_dung: m.noi_dung }]).filter((p) => p.loai === "chu").map((p) => p.noi_dung).join(" ");
     if (text) return { name, hint: `“${short(text)}”`, m };
     if (files.length) return { name, hint: partLabel(files[0]), m };
-    return { name, hint: `lúc ${fmtClock(m.wall)}`, m };
+    return { name, hint: `lúc ${messageClock(m)}`, m };
   });
   // Still equal (same person, same kind): add the time, then the position.
   const count = (list, x) => list.filter((y) => y === x).length;
   const labels = base.map((b) => (b.hint ? `${b.name}: ${b.hint}` : b.name));
-  const timed = labels.map((l, i) => (count(labels, l) > 1 && base[i].m ? `${l} · ${fmtClock(base[i].m.wall)}` : l));
+  const timed = labels.map((l, i) => (count(labels, l) > 1 && base[i].m ? `${l} · ${messageClock(base[i].m)}` : l));
   return timed.map((l, i) => (count(timed, l) > 1 ? `${l} (${i + 1})` : l));
 }
 
@@ -787,7 +794,9 @@ function renderMessages() {
   for (const node of [...box.childNodes]) if (node !== kept) node.remove();
   const place = (node) => { if (kept && !keptPlaced) kept.before(node); else box.append(node); };
   let keptPlaced = false;
-  if (!state.tin.length) box.append(el("div", { class: "empty small" }, "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
+  if (!state.tin.length) box.append(el("div", { class: "empty small" }, state.dang_phat
+    ? (EMBED ? "Bấm “Tin tiếp” để bắt đầu." : "Đang chờ bước đầu tiên.")
+    : "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
   // Lab marks: platform lines, edits and the live/replay divider go in mốc order between messages. They carry no
   // message key, so focus and receipt code that scans rows by data-tin skips them.
   const marks = labMarks();
@@ -801,7 +810,16 @@ function renderMessages() {
         title: `Mở mốc ${item.moc} trong Inspector${item.rv ? " · cần xét lại" : ""}`, onclick: pickMoc(item.moc) }, el("span", { class: "moc-no" }, item.rv ? icon("review") : null, `mốc ${item.moc}`), item.dong));
     }
   };
+  let previousDay;
   for (const m of state.tin) {
+    const day = m.luc?.slice(0, 10);
+    if (day && day !== previousDay) {
+      const date = new Date(day);
+      const gap = previousDay ? (date - new Date(previousDay)) / 86400000 : 0;
+      const label = date.toLocaleDateString("vi-VN", { timeZone: "UTC", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+      place(el("div", { class: "story-day" }, label, gap ? ` · ${gap} ngày sau` : ""));
+      previousDay = day;
+    }
     const mark = marks?.sent.get(m.tin) || null;   // The mốc that sent it. Edits have their own lines below.
     if (mark) flush(mark.moc);
     const mine = m.cua_toi;
@@ -829,7 +847,7 @@ function renderMessages() {
       }, 0);
     } else {
       row.append(el("div", { class: "bubble-line" }, bubbleBody(m),
-        m.thu_hoi ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", "aria-label": "Tùy chọn cho tin này", onclick: (e) => {
+        m.thu_hoi || state.dang_phat ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", "aria-label": "Tùy chọn cho tin này", onclick: (e) => {
           e.stopPropagation();
           menuFor = menuFor === m.tin ? null : m.tin;
           lastSignature = "";
@@ -842,7 +860,9 @@ function renderMessages() {
       if (menuFor === m.tin && !m.thu_hoi) row.append(messageMenu(m));
     }
     (open ? kept : row).append(el("div", { class: "meta" },
-      el("span", { title: `${m.tin} · bản ${m.ban}` }, fmtClock(m.wall)),
+      el("span", { title: `${m.tin} · bản ${m.ban}` }, messageClock(m)),
+      m.luc_thu_hoi ? el("span", {}, "Thu hồi lúc " + m.luc_thu_hoi.slice(11, 16) + " ngày " +
+        m.luc_thu_hoi.slice(0, 10).split("-").reverse().join("/")) : null,
       mark ? el("button", { type: "button", class: `moc-badge${mark.rv ? " rv" : ""}${marks.stale ? " stale" : ""}`, title: `Mở mốc ${mark.moc} trong Inspector${m.ban > 1 ? " · lúc gửi, trước khi sửa" : ""}${mark.rv ? " · cần xét lại" : ""}`,
         onclick: pickMoc(mark.moc) }, mark.rv ? icon("review") : null, `mốc ${mark.moc}`) : null,
       highlight.has(m.tin) ? el("span", { class: "basis-tag" }, "căn cứ") : null,   // In words: a ring alone would be lost under the focus ring.

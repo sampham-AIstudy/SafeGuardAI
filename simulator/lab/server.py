@@ -25,6 +25,7 @@ import unicodedata
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, quote, urlparse
 
+from simulator.lab import scenario
 from simulator.lab.core_runs import NORMAL, Runs
 from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions
@@ -396,6 +397,10 @@ def chat_state(session: Session, me: str, token: str = "", conv: str | None = No
                  "noi_dung": None if gone else last["noi_dung"], "ban": last["ban"],
                  "da_sua": last["ban"] > 1, "thu_hoi": gone,
                  "wall": item["wall"]}
+        if session.playback:
+            entry["luc"] = session.event_time[item["ban"][0]["id"]]
+            if gone:
+                entry["luc_thu_hoi"] = session.event_time[item["thu_hoi"]["id"]]
         if session.rich:
             entry["phan"] = [] if gone else _chat_parts(token, item, session.byte_problems())
         if session.v2:
@@ -420,6 +425,8 @@ def chat_state(session: Session, me: str, token: str = "", conv: str | None = No
            "ban": other, "nhip": session.open_tick, "tick_ms": session.tick_ms, "tin": messages, "the": screen,
            "he": session.system, "dinh_dang": session.format, "gioi_han": session.limits(),
            "tinh_nang": {k: v for k, v in session.rules.items() if isinstance(v, bool)}}
+    if session.playback:
+        out["dang_phat"] = session.playback.pending
     if session.v3:
         out["hoi_thoai"] = conv
         out["cac_hoi_thoai"] = [_conversation_item(session, c, me, all_messages) for c in session.conversations_of(me)]
@@ -639,7 +646,7 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused("qua_lon", 413)
         try:
             value = json.loads(self.rfile.read(length) or b"{}")
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
             raise Refused("json_khong_hop_le") from None
         if not isinstance(value, dict):
             raise Refused("json_khong_hop_le")
@@ -708,7 +715,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._static("lab.html")
             if parts[:1] == ["api"]:
                 upload = len(parts) == 4 and parts[1] == "chat" and parts[3] == "gui"
-                limit = SMALL_BODY
+                limit = 2 * scenario.MAX_BYTES + SMALL_BODY if parts[:2] == ["api", "kich_ban"] else SMALL_BODY
                 if upload and method == "POST":     # Use the window's session format to determine upload limits.
                     with self.lab.lock:
                         session, _ = self.lab.by_token(parts[2])
@@ -724,13 +731,68 @@ class Handler(BaseHTTPRequestHandler):
                     return self._file(value, extra)
                 return self._json(status, value, extra)
             return self._json(404, {"loi": "khong_tim_thay"})
+        except scenario.Invalid as exc:
+            return self._json(400, {"loi": str(exc)})
         except Refused as refusal:
             return self._json(refusal.status, {"loi": refusal.code})
         except Exception as exc:   # Return JSON on server errors for display.
+            if parts[:2] == ["api", "kich_ban"]:
+                return self._json(500, {"loi": "Không xử lý được tệp. Hãy thử lại."})
             return self._json(500, {"loi": "loi_may_chu", "chi_tiet": f"{type(exc).__name__}: {exc}"})
+
+    def _scenario(self, method, parts, body):
+        lab = self.lab
+        if method == "POST" and parts in (["kiem"], ["mo"]):
+            doc = scenario.parse(body.get("tep"))
+            if parts == ["kiem"]:
+                return 200, scenario.summary(doc), None
+            request = body.get("ma_yeu_cau")
+            if not isinstance(request, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", request):
+                raise Refused("thieu_ma_yeu_cau")
+            db = lab.store.db
+            saved = db.execute("SELECT phien, tep FROM kich_ban WHERE yeu_cau=?", (request,)).fetchone()
+            if saved:
+                if json.loads(saved[1]) != doc:
+                    raise Refused("ma_yeu_cau_da_dung", 409)
+                session = lab.session(saved[0])
+            else:
+                with db:
+                    db.execute("BEGIN")
+                    session = Session.create(lab.store, people=doc["nguoi"], dinh_dang=FORMAT2,
+                                             script=(request, doc))
+                    lab.runs.on_create(session)
+                lab.sessions[session.id] = session
+                lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
+                lab.runs.after_change(session)
+            role = next(p["id"] for p in session.people if p["bao_ve"])
+            return 200, {"id": session.id, "lab": f"/lab/{session.id}?vai={role}"}, None
+        if len(parts) == 2:
+            session = lab.session(parts[0])
+            if parts[1] == "phat" and session.playback:
+                if method == "POST":
+                    status = session.playback.advance(session, body.get("buoc"), body.get("het"))
+                    lab.runs.after_change(session)
+                    return 200, status, None
+                return 200, session.playback.status(), None
+            if parts[1] == "luu":
+                if method == "POST":
+                    if not isinstance(body.get("gio"), list):
+                        raise scenario.Invalid("Hãy kiểm tra lại giờ từng bước.")
+                    return 200, scenario.export(session, body["gio"]), None
+                doc = scenario.export(session)
+                # Do not expose the withdrawn text in the time editor.
+                for step in doc["su_kien"]:
+                    if "chu" in step:
+                        text = step.pop("chu")
+                        step["xem_truoc"] = ("Tin đã thu hồi" if step["tin"] in session.retained
+                                             else text[:50] + ("…" if len(text) > 50 else ""))
+                return 200, doc, None
+        raise Refused("khong_tim_thay", 404)
 
     def _api(self, method, parts, query, body):
         lab = self.lab
+        if parts[:1] == ["kich_ban"]:
+            return self._scenario(method, parts[1:], body)
         if parts == ["he"] and method == "GET":
             return 200, [NO_CORE], None
         if parts == ["lab"] and method == "GET":
@@ -800,6 +862,11 @@ class Handler(BaseHTTPRequestHandler):
             if method != "POST":
                 raise Refused("khong_tim_thay", 404)
             request = body.get("ma_yeu_cau")
+            if session.playback and action in {"gui", "sua", "thu_hoi", "chuyen_tiep"}:
+                if session.playback.pending:
+                    raise Refused("Hãy hiện hết các bước trước khi nhắn tiếp.", 409)
+                if isinstance(request, str) and request.startswith("scenario-"):
+                    raise Refused("ma_yeu_cau_da_dung", 409)
             if action == "quyen":
                 raise Refused("quyen_doc_da_bo", 410)
             if action in {"gui", "chuyen_tiep", "sua"} and READ_FIELDS.intersection(body):
@@ -858,6 +925,8 @@ class Handler(BaseHTTPRequestHandler):
                 return 200, FileBody(part, data, query.get("tai") == "1"), None
             if method != "POST":
                 raise Refused("khong_tim_thay", 404)
+            if session.playback and session.playback.pending and action in {"tam_loi", "cho_go"}:
+                raise Refused("Hãy hiện hết các bước trước khi thay đổi phiên.", 409)
             if action == "tam_loi":
                 return 200, session.outage(bool(body.get("bat")), body.get("ma_yeu_cau")), None
             if action == "cho_go":
@@ -878,6 +947,7 @@ class Handler(BaseHTTPRequestHandler):
                          "nguoi": session.people, "vai": _roles(session),
                          "hoi_thoai": [{"id": c["hoi_thoai"], "thanh_vien": c["thanh_vien"], "bao_ve": c["bao_ve"]}
                                        for c in session.platform.conversations.values()] if session.rich else [],
+                         **({"kich_ban": session.playback.status()} if session.playback else {}),
                          "core": lab.runs.core_block(session)}, None
         if rest == ["core"] and method == "GET":
             return 200, lab.runs.core_block(session), None
