@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
 import time
+import unicodedata
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, quote, urlparse
 
@@ -256,14 +257,59 @@ def _safe_checks(checks: list[str]) -> list[str]:
     return result or [verify]
 
 
+def _quote_units(text: str) -> tuple[set[str], set[str]]:
+    """Conservative overlap check for legacy cards, which lack quote provenance.
+
+    Even a partial literal quote of a word shares an adjacent pair of letters.
+    Also guard standalone letters, individual digits (account numbers can lose
+    separators) and symbols. Common pairs can over-hide unrelated cards. Never
+    use this check as attribution for newly generated or paraphrased content.
+    """
+    folded = unicodedata.normalize("NFKC", text).casefold()
+    units = {c for c in folded if not c.isalpha() and not c.isspace()}
+    for word in re.findall(r"[^\W\d_]+", folded):
+        if len(word) == 1:
+            units.add(word)
+        else:
+            units.update(a + b for a, b in zip(word, word[1:]))
+    # Match one-letter words even if the other side embeds them in a longer word.
+    return units, units.union(folded)
+
+
+def _may_quote_withdrawal(card: dict, messages: dict, issued: int) -> bool:
+    """Check every chat, including earlier edits and independently forwarded copies."""
+    wording = None
+    for message in messages.values():
+        if not message["thu_hoi"]:
+            continue
+        if not message["ban"]:
+            return True
+        for version in message["ban"]:
+            if version["nhip"] > issued:
+                continue  # A later version could not have supplied this command.
+            if protocol.files_of(version.get("phan", [])) or not version["noi_dung"]:
+                return True  # No reliable text projection of attachments.
+            if wording is None:
+                fields = [card["noi_dung"], *card["muc_kiem"]]
+                if not all(isinstance(field, str) for field in fields):
+                    return True
+                wording = _quote_units(" ".join(fields))
+            card_units, card_fragments = wording
+            units, fragments = _quote_units(version["noi_dung"])
+            if not card_units.isdisjoint(fragments) or not units.isdisjoint(card_fragments):
+                return True
+    return False
+
+
 def _card_screen(session: Session, me: str, conv: str | None, messages: dict, *, inspector=False) -> dict | None:
     """Project the platform's current card without changing the command or its display clock."""
     screen = session.engine.screen_entry(me, conv=conv)
     if not screen or not screen["the"]:
         return screen
+    command = session.engine.plat.log[screen["so"]]
     if conv is None and session.v3:
         # The unfiltered screen is the last applied command for this recipient.
-        conv = session.engine.plat.log[screen["so"]]["lenh"]["hoi_thoai"]
+        conv = command["lenh"]["hoi_thoai"]
     card = screen["the"]
     statuses = _basis_status(card, messages, conv)
     recalled = any(m["thu_hoi"] and (conv is None or m.get("hoi_thoai") == conv) for m in messages.values())
@@ -273,7 +319,8 @@ def _card_screen(session: Session, me: str, conv: str | None, messages: dict, *,
     # A card may quote an uncited message, even within its checklist. Never send those
     # strings to Chat after a withdrawal. Invalid or out-of-scope refs are not display text.
     visible = [(ref, status) for ref, status in zip(card.get("can_cu") or [], statuses) if status["tin"]]
-    generic = recalled or len(visible) != len(statuses)
+    generic = (len(visible) != len(statuses) or any(s["thu_hoi"] for s in statuses)
+               or _may_quote_withdrawal(card, messages, command["gio"]))
     view = {**card, "can_cu": [ref for ref, _ in visible], "trang_thai_can_cu": [s for _, s in visible],
             "co_tin_thu_hoi": recalled, "loi_chung": generic}
     if generic:

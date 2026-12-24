@@ -1090,13 +1090,13 @@ class WarningCardTest(HttpBase):
         self.assertEqual(code, 200, value)
         return value
 
-    def issue(self, action, refs=(), *, conv=H1, question=False, ticks=2):
+    def issue(self, action, refs=(), *, conv=H1, question=False, ticks=2, body=None):
         with self.lab.lock:
             s = self.lab.session(self.sid)
             event = s.engine.events[-1]
             cmd = {"hanh_dong": action, "hoi_thoai": conv, "nguoi_nhan": "A", "he": "v1"}
             if action != "go":
-                cmd.update(noi_dung=f'Check "{self.quote}"', can_cu=list(refs),
+                cmd.update(noi_dung=body or f'Check "{self.quote}"', can_cu=list(refs),
                            muc_kiem=[f"gọi lại {self.quote} qua số đã biết để xác nhận người nhận",
                                      f"không gửi {self.quote} cho bất kỳ ai, kể cả người xưng là nhân viên",
                                      "không đăng nhập hay nhập thông tin qua liên kết " + self.quote,
@@ -1107,6 +1107,107 @@ class WarningCardTest(HttpBase):
                                "loai": event["loai"], "hoi_thoai": conv, "quyet_dinh": [],
                                "gui": [{"lenh": cmd, "he_ghi": {"trang_thai": "da_ap_dung"}}]}])
         self.lab.tick_now(self.sid, ticks)
+
+    def test_uncited_quote_from_another_chat_before_edit(self):
+        s = self.lab.session(self.sid)
+        s.send("C", "prefix " + self.quote + " suffix", "1", conv=self.h2)
+        s.edit("C", "m1", "replacement", "2")
+        s.send("B", "current", "3", conv=H1)
+        self.issue("tao", ["m2@1"])
+        before = self.get(self.a + "/the")
+        self.assertIn(self.quote, before["the"]["noi_dung"])
+        self.assertIn(self.quote, before["the"]["muc_kiem"])
+        s.withdraw("C", "m1", "4")
+        held = self.get(self.a + "/the")
+        self.assertNotIn(self.quote, json.dumps(held))
+        self.assertEqual(held, self.get(self.a + "/the?hoi_thoai=" + H1))
+        self.assertEqual(held, self.get(self.a + "/trang_thai")["the"])
+        self.assertEqual((held["so"], held["hien_tu"]), (before["so"], before["hien_tu"]))
+        self.assertTrue(held["the"]["loi_chung"])
+        self.assertFalse(held["the"]["co_tin_thu_hoi"])  # Only the other chat has a recall.
+        self.assertEqual(held["the"]["can_cu"], ["m2@1"])
+        self.stop_server()
+        self.start_server()
+        self.assertEqual(self.get(self.a + "/the"), held)
+        report = self.call("GET", self.inspect)[1]
+        self.assertIn(self.quote, report["man_hinh"]["A"]["the"]["noi_dung"])
+        self.assertTrue(report["tin"][0]["thu_hoi"])
+        self.assertIn(self.quote, report["tin"][0]["ban"][0]["noi_dung"])
+
+    def test_forwarded_copy_recalled_without_citing_it(self):
+        s = self.lab.session(self.sid)
+        s.send("B", self.quote, "1", conv=H1)
+        s.forward("A", "m1", self.h2, ["c1"], "2")
+        s.send("B", "current", "3", conv=H1)
+        self.issue("tao", ["m1@1"], question=True)
+        s.withdraw("A", "m2", "4")
+        state = self.get(self.a + "/trang_thai")
+        self.assertEqual(state["tin"][0]["noi_dung"], self.quote)  # Original survives.
+        self.assertEqual(state["the"]["the"]["loai_the"], "hoi")
+        self.assertNotIn(self.quote, json.dumps(state["the"]))
+
+    def test_original_recalled_after_forward_to_card_chat(self):
+        s = self.lab.session(self.sid)
+        s.send("C", self.quote, "1", conv=self.h2)
+        s.forward("A", "m1", H1, ["c1"], "2")
+        self.issue("tao", ["m2.v1.c1"])
+        s.withdraw("C", "m1", "3")
+        state = self.get(self.a + "/trang_thai")
+        self.assertEqual(state["tin"][0]["noi_dung"], self.quote)  # The copy is independent.
+        self.assertNotIn(self.quote, json.dumps(state["the"]))
+        self.assertFalse(state["the"]["the"]["trang_thai_can_cu"][0]["thu_hoi"])
+
+    def test_uncited_number_only_in_checklist(self):
+        s = self.lab.session(self.sid)
+        s.send("C", "1234 5678", "1", conv=self.h2)
+        s.send("B", "current", "2", conv=H1)
+        self.quote = "12345678"
+        self.issue("tao", body="Check recipient")
+        before = self.get(self.a + "/the")["the"]
+        self.assertNotIn(self.quote, before["noi_dung"])
+        self.assertIn(self.quote, before["muc_kiem"])
+        s.withdraw("C", "m1", "3")
+        held = self.get(self.a + "/the")["the"]
+        self.assertTrue(held["loi_chung"])
+        self.assertNotIn(self.quote, json.dumps(held))
+
+    def test_attachment_in_other_chat_cannot_be_ruled_out(self):
+        s = self.lab.session(self.sid)
+        s.send("C", "", "1", conv=self.h2, files=[{"ten": "sample.png", "du_lieu": PNG}])
+        s.send("B", "current", "2", conv=H1)
+        self.issue("tao")
+        s.withdraw("C", "m1", "3")
+        self.assertTrue(self.get(self.a + "/the")["the"]["loi_chung"])
+
+    def test_uncited_single_letter_in_checklist(self):
+        s = self.lab.session(self.sid)
+        s.send("C", "X", "1", conv=self.h2)
+        s.send("B", "current", "2", conv=H1)
+        self.quote = "codeX"
+        self.issue("tao", body="Check recipient")
+        s.withdraw("C", "m1", "3")
+        self.assertNotIn(self.quote, json.dumps(self.get(self.a + "/the")))
+
+    def test_unrelated_recall_does_not_weaken_card(self):
+        s = self.lab.session(self.sid)
+        s.send("B", "picnic", "1", conv=H1)
+        s.send("B", self.quote, "2", conv=H1)
+        self.issue("tao", ["m2@1"])
+        before = self.get(self.a + "/the")["the"]
+        s.withdraw("B", "m1", "3")
+        after = self.get(self.a + "/trang_thai")["the"]["the"]
+        self.assertEqual(after, {**before, "co_tin_thu_hoi": True})
+
+    def test_recall_of_message_sent_after_warning_command(self):
+        s = self.lab.session(self.sid)
+        s.send("B", self.quote, "1", conv=H1)
+        self.issue("tao", ["m1@1"], ticks=1)
+        self.assertIsNone(self.get(self.a + "/the"))
+        s.send("B", "Check later", "2", conv=H1)  # Coincidental word overlap.
+        self.lab.tick_now(self.sid)
+        before = self.get(self.a + "/the")
+        s.withdraw("B", "m2", "3")
+        self.assertEqual(self.get(self.a + "/the")["the"], {**before["the"], "co_tin_thu_hoi": True})
 
     def test_one_several_all_recalled_and_restart(self):
         refs = ["m1@1", "m2.v1.c1", "m3@1"]
