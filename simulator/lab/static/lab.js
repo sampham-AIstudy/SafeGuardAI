@@ -1544,7 +1544,12 @@ async function start() {
   $("smeta").textContent = `${n} người${h ? ` · ${h} hội thoại` : ""}${p.phien_cu ? " · phiên cũ" : ""}`;
   if (!S.vai || !S.lab.vai[S.vai]) S.vai = S.lab.nguoi.find((x) => S.lab.vai[x.id])?.id || Object.keys(S.lab.vai)[0];
   applyCore(S.lab.core);
-  setupScenario(SID, S.lab, () => post(frames.get(S.vai), { type: "lab-scenario" }));
+  setupScenario(SID, S.lab, (tin, recalled) => {
+    const frame = frameFor(S.vai);
+    const message = { type: "lab-scenario", tin, recalled };
+    if (frame.dataset.ready === "1") post(frame, message);
+    else frame._queued = message;
+  });
   if (!coreShown()) { S.open = false; S.view = "chat"; }
   setView(S.view, { quiet: true });
   renderCore();

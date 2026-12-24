@@ -537,5 +537,6 @@ button.primary:hover { background: #165a4c; color: white; }
   table.layers td:nth-child(5)::before { content: "Thực xử lý"; }
 }
 
-.story-day { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+.bubble-row .meta > span { font-size: 16px; }
+.story-day { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0; color: var(--ink); font-size: 17px; font-weight: 600; }
 .story-day::before, .story-day::after { content: ""; flex: 1; height: 1px; background: var(--line); }

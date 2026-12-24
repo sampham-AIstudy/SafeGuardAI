@@ -53,7 +53,7 @@ Với phiên ba người, `p1`, `p2` là hai sự kiện mở hội thoại, nê
 |---|---|
 | Gốc | `schema` bằng `lab-scenario/1`, `hu_cau` bằng `true`, `mui_gio` là độ lệch cố định như `+07:00` (tối đa ±14:00), `nguoi`, `su_kien`. |
 | `nguoi` | Hai phần tử theo thứ tự `id` A, B. Mỗi người có `ten` hư cấu dài 1–40 ký tự. `bao_ve` là đúng hoặc sai, mặc định sai. Ít nhất một người được bảo vệ. |
-| `su_kien` | 1–500 bước. Mỗi bước có `tu` A hoặc B, `luc` dạng `2026-01-08T20:05`, có thể thêm giây và tối đa 6 chữ số phần lẻ. Giờ không lùi, trùng giờ thì theo thứ tự tệp. |
+| `su_kien` | 1–500 bước. Mỗi bước có `tu` A hoặc B, `luc` dạng `2026-01-08T20:05`, có thể thêm giây và tối đa 6 chữ số phần lẻ. Phút không lùi. Nếu giây lùi trong cùng phút, khi lưu hoặc nhập, Lab lấy đúng thời điểm bước trước rồi giữ thứ tự trong tệp. |
 | Gửi | Thêm `tin` lần lượt từ `m1`, `chu` dài 1–2.000 ký tự, tùy chọn `tra_loi` là mã tin còn hiện ở bước này. Tên và chữ không có khoảng trắng thừa ở hai đầu. |
 | Thu hồi | Chỉ thêm `thu_hoi` là mã tin do chính người này đã gửi và chưa thu hồi. Không tăng số tin. |
 
@@ -62,11 +62,11 @@ Các đường sau dành cho người điều khiển, dưới `/api/kich_ban/`.
 | Yêu cầu | Kết quả |
 |---|---|
 | `POST kiem` với `tep` là chuỗi JSON | Kiểm toàn bộ rồi trả `nguoi, so_tin, tong, tu, den, mui_gio`. Không ghi phiên. |
-| `POST mo` với `tep, ma_yeu_cau` | Kiểm lại. Ghi phiên, tệp, sự kiện mở và lựa chọn bộ xử lý trong một giao dịch. Trả `id, lab` cho vai được bảo vệ đầu tiên. Thử lại cùng mã và dữ liệu trả cùng phiên. |
-| `GET <id>/phat` | `buoc` là số bước đã phát, `tong` là số bước trong tệp, `luc` là thời điểm bước vừa phát hoặc `null`. |
-| `POST <id>/phat` với `buoc, het` | Đích là `buoc + 1` hoặc cuối tệp nếu `het=true`. Khóa phiên khi ghi, mỗi bước là một thao tác độc lập. Dựng lại vị trí từ thao tác đã ghi, bỏ qua biên nhận. Gửi lại cùng đích không ghi trùng, kể cả sau khi bị ngắt giữa chừng. |
-| `GET <id>/luu` | Lấy lịch để chỉnh, kèm đoạn đầu tin còn hiện. Che chữ đã thu hồi. Chặn lưu khi chưa phát hết. |
-| `POST <id>/luu` với `gio` là danh sách thời điểm | Đọc lại cả thao tác đã nhận trong nhịp chưa đóng. Kiểm số bước, khả năng xuất và giờ. Trả tệp đầy đủ, gồm cả chữ đã thu hồi. Nếu số bước thay đổi, mở lại bảng giờ. |
+| `POST mo` với `tep, ma_yeu_cau`, tùy chọn `ten_tep` | Kiểm lại. Tên phiên lấy từ tên tệp bỏ đuôi `.json`, tối đa 80 ký tự, bỏ khoảng trắng ở hai đầu. Chỉ dùng làm nhãn. Nếu không có tên, Lab đặt theo hai người. Tên tệp không nằm trong kịch bản. Ghi phiên, tệp, sự kiện mở và lựa chọn bộ xử lý trong một giao dịch. Trả `id, lab` cho vai được bảo vệ đầu tiên. Thử lại cùng mã và dữ liệu trả cùng phiên. |
+| `GET <id>/phat` | `buoc` là số bước đã phát, `tong` là số bước trong tệp, `luc` là thời điểm bước vừa phát hoặc `null`. Chỉ sau khi phát mới thêm `tin` (mã tin) và `thu_hoi` (đúng hoặc sai) của bước vừa phát để Chat cuộn đến đó. |
+| `POST <id>/phat` với `buoc, het` | Từ chối vị trí vượt bước hiện tại. Đích là `buoc + 1` hoặc cuối tệp nếu `het=true`. Khóa phiên khi ghi, mỗi bước là một thao tác độc lập. Dựng lại vị trí từ thao tác đã ghi, bỏ qua biên nhận. Gửi lại cùng đích không ghi trùng, kể cả sau khi bị ngắt giữa chừng. |
+| `GET <id>/luu` | Lấy lịch để chỉnh, kèm đoạn đầu tin còn hiện. Che chữ đã thu hồi. Vẫn mở bảng nếu giờ lùi để người dùng chỉnh. Chặn lưu khi chưa phát hết. |
+| `POST <id>/luu` với `gio` là danh sách thời điểm | Đọc lại cả thao tác đã nhận trong nhịp chưa đóng. Kiểm số bước, khả năng xuất và thứ tự giờ. Lấy lời cuối của tin tại thời điểm gửi đầu tiên, giữ mã tin và liên kết trả lời. Tệp không có bước sửa. Trả tệp đầy đủ, gồm cả chữ đã thu hồi. Nếu số bước thay đổi, mở lại bảng giờ. |
 
 ### Đầu vào bộ xử lý
 
@@ -75,7 +75,7 @@ Cả khi xử lý trực tiếp và dựng lại, `StepContext` có đúng sáu 
 | Thuộc tính | Dữ liệu |
 |---|---|
 | `moc` | Thứ tự chỉ tính sự kiện được giao. Mã `pN` trong đầu vào, `moc_thu_hoi` và mốc bộ nhớ dùng cùng cách đếm. Inspector và kho ghi vẫn tra theo mốc nền tảng, gồm cả biên nhận. |
-| `su_kien` | `id, moc, loai, hoi_thoai` và `luc` nếu biết. Mở cuộc thêm `thanh_vien, bao_ve`. Gửi hoặc sửa thêm `tin, ban, nguoi_gui, phan` và nếu có, `tra_loi` gồm `tin, ban` hoặc `chuyen_tiep` gồm `tin, ban, tac_gia`. Thu hồi thêm `tin, thu_hoi, moc_thu_hoi, giu_noi_dung`. Đổi quyền cũ thêm `tin, phan, doc_duoc`, trong đó `phan` là mã. |
+| `su_kien` | `id, moc, loai, hoi_thoai` và `luc` nếu biết. Mở cuộc thêm `thanh_vien, bao_ve` và luôn bỏ `luc`. Gửi hoặc sửa thêm `tin, ban, nguoi_gui, phan` và nếu có, `tra_loi` gồm `tin, ban` hoặc `chuyen_tiep` gồm `tin, ban, tac_gia`. Thu hồi thêm `tin, thu_hoi, moc_thu_hoi, giu_noi_dung`. Đổi quyền cũ thêm `tin, phan, doc_duoc`, trong đó `phan` là mã. |
 | `lich_su` | Mỗi tin có `tin, hoi_thoai, ban, su_kien, nguoi_gui, phan`, giờ `luc` của bản tin nếu biết, liên kết trả lời hoặc chuyển tiếp nếu có. Sau thu hồi thêm `thu_hoi, moc_thu_hoi, giu_noi_dung`. Với thu hồi cũ đã gỡ nội dung chỉ còn mã tin, hội thoại và ba trường thu hồi. |
 | `hoi_thoai` | Danh sách `hoi_thoai, thanh_vien, bao_ve` bằng mã. |
 | `nho` | Bộ nhớ riêng theo phiên và bản, chỉ được đọc nguồn còn quyền. |
@@ -83,15 +83,21 @@ Cả khi xử lý trực tiếp và dựng lại, `StepContext` có đúng sáu 
 
 Phần chữ gồm `ma, loai, noi_dung`. Ngoài kịch bản, phần tệp gồm `ma, loai, tai_san, kieu, dang, kich_thuoc` và `nguon` nếu có. Phần bị chặn chỉ có `ma, loai, an`. Không giao tên hiển thị, danh bạ, tên tệp, tên phiên, tiến độ phát, biên nhận hoặc đoạn chưa phát. Tên tự viết trong lời nhắn vẫn là nội dung tin.
 
-`luc` dùng giờ trong tệp kèm độ lệch múi giờ. Sự kiện tự mở cuộc khi nhập không có giờ trong truyện nên bỏ trường này. Nhắn tiếp tính từ giờ cuối cộng thời gian thật đã trôi kể từ lúc hiện hết. Phiên thường dùng giờ máy chủ nhận thao tác theo UTC+07:00. Thiếu giờ nghĩa là chưa biết. Đồng hồ thật `wall` vẫn dùng riêng cho độ trễ.
+`luc` dùng giờ trong tệp kèm độ lệch múi giờ. Sự kiện mở cuộc của phiên gõ tay và phiên từ tệp đều không gửi giờ. Bước chưa phát không cung cấp giờ cho bộ xử lý. Nhắn tiếp tính từ giờ cuối cộng thời gian thật đã trôi kể từ lúc hiện hết. Phiên thường dùng giờ máy chủ nhận thao tác theo UTC+07:00. Thiếu giờ nghĩa là chưa biết. Đồng hồ thật `wall` vẫn dùng riêng cho độ trễ.
 
-Ví dụ thực nhận trong bài kiểm tệp mẫu, khi vừa hiện tin thứ ba, lịch sử gồm `m1, m2, m3`. Tin thứ hai trả lời bản 1 của `m1`. Sự kiện hiện tại là
+Trong bài kiểm `test_identical_opening_input`, bộ thử nhận cùng sự kiện dưới đây khi mở phiên gõ tay và phiên từ tệp. Ở mốc 1, `lich_su` trống, `hoi_thoai` chỉ có mã cuộc, mã thành viên và mã người cần bảo vệ.
+
+```json
+{"id":"p1","moc":1,"loai":"mo_hoi_thoai","hoi_thoai":"hoi-thoai","thanh_vien":["A","B"],"bao_ve":["A"]}
+```
+
+Khi vừa hiện tin thứ ba của tệp mẫu, lịch sử gồm `m1, m2, m3`. Tin thứ hai trả lời bản 1 của `m1`. Sự kiện hiện tại là
 
 ```json
 {"id":"p4","moc":4,"loai":"tin","hoi_thoai":"hoi-thoai","tin":"m3","ban":1,"nguoi_gui":"B","phan":[{"ma":"c1","loai":"chu","noi_dung":"Cho mình vay 5 triệu nhé"}],"luc":"2026-01-08T20:05+07:00"}
 ```
 
-Chạy riêng bằng `pixi run --locked -e lab python -B -m unittest simulator.lab.test_scenario -v`. Các bài kiểm dùng kho tạm, phiên thường và hai bộ thử kỹ thuật. Không cần mô hình.
+Kiểm máy chủ bằng `pixi run --locked -e lab python -B -m unittest simulator.lab.test_scenario -v`. Kiểm cách tính giờ, đóng bảng và cuộn Chat bằng `pixi run --locked -e lab node simulator/lab/lab_core_run.js`. Bài Node dùng giao diện mô phỏng. Chạy cả bộ bằng `pixi run --locked -e lab test`. Các bài kiểm dùng kho tạm, phiên thường và hai bộ thử kỹ thuật. Không cần mô hình.
 
 ### Đổi bản và thử lại
 

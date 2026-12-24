@@ -119,9 +119,10 @@ function setupImport() {
       const data = await api("/api/kich_ban/kiem", { tep: raw });
       if (check !== version) return;
       const people = data.nguoi.map(p => p.ten + (p.bao_ve ? " (cần bảo vệ)" : "")).join(", ");
-      summary.replaceChildren(el("b", {}, people), el("br", {}), data.so_tin + " tin · " + data.tong + " bước",
+      const filename = file.name.replace(/[/\\\p{Cc}\p{Bidi_Control}]/gu, "_");
+      summary.replaceChildren(el("bdi", {}, filename), el("br", {}), people, el("br", {}), data.so_tin + " tin · " + data.tong + " bước",
         el("br", {}), date(data.tu) + " đến " + date(data.den) + " (UTC" + data.mui_gio + ")");
-      body = { tep: raw, ma_yeu_cau: requestId() };
+      body = { tep: raw, ten_tep: filename, ma_yeu_cau: requestId() };
       confirm.disabled = false;
     } catch (e) {
       if (check !== version) return;

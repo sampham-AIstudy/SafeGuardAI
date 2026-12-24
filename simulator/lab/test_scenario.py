@@ -4,7 +4,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from simulator.lab import scenario
 from simulator.lab.core_runs import NORMAL, TEST, platform_events
@@ -60,7 +60,7 @@ class Demo(HttpBase):
     def test_file_limits_and_error_location(self):
         for raw, reason in [
                 (SAMPLE.replace('"tin": "m2"', '"tin":"m2", "tin":"m2"'), "Bước 2"),
-                ("[" * 1500 + "]" * 1500, "JSON"),
+                ("[" * 1500 + "]" * 1500, "tệp"),
                 ("x" * (scenario.MAX_BYTES + 1), "4 MiB"),
                 (SAMPLE.replace('Chào bạn', 'x' * 2001), "Bước 2"),
                 (SAMPLE.replace('Chào bạn', r'\ud800'), "Bước 2")]:
@@ -166,14 +166,133 @@ class Demo(HttpBase):
         self.assertEqual(self.advance(0, True), 3)
         self.assertEqual(self.save(), doc)
 
+    def test_editor_masks_recalled_words(self):
+        self.load()
+        self.advance(0, True)
+        preview = self.ok(self.path + "/luu")
+        self.assertNotIn("Đừng kể", str(preview))
+        self.assertEqual(preview["su_kien"][3]["xem_truoc"], "Tin đã thu hồi")
+
+    def test_future_position(self):
+        self.load()
+        for end in (False, True):
+            self.assertEqual(self.call("POST", self.path + "/phat", {"buoc": 1, "het": end})[0], 400)
+        self.assertEqual(self.messages(), [])
+
+    def test_import_filename_is_a_label(self):
+        body = {"tep": SAMPLE, "ma_yeu_cau": "open"}
+        for name in ("../bad.json", "a\\b.json", "a\nb.json", "a\u202eb.json", 42):
+            self.assertEqual(self.call("POST", ROOT + "mo", dict(body, ten_tep=name))[0], 400)
+        self.assertEqual(self.lab.store.sessions(), [])
+        body["ten_tep"] = "Mây và Bút.JSON"
+        sid = self.ok(ROOT + "mo", body)["id"]
+        self.assertEqual(self.lab.session(sid).name, "Mây và Bút")
+        self.assertEqual(self.ok(ROOT + "mo", body)["id"], sid)
+        self.assertEqual(self.call("POST", ROOT + "mo", dict(body, ten_tep="Khác.json"))[0], 409)
+
+    def test_retry_filename_cut_at_space(self):
+        body = {"tep": SAMPLE, "ma_yeu_cau": "long", "ten_tep": "x" * 79 + " demo.json"}
+        sid = self.ok(ROOT + "mo", body)["id"]
+        self.assertEqual(self.ok(ROOT + "mo", body)["id"], sid)
+        self.assertEqual(self.lab.session(sid).name, "x" * 79)
+
+    def test_reserved_requests_and_controls(self):
+        sid = self.load()
+        for action in ("tam_loi", "cho_go"):
+            self.assertEqual(self.call("POST", f"/api/inspect/{sid}/{action}",
+                                       {"bat": True, "ma_yeu_cau": action})[0], 409)
+        self.assertEqual(self.call("POST", ROOT + "mo", {"tep": SAMPLE.replace("Bút", "Mực"),
+                                                        "ma_yeu_cau": "open"})[0], 409)
+        self.advance(0, True)
+        self.assertEqual(self.call("POST", self.chat + "/gui",
+                                   {"ma_yeu_cau": "scenario-6", "noi_dung": "Thêm"})[0], 409)
+        self.assertEqual(len(self.messages()), 5)
+
+    def test_manual_elapsed_after_restart(self):
+        self.load()
+        with patch("time.time_ns", return_value=1800000000000000000):
+            self.advance(0, True)
+        self.stop_server()
+        self.start_server()
+        with patch("time.time_ns", return_value=1800000123000000000):
+            self.ok(self.chat + "/gui", {"ma_yeu_cau": "manual", "noi_dung": "Thêm"})
+        self.assertEqual(self.messages()[-1]["luc"], "2026-01-08T20:11:03+07:00")
+
+    def test_scroll_target_is_committed(self):
+        self.load()
+        path = self.path + "/phat"
+        self.assertEqual(self.ok(path), {"buoc": 0, "tong": 6, "luc": None})
+        for i, step in enumerate(json.loads(SAMPLE)["su_kien"]):
+            status = self.ok(path, {"buoc": i, "het": False})
+            self.assertEqual(status["tin"], step.get("tin") or step["thu_hoi"])
+            self.assertEqual(status["thu_hoi"], "thu_hoi" in step)
+
+    def test_no_progress_aborts(self):
+        playback = scenario.Playback(json.loads(SAMPLE))
+        playback.applied({"loai": "tin"}, 1)
+        self.assertEqual(playback.position, 1)
+        playback.applied({"loai": "bien_nhan"}, 2)
+        self.assertEqual(playback.position, 1)
+        for wall in range(3, 6):
+            playback.applied({"loai": "tin"}, wall)
+        playback.applied({"loai": "thu_hoi_tin"}, 6)
+        self.assertEqual(playback.position, 5)
+        # Fail even if both the cursor increment and the loop guard disappear.
+        session = Mock()
+        session.send.side_effect = [None, AssertionError("repeated a stalled step")]
+        with self.assertRaises(RuntimeError):
+            playback.advance(session, 5, True)
+        session.send.assert_called_once()
+
+    def test_final_edit_replies_and_recall(self):
+        created = self.ok("/api/phien", {"nguoi": json.loads(SAMPLE)["nguoi"]})
+        self.path = ROOT + created["id"]
+        a, b = (created["vai"][p]["api"] for p in "AB")
+        self.ok(a + "/gui", {"noi_dung": "Cũ", "ma_yeu_cau": "a"})
+        original = self.ok(self.path + "/luu")["su_kien"][0]["luc"]
+        self.ok(a + "/sua", {"tin": "m1", "noi_dung": "Mới", "ma_yeu_cau": "edit1"})
+        self.ok(b + "/gui", {"noi_dung": "Hai", "ma_yeu_cau": "b", "tra_loi": {"tin": "m1"}})
+        self.ok(a + "/sua", {"tin": "m1", "noi_dung": "Cuối", "ma_yeu_cau": "edit2"})
+        self.assertEqual(self.ok(self.path + "/luu")["su_kien"][0]["xem_truoc"], "Cuối")
+        self.ok(a + "/thu_hoi", {"tin": "m1", "ma_yeu_cau": "c"})
+        self.assertNotIn("Cuối", str(self.ok(self.path + "/luu")))
+        doc = self.save()
+        self.assertEqual(doc["su_kien"][0], {"tin": "m1", "tu": "A", "chu": "Cuối", "luc": original})
+        self.assertEqual(doc["su_kien"][1]["tra_loi"], "m1")
+        self.load(json.dumps(doc))
+        self.assertEqual(self.advance(0, True), 3)
+        self.assertEqual(self.save(), doc)
+
+    def test_rollback_can_be_fixed_and_hidden_seconds_tie(self):
+        created = self.ok("/api/phien", {"nguoi": json.loads(SAMPLE)["nguoi"]})
+        self.path = ROOT + created["id"]
+        for i in range(2):
+            with patch("time.time_ns", return_value=1800000000000000000 - i * 60_000_000_000):
+                self.ok(created["vai"]["A"]["api"] + "/gui", {"noi_dung": "Tin", "ma_yeu_cau": str(i)})
+        path = self.path + "/luu"
+        times = [step["luc"] for step in self.ok(path)["su_kien"]]
+        self.assertEqual(self.call("POST", path, {"gio": times})[0], 400)
+        first = "2026-01-05T18:10:50.123456"
+        doc = self.ok(path, {"gio": [first, "2026-01-05T18:10:05"]})
+        self.assertEqual(doc["su_kien"][1]["luc"], first)
+        doc["su_kien"][1]["luc"] = "2026-01-05T18:10"
+        self.load(json.dumps(doc))
+        self.advance(0, True)
+        self.assertEqual(self.save()["su_kien"][1]["luc"], first)
+
+    def test_import_hints(self):
+        for raw, hint in [("{", "Hoặc lưu lại tệp từ Messages."), ("{}", "Lưu thành tệp"),
+                          (SAMPLE.replace('"tu": "B"', '"tu": "Bút"'), "Dùng A cho Mây, B cho Bút.")]:
+            with self.subTest(hint=hint):
+                code, value = self.call("POST", ROOT + "kiem", {"tep": raw})
+                self.assertEqual(code, 400)
+                self.assertIn(hint, value["loi"])
+
     def test_unsupported_sessions(self):
         people = json.loads(SAMPLE)["nguoi"]
-        for case, reason in [("three", "ba người"), ("edit", "sửa tin"), ("file", "tệp hoặc tin thoại")]:
+        for case, reason in [("three", "ba người"), ("file", "tệp hoặc tin thoại")]:
             created = self.ok("/api/phien", {"nguoi": people + ([{"ten": "C"}] if case == "three" else [])})
             chat = created["vai"]["A"]["api"]
-            if case == "edit":
-                self.ok(chat + "/gui", {"noi_dung": "A", "ma_yeu_cau": "one"})
-                self.ok(chat + "/sua", {"tin": "m1", "noi_dung": "B", "ma_yeu_cau": "two"})
             if case == "file":
                 self.ok(chat + "/gui", {"tep": [{"ten": "a.txt", "base64": "YQ=="}], "ma_yeu_cau": "file"})
             code, data = self.call("GET", ROOT + created["id"] + "/luu")
@@ -205,15 +324,27 @@ class ProcessorInput(HttpBase):
             time.sleep(.01)
         self.assertEqual(len(self.inputs), count)
 
+    def test_identical_opening_input(self):
+        code, _ = self.call("POST", "/api/phien", {"nguoi": json.loads(SAMPLE)["nguoi"]})
+        self.assertIn(code, (200, 201))
+        self.wait_for(1)
+        code, _ = self.call("POST", ROOT + "mo", {"tep": SAMPLE, "ma_yeu_cau": "open", "ten_tep": "Demo.json"})
+        self.assertEqual(code, 200)
+        self.wait_for(2)
+        self.assertEqual(self.inputs[0], self.inputs[1])
+        self.assertNotIn("luc", self.inputs[0][1])
+        self.assertEqual(self.inputs[0][2], [])
+
     def test_same_input_through_third_message(self):
         other = json.loads(SAMPLE)
         other["nguoi"][0]["ten"] = "Khác"
         other["su_kien"] = other["su_kien"][:4]
         other["su_kien"][3]["chu"] = "Kết khác"
         for i, raw in enumerate((SAMPLE, json.dumps(other))):
-            code, data = self.call("POST", ROOT + "mo", {"ma_yeu_cau": str(i), "tep": raw})
+            code, data = self.call("POST", ROOT + "mo", {"ma_yeu_cau": str(i), "tep": raw, "ten_tep": f"Demo{i}.json"})
             self.assertEqual(code, 200)
             sid = data["id"]
+            self.assertEqual(self.lab.session(sid).name, f"Demo{i}")
             path = ROOT + sid + "/phat"
             self.assertEqual(self.call("POST", path, {"buoc": 0, "het": False})[0], 200)
             if i:
@@ -236,6 +367,7 @@ class ProcessorInput(HttpBase):
         self.assertEqual(set(first[3][3][0]), {"hoi_thoai", "thanh_vien", "bao_ve"})
         self.assertNotIn("Đừng kể", str(first))
         self.assertNotIn("Bút", str(first))
+        self.assertNotIn("Demo", str(first))
         self.assertNotIn("danh_ba", str(first))
 
     def test_batch_replay_and_receipt_offsets(self):
@@ -287,7 +419,8 @@ class ProcessorInput(HttpBase):
             self.lab.runs.select(session, "thu-b", "other")
         self.wait_for(6)
         self.assertEqual(self.inputs[:3], self.inputs[3:])
-        for _, event, *_ in self.inputs[:3]:
+        self.assertNotIn("luc", self.inputs[0][1])
+        for _, event, *_ in self.inputs[1:3]:
             self.assertEqual(event["luc"], scenario.real_time(session.event_wall[event["id"]]))
         self.assertNotIn("Riêng", str(self.inputs))
         self.assertNotIn("thu_hoi", self.inputs[1][2][0])

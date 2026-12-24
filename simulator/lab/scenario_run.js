@@ -1,0 +1,130 @@
+// Execute the page handlers with small stand-ins for the DOM, API and timers.
+"use strict";
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const source = name => require("node:fs").readFileSync(require.resolve("./static/" + name), "utf8");
+
+module.exports = async function scenarioChecks() {
+  const html = source("lab.html");
+  assert.match(html, /id="demo-note">Chưa có Core phân tích\./);
+  assert.ok(html.indexOf('id="reveal"') < html.indexOf('id="position"'));
+  assert.match(html, /Tin đã sửa được lưu theo lời sau cùng\. Lần sửa không được diễn lại\./);
+  const ids = new Map(), labels = new Map(), timers = [], calls = [], jumps = [];
+  function el(tag, attrs = {}, ...children) {
+    const node = {
+      tag, ...attrs, children, style: {}, value: attrs.value || "", childNodes: [],
+      setAttribute(k, v) { this[k] = v; },
+      addEventListener() {}, removeAttribute() {}, getBoundingClientRect: () => ({ top: 0 }),
+      append(child) { children.push(child); }, replaceChildren(...items) { this.children = items; },
+      showModal() { this.open = true; }, close() { this.open = false; },
+    };
+    if (attrs["aria-label"]) labels.set(attrs["aria-label"], node);
+    return node;
+  }
+  function get(id) {
+    if (!ids.has(id)) ids.set(id, el("div"));
+    return ids.get(id);
+  }
+  const doc = require("./fixtures/hoi-thoai-mau.json");
+  const env = vm.createContext({
+    document: { getElementById: get, querySelector: get, activeElement: { closest: () => null }, addEventListener() {} },
+    el, TextEncoder, LabCore: require("./static/lab-core.js"), setTimeout: fn => timers.push(fn),
+    window: { confirm: () => false, addEventListener() {} },
+    api: async (path, body) => {
+      if (path.endsWith("/luu")) return doc;
+      calls.push(body.buoc);
+      return { buoc: body.buoc + 1, tong: 6, tin: "m1", thu_hoi: false };
+    },
+  });
+  vm.runInContext(source("scenario.js"), env);
+  env.setupScenario("demo", { core: {}, kich_ban: { buoc: 0, tong: 6 } }, (...args) => jumps.push(args));
+  assert.equal(get("demo-note").hidden, false);
+  const next = get("nextstep");
+  const click = detail => next.onclick({ detail, currentTarget: next });
+  await Promise.all([click(1), click(1)]);
+  await click(0);
+  timers.shift()();
+  await click(2);
+  assert.deepEqual(calls, [0]);
+  assert.deepEqual(jumps, [["m1", false]]);
+  assert.equal(env.scenarioFilename("Mây / Bút"), "Mây _ Bút.json");
+  assert.equal(env.scenarioFilename("CON"), "_CON.json");
+  assert.equal(env.scenarioFilename(".."), "hoi-thoai.json");
+  assert.equal(env.scenarioFilename("Chào\u202e?.JSON"), "Chào__.json");
+  assert.ok(Buffer.byteLength(env.scenarioFilename("🌙".repeat(80))) <= 255);
+  await get("savefile").onclick();
+  const rows = get("times").children;
+  assert.equal(rows[1].children[0].children[0], "2. Mây trả lời tin 1");
+  assert.equal(rows[4].children[0].children[0], "5. Bút thu hồi tin 4");
+  const change = (index, label, value) => {
+    const target = labels.get(label + " bước " + index);
+    target.value = value;
+    rows[index - 1].children.find(n => n?.class === "controls").oninput({ target });
+  };
+  const result = index => rows[index - 1].children.at(-1).textContent;
+  change(2, "Khoảng cách", "5");
+  assert.match(result(2), /09:15/);
+  assert.match(result(3), /08\/01\/2026 · 20:08/);
+  change(3, "Đơn vị", "1440");
+  change(3, "Giờ", "20:05");
+  assert.match(result(3), /Thứ Năm, 08\/01\/2026 · 20:05 · 3 ngày sau bước trước$/);
+  assert.equal(env.gapText("2026-01-05T23:50", "2026-01-06T00:10"), "Hôm sau");
+  assert.equal(env.gapText("2026-01-05T22:12", "2026-01-08T20:05"), "3 ngày sau bước trước");
+  assert.match(result(5), /20:07/);
+  change(4, "Đơn vị", "60");
+  assert.match(result(4), /21:05/);
+  get("schedule").oncancel({ preventDefault() {} });
+  assert.ok(get("schedule").open);
+  change(1, "Ngày", "31/02/2026");
+  assert.match(result(1), /Kiểm tra/);
+  get("schedule").oncancel({ preventDefault() {} });
+  assert.ok(get("schedule").open);
+  env.window.confirm = () => true;
+  get("cancelsave").onclick();
+  assert.ok(!get("schedule").open);
+
+  const example = { nguoi: doc.nguoi, su_kien: ["18:10:50.123456", "18:11:05"].map((time, i) =>
+    ({ tin: "m" + (i + 1), tu: "A", luc: "2026-01-05T" + time })) };
+  const editor = env.scheduleRows(example);
+  assert.equal(editor.read()[1], example.su_kien[1].luc);
+  const minutes = labels.get("Khoảng cách bước 2");
+  minutes.value = "0";
+  get("times").children[1].children.find(n => n?.class === "controls").oninput({ target: minutes });
+  assert.equal(editor.read()[1], example.su_kien[0].luc);
+  assert.ok(editor.dirty());
+
+  // Load the actual Chat renderer. Leave polling idle and skip media, cards and layout.
+  const noop = () => {};
+  Object.assign(env, {
+    crypto, URLSearchParams, location: { pathname: "/chat/test", hash: "" }, uiStore: noop,
+    ChatCore: { sendTarget: () => true }, setInterval: noop, api: () => new Promise(noop), icon: noop,
+  });
+  vm.runInContext(source("chat.js"), env);
+  for (const name of ["renderProtection", "renderAttachment", "renderReplyBar", "renderGuard", "renderConversations",
+    "noteScroll", "labMarks", "bubbleBody", "receiptNode", "placeMenu", "renderPill", "observeRows", "toEnd"]) env[name] = noop;
+  env.messages = ["2026-01-05T23:50", "2026-01-06T00:10", "2026-01-09T09:00"].map((luc, i) => ({ tin: "m" + i, luc }));
+  vm.runInContext('state = { toi: {ten:"A"}, ban: {ten:"B"}, tin: messages, dang_phat: true }; render()', env);
+  assert.equal(get("composer").hidden, true);
+  const days = get("messages").children.filter(n => n.class === "story-day").map(n => n.children.join(""));
+  assert.equal(days.length, 3);
+  assert.match(days[1], /hôm sau/);
+  assert.match(days[2], /3 ngày sau/);
+  vm.runInContext("state.dang_phat = false; render()", env);
+  assert.equal(get("composer").hidden, false);
+
+  // A redraw between the two centring passes replaces the row. The second pass must measure the new one.
+  const row = top => Object.assign(el("div"), { classList: { add: noop, remove: noop },
+    getBoundingClientRect: () => ({ top, height: 0 }) });
+  const list = get("messages"), find = env.document.querySelector;
+  let shown = row(500), frame;
+  Object.assign(list, { clientHeight: 0, scrollTop: 0 });
+  Object.assign(env.document, { querySelectorAll: () => [],
+    querySelector: selector => selector.startsWith("#messages [data-tin") ? shown : find(selector) });
+  env.requestAnimationFrame = fn => { frame = fn; };
+  assert.ok(env.jump("m1"));
+  assert.equal(list.scrollTop, 500);
+  shown.getBoundingClientRect = () => ({ top: -334, height: 0 });
+  shown = row(0);
+  frame();
+  assert.equal(list.scrollTop, 500);
+};

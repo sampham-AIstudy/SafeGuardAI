@@ -11,7 +11,7 @@ DEFAULT_OFFSET = "+07:00"
 
 
 class Invalid(ValueError):
-    """Safe to display. Never quote the input, which can include unrevealed text."""
+    """Safe to display. Never quote step content. Only validated display names may appear."""
 
 
 class Duplicate(dict):
@@ -36,7 +36,7 @@ def parse(raw):
     try:
         doc = json.loads(raw.lstrip("\ufeff"), object_pairs_hook=unique)
     except json.JSONDecodeError as exc:
-        raise Invalid(f"Không đọc được JSON ở dòng {exc.lineno}, cột {exc.colno}. Hãy kiểm tra dấu câu.") from None
+        raise Invalid(f"Không đọc được JSON ở dòng {exc.lineno}, cột {exc.colno}. Hãy kiểm tra dấu câu. Hoặc lưu lại tệp từ Messages.") from None
     except (UnicodeError, ValueError, RecursionError):
         raise Invalid("Không đọc được tệp. Hãy lưu lại dưới dạng JSON UTF-8.") from None
     validate(doc)
@@ -52,11 +52,11 @@ def local(value, at):
     raise Invalid(f"Bước {at} có ngày giờ sai. Hãy dùng dạng 2026-01-08T20:05.")
 
 
-def validate(doc):
+def validate(doc, *, check_order=True):
     check_object(doc, "Tệp")
     if (not isinstance(doc, dict) or doc.get("schema") != SCHEMA or doc.get("hu_cau") is not True
             or set(doc) != {"schema", "hu_cau", "mui_gio", "nguoi", "su_kien"}):
-        raise Invalid("Hãy chọn tệp JSON hội thoại hư cấu lab-scenario/1 lưu từ Messages.")
+        raise Invalid("Đây không phải tệp hội thoại của Lab. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp.")
     offset = doc["mui_gio"]
     if not isinstance(offset, str) or not re.fullmatch(r"[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00)", offset):
         raise Invalid("Hãy ghi múi giờ theo dạng +07:00.")
@@ -78,10 +78,15 @@ def validate(doc):
     for n, step in enumerate(steps, 1):
         check_object(step, f"Bước {n}")
         if not isinstance(step, dict) or step.get("tu") not in ("A", "B"):
-            raise Invalid(f"Bước {n} cần người gửi A hoặc B.")
+            raise Invalid(f"Bước {n} ghi sai người gửi. Dùng A cho {people[0]['ten']}, B cho {people[1]['ten']}.")
         when = local(step.get("luc"), n)
-        if last and when < last:
-            raise Invalid(f"Bước {n} sớm hơn bước {n-1}. Hãy chỉnh lại giờ của một trong hai bước.")
+        if check_order and last and when < last:
+            if step["luc"][:16] == steps[n-2]["luc"][:16]:
+                # Equal visible minutes are ordered by the file, never by hidden fractions.
+                step["luc"] = steps[n-2]["luc"]
+                when = last
+            else:
+                raise Invalid(f"Bước {n} sớm hơn bước {n-1}. Hãy chỉnh lại giờ của một trong hai bước.")
         last = when
         if "thu_hoi" in step:
             ref = step["thu_hoi"]
@@ -142,22 +147,27 @@ class Playback:
         return (last + min(elapsed, datetime.max.replace(tzinfo=last.tzinfo) - last)).isoformat()
 
     def status(self):
-        return {"buoc": self.position, "tong": len(self.steps),
-                "luc": self.steps[self.position-1]["luc"] if self.position else None}
+        status = {"buoc": self.position, "tong": len(self.steps), "luc": None}
+        if self.position:
+            step = self.steps[self.position - 1]
+            status.update(luc=step["luc"], tin=step.get("tin") or step["thu_hoi"], thu_hoi="thu_hoi" in step)
+        return status
 
     def advance(self, session, expected, all_steps):
         if type(expected) is not int or not 0 <= expected <= self.position or type(all_steps) is not bool:
             raise Invalid("Vị trí không hợp lệ. Hãy tải lại phiên.")
         # A stale single click targets the original step. A retried batch resumes up to the same end.
         end = len(self.steps) if all_steps else min(expected + 1, len(self.steps))
-        while self.position < end:
-            step = self.steps[self.position]
+        for index in range(self.position, end):
+            step = self.steps[index]
             request = f"scenario-{self.position}-{secrets.token_hex(12)}"
             if "thu_hoi" in step:
                 session.withdraw(step["tu"], step["thu_hoi"], request)
             else:
                 reply = {"tin": step["tra_loi"]} if "tra_loi" in step else None
                 session.send(step["tu"], step["chu"], request, reply=reply)
+            if self.position != index + 1:
+                raise RuntimeError("Playback did not advance by one step")
         return self.status()
 
 
@@ -171,6 +181,7 @@ def export(session, times=None):
     people = [{"id": p["id"], "ten": p["ten"], **({"bao_ve": True} if p["bao_ve"] else {})}
               for p in session.people]
     steps = []
+    sent = {}
     # Include the open tick. The platform diagnostic export only covers closed ticks.
     for op in session.ops:
         for e in op["du_lieu"].get("nen_tang", []):
@@ -179,7 +190,9 @@ def export(session, times=None):
                 continue
             n = len(steps) + 1
             if kind == "sua":
-                raise Invalid(f"Bước {n} sửa tin. Hãy dùng phiên không có tin đã sửa.")
+                # Text-only sends were checked below. Edits preserve their parts and reply links.
+                sent[e["tin"]]["chu"] = e["phan"][0]["noi_dung"]
+                continue
             if kind not in ("tin", "thu_hoi_tin") or (kind == "thu_hoi_tin" and e["tin"] not in session.retained):
                 raise Invalid(f"Bước {n} dùng quyền đọc cũ hoặc thao tác chưa hỗ trợ. Hãy dùng phiên mới.")
             if e["id"] not in session.event_time:
@@ -190,6 +203,7 @@ def export(session, times=None):
             else:
                 if len(e["phan"]) != 1 or e["phan"][0]["loai"] != "chu":
                     raise Invalid(f"Bước {n} có tệp hoặc tin thoại. Hãy dùng phiên chỉ có tin chữ.")
+                sent[e["tin"]] = step
                 step.update(tin=e["tin"], chu=e["phan"][0]["noi_dung"])
                 if "tra_loi" in e:
                     step["tra_loi"] = e["tra_loi"]["tin"]
@@ -201,7 +215,7 @@ def export(session, times=None):
             step["luc"] = value
     doc = {"schema": SCHEMA, "hu_cau": True, "nguoi": people, "su_kien": steps,
            "mui_gio": session.playback.offset if session.playback else DEFAULT_OFFSET}
-    validate(doc)
+    validate(doc, check_order=times is not None)
     if len(json.dumps(doc, ensure_ascii=False, indent=2).encode()) + 1 > MAX_BYTES:
         raise Invalid("Tệp vượt quá 4 MiB. Hãy dùng hội thoại ngắn hơn.")
     return doc

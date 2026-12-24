@@ -579,6 +579,7 @@ async function main() {
     assert.match(Object.values(input({ thu_hoi: true, giu_noi_dung: true })).join(" "), /1 tin đã thu hồi/);
     assert.doesNotMatch(Object.values(input({})).join(" "), /thu hồi/);
   }
+  await require("./scenario_run.js")();
   console.log("lab-core: OK");
 }
 main().catch((error) => { console.error(error); process.exit(1); });

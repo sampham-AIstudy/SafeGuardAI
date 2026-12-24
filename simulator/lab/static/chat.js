@@ -39,6 +39,7 @@ const chatUi = uiStore("chat:" + TOKEN);   // Open folds in this tab survive red
 const EMBED = window.parent !== window && new URLSearchParams(location.search).has("nhung");
 let embedActive = !EMBED;
 let embedConv = null;
+let scenarioJump = null;
 let embedJump = null;          // Jump asked by the Lab page before the first state arrived.
 let embedReport = null;        // Jump asked by the Lab page that waits for its conversation to load.
 // Mốc marks sent by the Lab page when a Core is selected (#9235): mốc numbers, platform events and the line where
@@ -129,7 +130,7 @@ async function refresh() {
   document.getElementById("clock").textContent = labCore ? `nhịp ${state.nhip}` : "";
   if (initial) restoreDraft(conv);
   const left = closeRecalled();
-  const signature = JSON.stringify([state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
+  const signature = JSON.stringify([state.dang_phat, state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
     lastSignature = signature;
     render();
@@ -139,6 +140,13 @@ async function refresh() {
   if (EMBED && state.hoi_thoai && state.hoi_thoai !== embedConv) {
     embedConv = state.hoi_thoai;
     toLab({ type: "lab-chat", hoi_thoai: embedConv });
+  }
+  // A poll sent before the click may still show the old message. Wait for the recall itself.
+  if (scenarioJump && state.tin.some(m => m.tin === scenarioJump.tin && !!m.thu_hoi === scenarioJump.recalled)
+      && jump(scenarioJump.tin)) {
+    scenarioJump = null;
+    unseenNew = 0;
+    renderPill();
   }
   if (embedJump) { const wanted = embedJump; embedJump = null; labJump(wanted); }
   loadOthers();
@@ -209,6 +217,7 @@ window.addEventListener("message", (event) => {
       refresh();
     }
   } else if (data.type === "lab-scenario") {
+    scenarioJump = data;
     refresh();
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
@@ -535,13 +544,16 @@ function basisLabels(basis) {
 }
 
 function jump(tin) {
-  const node = document.querySelector(`#messages [data-tin="${tin}"]`);
+  const find = () => document.querySelector(`#messages [data-tin="${tin}"]`);
+  const node = find();
   if (!node) return false;
   // Centre the message inside the message list itself. A smooth scrollIntoView was
   // cancelled by layout changes around the list and left the message off screen.
   const box = document.getElementById("messages");
   const center = () => {
-    const r = node.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const shown = find();   // A redraw before the next frame replaces the row, and a removed row measures zero.
+    if (!shown) return;
+    const r = shown.getBoundingClientRect(), b = box.getBoundingClientRect();
     box.scrollTop += (r.top + r.height / 2) - (b.top + box.clientHeight / 2);
   };
   center();
@@ -817,7 +829,7 @@ function renderMessages() {
       const date = new Date(day);
       const gap = previousDay ? (date - new Date(previousDay)) / 86400000 : 0;
       const label = date.toLocaleDateString("vi-VN", { timeZone: "UTC", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
-      place(el("div", { class: "story-day" }, label, gap ? ` · ${gap} ngày sau` : ""));
+      place(el("div", { class: "story-day" }, label, gap === 1 ? " · hôm sau" : gap > 1 ? ` · ${gap} ngày sau` : ""));
       previousDay = day;
     }
     const mark = marks?.sent.get(m.tin) || null;   // The mốc that sent it. Edits have their own lines below.

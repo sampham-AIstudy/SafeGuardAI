@@ -200,7 +200,7 @@ def processor_order(events, moc, event, view, times):
         key = "id" if row is event else "su_kien"
         if key in row:
             source = row[key]
-            if source in times:
+            if source in times and row.get("loai") != "mo_hoi_thoai":
                 row["luc"] = times[source]
             row[key] = f"p{order[int(source[1:])]}"
         if "moc_thu_hoi" in row:

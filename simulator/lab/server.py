@@ -749,17 +749,24 @@ class Handler(BaseHTTPRequestHandler):
             request = body.get("ma_yeu_cau")
             if not isinstance(request, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", request):
                 raise Refused("thieu_ma_yeu_cau")
+            filename = body.get("ten_tep", "")
+            unsafe = r"[/\\\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ud800-\udfff]"
+            if not isinstance(filename, str) or re.search(unsafe, filename):
+                raise scenario.Invalid("Hãy kiểm tra tên tệp.")
+            name = re.sub(r"\.json$", "", filename, flags=re.I).lstrip()[:80].rstrip()
             db = lab.store.db
             saved = db.execute("SELECT phien, tep FROM kich_ban WHERE yeu_cau=?", (request,)).fetchone()
             if saved:
                 if json.loads(saved[1]) != doc:
                     raise Refused("ma_yeu_cau_da_dung", 409)
                 session = lab.session(saved[0])
+                if name and session.name != name:
+                    raise Refused("ma_yeu_cau_da_dung", 409)
             else:
                 with db:
                     db.execute("BEGIN")
                     session = Session.create(lab.store, people=doc["nguoi"], dinh_dang=FORMAT2,
-                                             script=(request, doc))
+                                             name=name, script=(request, doc))
                     lab.runs.on_create(session)
                 lab.sessions[session.id] = session
                 lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
