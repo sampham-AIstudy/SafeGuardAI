@@ -163,4 +163,36 @@ assert.deepEqual(CP.receiptsToRetry(null), []);
   assert.match(C.recallNote(card([], [], { co_tin_thu_hoi: true })), /^Hội thoại này có tin đã được thu hồi\./, "no basis: never point at one message");
 }
 
+// Run the actual keyboard and scroll handlers with a small event surface.
+// Layout, paint and real focus are checked separately in a browser.
+function chatPage() {
+  const handlers = {};
+  const node = { addEventListener() {} };
+  const page = vm.createContext({
+    ChatCore: C, crypto: {}, location: { pathname: "/chat/test", hash: "" },
+    window: node, document: {
+      visibilityState: "visible", addEventListener(type, fn) { handlers[type] = fn; },
+      getElementById: () => node, querySelector: selector => selector === ".lightbox" ? null : node,
+    },
+    CSS: { escape: String }, uiStore: () => ({}), setInterval() {}, api: () => new Promise(() => {}),
+  });
+  page.window.parent = page.window;
+  const evaluate = code => vm.runInContext(code, page);
+  evaluate(fs.readFileSync(path.join(__dirname, "static", "chat.js"), "utf8"));
+  return { page, node, handlers, evaluate };
+}
+
+{
+  const { handlers, node, evaluate } = chatPage();
+  let preventScroll = false;
+  node.focus = options => { preventScroll = options?.preventScroll; };
+  evaluate('render = () => {}; menuFor = "m1"; unseenNew = 3');
+  handlers.keydown({ key: "Escape", preventDefault() {} });
+  assert.equal(evaluate("followEnd"), false);
+  assert.equal(preventScroll, true);
+  evaluate('state = {tin: [{tin: "m1"}]}; editing = "m1"; let calls = 0; showEditor = () => calls++');
+  evaluate('toEnd(); editing = "other"; toEnd()');
+  assert.equal(evaluate("calls"), 1);
+}
+
 process.stdout.write("chat-core: OK\n");

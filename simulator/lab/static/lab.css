@@ -300,6 +300,9 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
   .moc-item .lane + .lane { margin-top: -2px; }
   .lane.none { grid-column: 2; }
 }
+@media (max-width: 600px) {
+  .dai { display: none; }
+}
 @media (max-width: 899px) {
   .lab-bar { display: grid; grid-template-columns: auto max-content minmax(0, 1fr) auto auto; grid-template-areas: "back title title seg insp" "roles roles core core core" "return return return return return" "strip strip strip strip strip"; padding: 6px 10px; gap: 0 8px; }
   .lab-bar > :is(.roles, .core-ctl, .bar-return, .mode-strip) { margin-top: 6px; }   /* Not a row gap: the last two rows are often empty. */

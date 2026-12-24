@@ -1330,10 +1330,11 @@ document.addEventListener("keydown", (event) => {
   if (menuFor !== null) {
     const tin = menuFor;
     event.preventDefault();
+    if (unseenNew) followEnd = false;
     menuFor = null;
     lastSignature = "";
     render();
-    document.querySelector(`.bubble-row[data-tin="${CSS.escape(String(tin))}"] .more`)?.focus();
+    document.querySelector(`.bubble-row[data-tin="${CSS.escape(String(tin))}"] .more`)?.focus({ preventScroll: true });
     return;
   }
   if (backJump && !event.target.closest?.("textarea, input, .editor")) { event.preventDefault(); returnFromJump(); return; }
@@ -1371,6 +1372,7 @@ function noteScroll() {
 }
 function toEnd() {
   messagesBox.scrollTop = messagesBox.scrollHeight;
+  if (editing !== null && editing === state.tin.at(-1)?.tin) showEditor();
   followEnd = true;
   menuAt = null;
   lastTop = messagesBox.scrollTop;
