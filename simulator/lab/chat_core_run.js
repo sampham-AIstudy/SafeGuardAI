@@ -34,6 +34,26 @@ const clock = (ns) => (ns ? `t${ns}` : "?");
   assert.equal(C.retryId(pending, "changed", () => "new"), "new");
 }
 
+{
+  const listeners = {};
+  const player = {
+    currentTime: 0, duration: 4, paused: true,
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    removeEventListener: type => { delete listeners[type]; },
+  };
+  C.measureVoice(player);
+  listeners.loadedmetadata();
+  assert.equal(player.currentTime, 0);
+  player.duration = Infinity;
+  C.measureVoice(player);
+  listeners.loadedmetadata();
+  assert.ok(player.currentTime > 120);
+  player.duration = 6;
+  listeners.durationchange();
+  assert.equal(player.currentTime, 0);
+  assert.ok(!listeners.durationchange);
+}
+
 // Punycode, missing schemes and malformed links.
 assert.equal(C.linkHost("https://Example.COM/x"), "example.com");
 assert.equal(C.linkHost("www.ví-dụ.vn"), "www.xn--v-d-rma6749a.vn");

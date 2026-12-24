@@ -342,6 +342,21 @@ var ChatCore = (function () {
     return pending?.signature === signature && typeof pending.id === "string" && pending.id ? pending.id : makeId();
   }
 
-  return { readDraft, retryId, guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
+  // MediaRecorder WebM may omit duration. Seek past the end once to let the
+  // browser measure it, then rewind without starting playback.
+  function measureVoice(player) {
+    player.addEventListener("loadedmetadata", () => {
+      if (player.duration !== Infinity || !player.paused) return;
+      function rewind() {
+        if (!Number.isFinite(player.duration)) return;
+        player.removeEventListener("durationchange", rewind);
+        player.currentTime = 0;
+      }
+      player.addEventListener("durationchange", rewind);
+      player.currentTime = 1e10;
+    }, { once: true });
+  }
+
+  return { measureVoice, readDraft, retryId, guardText, placeMoc, sendTarget, freshAnswer, replyStatus, linkHost, splitLinks, fileSummary, quoteView, receiptText, receiptsToSend, receiptBatches, receiptsToRetry, trayCheck, fmtSize, fmtDuration,
     micError, recorderType, extensionOf, conversationPreview, conversationsToLoad, draftOf, switchDraft, windowReceipts, forwardLabel, forwardDefaults, forwardBody, cardBasis, recallNote };
 })();

@@ -605,6 +605,7 @@ function mediaNode(part) {
   const tag = part.dang === "video" ? "video" : "audio";
   const voice = part.nguon === "ghi_am";
   const player = el(tag, { controls: true, preload: "metadata", src: part.url, playsinline: tag === "video", title: part.ten });
+  if (voice) ChatCore.measureVoice(player);
   if (player.canPlayType(part.kieu) === "") {
     const card = fileCard(part, "Trình duyệt này không phát được định dạng này");
     mediaNodes.set(part.url, card);
@@ -1491,6 +1492,7 @@ async function finishRecording(item, chunks) {
   if (rec !== item) return;
   const url = URL.createObjectURL(blob);
   const audio = el("audio", { controls: true, src: url, class: "rec-preview" });
+  ChatCore.measureVoice(audio);
   audio.addEventListener("error", () => {
     if (rec?.audio !== audio) return;
     URL.revokeObjectURL(url);
