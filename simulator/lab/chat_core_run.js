@@ -239,6 +239,15 @@ function chatPage(embedded = false) {
   assert.equal(evaluate("acting()"), false);
 }
 
+{
+  const { page, evaluate } = chatPage();
+  page.el = (tag, attrs, children) => ({ tag, children });
+  const note = evaluate('state = {}; messageMenu({}).children.at(-1)');
+  assert.equal(note.tag, "span");
+  assert.equal(note.children, "Chuyển tiếp cần phiên 3 người.");
+  assert.equal(evaluate('state.cac_hoi_thoai = [{}]; messageMenu({}).children.length'), 0);
+}
+
 async function cardReports() {
   const { page, evaluate } = chatPage();
   const queue = [];

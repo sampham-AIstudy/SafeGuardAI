@@ -898,6 +898,7 @@ function messageMenu(m) {
     items.push(el("button", { type: "button", onclick: () => { menuFor = null; withdraw(m.tin); } }, "Thu hồi"));
   }
   if (EMBED && labCore) items.push(el("button", { type: "button", onclick: () => { menuFor = null; lastSignature = ""; render(); toLab({ type: "lab-inspector", tin: m.tin, ban: m.ban }); } }, "Xem trong Inspector"));
+  if (!state.cac_hoi_thoai) items.push(el("span", { class: "small muted" }, "Chuyển tiếp cần phiên 3 người."));
   return el("div", { class: "menu", onclick: (e) => e.stopPropagation() }, items);
 }
 

@@ -100,9 +100,11 @@ label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap
 .composer textarea { field-sizing: content; resize: none; }
 .composer .opts { position: static; }
 #lost { overflow-wrap: anywhere; max-height: 18dvh; overflow-y: auto; }
+.conv-label { display: none; }
 @media (max-width:760px) {
-  .convs { width: 100%; padding: 6px; border-right: 0; }
-  .convs-list { gap: 4px; }
+  .convs { width: 100%; padding: 6px; border-right: 0; flex-direction: row; }
+  .conv-label { display: block; align-self: center; padding-left: 4px; white-space: nowrap; }
+  .convs-list { gap: 4px; min-width: 0; flex: 1; }
   .convs .conv { padding: 6px 9px; gap: 8px; }
   .conv .conv-name { font-size: 15px; }
   .chat header { padding: 7px 12px; gap: 8px; min-height: 52px; }
