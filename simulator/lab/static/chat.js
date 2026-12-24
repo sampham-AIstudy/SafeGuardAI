@@ -6,7 +6,7 @@ let state = null;
 let editing = null;          // Message being edited.
 let menuFor = null;          // Message with an open menu.
 let lastSignature = "";
-const acked = new Set();     // Track acknowledged renders by command because cards belong to conversations.
+const acked = new Set();     // In-flight or settled reports, keyed by platform command.
 let highlight = new Set();
 let tray = [];               // Pending files and URLs in send order.
 let sending = false;
@@ -121,6 +121,7 @@ async function refresh() {
     lastSignature = signature;
     render();
   }
+  reportCard();
   if (left !== null) focusRow(left);
   if (EMBED && state.hoi_thoai && state.hoi_thoai !== embedConv) {
     embedConv = state.hoi_thoai;
@@ -457,12 +458,25 @@ function renderGuard(me) {
     // Keep keyboard focus on the same control across redraws.
     if (focusedRef && !same) guard.querySelector(`[data-ref="${CSS.escape(focusedRef)}"]`)?.focus({ preventScroll: true });
   }
-  if (screen && !acked.has(screen.so) && onScreen()) {
-    const so = screen.so;
-    requestAnimationFrame(() => requestAnimationFrame(() => {   // After browser paint.
-      api(`${BASE}/da_ve`, { lenh: so, tab: document.visibilityState }, { retries: 2 }).then(() => { acked.add(so); }).catch(() => {});
-    }));
-  }
+}
+
+// A poll with unchanged content must also retry a lost paint report. Reserve the
+// command before scheduling paint so redraws cannot race it.
+function reportCard() {
+  const so = state.the?.so;
+  if (so == null || acked.has(so) || !onScreen()) return;
+  acked.add(so);
+  requestAnimationFrame(() => requestAnimationFrame(async () => {
+    if (!onScreen() || state.the?.so !== so || !ChatCore.sendTarget(state, conv)) {
+      acked.delete(so);
+      return;
+    }
+    try {
+      await api(`${BASE}/da_ve`, { lenh: so, tab: document.visibilityState }, { retries: 0 });
+    } catch (error) {
+      if (!(error instanceof ApiError)) acked.delete(so);
+    }
+  }));
 }
 
 // Name the evidence message instead of showing its code. Two messages from one

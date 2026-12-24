@@ -227,4 +227,30 @@ function chatPage() {
   assert.equal(calls, 1);
 }
 
-process.stdout.write("chat-core: OK\n");
+async function cardReports() {
+  const { page, evaluate } = chatPage();
+  const queue = [];
+  let attempts = 0;
+  page.requestAnimationFrame = fn => queue.push(fn);
+  page.ApiError = class extends Error {};
+  page.api = async () => {
+    attempts++;
+    if (attempts === 1) throw Error("offline");
+    if (attempts === 3) throw new page.ApiError();
+  };
+  async function poll() {
+    evaluate("reportCard(); reportCard()");
+    while (queue.length) await queue.shift()();
+  }
+  evaluate("state = {the: {so: 1}}");
+  await poll(); await poll(); await poll();
+  assert.equal(attempts, 2, "retry network loss and stop after one success");
+  evaluate("state.the.so = 2");
+  await poll(); await poll();
+  assert.equal(attempts, 3, "do not retry a refusal");
+  evaluate("state.the.so = 3; reportCard(); state.the = null");
+  await poll();
+  assert.equal(attempts, 3, "skip a card that disappeared before paint");
+}
+
+cardReports().then(() => process.stdout.write("chat-core: OK\n"));
