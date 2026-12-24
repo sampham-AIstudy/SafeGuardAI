@@ -2,7 +2,7 @@
 
 Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các vấn đề chưa xử lý để làm dần (#10071). [Trạng thái](STATES.md) chỉ ghi việc đang làm và giới hạn đang có hiệu lực.
 
-**Đợt sửa lỗi Messages (#10113) đã xong. Không có việc nào đang làm.** `M9` và `M10` chờ chủ dự án chọn phương án. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
+**Đợt sửa lỗi Messages (#10113) đã xong. Không có việc nào đang làm.** `M9` và `M10` chờ chủ dự án xem mô tả chi tiết rồi quyết. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
 
 ## Cách dùng
 
@@ -10,6 +10,7 @@ Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 - **Thứ tự các phần** theo #9474: Sessions, Evaluations rồi Core. Mỗi lần chỉ chọn một số việc, xong và kiểm lại rồi mới chọn tiếp.
 - **Bấm vào mã** để xem khi nào gặp, hệ quả và vị trí trong mã.
 - **Trước khi sửa một lỗi** phải tái hiện được và xác định rõ nguyên nhân (#10113). Không tái hiện được thì ghi lại, không sửa đoán.
+- **Hoàn cảnh dùng Sessions:** chủ dự án thao tác trên máy tính, một thẻ trình duyệt, để demo cho hội đồng (#10185). Lỗi không gặp trong hoàn cảnh này thì không ưu tiên.
 - **Vấn đề mới** được thêm mã mới. Mã cũ không dùng lại.
 - **Mức:** Nặng, Vừa, Nhẹ, Thiếu (chưa làm, không phải lỗi). Dấu `*` là mức do Lead xếp.
 
@@ -49,10 +50,10 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Messages | [M8](docs/audit-2026-12-24.md#m8) | Các chi tiết nhỏ về giao diện | Nhẹ | Không | Xong (`de06674` đến `dba3879`) |
 | Messages | [M10](docs/audit-2026-12-24.md#m10) | Danh bạ, tên và giờ gửi của tình huống chưa được giao cho Core | Vừa* | Không | Chờ chủ dự án chọn phương án |
 | Messages | [M11](docs/audit-2026-12-24.md#m11) | Dễ lạc vai khi một người đóng nhiều vai | Nhẹ* | Không | Xong (`ab571e0`, `825586d`) |
-| Messages | [M12](docs/audit-2026-12-24.md#m12) | Màn hình rất thấp đang có thẻ cảnh báo thì ô sửa vẫn bị che mép trên | Nhẹ | Không | Chờ |
+| Messages | [M12](docs/audit-2026-12-24.md#m12) | Màn hình rất thấp đang có thẻ cảnh báo thì ô sửa vẫn bị che mép trên | Nhẹ | Không | Bỏ qua: chủ dự án thao tác trên máy tính (#10185) |
 | Messages | [M13](docs/audit-2026-12-24.md#m13) | Gửi lại tin thoại sau khi mất mạng và thu hồi thì mất bản ghi | Vừa | Không | Xong (`1e77fb7`) |
 | Messages | [M14](docs/audit-2026-12-24.md#m14) | Mất kết nối mà thanh trên cùng vẫn ghi đã xử lý kịp | Nhẹ | Không | Xong (`817b249`) |
-| Messages | [M15](docs/audit-2026-12-24.md#m15) | Hai thẻ trình duyệt cùng sửa một tin thì bản lưu sau đè bản trước, không báo | Nhẹ | Không | Chờ |
+| Messages | [M15](docs/audit-2026-12-24.md#m15) | Hai thẻ trình duyệt cùng sửa một tin thì bản lưu sau đè bản trước, không báo | Nhẹ | Không | Bỏ qua: chủ dự án chỉ thao tác trên một thẻ (#10185) |
 | Messages | [D2](docs/audit-2026-12-24.md#d2) | Tên trên màn hình chưa theo cách chia mới | Nhẹ* | Chủ dự án duyệt tên | Chờ |
 | Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Chờ chủ dự án chọn phương án |
 | Inspector | [I3](docs/audit-2026-12-24.md#i3) | Có loại lỗi của Core không hiện ở Inspector | Vừa | Không | Chờ |
