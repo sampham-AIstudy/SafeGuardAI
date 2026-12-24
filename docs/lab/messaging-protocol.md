@@ -120,9 +120,10 @@ Việc cửa sổ chat vẽ ảnh không được ghi là Safeguard đã mở �
 | `muc` | Nghĩa (chỉ điều tín hiệu chứng minh) | Ai gửi, khi nào |
 |---|---|---|
 | (không có sự kiện) “Đã gửi” | Máy chủ đã lưu bản đó (đồng hồ thực lúc lưu) | máy chủ |
-| `nhan` “Đã nhận” | Ứng dụng của người nhận đã tải được bản đó qua lượt hỏi tin | tab của người nhận, cả khi tab đang ở nền (`hien_thi: "hidden"`, giao diện ghi “tab nền”) |
+| `nhan` “Đã nhận” | Ứng dụng của người nhận đã tải được bản đó qua lượt hỏi tin | Khung Chat của vai đang hiện trong trang phiên. Cửa sổ Chat riêng có thể báo nhận ở nền (`hien_thi: "hidden"`). |
 | `doc` “Đã xem” | Bong bóng bản đó đã vào vùng nhìn (ít nhất 50% bong bóng, hoặc phần giao chiếm ít nhất 50% khung tin) của tab đang hiện | chỉ khi `document.visibilityState` là `visible`; kéo theo `nhan` nếu chưa có |
 
+- Trang phiên tạo khung cho từng vai. Khung ẩn hỏi trạng thái khoảng hai giây một lần để đếm tin, không gửi biên nhận hay báo đã hiện thẻ. Với phiên ba người, cộng `chua_xem` của các cuộc. Với hai người, đếm bản đến còn hiện và chưa có `doc` trong `da_bao`.
 - Mỗi (tin, bản, người, mức) chỉ ghi lần đầu. Tab khác của cùng người hoặc tab mở lại sau đó không thêm sự kiện. Kết quả trả `da_co`.
 - Người gửi không tự báo. Không báo được cho tin đã thu hồi hay bản không có. Báo `doc` khi tab ẩn bị từ chối (`doc_can_tab_dang_hien`).
 - Mã tab trong lịch sử phân biệt nơi phát biên nhận.

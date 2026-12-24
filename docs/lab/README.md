@@ -2,7 +2,7 @@
 
 Sessions mô phỏng nền tảng nhắn tin trên máy cá nhân, chỉ dùng nội dung hư cấu. **Messages** tạo tình huống, trên màn hình ghi là "Chat". **Inspector** cho thấy Core đã nhận gì, trả gì và dựa vào đâu. Phần đo năng lực của Lab nằm ở [Evaluations](../evaluation/README.md).
 
-Ứng dụng tên Safeguard Lab hiện chỉ chứa Sessions, nên "Lab" trong các bước dưới đây là ứng dụng này. Hiện chưa có Core nào khả dụng, nên Lab chỉ kiểm được đường giao dữ liệu và hiển thị, chưa kết luận được gì về chất lượng nhận định. Trang này mô tả giao diện tại commit `c60483a`.
+Ứng dụng tên Safeguard Lab hiện chỉ chứa Sessions, nên "Lab" trong các bước dưới đây là ứng dụng này. Hiện chưa có Core nào khả dụng, nên Lab chỉ kiểm được đường giao dữ liệu và hiển thị, chưa kết luận được gì về chất lượng nhận định. Phần mở lại bên dưới dành cho bản `c60483a`. Các mục từ “Chạy Lab mới” mô tả mã hiện tại.
 
 ## Mở lại Lab đang dùng
 
@@ -40,16 +40,24 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 ## Dùng ở chế độ thường
 
 1. Tạo phiên hai hoặc ba người ở Danh sách phiên.
-2. Chọn tên ở thanh trên để đóng vai người đó, rồi nhắn tin.
-3. Chat hỗ trợ ảnh, tệp, tin thoại, trả lời, chuyển tiếp, sửa, thu hồi và xem trước đường dẫn. Trang xem trước là trang của Lab, không mở trang thật.
+2. Chọn tên ở thanh trên để đóng vai. “Vai cần bảo vệ” cho biết lựa chọn khi tạo phiên. Hiện chưa có Core phân tích tin.
+3. Phiên ba người có hai cuộc riêng. Vai A chọn nhắn với B hoặc C và có thể chuyển tiếp giữa hai cuộc. Ở màn hình nhỏ, hàng “Nhắn với” dùng để đổi cuộc. Chuyển tiếp cần phiên ba người.
+4. Chat hỗ trợ ảnh, tệp, tin thoại, trả lời, sửa, thu hồi và xem trước đường dẫn. Trang xem trước là trang của Lab, không mở trang thật. Khi thu hồi, hai vai mất nội dung trong Chat nhưng Safeguard vẫn giữ nội dung kèm dấu thu hồi.
+
+**Tin chưa xem.** Số bên cạnh tên một vai khác cộng các tin đến chưa xem trong mọi cuộc của vai đó. Trên chín tin, nút ghi “9+”. Đổi vai khi đang thu âm sẽ dừng thu. Quay lại vai cũ để nghe thử, gửi hoặc hủy.
+
+**Nháp.** Nếu trình duyệt cho lưu trong thẻ, tải lại vẫn giữ chữ, tin đang trả lời và ô đang sửa, tách riêng theo phiên, vai và cuộc. Tệp chỉ còn tên để chọn lại. Tin thoại phải thu lại. Chat không tự gửi nháp. Nếu tải lại khi chưa nhận được xác nhận, bấm gửi lại với đúng nội dung và tệp cũ sẽ dùng lại mã yêu cầu để tránh gửi hai lần. Khi gửi thành công, nháp đã gửi được xóa. Đóng thẻ có thể mất nháp.
+
+**Bàn phím.** Nếu có tin đến khi đang mở trình đơn ⋯, bấm Esc để quay về nút ⋯. Dùng nút “Tin mới” để trở về cuối danh sách.
 
 Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB mỗi tin, 200 MiB mỗi phiên. Phiên dạng cũ nhất chỉ nhận 1 tệp mỗi tin.
 
-"Đã gửi" là máy chủ đã lưu. "Đã nhận" là ứng dụng người nhận đã lấy tin. "Đã xem" là bong bóng đã vào vùng nhìn, không chắc người đó đã đọc.
+"Đã gửi" là máy chủ đã lưu. "Đã nhận" là ứng dụng người nhận đã báo nhận. Khung của vai đang ẩn có thể đếm tin nhưng không báo nhận hay xem. "Đã xem" là bong bóng đã vào vùng nhìn, không chắc người đó đã đọc.
 
 ## Phần chỉ hiện khi phiên có Core hoặc bộ thử
 
-- **Dải mốc và Dòng mốc:** các lần nền tảng giao dữ liệu cho Core.
+- **Tiến độ trong Chat** cho biết bộ thử đang chạy, đã chạy xong hay dừng vì lỗi. Bộ thử không đánh giá lừa đảo. Nếu chưa có thông tin hoặc mất kết nối, Chat ghi rõ chưa biết tiến độ. Cửa sổ Chat mở riêng không nhận tiến độ từ trang phiên.
+- **Dải mốc và Dòng mốc** cho thấy các lần nền tảng giao dữ liệu. Khi cửa sổ rộng tối đa 600 px, vào Dòng mốc để xem vì dải mốc trên Chat được ẩn.
 - **Inspector:** ở từng mốc, phần đầu vào đã giao, nhận định trả về, quyết định của nền tảng và phần không còn xem được.
 - **Thẻ cảnh báo trong Chat:** do nền tảng quyết định hiện. Nếu căn cứ bị thu hồi, thẻ ở nguyên chỗ và nói rõ căn cứ đã gỡ.
 
@@ -83,7 +91,6 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 
 Lỗi phải sửa trước khi Core phát cảnh báo nằm ở [danh sách việc](../../TASKS.md). Các lỗi nhẹ còn lại:
 
-- Cửa sổ chỉ cao 520 px thì mép trên ô sửa tin cuối bị khuất 20 px.
 - Phiên rất dài mở lại thì dải mốc đứng ở mốc 1.
 - Mạng chậm thêm khoảng 350 ms thì nguồn trong Inspector đôi lúc bị ẩn, chậm hơn nữa có thể ẩn lâu.
 - Trên điện thoại khó thấy mã tin để đối chiếu với dòng sửa tin.

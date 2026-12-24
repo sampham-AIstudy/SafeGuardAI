@@ -97,6 +97,8 @@ Các đường dưới đây nối sau `/api/chat/{token}`. Mọi thao tác ghi 
 
 ### Thẻ cảnh báo sau thu hồi (#9548)
 
+Khi thẻ đã hiện, Chat gửi `da_ve` theo số lệnh. Nếu lỗi mạng, Chat thử lại sau lần tải trạng thái tiếp theo khi thẻ vẫn hiện. Đã nhận xác nhận hoặc máy chủ đã từ chối thì cùng khung không gửi lại cho lệnh ấy.
+
 **Thu hồi tin không rút thẻ.** Chỉ lệnh nền tảng đã chấp nhận và đã đến lúc hiển thị mới tạo, cập nhật hoặc gỡ thẻ. Máy chủ tính lại phần được hiển thị ngay khi ghi nhận thu hồi, kể cả trước nhịp xử lý tiếp theo. Không sửa lệnh, số phiên bản hay lịch sử. Khi mở lại kho, máy chủ dùng cùng quy tắc cho cả tin đã gỡ theo chính sách cũ và tin được giữ theo #9503.
 
 **Chat theo vai.** Dùng `GET /api/chat/{token}/trang_thai?hoi_thoai={id}` và lấy trường `the` của phản hồi. `GET /api/chat/{token}/the?hoi_thoai={id}` trả trực tiếp cùng đối tượng. Với nhiều hội thoại nên luôn truyền mã. Thiếu mã thì `/trang_thai` chọn hội thoại đầu và `/the` lấy lệnh gần nhất đã hiện cho vai đó trên mọi hội thoại. Người ngoài hội thoại không được đọc thẻ.
