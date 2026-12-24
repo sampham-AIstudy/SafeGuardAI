@@ -4,11 +4,11 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 ## Đang làm
 
-Chưa có việc nào được giao. Các vấn đề và việc còn thiếu nằm ở [danh sách việc](TASKS.md), chia theo Sessions, Evaluations, Core và việc chung (#10075) để xử lý dần. Việc chung được làm trước (#10079), đang chờ chủ dự án quyết từng việc. Không giao việc hay sửa lỗi trước đó.
+Chưa có việc nào được giao. Các vấn đề và việc còn thiếu nằm ở [danh sách việc](TASKS.md), chia theo Sessions, Evaluations, Core và việc chung (#10075) để xử lý dần. Đang chờ chủ dự án chọn việc tiếp theo. Không giao việc hay sửa lỗi trước đó.
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| Việc chung: `D5`, `D4`, `D1`, `D6` | Chờ quyết | Chủ dự án | Chủ dự án chọn làm nhóm này trước (#10079). Lead đã mô tả tình trạng, chờ quyết định cho từng việc |
+| Chọn việc tiếp theo | Chờ quyết | Chủ dự án | Việc chung đã quyết xong (#10083). Lead đề nghị các việc nặng của Sessions |
 
 ## Từng phần đang ở đâu
 

@@ -19,6 +19,7 @@ Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 | Đang làm | Đã giao, ghi tên người giữ |
 | Chờ kiểm | Đã sửa, người khác đang kiểm lại |
 | Xong | Đã kiểm, ghi mã commit |
+| Để sau | Chủ dự án đã xem, chưa làm lúc này |
 | Bỏ qua | Chủ dự án quyết không làm, ghi lý do |
 
 ## Tổng quan
@@ -28,8 +29,8 @@ Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 | Lab › Sessions | 32 | 9 | 0 |
 | Lab › Evaluations | 15 | 4 | 0 |
 | Core | 8 | 1 | 0 |
-| Việc chung của dự án | 4 | 1 | 0 |
-| **Tổng** | **59** | **15** | **0** |
+| Việc chung của dự án | 4 | 1 | 1 |
+| **Tổng** | **59** | **15** | **1** |
 
 ## Lab › Sessions
 
@@ -113,7 +114,7 @@ Không thuộc riêng phần nào: trang Tầm nhìn, kho mã, sao lưu và môi
 
 | Mã | Việc | Mức | Cần có trước | Tình trạng |
 |---|---|---|---|---|
-| [D5](docs/audit-2026-12-24.md#d5) | Bản sao lưu nằm cùng ổ đĩa với dự án | Nặng* | Chủ dự án chọn nơi chép | Chờ |
-| [D1](docs/audit-2026-12-24.md#d1) | Trang Tầm nhìn còn dùng nghĩa cũ của "Lab" | Vừa* | Chủ dự án duyệt câu sửa ở #10049 | Chờ |
-| [D4](docs/audit-2026-12-24.md#d4) | Kho mã đang công khai, chưa có giấy phép | Vừa* | Chủ dự án quyết công khai và giấy phép | Chờ |
-| [D6](docs/audit-2026-12-24.md#d6) | Một số môi trường chạy có thể không dựng lại y hệt | Nhẹ* | Không | Chờ |
+| [D5](docs/audit-2026-12-24.md#d5) | Bản sao lưu nằm cùng ổ đĩa với dự án | Nặng* | Không | Bỏ qua: chủ dự án không cần giữ các phần chỉ có trên máy (#10083) |
+| [D1](docs/audit-2026-12-24.md#d1) | Trang Tầm nhìn còn dùng nghĩa cũ của "Lab" | Vừa* | Không | Xong (`ce15598`) |
+| [D4](docs/audit-2026-12-24.md#d4) | Kho mã đang công khai, chưa có giấy phép | Vừa* | Chủ dự án quyết công khai và giấy phép | Để sau (#10083) |
+| [D6](docs/audit-2026-12-24.md#d6) | Một số môi trường chạy có thể không dựng lại y hệt | Nhẹ* | Không | Để sau (#10083) |
