@@ -312,11 +312,8 @@ class Demo(HttpBase):
 
     def test_unsupported_sessions(self):
         people = json.loads(SAMPLE)["nguoi"]
-        for case, reason in [("three", "ba người"), ("file", "tệp hoặc tin thoại")]:
-            created = self.ok("/api/phien", {"nguoi": people + ([{"ten": "C"}] if case == "three" else [])})
-            chat = created["vai"]["A"]["api"]
-            if case == "file":
-                self.ok(chat + "/gui", {"tep": [{"ten": "a.txt", "base64": "YQ=="}], "ma_yeu_cau": "file"})
+        for body, reason in [({"dinh_dang": "lab-messaging/1"}, "phiên cũ"), ({}, "từ 1 đến 500 bước")]:
+            created = self.ok("/api/phien", dict(body, nguoi=people))
             code, data = self.call("GET", ROOT + created["id"] + "/luu")
             self.assertEqual(code, 400)
             self.assertIn(reason, data["loi"])

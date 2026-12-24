@@ -12,11 +12,13 @@ Retired system activation and replay answer 410. Legacy Inspector V2/V3/V4 views
 
 import base64
 import binascii
+from contextlib import contextmanager
 import hashlib
 import json
 import mimetypes
 import re
 import secrets
+import tempfile
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -59,6 +61,11 @@ class Lab:
         self.lock = self.store.lock
         self.sessions: dict[str, Session] = {}
         self.schedule: dict[str, tuple[int, int]] = {}   # ID to anchor time in ns and anchor tick.
+        self.loading = threading.Lock()   # One scenario file is stored at a time, so cleanup can't take another's bytes.
+        # Uploads wait in an unnamed file beside the database, not in memory.
+        self.spool = None if db_path == ":memory:" else str(Path(db_path).resolve().parent)
+        with self.lock:
+            self.sweep_uploads()   # A stop while a file was being opened leaves bytes behind.
         self.stop = threading.Event()
         self.operator_key = operator_key
         self.runs = Runs(self, mode, hooks)
@@ -73,6 +80,17 @@ class Lab:
             self.clock.join(timeout=2)
         with self.lock:
             self.store.close()
+
+    def sweep_uploads(self) -> None:
+        """Drop bytes written for a file that never became a session, unless something else uses them now."""
+        db = self.store.db
+        with db:
+            db.execute("BEGIN")
+            for (sha,) in db.execute("SELECT sha256 FROM tep_cho").fetchall():
+                if not db.execute("SELECT 1 FROM thao_tac WHERE instr(du_lieu, ?) UNION ALL "
+                                  "SELECT 1 FROM kich_ban WHERE instr(tep, ?) LIMIT 1", (sha, sha)).fetchone():
+                    db.execute("DELETE FROM tep WHERE sha256=?", (sha,))
+            db.execute("DELETE FROM tep_cho")
 
     def session(self, sid: str) -> Session:
         if sid not in self.sessions:
@@ -631,19 +649,41 @@ class Handler(BaseHTTPRequestHandler):
             ctype += "; charset=utf-8"
         self._send(200, path.read_bytes(), ctype)
 
+    def _drain(self, length: int) -> None:
+        """Read an oversized request so the client receives HTTP 413 instead of a dropped connection."""
+        while length > 0:
+            chunk = self.rfile.read(min(length, 1 << 20))
+            if not chunk:
+                break
+            length -= len(chunk)
+
+    @contextmanager
+    def _upload(self):
+        """Stream a scenario file of up to about 224 MiB to disk. The file has no name and goes with the request."""
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > scenario.MAX_PACKAGE:
+            self.close_connection = True
+            if length <= 2 * scenario.MAX_PACKAGE:
+                self._drain(length)
+            raise Refused(scenario.TOO_LARGE, 413)
+        with tempfile.TemporaryFile(dir=self.lab.spool) as stream:
+            left = length
+            while left > 0:
+                chunk = self.rfile.read(min(left, 1 << 20))
+                if not chunk:
+                    raise scenario.Invalid(scenario.BROKEN)
+                stream.write(chunk)
+                left -= len(chunk)
+            yield stream, length
+
     def _body(self, limit: int = SMALL_BODY) -> dict:
         if not (self.headers.get("Content-Type") or "").startswith("application/json"):
             raise Refused("can_json", 415)
         length = int(self.headers.get("Content-Length") or 0)
         if length > limit:
             self.close_connection = True
-            if length <= 2 * UPLOAD_BODY_2:   # Drain the request so the client receives HTTP 413.
-                left = length
-                while left > 0:
-                    chunk = self.rfile.read(min(left, 1 << 20))
-                    if not chunk:
-                        break
-                    left -= len(chunk)
+            if length <= 2 * UPLOAD_BODY_2:
+                self._drain(length)
             raise Refused("qua_lon", 413)
         try:
             value = json.loads(self.rfile.read(length) or b"{}")
@@ -714,9 +754,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not (STATIC / "lab.html").is_file():
                     return self._json(404, {"loi": "trang_lab_chua_co", "chi_tiet": "Designer cung cấp static/lab.html."})
                 return self._static("lab.html")
+            if parts[:2] == ["api", "kich_ban"]:
+                return self._scenario(method, parts[2:], query)
             if parts[:1] == ["api"]:
                 upload = len(parts) == 4 and parts[1] == "chat" and parts[3] == "gui"
-                limit = 2 * scenario.MAX_BYTES + SMALL_BODY if parts[:2] == ["api", "kich_ban"] else SMALL_BODY
+                limit = SMALL_BODY
                 if upload and method == "POST":     # Use the window's session format to determine upload limits.
                     with self.lab.lock:
                         session, _ = self.lab.by_token(parts[2])
@@ -741,66 +783,135 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(500, {"loi": "Không xử lý được tệp. Hãy thử lại."})
             return self._json(500, {"loi": "loi_may_chu", "chi_tiet": f"{type(exc).__name__}: {exc}"})
 
-    def _scenario(self, method, parts, body):
+    def _scenario(self, method, parts, query):
+        """Scenario files can reach 200 MiB. Read, check and send them outside the Lab lock and take it only
+        for short database steps, so other sessions keep going.
+        """
         lab = self.lab
+        limit = 2 * scenario.MAX_BYTES + SMALL_BODY
         if method == "POST" and parts in (["kiem"], ["mo"]):
+            if (self.headers.get("Content-Type") or "").startswith("application/octet-stream"):
+                with self._upload() as (stream, size):
+                    doc, index = scenario.read(stream, size)
+                    return self._json(200, scenario.summary(doc) if parts == ["kiem"]
+                                      else self._open_scenario(doc, index, stream, query))
+            body = self._body(limit)   # A version 1 file sent as text.
             doc = scenario.parse(body.get("tep"))
-            if parts == ["kiem"]:
-                return 200, scenario.summary(doc), None
-            request = body.get("ma_yeu_cau")
-            if not isinstance(request, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", request):
-                raise Refused("thieu_ma_yeu_cau")
-            filename = body.get("ten_tep", "")
-            unsafe = r"[/\\\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ud800-\udfff]"
-            if not isinstance(filename, str) or re.search(unsafe, filename):
-                raise scenario.Invalid("Hãy kiểm tra tên tệp.")
-            name = re.sub(r"\.json$", "", filename, flags=re.I).lstrip()[:80].rstrip()
-            db = lab.store.db
-            saved = db.execute("SELECT phien, tep FROM kich_ban WHERE yeu_cau=?", (request,)).fetchone()
-            if saved:
-                if json.loads(saved[1]) != doc:
-                    raise Refused("ma_yeu_cau_da_dung", 409)
-                session = lab.session(saved[0])
-                if name and session.name != name:
-                    raise Refused("ma_yeu_cau_da_dung", 409)
-            else:
-                with db:
-                    db.execute("BEGIN")
-                    session = Session.create(lab.store, people=doc["nguoi"], dinh_dang=FORMAT2,
-                                             name=name, script=(request, doc))
-                    lab.runs.on_create(session)
-                lab.sessions[session.id] = session
-                lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
-                lab.runs.after_change(session)
-            role = next(p["id"] for p in session.people if p["bao_ve"])
-            return 200, {"id": session.id, "lab": f"/lab/{session.id}?vai={role}"}, None
-        if len(parts) == 2:
-            session = lab.session(parts[0])
+            return self._json(200, scenario.summary(doc) if parts == ["kiem"]
+                              else self._open_scenario(doc, {}, None, body))
+        if len(parts) == 2 and parts[1] in ("phat", "luu"):
+            body = self._body(limit) if method == "POST" else {}
+            with lab.lock:
+                session = lab.session(parts[0])
             if parts[1] == "phat" and session.playback:
-                if method == "POST":
-                    status = session.playback.advance(session, body.get("buoc"), body.get("het"))
-                    lab.runs.after_change(session)
-                    return 200, status, None
-                return 200, session.playback.status(), None
+                if method == "GET":
+                    with lab.lock:
+                        return self._json(200, session.playback.status())
+                try:
+                    status = session.playback.advance(session, body.get("buoc"), body.get("het"), lab.lock)
+                finally:
+                    with lab.lock:
+                        lab.runs.after_change(session)
+                return self._json(200, status)
             if parts[1] == "luu":
-                if method == "POST":
-                    if not isinstance(body.get("gio"), list):
-                        raise scenario.Invalid("Hãy kiểm tra lại giờ từng bước.")
-                    return 200, scenario.export(session, body["gio"]), None
-                doc = scenario.export(session)
-                # Do not expose the withdrawn text in the time editor.
-                for step in doc["su_kien"]:
-                    if "chu" in step:
-                        text = step.pop("chu")
-                        step["xem_truoc"] = ("Tin đã thu hồi" if step["tin"] in session.retained
-                                             else text[:50] + ("…" if len(text) > 50 else ""))
-                return 200, doc, None
+                if method == "POST" and not isinstance(body.get("gio"), list):
+                    raise scenario.Invalid("Hãy kiểm tra lại giờ từng bước.")
+                with lab.lock:
+                    doc = scenario.export(session, body.get("gio"))
+                    recalled = set(session.retained)
+                self._check_saved(session, doc)
+                if method == "GET":
+                    return self._json(200, _schedule_view(doc, recalled))
+                if doc["schema"] == scenario.SCHEMA:
+                    return self._json(200, doc)
+                return self._package(session, doc)
         raise Refused("khong_tim_thay", 404)
+
+    def _open_scenario(self, doc, index, stream, fields):
+        """Store a checked file. Either the whole session appears or nothing stays in the database."""
+        lab = self.lab
+        request = fields.get("ma_yeu_cau")
+        if not isinstance(request, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", request):
+            raise Refused("thieu_ma_yeu_cau")
+        filename = fields.get("ten_tep", "")
+        unsafe = r"[/\\\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ud800-\udfff]"
+        if not isinstance(filename, str) or re.search(unsafe, filename):
+            raise scenario.Invalid("Hãy kiểm tra tên tệp.")
+        name = re.sub(r"\.(json|kichban)$", "", filename, flags=re.I).lstrip()[:80].rstrip()
+        three = len(doc["nguoi"]) == 3
+        kinds = {item["sha256"]: item["kieu"] for item in doc.get("tep", [])}
+        db = lab.store.db
+        with lab.loading:
+            with lab.lock:
+                saved = db.execute("SELECT phien, tep FROM kich_ban WHERE yeu_cau=?", (request,)).fetchone()
+                if saved:   # The first answer was lost. Return the session it created.
+                    if json.loads(saved[1]) != doc:
+                        raise Refused("ma_yeu_cau_da_dung", 409)
+                    session = lab.session(saved[0])
+                    if name and session.name != name:
+                        raise Refused("ma_yeu_cau_da_dung", 409)
+            if not saved:
+                try:
+                    for sha, (offset, length) in index.items():
+                        stream.seek(offset)
+                        data = stream.read(length)
+                        with lab.lock, db:   # One file per lock hold.
+                            db.execute("BEGIN")
+                            if Session._store_blob(db, sha, data, kinds[sha]):
+                                db.execute("INSERT OR IGNORE INTO tep_cho VALUES (?)", (sha,))
+                                lab.store.blob_writes += 1
+                    with lab.lock:
+                        with db:
+                            db.execute("BEGIN")
+                            session = Session.create(lab.store, people=doc["nguoi"],
+                                                     dinh_dang=FORMAT3 if three else FORMAT2,
+                                                     name=name, script=(request, doc))
+                            lab.runs.on_create(session)
+                            db.execute("DELETE FROM tep_cho")
+                        lab.sessions[session.id] = session
+                        lab.schedule[session.id] = (time.monotonic_ns(), session.open_tick)
+                        lab.runs.after_change(session)
+                except BaseException:
+                    with lab.lock:
+                        lab.sweep_uploads()
+                    raise
+        # Three people open on A, who is in both conversations.
+        role = "A" if three else next(p["id"] for p in session.people if p["bao_ve"])
+        return {"id": session.id, "lab": f"/lab/{session.id}?vai={role}"}
+
+    def _check_saved(self, session, doc):
+        """Report lost bytes when the time table opens, not after the operator has edited the times."""
+        for item in doc.get("tep", []):
+            with self.lab.lock:
+                data = session._blob(item["sha256"])
+            if data is None or protocol.sha256(data) != item["sha256"]:
+                n, name = scenario.first_use(doc, item["sha256"])
+                raise scenario.Invalid(f"Bước {n}: {name} không còn đủ dữ liệu trong Lab nên chưa lưu được.")
+
+    def _package(self, session, doc):
+        """Send a version 2 file, holding one attachment in memory at a time."""
+        head = scenario.pack(doc)
+        self.send_response(200)
+        for key, value in (("Content-Type", "application/octet-stream"),
+                           ("Content-Length", str(len(head) + sum(item["kich_thuoc"] for item in doc["tep"]))),
+                           ("Content-Disposition", "attachment"), ("Cache-Control", "no-store"),
+                           ("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", FILE_CSP)):
+            self.send_header(key, value)
+        self.end_headers()
+        try:
+            self.wfile.write(head)
+            for item in doc["tep"]:
+                with self.lab.lock:
+                    data = session._blob(item["sha256"])
+                if data is None or len(data) != item["kich_thuoc"]:
+                    break   # A short body makes the browser report a failed download.
+                self.wfile.write(data)
+        except OSError:
+            pass   # The browser went away.
+        self.close_connection = True
 
     def _api(self, method, parts, query, body):
         lab = self.lab
-        if parts[:1] == ["kich_ban"]:
-            return self._scenario(method, parts[1:], body)
         if parts == ["he"] and method == "GET":
             return 200, [NO_CORE], None
         if parts == ["lab"] and method == "GET":
@@ -997,6 +1108,28 @@ class Handler(BaseHTTPRequestHandler):
                 return 200, FileBody(part, data, query.get("tai") == "1"), None
             return 200, lab.runs.step_view(session, rest[1], int(rest[3]), with_input=rest[4:] == ["dau_vao"]), None
         raise Refused("khong_tim_thay", 404)
+
+
+def _schedule_view(doc: dict, recalled: set) -> dict:
+    """The time editor says what each step sends but never repeats anything about a recalled message."""
+    shown = scenario.contents(doc["su_kien"])
+    assets = {item["sha256"]: item for item in doc.get("tep", [])}
+    steps = []
+    for step in doc["su_kien"]:
+        view = {key: step[key] for key in ("luc", "tu", "den", "tin", "tra_loi", "thu_hoi") if key in step}
+        if "chuyen_tiep" in step:
+            view["chuyen_tiep"] = step["chuyen_tiep"]["tin"]
+        if "tin" in step:
+            if step["tin"] in recalled:
+                view["xem_truoc"] = "Tin đã thu hồi"
+            else:
+                text, files = shown[step["tin"]]
+                if text is not None:
+                    view["xem_truoc"] = text[:50] + ("…" if len(text) > 50 else "")
+                if files:
+                    view["tep"] = [scenario.shape(item, assets[item["sha256"]]) for _, item in files]
+        steps.append(view)
+    return {**{key: value for key, value in doc.items() if key != "tep"}, "su_kien": steps}
 
 
 class FileBody:

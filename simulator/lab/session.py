@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS moc(phien TEXT, lenh INTEGER, du_lieu TEXT, PRIMARY K
 CREATE TABLE IF NOT EXISTS phat_lai(id TEXT PRIMARY KEY, phien TEXT, he TEXT, tao_luc INTEGER, ket_thuc INTEGER,
     luong TEXT, ket_qua TEXT);
 CREATE TABLE IF NOT EXISTS tep(sha256 TEXT PRIMARY KEY, kich_thuoc INTEGER, kieu TEXT, du_lieu BLOB);
+CREATE TABLE IF NOT EXISTS tep_cho(sha256 TEXT PRIMARY KEY);   -- Written for a scenario still being opened.
 CREATE TABLE IF NOT EXISTS truy_cap(phien TEXT, so INTEGER, wall INTEGER, vai TEXT, nguoi TEXT, tin TEXT, phan TEXT,
     tai_san TEXT, nguon TEXT, ket_qua TEXT, PRIMARY KEY(phien, so));
 """

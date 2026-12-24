@@ -45,28 +45,57 @@ Bộ kiểm Evaluation dùng môi trường và tệp khóa riêng trong `evalua
 
 Với phiên ba người, `p1`, `p2` là hai sự kiện mở hội thoại, nên tin `m6` nằm ở **mốc 8**. Dưới đây, "mốc 6" theo cách nói trong kênh nghĩa là **tin m6**.
 
-### Tệp hội thoại lab-scenario/1
+### Tệp hội thoại
 
-[Tệp mẫu dùng trong bài kiểm](../../simulator/lab/fixtures/hoi-thoai-mau.json) là JSON UTF-8, tối đa 4 MiB. Chỉ nhận các trường sau, không cho lặp khóa. Không dùng bản xuất kỹ thuật `lab-messaging` hay dữ liệu Evaluations.
+Người dùng chỉ mang theo một tệp. Lab tự chọn một trong hai kiểu khi lưu và nhận cả hai khi mở. Không dùng bản xuất kỹ thuật `lab-messaging` hay dữ liệu Evaluations.
+
+| Kiểu | Khi nào | Dạng tệp |
+|---|---|---|
+| `lab-scenario/1` | Hai người, chỉ có chữ, trả lời và thu hồi, tối đa 500 bước và 4 MiB. | JSON UTF-8, đuôi `.json`. [Tệp mẫu dùng trong bài kiểm](../../simulator/lab/fixtures/hoi-thoai-mau.json). |
+| `lab-scenario/2` | Có tệp đính kèm, tin thoại, người thứ ba hoặc chuyển tiếp, hoặc vượt giới hạn của kiểu 1. | Một tệp nhị phân, đuôi `.kichban`. |
+
+Tệp `.kichban` gồm, theo đúng thứ tự:
+
+1. 8 byte nhận dạng `LABKB`, `00 02 0A`.
+2. 8 byte ghi độ dài phần mô tả (số nguyên không dấu, byte lớn đứng trước).
+3. Phần mô tả JSON UTF-8, tối đa 24 MiB.
+4. Byte của từng tệp đính kèm, theo thứ tự trong danh sách `tep`, nối liền nhau.
+
+Tệp không nén, không chứa đường dẫn hay tên tệp nào dùng để ghi ra đĩa, nên kích thước mở ra đúng bằng kích thước tệp. Mỗi tệp đính kèm chỉ lưu một lần theo mã băm SHA-256, dù dùng ở nhiều tin. Vì vậy Lab không dùng ZIP, vốn kéo theo bom giải nén, đường dẫn lạ và mục trùng.
+
+Các trường chung. Chỉ nhận các trường ghi ở đây, không cho lặp khóa.
 
 | Phần | Quy tắc |
 |---|---|
-| Gốc | `schema` bằng `lab-scenario/1`, `hu_cau` bằng `true`, `mui_gio` là độ lệch cố định như `+07:00` (tối đa ±14:00), `nguoi`, `su_kien`. |
-| `nguoi` | Hai phần tử theo thứ tự `id` A, B. Mỗi người có `ten` hư cấu dài 1–40 ký tự. `bao_ve` là đúng hoặc sai, mặc định sai. Ít nhất một người được bảo vệ. |
-| `su_kien` | 1–500 bước. Mỗi bước có `tu` A hoặc B, `luc` dạng `2026-01-08T20:05`, có thể thêm giây và tối đa 6 chữ số phần lẻ. Phút không lùi. Nếu giây lùi trong cùng phút, khi lưu hoặc nhập, Lab lấy đúng thời điểm bước trước rồi giữ thứ tự trong tệp. |
-| Gửi | Thêm `tin` lần lượt từ `m1`, `chu` dài 1–2.000 ký tự, tùy chọn `tra_loi` là mã tin còn hiện ở bước này. Tên và chữ không có khoảng trắng thừa ở hai đầu. |
+| Gốc | `schema`, `hu_cau` bằng `true`, `mui_gio` là độ lệch cố định như `+07:00` (tối đa ±14:00), `nguoi`, `su_kien`. Kiểu 2 thêm `tep`. |
+| `nguoi` | Theo thứ tự `id` A, B và với kiểu 2 có thể thêm C. Mỗi người có `ten` hư cấu dài 1–40 ký tự. `bao_ve` là đúng hoặc sai, mặc định sai. Mỗi cuộc (A với B, A với C) có ít nhất một người được bảo vệ. |
+| `su_kien` | 1–500 bước ở kiểu 1, 1–2.000 bước ở kiểu 2. Mỗi bước có `tu` là người làm, `luc` dạng `2026-01-08T20:05`, có thể thêm giây và tối đa 6 chữ số phần lẻ. Phút không lùi. Nếu giây lùi trong cùng phút, khi lưu hoặc nhập, Lab lấy đúng thời điểm bước trước rồi giữ thứ tự trong tệp. |
+| Gửi | Thêm `tin` lần lượt từ `m1`, `chu` dài 1–2.000 ký tự, tùy chọn `tra_loi` là mã tin còn hiện ở bước này, trong cùng cuộc. Tên và chữ không có khoảng trắng thừa ở hai đầu. Kiểu 2 cho phép bỏ `chu` khi có tệp. |
 | Thu hồi | Chỉ thêm `thu_hoi` là mã tin do chính người này đã gửi và chưa thu hồi. Không tăng số tin. |
 
-Các đường sau dành cho người điều khiển, dưới `/api/kich_ban/`. Trình duyệt đọc tệp người dùng chọn để gửi kiểm tra và mở. Sau khi mở, máy chủ giữ riêng toàn bộ kịch bản trong bảng `kich_ban`. Chat và nhật ký phiên chỉ có các bước đã phát. Lab tự tạo sự kiện mở hội thoại.
+Chỉ có ở kiểu 2:
+
+| Phần | Quy tắc |
+|---|---|
+| `tep` ở gốc | Mỗi mục có `sha256`, `kich_thuoc`, `kieu` (kiểu đọc được từ byte). Không trùng `sha256`, mỗi tệp tối đa 10 MiB, tổng tối đa 200 MiB, mục nào cũng phải có tin dùng. |
+| `tep` trong bước gửi | 1–10 mục, tổng tối đa 25 MiB. Mỗi mục có `sha256`, `ten` (tên đã làm sạch, tối đa 120 ký tự) và `nguon` bằng `ghi_am` nếu là tin thoại. |
+| `den` | Chỉ khi có ba người, ghi ở mọi bước gửi và chuyển tiếp. A nhắn cho B hoặc C, còn B và C chỉ nhắn cho A. |
+| Chuyển tiếp | Bước gửi không có `chu`, `tep`, `tra_loi` mà có `chuyen_tiep` gồm `tin` (còn hiện, ở cuộc kia) và `phan` (`c1` là chữ, `f1`, `f2`… là tệp, giữ thứ tự của tin gốc). |
+
+Lưu theo lời cuối. Tin đã sửa được ghi với lời sau cùng tại chỗ gửi lần đầu, tệp không có bước sửa. Bản chuyển tiếp lấy phần đã chọn từ tin gốc khi diễn lại, nên cũng mang lời cuối. Nếu lần sửa đã xóa phần chữ từng được chuyển tiếp, Lab không lưu và chỉ ra bước đó. Tin đã thu hồi vẫn nằm đủ trong tệp, gồm cả chữ, ảnh, tệp và tiếng.
+
+Mở tệp. Lab đọc tệp tải lên vào một tệp tạm không tên cạnh kho, rồi kiểm toàn bộ trước khi ghi: độ dài từng phần, không thừa không thiếu byte, mã băm, loại tệp thật đọc từ byte, giới hạn mỗi tệp, mỗi tin, mỗi phiên và quy tắc từng bước. Sai một chỗ thì không tạo phiên. Sau đó Lab ghi từng tệp đính kèm rồi tạo phiên trong một giao dịch. Nếu bước ghi này lỗi, hoặc máy chủ tắt giữa chừng, byte đã ghi mà không ai dùng được xóa ngay hoặc ở lần khởi động sau (bảng `tep_cho`). Mỗi lúc chỉ ghi một tệp kịch bản. Đọc, kiểm và gửi tệp không giữ khóa chung, nên các phiên khác vẫn chạy.
+
+Các đường sau dành cho người điều khiển, dưới `/api/kich_ban/`. Sau khi mở, máy chủ giữ riêng toàn bộ kịch bản trong bảng `kich_ban`. Chat và nhật ký phiên chỉ có các bước đã phát. Lab tự tạo sự kiện mở hội thoại.
 
 | Yêu cầu | Kết quả |
 |---|---|
-| `POST kiem` với `tep` là chuỗi JSON | Kiểm toàn bộ rồi trả `nguoi, so_tin, tong, tu, den, mui_gio`. Không ghi phiên. |
-| `POST mo` với `tep, ma_yeu_cau`, tùy chọn `ten_tep` | Kiểm lại. Tên phiên lấy từ tên tệp bỏ đuôi `.json`, tối đa 80 ký tự, bỏ khoảng trắng ở hai đầu. Chỉ dùng làm nhãn. Nếu không có tên, Lab đặt theo hai người. Tên tệp không nằm trong kịch bản. Ghi phiên, tệp, sự kiện mở và lựa chọn bộ xử lý trong một giao dịch. Trả `id, lab` cho vai được bảo vệ đầu tiên. Thử lại cùng mã và dữ liệu trả cùng phiên. |
-| `GET <id>/phat` | `buoc` là số bước đã phát, `tong` là số bước trong tệp, `luc` là thời điểm bước vừa phát hoặc `null`. Chỉ sau khi phát mới thêm `tin` (mã tin) và `thu_hoi` (đúng hoặc sai) của bước vừa phát để Chat cuộn đến đó. |
-| `POST <id>/phat` với `buoc, het` | Từ chối vị trí vượt bước hiện tại. Đích là `buoc + 1` hoặc cuối tệp nếu `het=true`. Khóa phiên khi ghi, mỗi bước là một thao tác độc lập. Dựng lại vị trí từ thao tác đã ghi, bỏ qua biên nhận. Gửi lại cùng đích không ghi trùng, kể cả sau khi bị ngắt giữa chừng. |
-| `GET <id>/luu` | Lấy lịch để chỉnh, kèm đoạn đầu tin còn hiện. Che chữ đã thu hồi. Vẫn mở bảng nếu giờ lùi để người dùng chỉnh. Chặn lưu khi chưa phát hết. |
-| `POST <id>/luu` với `gio` là danh sách thời điểm | Đọc lại cả thao tác đã nhận trong nhịp chưa đóng. Kiểm số bước, khả năng xuất và thứ tự giờ. Lấy lời cuối của tin tại thời điểm gửi đầu tiên, giữ mã tin và liên kết trả lời. Tệp không có bước sửa. Trả tệp đầy đủ, gồm cả chữ đã thu hồi. Nếu số bước thay đổi, mở lại bảng giờ. |
+| `POST kiem` | Thân là byte của tệp (`Content-Type: application/octet-stream`), hoặc JSON `{"tep": "<chuỗi kiểu 1>"}`. Kiểm toàn bộ rồi trả `nguoi, so_tin, tong, tu, den, mui_gio`. Ba người thêm `so_cuoc`. Có tệp thêm `tep` gồm số `anh`, `tep`, `thoai`, tính cả bản chuyển tiếp. Không ghi gì. Thân quá lớn trả 413. |
+| `POST mo` | Như trên, kèm `ma_yeu_cau` và tùy chọn `ten_tep` (trên đường dẫn khi gửi byte, trong JSON khi gửi chuỗi). Tên phiên lấy từ tên tệp bỏ đuôi `.json` hoặc `.kichban`, tối đa 80 ký tự. Trả `id, lab`: hai người mở vai được bảo vệ đầu tiên, ba người mở vai A. Thử lại cùng mã và dữ liệu trả cùng phiên. |
+| `GET <id>/phat` | `buoc` là số bước đã phát, `tong` là số bước trong tệp, `luc` là thời điểm bước vừa phát hoặc `null`. Chỉ sau khi phát mới thêm `tin` (mã tin), `thu_hoi` (đúng hoặc sai) và với ba người `hoi_thoai` của bước vừa phát. Không có gì về bước sau. |
+| `POST <id>/phat` với `buoc, het` | Từ chối vị trí vượt bước hiện tại. Đích là `buoc + 1` hoặc cuối tệp nếu `het=true`. Khóa theo từng bước, mỗi bước là một thao tác độc lập. Dựng lại vị trí từ thao tác đã ghi, bỏ qua biên nhận. Gửi lại cùng đích không ghi trùng, kể cả sau khi bị ngắt giữa chừng. |
+| `GET <id>/luu` | Lấy lịch để chỉnh, kèm đoạn đầu chữ và tên tệp của tin còn hiện. Tin đã thu hồi chỉ ghi "Tin đã thu hồi". Kiểm byte các tệp, thiếu thì nêu bước và tên tệp. Vẫn mở bảng nếu giờ lùi để người dùng chỉnh. Chặn lưu khi chưa phát hết. |
+| `POST <id>/luu` với `gio` là danh sách thời điểm | Đọc lại cả thao tác đã nhận trong nhịp chưa đóng. Kiểm số bước, khả năng xuất và thứ tự giờ. Giữ mã tin, liên kết trả lời và chuyển tiếp. Trả JSON kiểu 1 hoặc byte kiểu 2. Nếu số bước thay đổi, mở lại bảng giờ. |
 
 Trình duyệt tính lại từng bước theo thứ tự từ bước vừa sửa. Lab cộng khoảng cách vào thời điểm bước trước. Nếu ô “lúc” có giá trị, Lab lấy ngày của kết quả đó và dùng giờ trong ô. Không tự nhảy sang hôm sau để tránh lỗi giờ lùi. Tệp chỉ lưu thời điểm đã tính. Khi mở lại, Lab dựng các ô từ những thời điểm này.
 
