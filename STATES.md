@@ -8,7 +8,7 @@ Sửa các lỗi của Messages. Chủ dự án giao Lead tự sắp thứ tự,
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| Kiểm lần cuối `M1` đến `M5` ở `879df6c` | Đang làm | Reviewer | Không |
+| Sửa `M13` `M14` và thêm ba bài kiểm (#10175) | Đang làm | Engineer | Không |
 | `M9` `M10`: chọn phương án | Chờ quyết | Chủ dự án | Chủ dự án chọn A, B hoặc C |
 
 ## Từng phần đang ở đâu
