@@ -26,11 +26,11 @@ Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 
 | Phần | Số việc | Nặng | Xong |
 |---|---:|---:|---:|
-| Lab › Sessions | 32 | 9 | 0 |
+| Lab › Sessions | 35 | 9 | 0 |
 | Lab › Evaluations | 15 | 4 | 0 |
 | Core | 8 | 1 | 0 |
 | Việc chung của dự án | 4 | 1 | 1 |
-| **Tổng** | **59** | **15** | **1** |
+| **Tổng** | **62** | **15** | **1** |
 
 ## Lab › Sessions
 
@@ -46,7 +46,10 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Messages | [M6](docs/audit-2026-12-24.md#m6) | Tin mới đến mà không thấy trên màn hình nhỏ | Vừa | Không | Chờ |
 | Messages | [M7](docs/audit-2026-12-24.md#m7) | Ô sửa tin cuối bị khuất một phần | Nhẹ | Không | Chờ |
 | Messages | [M8](docs/audit-2026-12-24.md#m8) | Các chi tiết nhỏ về giao diện | Nhẹ | Không | Chờ |
+| Messages | [M10](docs/audit-2026-12-24.md#m10) | Danh bạ, tên và giờ gửi của tình huống chưa được giao cho Core | Vừa* | Không | Chờ |
+| Messages | [M11](docs/audit-2026-12-24.md#m11) | Dễ lạc vai khi một người đóng nhiều vai | Nhẹ* | Không | Chờ |
 | Messages | [D2](docs/audit-2026-12-24.md#d2) | Tên trên màn hình chưa theo cách chia mới | Nhẹ* | Chủ dự án duyệt tên | Chờ |
+| Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Chờ |
 | Inspector | [I3](docs/audit-2026-12-24.md#i3) | Có loại lỗi của Core không hiện ở Inspector | Vừa | Không | Chờ |
 | Inspector | [I6](docs/audit-2026-12-24.md#i6) | Còn từ khó hiểu | Nhẹ | Không | Chờ |
 | Inspector | [I7](docs/audit-2026-12-24.md#i7) | Các lỗi hiển thị nhỏ đã biết từ trước | Nhẹ | Không | Chờ |

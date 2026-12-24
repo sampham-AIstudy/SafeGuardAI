@@ -4,12 +4,11 @@ Cập nhật: 24/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 ## Đang làm
 
-Team đang xem Messages hiện có gì và hoạt động thế nào (#10094). Lượt này chỉ đọc và thử, không sửa mã. Các vấn đề và việc còn thiếu nằm ở [danh sách việc](TASKS.md), chia theo Sessions, Evaluations, Core và việc chung (#10075) để xử lý dần. Chưa lỗi nào được giao sửa. Chủ dự án chọn việc của Messages sau khi đọc kết quả.
+Team đã xem xong Messages hiện có gì và hoạt động thế nào (#10094), không sửa mã. Các vấn đề và việc còn thiếu nằm ở [danh sách việc](TASKS.md), chia theo Sessions, Evaluations, Core và việc chung (#10075) để xử lý dần. Chưa lỗi nào được giao sửa. Đang chờ chủ dự án chọn việc của Messages.
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| Tìm hiểu Messages hiện tại | Đang làm | Engineer: cách hoạt động. Designer: dùng thử. Researcher: dựng được tình huống nào. Lead tổng hợp | Ba phần kết quả |
-| Chọn việc của Messages | Chờ quyết | Chủ dự án | Kết quả tìm hiểu ở trên |
+| Chọn việc của Messages | Chờ quyết | Chủ dự án | Chủ dự án đọc bản tổng hợp và trả lời Lead |
 
 ## Từng phần đang ở đâu
 
