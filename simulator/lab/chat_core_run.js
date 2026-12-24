@@ -215,4 +215,16 @@ function chatPage() {
   assert.equal(evaluate("calls"), 1);
 }
 
+{
+  const { page, evaluate } = chatPage();
+  let calls = 0;
+  page.act = () => calls++;
+  page.confirm = message => { assert.match(message, /Safeguard vẫn giữ nội dung/); return false; };
+  evaluate('withdraw("m1")');
+  assert.equal(calls, 0);
+  page.confirm = () => true;
+  evaluate('withdraw("m1")');
+  assert.equal(calls, 1);
+}
+
 process.stdout.write("chat-core: OK\n");

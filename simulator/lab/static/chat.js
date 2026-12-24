@@ -1033,7 +1033,7 @@ async function saveEdit(tin, value) {
 }
 
 function withdraw(tin) {
-  if (confirm("Thu hồi tin này? Cả hai người sẽ chỉ thấy \"Tin đã được thu hồi\".")) act("thu_hoi", { tin });
+  if (confirm("Thu hồi tin này? Hai người trong cuộc trò chuyện sẽ chỉ thấy \"Tin đã được thu hồi\". Safeguard vẫn giữ nội dung và ghi là đã thu hồi.")) act("thu_hoi", { tin });
 }
 
 let overlay = null;   // The box open over the page and the message it shows: { tin, node, close, busy }.
