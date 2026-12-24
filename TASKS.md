@@ -2,7 +2,7 @@
 
 Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các vấn đề chưa xử lý để làm dần (#10071). [Trạng thái](STATES.md) chỉ ghi việc đang làm và giới hạn đang có hiệu lực.
 
-**Đang sửa các lỗi của Messages, `M1` đến `M8` và `M11` (#10113).** Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
+**Đang sửa nốt các lỗi của Messages: `M1`, `M2`, `M3`, `M5` (#10113).** Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
 
 ## Cách dùng
 
@@ -27,11 +27,11 @@ Cập nhật: 24/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 
 | Phần | Số việc | Nặng | Xong |
 |---|---:|---:|---:|
-| Lab › Sessions | 35 | 9 | 0 |
+| Lab › Sessions | 36 | 9 | 4 |
 | Lab › Evaluations | 15 | 4 | 0 |
 | Core | 8 | 1 | 0 |
 | Việc chung của dự án | 4 | 1 | 1 |
-| **Tổng** | **62** | **15** | **1** |
+| **Tổng** | **63** | **15** | **5** |
 
 ## Lab › Sessions
 
@@ -39,16 +39,17 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 
 | Phần | Mã | Việc | Mức | Cần có trước | Tình trạng |
 |---|---|---|---|---|---|
-| Messages | [M1](docs/audit-2026-12-24.md#m1) | Màn hình ghi "Được bảo vệ" kèm hình khiên khi chưa có Core | Nặng | Không | Chờ kiểm: Reviewer (`bed8f94`) |
-| Messages | [M2](docs/audit-2026-12-24.md#m2) | "Chưa có cảnh báo cho bạn" dùng chung cho ba tình huống | Nặng | Không | Chờ kiểm: Reviewer (`bed8f94`) |
-| Messages | [M3](docs/audit-2026-12-24.md#m3) | Thẻ cảnh báo có thể giữ lại câu đã thu hồi | Nặng* | Không | Đang làm: Engineer, sửa nốt trường hợp trích lại mà bỏ dấu |
-| Messages | [M4](docs/audit-2026-12-24.md#m4) | Thu hồi một tin làm mọi thẻ trong cùng cuộc trò chuyện thành lời chung chung | Nặng* | Không | Đang làm: Engineer. Phần còn lại chờ `C1`, `C2` |
-| Messages | [M5](docs/audit-2026-12-24.md#m5) | Tải lại trang làm mất chữ đang gõ | Vừa | Không | Chờ kiểm: Reviewer (`a92c683`) |
-| Messages | [M6](docs/audit-2026-12-24.md#m6) | Tin mới đến mà không thấy trên màn hình nhỏ | Vừa | Không | Chờ kiểm: Reviewer (`de06674`) |
-| Messages | [M7](docs/audit-2026-12-24.md#m7) | Ô sửa tin cuối bị khuất một phần | Nhẹ | Không | Chờ kiểm: Reviewer (`de06674`) |
-| Messages | [M8](docs/audit-2026-12-24.md#m8) | Các chi tiết nhỏ về giao diện | Nhẹ | Không | Chờ kiểm: Reviewer (`de06674` đến `dba3879`) |
+| Messages | [M1](docs/audit-2026-12-24.md#m1) | Màn hình ghi "Được bảo vệ" kèm hình khiên khi chưa có Core | Nặng | Không | Đang làm: Engineer. Đã kiểm phần chính (`bed8f94`), còn nhãn khi Core lỗi |
+| Messages | [M2](docs/audit-2026-12-24.md#m2) | "Chưa có cảnh báo cho bạn" dùng chung cho ba tình huống | Nặng | Không | Đang làm: Engineer. Đã kiểm phần chính (`bed8f94`), còn câu cũ sót lại dưới 1 giây |
+| Messages | [M3](docs/audit-2026-12-24.md#m3) | Thẻ cảnh báo có thể giữ lại câu đã thu hồi | Nặng* | Không | Chờ kiểm: Reviewer (`201a137`, `ba66da7`) |
+| Messages | [M4](docs/audit-2026-12-24.md#m4) | Thu hồi một tin làm mọi thẻ trong cùng cuộc trò chuyện thành lời chung chung | Nặng* | Không | Chờ `C1` và `C2`. Đã sửa phần làm được lúc này (`201a137`, `ba66da7`) |
+| Messages | [M5](docs/audit-2026-12-24.md#m5) | Tải lại trang làm mất chữ đang gõ | Vừa | Không | Đang làm: Engineer. Đã kiểm phần chính (`a92c683`), còn một lỗi mới nhẹ khi gửi lại |
+| Messages | [M6](docs/audit-2026-12-24.md#m6) | Tin mới đến mà không thấy trên màn hình nhỏ | Vừa | Không | Xong (`de06674`) |
+| Messages | [M7](docs/audit-2026-12-24.md#m7) | Ô sửa tin cuối bị khuất một phần | Nhẹ | Không | Xong (`de06674`), còn trường hợp ở `M12` |
+| Messages | [M8](docs/audit-2026-12-24.md#m8) | Các chi tiết nhỏ về giao diện | Nhẹ | Không | Xong (`de06674` đến `dba3879`) |
 | Messages | [M10](docs/audit-2026-12-24.md#m10) | Danh bạ, tên và giờ gửi của tình huống chưa được giao cho Core | Vừa* | Không | Chờ chủ dự án chọn phương án |
-| Messages | [M11](docs/audit-2026-12-24.md#m11) | Dễ lạc vai khi một người đóng nhiều vai | Nhẹ* | Không | Chờ kiểm: Reviewer (`ab571e0`, `825586d`) |
+| Messages | [M11](docs/audit-2026-12-24.md#m11) | Dễ lạc vai khi một người đóng nhiều vai | Nhẹ* | Không | Xong (`ab571e0`, `825586d`) |
+| Messages | [M12](docs/audit-2026-12-24.md#m12) | Màn hình rất thấp đang có thẻ cảnh báo thì ô sửa vẫn bị che mép trên | Nhẹ | Không | Chờ |
 | Messages | [D2](docs/audit-2026-12-24.md#d2) | Tên trên màn hình chưa theo cách chia mới | Nhẹ* | Chủ dự án duyệt tên | Chờ |
 | Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Chờ chủ dự án chọn phương án |
 | Inspector | [I3](docs/audit-2026-12-24.md#i3) | Có loại lỗi của Core không hiện ở Inspector | Vừa | Không | Chờ |
