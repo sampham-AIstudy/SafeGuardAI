@@ -161,14 +161,19 @@ class ApiError extends Error {
   constructor(code, status) { super(nhan(code)); this.code = code; this.status = status; }
 }
 
-async function api(path, body, { retries = 3 } = {}) {
+// An object body is sent as JSON and a chosen file (Blob) is sent as it is. With blob, a binary
+// answer comes back as a Blob while errors still arrive as JSON.
+async function api(path, body, { retries = 3, blob = false } = {}) {
+  const file = typeof Blob === "function" && body instanceof Blob;
   const init = body === undefined ? {} : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method: "POST", headers: { "Content-Type": file ? "application/octet-stream" : "application/json" },
+    body: file ? body : JSON.stringify(body),
   };
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const response = await fetch(path, init).catch(requestFailure);
-      const value = await response.json().catch(error => {
+      const binary = blob && response.ok && response.headers?.get("Content-Type") === "application/octet-stream";
+      const value = await (binary ? response.blob() : response.json()).catch(error => {
         if (!response.ok) throw new ApiError("loi_may_chu", response.status);
         requestFailure(error);
       });

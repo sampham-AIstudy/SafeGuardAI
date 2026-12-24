@@ -93,12 +93,15 @@ loadSessions();
 loadMode();
 
 // The operator chooses a local file. Only the server validates it, twice, before creating a session.
+// The file is sent as it is, so a 200 MiB scenario is never read into the page.
 function setupImport() {
   const byId = id => document.getElementById(id);
   const dialog = byId("preview"), picker = byId("scenariofile"), confirm = byId("confirmopen");
   const error = byId("openerror"), summary = byId("summary"), again = byId("chooseagain");
   const date = stamp => stamp.slice(0, 10).split("-").reverse().join("/") + " " + stamp.slice(11, 16);
-  let body, retryFile, version = 0;
+  // The largest file the server accepts: header, 24 MiB of text and 200 MiB of files.
+  const largest = 16 + (24 + 200) * 1024 * 1024;
+  let chosen, retryFile, version = 0;
   byId("openfile").onclick = again.onclick = () => picker.click();
   const cancel = byId("cancelopen");
   cancel.onclick = () => { if (!cancel.disabled) dialog.close(); };
@@ -106,7 +109,7 @@ function setupImport() {
   dialog.onclose = () => {
     if (dialog.open) return; // A new file was selected before the old close event arrived.
     version++;
-    body = retryFile = null;
+    chosen = retryFile = null;
   };
   picker.onchange = async () => {
     const file = picker.files[0];
@@ -114,30 +117,40 @@ function setupImport() {
     picker.value = "";
     return checkFile(file);
   };
+  // A file changed or removed on disk would otherwise look like a lost connection.
+  async function readable(file) {
+    try {
+      await file.slice(0, 1).arrayBuffer();
+    } catch {
+      throw new Error("Không đọc được tệp. Hãy chọn lại tệp.");
+    }
+  }
+  function describe(data, filename) {
+    const people = data.nguoi.map(p => p.ten + (p.bao_ve ? " (cần bảo vệ)" : "")).join(", ");
+    const talks = data.so_cuoc > 1 ? " trong " + data.so_cuoc + " cuộc riêng" : "";
+    const files = [["anh", "ảnh"], ["tep", "tệp"], ["thoai", "tin thoại"]]
+      .filter(([key]) => data.tep?.[key]).map(([key, name]) => data.tep[key] + " " + name).join(" · ");
+    const lines = [el("bdi", {}, filename), people, data.so_tin + " tin" + talks + " · " + data.tong + " bước",
+      files, date(data.tu) + " đến " + date(data.den) + " (UTC" + data.mui_gio + ")"].filter(Boolean);
+    summary.replaceChildren(...lines.flatMap((line, i) => i ? [el("br", {}), line] : [line]));
+  }
   async function checkFile(file) {
     retryFile = null;
     confirm.textContent = "Mở phiên";
     const check = ++version;
     confirm.disabled = true;
-    body = null;
+    chosen = null;
     error.textContent = "";
     summary.textContent = "Đang kiểm tra tệp…";
     if (!dialog.open) dialog.showModal();
     try {
-      if (file.size > 4 * 1024 * 1024) throw new Error("Hãy chọn tệp tối đa 4 MiB.");
-      let raw;
-      try {
-        raw = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-      } catch {
-        throw new Error("Không đọc được tệp. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp.");
-      }
-      const data = await api("/api/kich_ban/kiem", { tep: raw });
+      if (file.size > largest) throw new Error("Tệp quá lớn. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp.");
+      await readable(file);
+      const data = await api("/api/kich_ban/kiem", file);
       if (check !== version) return;
-      const people = data.nguoi.map(p => p.ten + (p.bao_ve ? " (cần bảo vệ)" : "")).join(", ");
       const filename = file.name.replace(/[/\\\p{Cc}\p{Bidi_Control}]/gu, "_");
-      summary.replaceChildren(el("bdi", {}, filename), el("br", {}), people, el("br", {}), data.so_tin + " tin · " + data.tong + " bước",
-        el("br", {}), date(data.tu) + " đến " + date(data.den) + " (UTC" + data.mui_gio + ")");
-      body = { tep: raw, ten_tep: filename, ma_yeu_cau: requestId() };
+      describe(data, filename);
+      chosen = { file, query: new URLSearchParams({ ten_tep: filename, ma_yeu_cau: requestId() }) };
       confirm.disabled = false;
     } catch (e) {
       if (check !== version) return;
@@ -153,13 +166,17 @@ function setupImport() {
   confirm.onclick = async () => {
     if (confirm.disabled) return;
     if (retryFile) return checkFile(retryFile);
-    if (!body) return;
+    if (!chosen) return;
+    const { file, query } = chosen;
     error.textContent = "";
     confirm.disabled = again.disabled = cancel.disabled = true;
+    confirm.textContent = "Đang mở…";
     try {
-      location.href = (await api("/api/kich_ban/mo", body)).lab;
+      await readable(file);
+      location.href = (await api("/api/kich_ban/mo?" + query, file)).lab;
     } catch (e) {
       error.textContent = e.message;
+      confirm.textContent = "Mở phiên";
       confirm.disabled = again.disabled = cancel.disabled = false;
     }
   };

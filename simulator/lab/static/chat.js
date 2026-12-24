@@ -138,6 +138,7 @@ async function refresh() {
     lastSignature = signature;
     render();
   }
+  if (initial && showScenarioConversation()) return;   // The step arrived before the first state.
   reportCard();
   if (left !== null) focusRow(left);
   if (EMBED && state.hoi_thoai && state.hoi_thoai !== embedConv) {
@@ -198,6 +199,15 @@ function labJump({ hoi_thoai: target, tin }) {
   reportJump(tin, jump(tin));
 }
 
+// A step of a three-person scenario may be in the other conversation. Switch once, then refresh() waits for
+// the message there.
+function showScenarioConversation() {
+  const target = scenarioJump?.hoi_thoai;
+  if (!target || !state?.cac_hoi_thoai || target === conv) return false;
+  switchConversation(target);
+  return true;
+}
+
 // Tell the Lab page which version Chat shows: Chat only has the current version of a message.
 function reportJump(tin, ok) {
   const m = ok && state ? state.tin.find((x) => x.tin === tin) : null;
@@ -221,7 +231,7 @@ window.addEventListener("message", (event) => {
     }
   } else if (data.type === "lab-scenario") {
     scenarioJump = data;
-    refresh();
+    if (!showScenarioConversation()) refresh();
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
   } else if (data.type === "lab-moc" && Array.isArray(data.items)) {
@@ -788,6 +798,15 @@ function showEditor() {
   lastTop = messagesBox.scrollTop;
 }
 
+function emptyText() {
+  // Only a scenario has dang_phat. There a conversation can stay empty while the other one already has messages.
+  if (state.dang_phat !== undefined && state.cac_hoi_thoai?.some((c) => c.id !== state.hoi_thoai && c.tin_cuoi)) {
+    return "Chưa có tin nào trong cuộc này.";
+  }
+  if (!state.dang_phat) return "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu.";
+  return EMBED ? "Bấm “Tự chạy” hoặc “Tin tiếp” để bắt đầu." : "Đang chờ bước đầu tiên.";
+}
+
 function renderMessages() {
   const box = document.getElementById("messages");
   // A refresh replaces the menu, even while the keyboard is inside it.
@@ -809,9 +828,7 @@ function renderMessages() {
   for (const node of [...box.childNodes]) if (node !== kept) node.remove();
   const place = (node) => { if (kept && !keptPlaced) kept.before(node); else box.append(node); };
   let keptPlaced = false;
-  if (!state.tin.length) box.append(el("div", { class: "empty small" }, state.dang_phat
-    ? (EMBED ? "Bấm “Tin tiếp” để bắt đầu." : "Đang chờ bước đầu tiên.")
-    : "Chưa có tin nào. Hãy nhắn một câu tự nghĩ hoặc gửi một tệp hư cấu."));
+  if (!state.tin.length) box.append(el("div", { class: "empty small" }, emptyText()));
   // Lab marks: platform lines, edits and the live/replay divider go in mốc order between messages. They carry no
   // message key, so focus and receipt code that scans rows by data-tin skips them.
   const marks = labMarks();

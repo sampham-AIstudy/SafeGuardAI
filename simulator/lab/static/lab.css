@@ -375,6 +375,8 @@ body.lab-page #toast { bottom: 120px; }
 #demo { flex: none; padding: 10px 16px; background: #fff; border-top: 1px solid var(--line); font-size: 17px; }
 #reveal { margin-right: auto; }
 #demo-note { margin-right: auto; font-weight: 700; color: var(--ink); background: var(--blue-soft); padding: 6px 12px; border-radius: 6px; }
+.viewing { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 60%; padding: 8px 14px; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.viewing:empty { visibility: hidden; }
 #schedule { width: min(680px, 95vw); }
 #schedule h2 { margin: 0 0 8px; }
 #times { max-height: 45vh; overflow-y: auto; }
@@ -383,4 +385,11 @@ body.lab-page #toast { bottom: 120px; }
 #times input, #times select { width: auto; font: inherit; font-variant-numeric: tabular-nums; padding: 6px; }
 #times output { font-size: 16px; color: var(--ink); }
 #times output.invalid { color: var(--red); }
+#times .avatar { display: inline-grid; width: 22px; height: 22px; margin-right: 8px; font-size: 13px; vertical-align: middle; }
+#times .glyph { width: 16px; height: 16px; margin-inline-end: 4px; }
+/* Two fixed lines, so the bar keeps its height and the buttons stay put while steps go by. */
+#position { display: grid; min-width: 0; line-height: 1.35; font-variant-numeric: tabular-nums; }
+#position span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#position .when-line { min-height: 1.35em; }
+#position .who-name { display: inline-block; max-width: 18ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
 @media (max-width: 760px) { #savefile { grid-column: 1 / -1; margin-top: 4px; } }

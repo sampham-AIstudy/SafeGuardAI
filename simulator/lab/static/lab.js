@@ -152,6 +152,28 @@ function renderRoles() {
   replaceKeepingPlace(box, next);
 }
 
+// Shown over the Chat header for four seconds, where it covers no message.
+let viewingTimer;
+function sayViewing(text) {
+  $("viewing").textContent = text;
+  clearTimeout(viewingTimer);
+  viewingTimer = setTimeout(() => { $("viewing").textContent = ""; }, 4000);
+}
+
+// Show a played step. The role on screen stays when it takes part in the step's conversation. Otherwise the
+// page goes to A, the first member of both conversations, and stays there.
+function showStep({ tin, thu_hoi: recalled, hoi_thoai: conv }) {
+  const role = C.roleForConv(convs(), conv, S.vai);
+  if (role !== S.vai) {
+    showRole(role, { quiet: true });
+    sayViewing(`Đang xem vai ${nameOf(role)}`);
+  }
+  const frame = frameFor(S.vai);
+  const message = { type: "lab-scenario", tin, recalled, hoi_thoai: conv };
+  if (frame.dataset.ready === "1") post(frame, message);
+  else frame._queued = message;
+}
+
 function sendJump(pid, conv, tin) {
   const frame = frameFor(pid);
   const message = { type: "lab-den", hoi_thoai: conv, tin };
@@ -1559,12 +1581,7 @@ async function start() {
   $("smeta").textContent = `${n} người${h ? ` · ${h} hội thoại` : ""}${p.phien_cu ? " · phiên cũ" : ""}`;
   if (!S.vai || !S.lab.vai[S.vai]) S.vai = S.lab.nguoi.find((x) => S.lab.vai[x.id])?.id || Object.keys(S.lab.vai)[0];
   applyCore(S.lab.core);
-  setupScenario(SID, S.lab, (tin, recalled) => {
-    const frame = frameFor(S.vai);
-    const message = { type: "lab-scenario", tin, recalled };
-    if (frame.dataset.ready === "1") post(frame, message);
-    else frame._queued = message;
-  });
+  setupScenario(SID, S.lab, showStep);
   if (!coreShown()) { S.open = false; S.view = "chat"; }
   setView(S.view, { quiet: true });
   renderCore();

@@ -37,6 +37,7 @@
 <div class="lab-body" id="body">
   <section class="chat-area" id="chatarea" aria-label="Chat">
     <div class="frames" id="frames"></div>
+    <div class="viewing" id="viewing" role="status"></div>
   </section>
   <section class="dong" id="dong" aria-label="Dòng mốc" hidden>
     <div class="dong-bar" id="dongbar">
@@ -76,8 +77,8 @@
 </footer>
 <dialog class="scenario-dialog" id="schedule" aria-labelledby="schedule-title">
   <h2 id="schedule-title">Lưu thành tệp</h2>
-  <strong>Tệp có cả nội dung của tin đã thu hồi.</strong>
-  <div>Tin đã sửa được lưu theo lời sau cùng. Lần sửa không được diễn lại.</div>
+  <strong>Tệp có cả chữ, ảnh, tệp và tiếng của tin đã thu hồi.</strong>
+  <div id="edit-note">Tin đã sửa được lưu theo lời sau cùng. Lần sửa không được diễn lại.</div>
   <p id="schedule-help"></p>
   <div id="times"></div>
   <p id="saveerror" role="alert"></p>
@@ -89,6 +90,7 @@
 <script src="/static/icons.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/lab-core.js"></script>
+<script src="/static/chat-core.js"></script>
 <script src="/static/scenario.js"></script>
 <script src="/static/lab.js"></script>
 </body>

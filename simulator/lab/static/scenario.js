@@ -1,12 +1,12 @@
 "use strict";
 
-function scenarioFilename(name) {
+function scenarioFilename(name, extension = ".json") {
   let stem = name.normalize("NFC").replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, "_")
-    .replace(/\.json$/i, "").replace(/^[. ]+|[. ]+$/g, "");
+    .replace(/\.(json|kichban)$/i, "").replace(/^[. ]+|[. ]+$/g, "");
   if (/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/i.test(stem)) stem = "_" + stem;
   const bytes = new TextEncoder();
   while (bytes.encode(stem).length > 240) stem = [...stem].slice(0, -1).join("");
-  return (stem || "hoi-thoai") + ".json";
+  return (stem || "hoi-thoai") + extension;
 }
 
 // Use UTC arithmetic on the file's local calendar, independent of the browser zone and DST.
@@ -39,8 +39,20 @@ function gapText(before, after) {
   return "Sau bước trước " + duration;
 }
 
+// What one step does. Two people keep the short form. Three people also name the receiver, because
+// two private conversations share one list.
+function stepText(step, names, three) {
+  const number = id => id.slice(1);
+  const who = names[step.tu], to = three ? names[step.den] : "";
+  if (step.thu_hoi) return who + " thu hồi tin " + number(step.thu_hoi) + (three ? " ở cuộc với " + to : "");
+  if (step.chuyen_tiep) return who + " chuyển tiếp tin " + number(step.chuyen_tiep) + " cho " + to + ", thành tin " + number(step.tin);
+  if (step.tra_loi) return who + " trả lời tin " + number(step.tra_loi) + (three ? " cho " + to : "");
+  return who + " gửi tin " + number(step.tin) + (three ? " cho " + to : "");
+}
+
 function scheduleRows(doc) {
   const names = Object.fromEntries(doc.nguoi.map(p => [p.id, p.ten]));
+  const three = doc.nguoi.length === 3;
   const original = doc.su_kien.map(step => step.luc);
   const times = original.slice();
   const fields = doc.su_kien.map((step, i) => {
@@ -54,11 +66,13 @@ function scheduleRows(doc) {
     const at = input("Giờ", 6, "HH:mm");
     const controls = el("div", { class: "controls" },
       ...(i ? ["Sau bước trước", amount, unit] : ["Ngày", date]), "lúc", at);
-    const action = step.thu_hoi ? " thu hồi tin " + step.thu_hoi.slice(1)
-      : step.tra_loi ? " trả lời tin " + step.tra_loi.slice(1) : " gửi tin " + step.tin.slice(1);
     const output = el("output", {});
-    const row = el("section", {}, el("b", {}, (i + 1) + ". " + names[step.tu] + action),
-      step.xem_truoc ? " · " + step.xem_truoc : null, controls, output);
+    // The dot of B or C tells the two conversations apart. A takes part in both.
+    const other = three ? (step.tu === doc.nguoi[0].id ? step.den : step.tu) : null;
+    const dot = other && el("span", { class: "avatar " + other, "aria-hidden": "true" }, names[other].slice(0, 1).toUpperCase());
+    const files = step.tep ? glyphText(ChatCore.fileSummary(step.tep)) : [];
+    const row = el("section", {}, el("b", {}, dot, (i + 1) + ". " + stepText(step, names, three)),
+      step.xem_truoc ? " · " + step.xem_truoc : null, ...(files.length ? [" · ", ...files] : []), controls, output);
     controls.oninput = e => {
       if (i && e.target === unit && unit.value !== "1440") at.value = "";
       update(i);
@@ -157,6 +171,8 @@ function setupScenario(sid, lab, refreshChat) {
   const help = byId("schedule-help"), error = byId("saveerror");
   let editor, saving = false;
   save.hidden = false;
+  const three = lab.nguoi?.length === 3;
+  if (three) byId("edit-note").textContent = "Tin đã sửa, và bản chuyển tiếp của nó, được lưu theo lời sau cùng. Lần sửa không được diễn lại.";
   function discard() {
     if (!saving && (!editor?.dirty() || window.confirm("Bỏ các giờ vừa chỉnh?"))) dialog.close();
   }
@@ -175,7 +191,8 @@ function setupScenario(sid, lab, refreshChat) {
     try {
       const doc = await api(base + "/luu");
       editor = scheduleRows(doc);
-      help.textContent = "Giờ UTC" + doc.mui_gio + ". Dùng ngày/tháng/năm và giờ 24 giờ. Từ bước 2, để trống ô “lúc” để cộng khoảng cách. Nếu có giờ, Lab giữ giờ đó trên ngày vừa tính khi bạn sửa bước trước.";
+      help.textContent = "Giờ UTC" + doc.mui_gio + ". Dùng ngày/tháng/năm và giờ 24 giờ. Từ bước 2, để trống ô “lúc” để cộng khoảng cách. Nếu có giờ, Lab giữ giờ đó trên ngày vừa tính khi bạn sửa bước trước." +
+        (doc.nguoi.length === 3 ? " Bước trước có thể ở cuộc kia." : "");
       download.disabled = false;
     } catch (e) {
       help.textContent = "";
@@ -195,10 +212,14 @@ function setupScenario(sid, lab, refreshChat) {
     byId("times").inert = true;
     download.disabled = save.disabled = true;
     try {
-      const doc = await api(base + "/luu", { gio: editor.read() });
-      const file = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
+      const body = { gio: editor.read() };
+      download.textContent = "Đang lưu…";
+      // Text of two people comes back as readable JSON. Anything with files or three people is one binary file.
+      const result = await api(base + "/luu", body, { blob: true });
+      const binary = result instanceof Blob;
+      const file = binary ? result : new Blob([JSON.stringify(result, null, 2) + "\n"], { type: "application/json" });
       const url = URL.createObjectURL(file);
-      el("a", { href: url, download: scenarioFilename(lab.phien.ten) }).click();
+      el("a", { href: url, download: scenarioFilename(lab.phien.ten, binary ? ".kichban" : ".json") }).click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       dialog.close();
       toast("Đã lưu tệp. Muốn chỉnh tiếp, hãy mở tệp này.", "ok", 10000);
@@ -208,6 +229,7 @@ function setupScenario(sid, lab, refreshChat) {
         : e.message;
     } finally {
       saving = false;
+      download.textContent = "Lưu";
       byId("times").inert = false;
       download.disabled = save.disabled = false;
     }
@@ -222,11 +244,18 @@ function setupScenario(sid, lab, refreshChat) {
     busy = value;
     for (const button of [next, all]) button.setAttribute("aria-disabled", String(value));
   }
+  // With three people the bar names the conversation of the latest step.
+  function talk() {
+    const members = lab.hoi_thoai?.find(c => c.id === status.hoi_thoai)?.thanh_vien;
+    return members ? members.map(id => lab.nguoi.find(p => p.id === id).ten) : null;
+  }
   function render() {
     const done = status.buoc === status.tong;
-    const time = status.luc ? " · " + storyDate(status.luc) : "";
-    byId("position").textContent = "Bước " + status.buoc + "/" + status.tong + time +
-      (done ? " · Đã hiện hết. Bạn có thể nhắn tiếp." : "");
+    const names = talk();
+    const first = el("span", { class: "where" }, "Bước " + status.buoc + "/" + status.tong,
+      ...(names ? [" · ", el("bdi", { class: "who-name" }, names[0]), " và ", el("bdi", { class: "who-name" }, names[1])] : []));
+    const second = [status.luc && storyDate(status.luc), done && "Đã hiện hết. Bạn có thể nhắn tiếp."].filter(Boolean).join(" · ");
+    byId("position").replaceChildren(first, el("span", { class: "when-line" }, second));
     save.hidden = !done;
     next.hidden = all.hidden = done;
   }
@@ -240,7 +269,7 @@ function setupScenario(sid, lab, refreshChat) {
     try {
       status = await api(base + "/phat", request);
       render();
-      refreshChat(status.tin, status.thu_hoi);
+      refreshChat(status);
     } catch (e) {
       toast(e.message + " Hãy thử lại hoặc tải lại phiên.");
     } finally {

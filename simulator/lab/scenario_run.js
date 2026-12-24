@@ -10,7 +10,9 @@ module.exports = async function scenarioChecks() {
   assert.ok(html.indexOf('id="reveal"') < html.indexOf('id="position"'));
   assert.match(html, /Tin đã sửa được lưu theo lời sau cùng\. Lần sửa không được diễn lại\./);
   const ids = new Map(), labels = new Map(), timers = [], calls = [], jumps = [];
-  function el(tag, attrs = {}, ...children) {
+  function el(tag, attrs = {}, ...kids) {
+    // Like the page helper, lists are flattened and empty children are dropped.
+    const children = kids.flat(Infinity).filter(child => child !== null && child !== undefined && child !== false);
     const node = {
       tag, ...attrs, children, style: {}, value: attrs.value || "", childNodes: [],
       setAttribute(k, v) { this[k] = v; },
@@ -28,7 +30,7 @@ module.exports = async function scenarioChecks() {
   const doc = require("./fixtures/hoi-thoai-mau.json");
   const env = vm.createContext({
     document: { getElementById: get, querySelector: get, activeElement: { closest: () => null }, addEventListener() {} },
-    el, TextEncoder, LabCore: require("./static/lab-core.js"), setTimeout: fn => timers.push(fn),
+    el, TextEncoder, URL, LabCore: require("./static/lab-core.js"), setTimeout: fn => timers.push(fn),
     window: { confirm: () => false, addEventListener() {} },
     api: async (path, body) => {
       if (path.endsWith("/luu")) return doc;
@@ -50,6 +52,8 @@ module.exports = async function scenarioChecks() {
   shared.fetch = async () => ({ ok: true, json: async () => { throw new SyntaxError("bad JSON"); } });
   await assert.rejects(shared.api("/api/phien"), /phản hồi/);
   env.guardScenarioDialog = shared.guardScenarioDialog;
+  env.glyphText = shared.glyphText;
+  vm.runInContext(source("chat-core.js"), env);
   vm.runInContext(source("scenario.js"), env);
   env.setupScenario("demo", { phien: { ten: "Demo" }, core: {}, kich_ban: { buoc: 0, tong: 6 } }, (...args) => jumps.push(args));
   assert.equal(get("demo-note").hidden, false);
@@ -60,8 +64,9 @@ module.exports = async function scenarioChecks() {
   timers.shift()();
   await click(2);
   assert.deepEqual(calls, [0]);
-  assert.deepEqual(jumps, [["m1", false]]);
+  assert.deepEqual(jumps.map(([step]) => [step.tin, step.thu_hoi]), [["m1", false]]);
   assert.equal(env.scenarioFilename("Mây / Bút"), "Mây _ Bút.json");
+  assert.equal(env.scenarioFilename("Demo.json", ".kichban"), "Demo.kichban");
   assert.equal(env.scenarioFilename("CON"), "_CON.json");
   assert.equal(env.scenarioFilename(".."), "hoi-thoai.json");
   assert.equal(env.scenarioFilename("Chào\u202e?.JSON"), "Chào__.json");
@@ -190,7 +195,7 @@ module.exports = async function scenarioChecks() {
     document: { getElementById: get, querySelectorAll: () => [] },
     keepOpen() {}, uiStore() {}, requestId: () => "demo", toast() {}, retryBody: shared.retryBody,
     api: async path => {
-      if (path.endsWith("/mo")) return new Promise((_, reject) => { failOpen = reject; });
+      if (path.includes("/mo?")) return new Promise((_, reject) => { failOpen = reject; });
       if (path.endsWith("/kiem")) return { nguoi: doc.nguoi, tu: doc.su_kien[0].luc, den: doc.su_kien.at(-1).luc };
       return [];
     },
@@ -210,21 +215,58 @@ module.exports = async function scenarioChecks() {
   await submit();
   assert.ok(requests[0] && requests[0] === requests[1] && requests[1] !== requests[2]);
   home.api = originalApi;
-  get("scenariofile").files = [{ name: "bad.json", arrayBuffer: () => Buffer.from([255]) }];
+  // The chosen file goes to the server as it is. The page never reads a large file.
+  const chosen = (name, size = 100) => ({ name, size, slice: () => ({ arrayBuffer: async () => new ArrayBuffer(1) }) });
+  get("scenariofile").files = [{ ...chosen("mat.kichban"), slice: () => ({ arrayBuffer: async () => { throw new Error("gone"); } }) }];
   await get("scenariofile").onchange();
-  assert.match(get("openerror").textContent, /Hãy chọn tệp đã lưu bằng nút Lưu thành tệp\./);
+  assert.equal(get("openerror").textContent, "Không đọc được tệp. Hãy chọn lại tệp.");
   escape({ key: "Escape", preventDefault() {} });
   assert.ok(!get("preview").open);
-  get("scenariofile").files = [{ name: "demo.json", arrayBuffer: () => Buffer.from(JSON.stringify(doc)) }];
+  let sent = 0;
+  home.api = async () => { sent++; };
+  get("scenariofile").files = [chosen("to.kichban", 225 * 1024 * 1024)];
+  await get("scenariofile").onchange();
+  assert.equal(get("openerror").textContent, "Tệp quá lớn. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp.");
+  assert.equal(sent, 0);
+  home.URLSearchParams = URLSearchParams;
+  const three = { nguoi: [{ ten: "Mây", bao_ve: true }, { ten: "Sỏi" }, { ten: "Bút", bao_ve: true }], so_tin: 12, so_cuoc: 2,
+    tong: 14, tu: "2026-01-05T09:12", den: "2026-01-08T20:05", mui_gio: "+07:00", tep: { anh: 3, tep: 1, thoai: 2 } };
+  const uploads = [];
+  home.api = async (path, body) => { uploads.push([path, body]); return three; };
+  const big = chosen("hen-gap.kichban");
+  get("scenariofile").files = [big];
+  await get("scenariofile").onchange();
+  const lines = get("summary").children.filter(n => n.tag !== "br").map(n => typeof n === "string" ? n : n.children.join(""));
+  assert.deepEqual(lines, ["hen-gap.kichban", "Mây (cần bảo vệ), Sỏi, Bút (cần bảo vệ)",
+    "12 tin trong 2 cuộc riêng · 14 bước", "3 ảnh · 1 tệp · 2 tin thoại", "05/01/2026 09:12 đến 08/01/2026 20:05 (UTC+07:00)"]);
+  assert.equal(uploads[0][1], big);
+  home.api = async (path, body) => {
+    uploads.push([path, body]);
+    assert.equal(get("confirmopen").textContent, "Đang mở…");
+    return { lab: "/lab/moi?vai=A" };
+  };
+  await get("confirmopen").onclick();
+  assert.match(uploads[1][0], /^\/api\/kich_ban\/mo\?ten_tep=hen-gap\.kichban&ma_yeu_cau=demo$/);
+  assert.equal(uploads[1][1], big);
+  assert.equal(home.location.href, "/lab/moi?vai=A");
+  escape({ key: "Escape", preventDefault() {} });
+  get("cancelopen").disabled = false;
+  get("preview").close();
+  get("preview").onclose();
+
+  get("scenariofile").files = [chosen("demo.json")];
   home.api = shared.api;
+  shared.Blob = Object;
   shared.fetch = async () => { throw new TypeError("Failed to fetch"); };
   await get("scenariofile").onchange();
   assert.equal(get("confirmopen").textContent, "Kiểm tra lại");
+  delete shared.Blob;
   home.api = originalApi;
   await get("confirmopen").onclick();
   assert.equal(get("confirmopen").textContent, "Mở phiên");
   get("preview").onclose(); // The previous dialog's close arrives after the new file is ready.
   const opening = get("confirmopen").onclick();
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(typeof failOpen, "function");
   for (let i = 0; i < 5; i++) {
     escape({ key: "Escape", preventDefault() {} });
@@ -232,6 +274,7 @@ module.exports = async function scenarioChecks() {
   }
   failOpen(new Error("offline"));
   await opening;
+  assert.equal(get("confirmopen").textContent, "Mở phiên");
   escape({ key: "Escape", preventDefault() {} });
   assert.ok(!get("preview").open);
 
@@ -277,6 +320,54 @@ module.exports = async function scenarioChecks() {
   assert.equal(editor.read()[1], example.su_kien[0].luc);
   assert.ok(editor.dirty());
 
+  const group = { nguoi: [{ id: "A", ten: "Mây" }, { id: "B", ten: "Sỏi" }, { id: "C", ten: "Bút" }], su_kien: [
+    { tin: "t1", tu: "A", den: "B", xem_truoc: "Chị xem giúp", tep: [{ dang: "anh", ten: "hoa-don.png" }] },
+    { tin: "t2", tu: "C", den: "A", tep: [{ dang: "tep", ten: "a.pdf" }, { dang: "anh", ten: "b.png" }] },
+    { tin: "t3", tu: "C", den: "A", tra_loi: "t2", xem_truoc: "Đợi chút" },
+    { tin: "t4", tu: "A", den: "C", chuyen_tiep: "t1", tep: [{ dang: "am_thanh", ten: "n.wav", nguon: "ghi_am" }] },
+    { thu_hoi: "t1", tu: "B", den: "A" },
+    { tin: "t5", tu: "A", den: "B", xem_truoc: "Tin đã thu hồi" },
+  ].map((step, i) => ({ ...step, luc: "2026-01-05T09:1" + i })) };
+  env.scheduleRows(group);
+  const headings = get("times").children.map(row => row.children[0].children);
+  assert.deepEqual(headings.map(([dot, text]) => dot.class + " " + dot.children[0] + " | " + text), [
+    "avatar B S | 1. Mây gửi tin 1 cho Sỏi", "avatar C B | 2. Bút gửi tin 2 cho Mây",
+    "avatar C B | 3. Bút trả lời tin 2 cho Mây", "avatar C B | 4. Mây chuyển tiếp tin 1 cho Bút, thành tin 4",
+    "avatar B S | 5. Sỏi thu hồi tin 1 ở cuộc với Mây", "avatar B S | 6. Mây gửi tin 5 cho Sỏi"]);
+  const after = get("times").children.map(row => row.children.slice(1).filter(n => typeof n === "string").join(""));
+  assert.deepEqual(after, [" · Chị xem giúp · Ảnh", " · a.pdf và 1 tệp khác", " · Đợi chút", " · Tin thoại", "",
+    " · Tin đã thu hồi"]);
+
+  // Three people: the bar names the conversation, saving downloads the binary file under its own extension.
+  const members = { nguoi: group.nguoi, hoi_thoai: [{ id: "h1", thanh_vien: ["A", "B"] }, { id: "h2", thanh_vien: ["A", "C"] }],
+    phien: { ten: "Demo" }, core: {}, kich_ban: { buoc: 2, tong: 2, luc: "2026-01-05T09:11", hoi_thoai: "h2" } };
+  const downloads = [];
+  const plainEl = env.el;
+  env.el = (tag, attrs, ...children) => {
+    const node = plainEl(tag, attrs, ...children);
+    if (tag === "a") downloads.push(node.download);
+    return node;
+  };
+  env.api = async path => (path.endsWith("/luu") ? { ...group, mui_gio: "+07:00" } : {});
+  env.setupScenario("demo", members, () => {});
+  const [where, when] = get("position").children;
+  const words = node => (typeof node === "string" ? node : (node.children || []).map(words).join(""));
+  assert.equal(words(where), "Bước 2/2 · Mây và Bút");
+  assert.equal(words(when), "Thứ Hai, 05/01/2026 · 09:11 · Đã hiện hết. Bạn có thể nhắn tiếp.");
+  assert.equal(get("edit-note").textContent,
+    "Tin đã sửa, và bản chuyển tiếp của nó, được lưu theo lời sau cùng. Lần sửa không được diễn lại.");
+  await get("savefile").onclick();
+  assert.match(get("schedule-help").textContent, /Bước trước có thể ở cuộc kia\.$/);
+  env.api = async (path, body, options) => {
+    assert.ok(body.gio.length === 6 && options.blob);
+    assert.equal(get("download").textContent, "Đang lưu…");
+    return new Blob(["x"]);
+  };
+  await get("download").onclick();
+  assert.equal(get("download").textContent, "Lưu");
+  env.el = plainEl;
+  assert.deepEqual(downloads, ["Demo.kichban"]);
+
   // Load the actual Chat renderer. Leave polling idle and skip media, cards and layout.
   const noop = () => {};
   let receive;
@@ -299,6 +390,13 @@ module.exports = async function scenarioChecks() {
   assert.match(days[2], /3 ngày sau/);
   vm.runInContext("state.dang_phat = false; render()", env);
   assert.equal(get("composer").hidden, false);
+  // An empty conversation says whether playback has not started or only this conversation is empty.
+  const empty = fields => vm.runInContext("state = " + JSON.stringify({ tin: [], ...fields }) + "; emptyText()", env);
+  assert.equal(empty({ dang_phat: true }), "Bấm “Tự chạy” hoặc “Tin tiếp” để bắt đầu.");
+  const talks = { hoi_thoai: "h1", cac_hoi_thoai: [{ id: "h1" }, { id: "h2", tin_cuoi: {} }] };
+  assert.equal(empty({ dang_phat: true, ...talks }), "Chưa có tin nào trong cuộc này.");
+  assert.equal(empty({ dang_phat: false, ...talks }), "Chưa có tin nào trong cuộc này.");
+  assert.match(empty(talks), /Hãy nhắn/);
 
   // A redraw between the two centring passes replaces the row. The second pass must measure the new one.
   const row = top => Object.assign(el("div"), { classList: { add: noop, remove: noop },
@@ -338,4 +436,15 @@ module.exports = async function scenarioChecks() {
   assert.equal(list.scrollTop, 100, "scroll when the recall arrives");
   await poll(true);
   assert.equal(list.scrollTop, 100, "do not scroll again on the next poll");
+
+  // A step in the other conversation switches Chat there once, then waits for the message.
+  const switched = [];
+  env.switchConversation = id => { switched.push(id); vm.runInContext("conv = " + JSON.stringify(id), env); };
+  env.api = () => new Promise(noop);
+  vm.runInContext('state = { cac_hoi_thoai: [], hoi_thoai: "h1", tin: [] }; conv = "h1"', env);
+  receive({ source: env.window.parent, origin: env.location.origin,
+    data: { type: "lab-scenario", tin: "m9", recalled: false, hoi_thoai: "h2" } });
+  receive({ source: env.window.parent, origin: env.location.origin,
+    data: { type: "lab-scenario", tin: "m9", recalled: false, hoi_thoai: "h2" } });
+  assert.deepEqual(switched, ["h2"]);
 };

@@ -26,7 +26,7 @@
         <h2 id="new-title">Tạo phiên</h2>
         <button type="button" id="openfile">Mở từ tệp</button>
       </div>
-      <input type="file" hidden accept=".json,application/json" id="scenariofile">
+      <input type="file" hidden accept=".json,.kichban,application/json" id="scenariofile">
       <dialog class="scenario-dialog" id="preview" aria-labelledby="preview-title">
         <h2 id="preview-title">Mở từ tệp</h2>
         <p id="summary" role="status"></p>
@@ -40,8 +40,8 @@
       <form class="new-form" id="new">
         <label class="field">Tên phiên <input type="text" name="ten" maxlength="80" placeholder="Không bắt buộc"></label>
         <label class="field">Hội thoại <select name="kieu" id="kind">
-          <option value="3">3 người · A nhắn riêng với B và C</option>
-          <option value="2" selected>2 người · 1 hội thoại</option>
+          <option value="3" selected>3 người · A nhắn riêng với B và C</option>
+          <option value="2">2 người · 1 hội thoại</option>
         </select></label>
         <div class="who" role="group" aria-label="Người tham gia hư cấu">
           <span aria-hidden="true"></span><span class="head" aria-hidden="true">Tên hư cấu</span><span class="head" aria-hidden="true">Bảo vệ</span>
