@@ -164,7 +164,15 @@ function scheduleRows(doc) {
   };
 }
 
-function setupScenario(sid, lab, refreshChat) {
+// How long autorun keeps a step on screen, counted from when Chat shows it with its pictures.
+function stepDelay({ chars = 0, images = 0, files = 0, newDay = false, switched = false, recall = false }) {
+  const extra = (newDay ? 1500 : 0) + (switched ? 1500 : 0);
+  const ms = recall ? 4000 + extra : 2000 + chars * 1000 / 15 + images * 3000 + files * 2000 + extra;
+  return Math.min(20000, Math.max(3000, Math.round(ms)));
+}
+
+// chat is the Lab page's link to the Chat frames: show(step) returns whether the role or conversation changed.
+function setupScenario(sid, lab, chat) {
   const byId = id => document.getElementById(id);
   const base = "/api/kich_ban/" + encodeURIComponent(sid);
   const save = byId("savefile"), dialog = byId("schedule"), download = byId("download");
@@ -235,15 +243,49 @@ function setupScenario(sid, lab, refreshChat) {
     }
   };
   let status = lab.kich_ban;
-  if (!status) return;
-  const next = byId("nextstep"), all = byId("reveal");
+  if (!status) return null;
+  const next = byId("nextstep"), all = byId("reveal"), auto = byId("autorun"), note = byId("autonote");
+  const noCore = LabCore.chatProgress(lab.core).noCore;
+  const lost = "Mất kết nối với Lab. Đã dừng tự chạy. Khi có kết nối, hãy bấm Tự chạy.";
+  const now = () => performance.now();
   byId("demo").hidden = false;
-  byId("demo-note").hidden = !LabCore.chatProgress(lab.core).noCore;
-  let busy = false;
+  byId("demo-note").hidden = !noCore;
+  let busy = false, inflight = false, running = false;
+  // Autorun only times the page: it sends the same request as Tin tiếp and nothing marks the session.
+  // turn is the step being timed. A voice message that autorun paused stays there to be finished.
+  let turn = null;
+
+  function say(message) {
+    note.textContent = message;
+    note.hidden = !message;
+    byId("demo-note").hidden = !!message || !noCore;
+  }
   function lock(value) {
     busy = value;
     for (const button of [next, all]) button.setAttribute("aria-disabled", String(value));
   }
+  function setRunning(value) {
+    running = value;
+    auto.textContent = value ? "Tạm dừng" : "Tự chạy";
+  }
+  function clearTimers() {
+    for (const timer of [turn?.timer, turn?.missing, turn?.slow]) clearTimeout(timer);
+  }
+  function forget() {
+    clearTimers();
+    if (turn?.voice && !turn.paused) chat.voice("pause", turn.status);
+    turn = null;
+  }
+  function stop(message = "") {
+    setRunning(false);
+    say(message);
+    if (!turn?.voice) return forget();
+    clearTimers();
+    chat.voice("pause", turn.status);
+    turn.paused = true;
+  }
+  const pause = () => { if (running) stop(); };
+
   // With three people the bar names the conversation of the latest step.
   function talk() {
     const members = lab.hoi_thoai?.find(c => c.id === status.hoi_thoai)?.thanh_vien;
@@ -256,25 +298,111 @@ function setupScenario(sid, lab, refreshChat) {
       ...(names ? [" · ", el("bdi", { class: "who-name" }, names[0]), " và ", el("bdi", { class: "who-name" }, names[1])] : []));
     const second = [status.luc && storyDate(status.luc), done && "Đã hiện hết. Bạn có thể nhắn tiếp."].filter(Boolean).join(" · ");
     byId("position").replaceChildren(first, el("span", { class: "when-line" }, second));
+    if (done) setRunning(false);
     save.hidden = !done;
-    next.hidden = all.hidden = done;
+    next.hidden = all.hidden = auto.hidden = done;
   }
-  next.onkeydown = event => {
+
+  async function play(every) {
+    const request = { buoc: status.buoc, het: every };
+    say("");
+    lock(true);
+    inflight = true;
+    try {
+      status = await api(base + "/phat", request, running ? { retries: 0, timeout: 15000 } : undefined);
+    } catch (e) {
+      if (running && (e.name === "NetworkError" || e.name === "TimeoutError")) stop(lost);
+      else {
+        stop();
+        toast(e.message + " Hãy thử lại hoặc tải lại phiên.");
+      }
+      return;
+    } finally {
+      inflight = false;
+      setTimeout(() => lock(false), 450);
+    }
+    // Paused while the request was on its way: the step still shows and nothing follows it.
+    const timed = running;
+    render();
+    const switched = chat.show(status);
+    if (!timed) return;
+    const shown = turn = { status, switched, began: now() };
+    turn.missing = setTimeout(() => {
+      if (turn === shown) stop("Chat chưa hiện bước " + shown.status.buoc + ". Hãy tải lại trang.");
+    }, 5000);
+  }
+
+  function after(ms) {
+    const shown = turn;
+    clearTimeout(shown.timer);
+    if (running) shown.timer = setTimeout(() => {
+      if (turn !== shown || !running) return;
+      turn = null;
+      play(false);
+    }, ms);
+  }
+  // Chat shows the step and its pictures: count from here. A voice message is heard to its end.
+  function count() {
+    if (!turn?.info || turn.counting) return;
+    turn.counting = true;
+    clearTimeout(turn.slow);
+    const ms = stepDelay({ ...turn.info, switched: turn.switched, recall: turn.status.thu_hoi });
+    turn.until = now() + ms;
+    if (turn.info.voice && !turn.status.thu_hoi) {
+      turn.voice = true;
+      chat.voice("play", turn.status);
+    } else after(ms);
+  }
+  const heard = {
+    "lab-shown"(data) {
+      if (!turn || data.buoc !== turn.status.buoc || turn.info) return;
+      clearTimeout(turn.missing);
+      turn.info = data;
+      // A picture still loading five seconds after the step does not hold the clock back.
+      if (data.loading) turn.slow = setTimeout(count, Math.max(0, turn.began + 5000 - now()));
+      else count();
+    },
+    "lab-loaded"(data) {
+      if (data.buoc === turn?.status.buoc) count();
+    },
+    "lab-voice"(data) {
+      if (!turn?.voice || turn.paused || data.buoc !== turn.status.buoc) return;
+      if (data.state === "ended" || data.state === "unplayable") {
+        turn.voice = false;
+        say("");
+        after(data.state === "ended" ? Math.max(1000, turn.until - now()) : 5000);
+      } else if (data.state === "blocked") {
+        say("Trình duyệt chặn tiếng. Bấm ▶ để nghe" + (running ? ", hoặc Tin tiếp để bỏ qua." : "."));
+      } else if (data.state === "paused") say("Đang chờ nghe hết tin thoại.");
+      else if (data.state === "playing") say("");
+    },
+    "lab-user": pause,
+  };
+
+  auto.onkeydown = next.onkeydown = event => {
     if (event.repeat && event.key === "Enter") event.preventDefault();
+  };
+  auto.onclick = event => {
+    if (event.detail > 1) return;
+    if (running) return stop();
+    setRunning(true);
+    say("");
+    chat.close();
+    if (turn?.paused) {
+      turn.paused = false;
+      chat.show(turn.status);
+      chat.voice("play", turn.status);
+    } else if (!inflight) return play(false);
   };
   next.onclick = all.onclick = async event => {
     if (event.detail > 1 || busy) return;
-    const request = { buoc: status.buoc, het: event.currentTarget === all };
-    lock(true);
-    try {
-      status = await api(base + "/phat", request);
-      render();
-      refreshChat(status);
-    } catch (e) {
-      toast(e.message + " Hãy thử lại hoặc tải lại phiên.");
-    } finally {
-      setTimeout(() => lock(false), 450);
-    }
+    const every = event.currentTarget === all;
+    if (every) stop();
+    forget();
+    chat.close();
+    await play(every);
   };
+  setRunning(false);
   render();
+  return { pause, offline: () => { if (running) stop(lost); }, fromChat: data => heard[data.type]?.(data) };
 }

@@ -148,9 +148,11 @@ async function refresh() {
   // A poll sent before the click may still show the old message. Wait for the recall itself.
   if (scenarioJump && state.tin.some(m => m.tin === scenarioJump.tin && !!m.thu_hoi === scenarioJump.recalled)
       && jump(scenarioJump.tin)) {
+    const step = scenarioJump;
     scenarioJump = null;
     unseenNew = 0;
     renderPill();
+    reportStep(step);
   }
   if (embedJump) { const wanted = embedJump; embedJump = null; labJump(wanted); }
   loadOthers();
@@ -204,8 +206,73 @@ function labJump({ hoi_thoai: target, tin }) {
 function showScenarioConversation() {
   const target = scenarioJump?.hoi_thoai;
   if (!target || !state?.cac_hoi_thoai || target === conv) return false;
-  switchConversation(target);
+  switchConversation(target, null, true);
   return true;
+}
+
+// What the Lab page needs to time a played step, then word that its pictures have loaded or failed.
+function reportStep({ tin, buoc }) {
+  if (!EMBED || buoc === undefined) return;
+  const at = state.tin.findIndex((m) => m.tin === tin);
+  const m = state.tin[at];
+  const files = (m.phan || []).filter((p) => p.loai === "tep");
+  const loading = () => [...document.querySelectorAll(`#messages .bubble-row[data-tin="${tin}"] .photo-box img`)]
+    .some((img) => !img.getAttribute("src") || !img.complete);
+  const waiting = loading();
+  toLab({ type: "lab-shown", buoc, loading: waiting, chars: [...(m.noi_dung || "")].length,
+    images: files.filter((p) => p.dang === "anh").length,
+    files: files.filter((p) => p.dang !== "anh" && p.nguon !== "ghi_am").length,
+    voice: files.some((p) => p.nguon === "ghi_am"),
+    newDay: at > 0 && !!m.luc && m.luc.slice(0, 10) !== state.tin[at - 1].luc?.slice(0, 10) });
+  if (!waiting) return;
+  const timer = setInterval(() => {
+    if (loading()) return;
+    clearInterval(timer);
+    toLab({ type: "lab-loaded", buoc });
+  }, 100);
+  setTimeout(() => clearInterval(timer), 30000);
+}
+
+let autoVoice = null;   // The voice message autorun is playing: { player, off }.
+function stopVoice() {
+  if (!autoVoice) return;
+  autoVoice.off();   // Before pause(), so this stop is not reported as the user's.
+  autoVoice.player.pause();
+  autoVoice = null;
+}
+
+// Play the voice message of a played step and tell the Lab page what happens to it.
+function playVoice({ tin, buoc }, tries = 0) {
+  const report = (status) => toLab({ type: "lab-voice", buoc, state: status });
+  const row = document.querySelector(`#messages .bubble-row[data-tin="${tin}"]`);
+  const player = row?.querySelector(".media.voice audio");
+  if (!player) {
+    // No player in a row that is there means Chat shows a file card: the browser cannot play this format.
+    if (row || tries > 50) report("unplayable");
+    else setTimeout(() => playVoice({ tin, buoc }, tries + 1), 100);
+    return;
+  }
+  stopVoice();
+  const events = { ended: () => report("ended"), playing: () => report("playing"), error: () => report("unplayable"),
+    pause: () => { if (!player.ended) report("paused"); } };
+  const names = Object.keys(events);
+  const voice = autoVoice = { player, off() {
+    for (const name of names) player.removeEventListener(name, events[name]);
+    for (const name of ["loadedmetadata", "durationchange", "seeked"]) player.removeEventListener(name, start);
+  } };
+  // Measuring a recording seeks to its end and back. Play only after that, or it would count as heard.
+  function start() {
+    if (autoVoice !== voice || player.readyState < 1 || !Number.isFinite(player.duration) || player.seeking) return;
+    for (const name of ["loadedmetadata", "durationchange", "seeked"]) player.removeEventListener(name, start);
+    if (player.ended) return report("ended");
+    for (const name of names) player.addEventListener(name, events[name]);
+    player.play().catch((e) => {
+      if (autoVoice === voice) report(e.name === "NotAllowedError" ? "blocked" : "unplayable");
+    });
+  }
+  for (const name of ["loadedmetadata", "durationchange", "seeked"]) player.addEventListener(name, start);
+  player.addEventListener("error", events.error, { once: true });
+  start();
 }
 
 // Tell the Lab page which version Chat shows: Chat only has the current version of a message.
@@ -230,8 +297,14 @@ window.addEventListener("message", (event) => {
       refresh();
     }
   } else if (data.type === "lab-scenario") {
+    stopVoice();
     scenarioJump = data;
     if (!showScenarioConversation()) refresh();
+  } else if (data.type === "lab-voice" && typeof data.tin === "string") {
+    if (data.action === "play") playVoice(data);
+    else stopVoice();
+  } else if (data.type === "lab-close") {
+    overlay?.close();
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
   } else if (data.type === "lab-moc" && Array.isArray(data.items)) {
@@ -332,9 +405,10 @@ function renderConversations() {
 
 // Swap drafts before loading the new conversation.
 // Use jumpTo to locate a source message after loading.
-function switchConversation(id, jumpTo) {
+function switchConversation(id, jumpTo, byScenario) {
   if (!state || !state.cac_hoi_thoai) return;
   if (id === state.hoi_thoai && id === conv) { if (jumpTo) jump(jumpTo); return; }
+  if (!byScenario) toLab({ type: "lab-user" });   // The person looks elsewhere: autorun pauses.
   if (rec) { toast("Đang có tin thoại chưa gửi: gửi hoặc hủy trước khi đổi hội thoại."); return; }
   if (sending) return;
   overlay?.close();   // Its message is about to leave the screen.
@@ -1133,6 +1207,7 @@ function withdraw(tin) {
 
 let overlay = null;   // The box open over the page and the message it shows: { tin, node, close, busy }.
 function openLightbox(src, part, tin) {
+  toLab({ type: "lab-user" });
   const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); overlay = null; };
   const onKey = (e) => { if (e.key === "Escape") close(); };
   const bg = el("div", { class: "lightbox", onclick: close },
@@ -1148,6 +1223,7 @@ function openLightbox(src, part, tin) {
 
 // Show the punycode domain and exact address. Open only the simulated page.
 function openLink(url, host, tin) {
+  toLab({ type: "lab-user" });
   const close = () => { bg.remove(); document.removeEventListener("keydown", onKey); overlay = null; };
   const onKey = (e) => { if (e.key === "Escape") close(); };
   const copy = async () => {

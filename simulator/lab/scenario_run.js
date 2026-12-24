@@ -55,7 +55,11 @@ module.exports = async function scenarioChecks() {
   env.glyphText = shared.glyphText;
   vm.runInContext(source("chat-core.js"), env);
   vm.runInContext(source("scenario.js"), env);
-  env.setupScenario("demo", { phien: { ten: "Demo" }, core: {}, kich_ban: { buoc: 0, tong: 6 } }, (...args) => jumps.push(args));
+  const silent = { show() {}, voice() {}, close() {} };
+  env.performance = performance;
+  env.clearTimeout = () => {};
+  env.setupScenario("demo", { phien: { ten: "Demo" }, core: {}, kich_ban: { buoc: 0, tong: 6 } },
+    { ...silent, show: step => jumps.push([step]) });
   assert.equal(get("demo-note").hidden, false);
   const next = get("nextstep");
   const click = detail => next.onclick({ detail, currentTarget: next });
@@ -349,7 +353,7 @@ module.exports = async function scenarioChecks() {
     return node;
   };
   env.api = async path => (path.endsWith("/luu") ? { ...group, mui_gio: "+07:00" } : {});
-  env.setupScenario("demo", members, () => {});
+  env.setupScenario("demo", members, silent);
   const [where, when] = get("position").children;
   const words = node => (typeof node === "string" ? node : (node.children || []).map(words).join(""));
   assert.equal(words(where), "Bước 2/2 · Mây và Bút");
@@ -367,6 +371,8 @@ module.exports = async function scenarioChecks() {
   assert.equal(get("download").textContent, "Lưu");
   env.el = plainEl;
   assert.deepEqual(downloads, ["Demo.kichban"]);
+
+  await autorunChecks(get, el);
 
   // Load the actual Chat renderer. Leave polling idle and skip media, cards and layout.
   const noop = () => {};
@@ -448,3 +454,253 @@ module.exports = async function scenarioChecks() {
     data: { type: "lab-scenario", tin: "m9", recalled: false, hoi_thoai: "h2" } });
   assert.deepEqual(switched, ["h2"]);
 };
+
+// Autorun on a fake clock. Chat only reports what it shows; the page decides when to ask for the next step.
+async function autorunChecks(get, el) {
+  let time = 0, serial = 0, total = 6, failure = null, switched = false;
+  const jobs = new Map(), requests = [], sent = [];
+  const env = vm.createContext({
+    document: { getElementById: get }, el, LabCore: require("./static/lab-core.js"), guardScenarioDialog() {},
+    toast: text => sent.push(["toast", text]), performance: { now: () => time },
+    setTimeout: (fn, ms = 0) => { jobs.set(++serial, { at: time + ms, fn }); return serial; },
+    clearTimeout: id => jobs.delete(id),
+    api: async (path, body, options) => {
+      requests.push({ ...body, options, at: time });
+      if (failure) throw Object.assign(new Error(failure), { name: failure });
+      const buoc = body.het ? total : body.buoc + 1;
+      return { buoc, tong: total, tin: "m" + buoc, thu_hoi: false };
+    },
+  });
+  vm.runInContext(source("scenario.js"), env);
+  const delay = env.stepDelay;
+  assert.equal(delay({ chars: 8 }), 3000);
+  assert.equal(delay({ chars: 30 }), 4000);
+  assert.equal(delay({ chars: 2000 }), 20000);
+  assert.equal(delay({ chars: 15, images: 1, files: 1, newDay: true, switched: true }), 11000);
+  assert.equal(delay({ recall: true }), 4000);
+  assert.equal(delay({ recall: true, newDay: true, switched: true, chars: 500 }), 7000);
+  // The six text steps of the sample file take about 18 seconds from the first to the last.
+  const sample = require("./fixtures/hoi-thoai-mau.json").su_kien;
+  let day = sample[0].luc.slice(0, 10);
+  const whole = sample.slice(0, -1).reduce((sum, step) => {
+    const newDay = !!step.tin && step.luc.slice(0, 10) !== day;
+    if (step.tin) day = step.luc.slice(0, 10);
+    return sum + delay({ chars: [...(step.chu || "")].length, newDay, recall: !!step.thu_hoi });
+  }, 0);
+  assert.ok(Math.abs(whole - 18300) < 1, String(whole));
+
+  const link = {
+    show: step => { sent.push(["show", step.buoc]); return switched; },
+    voice: (action, step) => sent.push(["voice", action, step.buoc]),
+    close: () => sent.push(["close"]),
+  };
+  let page;
+  const open = (buoc = 0) => {
+    jobs.clear(); requests.length = sent.length = 0; failure = null; switched = false;
+    page = env.setupScenario("demo", { phien: { ten: "Demo" }, core: {}, kich_ban: { buoc, tong: total } }, link);
+  };
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  const run = async ms => {
+    const end = time + ms;
+    for (;;) {
+      await settle();
+      const due = [...jobs].filter(([, job]) => job.at <= end).sort((a, b) => a[1].at - b[1].at || a[0] - b[0])[0];
+      if (!due) break;
+      jobs.delete(due[0]);
+      time = Math.max(time, due[1].at);
+      due[1].fn();
+    }
+    time = end;
+  };
+  const auto = get("autorun"), next = get("nextstep"), all = get("reveal");
+  const press = async (button, detail = 1) => { button.onclick({ detail, currentTarget: button }); await run(0); };
+  const shown = (buoc, info = {}) => page.fromChat({ type: "lab-shown", buoc, chars: 8, images: 0, files: 0, ...info });
+  const voice = (buoc, state) => page.fromChat({ type: "lab-voice", buoc, state });
+  const note = () => (get("autonote").hidden ? "" : get("autonote").textContent);
+  const steps = () => requests.map(r => r.buoc);
+  const played = action => sent.filter(x => x[0] === "voice" && x[1] === action).map(x => x[2]);
+
+  // Start, count from what Chat shows, pause and continue.
+  open();
+  assert.equal(auto.textContent, "Tự chạy");
+  await run(60000);
+  assert.deepEqual(steps(), []);   // Opening or reloading never starts by itself.
+  await press(auto);
+  assert.equal(auto.textContent, "Tạm dừng");
+  assert.deepEqual(steps(), [0]);
+  assert.equal(JSON.stringify(requests[0].options), '{"retries":0,"timeout":15000}');
+  await run(700);
+  shown(1, { chars: 45 });
+  await run(4999);
+  assert.deepEqual(steps(), [0]);
+  await run(1);
+  assert.deepEqual(steps(), [0, 1]);
+  shown(2);
+  await press(auto, 2);   // The second half of a double click changes nothing.
+  assert.equal(auto.textContent, "Tạm dừng");
+  await press(auto);
+  assert.equal(auto.textContent, "Tự chạy");
+  await run(60000);
+  assert.deepEqual(steps(), [0, 1]);
+  await press(auto);
+  assert.deepEqual(steps(), [0, 1, 2]);   // The next step appears at once.
+
+  // A change of role or conversation adds 1.5 s; pictures are waited for, but never beyond five seconds.
+  open();
+  switched = true;
+  await press(auto);
+  shown(1, { images: 1, loading: true });
+  await run(2000);
+  page.fromChat({ type: "lab-loaded", buoc: 1 });
+  await run(delay({ chars: 8, images: 1, switched: true }) - 1);
+  assert.deepEqual(steps(), [0]);
+  switched = false;
+  await run(1);
+  assert.deepEqual(steps(), [0, 1]);
+  shown(2, { images: 1, loading: true });
+  await run(5000 + delay({ chars: 8, images: 1 }) - 1);
+  assert.deepEqual(steps(), [0, 1]);
+  await run(1);
+  assert.deepEqual(steps(), [0, 1, 2]);
+
+  // Chat never shows the step.
+  open();
+  await press(auto);
+  await run(5000);
+  assert.equal(note(), "Chat chưa hiện bước 1. Hãy tải lại trang.");
+  assert.equal(auto.textContent, "Tự chạy");
+  await run(60000);
+  assert.deepEqual(steps(), [0]);
+
+  // A voice message is played to its end, then one more second.
+  open();
+  await press(auto);
+  shown(1, { voice: true });
+  assert.deepEqual(played("play"), [1]);
+  await run(30000);
+  assert.deepEqual(steps(), [0]);
+  voice(1, "paused");
+  assert.equal(note(), "Đang chờ nghe hết tin thoại.");
+  assert.equal(get("demo-note").hidden, true);
+  voice(1, "playing");
+  assert.equal(note(), "");
+  voice(1, "ended");
+  await run(999);
+  assert.deepEqual(steps(), [0]);
+  await run(1);
+  assert.deepEqual(steps(), [0, 1]);
+  // A short recording still keeps the reading time.
+  shown(2, { voice: true, chars: 120 });
+  await run(2000);
+  voice(2, "ended");
+  await run(delay({ chars: 120 }) - 2001);
+  assert.deepEqual(steps(), [0, 1]);
+  await run(1);
+  assert.deepEqual(steps(), [0, 1, 2]);
+  // Pause cuts the sound; continuing plays the rest before the next step.
+  shown(3, { voice: true });
+  await press(auto);
+  assert.deepEqual(played("pause"), [3]);
+  voice(3, "paused");
+  assert.equal(note(), "");
+  await run(30000);
+  await press(auto);
+  assert.deepEqual(played("play"), [1, 2, 3, 3]);
+  assert.deepEqual(steps(), [0, 1, 2]);
+  voice(3, "ended");
+  await run(1000);
+  assert.deepEqual(steps(), [0, 1, 2, 3]);
+  // The browser refuses sound: wait for the person, or let them skip with Tin tiếp.
+  shown(4, { voice: true });
+  voice(4, "blocked");
+  assert.equal(note(), "Trình duyệt chặn tiếng. Bấm ▶ để nghe, hoặc Tin tiếp để bỏ qua.");
+  await run(60000);
+  assert.deepEqual(steps(), [0, 1, 2, 3]);
+  await press(next);
+  assert.deepEqual(played("pause").slice(-1), [4]);
+  assert.equal(note(), "");
+  assert.equal(auto.textContent, "Tạm dừng");   // Tin tiếp while running keeps running.
+  assert.deepEqual(steps(), [0, 1, 2, 3, 4]);
+  // A format this browser cannot play: the file card stays for five seconds.
+  shown(5, { voice: true });
+  voice(5, "unplayable");
+  await run(4999);
+  assert.deepEqual(steps(), [0, 1, 2, 3, 4]);
+  await run(1);
+  assert.deepEqual(steps(), [0, 1, 2, 3, 4, 5]);
+  // The last step hides the three buttons and its voice is still played.
+  assert.ok(auto.hidden && next.hidden && all.hidden);
+  shown(6, { voice: true });
+  assert.deepEqual(played("play").slice(-1), [6]);
+  voice(6, "blocked");
+  assert.equal(note(), "Trình duyệt chặn tiếng. Bấm ▶ để nghe.");
+  voice(6, "ended");
+  await run(60000);
+  assert.equal(requests.length, 6);
+  assert.equal(note(), "");
+
+  // Stopped: Tin tiếp shows one step and stays stopped, without sound.
+  open();
+  await press(next);
+  shown(1, { voice: true });
+  await run(60000);
+  assert.deepEqual(steps(), [0]);
+  assert.deepEqual(played("play"), []);
+  assert.equal(requests[0].options, undefined);
+  assert.equal(auto.textContent, "Tự chạy");
+
+  // Looking elsewhere pauses; Hiện hết stops and shows everything.
+  open();
+  await press(auto);
+  shown(1);
+  page.fromChat({ type: "lab-user" });
+  assert.equal(auto.textContent, "Tự chạy");
+  await run(60000);
+  assert.deepEqual(steps(), [0]);
+  await press(auto);
+  shown(2, { voice: true });
+  await run(500);
+  await press(all);
+  assert.deepEqual(played("pause"), [2]);
+  assert.equal(requests.at(-1).het, true);
+  await run(60000);
+  assert.equal(requests.length, 3);
+  assert.ok(auto.hidden);
+
+  // Pause while the request is on its way: that step shows and nothing follows.
+  open();
+  auto.onclick({ detail: 1, currentTarget: auto });
+  auto.onclick({ detail: 1, currentTarget: auto });
+  await run(0);
+  shown(1);
+  await run(60000);
+  assert.deepEqual(steps(), [0]);
+  assert.ok(sent.some(x => x[0] === "show"));
+
+  // A held Enter key cannot press the buttons again and again.
+  open();
+  let prevented = 0;
+  for (const button of [auto, next]) {
+    button.onkeydown({ key: "Enter", repeat: true, preventDefault: () => prevented++ });
+    button.onkeydown({ key: "Enter", repeat: false, preventDefault: () => prevented++ });
+  }
+  assert.equal(prevented, 2);
+
+  // A lost or silent server stops autorun and nothing is retried.
+  for (const name of ["NetworkError", "TimeoutError"]) {
+    open();
+    failure = name;
+    await press(auto);
+    assert.equal(note(), "Mất kết nối với Lab. Đã dừng tự chạy. Khi có kết nối, hãy bấm Tự chạy.");
+    assert.equal(auto.textContent, "Tự chạy");
+    await run(60000);
+    assert.equal(requests.length, 1);
+  }
+  open();
+  await press(auto);
+  shown(1);
+  page.offline();
+  assert.match(note(), /Đã dừng tự chạy/);
+  await run(60000);
+  assert.deepEqual(steps(), [0]);
+}

@@ -35,6 +35,7 @@ const S = {
   moc: query.has("moc") && /^\d+$/.test(query.get("moc")) ? Number(query.get("moc")) : null,
   selecting: null, ret: null, all: ui.get("all", false), loc: ui.get("loc", "all"), popOpen: false,
 };
+let scenario = null;        // Playback of a session opened from a file.
 const frames = new Map();   // role id -> iframe
 // Inspector image previews: tin.vN.part -> {state, view: "core@moc", tin, ban, phan, start, rev?, at?, url?, text?}.
 // Cleared on any change of version, mốc or open state; an image is drawn only under the same rule as records.
@@ -144,7 +145,7 @@ function renderRoles() {
     const protection = p.bao_ve ? (live ? " · được Safeguard bảo vệ" : role) : " · không được bảo vệ";
     const title = `Đóng vai ${p.ten}${protection}${count ? ` · ${count} tin chưa xem` : ""}`;
     return el("button", { type: "button", class: `role${on ? " on" : ""}`, "aria-pressed": String(on), dataset: { vai: pid },
-      title, "aria-label": title, onclick: () => showRole(pid) },
+      title, "aria-label": title, onclick: () => { if (pid !== S.vai) scenario?.pause(); showRole(pid); } },
     el("span", { class: `avatar ${pid}`, "aria-hidden": "true" }, p.ten.slice(0, 1).toUpperCase()),
     el("span", { class: "role-name" }, p.ten), live && p.bao_ve ? icon("shield", "được bảo vệ") : null,
     count ? el("span", { class: "unread-count", "aria-hidden": "true" }, count > 9 ? "9+" : String(count)) : null);
@@ -161,18 +162,32 @@ function sayViewing(text) {
 }
 
 // Show a played step. The role on screen stays when it takes part in the step's conversation. Otherwise the
-// page goes to A, the first member of both conversations, and stays there.
-function showStep({ tin, thu_hoi: recalled, hoi_thoai: conv }) {
+// page goes to A, the first member of both conversations, and stays there. Tells whether the screen changed.
+function showStep({ buoc, tin, thu_hoi: recalled, hoi_thoai: conv }) {
+  const before = `${S.vai} ${currentConv()}`;
   const role = C.roleForConv(convs(), conv, S.vai);
   if (role !== S.vai) {
     showRole(role, { quiet: true });
     sayViewing(`Đang xem vai ${nameOf(role)}`);
   }
   const frame = frameFor(S.vai);
-  const message = { type: "lab-scenario", tin, recalled, hoi_thoai: conv };
+  const message = { type: "lab-scenario", tin, recalled, hoi_thoai: conv, buoc };
   if (frame.dataset.ready === "1") post(frame, message);
   else frame._queued = message;
+  return before !== `${S.vai} ${conv || currentConv()}`;
 }
+
+// What autorun asks of the Chat frames. A voice message plays in the role on screen; stopping reaches every
+// frame, because the role may have changed meanwhile.
+const chatLink = {
+  show: showStep,
+  voice(action, { tin, buoc }) {
+    const message = { type: "lab-voice", action, tin, buoc };
+    if (action === "play") post(frameFor(S.vai), message);
+    else for (const frame of frames.values()) post(frame, message);
+  },
+  close() { for (const frame of frames.values()) post(frame, { type: "lab-close" }); },
+};
 
 function sendJump(pid, conv, tin) {
   const frame = frameFor(pid);
@@ -201,6 +216,7 @@ window.addEventListener("message", (event) => {
   else if (data.type === "lab-esc" && pid === S.vai) { if (S.ret) goBack(); }
   else if (data.type === "lab-quyen") accessNotice(data.pha);   // From any role: access is about to change, or did.
   else if (data.type === "lab-den-xong") jumpDone(pid, data);
+  else if (pid === S.vai && ["lab-shown", "lab-loaded", "lab-voice", "lab-user"].includes(data.type)) scenario?.fromChat(data);
 });
 
 // A role changes read access (permission or withdrawal). Hide everything derived from sources at once and keep it
@@ -549,6 +565,7 @@ async function pollCore() {
     if (!G.current("core", seq)) return;
     const message = error.name === "NetworkError" ? "Mất kết nối." : error.message;
     coreFailures++;
+    if (progressOffline()) scenario?.offline();
     if (progressOffline() && coreError !== message) {
       coreError = message;
       renderCore();
@@ -941,6 +958,7 @@ function postMoc() {
 
 function setView(view, { quiet = false } = {}) {
   const next = view === "dong" && overview() ? "dong" : "chat";
+  if (next === "dong") scenario?.pause();
   S.view = next;
   document.body.classList.toggle("view-dong", next === "dong");
   $("chatarea").hidden = next === "dong";
@@ -1415,6 +1433,7 @@ function expiryCheck() {
 function setOpen(open) {
   if (open === S.open) return;
   if (open && !coreShown()) return;
+  if (open && !WIDE.matches) scenario?.pause();   // The Inspector covers Chat on a narrow screen.
   S.open = open;
   // Closing forgets every image and ends every Inspector request and check (#9190); opening again draws nothing
   // derived until an index read after this moment.
@@ -1453,6 +1472,7 @@ function showMoc(moc) {
 }
 
 function goToSource(tin, key, ban = null) {
+  scenario?.pause();
   const conv = C.convOfTin(S.index, tin);
   const role = C.roleForConv(convs(), conv, S.vai);
   S.ret = { moc: S.moc, vai: S.vai, key, tin, ban, other: null };
@@ -1487,6 +1507,7 @@ function renderReturn() {
 function goBack() {
   const r = S.ret;
   if (!r) return;
+  scenario?.pause();
   S.ret = null;
   if (r.vai !== S.vai) showRole(r.vai, { quiet: true });
   setOpen(true);
@@ -1559,7 +1580,10 @@ $("latest").addEventListener("click", () => { const last = eventsShown().at(-1);
 $("allev").checked = S.all;
 $("allev").addEventListener("change", (e) => { S.all = e.target.checked; ui.set("all", S.all); renderTimeline(); renderDong(); });
 WIDE.addEventListener("change", () => { syncActive(); renderInspector(); renderReturn(); });
-document.addEventListener("visibilitychange", syncActive);
+document.addEventListener("visibilitychange", () => {
+  syncActive();
+  if (document.visibilityState !== "visible") scenario?.pause();
+});
 
 async function start() {
   try {
@@ -1581,7 +1605,7 @@ async function start() {
   $("smeta").textContent = `${n} người${h ? ` · ${h} hội thoại` : ""}${p.phien_cu ? " · phiên cũ" : ""}`;
   if (!S.vai || !S.lab.vai[S.vai]) S.vai = S.lab.nguoi.find((x) => S.lab.vai[x.id])?.id || Object.keys(S.lab.vai)[0];
   applyCore(S.lab.core);
-  setupScenario(SID, S.lab, showStep);
+  scenario = setupScenario(SID, S.lab, chatLink);
   if (!coreShown()) { S.open = false; S.view = "chat"; }
   setView(S.view, { quiet: true });
   renderCore();
