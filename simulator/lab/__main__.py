@@ -16,6 +16,7 @@ import sys
 
 from simulator.lab.core_runs import NORMAL, TEST
 from simulator.lab.server import serve
+from simulator.lab.store_lock import StoreBusy, StoreLock
 
 
 def operator_key(db: Path) -> str:
@@ -40,8 +41,14 @@ def main(argv=None):
                         help="technical check mode with two labelled test processors; never a real Core")
     args = parser.parse_args(argv)
     Path(args.db).parent.mkdir(parents=True, exist_ok=True)
+    try:
+        lock = StoreLock(args.db)       # Before the key file and the database are written.
+    except StoreBusy as exc:
+        print(exc, file=sys.stderr, flush=True)
+        return 1
     key = operator_key(Path(args.db))
-    lab, httpd = serve(args.db, port=args.port, mode=TEST if args.kiem_thu else NORMAL, operator_key=key)
+    lab, httpd = serve(args.db, port=args.port, mode=TEST if args.kiem_thu else NORMAL, operator_key=key,
+                       store_lock=lock)
     address = f"http://127.0.0.1:{httpd.server_address[1]}/"
     print(f"Safeguard Lab đang chạy: {address}", flush=True)
     print(f"Mở đường dẫn điều khiển một lần trên trình duyệt: {address}?dk={key}", flush=True)
@@ -63,4 +70,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

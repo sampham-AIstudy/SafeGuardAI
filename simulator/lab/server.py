@@ -35,6 +35,7 @@ from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions
 from simulator.lab.metrics import percentiles
 from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief
+from simulator.lab.store_lock import StoreLock
 from simulator.messaging import protocol
 
 STATIC = Path(__file__).with_name("static")
@@ -58,7 +59,8 @@ class Lab:
     """Guard all live sessions and tick state with store.lock."""
 
     def __init__(self, db_path: str, run_clock: bool = True, mode: str = NORMAL, hooks: dict | None = None,
-                 operator_key: str | None = None):
+                 operator_key: str | None = None, store_lock: StoreLock | None = None):
+        self.store_lock = store_lock or StoreLock(db_path)     # Before the first write. Raises StoreBusy.
         self.store = Store(db_path)
         self.lock = self.store.lock
         self.sessions: dict[str, Session] = {}
@@ -82,6 +84,7 @@ class Lab:
             self.clock.join(timeout=2)
         with self.lock:
             self.store.close()
+        self.store_lock.release()
 
     def sweep_uploads(self) -> None:
         """Drop bytes written for a file that never became a session, unless something else uses them now."""
@@ -1219,10 +1222,10 @@ def _decode_files(value, max_files: int = protocol.MAX_FILES_PER_MESSAGE) -> lis
 
 
 def serve(db_path: str, host: str = "127.0.0.1", port: int = 8765, *, run_clock: bool = True, mode: str = NORMAL,
-          operator_key: str | None = None, hooks: dict | None = None):
+          operator_key: str | None = None, hooks: dict | None = None, store_lock: StoreLock | None = None):
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise SystemExit("Listen on loopback only (127.0.0.1).")
-    lab = Lab(db_path, run_clock=run_clock, mode=mode, hooks=hooks, operator_key=operator_key)
+    lab = Lab(db_path, run_clock=run_clock, mode=mode, hooks=hooks, operator_key=operator_key, store_lock=store_lock)
     handler = type("BoundHandler", (Handler,), {"lab": lab})
     try:
         httpd = ThreadingHTTPServer((host, port), handler)
