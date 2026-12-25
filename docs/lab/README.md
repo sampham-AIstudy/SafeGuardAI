@@ -11,13 +11,14 @@ Dùng phần này để thấy lại các phiên cũ. Gõ `127.0.0.1:8782` vào 
 Nếu không mở được, từ gốc kho chạy:
 
 ```bash
-cd .local/lab-thu-m18/57cda2f
+cd .local/lab-thu-m18/4d522e1
 python3 -B -m simulator.lab --port 8782 --db ../lab.sqlite3
 ```
 
-- Bản này là `57cda2f`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
+- Bản này là `4d522e1`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
 - Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ. Lab đang chạy nền thì đường dẫn nằm trong những dòng đầu của `.local/lab-thu-m18/may-chu.log`. Không gửi đường dẫn này cho ai.
-- **Không chạy lệnh này khi Lab đang mở.** Bản `57cda2f` chưa chặn mở trùng: máy chủ thứ hai sẽ tự sang cổng khác và ghi vào cùng kho phiên, một bên có thể báo lỗi và hiện hội thoại cũ. Mã hiện tại cũng không nhận ra bản cũ đang chạy, nên khi bản cũ còn mở thì đừng chạy mã mới trên kho này.
+- Lỡ chạy lệnh này khi Lab đang mở thì không sao: máy chủ thứ hai báo lý do rồi thoát, không ghi gì.
+- **Không chạy lại bản cũ `57cda2f` trên kho này khi Lab đang mở.** Bản cũ không có khóa chống mở trùng nên vẫn ghi được vào kho. Bản sao kho trước khi chuyển nằm ở `.local/lab-thu-m18/sao-luu-2026-12-25`.
 
 ## Chạy Lab mới
 
