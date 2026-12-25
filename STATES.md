@@ -8,7 +8,7 @@ Messages đã xong đến `M18` ở `57cda2f` cho giai đoạn chưa có Core (#
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `S1` `S2` `S3` `T1` `T2`: [năm việc nặng của phần nền Sessions](TASKS.md#lab--sessions) | Chủ dự án duyệt (#10405), đã giao | Engineer sửa, Reviewer kiểm lại | Engineer báo kết quả |
+| `S1` `S2` `S3` `T1` `T2`: [năm việc nặng của phần nền Sessions](TASKS.md#lab--sessions) | `S3`, `T1`, `T2` đạt ở `ce69f61`. `S1`, `S2` chưa đạt: ổ đĩa đầy làm mất tin đã báo "Đã gửi", Core dừng im lặng khi ghi hỏng, Core nhận tệp đính kèm đã bị đổi (#10413) | Engineer sửa lượt hai, Reviewer kiểm lại | Engineer báo kết quả |
 
 ## Từng phần đang ở đâu
 
@@ -26,7 +26,7 @@ Thứ tự làm là Sessions, Evaluations rồi Core (#9474). [Cách chia các p
 - Gán nhãn từng tin đã dừng, chỉ làm lại khi chủ dự án yêu cầu (#9879).
 - GitHub đang ở `6df2e95`, kho công khai và chưa có tệp giấy phép. Các commit sau đó chỉ có trên máy này. Team chỉ push khi chủ dự án yêu cầu. Việc xem lại công khai, giấy phép và điều khoản (#9676) chưa làm.
 - Chưa quyết việc nới giới hạn cho bộ dữ liệu có lời người thật (#9752). Đến khi quyết, Lead đặt mức chỉ xem mẫu đã công bố và cấu trúc.
-- Sessions chính của chủ dự án dùng cổng 8782 (#10405), chạy từ `.local/lab-thu-m18/57cda2f`, lưu phiên ở `.local/lab-thu-m18`. Lab đang chạy theo OpenBot, OpenBot khởi động lại thì phải bật lại. [Cách mở lại](docs/lab/README.md#mở-lại-lab-đang-dùng).
+- Sessions chính của chủ dự án dùng cổng 8782 (#10405), chạy từ `.local/lab-thu-m18/57cda2f`, lưu phiên ở `.local/lab-thu-m18`. Lab đang chạy theo OpenBot, OpenBot khởi động lại thì phải bật lại. [Cách mở lại](docs/lab/README.md#mở-lại-lab-đang-dùng). Bản này cũng có lỗi mất tin khi ổ đĩa đầy; chưa thay bằng `ce69f61`.
 - Bản cũ ở cổng 8780 (`.local/lab-thu-ma/c60483a`, phiên ở `.local/lab-thu-nguoi-dung`) đã tắt và được thay. Không xóa hai chỗ này.
 - Bản mới cho chủ dự án thử (#10313) dùng cổng 8781, chạy từ `.local/lab-thu-moi/9e6945d`, lưu phiên ở `.local/lab-thu-moi`. Bản cùng mã ở cổng 8782 có bộ thử để xem Inspector đã tắt theo yêu cầu (#10328), lưu phiên ở `.local/lab-thu-moi/inspector`. Cả hai tách hẳn khỏi bản cổng 8780. Không xóa khi chưa hỏi.
 - Bản cổng 8782 dùng chung khóa điều khiển với bản cổng 8781 để mở được cả hai trong một trình duyệt.
