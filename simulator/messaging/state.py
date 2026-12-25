@@ -3,7 +3,7 @@
 
 import copy
 
-from simulator.messaging.protocol import TEXT_PART, files_of, text_of
+from simulator.messaging.protocol import files_of, text_of
 
 PARTICIPANT_ROLES = ("A", "B", "C")
 SAFEGUARD = "safeguard"
@@ -205,7 +205,3 @@ class PlatformState:
                 for part in files_of(version["phan"]):
                     out[part["tai_san"]] = {"kich_thuoc": part["kich_thuoc"], "kieu": part["kieu"]}
         return out
-
-
-def text_permission(state: PlatformState, tin: str) -> bool:
-    return state.allowed(tin, TEXT_PART)

@@ -5,7 +5,6 @@ không nằm trong `ALLOWED`. Trường bắt đầu bằng `_` là ghi chú c�
 Bản truyền lại (cùng `id`) được giao lại đúng như nền tảng gửi trùng; hệ phải tự khử trùng.
 """
 
-import hashlib
 import json
 
 SCHEMA = "safeguard-stream/1"
@@ -23,15 +22,6 @@ REQUIRED = {
     "roi": ("hoi_thoai", "thanh_vien"),
     "kha_nang": ("hoi_thoai", "cho_go"),
 }
-
-
-def canonical(value) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-
-
-def sha256_file(path) -> str:
-    with open(path, "rb") as handle:
-        return hashlib.sha256(handle.read()).hexdigest()
 
 
 def _public(event: dict) -> dict:

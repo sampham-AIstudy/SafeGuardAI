@@ -236,10 +236,6 @@ class Engine:
             new_rows.extend(item_rows)
         return new_rows
 
-    def run_until(self, end: int) -> None:
-        while self.next_tick < end:
-            self.step()
-
     # State access
     def display_state(self, record: dict, final: bool = False) -> dict:
         """Use the same end-of-turn display rules as execute."""
