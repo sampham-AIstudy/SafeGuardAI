@@ -16,7 +16,7 @@ for (const found of [{ luu: "o_day" }, { luu: "khac" }, { dong_ho: "loi" }]) {
   assert.doesNotMatch(C.faultLines({ su_co: found })[0], /Error|disk|full|o_day|khac/);
 }
 assert.equal(C.chatProgress({ su_co: { luu: "o_day" } }, false).noCore, true);
-for (const why of ["chieu", "vet", "ban_ghi", "thu_tu"]) {
+for (const why of ["chieu", "vet", "ban_ghi", "thu_tu", "tep"]) {
   assert.match(C.faultLines({ su_co: { lech: why } })[0], /đã lệch.*dừng phân tích/);
 }
 assert.equal(C.progressText({ trang_thai: "lech" }, []), "dừng: dữ liệu lệch");

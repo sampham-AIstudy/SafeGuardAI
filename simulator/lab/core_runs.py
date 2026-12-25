@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 
 from simulator.lab.lab_thu import LABEL as TEST_LABEL, TestProcessor
 from simulator.lab.session import SAFEGUARD, Refused, _dumps, store_fault
+from simulator.messaging import protocol
 from simulator.messaging.state import PlatformState
 
 CORE_KINDS = ("mo_hoi_thoai", "tin", "sua", "thu_hoi_tin", "quyen")
@@ -494,7 +495,8 @@ class Runs:
         """Why this session must not be analysed, or None. Decided once, when it is loaded or first used."""
         if session.id not in self.diverged:
             self.diverged[session.id] = session.diverged or self._changed_since_read(session)
-        return self.diverged[session.id]
+        # Attachment bytes can be changed, and repaired by sending the file again, at any time: not remembered.
+        return self.diverged[session.id] or ("tep" if "hong" in session.byte_problems().values() else None)
 
     def _changed_since_read(self, session) -> str | None:
         """A change made to every copy of the history passes the load checks. It still differs from what a
@@ -674,14 +676,18 @@ class Runs:
                         self.active.pop(key)
                         self.threads.pop(key, None)
                         return
+                    diverged = self.divergence(session)
                     try:
-                        self._commit(session, core, moc, ctx, prepared, result, error)
+                        if diverged:     # Found while the step ran: nothing it concluded is recorded.
+                            self._abandon(sid, core, moc, ctx)
+                        else:
+                            self._commit(session, core, moc, ctx, prepared, result, error)
                     except STORE_ERRORS as exc:
                         self._fault(self.run_faults, sid, exc)
                     else:
                         self.run_faults.pop(sid, None)
                         self.active.pop(key)
-                        if error:
+                        if error or diverged:
                             self.threads.pop(key, None)
                             return
                         break
@@ -720,21 +726,38 @@ class Runs:
                              None, _dumps(missing), _dumps(changed), "[]", "{}", "[]", None, 0))
 
         def read_file(tin, ban, code):
+            def gone():
+                return (_reason(memory.denied, tin, code)
+                        or _reason(hidden_now(session.safeguard_platform()), tin, code))
+
             with self.lock:
                 if self.stop.is_set():
                     raise RuntimeError("Lab đang dừng")
                 entry = next((m for m in view if m["tin"] == tin and m.get("ban") == ban), None)
                 part = next((p for p in (entry or {}).get("phan", []) if p["ma"] == code and "an" not in p), None)
-                log = {"tin": tin, "ban": ban, "phan": code}
-                if (part is None or "tai_san" not in part
-                        or _reason(memory.denied, tin, code) or _reason(hidden_now(session.safeguard_platform()), tin, code)):
+                if part is None or "tai_san" not in part or gone():
                     return None
                 data = session._blob(part["tai_san"])
-                memory.files.append({**log, "ket_qua": "ok" if data is not None else "thieu_byte"})
-                return data
+            # Check the very bytes about to be handed over. Outside the lock: a large file takes a while to hash.
+            changed = data is not None and protocol.sha256(data) != part["tai_san"]
+            with self.lock:
+                if gone():
+                    return None
+                if changed:
+                    session.byte_state[part["tai_san"]] = "hong"      # The session now counts as diverged.
+                memory.files.append({"tin": tin, "ban": ban, "phan": code, "ket_qua":
+                                     "sai_bam" if changed else "thieu_byte" if data is None else "ok"})
+                return None if changed else data
 
         ctx = StepContext(step, copy.deepcopy(event), copy.deepcopy(view), conversations, memory, read_file)
         return ctx, {"platform": {v: k for k, v in order.items()}, "che_do": mode, "dau_vao": record, "lan_chon": selected["so"]}
+
+    def _abandon(self, sid, core, moc, ctx) -> None:
+        """Leave the step unfinished, keeping what it asked to read."""
+        with self.store.write():
+            self.db.execute("UPDATE core_buoc SET trang_thai='bo_do', xong=?, doc_tep=? "
+                            "WHERE phien=? AND core=? AND moc=?",
+                            (time.time_ns(), _dumps(ctx.nho.files), sid, core, moc))
 
     def _commit(self, session, core, moc, ctx, prepared, result, error) -> None:
         sid, now = session.id, time.time_ns()

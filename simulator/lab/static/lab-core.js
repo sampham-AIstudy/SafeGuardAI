@@ -561,6 +561,7 @@ const LabCore = (() => {
     vet: "vết giao dữ liệu đã lưu không khớp với lịch sử",
     ban_ghi: "nội dung đang lưu khác nội dung Core đã nhận trước đó",
     thu_tu: "lịch sử bị thiếu hoặc lẫn sự kiện",
+    tep: "một tệp đính kèm trong kho đã bị đổi, Lab không giao nội dung đó cho Core",
   };
   function faultLines(block) {
     const found = block?.su_co || {};
