@@ -1,4 +1,4 @@
-"""S1: attachment bytes that were changed in the store are never handed to a Core.
+"""S1, T5: attachment bytes that were changed in the store are never handed to a Core.
 
     python3 -m unittest simulator.lab.test_s1_tep -v
 """
@@ -7,14 +7,16 @@ import hashlib
 import json
 import time
 import unittest
+from unittest import mock
 
+from simulator.lab.lab_thu import TestProcessor
 from simulator.lab.test_core_runs import H1, PNG, Base
 
 PHOTO = [{"ten": "a.png", "du_lieu": PNG, "nguon": None}]
 CHANGED = PNG[:-1] + b"X"
 
 
-class ChangedAttachment(Base):
+class AttachmentBase(Base):
     def rows(self, sql, *args):
         with self.lab.lock:
             return self.lab.store.db.execute(sql, args).fetchall()
@@ -60,6 +62,48 @@ class ChangedAttachment(Base):
         self.change()
         self.holds.release("thu-a", 3)
         self.idle(s)
+
+
+class ChangedAttachment(AttachmentBase):
+    def handed(self):
+        """Every answer doc_tep gave to a processor: the hash of the bytes, or None. The stored step records are
+        not enough: a step that finds changed bytes is left unfinished, so they look the same either way."""
+        answers, step = [], TestProcessor.step
+
+        def watch(processor, ctx):
+            read = ctx.doc_tep
+
+            def doc_tep(*part):
+                data = read(*part)
+                answers.append(None if data is None else hashlib.sha256(data).hexdigest())
+                return data
+
+            ctx.doc_tep = doc_tep
+            return step(processor, ctx)
+
+        patch = mock.patch.object(TestProcessor, "step", watch)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return answers
+
+    def test_a_processor_never_receives_changed_bytes(self):
+        handed = self.handed()
+        s = self.start()
+        self.send_and_change_before_the_read(s)
+        self.assertEqual(handed, [None])
+
+    def test_a_version_chosen_after_an_unnoticed_change_never_receives_changed_bytes(self):
+        handed, original = self.handed(), hashlib.sha256(PNG).hexdigest()
+        s = self.start()
+        self.send(s, "A", "ảnh", files=PHOTO)
+        self.idle(s)
+        self.assertEqual(handed, [original])
+        self.change()                          # Nothing has read the file since, so nothing knows.
+        self.assertEqual(self.faults(s), {})
+        self.select(s, "thu-b")                # Reads the whole history again, the file included.
+        self.idle(s)
+        self.assertEqual(handed, [original, None])
+        self.assertEqual(self.faults(s), {"su_co": {"lech": "tep"}})
 
     def test_changed_while_running_the_version_gets_nothing_and_stops(self):
         s = self.start()
