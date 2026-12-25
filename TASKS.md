@@ -2,7 +2,7 @@
 
 Cập nhật: 25/12/2026, Research Lead. Đây là nơi duy nhất giữ các vấn đề chưa xử lý để làm dần (#10071). [Trạng thái](STATES.md) chỉ ghi việc đang làm và giới hạn đang có hiệu lực.
 
-**Đợt sửa lỗi Messages (#10113) đã xong.** Chủ dự án đã thử bản đầu của `M9` và `M10`, chưa thấy chỗ nào chưa ổn (#10331). Đang làm `M16`, `M17` và `M18` (#10331). Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
+**Đợt sửa lỗi Messages (#10113) đã xong.** Chủ dự án đã thử bản đầu của `M9` và `M10`, chưa thấy chỗ nào chưa ổn (#10331). `M16`, `M17` và `M18` (#10331) cũng đã xong, `M18` chờ chủ dự án thử. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
 
 ## Cách dùng
 
@@ -28,11 +28,11 @@ Cập nhật: 25/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 
 | Phần | Số việc | Nặng | Xong |
 |---|---:|---:|---:|
-| Lab › Sessions | 43 | 9 | 14 |
+| Lab › Sessions | 43 | 9 | 15 |
 | Lab › Evaluations | 15 | 4 | 0 |
 | Core | 8 | 1 | 0 |
 | Việc chung của dự án | 4 | 1 | 1 |
-| **Tổng** | **70** | **15** | **15** |
+| **Tổng** | **70** | **15** | **16** |
 
 ## Lab › Sessions
 
@@ -58,7 +58,7 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Messages | [M17](docs/audit-2026-12-24.md#m17) | Dạng giờ cho biết phiên gõ tay hay phiên mở từ tệp | Nhẹ* | Xong trước khi đo Core | Xong (`cd38787`, #10351), còn dấu hiệu khác ghi ở mục chi tiết |
 | Messages | [D2](docs/audit-2026-12-24.md#d2) | Tên trên màn hình chưa theo cách chia mới | Nhẹ* | Chủ dự án duyệt tên | Chờ |
 | Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Xong bản đầu (`78e94bf`, `2130a64`, `10e5e4b`, `d66083a`), phần còn lại ở `M18` |
-| Messages | [M18](docs/audit-2026-12-24.md#m18) | Tệp hội thoại chưa có ảnh, ghi âm, ba người và tự chạy | Thiếu | `M16`, `M17` | Đang làm, Engineer sửa đợt cuối. Reviewer đã chấp nhận `81b21af` (#10377) |
+| Messages | [M18](docs/audit-2026-12-24.md#m18) | Tệp hội thoại chưa có ảnh, ghi âm, ba người và tự chạy | Thiếu | `M16`, `M17` | Xong (`81b21af`, `57cda2f`, #10377, #10393), chờ chủ dự án thử |
 | Messages | [M19](docs/audit-2026-12-24.md#m19) | Các giới hạn hiếm gặp khi lưu và diễn tệp | Nhẹ | Không | Chờ |
 | Inspector | [I3](docs/audit-2026-12-24.md#i3) | Có loại lỗi của Core không hiện ở Inspector | Vừa | Không | Chờ |
 | Inspector | [I6](docs/audit-2026-12-24.md#i6) | Còn từ khó hiểu | Nhẹ | Không | Chờ |

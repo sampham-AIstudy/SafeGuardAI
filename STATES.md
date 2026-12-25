@@ -8,8 +8,8 @@ Cập nhật: 25/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M18`: [ảnh, ghi âm, ba người và tự chạy](docs/audit-2026-12-24.md#m18) | Reviewer chấp nhận `81b21af` (#10377). Danh sách cuộc còn hiện sai giờ ở phiên ba người (#10375) | Engineer | Bản sửa, rồi Designer và Reviewer kiểm lại trước khi mời chủ dự án thử |
-| `M9` `M10`: [lưu rồi diễn lại](docs/audit-2026-12-24.md#m9) | Bản đầu xong ở `d66083a`. Chủ dự án đã thử, chưa thấy chỗ nào chưa ổn (#10331) | Lead | Chủ dự án trả lời có dùng bản cổng 8781 thay bản cũ không |
+| `M18`: [ảnh, ghi âm, ba người và tự chạy](docs/audit-2026-12-24.md#m18) | Xong ở `57cda2f`, Reviewer chấp nhận và đồng ý mời thử (#10393). Designer chưa xem lại đợt sửa cuối | Lead | Chủ dự án thử bản ở cổng 8782 |
+| `M9` `M10`: [lưu rồi diễn lại](docs/audit-2026-12-24.md#m9) | Bản đầu xong ở `d66083a`. Chủ dự án đã thử, chưa thấy chỗ nào chưa ổn (#10331) | Lead | Chủ dự án trả lời có dùng bản mới thay bản cũ không |
 
 ## Từng phần đang ở đâu
 
@@ -29,3 +29,4 @@ Thứ tự làm là Sessions, Evaluations rồi Core (#9474). [Cách chia các p
 - Chưa quyết việc nới giới hạn cho bộ dữ liệu có lời người thật (#9752). Đến khi quyết, Lead đặt mức chỉ xem mẫu đã công bố và cấu trúc.
 - Sessions của chủ dự án dùng cổng 8780, chạy từ `.local/lab-thu-ma/c60483a`, lưu phiên ở `.local/lab-thu-nguoi-dung`. Lúc kiểm 24/12 nó đang tắt. Bốn phiên thử cũ và các bản sao của chúng đã xóa theo yêu cầu (#10206), lần mở sau bắt đầu với danh sách trống. Không xóa hai chỗ này. [Cách mở lại](docs/lab/README.md#mở-lại-lab-đang-dùng).
 - Bản mới cho chủ dự án thử (#10313) dùng cổng 8781, chạy từ `.local/lab-thu-moi/9e6945d`, lưu phiên ở `.local/lab-thu-moi`. Bản cùng mã ở cổng 8782 có bộ thử để xem Inspector đã tắt theo yêu cầu (#10328), lưu phiên ở `.local/lab-thu-moi/inspector`. Cả hai tách hẳn khỏi bản cổng 8780. Không xóa khi chưa hỏi.
+- Bản có `M16` đến `M18` cho chủ dự án thử dùng cổng 8782, chạy từ `.local/lab-thu-m18/57cda2f`, lưu phiên ở `.local/lab-thu-m18`. Nó dùng chung khóa điều khiển với bản cổng 8781 để mở được cả hai trong một trình duyệt. Không xóa khi chưa hỏi.
