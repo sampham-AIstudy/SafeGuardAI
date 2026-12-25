@@ -90,6 +90,11 @@ assert.equal(r.nhan, "Đã nhận (tab nền)");
 r = C.receiptText({ ban: 2, luu: 5, nhan: { wall: 6, hien_thi: "visible" }, doc: { wall: 7, hien_thi: "visible" } }, "Mây", clock);
 assert.equal(r.nhan, "Đã xem");
 assert.match(r.chi_tiet, /không chắc là Mây đã đọc/);
+// Sessions played from a file show story time, so receipts leave the machine times out.
+const untimed = C.receiptText({ ban: 1, luu: 5, nhan: { wall: 6, hien_thi: "visible" }, doc: { wall: 7, hien_thi: "visible" } }, "Mây", null);
+assert.equal(untimed.nhan, "Đã xem");
+assert.doesNotMatch(untimed.chi_tiet, / lúc /);
+assert.match(untimed.chi_tiet, /^Máy chủ đã lưu bản 1\. Ứng dụng của Mây đã nhận bản này\. /);
 r = C.receiptText({ ban: 2, luu: 5, ban_cu: { ban: 1, muc: "doc" } }, "Mây", clock);
 assert.equal(r.nhan, "Đã gửi");
 assert.equal(r.ban_cu, "bản 1 đã xem");

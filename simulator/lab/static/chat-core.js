@@ -54,17 +54,18 @@ var ChatCore = (function () {
   // Show outgoing status only to the extent supported by receipts.
   function receiptText(view, peer, clock) {
     if (!view) return null;
-    const lines = [`Máy chủ đã lưu bản ${view.ban} lúc ${clock(view.luu)}.`];
+    const at = (wall) => (clock ? ` lúc ${clock(wall)}` : "");   // Without a clock the times are left out.
+    const lines = [`Máy chủ đã lưu bản ${view.ban}${at(view.luu)}.`];
     let label = "Đã gửi", level = "gui";
     if (view.nhan) {
       label = view.nhan.hien_thi === "hidden" ? "Đã nhận (tab nền)" : "Đã nhận";
       level = "nhan";
-      lines.push(`Ứng dụng của ${peer} đã nhận bản này lúc ${clock(view.nhan.wall)}${view.nhan.hien_thi === "hidden" ? ", khi tab đang ở nền" : ""}.`);
+      lines.push(`Ứng dụng của ${peer} đã nhận bản này${at(view.nhan.wall)}${view.nhan.hien_thi === "hidden" ? ", khi tab đang ở nền" : ""}.`);
     }
     if (view.doc) {
       label = "Đã xem";
       level = "doc";
-      lines.push(`Bong bóng bản này đã vào vùng nhìn của tab đang hiện của ${peer} lúc ${clock(view.doc.wall)}. Điều này không chắc là ${peer} đã đọc.`);
+      lines.push(`Bong bóng bản này đã vào vùng nhìn của tab đang hiện của ${peer}${at(view.doc.wall)}. Điều này không chắc là ${peer} đã đọc.`);
     }
     if (!view.nhan && !view.doc) lines.push(`Chưa có ứng dụng nào của ${peer} báo đã nhận (cửa sổ đóng, mất mạng hoặc chưa tới lượt hỏi tin).`);
     if (view.ban_cu) lines.push(`Bản ${view.ban_cu.ban} trước khi sửa: ${view.ban_cu.muc === "doc" ? "đã xem" : "đã nhận"}.`);

@@ -376,6 +376,8 @@ def _conversation_item(session: Session, conv: dict, me: str, all_messages: dict
                    "chu": None if last["thu_hoi"] else protocol.text_of(parts),
                    "tep": [] if last["thu_hoi"] else [{"dang": f["dang"], "ten": f["ten"], "nguon": f.get("nguon")}
                                                       for f in protocol.files_of(parts)]}
+        if session.playback:
+            preview["luc"] = session.event_time[last["ban"][0]["id"]]
     unread = sum(1 for m in items if m["nguoi_gui"] == peer and not m["thu_hoi"]
                  and session.platform.receipt(m["tin"], me, "doc", m["ban"][-1]["ban"]) is None)
     # Pending peer messages provide IDs and versions only.
@@ -446,6 +448,8 @@ def chat_state(session: Session, me: str, token: str = "", conv: str | None = No
            "tinh_nang": {k: v for k, v in session.rules.items() if isinstance(v, bool)}}
     if session.playback:
         out["dang_phat"] = session.playback.pending
+        # The story's day, like a phone's date: the list shows the date of anything older.
+        out["ngay_truyen"] = max(session.event_time.values(), default="")[:10]
     if session.v3:
         out["hoi_thoai"] = conv
         out["cac_hoi_thoai"] = [_conversation_item(session, c, me, all_messages) for c in session.conversations_of(me)]

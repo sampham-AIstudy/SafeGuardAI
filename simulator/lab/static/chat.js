@@ -79,6 +79,18 @@ function messageClock(m) {
   return m.luc ? m.luc.slice(11, 16) : fmtClock(m.wall);
 }
 
+// Beside story time the list shows story time too, and the date once it is older than the story's day.
+function listClock(last) {
+  if (!last) return "";
+  if (!last.luc) return fmtClock(last.wall);
+  return last.luc.slice(0, 10) === state.ngay_truyen ? last.luc.slice(11, 16) : `${last.luc.slice(8, 10)}/${last.luc.slice(5, 7)}`;
+}
+
+// A voice file is named by the machine clock at recording. Beside story time only its kind is shown.
+function shownName(part) {
+  return part.nguon === "ghi_am" && state?.dang_phat !== undefined ? "Tin thoại" : part.ten;
+}
+
 function fmtClockSec(ns) {
   if (!ns) return "?";
   return new Date(Number(ns) / 1e6).toLocaleTimeString("vi-VN", { hour12: false });
@@ -133,7 +145,7 @@ async function refresh() {
   document.getElementById("clock").textContent = labCore ? `nhịp ${state.nhip}` : "";
   if (initial) restoreDraft(conv);
   const left = closeRecalled();
-  const signature = JSON.stringify([state.dang_phat, state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
+  const signature = JSON.stringify([state.dang_phat, state.ngay_truyen, state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
   if (signature !== lastSignature) {
     lastSignature = signature;
     render();
@@ -404,7 +416,7 @@ function renderConversations() {
       el("span", { class: "conv-name" }, el("b", {}, c.ban.ten)),
       el("span", { class: "conv-preview" }, glyphText(ChatCore.conversationPreview(c, state.toi.id)))),
     el("span", { class: "conv-side" },
-      el("span", { class: "time" }, c.tin_cuoi ? fmtClock(c.tin_cuoi.wall) : ""),
+      el("span", { class: "time" }, listClock(c.tin_cuoi)),
       c.canh_bao ? el("span", { class: "warn", title: "Safeguard đang có cảnh báo cho bạn trong hội thoại này" }, icon("alert", "Có cảnh báo") || "!") : null,
       c.cau_hoi ? el("span", { class: "ask", title: "Safeguard cần làm rõ thông tin trong hội thoại này" }, icon("help", "Cần làm rõ") || "?") : null,
       unread ? el("span", { class: "dot-count", title: `${c.chua_xem} tin chưa xem` }, String(c.chua_xem)) : null));
@@ -738,13 +750,13 @@ function fileCard(part, note) {
   if (part.byte_loi) {
     return el("div", { class: "file-card broken", title: "Máy chủ không còn byte đúng của tệp này" },
       el("span", { class: `file-icon ${part.dang}` }, "!"),
-      el("span", { class: "file-meta" }, el("span", { class: "file-name" }, part.ten),
+      el("span", { class: "file-meta" }, el("span", { class: "file-name" }, shownName(part)),
         el("span", { class: "small" }, `${fmtSize(part.kich_thuoc)} · ${part.byte_loi === "thieu" ? "không còn dữ liệu trong kho" : "dữ liệu trong kho bị hỏng"}`)));
   }
   const icon = part.dang === "pdf" ? "PDF" : (part.ten.split(".").pop() || "tệp").slice(0, 4).toUpperCase();
-  return el("a", { class: "file-card", href: `${part.url}&tai=1`, download: part.ten, title: `Tải ${part.ten}` },
+  return el("a", { class: "file-card", href: `${part.url}&tai=1`, download: part.ten, title: `Tải ${shownName(part)}` },
     el("span", { class: `file-icon ${part.dang}` }, icon),
-    el("span", { class: "file-meta" }, el("span", { class: "file-name" }, part.ten),
+    el("span", { class: "file-meta" }, el("span", { class: "file-name" }, shownName(part)),
       el("span", { class: "small" }, `${fmtSize(part.kich_thuoc)} · Tải về`),
       note ? el("span", { class: "small muted" }, note) : null));
 }
@@ -756,7 +768,7 @@ function mediaNode(part) {
   if (mediaNodes.has(part.url)) return mediaNodes.get(part.url);
   const tag = part.dang === "video" ? "video" : "audio";
   const voice = part.nguon === "ghi_am";
-  const player = el(tag, { controls: true, preload: "metadata", src: part.url, playsinline: tag === "video", title: part.ten });
+  const player = el(tag, { controls: true, preload: "metadata", src: part.url, playsinline: tag === "video", title: shownName(part) });
   if (voice) ChatCore.measureVoice(player);
   if (player.canPlayType(part.kieu) === "") {
     const card = fileCard(part, "Trình duyệt này không phát được định dạng này");
@@ -832,7 +844,8 @@ function bubbleBody(m) {
 
 function receiptNode(m) {
   if (!m.bien_nhan) return null;
-  const r = ChatCore.receiptText(m.bien_nhan, state.ban.ten, fmtClockSec);
+  // A session played from a file shows story time, so the machine times of receipts are left out.
+  const r = ChatCore.receiptText(m.bien_nhan, state.ban.ten, state.dang_phat === undefined ? fmtClockSec : null);
   return el("button", { type: "button", class: `receipt ${r.muc}`, title: r.chi_tiet, onclick: () => toast(r.chi_tiet, "info") },
     icon(r.muc === "gui" ? "check" : "doubleCheck") || (r.muc === "gui" ? "✓ " : "✓✓ "), r.nhan, r.ban_cu ? el("span", { class: "muted" }, ` · ${r.ban_cu}`) : null);
 }
@@ -1117,7 +1130,8 @@ function canForward(m) {
 
 function partPreview(p) {
   if (p.loai === "chu") return p.noi_dung.length > 90 ? p.noi_dung.slice(0, 89) + "…" : p.noi_dung;
-  return `${p.ten} · ${fmtSize(p.kich_thuoc)}`;
+  const name = shownName(p);
+  return name === p.ten ? `${p.ten} · ${fmtSize(p.kich_thuoc)}` : fmtSize(p.kich_thuoc);   // The label already says voice.
 }
 
 // Choose the destination and exact parts to copy. If the source version changes,

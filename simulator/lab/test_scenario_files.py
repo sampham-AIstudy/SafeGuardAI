@@ -212,6 +212,30 @@ class Files(HttpBase):
         self.post(play["B"], "gui", noi_dung="Tiếp nhé")
         self.assertEqual(len(unpack(self.save(again))[0]["su_kien"]), 8)
 
+    def test_chat_of_a_session_from_a_file_carries_story_times_for_the_list(self):
+        sid, chat = self.three_person_session()
+        typed = self.ok(chat["A"] + "/trang_thai")
+        self.assertNotIn("ngay_truyen", typed)
+        self.assertNotIn("luc", typed["cac_hoi_thoai"][0]["tin_cuoi"])
+        # The conversation between A and C ends the day before the newest step.
+        days = [f"2026-03-01T21:{n:02d}" if n < 5 else f"2026-03-02T09:{n:02d}" for n in range(len(self.times(sid)))]
+        code, raw = self.call("POST", ROOT + sid + "/luu", {"gio": days})
+        self.assertEqual(code, 200, raw)
+        again = self.opened(raw)
+        play = self.chats(again)
+        self.step(again, 0, every=True)
+        state = self.ok(play["A"] + "/trang_thai")
+        self.assertEqual(state["ngay_truyen"], "2026-03-02")
+        self.assertEqual([c["tin_cuoi"]["luc"][:16] for c in state["cac_hoi_thoai"]],
+                         ["2026-03-02T09:06", "2026-03-01T21:04"])
+        # Like a phone's date, the story's day is the same for someone outside the newest step.
+        self.assertEqual(self.ok(play["C"] + "/trang_thai")["ngay_truyen"], "2026-03-02")
+        # Chat after the last step goes on from the story clock, also in the list.
+        self.post(play["C"], "gui", noi_dung="Tiếp nhé", hoi_thoai="hoi-thoai-2")
+        state = self.ok(play["A"] + "/trang_thai?hoi_thoai=hoi-thoai-2")
+        self.assertEqual(state["cac_hoi_thoai"][1]["tin_cuoi"]["luc"], state["tin"][-1]["luc"])
+        self.assertTrue(state["tin"][-1]["luc"].startswith("2026-03-02T09:0"), state["tin"][-1]["luc"])
+
     def test_time_table_hides_recalled_files(self):
         sid, chat = self.two_person_session()
         steps = self.ok(ROOT + sid + "/luu")["su_kien"]

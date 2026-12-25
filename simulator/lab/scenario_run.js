@@ -403,6 +403,23 @@ module.exports = async function scenarioChecks() {
     ChatCore: { sendTarget: () => true, freshAnswer: () => true, unreadCount: () => 0 }, setInterval: noop, api: () => new Promise(noop), icon: noop,
   });
   vm.runInContext(source("chat.js"), env);
+  // The conversation list of a session played from a file shows story time, not the machine clock.
+  const listTimes = state => {
+    env.listState = state;
+    vm.runInContext("state = listState; conv = null; renderConversations()", env);
+    const cell = node => (node.class === "time" ? node : (node.children || []).map(child => child.tag && cell(child)).find(Boolean));
+    return get("convlist").children.map(row => cell(row).children.join(""));
+  };
+  const wall = String(Date.UTC(2026, 0, 1, 3, 4) * 1e6), realCore = env.ChatCore;
+  env.ChatCore = { ...realCore, conversationPreview: () => "" };
+  const last = luc => ({ tin_cuoi: { wall, ...(luc ? { luc } : {}) } });
+  const convsOf = (first, second) => [{ id: "h1", ban: { id: "B", ten: "Bút" }, chua_xem: 0, ...first },
+    { id: "h2", ban: { id: "C", ten: "Cò" }, chua_xem: 0, ...second }];
+  assert.deepEqual(listTimes({ toi: { id: "A" }, ngay_truyen: "2026-03-02", dang_phat: false,
+    cac_hoi_thoai: convsOf(last("2026-03-02T09:06:00+07:00"), last("2026-03-01T21:45:00+07:00")) }), ["09:06", "01/03"]);
+  // Typed sessions keep the machine clock.
+  assert.deepEqual(listTimes({ toi: { id: "A" }, cac_hoi_thoai: convsOf(last(), { tin_cuoi: null }) }), [env.fmtClock(wall), ""]);
+  env.ChatCore = realCore;
   for (const name of ["renderProtection", "renderAttachment", "renderReplyBar", "renderGuard", "renderConversations",
     "noteScroll", "labMarks", "bubbleBody", "receiptNode", "placeMenu", "renderPill", "observeRows", "toEnd"]) env[name] = noop;
   env.messages = ["2026-01-05T23:50", "2026-01-06T00:10", "2026-01-09T09:00"].map((luc, i) => ({ tin: "m" + i, luc }));
@@ -414,6 +431,14 @@ module.exports = async function scenarioChecks() {
   assert.match(days[2], /3 ngày sau/);
   vm.runInContext("state.dang_phat = false; render()", env);
   assert.equal(get("composer").hidden, false);
+  // A voice file is named by the machine clock at recording. Beside story time only its kind shows.
+  const voicePart = { loai: "tep", nguon: "ghi_am", dang: "am_thanh", ten: "tin-thoai-143022.webm", kich_thuoc: 2048 };
+  assert.equal(env.shownName(voicePart), "Tin thoại");
+  assert.doesNotMatch(env.partPreview(voicePart), /143022/);
+  vm.runInContext("delete state.dang_phat", env);
+  assert.equal(env.shownName(voicePart), "tin-thoai-143022.webm");
+  assert.match(env.partPreview(voicePart), /143022/);
+  vm.runInContext("state.dang_phat = false", env);
   // An empty conversation says whether playback has not started or only this conversation is empty.
   const empty = fields => vm.runInContext("state = " + JSON.stringify({ tin: [], ...fields }) + "; emptyText()", env);
   assert.equal(empty({ dang_phat: true }), "Bấm “Tự chạy” hoặc “Tin tiếp” để bắt đầu.");
