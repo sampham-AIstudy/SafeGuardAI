@@ -444,14 +444,21 @@ class Playback:
             raise Invalid("Vị trí không hợp lệ. Hãy tải lại phiên.")
         # A stale single click targets the original step. A retried batch resumes up to the same end.
         end = len(self.steps) if all_steps else min(expected + 1, len(self.steps))
-        while True:
-            with lock or nullcontext():
-                if self.position >= end:
-                    return self.status()
-                index = self.position
-                self._play(session, index, f"scenario-{index}-{secrets.token_hex(12)}")
-                if self.position != index + 1:
-                    raise RuntimeError("Playback did not advance by one step")
+        # "Show all" is one action to the operator: wait for the disk once at its end, not at every step.
+        try:
+            while True:
+                with lock or nullcontext():
+                    if self.position >= end:
+                        return self.status()
+                    index = self.position
+                    with session.store.batch() if all_steps else nullcontext():
+                        self._play(session, index, f"scenario-{index}-{secrets.token_hex(12)}")
+                    if self.position != index + 1:
+                        raise RuntimeError("Playback did not advance by one step")
+        finally:
+            if all_steps:     # Also when a step failed: the ones before it are shown as sent.
+                with lock or nullcontext():
+                    session.store.sync()
 
     def _play(self, session, index, request):
         step = self.steps[index]

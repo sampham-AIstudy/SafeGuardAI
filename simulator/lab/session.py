@@ -80,8 +80,12 @@ class Store:
     def __init__(self, path: str):
         self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
-        self.db.execute("PRAGMA synchronous=NORMAL")
+        # FULL: a finished write is on the disk, not only handed to the system, so a message shown as sent
+        # survives a power cut. write() relaxes this for what the operator was never told is saved.
+        self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript(SCHEMA_SQL)
+        self._level = "FULL"
+        self._batch = 0       # Open batch() blocks. Guarded by self.lock like the connection itself.
         self.lock = threading.RLock()
         # Increment after each transaction that stores or restores tep bytes.
         # Other sessions in this process then recheck missing or corrupt assets.
@@ -89,18 +93,27 @@ class Store:
         self._depth = 0       # Open write() blocks. Guarded by self.lock like the connection itself.
 
     @contextlib.contextmanager
-    def write(self):
+    def write(self, durable=True):
         """One all-or-nothing write. Every write goes through here. Hold self.lock.
 
         Leaving the outermost block means the data is in the file. Anything else raises and keeps nothing.
         A nested block reaches the file only with the outermost one, so inside it update memory only for
         objects that are dropped when the outer block fails.
+
+        durable=False skips the wait for the disk. A power cut may then lose the latest such writes, never an
+        earlier durable one, so use it only for what can be redone or was never confirmed to anyone. The
+        outermost block decides.
         """
         db, depth = self.db, self._depth
         name = f"ghi_{depth}"
         if not depth and db.in_transaction:
             # An earlier rollback failed. Writing into that transaction would never reach the file.
             db.execute("ROLLBACK")
+        if not depth:     # SQLite refuses to change this inside a transaction.
+            level = "FULL" if durable and not self._batch else "NORMAL"
+            if level != self._level:
+                db.execute(f"PRAGMA synchronous={level}")
+                self._level = level
         db.execute(f"SAVEPOINT {name}" if depth else "BEGIN")
         self._depth = depth + 1
         try:
@@ -118,6 +131,21 @@ class Store:
             raise
         finally:
             self._depth = depth
+
+    @contextlib.contextmanager
+    def batch(self):
+        """Many writes under one lock hold that are confirmed together: they skip the wait for the disk, and
+        the caller runs sync() before it says they are saved. Hold self.lock."""
+        self._batch += 1
+        try:
+            yield
+        finally:
+            self._batch -= 1
+
+    def sync(self):
+        """Put every finished write on the disk. Hold self.lock, outside write() and batch()."""
+        with self.write() as db:
+            db.execute("PRAGMA user_version=0")     # Unused value; rewriting it gives the commit a page to flush.
 
     def close(self):
         self.db.close()
@@ -928,7 +956,7 @@ class Session:
                 self.byte_state[part["tai_san"]] = "thieu" if reason == "tep_thieu" else "hong"
             else:
                 self.byte_state.pop(part["tai_san"], None)
-        with self.store.write() as db:
+        with self.store.write(durable=False) as db:
             number = db.execute("SELECT COUNT(*) FROM truy_cap WHERE phien=?", (self.id,)).fetchone()[0]
             db.execute("INSERT INTO truy_cap VALUES (?,?,?,?,?,?,?,?,?,?)",
                        (self.id, number, time.time_ns(), role, who, str(tin), str(code),
@@ -1014,7 +1042,7 @@ class Session:
             return
         rows, stamps = len(self.engine.rows), {}
         try:
-            with self.store.write() as db:
+            with self.store.write(durable=False) as db:     # Rebuilt from the stored operations.
                 for index in range(self.persisted_rows, rows):
                     row = self.engine.rows[index]
                     db.execute("INSERT OR REPLACE INTO vet VALUES (?,?,?,?,?)",

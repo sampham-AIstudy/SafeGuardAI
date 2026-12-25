@@ -5,7 +5,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 import time
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, patch
 
 from simulator.lab import scenario
 from simulator.lab.core_runs import NORMAL, TEST, platform_events, processor_minute
@@ -260,7 +260,7 @@ class Demo(HttpBase):
         playback.applied({"loai": "thu_hoi_tin"}, 6)
         self.assertEqual(playback.position, 5)
         # Fail even if both the cursor increment and the loop guard disappear.
-        session = Mock()
+        session = MagicMock()      # Playback also opens the store's batch() block.
         session.send.side_effect = [None, AssertionError("repeated a stalled step")]
         with self.assertRaises(RuntimeError):
             playback.advance(session, 5, True)

@@ -93,7 +93,7 @@ class Lab:
         This is housekeeping: when the store refuses it, the bytes wait for the next start.
         """
         try:
-            with self.store.write() as db:
+            with self.store.write(durable=False) as db:
                 for (sha,) in db.execute("SELECT sha256 FROM tep_cho").fetchall():
                     if not db.execute("SELECT 1 FROM thao_tac WHERE instr(du_lieu, ?) UNION ALL "
                                       "SELECT 1 FROM kich_ban WHERE instr(tep, ?) LIMIT 1", (sha, sha)).fetchone():
@@ -912,7 +912,7 @@ class Handler(BaseHTTPRequestHandler):
                         stream.seek(offset)
                         data = stream.read(length)
                         with lab.lock:       # One file per lock hold.
-                            with lab.store.write():
+                            with lab.store.write(durable=False):     # The session below syncs them.
                                 written = Session._store_blob(db, sha, data, kinds[sha])
                                 if written:
                                     db.execute("INSERT OR IGNORE INTO tep_cho VALUES (?)", (sha,))

@@ -20,6 +20,7 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 - Khóa nằm trong tệp `<db>.dk` (quyền 0600) và giữ nguyên qua các lần khởi động lại. Không chia sẻ link này.
 - Mọi đường dẫn điều khiển (trang chủ, `/lab/…`, `/inspect/…`, `/api/phien`, `/api/lab/…`, `/api/inspect/…`) cần cookie. Không có cookie thì trả 403 `can_quyen_dieu_khien`.
 - Không cần cookie: `/static/…`, `/chat/<token>`, `/api/chat/<token>/…`. Token của một vai chỉ mở đúng vai đó.
+- Lab chỉ xác nhận thao tác của người dùng (tạo phiên, gửi, sửa, thu hồi, chuyển tiếp, biên nhận, đổi bản) sau khi đã ghi xong xuống đĩa (SQLite `synchronous=FULL`). Nhịp, bước của Core và nhật ký truy cập tệp không đợi đĩa: mất điện có thể mất phần mới nhất, nhịp và bước Core được dựng hoặc chạy lại, vài dòng nhật ký cuối thì mất hẳn. **Hiện hết** đợi đĩa một lần ở cuối. Chưa thử mất điện thật.
 - Dùng riêng tệp `--db` cho chế độ kiểm kỹ thuật. Phiên tạo ở chế độ kiểm thử, khi mở lại ở chế độ thường, báo bộ thử `khong_kha_dung`; máy chủ không thay bằng bản khác.
 
 Lệnh `pixi run --locked -e lab test` chạy cả ba nhóm kiểm kỹ thuật bên dưới. Các bài chỉ dùng mẫu hư cấu, không gọi mô hình. Có thể chạy riêng từng nhóm.
