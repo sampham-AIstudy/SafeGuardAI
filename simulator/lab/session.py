@@ -26,6 +26,9 @@ from simulator.messaging.project import V1Projection
 from simulator.messaging.state import SAFEGUARD, PlatformState
 
 MAX_KY_TU = 2000
+# How long a write waits for another program to let go of the store. Every write holds the one Lab lock, so the wait
+# is everyone's wait. Clock and Core writes are tried again anyway and barely wait.
+WAIT_MS, BACKGROUND_WAIT_MS = 1500, 100
 MAX_BIEN_NHAN_MOI_LO = 200    # Batch receipts by gioi_han.bien_nhan_moi_lo.
 OLD_FORMAT = feed.SCHEMA            # Pre-D38 sessions store the original safeguard-stream/1 text log.
 NEW_FORMAT = protocol.SCHEMA        # lab-messaging/1 stores platform events and projects them for V1.
@@ -78,7 +81,7 @@ def store_fault(exc: BaseException) -> str:
 
 class Store:
     def __init__(self, path: str):
-        self.db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        self.db = sqlite3.connect(path, timeout=WAIT_MS / 1000, check_same_thread=False, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
         # FULL: a finished write is on the disk, not only handed to the system, so a message shown as sent
         # survives a power cut. write() relaxes this for what the operator was never told is saved.
@@ -93,7 +96,7 @@ class Store:
         self._depth = 0       # Open write() blocks. Guarded by self.lock like the connection itself.
 
     @contextlib.contextmanager
-    def write(self, durable=True):
+    def write(self, durable=True, wait=True):
         """One all-or-nothing write. Every write goes through here. Hold self.lock.
 
         Leaving the outermost block means the data is in the file. Anything else raises and keeps nothing.
@@ -101,8 +104,9 @@ class Store:
         objects that are dropped when the outer block fails.
 
         durable=False skips the wait for the disk. A power cut may then lose the latest such writes, never an
-        earlier durable one, so use it only for what can be redone or was never confirmed to anyone. The
-        outermost block decides.
+        earlier durable one, so use it only for what can be redone or was never confirmed to anyone.
+        wait=False is for writes that are tried again by themselves: they give up at once on a busy store.
+        The outermost block decides both.
         """
         db, depth = self.db, self._depth
         name = f"ghi_{depth}"
@@ -114,6 +118,8 @@ class Store:
             if level != self._level:
                 db.execute(f"PRAGMA synchronous={level}")
                 self._level = level
+            if not wait:
+                db.execute(f"PRAGMA busy_timeout={BACKGROUND_WAIT_MS}")
         db.execute(f"SAVEPOINT {name}" if depth else "BEGIN")
         self._depth = depth + 1
         try:
@@ -131,6 +137,8 @@ class Store:
             raise
         finally:
             self._depth = depth
+            if not depth and not wait:
+                db.execute(f"PRAGMA busy_timeout={WAIT_MS}")
 
     @contextlib.contextmanager
     def batch(self):
@@ -1073,7 +1081,7 @@ class Session:
             return
         rows, stamps = len(self.engine.rows), {}
         try:
-            with self.store.write(durable=False) as db:     # Rebuilt from the stored operations.
+            with self.store.write(durable=False, wait=False) as db:     # Rebuilt from the stored operations.
                 for index in range(self.persisted_rows, rows):
                     row = self.engine.rows[index]
                     db.execute("INSERT OR REPLACE INTO vet VALUES (?,?,?,?,?)",

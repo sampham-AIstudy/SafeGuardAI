@@ -475,7 +475,7 @@ class Runs:
         used = self.db.execute("SELECT 1 FROM core_buoc WHERE phien=? AND core=? UNION ALL "
                                "SELECT 1 FROM core_nho WHERE phien=? AND core=? LIMIT 1", (sid, core) * 2).fetchone()
         at = len(platform_events(session)) if used else None
-        with self.store.write(durable=False):     # Lost to a power cut, it is simply done again.
+        with self.store.write(durable=False, wait=False):     # Lost to a power cut, it is simply done again.
             if used:
                 aside = f"{core}{SET_ASIDE}{run['luot'].rsplit('-', 1)[-1]}"
                 for table in ("core_luot", "core_buoc", "core_nho", "nen_tang_quyet_dinh"):
@@ -633,7 +633,7 @@ class Runs:
                         "SELECT core, COUNT(*) FROM core_buoc WHERE phien=? AND trang_thai='dang' GROUP BY core",
                         (sid,)).fetchall():
                     try:
-                        with self.store.write(durable=False):
+                        with self.store.write(durable=False, wait=False):
                             self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? "
                                             "AND trang_thai='dang'", (sid, core))
                             self.db.execute("UPDATE core_luot SET khoi_phuc=khoi_phuc+? WHERE phien=? AND core=?",
@@ -665,7 +665,7 @@ class Runs:
         return None
 
     def _advance(self, sid: str, core: str, moc: int) -> None:
-        with self.store.write(durable=False):
+        with self.store.write(durable=False, wait=False):
             self.db.execute("UPDATE core_luot SET da_xu_ly_den=? WHERE phien=? AND core=?", (moc, sid, core))
 
     def _status(self, sid: str, core: str, moc: int) -> str | None:
@@ -777,7 +777,7 @@ class Runs:
         previous = self.db.execute("SELECT lan FROM core_buoc WHERE phien=? AND core=? AND moc=?",
                                    (sid, core, moc)).fetchone()
         attempt = 1 + (previous[0] if previous else 0)
-        with self.store.write(durable=False):
+        with self.store.write(durable=False, wait=False):
             self.db.execute("INSERT OR REPLACE INTO core_buoc VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                             (sid, core, moc, run["luot"], attempt, "dang", mode, time.time_ns(), None, _dumps(record),
                              None, _dumps(missing), _dumps(changed), "[]", "{}", "[]", None, 0))
@@ -811,7 +811,7 @@ class Runs:
 
     def _abandon(self, sid, core, moc, ctx) -> None:
         """Leave the step unfinished, keeping what it asked to read."""
-        with self.store.write(durable=False):
+        with self.store.write(durable=False, wait=False):
             self.db.execute("UPDATE core_buoc SET trang_thai='bo_do', xong=?, doc_tep=? "
                             "WHERE phien=? AND core=? AND moc=?",
                             (time.time_ns(), _dumps(ctx.nho.files), sid, core, moc))
@@ -824,7 +824,7 @@ class Runs:
         hidden = ctx.nho.denied | hidden_now(session.safeguard_platform())
         reads, files = visible_reads(ctx.nho.reads, ctx.nho.files, hidden, set())
         if error is not None:
-            with self.store.write(durable=False):
+            with self.store.write(durable=False, wait=False):
                 self.db.execute("UPDATE core_buoc SET trang_thai='loi', loi=?, xong=?, doc_tep=? "
                                 "WHERE phien=? AND core=? AND moc=?",
                                 (error, now, _dumps(files), sid, core, moc))
@@ -841,7 +841,7 @@ class Runs:
         # even if that version is selected again before the step finishes.
         selected = db.execute("SELECT 1 FROM core_chon WHERE phien=? AND so>? AND core IS NOT ? LIMIT 1",
                               (sid, prepared["lan_chon"], core)).fetchone() is None
-        with self.store.write(durable=False):     # A step lost to a power cut is simply run again.
+        with self.store.write(durable=False, wait=False):     # A step lost to a power cut is simply run again.
             # A withdrawal replayed after a regrant must also invalidate this run's
             # earlier memory. Never delete another version's currently permitted data.
             if ctx.su_kien["loai"] == "quyen" and not ctx.su_kien["doc_duoc"]:
