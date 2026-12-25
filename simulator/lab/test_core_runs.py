@@ -811,7 +811,7 @@ class RestartTest(Base):
             with self.assertRaises(Refused) as exc:
                 s.forward("A", "m1", "hoi-thoai-2", ["f1"], "copy")
             self.assertEqual((exc.exception.status, exc.exception.code), (409, "phan_cu_bi_chan"))
-            again = s.send("B", "retry", "old")
+            again = s.send("B", "hidden", "old", files=[{"ten": "a.png", "du_lieu": PNG}])
             self.assertTrue(again["trung_yeu_cau"])
             self.assertNotIn("phan", again)
             with self.assertRaises(Refused) as reused:

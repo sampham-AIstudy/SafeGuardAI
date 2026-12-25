@@ -597,7 +597,8 @@ class Session:
     @staticmethod
     def _asked(op: dict) -> tuple[dict, str]:
         """The message event an operation stored, and its words."""
-        event = (op["du_lieu"].get("nen_tang") or op["du_lieu"]["su_kien"])[0]
+        events = op["du_lieu"].get("nen_tang") or op["du_lieu"]["su_kien"]
+        event = next(e for e in events if e["loai"] in ("tin", "sua"))     # Old sends stored permissions first.
         return event, event["noi_dung"] if "noi_dung" in event else protocol.text_of(event["phan"]) or ""
 
     def _same_send(self, op: dict, text, files, conv) -> bool:
