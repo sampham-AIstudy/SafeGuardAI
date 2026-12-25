@@ -1,8 +1,39 @@
-# Sessions: môi trường mô phỏng trong Lab
+# Sessions: tạo tình huống và xem Core xử lý
 
-Sessions mô phỏng nền tảng nhắn tin trên máy cá nhân, chỉ dùng nội dung hư cấu. **Messages** tạo tình huống, trên màn hình ghi là "Chat". **Inspector** cho thấy Core đã nhận gì, trả gì và dựa vào đâu. Phần đo năng lực của Lab nằm ở [Evaluations](../evaluation/README.md).
+**Sessions là nơi bạn tự đóng vai để dựng một cuộc nhắn tin, rồi xem Core nhận và trả lời gì.** Mọi thứ chạy trên máy bạn, chỉ dùng nội dung hư cấu. Hiện chưa có Core, nên bạn dựng, lưu và trình diễn được tình huống, còn cảnh báo thật thì chưa có.
 
-Ứng dụng tên Safeguard Lab hiện chỉ chứa Sessions, nên "Lab" trong các bước dưới đây là ứng dụng này. Hiện chưa có Core nào khả dụng, nên Lab chỉ kiểm được đường giao dữ liệu và hiển thị, chưa kết luận được gì về chất lượng nhận định. Phần mở lại bên dưới dành cho bản `57cda2f`. Các mục từ “Chạy Lab mới” mô tả mã hiện tại.
+| Bạn muốn | Đọc mục |
+|---|---|
+| Mở lại các phiên đang có | [Mở lại Lab đang dùng](#mở-lại-lab-đang-dùng) |
+| Dùng thử lần đầu | [Thử trong năm phút](#thử-trong-năm-phút) |
+| Nhắn, sửa, thu hồi, chuyển tiếp | [Tạo tình huống bằng Messages](#tạo-tình-huống-bằng-messages) |
+| Lưu một cuộc rồi chiếu cho người khác xem | [Lưu và trình diễn](#lưu-và-trình-diễn-một-cuộc-trò-chuyện) |
+| Xem Core nhận gì | [Quan sát bằng Inspector](#quan-sát-bằng-inspector) |
+| Màn hình báo lỗi | [Khi có sự cố](#khi-có-sự-cố) |
+| Sao lưu, đổi sang bản mới | [Sao lưu và đổi bản](#sao-lưu-và-đổi-bản) |
+
+## Các phần của Sessions
+
+Lab là phòng thí nghiệm, gồm Sessions và [Evaluations](../evaluation/README.md) (đo điểm bằng bộ đề). Core là phần trí tuệ được thí nghiệm, nằm ngoài Lab.
+
+```mermaid
+flowchart LR
+    B([Bạn]) --> M[Messages: tạo tình huống]
+    M --> N[Phần nền: lưu và chuyển tin]
+    N <--> C[Core: chưa có]
+    N --> I[Inspector: quan sát Core]
+    I --> B
+```
+
+- **Messages** là màn hình nhắn tin. Bạn đóng vai từng người để tạo tình huống.
+- **Inspector** cho thấy ở từng tin, Core đã nhận gì, trả gì và dựa vào đâu.
+- **Phần nền** chạy ngầm phía sau hai màn hình trên, không có màn hình riêng. Nó lo bốn việc:
+  - **Nhận và lưu tin.** Bạn bấm Gửi, nó ghi xuống đĩa xong rồi mới hiện "Đã gửi".
+  - **Chuyển tin cho Core** theo đúng thứ tự, không đưa trước tin chưa tới.
+  - **Giữ kết quả của Core** để Inspector mở lại từng bước.
+  - **Giữ quyền điều khiển.** Chỉ trình duyệt đã mở đường dẫn điều khiển mới vào được danh sách phiên và Inspector.
+
+**Chữ trên màn hình khác một chút.** "Safeguard Lab" và "Lab" là ứng dụng Sessions. "Chat" là Messages. "Phiên" là một lần dựng tình huống, "hội thoại" là một cuộc giữa hai người. Trang này giữ đúng chữ trên màn hình khi nói tới nút hay thông báo.
 
 ## Mở lại Lab đang dùng
 
@@ -15,88 +46,101 @@ cd .local/lab-thu-m18/4d522e1
 python3 -B -m simulator.lab --port 8782 --db ../lab.sqlite3
 ```
 
-- Bản này là `4d522e1`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
+- Bản này là `4d522e1`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi. Vài thông báo ở mục [Khi có sự cố](#khi-có-sự-cố) chỉ có ở mã hiện tại, bản này chưa có.
 - Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ. Lab đang chạy nền thì đường dẫn nằm trong những dòng đầu của `.local/lab-thu-m18/may-chu.log`. Không gửi đường dẫn này cho ai.
 - Lỡ chạy lệnh này khi Lab đang mở thì không sao: máy chủ thứ hai báo lý do rồi thoát, không ghi gì.
 - **Không chạy lại bản cũ `57cda2f` trên kho này khi Lab đang mở.** Bản cũ không có khóa chống mở trùng nên vẫn ghi được vào kho. Bản sao kho trước khi chuyển nằm ở `.local/lab-thu-m18/sao-luu-2026-12-25`.
+- **Không mở kho này bằng mã hiện tại khi chưa sao lưu.** Xem [Sao lưu và đổi bản](#sao-lưu-và-đổi-bản).
 
 ## Chạy Lab mới
 
-Dùng phần này để thử mã hiện tại. Cần Pixi trên Linux x86-64 hoặc WSL. Từ gốc kho, chọn một trong hai lệnh dưới đây. Lần đầu, Pixi tự dựng môi trường riêng `lab` theo `pixi.lock`. Giữ `-e lab` để chạy đúng môi trường đó.
+Dùng phần này để thử mã hiện tại với một kho riêng, tách khỏi Lab đang dùng ở trên. **Kho** là tệp chứa mọi phiên. Cần Pixi (công cụ tự cài đúng thư viện) trên Linux x86-64 hoặc WSL. Từ thư mục gốc của dự án:
 
 ```bash
-# Chế độ thường
 pixi run --locked -e lab lab
-
-# Kiểm kỹ thuật với kho phiên riêng
-pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 ```
 
-- **Mỗi tệp `--db` là một kho phiên riêng.** Mở bằng tệp khác thì không thấy phiên cũ, nhưng phiên cũ không mất. Mặc định là `.local/lab/lab.sqlite3`, khác kho của Lab đang dùng ở trên.
-- Cổng mặc định là 8765. Đổi bằng `--port`. Nếu cổng bận, máy chủ tự chọn cổng khác.
-- Mở đường dẫn điều khiển in trong cửa sổ máy chủ một lần trên mỗi trình duyệt. Không chia sẻ đường dẫn này.
-- Dừng: Ctrl+C. Phiên được lưu trong tệp `--db`, chạy lại với cùng tệp để tiếp tục.
-- **Một kho chỉ một máy chủ.** Chạy thêm máy chủ trên cùng tệp `--db`, kể cả qua đường dẫn khác trỏ tới tệp đó, thì máy chủ sau báo lý do rồi thoát, không ghi gì. Dùng Lab đang chạy, hoặc bấm Ctrl+C ở cửa sổ đó, hoặc chọn `--db` khác. Máy chủ bị tắt đột ngột thì lần sau vẫn mở được, không phải xóa tệp nào. Bản cũ như `57cda2f` không dùng khóa này. Chưa thử trên ổ Windows gắn vào WSL (`/mnt/c`).
-- `--kiem-thu` thêm hai bộ thử có nhãn để kiểm kỹ thuật. Chúng không phải Core và kết quả không nói gì về chất lượng nhận định.
+1. Lần đầu, Pixi tự tải môi trường nên lâu hơn.
+2. Cửa sổ lệnh in một **đường dẫn điều khiển**. Mở nó một lần trên mỗi trình duyệt. Không gửi đường dẫn này cho ai.
+3. Muốn dừng, bấm Ctrl+C. Chạy lại đúng lệnh cũ thì thấy lại các phiên.
 
-## Dùng ở chế độ thường
+Địa chỉ thường là `127.0.0.1:8765`. Nếu cổng này bận, máy chủ tự chọn cổng khác và in ra. Thêm `--port` để chọn cổng, `--db` để chọn kho khác. Không thấy phiên cũ thường là do đang mở kho khác, phiên không mất.
 
-1. Tạo phiên hai hoặc ba người ở Danh sách phiên.
-2. Chọn tên ở thanh trên để đóng vai. “Vai cần bảo vệ” cho biết lựa chọn khi tạo phiên. Khi chưa có Core hoặc chỉ có bộ thử, Chat trong trang phiên ghi thêm “chưa có Core”. Khi Core gặp lỗi hoặc mất kết nối, nhãn chỉ ghi “Vai cần bảo vệ”, không hiện khiên.
-3. Phiên ba người có hai cuộc riêng. Vai A chọn nhắn với B hoặc C và có thể chuyển tiếp giữa hai cuộc. Ở màn hình nhỏ, hàng “Nhắn với” dùng để đổi cuộc. Chuyển tiếp cần phiên ba người.
-4. Chat hỗ trợ ảnh, tệp, tin thoại, trả lời, sửa, thu hồi và xem trước đường dẫn. Trang xem trước là trang của Lab, không mở trang thật. Khi thu hồi, hai vai mất nội dung trong Chat nhưng Safeguard vẫn giữ nội dung kèm dấu thu hồi.
+## Thử trong năm phút
 
-**Khi mất kết nối.** Giữ nguyên trang và nội dung đang nhập, đợi máy chủ hoạt động lại rồi bấm lại thao tác vừa làm. Dùng **Tải lại danh sách** nếu danh sách chưa hiện, **Kiểm tra lại** nếu vừa chọn tệp, hoặc **Thử lại** nếu bảng giờ chưa tải được. Nếu đang chỉnh giờ, bấm **Lưu** lại. Khi chưa nhận được xác nhận, bấm lại với cùng nội dung trong cùng biểu mẫu hoặc hộp đang mở sẽ dùng lại mã yêu cầu để tránh tạo trùng phiên hoặc tin chuyển tiếp. Đổi nội dung, đóng hộp rồi mở lại hay tải lại trang có thể bắt đầu yêu cầu mới.
+1. Ở trang đầu, bấm **Mở từ tệp**, chọn [tệp mẫu](../../simulator/lab/fixtures/hoi-thoai-mau.json) trong `simulator/lab/fixtures/`, rồi bấm **Mở phiên**.
+2. Bấm **Tin tiếp** nhiều lần. Bạn sẽ thấy một người vay tiền, dặn "Đừng kể với ai nha" (bước 4), rồi thu hồi câu đó (bước 5).
+3. Hết 6 bước, ô gõ mở ra. Bạn có thể nhắn tiếp.
+4. Về trang đầu, bấm **Tạo và vào Chat** để tự dựng một phiên với ba người có sẵn: Mây, Sỏi, Bút.
 
-**Khi Lab không lưu được.** Lab chỉ báo đã gửi hay đã lưu khi dữ liệu đã chốt xuống tệp kho. Kho từ chối ghi thì thao tác gửi, sửa, thu hồi, tạo phiên hoặc mở tệp báo lỗi và không giữ lại gì dở dang. Trang phiên và Danh sách phiên ghi phiên nào đang gặp lỗi. Cửa sổ Chat mở riêng chỉ báo lỗi ở thao tác vừa làm.
+## Tạo tình huống bằng Messages
 
-- **Ổ đĩa đầy:** giải phóng chỗ trống và tạm ngừng nhắn. Đồng hồ phiên đứng chờ, Lab thử lại mỗi giây rồi tự chạy tiếp. Bản Core hoặc bộ thử đang chọn cũng tự chạy bù các tin còn thiếu. Không cần tắt mở lại. Trong lúc ổ đầy, tệp đính kèm có thể không mở được vì Lab phải ghi nhật ký truy cập trước.
-- **Kho từ chối ghi vì lý do khác:** Lab cũng tự thử lại, các phiên khác vẫn chạy.
-- **Đồng hồ hoặc phân tích dừng vì lỗi không phải do ghi:** trang phiên nói rõ, chi tiết ở cửa sổ máy chủ. Đồng hồ chạy lại sau khi tắt rồi mở lại máy chủ. Phân tích không tự thử lại.
+**Tạo phiên.** Chọn 2 hoặc 3 người, đặt tên hư cấu và đánh dấu ai được bảo vệ. Mỗi cuộc cần ít nhất một người được bảo vệ. Với ba người, A có hai cuộc riêng, một với B và một với C. B và C không nhắn với nhau.
 
-**Khi dữ liệu lưu bị lệch.** Nếu kho bị sửa từ bên ngoài và Lab phát hiện được, phiên đó báo đã lệch và Core không phân tích tiếp. Lab không tự sửa hay xóa gì. Phiên vẫn mở xem được, phiên khác chạy bình thường. Nếu lịch sử bị thiếu hoặc lẫn sự kiện thì không nhắn thêm được. Để làm tiếp, tạo phiên mới hoặc mở lại từ một tệp đã lưu từ trước khi lệch. Tệp lưu từ phiên đang lệch mang nội dung đang lưu, có thể đã bị sửa, nên đừng dùng nó để chữa. Riêng tệp đính kèm bị đổi: Lab không giao nội dung đó cho Core; gửi lại đúng tệp gốc vào phiên thì Lab ghi lại nội dung đúng và phân tích tiếp.
+**Đổi vai.** Bấm tên ở thanh trên. Ví dụ, bấm Sỏi rồi nhắn, tin đó là của Sỏi. Số cạnh tên là số tin người ấy chưa xem.
 
-Lab **chưa phát hiện được** các thay đổi sau:
+**Các thao tác với một tin** nằm trong nút ⋯ cạnh tin:
 
-- Sửa khớp cả hai nơi lưu của một tin mà chưa bản Core nào đọc.
-- Sửa giờ gửi, tên tệp đính kèm, hoặc tên người và dấu “được bảo vệ” trong bảng phiên.
-- Sửa bộ nhớ hoặc kết quả của Core.
-- Bỏ dấu cho biết tin đã thu hồi được giữ lại.
-- Sửa lịch sử trong lúc máy chủ đang chạy: khởi động lại máy chủ mới phát hiện. Riêng tệp đính kèm được kiểm mỗi khi Core hoặc Chat đọc.
+| Thao tác | Cần biết |
+|---|---|
+| Trả lời | Tin mới kèm phần trích tin gốc. |
+| Sửa | Chỉ sửa được tin của vai đang đóng. |
+| Thu hồi | Cả hai người chỉ còn thấy dấu đã thu hồi. Core vẫn giữ nội dung và biết tin đã bị thu hồi. |
+| Chuyển tiếp | **Cần phiên ba người**, vì phải có cuộc thứ hai để chuyển tới. Chỉ A có hai cuộc nên chỉ A chuyển được. Bản chuyển là một tin riêng, tin gốc thu hồi thì nó vẫn còn. |
 
-Tệp đính kèm mất hẳn dữ liệu thì báo lỗi ở đúng tệp đó, phiên không bị coi là lệch.
+**Ảnh, tệp, tin thoại.** Tối đa 2.000 ký tự và 10 tệp mỗi tin, 10 MiB mỗi tệp, 25 MiB mỗi tin, 200 MiB mỗi phiên. Bấm vào một liên kết chỉ mở trang xem trước của Lab, không mở trang thật.
 
-**Khi máy chủ không trả lời.** Lab chờ có giới hạn rồi báo “Máy chủ không trả lời kịp.”: kiểm tệp và mở tệp 20 giây cộng 1 giây mỗi MiB, lấy bảng giờ 30 giây, lưu 60 giây, **Tin tiếp** 15 giây. Phần trả lời đang tải về được chờ thêm theo cỡ. Bấm lại thao tác vừa làm, Lab không tạo trùng phiên hay bước. Bước kiểm tệp và bảng giờ có nút thử lại cả khi máy chủ gặp lỗi (mã 500).
+**Dấu dưới tin của bạn:**
 
-**Tin chưa xem.** Số bên cạnh tên một vai khác cộng các tin đến chưa xem trong mọi cuộc của vai đó. Trên chín tin, nút ghi “9+”. Đổi vai khi đang thu âm sẽ dừng thu. Quay lại vai cũ để nghe thử, gửi hoặc hủy.
+- **Đã gửi:** tin đã ghi xuống đĩa.
+- **Đã nhận:** ứng dụng của người kia đã tải tin. Trong trang phiên, chỉ vai đang mở mới báo nhận.
+- **Đã xem:** tin đã hiện trong khung nhìn của người kia. Không chắc họ đã đọc.
 
-**Nháp.** Nếu trình duyệt cho lưu trong thẻ, tải lại vẫn giữ chữ, tin đang trả lời và ô đang sửa, tách riêng theo phiên, vai và cuộc. Tệp chỉ còn tên để chọn lại. Tin thoại phải thu lại. Chat không tự gửi nháp. Nếu tải lại khi chưa nhận được xác nhận, bấm gửi lại với đúng nội dung và tệp cũ sẽ dùng lại mã yêu cầu để tránh gửi hai lần. Khi gửi thành công, nháp đã gửi được xóa. Đóng thẻ có thể mất nháp.
-
-Nếu máy chủ đã lưu tin nhưng phản hồi bị mất và tin đó đã bị thu hồi, lần bấm Gửi lại đầu tiên giữ nguyên nháp và báo tin trước đã thu hồi. Chỉ khi bấm Gửi thêm lần nữa, Chat mới tạo tin mới.
-
-Với tin thoại, nếu vẫn ở màn hình nghe lại, bạn có thể nghe bản ghi sau khi Chat báo tin trước đã thu hồi. Bấm **Gửi tin thoại** thêm lần nữa để gửi bản ghi thành một tin mới. Tải lại trang vẫn làm mất bản ghi.
-
-**Bàn phím.** Nếu có tin đến khi đang mở trình đơn ⋯, bấm Esc để quay về nút ⋯. Dùng nút “Tin mới” để trở về cuối danh sách.
-
-Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB mỗi tin, 200 MiB mỗi phiên. Phiên dạng cũ nhất chỉ nhận 1 tệp mỗi tin.
-
-"Đã gửi" là máy chủ đã lưu. "Đã nhận" là ứng dụng người nhận đã báo nhận. Khung của vai đang ẩn có thể đếm tin nhưng không báo nhận hay xem. "Đã xem" là bong bóng đã vào vùng nhìn, không chắc người đó đã đọc.
+**Tải lại trang** vẫn giữ chữ đang gõ. Tệp phải chọn lại, tin thoại phải thu lại. Đóng thẻ trình duyệt thì có thể mất chữ đang gõ.
 
 ## Lưu và trình diễn một cuộc trò chuyện
 
-1. **Chuẩn bị.** Tạo phiên hai hoặc ba người (mặc định ba), đặt tên hư cấu. Mỗi cuộc cần ít nhất một người được bảo vệ. Đổi vai để nhắn chữ, gửi ảnh, tệp, tin thoại, trả lời, chuyển tiếp và thu hồi. Phiên cũ có lưu ô “Danh bạ” vẫn dùng được. Ở Danh sách phiên, phiên mở từ tệp ghi thêm “Diễn từ tệp · bước X/Y” để không nhầm với bản soạn.
-2. **Lưu thành tệp.** Bảng liệt kê mọi bước theo thời gian, chung cho cả hai cuộc. Với ba người, chấm tên ở đầu dòng là vai B hoặc C của cuộc đó, và “bước trước” là dòng ngay phía trên, có thể thuộc cuộc kia. Tin có tệp ghi loại tệp, tin đã thu hồi chỉ ghi “Tin đã thu hồi”. Nhập ngày/tháng/năm và giờ 24 giờ ở bước đầu. Gõ `5/1/2026` và `9:10` hoặc `05/01/2026` và `09:10` đều được. Từ bước 2, nhập khoảng cách bằng phút, giờ hoặc ngày. Giữ nguyên mọi ô để giữ đúng giờ lúc nhắn.
-   - **Để trống ô “lúc”** nếu chỉ muốn cộng khoảng cách. Nếu bước trước đổi từ 09:12 thành 09:17, bước cách 1 phút sẽ chuyển từ 09:13 thành 09:18.
-   - **Điền ô “lúc”** để giữ giờ trên ngày vừa tính. Ví dụ, từ 05/01/2026 lúc 09:12, chọn **3 ngày** và gõ **20:05**. Dòng kết quả ghi **Thứ Năm, 08/01/2026 · 20:05 · 3 ngày sau bước trước**. Đổi 09:12 thành 09:17 vẫn giữ 20:05. Nếu ngày đầu chuyển sang 06/01, bước này chuyển sang 09/01, vẫn lúc 20:05.
-   - **Khi mở lại tệp**, Lab chỉ biết thời điểm từng bước. Khoảng dưới 24 giờ hiện bằng phút hoặc giờ, ô “lúc” để trống. Ví dụ, từ 23:50 đến 00:10 hôm sau vẫn cách 20 phút khi bạn đổi giờ bắt đầu. Muốn giữ một giờ cụ thể, hãy điền lại ô “lúc”. Từ 24 giờ trở lên, Lab điền số ngày theo lịch và chỉ điền ô “lúc” nếu giờ khác bước trước.
-3. **Kiểm tra rồi bấm Lưu.** Nếu một bước sớm hơn bước trước, Lab báo chênh lệch ngay tại bước đó và chờ bạn sửa rồi mới lưu. Hai bước cùng phút giữ thứ tự trong tệp. Nhấn Esc hoặc **Hủy** khi đã chỉnh, rồi chọn **Hủy** trong câu hỏi “Bỏ các giờ vừa chỉnh?” để giữ thay đổi và tiếp tục sửa. Lab gợi ý tên tệp từ tên phiên và thay ký tự không dùng được. Đặt tên không tiết lộ đoạn kết. Giờ mới chỉ nằm trong tệp. Muốn chỉnh tiếp, mở tệp ấy, bấm **Hiện hết** rồi **Lưu thành tệp**. Phiên hai người chỉ có chữ, tối đa 500 bước và 4 MiB, lưu thành tệp `.json`. Phiên dài hơn, có tệp đính kèm, tin thoại hoặc người thứ ba thì Lab lưu thành một tệp `.kichban`. Bạn chỉ cần mang theo đúng một tệp đó.
-4. **Mở từ tệp.** Ở Danh sách phiên, chọn tệp `.json` hoặc `.kichban`. Kiểm tra tên tệp, tên người, vai cần bảo vệ, số tin, số cuộc, số bước, số ảnh, tệp, tin thoại và khoảng ngày giờ. Bản tóm tắt không hiện nội dung tin. Tệp sai, bị cắt hoặc thiếu ảnh thì Lab nêu lỗi và không tạo phiên. Bấm **Mở phiên** để tạo phiên ở bước 0 với tên lấy từ tên tệp. Trong lúc Lab đang mở phiên, Esc và nút **Hủy** tạm thời không đóng bảng.
-5. **Trình diễn.** Bấm **Tin tiếp** (hoặc Enter khi đang chọn nút) để hiện từng bước, **Hiện hết** để chạy nốt. Chat cuộn đến tin vừa hiện hoặc vừa thu hồi. Ở bước thu hồi, tin còn nguyên chữ thêm 1 giây sau khi cuộn tới rồi mới gỡ. Giờ ở tin và ở danh sách cuộc là giờ trong truyện, khác ngày với bước mới nhất thì danh sách ghi ngày. Dấu “Đã xem” không kèm giờ, tin thoại chỉ ghi “Tin thoại”. Vạch “hôm sau” và “3 ngày sau” tính theo ngày lịch. Tải lại trang hoặc khởi động lại máy chủ với cùng kho phiên rồi mở lại đúng phiên để tiếp tục. Chọn lại tệp từ trang đầu sẽ tạo phiên mới.
-   - **Ba người.** Phiên mở ở vai A. Nếu vai đang xem có trong cuộc của bước mới thì Lab giữ vai và chuyển sang cuộc đó. Nếu không, Lab chuyển sang vai A và ở lại vai A. Khi màn hình đổi, Lab báo 4 giây: “Cuộc giữa Mây và Bút”, hoặc “Đang xem vai Mây · cuộc với Bút” khi đổi cả vai. Thanh dưới ghi tên cuộc của bước mới nhất.
-6. **Tự chạy.** Bấm **Tự chạy** để Lab tự hiện các bước theo nhịp đọc, bấm **Tạm dừng** để dừng. Bấm lại thì bước kế tiếp hiện ngay. Tải lại trang thì luôn ở trạng thái dừng.
-7. **Nhắn tiếp.** Ô gõ mở sau bước cuối. Trong lúc phát, Lab khóa nhắn tay để các tin mới không xen vào phần đã soạn. Hết kịch bản, có thể nhắn rồi lưu thành tệp mới.
+### Lưu thành tệp
 
-**Nhịp tự chạy.** Giờ trong truyện không làm thời gian chờ dài thêm và không có nút chỉnh tốc độ. Lab đếm từ lúc Chat đã hiện tin và ảnh. Ảnh tải quá 5 giây thì đếm luôn.
+1. Bấm **Lưu thành tệp**. Bảng liệt kê mọi bước theo thời gian, chung cho cả hai cuộc nếu có ba người.
+2. Chỉnh giờ nếu muốn. Để nguyên mọi ô thì giữ đúng giờ lúc nhắn.
+3. Bấm **Lưu** và đặt tên tệp không lộ đoạn kết.
+
+Bạn chỉ cần mang theo đúng một tệp. Lab tự chọn đuôi `.json` cho phiên hai người chỉ có chữ, `.kichban` cho phiên có ảnh, tệp, tin thoại, người thứ ba hoặc rất dài. Giờ mới chỉ nằm trong tệp, phiên đang mở không đổi.
+
+**Chỉnh giờ thế nào?** Bước đầu nhập ngày và giờ. Từ bước 2, nhập khoảng cách với bước trước.
+
+| Bạn muốn | Nhập | Kết quả khi bước trước là 05/01 lúc 09:12 |
+|---|---|---|
+| Năm phút sau | 5 phút, để trống ô "lúc" | 05/01 lúc 09:17. Bước trước dời thì bước này dời theo |
+| Ba ngày sau, đúng 20:05 | 3 ngày, ô "lúc" ghi 20:05 | 08/01 lúc 20:05. Bước trước đổi giờ trong ngày thì vẫn là 20:05 |
+
+Bước nào sớm hơn bước trước, Lab báo ngay tại đó và chờ bạn sửa. Lỡ bấm Esc hoặc **Hủy**, Lab hỏi "Bỏ các giờ vừa chỉnh?". Chọn **Hủy** ở câu hỏi đó để sửa tiếp.
+
+**Trước khi đưa tệp cho người khác:**
+
+- **Tệp chứa cả nội dung đã thu hồi**, gồm chữ, ảnh và tiếng. Người xem sẽ thấy chúng từ lúc gửi tới lúc thu hồi. Ảnh giữ nguyên bản gốc, có thể kèm vị trí chụp.
+- **Tin đã sửa chỉ giữ lời cuối.** Khi diễn, lời cuối hiện ngay từ đầu, không diễn lại lần sửa.
+- Muốn chỉnh giờ lần nữa: mở tệp đó, bấm **Hiện hết**, rồi **Lưu thành tệp**.
+
+### Trình diễn
+
+1. Ở trang đầu, bấm **Mở từ tệp**, chọn tệp, xem tóm tắt rồi bấm **Mở phiên**. Tóm tắt không lộ nội dung tin.
+2. Chọn cách chiếu:
+   - **Tin tiếp** hiện từng bước. Nhấn Enter khi đang chọn nút cũng được.
+   - **Tự chạy** hiện các bước theo nhịp đọc. **Tạm dừng** để dừng, bấm lại thì chạy tiếp.
+   - **Hiện hết** hiện mọi bước còn lại ngay.
+3. Hết kịch bản, ô gõ mở ra để bạn nhắn tiếp. Có thể lưu thành tệp mới.
+
+- **Ba người:** phiên mở ở vai A. Lab tự chuyển sang cuộc có tin mới và báo 4 giây, ví dụ "Cuộc giữa Mây và Bút".
+- **Tải lại trang** vẫn giữ đúng bước nhưng dừng tự chạy. Mở lại phiên trong danh sách để tiếp tục. Chọn lại tệp sẽ tạo phiên mới từ bước 0.
+- **Lab tự dừng** khi bạn đổi vai, đổi cuộc, mở ảnh lớn, xem trước liên kết, sang Dòng mốc, chuyển thẻ trình duyệt hoặc mất kết nối. Bấm **Tự chạy** để tiếp tục.
+- **Thử tiếng trước** trên đúng máy sẽ trình diễn. Khi tự chạy, tin thoại tự phát. Nếu trình duyệt chặn tiếng, bấm ▶ để nghe hoặc **Tin tiếp** để bỏ qua.
+
+<details>
+<summary>Nhịp tự chạy và giới hạn của tệp</summary>
+
+Lab đếm từ lúc tin và ảnh đã hiện. Ảnh tải quá 5 giây thì đếm luôn. Giờ trong truyện không làm chờ lâu hơn, và không có nút chỉnh tốc độ.
 
 | Bước | Thời gian chờ trước bước sau |
 |---|---|
@@ -109,70 +153,119 @@ Giới hạn: 2.000 ký tự và 10 tệp mỗi tin; 10 MiB mỗi tệp, 25 MiB 
 | Ít nhất, nhiều nhất | 3 giây, 20 giây |
 | Tin thoại | đợi nghe hết rồi thêm 1 giây, hoặc theo bảng trên nếu lâu hơn |
 
-**Lab tự dừng khi** bạn bấm Tạm dừng hoặc Hiện hết, đổi vai hay đổi cuộc, mở ảnh lớn hoặc xem trước đường dẫn, sang Dòng mốc, chuyển sang thẻ trình duyệt khác hoặc mất kết nối. Lab không tự chạy lại.
+Định dạng tiếng mà trình duyệt không phát được thì Lab chờ 5 giây rồi đi tiếp.
 
-**Âm thanh.** Khi Tự chạy, tin thoại tự phát. Nếu trình duyệt chặn tiếng, Lab đợi và nhắc bạn bấm ▶ để nghe hoặc **Tin tiếp** để bỏ qua. Định dạng trình duyệt không phát được thì Chat hiện thẻ tệp và Lab chờ 5 giây. Đổi vai thì tiếng dừng. Tạm dừng khi tin thoại chưa nghe xong hay còn đang tải, chạy lại vẫn phát tin đó. Nên thử tiếng trên đúng máy sẽ trình diễn.
+- Tệp `.json`: 1 đến 500 bước, tối đa 4 MiB.
+- Tệp `.kichban`: tối đa 24 MiB cho lời nhắn, giờ và danh sách tệp, cộng 200 MiB tệp đính kèm.
+- Lab không cho lưu khi còn bước chưa hiện, khi tệp đính kèm trong kho đã mất hoặc bị đổi, khi phiên đã lệch dữ liệu, và với phiên cũ có phần từng bị chặn đọc.
+- Một tin đã được chuyển tiếp rồi bị sửa mất phần chữ thì Lab chưa lưu, chỉ ra bước đó và cách gõ lại.
 
-**Tin đã sửa được lưu theo lời sau cùng. Lần sửa không được diễn lại.** Lời cuối xuất hiện ngay lúc gửi lần đầu, kể cả khi có người trả lời trước lần sửa. Bản chuyển tiếp cũng mang lời cuối. Liên kết trả lời và bước thu hồi vẫn giữ nguyên. Nếu lần sửa đã xóa phần chữ từng được chuyển tiếp thì Lab không lưu, chỉ ra bước đó và cách gõ lại chữ. Tin gốc đã thu hồi thì không còn cách sửa.
+Cấu trúc tệp nằm ở [hợp đồng phiên](session-contract.md#tệp-hội-thoại).
 
-**Tệp có cả chữ, ảnh, tệp và tiếng của tin đã thu hồi.** Bảng chỉnh giờ che phần đã thu hồi, nhưng khi diễn, người xem sẽ thấy phần đó từ bước gửi đến bước thu hồi. Ảnh và tiếng được lưu đúng bản gốc, có thể còn vị trí chụp hoặc giọng thật. Chỉ dùng tình huống và tệp hư cấu.
+</details>
 
-**Giới hạn.** Tệp `.json`: 1 đến 500 bước, tối đa 4 MiB. Tệp `.kichban` có tối đa 24 MiB cho lời nhắn, giờ và danh sách tệp, cộng thêm 200 MiB cho tệp đính kèm. Một tệp dùng nhiều lần chỉ tính một lần. Thu hồi không làm giảm dung lượng đã dùng. Lab từ chối lưu khi còn bước chưa phát, khi tệp trong kho đã mất hoặc hỏng, và với phiên cũ có quyền đọc không giữ được trong tệp.
+## Quan sát bằng Inspector
 
-Thử [tệp mẫu](../../simulator/lab/fixtures/hoi-thoai-mau.json) có 5 tin và 6 bước. Ở bước 4 còn thấy lời nhắn, bước 5 chỉ còn dấu thu hồi. Dòng **Chưa có Core phân tích** cho biết đây là buổi diễn lại cuộc trò chuyện. Xem [định dạng và dữ liệu từng bước](session-contract.md#tệp-hội-thoại).
+Inspector chỉ hiện khi phiên có Core hoặc bộ thử. Hiện có thể xem trước bằng **bộ thử**, một chương trình giả giúp kiểm đường đi của tin. Bộ thử không đánh giá lừa đảo.
 
-## Phần chỉ hiện khi phiên có Core hoặc bộ thử
+```bash
+pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
+```
 
-- **Tiến độ trong Chat** cho biết bộ thử đang chạy, đã chạy xong hay dừng vì lỗi. Bộ thử không đánh giá lừa đảo. Khi thấy tin mới ở cuộc khác, tin sửa hay tin thu hồi, Chat chờ danh sách mốc và tiến độ xử lý cùng xác nhận rồi mới báo xong. Đổi cuộc không xóa thay đổi đang chờ. Nếu chưa có thông tin hoặc mất kết nối, Chat ghi rõ chưa biết tiến độ. Cửa sổ Chat mở riêng không nhận tiến độ từ trang phiên.
-- **Thanh trên cùng** hiện “Mất kết nối.” khi hai lần hỏi tiến độ liên tiếp đều thất bại. Khi nhận lại phản hồi, thanh hiển thị tiến độ vừa nhận hoặc “Chưa rõ đã kiểm tra đến đâu.” nếu vẫn còn thay đổi đang chờ xác nhận.
-- **Dải mốc và Dòng mốc** cho thấy các lần nền tảng giao dữ liệu. Khi cửa sổ rộng tối đa 600 px, vào Dòng mốc để xem vì dải mốc trên Chat được ẩn.
-- **Inspector:** ở từng mốc, phần đầu vào đã giao, nhận định trả về, quyết định của nền tảng và phần không còn xem được.
-- **Thẻ cảnh báo trong Chat:** do nền tảng quyết định hiện. Nếu căn cứ bị thu hồi, thẻ ở nguyên chỗ và nói rõ căn cứ đã gỡ.
+Tạo một phiên rồi nhắn vài tin. Bạn sẽ thấy:
 
-## Phiên cũ và quyền
+- **Mốc:** mỗi việc xảy ra trong phiên là một mốc, ví dụ mở cuộc, gửi, sửa, thu hồi.
+- **Dòng mốc:** danh sách mọi mốc, kèm Core đã nhận đủ chưa, có nhận định gì và nền tảng quyết định ra sao.
+- **Inspector:** chi tiết một mốc. Bấm nút **Inspector**, hoặc nút ⋯ của một tin rồi **Xem trong Inspector**.
+- **Nút chọn Core:** đổi bản xử lý phiên.
 
-- Phiên của hệ cũ hoặc bộ thử đã gỡ vẫn mở được, có một dòng nói rõ lý do, và vẫn nhắn tin được.
-- Mất quyền điều khiển: vẫn nhắn tin được trong khung đang mở. Mở lại đường dẫn điều khiển để điều khiển tiếp.
+**Đổi bản thì sao?** Bản chọn lần đầu tự phân tích phiên từ đầu, không dùng kết quả của bản khác. Quay lại một bản từng chạy thì kết quả cũ còn nguyên và nó chỉ làm tiếp phần thiếu, **miễn là mã của bản đó chưa đổi**. Mã đã đổi thì phân tích lại từ đầu, và kết quả cũ không còn hiện.
+
+## Khi có sự cố
+
+**Quy tắc chung: tin báo lỗi hoặc còn trong ô gõ là chưa chắc đã lưu. Giữ nguyên trang, đợi một chút rồi bấm lại đúng thao tác đó.** Khi nội dung không đổi, Lab nhận ra yêu cầu cũ và không tạo trùng. Với hộp chuyển tiếp hay biểu mẫu tạo phiên, đừng đóng hộp hoặc tải lại trang trước khi bấm lại.
+
+| Bạn thấy | Nghĩa là | Làm gì |
+|---|---|---|
+| Cần quyền điều khiển | Trình duyệt này chưa mở đường dẫn điều khiển | Mở đường dẫn in trong cửa sổ máy chủ. |
+| Mất kết nối | Máy chủ đã tắt hoặc chưa trả lời | Kiểm tra cửa sổ máy chủ, mở lại nếu cần, rồi bấm lại. |
+| "Máy chủ không trả lời kịp." | Lab đã chờ đủ lâu nên ngừng đợi | Bấm lại. |
+| "Kho phiên này đang được một máy chủ Lab khác mở…" (cửa sổ lệnh) | Kho này đã có Lab đang chạy | Dùng Lab đang chạy, hoặc tắt nó trước. |
+| "Lab chưa ghi được vào kho phiên nên chưa lưu…" | Chương trình khác đang giữ kho. Lab báo sau khoảng 1,5 giây | Đợi vài giây rồi bấm lại. |
+| "Ổ đĩa đầy…" | Tin vừa bấm chưa được lưu. Tin đã báo gửi vẫn còn | Giải phóng chỗ trống. Lab tự chạy tiếp, không cần mở lại. |
+| "Không đọc được phiên này…" | Dữ liệu của riêng phiên đó đã hỏng | Dùng phiên khác bình thường. Muốn cứu phiên này thì cần bản sao lưu. |
+| "Dữ liệu phiên đã lệch…" | Nội dung trong kho bị đổi từ bên ngoài | Xem mục ngay dưới đây. |
+| Phân tích dừng vì lỗi | Core hoặc bộ thử gặp lỗi. Tin vẫn an toàn | Bấm nút chọn Core rồi **Thử lại từ mốc lỗi**. Không có nút này thì tắt rồi mở lại máy chủ. |
+| "Đồng hồ của phiên này đã dừng vì lỗi…" | Phiên không chạy tiếp được | Tắt rồi mở lại máy chủ. |
+| "Tin trước đã gửi rồi thu hồi. Nháp vẫn còn…" | Lần gửi trước đã thành công, sau đó tin bị thu hồi | Chỉ bấm Gửi lần nữa nếu muốn có một tin mới. |
+
+**Khi dữ liệu bị lệch.** Lab dừng phân tích phiên đó, không tự sửa hay xóa gì. Phiên khác vẫn chạy.
+
+- **Một tệp đính kèm bị đổi:** gửi lại đúng tệp gốc vào một phiên bất kỳ có tệp đó. Lab sửa bản lưu, và mọi phiên đang chờ tệp này tự chạy tiếp.
+- **Nội dung khác bị đổi:** bạn vẫn xem được, nhưng không **Lưu thành tệp** được, vì tệp sẽ mang nội dung đã bị đổi. Hãy tạo phiên mới, hoặc mở tệp bạn đã lưu từ trước khi lệch.
+
+## Sao lưu và đổi bản
+
+**Hãy sao lưu trước khi mở kho cũ bằng bản mới.** Bản mới lưu kết quả của Core dạng nén cho nhẹ. Bản trước không đọc được dạng này: `4d522e1` không mở được những phiên đó, kể cả Messages. Chỉ khởi động bản mới cũng có thể đã ghi dạng nén.
+
+Tắt máy chủ trước, rồi chép kho cùng mọi tệp có tên bắt đầu giống nó. Ví dụ với kho mặc định:
+
+```bash
+mkdir -m 700 .local/lab/sao-luu &&
+  cp -p .local/lab/lab.sqlite3* .local/lab/sao-luu/
+```
+
+Nếu báo thư mục đã có thì chưa có gì được chép. Đổi `sao-luu` ở cả hai dòng thành tên khác rồi chạy lại. Muốn quay lại bản trước, chép bản sao sang một thư mục mới rồi mở bản trước với `--db` trỏ tới tệp ở đó.
+
+- **Ai đọc được kho?** Kho chứa mọi tin nhắn, nên chỉ tài khoản chạy Lab đọc được. Khi mở kho cũ, Lab tự siết quyền. Bản sao lưu giữ quyền cũ, vì vậy lệnh trên đặt nó trong thư mục riêng tư.
+- **Thấy "Cảnh báo: người dùng khác trên máy đọc được tệp…"?** Nơi đặt kho không giữ được quyền tệp, thường là ổ Windows như `/mnt/c`. Tắt Lab rồi dời kho vào thư mục trong Linux.
+- **Lần đầu mở kho cũ có bộ thử:** bộ thử đang chọn phân tích lại toàn bộ. Inspector ghi "Dựng lại". Bản ghi cũ vẫn nằm trong kho nhưng không hiện.
+
+## Giới hạn hiện nay
+
+- **Chưa có Core.** Sessions chưa cho biết gì về khả năng nhận ra lừa đảo.
+- **Thẻ cảnh báo chưa từng hiện từ Core thật.** Khi thu hồi một tin gửi trước thẻ, thẻ vẫn ở lại nhưng có thể đổi sang lời chung và mất lý do cụ thể, kể cả khi tin đó không liên quan ([M4](../audit-2026-12-24.md#m4)). Ngược lại, lời diễn giải vẫn có thể để lộ ý của tin đã thu hồi, ví dụ "năm triệu" viết thành "5 triệu" ([M3](../audit-2026-12-24.md#m3)).
+- **Lỗi nhẹ còn lại:**
+  - Phiên rất dài mở lại thì dải mốc đứng ở mốc 1.
+  - Mạng chậm thì nguồn trong Inspector đôi lúc bị ẩn.
+  - Vài kiểu hỏng dữ liệu hiếm gặp chỉ hiện "Máy chủ gặp lỗi" ở riêng phiên đó.
+  - Cửa sổ hẹp dưới khoảng 1.160 px (tên phiên rất dài: 1.265 px) thì nút **Lưu thành tệp** có thể rớt hàng.
+- **Chưa kiểm:** mất điện thật, kho trên ổ mạng hoặc ổ Windows, điện thoại thật, Safari, Edge, trình đọc màn hình, bộ gõ tiếng Việt thật.
+
+Việc còn lại nằm ở [danh sách việc](../../TASKS.md).
+
+## Chi tiết cho người phát triển
+
+Phần còn lại không cần cho việc sử dụng hằng ngày. Tra thêm ở [hợp đồng phiên và Core](session-contract.md) và [giao thức nhắn tin](messaging-protocol.md).
+
+### Lab phát hiện dữ liệu lệch tới đâu
+
+Lab chưa phát hiện được các thay đổi sau:
+
+- Sửa khớp cả hai nơi lưu của một tin mà chưa bản Core nào đọc.
+- Sửa giờ gửi, tên tệp đính kèm, hoặc tên người và dấu "được bảo vệ" trong bảng phiên.
+- Sửa bộ nhớ hoặc kết quả của Core.
+- Bỏ dấu cho biết tin đã thu hồi được giữ lại.
+- Sửa lịch sử trong lúc máy chủ đang chạy: khởi động lại máy chủ mới phát hiện. Riêng tệp đính kèm được kiểm mỗi khi Core hoặc Messages đọc.
+
+Tệp đính kèm mất hẳn dữ liệu thì báo lỗi ở đúng tệp đó, phiên không bị coi là lệch. Lịch sử bị thiếu hoặc lẫn sự kiện thì phiên chỉ xem được, không nhắn thêm được.
+
+### Phiên cũ và quyền
+
+- Phiên của hệ cũ hoặc bộ thử đã gỡ vẫn mở và nhắn tin được, có một dòng nói rõ lý do. Phiên đời đầu chỉ nhận chữ, đời kế tiếp nhận một tệp mỗi tin.
+- Mất quyền điều khiển thì vẫn nhắn tin được trong khung đang mở. Mở lại đường dẫn điều khiển để điều khiển tiếp.
 - Đường dẫn cũ `/inspect/<phiên>` tự chuyển sang `/lab/<phiên>?i=1`.
 
-## Quyết định đang có hiệu lực
+### Quyết định đang có hiệu lực
 
 - Safeguard đọc toàn bộ hội thoại. Lab không có bước cho phép hay cấm đọc (#9409). Phần từng bị chặn trong phiên cũ vẫn bị chặn.
-- Bản Core chọn lần đầu tự phân tích từ đầu, không dùng kết quả của bản khác. Quay lại bản từng chạy thì giữ kết quả của chính nó, chỉ xử lý phần còn thiếu (#9409).
-- Khi tin bị thu hồi, Safeguard giữ nội dung và ghi rõ tình trạng (#9503). Thẻ vẫn ở lại và phải bỏ phần trích nội dung đã thu hồi (#9548). Máy chủ so cả chữ có dấu và không dấu trên mọi thẻ. Chỉ cần trùng một cặp chữ cái liền nhau, thẻ có thể mất chi tiết dù tin ở cuộc khác trong phiên.
-- Khi thẻ chuyển sang lời chung và cuộc đang xem không có tin thu hồi, Chat chỉ báo Safeguard đã rút gọn lời cảnh báo hoặc câu hỏi. Nếu cuộc đang xem có tin thu hồi, Chat giữ ghi chú thu hồi như trước. Mức cảnh báo không đổi.
-- Kết quả dựng lại cho tin cũ được ghi riêng theo từng bản, không đẩy cảnh báo mới vào Chat (#9205).
+- Mỗi bản Core tự phân tích từ đầu, quay lại thì chỉ xử lý phần thiếu (#9409). Mã của bản đổi thì phân tích lại toàn bộ (#9386).
+- Khi tin bị thu hồi, Safeguard giữ nội dung và ghi rõ tình trạng (#9503). Thẻ vẫn ở lại và phải bỏ phần trích nội dung đã thu hồi (#9548). Cách so chữ hiện nay chưa đạt trọn điều này, xem [giới hạn](#giới-hạn-hiện-nay) và [quy tắc thẻ](session-contract.md#thẻ-cảnh-báo-sau-thu-hồi-9548).
+- Kết quả dựng lại cho tin cũ được ghi riêng theo từng bản, không đẩy cảnh báo mới vào Messages (#9205).
 - Giữ phông Inconsolata (#9386) và giao diện hiện tại.
 
 Đây là phạm vi dữ liệu trong Lab mô phỏng. Không suy ra quyền dùng dữ liệu ngoài Sessions. [Định hướng Core](../core/direction.md) xét quan hệ trong từng hội thoại.
 
-## Yêu cầu khi hiển thị và kiểm
+### Kiểm sau khi sửa mã
 
-Áp dụng cho Core và Inspector. Chat theo [hợp đồng phiên](session-contract.md).
-
-- Phân biệt sự kiện nền tảng, nguồn được phép dùng, phần đã truy xuất, đầu vào thực sự gửi cho mô hình và căn cứ được viện dẫn.
-- Hiện nguồn kèm phiên bản, phần bị lược, cách giải thích cạnh tranh, điều chưa chắc và nhận định không còn hiệu lực. Thiếu thông tin thì ghi rõ là thiếu.
-- Ghi đúng mô hình, nhà cung cấp và kết quả là chạy trực tiếp, phát lại hay mô phỏng.
-- Giữ nguyên định danh hội thoại, tin và thành phần, quyền dùng nguồn, thứ tự sự kiện và phiên bản căn cứ.
-- Kiểm các trường hợp sửa tin, thu hồi, mất quyền truy cập, căn cứ mâu thuẫn và kết quả đã cũ. Trong Lab hiện nay, giới hạn quyền từng phần chỉ còn ở phiên cũ (#9409).
-
-## Lỗi nhẹ và phần chưa kiểm
-
-Lỗi phải sửa trước khi Core phát cảnh báo nằm ở [danh sách việc](../../TASKS.md). Các lỗi nhẹ còn lại:
-
-- Phiên rất dài mở lại thì dải mốc đứng ở mốc 1.
-- Mạng chậm thêm khoảng 350 ms thì nguồn trong Inspector đôi lúc bị ẩn, chậm hơn nữa có thể ẩn lâu.
-- Trên điện thoại khó thấy mã tin để đối chiếu với dòng sửa tin.
-- Chương trình khác giữ kho lâu thì mỗi thao tác của Lab có thể đứng 10 đến 25 giây, sau đó tự hồi.
-- Vài kiểu hỏng kho hiếm gặp làm trang phiên hoặc lúc gửi hiện lỗi nguyên văn.
-- Sau khi khởi động lại máy chủ, Danh sách phiên có thể chưa ghi một phiên đã lệch cho tới khi phiên đó được mở một lần.
-- Tệp khóa điều khiển rỗng có sẵn với quyền rộng thì giữ nguyên quyền đó ([S5](../audit-2026-12-24.md#s5)).
-- Tên phiên dài có thể làm nút bị rớt xuống hàng.
-
-**Chưa kiểm:** Core và thẻ thật, Edge trên Windows, Safari, điện thoại thật, trình đọc màn hình, bộ gõ tiếng Việt thật, mất điện giữa lúc ghi, kho trên ổ mạng hoặc ổ Windows.
-
-## Kiểm sau khi sửa
-
-Chạy `pixi run --locked -e lab test` để kiểm Lab, nhắn tin và các hàm giao diện, rồi mở cả hai chế độ ở rộng 1440 và 375 px. Lệnh này không gồm [bộ kiểm của Evaluation](../../evaluation/suite/README.md). Trên máy này còn có bộ kiểm giao diện bằng trình duyệt ở `.local/lab-ui-checks/`, không có trong Git.
-
-Chi tiết kỹ thuật: [hợp đồng phiên và Core](session-contract.md), [giao thức nhắn tin](messaging-protocol.md).
+Chạy `pixi run --locked -e lab test`, rồi mở cả chế độ thường lẫn `--kiem-thu` ở rộng 1440 và 375 px. Lệnh này không gồm [bộ kiểm của Evaluations](../../evaluation/suite/README.md). Trên máy này còn có bộ kiểm giao diện bằng trình duyệt ở `.local/lab-ui-checks/`, không có trong Git. Điều cần giữ khi hiển thị nằm ở [hợp đồng phiên](session-contract.md#10-yêu-cầu-khi-hiển-thị-và-kiểm).

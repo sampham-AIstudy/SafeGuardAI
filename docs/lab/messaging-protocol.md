@@ -77,7 +77,7 @@ Trong phép chiếu lịch sử, bỏ chú thích được chiếu thành thu qu
 - Byte tệp nằm trong bảng `tep`, mỗi SHA-256 một bản. Tài sản mới và thao tác gửi được ghi trong cùng một giao dịch; lỗi giữa chừng không để lại tin hay byte mồ côi. Khi mở lại, mỗi tài sản được băm lại; thiếu hoặc lệch băm được báo theo từng tệp.
 - Bảng `truy_cap` ghi mọi lần lấy tệp: vai, người, tin, phần, tài sản, nguồn yêu cầu và kết quả.
 
-Xem [giới hạn số tệp, dung lượng và cách gửi](README.md#dùng-ở-chế-độ-thường).
+Xem [giới hạn số tệp, dung lượng và cách gửi](README.md#tạo-tình-huống-bằng-messages).
 
 ## Phân biệt dữ liệu có sẵn và dữ liệu đã dùng
 

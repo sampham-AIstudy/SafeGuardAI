@@ -240,7 +240,7 @@ Mọi đường sau cần cookie điều khiển.
 
 | Phương thức, đường dẫn | Trả về |
 |---|---|
-| `POST /api/phien` `{nguoi:[{ten, bao_ve, danh_ba?}…], dinh_dang?, ten?, tick_ms?, tre_hien_thi?, ma_yeu_cau?}` | 201 `{id, lab, inspector, cua_so, vai, core, hoi_thoai}`. `he` khác `khong_core` thì trả 410 `core_cu_da_tat`. Mặc định dùng định dạng mới nhất. Nếu có `ma_yeu_cau` (1–80 ký tự ASCII gồm chữ, số, dấu gạch dưới hoặc gạch ngang), gửi lại cùng nội dung trả cùng phiên, kể cả sau khi khởi động lại. Đổi nội dung mà dùng lại mã trả 409. Bảng `tao_phien` lưu mã, dấu băm yêu cầu và mã phiên trong cùng giao dịch tạo phiên. |
+| `POST /api/phien` `{nguoi:[{ten, bao_ve, danh_ba?}…], dinh_dang?, ten?, tick_ms?, tre_hien_thi?, ma_yeu_cau?}` | 201 `{id, lab, inspector, cua_so, vai, core}`, phiên ba người thêm `hoi_thoai`. `he` khác `khong_core` thì trả 410 `core_cu_da_tat`. Mặc định dùng định dạng mới nhất. Nếu có `ma_yeu_cau` (1–80 ký tự ASCII gồm chữ, số, dấu gạch dưới hoặc gạch ngang), gửi lại cùng nội dung trả cùng phiên, kể cả sau khi khởi động lại. Đổi nội dung mà dùng lại mã trả 409. Bảng `tao_phien` lưu mã, dấu băm yêu cầu và mã phiên trong cùng giao dịch tạo phiên. |
 | `GET /api/lab` | Trước khi tạo phiên, trả `{che_do_lab, nhan_che_do, ds, moi_nhat}`. Danh mục sắp theo bản mới trước. Ở chế độ thường chưa có bản, `ds=[]`, `moi_nhat=null`, `nhan_che_do=null`. |
 | `GET /api/phien` | Mỗi mục có `phien_cu`, `hoat_dong_cuoi` (nano giây Unix lớn nhất giữa lúc tạo, thao tác có nhịp và lần chọn bản gần nhất) và `core` (rỗng theo mục 5.1, null với phiên cũ chưa từng chọn, nếu có bản trả `{dang_chon, ten, ban, kha_dung}`). Tên và số bản là null khi thiếu trong danh mục. |
 | `GET /api/lab/{sid}` | `{phien:{id, ten, tao_luc, dinh_dang, phien_cu, lab_moi}, nguoi, vai, hoi_thoai:[{id, thanh_vien, bao_ve}], core}` |
@@ -531,4 +531,14 @@ Lời hủy ở m8 không có trong đầu vào lẫn kết quả của mốc 8.
 - **Xuất "luồng V1 (trước cổng)" và khung nền tảng `/api/inspect/{sid}/trang_thai`** vẫn là góc nhìn của người điều khiển, như trước. Chúng không phải điều Core nhận.
 - **Chưa nối quyết định nền tảng tới thẻ và biên nhận đọc.** Chờ Core thật và chính sách phát thẻ. Xác nhận đã vẽ thẻ không chứng minh người dùng đã đọc.
 - **Giới hạn tái tạo ngoài Lab.** Công cụ phát lại kiểm dữ liệu nền tảng và xuất luồng trước cổng. `vet.jsonl` rỗng, số lượt, lệnh và màn hình là null. Các công cụ đánh giá phụ thuộc đầu ra Core cũ không thể dựng lại kết quả bằng đường này. Chỉ đối chiếu được bản ghi đã lưu mà người xem còn được phép đọc.
-- Hồ sơ kiểm cũ tại `da80ad2:docs/project/lab-kiem-thu-8995.md`. Xem [hướng dẫn Lab](README.md).
+- Hồ sơ kiểm cũ tại `da80ad2:docs/project/lab-kiem-thu-8995.md`. Xem [hướng dẫn Sessions](README.md).
+
+## 10. Yêu cầu khi hiển thị và kiểm
+
+Áp dụng cho Core và Inspector. Chat theo [hợp đồng Chat](#hợp-đồng-chat-cho-giao-diện-9409).
+
+- Phân biệt sự kiện nền tảng, nguồn được phép dùng, phần đã truy xuất, đầu vào thực sự gửi cho mô hình và căn cứ được viện dẫn.
+- Hiện nguồn kèm phiên bản, phần bị lược, cách giải thích cạnh tranh, điều chưa chắc và nhận định không còn hiệu lực. Thiếu thông tin thì ghi rõ là thiếu.
+- Ghi đúng mô hình, nhà cung cấp và kết quả là chạy trực tiếp, phát lại hay mô phỏng.
+- Giữ nguyên định danh hội thoại, tin và thành phần, quyền dùng nguồn, thứ tự sự kiện và phiên bản căn cứ.
+- Kiểm các trường hợp sửa tin, thu hồi, mất quyền truy cập, căn cứ mâu thuẫn và kết quả đã cũ. Trong Lab hiện nay, giới hạn quyền từng phần chỉ còn ở phiên cũ (#9409).
