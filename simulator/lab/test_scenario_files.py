@@ -331,6 +331,25 @@ class Files(HttpBase):
         self.assertNotIn("hoa-don", data["loi"])
         self.assertIn("Bước 2", data["loi"])
 
+    def test_lost_bytes_stop_playback_at_the_step_that_needs_them(self):
+        sid, chat = self.create(PEOPLE2)
+        self.post(chat["A"], "gui", noi_dung="Một")
+        self.post(chat["B"], "gui", noi_dung="Hai", tep=[attach("hoa-don.png", PNG)])
+        play = self.opened(self.save(sid))
+        self.step(play, 0)
+        chats, store = self.chats(play), self.lab.store
+        before = self.view(chats["A"])
+        for damage in ("UPDATE tep SET du_lieu=x'00'", "DELETE FROM tep"):
+            store.db.execute("PRAGMA foreign_keys=OFF")
+            store.db.execute(damage)
+            for every in (False, True):
+                code, data = self.call("POST", ROOT + play + "/phat", {"buoc": 1, "het": every})
+                self.assertEqual((code, data["loi"]),
+                                 (400, "Bước 2: một tệp không còn đủ dữ liệu trong Lab nên chưa hiện được."))
+                # Nothing of the step reaches the chat, and playback stays where it was.
+                self.assertEqual(self.view(chats["A"]), before)
+                self.assertEqual(store.sessions()[0]["kich_ban"], {"buoc": 1, "tong": 2})
+
     def empty_store(self):
         self.stop_server()
         self.tmp.cleanup()

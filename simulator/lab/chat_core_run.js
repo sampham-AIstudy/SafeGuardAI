@@ -331,6 +331,61 @@ async function cardReports() {
   assert.equal(attempts, 3, "skip a card that disappeared before paint");
 }
 
+async function chatFailures() {
+  // The real transport and request IDs under the real Chat handlers.
+  const { page, node, evaluate } = chatPage();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "static", "common.js"), "utf8"), page);
+  const notes = [], sent = [], made = [];
+  page.setTimeout = fn => fn();
+  page.toast = message => notes.push(message);
+  const lost = () => { throw new TypeError("Failed to fetch"); };
+  const answer = (status, body) => () => ({ ok: status === 200, status, headers: { get: () => "application/json" },
+    json: async () => { if (body === undefined) throw new SyntaxError("not JSON"); return body; } });
+  let reply = lost;
+  page.fetch = async (url, init) => { sent.push(JSON.parse(init.body || "{}")); return reply(); };
+  page.render = page.refresh = page.focusOverlay = async () => {};
+
+  // Only a lost connection is called one; a refusal keeps its own reason.
+  const said = async (answered, path = "sua") => {
+    reply = answered;
+    notes.length = 0;
+    await page.actNow(path, {});
+    return notes.join("");
+  };
+  assert.equal(await said(lost), "Mất kết nối với Lab. Chưa nhận được xác nhận. Hãy thử lại khi có kết nối.");
+  for (const refused of [answer(409, { loi: "phien_khong_ho_tro_tra_loi" }), answer(500)]) {
+    const text = await said(refused);
+    assert.match(text, /^Không thực hiện được: /);
+    assert.doesNotMatch(text, /kết nối|xác nhận/);
+  }
+
+  // Forwarding again from the same box repeats the request; another choice is a new one.
+  page.el = (tag, attrs, ...children) => { const made1 = { tag, ...attrs, children, isConnected: true, remove() {},
+    replaceChildren(...items) { this.children = items; }, querySelector: () => null }; made.push(made1); return made1; };
+  page.HTMLInputElement = class {};
+  page.document.body = { append() {} };
+  node.focus = () => {};
+  evaluate('state = { toi: {ten: "Mây"}, hoi_thoai: "h1", tin: [], cac_hoi_thoai: [{ id: "h1", ban: { id: "B", ten: "Bút" } }, { id: "h2", ban: { id: "C", ten: "Cò" } }] }');
+  page.openForward({ tin: "m1", ban: 1, cua_toi: true, phan: [{ ma: "c1", loai: "chu", noi_dung: "Một" }, { ma: "c2", loai: "chu", noi_dung: "Hai" }] });
+  const press = async answered => {
+    reply = answered;
+    notes.length = sent.length = 0;
+    await made.filter(n => n.id === "fwd-send").at(-1).onclick();
+    return { ids: [...new Set(sent.map(body => body.ma_yeu_cau).filter(Boolean))], text: notes.join("") };
+  };
+  const first = await press(lost);
+  assert.equal(first.text, "Mất kết nối với Lab. Chưa nhận được xác nhận. Hãy bấm lại trong hộp này.");
+  assert.equal(first.ids.length, 1, "the transport's own retries repeat one request");
+  assert.deepEqual((await press(lost)).ids, first.ids, "pressing again repeats it");
+  const refused = await press(answer(500));
+  assert.deepEqual(refused.ids, first.ids);
+  assert.match(refused.text, /^Không chuyển tiếp được: /);
+  assert.doesNotMatch(refused.text, /kết nối|xác nhận/);
+  made.find(n => n.type === "checkbox" && n.value === "c2").onchange();
+  const changed = await press(lost);
+  assert.notDeepEqual(changed.ids, first.ids, "another choice of parts is another request");
+}
+
 async function draftRetry() {
   const storage = new Map();
   const first = chatPage(false, storage);
@@ -402,4 +457,4 @@ async function voiceRetry() {
   assert.equal(evaluate("rec"), null);
 }
 
-Promise.all([cardReports(), draftRetry(), voiceRetry()]).then(() => process.stdout.write("chat-core: OK\n"));
+Promise.all([cardReports(), chatFailures(), draftRetry(), voiceRetry()]).then(() => process.stdout.write("chat-core: OK\n"));

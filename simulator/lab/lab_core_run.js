@@ -369,6 +369,52 @@ async function labPlayback() {
   assert.ok(stops > lost, "a lost connection stops autorun");
 }
 
+// The session page says a lost or silent server in Vietnamese, never in the browser's own words.
+async function labErrors() {
+  const elements = new Map();
+  const node = () => ({ textContent: "", extra: [], dataset: {}, classList: { add() {}, toggle() {} },
+    addEventListener() {}, setAttribute() {}, replaceChildren() {}, append(...items) { this.extra.push(...items); } });
+  const get = id => {
+    if (!elements.has(id)) elements.set(id, node());
+    return elements.get(id);
+  };
+  const page = vm.createContext({
+    URLSearchParams, AbortController, AbortSignal, performance, setTimeout: () => 0, clearTimeout() {},
+    requestAnimationFrame() {}, location: { pathname: "/lab/test", search: "", origin: "test" },
+    ResizeObserver: class { observe() {} }, LabCore: C, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    document: { getElementById: get, addEventListener() {}, visibilityState: "visible", body: node() },
+    window: { addEventListener() {} },
+  });
+  const run = code => vm.runInContext(code, page);
+  run(fs.readFileSync(path.join(__dirname, "static", "common.js"), "utf8"));
+  Object.assign(page, { uiStore: () => new Map(), icon: name => name, el: (tag, attrs, ...children) => ({ tag, attrs, children }) });
+  run(fs.readFileSync(path.join(__dirname, "static", "lab.js"), "utf8").replace(/\nstart\(\);\s*$/, ""));
+  const named = (name, message) => () => { throw Object.assign(new Error(message), { name }); };
+  const lost = named("TypeError", "Failed to fetch");
+  const silent = named("TimeoutError", "signal timed out");
+  const answer = body => () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body() });
+  const opened = async reply => {
+    get("smeta").extra = [];
+    page.fetch = async () => reply();
+    await page.start();
+    assert.equal(get("sname").textContent, "Không mở được phiên");
+    return [get("smeta").textContent, ...get("smeta").extra.filter(x => x.tag).map(x => x.children.join(""))];
+  };
+  assert.deepEqual(await opened(lost), ["Mất kết nối với Lab.", "Tải lại phiên"]);
+  assert.deepEqual(await opened(silent), ["Máy chủ không trả lời kịp."]);
+  assert.deepEqual(await opened(answer(silent)), ["Máy chủ không trả lời kịp."], "the answer stops half way");
+  assert.deepEqual(await opened(answer(named("SyntaxError", "Unexpected token"))), ["Không đọc được phản hồi của Lab."]);
+  // The status poll of an open page.
+  page.renderCore = page.refreshProgress = () => {};
+  run("S.core = {}");
+  for (const [reply, text] of [[lost, "Mất kết nối."], [silent, "Máy chủ không trả lời kịp."]]) {
+    page.fetch = async () => reply();
+    await page.pollCore();
+    await page.pollCore();
+    assert.equal(run("coreError"), text);
+  }
+}
+
 // ---- #8993 finding 3: send only to the conversation on screen ----
 const chatCtx = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "static", "chat-core.js"), "utf8") + "\nthis.ChatCore = ChatCore;", chatCtx);
@@ -662,6 +708,7 @@ async function main() {
     assert.doesNotMatch(Object.values(input({})).join(" "), /thu hồi/);
   }
   await labPlayback();
+  await labErrors();
   await require("./scenario_run.js")();
   console.log("lab-core: OK");
 }
