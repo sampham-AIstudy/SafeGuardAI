@@ -6,17 +6,17 @@ Sessions mô phỏng nền tảng nhắn tin trên máy cá nhân, chỉ dùng n
 
 ## Mở lại Lab đang dùng
 
-Dùng phần này để thấy lại các phiên cũ. Mở `http://127.0.0.1:8780/` trước. Nếu trang hiện ra thì Lab vẫn đang chạy, không cần làm gì thêm.
+Dùng phần này để thấy lại các phiên cũ. Gõ `127.0.0.1:8782` vào thanh địa chỉ trước. Nếu trang hiện ra thì Lab vẫn đang chạy, không cần làm gì thêm.
 
 Nếu không mở được, từ gốc kho chạy:
 
 ```bash
-cd .local/lab-thu-ma/c60483a
-python3 -m simulator.lab --port 8780 --db ../../lab-thu-nguoi-dung/lab.sqlite3
+cd .local/lab-thu-m18/57cda2f
+python3 -B -m simulator.lab --port 8782 --db ../lab.sqlite3
 ```
 
-- Bản này là `c60483a`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
-- Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ. Lab đang chạy nền thì đường dẫn nằm trong những dòng đầu của `.local/lab-thu-nguoi-dung/may-chu.log`. Không gửi đường dẫn này cho ai.
+- Bản này là `57cda2f`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
+- Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ. Lab đang chạy nền thì đường dẫn nằm trong những dòng đầu của `.local/lab-thu-m18/may-chu.log`. Không gửi đường dẫn này cho ai.
 - **Không chạy lệnh này khi Lab đang mở.** Máy chủ thứ hai sẽ tự sang cổng khác và ghi vào cùng kho phiên. Chương trình chưa chặn việc này, một bên có thể báo lỗi và hiện hội thoại cũ.
 
 ## Chạy Lab mới

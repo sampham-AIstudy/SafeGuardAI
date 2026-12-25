@@ -4,11 +4,11 @@ Cập nhật: 25/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 ## Đang làm
 
-Messages đã xong đến `M18` ở `57cda2f` cho giai đoạn chưa có Core (#10402). Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
+Messages đã xong đến `M18` ở `57cda2f` cho giai đoạn chưa có Core (#10402). Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Các việc khác ngoài bảng dưới nằm ở [danh sách việc](TASKS.md) và chưa được giao.
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| Dùng bản mới (`57cda2f`, cổng 8782) thay bản cũ (cổng 8780) | Chủ dự án đã thử bản mới và thấy ổn (#10402). Messages coi như xong cho giai đoạn chưa có Core. Designer chưa xem lại đợt sửa cuối | Lead | Chủ dự án trả lời có thay hay không |
+| `S1` `S2` `S3` `T1` `T2`: [năm việc nặng của phần nền Sessions](TASKS.md#lab--sessions) | Chủ dự án duyệt (#10405), đã giao | Engineer sửa, Reviewer kiểm lại | Engineer báo kết quả |
 
 ## Từng phần đang ở đâu
 
@@ -26,6 +26,7 @@ Thứ tự làm là Sessions, Evaluations rồi Core (#9474). [Cách chia các p
 - Gán nhãn từng tin đã dừng, chỉ làm lại khi chủ dự án yêu cầu (#9879).
 - GitHub đang ở `6df2e95`, kho công khai và chưa có tệp giấy phép. Các commit sau đó chỉ có trên máy này. Team chỉ push khi chủ dự án yêu cầu. Việc xem lại công khai, giấy phép và điều khoản (#9676) chưa làm.
 - Chưa quyết việc nới giới hạn cho bộ dữ liệu có lời người thật (#9752). Đến khi quyết, Lead đặt mức chỉ xem mẫu đã công bố và cấu trúc.
-- Sessions của chủ dự án dùng cổng 8780, chạy từ `.local/lab-thu-ma/c60483a`, lưu phiên ở `.local/lab-thu-nguoi-dung`. Lúc kiểm 24/12 nó đang tắt. Bốn phiên thử cũ và các bản sao của chúng đã xóa theo yêu cầu (#10206), lần mở sau bắt đầu với danh sách trống. Không xóa hai chỗ này. [Cách mở lại](docs/lab/README.md#mở-lại-lab-đang-dùng).
+- Sessions chính của chủ dự án dùng cổng 8782 (#10405), chạy từ `.local/lab-thu-m18/57cda2f`, lưu phiên ở `.local/lab-thu-m18`. Lab đang chạy theo OpenBot, OpenBot khởi động lại thì phải bật lại. [Cách mở lại](docs/lab/README.md#mở-lại-lab-đang-dùng).
+- Bản cũ ở cổng 8780 (`.local/lab-thu-ma/c60483a`, phiên ở `.local/lab-thu-nguoi-dung`) đã tắt và được thay. Không xóa hai chỗ này.
 - Bản mới cho chủ dự án thử (#10313) dùng cổng 8781, chạy từ `.local/lab-thu-moi/9e6945d`, lưu phiên ở `.local/lab-thu-moi`. Bản cùng mã ở cổng 8782 có bộ thử để xem Inspector đã tắt theo yêu cầu (#10328), lưu phiên ở `.local/lab-thu-moi/inspector`. Cả hai tách hẳn khỏi bản cổng 8780. Không xóa khi chưa hỏi.
-- Bản có `M16` đến `M18` cho chủ dự án thử dùng cổng 8782, chạy từ `.local/lab-thu-m18/57cda2f`, lưu phiên ở `.local/lab-thu-m18`. Nó dùng chung khóa điều khiển với bản cổng 8781 để mở được cả hai trong một trình duyệt. Không xóa khi chưa hỏi.
+- Bản cổng 8782 dùng chung khóa điều khiển với bản cổng 8781 để mở được cả hai trong một trình duyệt.
