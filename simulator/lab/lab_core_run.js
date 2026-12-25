@@ -292,6 +292,81 @@ async function labStatus() {
   assert.match(span.textContent, /Máy chủ gặp lỗi/);
 }
 
+// The Lab page stops autorun whenever the presenter looks elsewhere, and says where a played step took the screen.
+async function labPlayback() {
+  const listeners = {}, elements = new Map(), posted = [], frames = new Map();
+  const node = (tag, attrs, children) => {
+    const made = { tag, ...attrs, attrs, children, dataset: attrs?.dataset || {}, classList: { toggle() {} },
+      setAttribute() {}, append() {}, replaceChildren() {}, focus() {}, addEventListener() {} };
+    if (tag === "iframe") {
+      made.contentWindow = { postMessage: message => posted.push([attrs.dataset.vai, message]) };
+      frames.set(attrs.dataset.vai, made);
+    }
+    return made;
+  };
+  const get = id => {
+    if (!elements.has(id)) elements.set(id, node("div", {}, []));
+    return elements.get(id);
+  };
+  const listen = (type, fn) => { listeners[type] = fn; };
+  let roles;
+  const page = vm.createContext({
+    LabCore: C, URLSearchParams, AbortController, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame() {},
+    location: { pathname: "/lab/test", search: "", origin: "test" }, ResizeObserver: class { observe() {} },
+    document: { getElementById: get, addEventListener: listen, visibilityState: "visible", body: node("body", {}, []) },
+    window: { addEventListener: listen }, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    uiStore: () => new Map(), icon: name => name, el: (tag, attrs = {}, ...children) => node(tag, attrs, children),
+    replaceKeepingPlace: (_, box) => { roles = box.children[0]; },
+  });
+  const run = code => vm.runInContext(code, page);
+  run(fs.readFileSync(path.join(__dirname, "static", "lab.js"), "utf8").replace(/\nstart\(\);\s*$/, ""));
+  for (const name of ["writeUrl", "renderOverview", "announce", "renderCore", "refreshProgress"]) page[name] = () => {};
+  let stops = 0;
+  const heard = [];
+  page.player = { pause: () => stops++, offline: () => stops++, fromChat: data => heard.push(data.type) };
+  run(`scenario = player; S.core = {}; S.vai = "B"; S.lab = {
+    nguoi: [{ id: "A", ten: "Mây", bao_ve: true }, { id: "B", ten: "Bút" }, { id: "C", ten: "Cò" }],
+    vai: { A: { chat: "/c/a" }, B: { chat: "/c/b" }, C: { chat: "/c/c" } },
+    hoi_thoai: [{ id: "h1", thanh_vien: ["A", "B"] }, { id: "h2", thanh_vien: ["A", "C"] }] }; renderRoles()`);
+  const role = id => roles.find(button => button.dataset.vai === id);
+  const stopped = (act, what) => {
+    const before = stops;
+    act();
+    assert.equal(stops, before + 1, what);
+  };
+
+  // A step in the conversation on screen changes nothing and says nothing.
+  const said = () => get("viewing").textContent;
+  page.showStep({ buoc: 1, tin: "m1", hoi_thoai: "h1" });
+  assert.equal(said(), undefined);
+  // A step of the other conversation takes a role outside it to A, the member of both.
+  assert.equal(page.showStep({ buoc: 2, tin: "m2", hoi_thoai: "h2" }), true);
+  assert.equal(run("S.vai"), "A");
+  assert.equal(said(), "Đang xem vai Mây · cuộc với Cò");
+  assert.equal(frames.get("A")._queued.hoi_thoai, "h2");
+  // Same role, other conversation.
+  run('ui.set("conv:A", "h2")');
+  assert.equal(page.showStep({ buoc: 3, tin: "m3", hoi_thoai: "h1" }), true);
+  assert.equal(said(), "Cuộc giữa Mây và Bút");
+
+  stopped(() => role("B").onclick(), "changing role stops autorun");
+  const before = stops;
+  run("renderRoles()");
+  role("B").onclick();
+  assert.equal(stops, before, "the role already on screen changes nothing");
+  listeners.message({ origin: "test", source: frames.get("B").contentWindow, data: { type: "lab-user" } });
+  assert.deepEqual(heard, ["lab-user"], "Chat reports that its reader switched conversation");
+  run(`S.core = { che_do_lab: "thu", dang_chon: "x", ds: [{ ma: "x", loai: "that", kha_dung: true }] }; S.lab.phien = { lab_moi: true }`);
+  stopped(() => page.setView("dong"), "Dòng mốc covers Chat");
+  assert.equal(run("S.view"), "dong");
+  stopped(() => { page.document.visibilityState = "hidden"; listeners.visibilitychange(); }, "a hidden tab stops autorun");
+  page.labFetch = async () => { throw Object.assign(new Error("Mất kết nối với Lab."), { name: "NetworkError" }); };
+  const lost = stops;
+  await page.pollCore();
+  await page.pollCore();
+  assert.ok(stops > lost, "a lost connection stops autorun");
+}
+
 // ---- #8993 finding 3: send only to the conversation on screen ----
 const chatCtx = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, "static", "chat-core.js"), "utf8") + "\nthis.ChatCore = ChatCore;", chatCtx);
@@ -584,6 +659,7 @@ async function main() {
     assert.match(Object.values(input({ thu_hoi: true, giu_noi_dung: true })).join(" "), /1 tin đã thu hồi/);
     assert.doesNotMatch(Object.values(input({})).join(" "), /thu hồi/);
   }
+  await labPlayback();
   await require("./scenario_run.js")();
   console.log("lab-core: OK");
 }

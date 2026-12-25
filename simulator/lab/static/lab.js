@@ -164,11 +164,14 @@ function sayViewing(text) {
 // Show a played step. The role on screen stays when it takes part in the step's conversation. Otherwise the
 // page goes to A, the first member of both conversations, and stays there. Tells whether the screen changed.
 function showStep({ buoc, tin, thu_hoi: recalled, hoi_thoai: conv }) {
-  const before = `${S.vai} ${currentConv()}`;
+  const shown = currentConv(), before = `${S.vai} ${shown}`;
   const role = C.roleForConv(convs(), conv, S.vai);
+  const members = convs().find((c) => c.id === conv)?.thanh_vien;   // Only three people have conversations.
   if (role !== S.vai) {
     showRole(role, { quiet: true });
-    sayViewing(`Đang xem vai ${nameOf(role)}`);
+    sayViewing(`Đang xem vai ${nameOf(role)}` + (members ? ` · cuộc với ${nameOf(members.find((id) => id !== role))}` : ""));
+  } else if (members && shown !== conv) {
+    sayViewing(`Cuộc giữa ${members.map(nameOf).join(" và ")}`);
   }
   const frame = frameFor(S.vai);
   const message = { type: "lab-scenario", tin, recalled, hoi_thoai: conv, buoc };

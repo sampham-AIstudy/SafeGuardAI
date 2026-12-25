@@ -553,6 +553,7 @@ module.exports = async function scenarioChecks() {
   await poll(true);
   assert.equal(list.scrollTop, 100, "do not scroll again on the next poll");
 
+  const switchChat = env.switchConversation;
   // A step in the other conversation switches Chat there once, then waits for the message.
   const switched = [];
   env.switchConversation = id => { switched.push(id); vm.runInContext("conv = " + JSON.stringify(id), env); };
@@ -563,6 +564,22 @@ module.exports = async function scenarioChecks() {
   receive({ source: env.window.parent, origin: env.location.origin,
     data: { type: "lab-scenario", tin: "m9", recalled: false, hoi_thoai: "h2" } });
   assert.deepEqual(switched, ["h2"]);
+
+  // Switching conversation by hand tells the Lab page, which stops autorun. A played step's own switch does not.
+  {
+    const posted = [], real = env.ChatCore, kept = env.switchConversation;
+    env.switchConversation = switchChat;
+    env.window.parent.postMessage = message => posted.push(message.type);
+    env.rec = null;
+    vm.runInContext('state = { cac_hoi_thoai: [], hoi_thoai: "h1", tin: [] }; conv = "h1"', env);
+    try { env.switchConversation("h2", null, true); } catch { /* the rest of the switch needs the real page */ }
+    assert.ok(!posted.includes("lab-user"));
+    vm.runInContext('state = { cac_hoi_thoai: [], hoi_thoai: "h1", tin: [] }; conv = "h1"', env);
+    try { env.switchConversation("h2"); } catch { /* as above */ }
+    assert.ok(posted.includes("lab-user"));
+    Object.assign(env, { ChatCore: real, switchConversation: kept });
+    env.window.parent.postMessage = noop;
+  }
 
   // A manual play after Tin tiếp is not the autorun player. Hiện hết must silence it too.
   let paused = 0;
