@@ -361,7 +361,7 @@ Trong kho cũ, khi rút riêng chữ `m2.v1.c1`, phản hồi mới ở p11 củ
 | 500 | `tep_thieu`, `tep_hong` | Không tìm thấy byte trong kho hoặc nội dung không khớp |
 | 404 | `core_khong_kha_dung` | Chọn bản không có trong chế độ hiện tại |
 | 404 | `core_khong_ton_tai`, `moc_khong_ton_tai`, `khong_tim_thay`, `trang_lab_chua_co` | Không có bản, mốc, đường dẫn hoặc trang |
-| 409 | `ma_yeu_cau_da_dung` | Dùng lại `ma_yeu_cau` cho một bản khác |
+| 409 | `ma_yeu_cau_da_dung` | Dùng lại `ma_yeu_cau` cho một bản khác, hoặc cho một thao tác khác: khác loại, khác người làm, khác tin đích, lời, tệp, cuộc hay giá trị bật tắt. Chỉ gửi lại đúng thao tác cũ mới nhận `trung_yeu_cau`; riêng tin mới thì không so liên kết trả lời, để tin thoại không bị gửi hai lần |
 | 409 | `phien_cu_chi_van_ban` | Chọn Core cho phiên chỉ có luồng chữ |
 | 410 | `core_cu_da_tat` | Tạo phiên với hệ cũ hoặc phát lại |
 

@@ -515,14 +515,19 @@ class Session:
     def _insert_op(db, values: tuple) -> None:
         db.execute("INSERT INTO thao_tac VALUES (?,?,?,?,?,?,?,?,?)", values)
 
-    def _duplicate(self, request: str) -> dict | None:
+    def _duplicate(self, request: str, kind: str, who: str | None, same) -> dict | None:
+        """The stored answer when this is a retry: the same action, by the same person, on the same thing. A code
+        already used for anything else is refused. Answering it with that other result would report an action as
+        done that never happened."""
         if not request or not isinstance(request, str) or len(request) > 80:
             raise Refused("thieu_ma_yeu_cau")
         for op in self.ops:
             if op["ma"] == request:
-                if op["tick"] is None:
+                if (op["loai"], op["nguoi"]) != (kind, who):
+                    raise Refused("ma_yeu_cau_da_dung", 409)
+                if op["tick"] is None:     # A refusal is not stored with what was asked for.
                     raise Refused(op["ket_qua"]["tu_choi"], 409)
-                if op["loai"] == "quyen":
+                if not same(op):
                     raise Refused("ma_yeu_cau_da_dung", 409)
                 result = {**op["ket_qua"], "trung_yeu_cau": True}
                 if op["loai"] in ("gui", "chuyen_tiep"):
@@ -583,11 +588,32 @@ class Session:
                 message["thu_hoi"] = {**message["thu_hoi"], "wall": wall.get(message["thu_hoi"]["id"])}
         return out
 
-    def _start(self, request: str):
-        duplicate = self._duplicate(request)
+    def _start(self, request: str, kind: str, who: str | None, same):
+        duplicate = self._duplicate(request, kind, who, same)
         if duplicate is not None:
             return duplicate
         return None
+
+    @staticmethod
+    def _asked(op: dict) -> tuple[dict, str]:
+        """The message event an operation stored, and its words."""
+        event = (op["du_lieu"].get("nen_tang") or op["du_lieu"]["su_kien"])[0]
+        return event, event["noi_dung"] if "noi_dung" in event else protocol.text_of(event["phan"]) or ""
+
+    def _same_send(self, op: dict, text, files, conv) -> bool:
+        """Text, file bytes and conversation. A reply link is left out: a voice message keeps its code while the
+        reply target can still be changed, and it must not be sent twice."""
+        event, words = self._asked(op)
+        sent = [part["tai_san"] for part in protocol.files_of(event.get("phan", []))]
+        data = [item.get("du_lieu") if isinstance(item, dict) else None for item in files or []]
+        return (words == self._text(text) and (conv is None or str(conv) == event["hoi_thoai"])
+                and all(isinstance(d, (bytes, bytearray)) for d in data)
+                and sent == [protocol.sha256(bytes(d)) for d in data])
+
+    def _same_forward(self, op: dict, tin, dest, codes) -> bool:
+        event, _ = self._asked(op)
+        return (str(tin) == event["chuyen_tiep"]["tin"] and (dest is None or str(dest) == event["hoi_thoai"])
+                and isinstance(codes, list) and sorted(map(str, codes)) == sorted(p["ma"] for p in event["phan"]))
 
     @staticmethod
     def _text(text) -> str:
@@ -599,7 +625,7 @@ class Session:
     def send(self, who: str, text: str, request: str, *, files: list[dict] | None = None,
              reply: dict | None = None, conv: str | None = None) -> dict:
         """Send a single event with all supplied parts in order."""
-        if (dup := self._start(request)) is not None:
+        if (dup := self._start(request, "gui", who, lambda op: self._same_send(op, text, files, conv))) is not None:
             return dup
         conv = self.conversation_for(who, conv, "gui", request)
         text = self._text(text)
@@ -763,7 +789,8 @@ class Session:
 
     def edit(self, who: str, tin: str, text: str, request: str) -> dict:
         """Edit text without changing attachments. An empty caption removes the text part."""
-        if (dup := self._start(request)) is not None:
+        if (dup := self._start(request, "sua", who, lambda op: op["ket_qua"]["tin"] == tin
+                               and self._asked(op)[1] == self._text(text))) is not None:
             return dup
         message = self._own(who, tin, "sua", request)
         if "chuyen_tiep" in message:
@@ -785,7 +812,7 @@ class Session:
                             tick=self.open_tick)["ket_qua"]
 
     def withdraw(self, who: str, tin: str, request: str) -> dict:
-        if (dup := self._start(request)) is not None:
+        if (dup := self._start(request, "thu_hoi", who, lambda op: op["ket_qua"]["tin"] == tin)) is not None:
             return dup
         message = self._own(who, tin, "thu_hoi", request)
         event = {"loai": "thu_hoi_tin", "hoi_thoai": message.get("hoi_thoai") or CONV, "tin": tin, "nguoi_gui": who}
@@ -794,7 +821,8 @@ class Session:
 
     def forward(self, who: str, tin: str, dest, codes, request: str, *, seen_version=None) -> dict:
         """Copy selected current parts without granting access to the original conversation."""
-        if (dup := self._start(request)) is not None:
+        if (dup := self._start(request, "chuyen_tiep", who,
+                               lambda op: self._same_forward(op, tin, dest, codes))) is not None:
             return dup
         if not self.v3:
             raise Refused("phien_khong_ho_tro_chuyen_tiep")
@@ -839,7 +867,8 @@ class Session:
         return self._record("chuyen_tiep", who, request, [message], result, tick=self.open_tick)["ket_qua"]
 
     def revocable(self, allowed: bool, request: str) -> dict:
-        if (dup := self._start(request)) is not None:
+        if (dup := self._start(request, "kha_nang", None,
+                               lambda op: op["ket_qua"]["cho_go"] == bool(allowed))) is not None:
             return dup
         convs = list(self.platform.conversations) if self.v3 else [CONV]   # Apply to all conversations in phase 3.
         events = [{"loai": "kha_nang", "hoi_thoai": conv, "cho_go": bool(allowed)} for conv in convs]
@@ -999,7 +1028,8 @@ class Session:
                            "trong luồng."}
 
     def outage(self, on: bool, request: str) -> dict:
-        if (dup := self._start(request)) is not None:
+        if (dup := self._start(request, "tam_loi", None,
+                               lambda op: op["ket_qua"]["tam_loi"] == bool(on))) is not None:
             return dup
         return self._record("tam_loi", None, request, [], {"tam_loi": bool(on), "nhip": self.open_tick,
                                                           "_cau_hinh": {"bat": bool(on)}},
