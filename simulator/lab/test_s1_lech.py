@@ -30,6 +30,24 @@ def rewrite(path: str, sid: str, keys: tuple, old: str = OLD, new: str = NEW) ->
                        (json.dumps(data, ensure_ascii=False, sort_keys=True), sid, number))
 
 
+def rewrite_event(path: str, sid: str, tin: str, change) -> None:
+    """Apply one change from outside the Lab to every stored copy of the event that delivered tin."""
+    with closing(sqlite3.connect(path)) as db, db:
+        for number, raw in db.execute("SELECT so, du_lieu FROM thao_tac WHERE phien=?", (sid,)).fetchall():
+            data = json.loads(raw)
+            for event in (*data.get("nen_tang", []), *data.get("su_kien", [])):
+                if event.get("loai") == "tin" and event.get("tin") == tin:
+                    change(event)
+            db.execute("UPDATE thao_tac SET du_lieu=? WHERE phien=? AND so=?",
+                       (json.dumps(data, ensure_ascii=False, sort_keys=True), sid, number))
+
+
+def set_in(event: dict, key: str, **values) -> None:
+    """Only copies that hold the field get the new value; a copy never gains a field."""
+    if key in event:
+        event[key].update(values)
+
+
 def dump(path: str, sid: str) -> dict:
     """Everything stored for one session, to show nothing was repaired or removed."""
     tables = ("phien", "thao_tac", "vet", "moc", "core_luot", "core_buoc", "core_nho", "nen_tang_quyet_dinh")
@@ -124,6 +142,54 @@ class Diverged(Base):
         self.lab.close()
         rewrite(self.db, sid, ("nen_tang", "su_kien"))
         self.assert_stopped(sid, "ban_ghi")
+
+    def test_a_changed_sender_reply_or_forward_source_after_a_version_read_it(self):
+        """Both copies agree and the platform accepts them: only what the version was given still differs."""
+        changes = {"sender": ("m2", lambda event: event.update(nguoi_gui="A")),
+                   "reply": ("m3", lambda event: set_in(event, "tra_loi", tin="m2")),
+                   "forward source": ("m4", lambda event: set_in(event, "chuyen_tiep", tac_gia="A")),
+                   "nothing": ("m2", lambda event: None)}
+        sessions = {}
+        for name in changes:
+            session = self.create()
+            first = self.send(session, "B", OLD)
+            second = self.send(session, "B", "Tin thứ hai")
+            with self.lab.lock:
+                session.send("A", "Trả lời tin đầu", "tl", reply={"tin": first, "ban": 1}, conv=H1)
+                session.forward("A", second, "hoi-thoai-2", ["c1"], "ct")
+                self.lab.runs.after_change(session)
+            self.caught_up(session, "thu-a")
+            sessions[name] = session.id
+        self.lab.close()
+        for name, (tin, change) in changes.items():
+            rewrite_event(self.db, sessions[name], tin, change)
+        self.lab = self.open_lab()
+        for name, sid in sessions.items():
+            with self.subTest(changed=name), self.lab.lock:
+                session = self.lab.session(sid)
+                self.assertIsNone(session.diverged)          # The checks made on loading all pass.
+                self.assertEqual(self.lab.runs.divergence(session), None if name == "nothing" else "ban_ghi")
+
+    def test_each_of_the_two_stops_holds_without_the_other(self):
+        sid = self.analysed().id
+        self.lab.close()
+        rewrite(self.db, sid, ("nen_tang",))
+        self.lab = self.open_lab()
+        with self.lab.lock:
+            session = self.lab.session(sid)
+        started, wake = [], self.lab.runs._ensure_thread
+        self.lab.runs._ensure_thread = lambda *key: started.append(key)
+        self.send(session, "B", "Tin mới sau khi mở lại")        # First stop: nothing wakes a version.
+        self.select(session, "thu-b")
+        self.assertEqual(started, [])
+        self.lab.runs._ensure_thread = wake
+        before = dump(self.db, sid)
+        self.holds.calls.clear()
+        with self.lab.lock:
+            wake(sid, "thu-b")                                    # Second stop: a woken version does nothing.
+        self.wait(lambda: not self.lab.runs.busy(sid))
+        self.assertFalse(self.holds.calls, "a processor ran for the changed session")
+        self.assertEqual(dump(self.db, sid), before)
 
     def test_a_saved_trace_row_changed(self):
         sid = self.analysed().id

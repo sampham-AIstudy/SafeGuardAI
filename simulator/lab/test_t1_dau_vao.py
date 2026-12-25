@@ -3,7 +3,7 @@
 A recording processor takes the place of a Core. Each expected input is built from what the people did, never read
 back from the session, and follows the input table in docs/lab/session-contract.md. The comparison is exact, so a
 wrong sender or conversation, a lost protected list or forward source, a missing field and any field that reveals
-a later withdrawal all fail it.
+a later withdrawal all fail it. So does a field the story does not list.
 
 Typed sessions and sessions opened from a file are checked, with two and three people, both while the steps arrive
 and when a second version processes them afterwards. Run from the repository root:
@@ -124,8 +124,9 @@ class Recorder:
         self.seen = seen
 
     def step(self, ctx):
-        item = copy.deepcopy({"moc": ctx.moc, "su_kien": ctx.su_kien, "lich_su": ctx.lich_su,
-                              "hoi_thoai": ctx.hoi_thoai})
+        # Every field the context carries, so a field nobody listed here fails the comparison too.
+        # nho and doc_tep are the two services; what doc_tep returns is compared below.
+        item = copy.deepcopy({name: value for name, value in vars(ctx).items() if name not in ("nho", "doc_tep")})
         item["tep"] = {f"{m['tin']}.v{m['ban']}.{p['ma']}":
                        hashlib.sha256(ctx.doc_tep(m["tin"], m["ban"], p["ma"])).hexdigest()
                        for m in ctx.lich_su for p in m["phan"] if p["loai"] == "tep"}

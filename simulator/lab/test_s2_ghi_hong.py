@@ -109,6 +109,26 @@ class CountersFollowTheFile(Base):
                                                        (session.id,)).fetchone(), ('{"trinh_duyet": 1}',))
 
 
+class TheWaitIsNotReplayed(Base):
+    def test_the_clock_resumes_from_now_after_a_failed_write(self):
+        session = add_session(self.lab, tick_ms=50)
+        sid, tick = session.id, 50 * 1_000_000          # One tick in the clock's nanoseconds.
+        with self.lab.lock:
+            start, retry_at = time.monotonic_ns(), {}
+            self.lab.schedule[sid] = (start, session.open_tick)
+            break_writes(self.lab.store.db, sid, "next_tick")
+            self.lab._advance_clock(sid, session, start + 25 * tick, retry_at)     # A write falls due and fails.
+            self.assertEqual(session.save_error, "o_day")
+            held = session.open_tick
+            self.lab.store.db.execute("DROP TRIGGER hong")
+            later = start + 60_000_000_000                  # A minute on, the next attempt goes through.
+            self.lab._advance_clock(sid, session, later, retry_at)
+            self.assertIsNone(session.save_error)
+            self.assertEqual(session.open_tick, held)
+            self.lab._advance_clock(sid, session, later + tick, retry_at)
+            self.assertEqual(session.open_tick, held + 1)   # Not the 1,200 ticks the minute held.
+
+
 class OneSessionFails(Base):
     run_clock = True
 

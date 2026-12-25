@@ -81,11 +81,17 @@ class OperatorKeyTest(unittest.TestCase):
         values = ["", "sai", key[:-1], key + "x", key[1:], key.swapcase(), other]
         return [None, f"khac={key}", *(f"lab_dk={value}" for value in values if value != key)]
 
+    def assert_key_absent(self, server, raw, headers, shown):
+        # A plain assertTrue: a failure message must not print the key.
+        self.assertTrue(server.key not in raw.decode("utf-8", "replace") + str(headers),
+                        f"the answer to a refused request carries the operator key: {shown}")
+
     def assert_refused(self, server, method, path, cookie, body=None):
-        status, raw, _ = server.request(method, path, cookie, body)
+        status, raw, headers = server.request(method, path, cookie, body)
         shown = (method, path, "no cookie" if cookie is None else "wrong cookie")
         self.assertEqual(status, 403, shown)
         self.assertEqual(json.loads(raw)["loi"], "can_quyen_dieu_khien", shown)
+        self.assert_key_absent(server, raw, headers, shown)
 
     def test_only_the_printed_key_opens_operator_pages(self):
         server = self.start()
@@ -101,24 +107,40 @@ class OperatorKeyTest(unittest.TestCase):
         reads = ["/", "/api/phien", "/api/he", "/api/lab", f"/lab/{sid}", f"/api/lab/{sid}", f"/api/lab/{sid}/moc",
                  f"/api/inspect/{sid}/trang_thai", f"/api/inspect/{sid}/dau_vao", f"/api/inspect/{sid}/nen_tang",
                  f"/api/kich_ban/{sid}/luu"]
+        times = [step["luc"] for step in json.loads(server.request("GET", f"/api/kich_ban/{sid}/luu", right)[1])
+                 ["su_kien"]]
+        status, saved, _ = server.request("POST", f"/api/kich_ban/{sid}/luu", right, {"gio": times})
+        self.assertEqual(status, 200)
+        scenario = {"tep": saved.decode()}                # A file that really opens, so only the key stops it.
+        status, raw, _ = server.request("POST", "/api/kich_ban/kiem", right, scenario)
+        self.assertEqual(status, 200, raw)
         writes = [("/api/phien", {"nguoi": PEOPLE}), (f"/api/lab/{sid}/core", {"ma": None, "ma_yeu_cau": "t2"}),
-                  (f"/api/kich_ban/{sid}/luu", {"gio": []})]
+                  (f"/api/kich_ban/{sid}/luu", {"gio": times}), ("/api/kich_ban/kiem", scenario),
+                  ("/api/kich_ban/mo", {**scenario, "ma_yeu_cau": "t2-mo"})]
         for path in reads:                    # The right key works, so a refusal below is about the key.
             self.assertEqual(server.request("GET", path, right)[0], 200, path)
-        for cookie in self.wrong_cookies(server.key, other.key):
+        roles = [role["token"] for role in made["vai"].values()]   # A chat window's token is not the key.
+        for cookie in [*self.wrong_cookies(server.key, other.key), *(f"lab_dk={token}" for token in roles)]:
             for path in reads:
                 self.assert_refused(server, "GET", path, cookie)
             for path, body in writes:
                 self.assert_refused(server, "POST", path, cookie, body)
         sessions = json.loads(server.request("GET", "/api/phien", right)[1])
         self.assertEqual([item["id"] for item in sessions], [sid])   # No refused write created a session.
+        for token in roles:                               # Nor does the operator link accept a chat token.
+            status, raw, headers = server.request("GET", f"/?dk={token}")
+            self.assertEqual((status, headers["Set-Cookie"]), (403, None))
+            self.assert_key_absent(server, raw, headers, "operator link with a chat token")
+        status, raw, _ = server.request("POST", "/api/kich_ban/mo", right, {**scenario, "ma_yeu_cau": "t2-mo"})
+        self.assertEqual(status, 200, raw)                # The same request opens the file once the key is there.
 
     def test_the_link_gives_a_cookie_for_the_right_key_only(self):
         server = self.start()
         for wrong in ("sai", server.key[:-1], server.key + "x", server.key.swapcase(), ""):
-            status, _, headers = server.request("GET", f"/?dk={wrong}")
+            status, raw, headers = server.request("GET", f"/?dk={wrong}")
             self.assertEqual(status, 403, "a wrong key was accepted")
             self.assertIsNone(headers["Set-Cookie"], "a wrong key got a cookie")
+            self.assert_key_absent(server, raw, headers, "operator link with a wrong key")
         status, _, headers = server.request("GET", f"/?dk={server.key}")
         self.assertEqual((status, headers["Location"]), (303, "/"))
         flags = {flag.strip() for flag in headers["Set-Cookie"].split(";")}
