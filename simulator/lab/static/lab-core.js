@@ -63,7 +63,9 @@ const LabCore = (() => {
       case "theo_kip": return `theo kịp${count}`;
       case "dang_xu_ly": return `đang xử lý${count}`;
       case "loi": return `lỗi ở mốc ${entry.loi ? entry.loi.moc : "?"}${count ? ` · dừng ở${count.slice(2)}` : ""}`;
-      case "dung": return `đã dừng${count} · không được chọn`;
+      case "dung": return `đã dừng${count}${entry.dang_chon ? "" : " · không được chọn"}`;
+      case "loi_ghi": return `tạm dừng: chưa ghi được kho, đang tự thử lại${count}`;
+      case "loi_chay": return `dừng vì lỗi khi chạy${count}`;
       case "chua_chay": return "chưa từng chạy trong phiên này";
       case "lech": return "dừng: dữ liệu lệch";
       default: return entry.trang_thai || "";
@@ -567,6 +569,10 @@ const LabCore = (() => {
     if (found.luu) out.push(`${found.luu === "o_day"
       ? "Ổ đĩa đầy nên Lab chưa ghi thêm được. Hãy giải phóng chỗ trống và tạm ngừng nhắn."
       : "Lab chưa ghi được phiên này vào kho. Hãy tạm ngừng nhắn."} Tin nào báo lỗi là chưa được lưu; tin đã báo gửi thành công vẫn nằm trong kho. Đồng hồ phiên tạm dừng, Lab tự thử lại mỗi giây và chạy tiếp khi ghi được, không cần tắt mở lại.`);
+    if (found.core === "loi") out.push("Phân tích của phiên này đã dừng vì lỗi. Tin đã báo gửi thành công vẫn nằm trong kho; chi tiết ở cửa sổ máy chủ Lab.");
+    else if (found.core) out.push(`${found.core === "o_day"
+      ? "Phân tích tạm dừng vì ổ đĩa đầy nên chưa ghi được kết quả. Hãy giải phóng chỗ trống."
+      : "Phân tích tạm dừng vì chưa ghi được vào kho."} Lab tự thử lại và chạy bù các tin còn thiếu, không cần gửi tin mới.`);
     if (found.dong_ho) out.push("Đồng hồ của phiên này đã dừng vì lỗi. Tin đã báo gửi thành công vẫn nằm trong kho. Tắt rồi mở lại máy chủ Lab để chạy tiếp.");
     return out;
   }

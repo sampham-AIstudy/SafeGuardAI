@@ -333,6 +333,8 @@ var ChatCore = (function () {
       case "offline": return progress.failure ? unknown + " " + progress.failure : "Chưa rõ đã kiểm tra đến đâu: mất kết nối.";
       case "khong_kha_dung": return "Chưa kiểm tra: bản đã chọn không chạy trong Lab này.";
       case "lech": return "Chưa kiểm tra: dữ liệu lưu của phiên đã lệch nên Safeguard dừng phân tích.";
+      case "loi_ghi": return "Chưa kiểm tra tin mới: chưa ghi được kho, Safeguard tạm dừng và tự thử lại.";
+      case "loi_chay": return "Dừng vì lỗi. " + unknown;
       case "chua_chon":
       case "chua_co_core": return "Chưa kiểm tra: phiên chưa chọn Core.";
       case "loi": return Number.isInteger(progress.errorAt)

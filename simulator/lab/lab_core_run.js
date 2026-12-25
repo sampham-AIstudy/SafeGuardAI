@@ -20,6 +20,12 @@ for (const why of ["chieu", "vet", "ban_ghi", "thu_tu"]) {
   assert.match(C.faultLines({ su_co: { lech: why } })[0], /đã lệch.*dừng phân tích/);
 }
 assert.equal(C.progressText({ trang_thai: "lech" }, []), "dừng: dữ liệu lệch");
+// A version that stopped because nothing could be written says so, and the chosen one is never called unchosen.
+assert.match(C.faultLines({ su_co: { core: "o_day" } })[0], /ổ đĩa đầy.*tự thử lại/);
+assert.match(C.faultLines({ su_co: { core: "loi" } })[0], /dừng vì lỗi/);
+assert.match(C.progressText({ trang_thai: "loi_ghi", dang_chon: true }), /chưa ghi được kho/);
+assert.equal(C.progressText({ trang_thai: "dung", dang_chon: true }), "đã dừng");
+assert.equal(C.progressText({ trang_thai: "dung", dang_chon: false }), "đã dừng · không được chọn");
 
 for (const [loai, kha_dung, trang_thai, live] of [
   ["thu", true, "theo_kip", false], ["that", true, "loi", false], ["that", false, "theo_kip", false],

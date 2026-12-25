@@ -127,6 +127,7 @@ class Lab:
                 now = time.monotonic_ns()
                 for sid, session in list(self.sessions.items()):
                     self._advance_clock(sid, session, now, retry_at)
+                self.runs.retry()
 
     def _advance_clock(self, sid: str, session: Session, now: int, retry_at: dict) -> None:
         """Close the ticks this session owes. A failure stays with this session and never ends the clock."""

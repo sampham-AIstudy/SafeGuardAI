@@ -15,11 +15,12 @@ import sqlite3
 import sys
 import threading
 import time
+import traceback
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from simulator.lab.lab_thu import LABEL as TEST_LABEL, TestProcessor
-from simulator.lab.session import SAFEGUARD, Refused, _dumps
+from simulator.lab.session import SAFEGUARD, Refused, _dumps, store_fault
 from simulator.messaging.state import PlatformState
 
 CORE_KINDS = ("mo_hoi_thoai", "tin", "sua", "thu_hoi_tin", "quyen")
@@ -389,6 +390,10 @@ def _policy(spec: CoreSpec | None, result: dict) -> tuple[str, bool, str]:
 
 
 # ---- Runs ----
+STORE_ERRORS = (sqlite3.Error, OSError)
+RETRY_SECONDS = 1.0
+
+
 class Runs:
     """All public methods expect the caller to hold lab.lock, except those that take it themselves."""
 
@@ -402,6 +407,10 @@ class Runs:
         self.cache: dict[tuple, list] = {}
         self.hidden: dict[str, frozenset] = {}
         self.diverged: dict[str, str | None] = {}
+        # Session -> what stopped its Core: store_fault() of a refused write, or "loi" for any other error.
+        self.scrub_faults: dict[str, str] = {}    # Until the scrub succeeds.
+        self.run_faults: dict[str, str] = {}      # Until the version records again or has nothing left.
+        self.retry_at = 0.0
         with self.lock:
             self.db.executescript(SCHEMA)
             # Existing Lab decisions were all non-interventions. Do not invent decisions
@@ -503,22 +512,50 @@ class Runs:
 
     # Processing
     def after_change(self, session) -> None:
-        """Scrub stored data after access changes and wake the selected version. Call after every platform change."""
+        """Scrub stored data after access changes and wake the selected version. Call after every platform change.
+        The change is already stored, so a refused write here never turns into a failed request: the page shows it
+        and retry() comes back to it."""
         sid = session.id
-        if self.selection(sid) is None:
+        try:
+            if self.selection(sid) is None:
+                return
+            diverged = self.divergence(session)      # Before the scrub below can remove the evidence.
+            hidden = hidden_now(session.safeguard_platform())
+            key = frozenset(hidden.items())
+            if self.hidden.get(sid) != key:
+                for (owner, _), memory in self.active.items():
+                    if owner == sid:
+                        memory.revoke(hidden)
+                self._scrub_store(sid, hidden)
+                self.hidden[sid] = key
+            self.scrub_faults.pop(sid, None)
+            selected = self.selection(sid)["core"]
+            if selected in self.specs and not diverged:
+                self._ensure_thread(sid, selected)
+            else:
+                self.run_faults.pop(sid, None)
+        except STORE_ERRORS as exc:
+            self._fault(self.scrub_faults, sid, exc)
+
+    def _fault(self, faults: dict, sid: str, exc: Exception) -> None:
+        kind = store_fault(exc) if isinstance(exc, STORE_ERRORS) else "loi"
+        if sid not in faults:      # Once per episode, not once per retry.
+            print(f"Phiên {sid}: Core dừng ({type(exc).__name__}: {exc}).", file=sys.stderr, flush=True)
+            if kind == "loi":
+                traceback.print_exception(exc)
+        faults[sid] = kind
+
+    def retry(self) -> None:
+        """Wake again what a refused write stopped, without waiting for a new message. The clock calls this with
+        the lock held. Other errors are not retried: they would only repeat."""
+        now = time.monotonic()
+        if now < self.retry_at:
             return
-        diverged = self.divergence(session)      # Before the scrub below can remove the evidence.
-        hidden = hidden_now(session.safeguard_platform())
-        key = frozenset(hidden.items())
-        if self.hidden.get(sid) != key:
-            for (owner, _), memory in self.active.items():
-                if owner == sid:
-                    memory.revoke(hidden)
-            self._scrub_store(sid, hidden)
-            self.hidden[sid] = key
-        selected = self.selection(sid)["core"]
-        if selected in self.specs and not diverged:
-            self._ensure_thread(sid, selected)
+        self.retry_at = now + RETRY_SECONDS
+        stopped = {sid for faults in (self.scrub_faults, self.run_faults) for sid, kind in faults.items() if kind != "loi"}
+        for sid in stopped:
+            if session := self.lab.sessions.get(sid):
+                self.after_change(session)
 
     def _ensure_thread(self, sid: str, core: str) -> None:
         key = (sid, core)
@@ -591,6 +628,16 @@ class Runs:
         return cached[1]
 
     def _loop(self, sid: str, core: str) -> None:
+        try:
+            self._work(sid, core)
+        except Exception as exc:     # A thread that just dies would look like a version that was never chosen.
+            with self.lock:
+                self.active.pop((sid, core), None)
+                self.threads.pop((sid, core), None)
+                if not self.stop.is_set():
+                    self._fault(self.run_faults, sid, exc)
+
+    def _work(self, sid: str, core: str) -> None:
         key, processor = (sid, core), None
         while True:
             with self.lock:
@@ -607,6 +654,7 @@ class Runs:
                 if selected and selected["core"] == core and core in self.specs:
                     moc = self._next(session, core, events)
                 if moc is None or self._status(sid, core, moc) == "loi":
+                    self.run_faults.pop(sid, None)
                     self.threads.pop(key, None)
                     return
                 run = self._run(sid, core)
@@ -620,14 +668,27 @@ class Runs:
                     raise TypeError("processor result must be an object")
             except Exception as exc:   # Keep the failure visible on this version's step.
                 result, error = None, f"{type(exc).__name__}: {exc}"
-            with self.lock:
-                self.active.pop(key)
-                if self.stop.is_set():
-                    self.threads.pop(key, None)
-                    return
-                self._commit(session, core, moc, ctx, prepared, result, error)
-                if error:
-                    self.threads.pop(key, None)
+            while True:       # A refused write is tried again with the same result: the processor runs once.
+                with self.lock:
+                    if self.stop.is_set():
+                        self.active.pop(key)
+                        self.threads.pop(key, None)
+                        return
+                    try:
+                        self._commit(session, core, moc, ctx, prepared, result, error)
+                    except STORE_ERRORS as exc:
+                        self._fault(self.run_faults, sid, exc)
+                    else:
+                        self.run_faults.pop(sid, None)
+                        self.active.pop(key)
+                        if error:
+                            self.threads.pop(key, None)
+                            return
+                        break
+                if self.stop.wait(RETRY_SECONDS):
+                    with self.lock:
+                        self.active.pop(key)
+                        self.threads.pop(key, None)
                     return
 
     def _prepare(self, session, core, moc, selected, run, events):
@@ -785,6 +846,8 @@ class Runs:
             found["dong_ho"] = "loi"
         if diverged := self.divergence(session):
             found["lech"] = diverged
+        elif core := self.run_faults.get(session.id) or self.scrub_faults.get(session.id):
+            found["core"] = core
         return {"su_co": found} if found else {}
 
     def core_block(self, session) -> dict:
@@ -809,6 +872,8 @@ class Runs:
                 status = "chua_chay"
             elif failed:
                 status = "loi"
+            elif selected and selected["core"] == core and (stopped := self.run_faults.get(sid) or self.scrub_faults.get(sid)):
+                status = "loi_chay" if stopped == "loi" else "loi_ghi"
             elif run["da_xu_ly_den"] >= last_core and not running:
                 status = "theo_kip"
             elif thread is not None and thread.is_alive():
