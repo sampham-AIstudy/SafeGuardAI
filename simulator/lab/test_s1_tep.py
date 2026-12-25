@@ -1,4 +1,5 @@
-"""S1, T5: attachment bytes that were changed in the store are never handed to a Core.
+"""S1, T5, S10: attachment bytes that were changed in the store are never handed to a Core, and every session
+that waits for them goes on once they are back.
 
     python3 -m unittest simulator.lab.test_s1_tep -v
 """
@@ -9,7 +10,9 @@ import time
 import unittest
 from unittest import mock
 
+from simulator.lab.core_runs import TEST
 from simulator.lab.lab_thu import TestProcessor
+from simulator.lab.server import Lab
 from simulator.lab.test_core_runs import H1, PNG, Base
 
 PHOTO = [{"ten": "a.png", "du_lieu": PNG, "nguon": None}]
@@ -168,6 +171,55 @@ class ChangedAttachment(AttachmentBase):
         self.lab = self.open_lab()                        # Bytes that are gone cannot mislead anyone.
         with self.lab.lock:
             self.assertEqual(self.lab.runs.faults(self.lab.session(second.id)), {})
+
+
+class SharedAttachment(AttachmentBase):
+    """S10: one stored file, two sessions. Sending it again in one of them has to restart both."""
+
+    def open_lab(self, hooks=True):
+        hooks = {"truoc_buoc": self.holds, "loi_tai": lambda core, moc: False}
+        return Lab(self.db, run_clock=True, mode=TEST, hooks=hooks)
+
+    def until(self, check, what):
+        end = time.monotonic() + 8
+        while not check():
+            self.assertLess(time.monotonic(), end, what())
+            time.sleep(0.02)
+
+    def done(self, s):
+        """(session warnings, state of the chosen version, finished steps)."""
+        block = self.block(s)
+        status = next(i["trang_thai"] for i in block["ds"] if i["dang_chon"])
+        steps = self.rows("SELECT moc, trang_thai FROM core_buoc WHERE phien=? AND core='thu-b' ORDER BY moc", s.id)
+        return block.get("su_co"), status, steps
+
+    def stopped_pair(self):
+        first, second = self.start(), self.start()
+        for s in (first, second):
+            self.send(s, "A", "ảnh", files=PHOTO)
+            self.idle(s)
+        self.change()
+        for s in (first, second):
+            self.select(s, "thu-b")            # Both versions meet the changed file while reading again.
+            self.idle(s)
+            self.assertEqual(self.faults(s), {"su_co": {"lech": "tep"}})
+        return first, second
+
+    def test_the_other_session_goes_on_without_a_new_message(self):
+        first, second = self.stopped_pair()
+        self.send(first, "A", "gửi lại", files=PHOTO)
+        for s, messages in ((first, 2), (second, 1)):
+            expected = [(moc, "xong") for moc in range(1, 3 + messages)]
+            self.until(lambda: self.done(s) == (None, "theo_kip", expected), lambda: self.done(s))
+
+    def test_a_session_that_is_still_broken_stays_stopped_and_says_so(self):
+        first, second = self.stopped_pair()
+        with self.lab.lock:                    # Another write of bytes wakes the check but repairs nothing.
+            first.send("A", "tệp khác", "rq-khac", files=[{"ten": "b.bin", "du_lieu": b"khac" * 9, "nguon": None}],
+                       conv=H1)
+        time.sleep(2.2)
+        for s in (first, second):
+            self.assertEqual(self.done(s)[:2], ({"lech": "tep"}, "lech"))
 
 
 if __name__ == "__main__":

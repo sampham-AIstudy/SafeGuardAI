@@ -408,6 +408,7 @@ class Runs:
         self.cache: dict[tuple, list] = {}
         self.hidden: dict[str, frozenset] = {}
         self.diverged: dict[str, str | None] = {}
+        self.byte_waits: set[str] = set()     # Held up by changed attachment bytes. Any session may put them back.
         # Session -> what stopped its Core: store_fault() of a refused write, or "loi" for any other error.
         self.scrub_faults: dict[str, str] = {}    # Until the scrub succeeds.
         self.run_faults: dict[str, str] = {}      # Until the version records again or has nothing left.
@@ -496,7 +497,10 @@ class Runs:
         if session.id not in self.diverged:
             self.diverged[session.id] = session.diverged or self._changed_since_read(session)
         # Attachment bytes can be changed, and repaired by sending the file again, at any time: not remembered.
-        return self.diverged[session.id] or ("tep" if "hong" in session.byte_problems().values() else None)
+        found = self.diverged[session.id] or ("tep" if "hong" in session.byte_problems().values() else None)
+        if found == "tep":
+            self.byte_waits.add(session.id)
+        return found
 
     def _changed_since_read(self, session) -> str | None:
         """A change made to every copy of the history passes the load checks. It still differs from what a
@@ -548,16 +552,25 @@ class Runs:
         faults[sid] = kind
 
     def retry(self) -> None:
-        """Wake again what a refused write stopped, without waiting for a new message. The clock calls this with
-        the lock held. Other errors are not retried: they would only repeat."""
+        """Wake again what a refused write or changed bytes stopped, without waiting for a new message. The clock
+        calls this with the lock held. Other errors are not retried: they would only repeat."""
         now = time.monotonic()
         if now < self.retry_at:
             return
         self.retry_at = now + RETRY_SECONDS
         stopped = {sid for faults in (self.scrub_faults, self.run_faults) for sid, kind in faults.items() if kind != "loi"}
-        for sid in stopped:
-            if session := self.lab.sessions.get(sid):
+        for sid in stopped | self.byte_waits:
+            session = self.lab.sessions.get(sid)
+            if session is None:
+                continue
+            try:     # This runs on the clock thread: one session never takes the others down with it.
+                if sid in self.byte_waits:
+                    if self.divergence(session) == "tep":     # Hashes again only after bytes were written.
+                        continue
+                    self.byte_waits.discard(sid)
                 self.after_change(session)
+            except Exception as exc:
+                self._fault(self.run_faults, sid, exc)
 
     def _ensure_thread(self, sid: str, core: str) -> None:
         key = (sid, core)
