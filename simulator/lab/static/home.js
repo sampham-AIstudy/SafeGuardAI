@@ -135,6 +135,8 @@ function setupImport() {
       files, date(data.tu) + " đến " + date(data.den) + " (UTC" + data.mui_gio + ")"].filter(Boolean);
     summary.replaceChildren(...lines.flatMap((line, i) => i ? [el("br", {}), line] : [line]));
   }
+  // Long enough for a file of nearly 200 MiB to be sent and checked.
+  const patience = file => ({ timeout: 20000 + Math.ceil(file.size / 1048576) * 1000 });
   async function checkFile(file) {
     retryFile = null;
     confirm.textContent = "Mở phiên";
@@ -147,7 +149,7 @@ function setupImport() {
     try {
       if (file.size > largest) throw new Error("Tệp quá lớn. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp.");
       await readable(file);
-      const data = await api("/api/kich_ban/kiem", file);
+      const data = await api("/api/kich_ban/kiem", file, patience(file));
       if (check !== version) return;
       const filename = file.name.replace(/[/\\\p{Cc}\p{Bidi_Control}]/gu, "_");
       describe(data, filename);
@@ -157,7 +159,7 @@ function setupImport() {
       if (check !== version) return;
       summary.textContent = "Chưa tạo phiên.";
       error.textContent = e.message;
-      if (e.name === "NetworkError") {
+      if (e.name === "NetworkError" || e.name === "TimeoutError" || e.status >= 500) {
         retryFile = file;
         confirm.textContent = "Kiểm tra lại";
         confirm.disabled = false;
@@ -174,9 +176,11 @@ function setupImport() {
     confirm.textContent = "Đang mở…";
     try {
       await readable(file);
-      location.href = (await api("/api/kich_ban/mo?" + query, file)).lab;
+      location.href = (await api("/api/kich_ban/mo?" + query, file, patience(file))).lab;
     } catch (e) {
-      error.textContent = e.message;
+      // The server may have opened it without the answer arriving. The same request never makes a second session.
+      error.textContent = e.message + (e.name === "NetworkError" || e.name === "TimeoutError"
+        ? " Chưa rõ phiên đã mở chưa. Bấm Mở phiên lần nữa, Lab không tạo phiên trùng." : "");
       confirm.textContent = "Mở phiên";
       confirm.disabled = again.disabled = cancel.disabled = false;
     }

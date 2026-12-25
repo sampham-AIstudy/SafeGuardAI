@@ -227,7 +227,7 @@ function setupScenario(sid, lab, chat) {
     byId("times").replaceChildren();
     if (!dialog.open) dialog.showModal();
     try {
-      const doc = await api(base + "/luu");
+      const doc = await api(base + "/luu", undefined, { timeout: 30000 });
       editor = scheduleRows(doc);
       help.textContent = "Giờ UTC" + doc.mui_gio + ". Dùng ngày/tháng/năm và giờ 24 giờ. Từ bước 2, để trống ô “lúc” để cộng khoảng cách. Nếu có giờ, Lab giữ giờ đó trên ngày vừa tính khi bạn sửa bước trước." +
         (doc.nguoi.length === 3 ? " Bước trước có thể ở cuộc kia." : "");
@@ -235,7 +235,7 @@ function setupScenario(sid, lab, chat) {
     } catch (e) {
       help.textContent = "";
       error.textContent = e.message;
-      if (e.name === "NetworkError") {
+      if (e.name === "NetworkError" || e.name === "TimeoutError" || e.status >= 500) {
         download.textContent = "Thử lại";
         download.disabled = false;
       }
@@ -253,7 +253,7 @@ function setupScenario(sid, lab, chat) {
       const body = { gio: editor.read() };
       download.textContent = "Đang lưu…";
       // Text of two people comes back as readable JSON. Anything with files or three people is one binary file.
-      const result = await api(base + "/luu", body, { blob: true });
+      const result = await api(base + "/luu", body, { blob: true, timeout: 60000 });
       const binary = result instanceof Blob;
       const file = binary ? result : new Blob([JSON.stringify(result, null, 2) + "\n"], { type: "application/json" });
       const url = URL.createObjectURL(file);
@@ -264,7 +264,7 @@ function setupScenario(sid, lab, chat) {
     } catch (e) {
       error.textContent = e.name === "NetworkError"
         ? e.message + " Các giờ vừa chỉnh vẫn còn. Khi có kết nối, hãy bấm Lưu lại."
-        : e.message;
+        : e.name === "TimeoutError" ? e.message + " Các giờ vừa chỉnh vẫn còn. Bấm Lưu để thử lại." : e.message;
     } finally {
       saving = false;
       download.textContent = "Lưu";
@@ -345,7 +345,9 @@ function setupScenario(sid, lab, chat) {
     lock(true);
     inflight = true;
     try {
-      status = await api(base + "/phat", request, running ? { retries: 0, timeout: 15000 } : undefined);
+      // By hand, a silent server unlocks the buttons again. The same step sent twice shows once.
+      status = await api(base + "/phat", request, running ? { retries: 0, timeout: 15000 }
+        : { timeout: every ? 30000 + (status.tong - status.buoc) * 100 : 15000 });
     } catch (e) {
       if (running && (e.name === "NetworkError" || e.name === "TimeoutError")) stop(lost);
       else {

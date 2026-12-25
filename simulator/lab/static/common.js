@@ -162,7 +162,8 @@ class ApiError extends Error {
 }
 
 // An object body is sent as JSON and a chosen file (Blob) is sent as it is. With blob, a binary
-// answer comes back as a Blob while errors still arrive as JSON.
+// answer comes back as a Blob while errors still arrive as JSON. timeout is how long to wait for the answer
+// to start, and again for its body, plus a second for each MiB of it. A timed-out request is not repeated.
 async function api(path, body, { retries = 3, blob = false, timeout = 0 } = {}) {
   const file = typeof Blob === "function" && body instanceof Blob;
   const init = body === undefined ? {} : {
@@ -170,9 +171,13 @@ async function api(path, body, { retries = 3, blob = false, timeout = 0 } = {}) 
     body: file ? body : JSON.stringify(body),
   };
   for (let attempt = 0; attempt <= retries; attempt++) {
+    const limit = timeout && typeof AbortController === "function" ? new AbortController() : null;
+    let timer;
+    const wait = (ms) => { clearTimeout(timer); timer = setTimeout(() => limit.abort(), ms); };
     try {
-      if (timeout && typeof AbortSignal === "function") init.signal = AbortSignal.timeout(timeout);
+      if (limit) { init.signal = limit.signal; wait(timeout); }
       const response = await fetch(path, init).catch(requestFailure);
+      if (limit) wait(timeout + Math.ceil(Number(response.headers?.get("Content-Length") || 0) / 1048576) * 1000);
       const binary = blob && response.ok && response.headers?.get("Content-Type") === "application/octet-stream";
       const value = await (binary ? response.blob() : response.json()).catch(error => {
         if (!response.ok) throw new ApiError("loi_may_chu", response.status);
@@ -181,9 +186,12 @@ async function api(path, body, { retries = 3, blob = false, timeout = 0 } = {}) 
       if (!response.ok) throw new ApiError(value?.loi || "loi_may_chu", response.status);
       return value;
     } catch (error) {
+      if (limit?.signal.aborted && !(error instanceof ApiError)) requestFailure({ name: "TimeoutError" });
       if (error.name !== "NetworkError" || attempt === retries) throw error;
       // Retry network failures with the same request ID for server deduplication.
       await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
     }
   }
 }

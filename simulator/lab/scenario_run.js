@@ -51,6 +51,24 @@ module.exports = async function scenarioChecks() {
   await assert.rejects(shared.api("/api/phien"), /Mất kết nối/);
   shared.fetch = async () => ({ ok: true, json: async () => { throw new SyntaxError("bad JSON"); } });
   await assert.rejects(shared.api("/api/phien"), /phản hồi/);
+  // A silent server: the wait ends with a clear error. The answer's body gets its own time, longer for a large file.
+  const waits = [];
+  Object.assign(shared, { AbortController, setTimeout: (fn, ms) => waits.push({ fn, ms }), clearTimeout() {} });
+  const silentUntilAbort = signal => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+  shared.fetch = (_, init) => silentUntilAbort(init.signal);
+  const unanswered = shared.api("/api/phien", undefined, { timeout: 5000 });
+  assert.equal(waits.at(-1).ms, 5000);
+  waits.at(-1).fn();
+  await assert.rejects(unanswered, { name: "TimeoutError", message: "Máy chủ không trả lời kịp." });
+  shared.fetch = async (_, init) => ({ ok: true, blob: () => silentUntilAbort(init.signal),
+    headers: { get: name => (name === "Content-Length" ? String(200 * 1048576) : "application/octet-stream") } });
+  const stalled = shared.api("/api/kich_ban/demo/luu", { gio: [] }, { blob: true, timeout: 60000 });
+  await new Promise(setImmediate);
+  assert.equal(waits.at(-1).ms, 260000, "200 MiB still to come: 200 more seconds");
+  waits.at(-1).fn();
+  await assert.rejects(stalled, { name: "TimeoutError" });
+  delete shared.AbortController;
+  shared.setTimeout = fn => fn();
   env.guardScenarioDialog = shared.guardScenarioDialog;
   env.glyphText = shared.glyphText;
   vm.runInContext(source("chat-core.js"), env);
@@ -81,6 +99,16 @@ module.exports = async function scenarioChecks() {
   await get("savefile").onclick();
   assert.match(get("saveerror").textContent, /Mất kết nối/);
   assert.equal(get("download").textContent, "Thử lại");
+  // A server error or a silent server while the table loads can be tried again too.
+  for (const failure of [{ status: 500 }, { name: "TimeoutError" }]) {
+    let asked;
+    get("download").textContent = "Lưu";
+    env.api = async (path, body, options) => { asked = options; throw Object.assign(new Error("Không xong."), failure); };
+    await get("savefile").onclick();
+    assert.equal(get("download").textContent, "Thử lại");
+    assert.ok(!get("download").disabled);
+    assert.equal(asked.timeout, 30000);
+  }
   env.api = fakeApi;
   await get("download").onclick();
   assert.equal(get("download").textContent, "Lưu");
@@ -162,6 +190,7 @@ module.exports = async function scenarioChecks() {
   shared.fetch = async (_, init) => {
     posts.push(JSON.parse(init.body).gio);
     if (failure === "offline") throw new TypeError("Failed to fetch");
+    if (failure === "silent") throw Object.assign(new Error(), { name: "TimeoutError" });
     if (failure) return { ok: false, status: 400, json: async () => ({ loi: failure }) };
     return { ok: true, json: async () => doc };
   };
@@ -174,6 +203,10 @@ module.exports = async function scenarioChecks() {
   assert.match(get("saveerror").textContent, /kết nối/);
   assert.ok(get("schedule").open && !get("download").disabled);
   assert.equal(posts[0][0], "2026-01-06T09:10");
+  failure = "silent";
+  await get("download").onclick();
+  assert.equal(get("saveerror").textContent, "Máy chủ không trả lời kịp. Các giờ vừa chỉnh vẫn còn. Bấm Lưu để thử lại.");
+  assert.ok(get("schedule").open && !get("download").disabled);
   failure = "Bước 2 sớm hơn bước 1.";
   const before = posts.length;
   await get("download").onclick();
@@ -267,6 +300,35 @@ module.exports = async function scenarioChecks() {
   assert.equal(uploads[2][1], big);
   assert.match(uploads[1][0], /^\/api\/kich_ban\/mo\?ten_tep=hen-gap\.kichban&ma_yeu_cau=u1$/);
   assert.equal(uploads[1][1], big);
+  // A server error or a silent server while checking: say so and let the same button try again.
+  let asked;
+  for (const failure of [{ status: 500, message: "Không xử lý được tệp. Hãy thử lại." },
+    { name: "TimeoutError", message: "Máy chủ không trả lời kịp." }]) {
+    home.api = async (path, body, options) => { asked = options; throw Object.assign(new Error(failure.message), failure); };
+    get("scenariofile").files = [chosen("lon.kichban", 200 * 1048576)];
+    await get("scenariofile").onchange();
+    assert.equal(get("confirmopen").textContent, "Kiểm tra lại");
+    assert.ok(!get("confirmopen").disabled);
+    assert.equal(get("openerror").textContent, failure.message);
+  }
+  assert.equal(asked.timeout, 220000, "20 seconds and one more per MiB");
+  // A silent server while opening: the box is not stuck, and the same request goes again.
+  home.api = async () => three;
+  get("scenariofile").files = [big];
+  await get("scenariofile").onchange();
+  const tries = [];
+  home.api = async (path, body, options) => {
+    tries.push([path, options.timeout]);
+    throw Object.assign(new Error("Máy chủ không trả lời kịp."), { name: "TimeoutError" });
+  };
+  await get("confirmopen").onclick();
+  assert.equal(get("confirmopen").textContent, "Mở phiên");
+  assert.ok(!get("confirmopen").disabled && !get("cancelopen").disabled && !get("chooseagain").disabled);
+  assert.equal(get("openerror").textContent,
+    "Máy chủ không trả lời kịp. Chưa rõ phiên đã mở chưa. Bấm Mở phiên lần nữa, Lab không tạo phiên trùng.");
+  await get("confirmopen").onclick();
+  assert.equal(tries[1][0], tries[0][0]);
+  assert.equal(tries[0][1], 21000);
   assert.equal(home.location.href, "/lab/moi?vai=A");
   escape({ key: "Escape", preventDefault() {} });
   get("cancelopen").disabled = false;
@@ -810,7 +872,7 @@ async function autorunChecks(get, el) {
   await run(60000);
   assert.deepEqual(steps(), [0]);
   assert.deepEqual(played("play"), []);
-  assert.equal(requests[0].options, undefined);
+  assert.equal(JSON.stringify(requests[0].options), '{"timeout":15000}');
   assert.equal(auto.textContent, "Tự chạy");
   // Autorun sends exactly what Tin tiếp sends, so the server cannot tell them apart.
   const sentByHand = JSON.stringify({ buoc: requests[0].buoc, het: requests[0].het });
@@ -833,6 +895,7 @@ async function autorunChecks(get, el) {
   await press(all);
   assert.deepEqual(played("pause"), [2]);
   assert.equal(requests.at(-1).het, true);
+  assert.equal(requests.at(-1).options.timeout, 30400, "Hiện hết waits longer for the four steps left");
   await run(60000);
   assert.equal(requests.length, 3);
   assert.ok(auto.hidden);
@@ -889,6 +952,16 @@ async function autorunChecks(get, el) {
   assert.deepEqual(played("play"), [total]);
   page.pause();
   assert.deepEqual(played("pause"), [total]);
+
+  // A silent server on Tin tiếp: say so, unlock the buttons and send the same step again.
+  open();
+  failure = "TimeoutError";
+  await press(next);
+  assert.deepEqual(sent.filter(x => x[0] === "toast").map(x => x[1]), ["TimeoutError Hãy thử lại hoặc tải lại phiên."]);
+  failure = null;
+  await run(450);
+  await press(next);
+  assert.deepEqual(steps(), [0, 0]);
 
   // A held Enter key cannot press the buttons again and again.
   open();
