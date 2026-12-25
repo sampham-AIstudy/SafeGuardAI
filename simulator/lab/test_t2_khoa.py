@@ -190,6 +190,19 @@ class OperatorKeyTest(unittest.TestCase):
         self.assertEqual(again.key, first.key)
         self.assertEqual(stat.S_IMODE(path.stat().st_mode) & 0o077, 0, oct(path.stat().st_mode))
 
+    def test_a_key_file_that_was_already_there_is_closed_to_others(self):
+        path = Path(str(self.db) + ".dk")
+        for content in ("", "khoa-co-san-cua-bai-kiem-000000"):
+            path.write_text(content)
+            path.chmod(0o666)
+            server = self.start()
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600, "empty file" if not content else "old key")
+            self.assertEqual(path.read_text(), server.key)
+            if content:
+                self.assertEqual(server.key, content)      # An old key stays valid; only the access changes.
+            server.stop()
+            self.servers.remove(server)
+
 
 if __name__ == "__main__":
     unittest.main()
