@@ -290,10 +290,20 @@ class Files(HttpBase):
         self.post(chat["A"], "gui", noi_dung="Số này", tep=[attach("a.png", PNG)], hoi_thoai="hoi-thoai-1")
         self.post(chat["A"], "chuyen_tiep", tin="m1", den="hoi-thoai-2", phan=["c1", "f1"])
         self.post(chat["A"], "sua", tin="m1", noi_dung="")
+        blocked = "Bước 2 chuyển tiếp phần chữ của tin 1, nhưng phần đó đã bị xóa khi sửa. Chưa lưu được."
         for body in (None, {"gio": []}):
             code, data = self.call("GET" if body is None else "POST", ROOT + sid + "/luu", body)
             self.assertEqual(code, 400)
-            self.assertEqual(data["loi"], "Bước 2 chuyển tiếp phần chữ của tin 1, nhưng phần đó đã bị xóa khi sửa. Chưa lưu được.")
+            self.assertEqual(data["loi"], blocked + " Để lưu được, đóng vai Mây, trong cuộc với Sỏi, bấm “Thêm chú thích” "
+                             "ở tin của bước 1 rồi gõ lại chữ.")
+        # Following that advice is enough.
+        self.post(chat["A"], "sua", tin="m1", noi_dung="Số này")
+        self.save(sid)
+        # A recalled source cannot be given its text back, and no way is suggested.
+        self.post(chat["A"], "sua", tin="m1", noi_dung="")
+        self.post(chat["A"], "thu_hoi", tin="m1")
+        code, data = self.call("GET", ROOT + sid + "/luu")
+        self.assertEqual((code, data["loi"]), (400, blocked + " Tin gốc đã thu hồi nên không gõ lại được chữ đó."))
         # Forwarding only the file is not affected.
         sid, chat = self.create(PEOPLE3)
         self.post(chat["A"], "gui", noi_dung="Số này", tep=[attach("a.png", PNG)], hoi_thoai="hoi-thoai-1")

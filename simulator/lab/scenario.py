@@ -540,7 +540,15 @@ def export(session, times=None):
     for n, step in enumerate(steps, 1):
         ref = step.get("chuyen_tiep")
         if ref and "c1" in ref["phan"] and shown[ref["tin"]][0] is None:
-            raise Invalid(f"Bước {n} chuyển tiếp phần chữ của tin {ref['tin'][1:]}, nhưng phần đó đã bị xóa khi sửa. Chưa lưu được.")
+            why = (f"Bước {n} chuyển tiếp phần chữ của tin {ref['tin'][1:]}, nhưng phần đó đã bị xóa khi sửa. "
+                   "Chưa lưu được.")
+            if any(other.get("thu_hoi") == ref["tin"] for other in steps):
+                raise Invalid(why + " Tin gốc đã thu hồi nên không gõ lại được chữ đó.")
+            # Its files are still there, so its author can give it a caption again.
+            at, source = next((m, s) for m, s in enumerate(steps, 1) if s.get("tin") == ref["tin"])
+            names = {p["id"]: p["ten"] for p in people}
+            raise Invalid(f"{why} Để lưu được, đóng vai {names[source['tu']]}, trong cuộc với {names[source['den']]}, "
+                          f"bấm “Thêm chú thích” ở tin của bước {at} rồi gõ lại chữ.")
     if times is not None:
         if not isinstance(times, list) or len(times) != len(steps):
             raise Invalid("Số bước đã thay đổi. Hãy đóng và mở lại bảng chỉnh giờ.")
