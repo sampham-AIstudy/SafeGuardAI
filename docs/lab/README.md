@@ -47,9 +47,23 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 
 **Khi mất kết nối.** Giữ nguyên trang và nội dung đang nhập, đợi máy chủ hoạt động lại rồi bấm lại thao tác vừa làm. Dùng **Tải lại danh sách** nếu danh sách chưa hiện, **Kiểm tra lại** nếu vừa chọn tệp, hoặc **Thử lại** nếu bảng giờ chưa tải được. Nếu đang chỉnh giờ, bấm **Lưu** lại. Khi chưa nhận được xác nhận, bấm lại với cùng nội dung trong cùng biểu mẫu hoặc hộp đang mở sẽ dùng lại mã yêu cầu để tránh tạo trùng phiên hoặc tin chuyển tiếp. Đổi nội dung, đóng hộp rồi mở lại hay tải lại trang có thể bắt đầu yêu cầu mới.
 
-**Khi Lab không lưu được.** Trang phiên và Danh sách phiên báo phiên nào đang lưu hỏng. Đồng hồ của riêng phiên đó đứng chờ và thử lại mỗi giây, các phiên khác vẫn chạy. Hết lỗi, ví dụ sau khi giải phóng ổ đĩa, thì Lab lưu lại và chạy tiếp. Cửa sổ Chat mở riêng không hiện cảnh báo này.
+**Khi Lab không lưu được.** Lab chỉ báo đã gửi hay đã lưu khi dữ liệu đã chốt xuống tệp kho. Kho từ chối ghi thì thao tác gửi, sửa, thu hồi, tạo phiên hoặc mở tệp báo lỗi và không giữ lại gì dở dang. Trang phiên và Danh sách phiên ghi phiên nào đang gặp lỗi. Cửa sổ Chat mở riêng chỉ báo lỗi ở thao tác vừa làm.
 
-**Khi dữ liệu lưu bị lệch.** Nếu kho bị sửa từ bên ngoài và Lab phát hiện được, phiên đó báo đã lệch và Core không phân tích tiếp. Lab không tự sửa hay xóa gì. Phiên vẫn mở xem được, phiên khác chạy bình thường. Nếu lịch sử bị thiếu hoặc lẫn sự kiện thì không nhắn thêm được. **Lưu thành tệp** vẫn dùng được, nhưng tệp mang nội dung đang lưu, tức có thể là nội dung đã bị sửa. Lab không phát hiện được mọi thay đổi: ví dụ, ai đó sửa khớp cả hai nơi lưu của một tin mà chưa bản Core nào đọc, hoặc chỉ sửa giờ, tên hay bộ nhớ của Core.
+- **Ổ đĩa đầy:** giải phóng chỗ trống và tạm ngừng nhắn. Đồng hồ phiên đứng chờ, Lab thử lại mỗi giây rồi tự chạy tiếp. Bản Core hoặc bộ thử đang chọn cũng tự chạy bù các tin còn thiếu. Không cần tắt mở lại. Trong lúc ổ đầy, tệp đính kèm có thể không mở được vì Lab phải ghi nhật ký truy cập trước.
+- **Kho từ chối ghi vì lý do khác:** Lab cũng tự thử lại, các phiên khác vẫn chạy.
+- **Đồng hồ hoặc phân tích dừng vì lỗi không phải do ghi:** trang phiên nói rõ, chi tiết ở cửa sổ máy chủ. Đồng hồ chạy lại sau khi tắt rồi mở lại máy chủ. Phân tích không tự thử lại.
+
+**Khi dữ liệu lưu bị lệch.** Nếu kho bị sửa từ bên ngoài và Lab phát hiện được, phiên đó báo đã lệch và Core không phân tích tiếp. Lab không tự sửa hay xóa gì. Phiên vẫn mở xem được, phiên khác chạy bình thường. Nếu lịch sử bị thiếu hoặc lẫn sự kiện thì không nhắn thêm được. Để làm tiếp, tạo phiên mới hoặc mở lại từ một tệp đã lưu từ trước khi lệch. Tệp lưu từ phiên đang lệch mang nội dung đang lưu, có thể đã bị sửa, nên đừng dùng nó để chữa. Riêng tệp đính kèm bị đổi: Lab không giao nội dung đó cho Core; gửi lại đúng tệp gốc vào phiên thì Lab ghi lại nội dung đúng và phân tích tiếp.
+
+Lab **chưa phát hiện được** các thay đổi sau:
+
+- Sửa khớp cả hai nơi lưu của một tin mà chưa bản Core nào đọc.
+- Sửa giờ gửi, tên tệp đính kèm, hoặc tên người và dấu “được bảo vệ” trong bảng phiên.
+- Sửa bộ nhớ hoặc kết quả của Core.
+- Bỏ dấu cho biết tin đã thu hồi được giữ lại.
+- Sửa lịch sử trong lúc máy chủ đang chạy: khởi động lại máy chủ mới phát hiện. Riêng tệp đính kèm được kiểm mỗi khi Core hoặc Chat đọc.
+
+Tệp đính kèm mất hẳn dữ liệu thì báo lỗi ở đúng tệp đó, phiên không bị coi là lệch.
 
 **Khi máy chủ không trả lời.** Lab chờ có giới hạn rồi báo “Máy chủ không trả lời kịp.”: kiểm tệp và mở tệp 20 giây cộng 1 giây mỗi MiB, lấy bảng giờ 30 giây, lưu 60 giây, **Tin tiếp** 15 giây. Phần trả lời đang tải về được chờ thêm theo cỡ. Bấm lại thao tác vừa làm, Lab không tạo trùng phiên hay bước. Bước kiểm tệp và bảng giờ có nút thử lại cả khi máy chủ gặp lỗi (mã 500).
 
@@ -148,8 +162,13 @@ Lỗi phải sửa trước khi Core phát cảnh báo nằm ở [danh sách vi�
 - Phiên rất dài mở lại thì dải mốc đứng ở mốc 1.
 - Mạng chậm thêm khoảng 350 ms thì nguồn trong Inspector đôi lúc bị ẩn, chậm hơn nữa có thể ẩn lâu.
 - Trên điện thoại khó thấy mã tin để đối chiếu với dòng sửa tin.
+- Chương trình khác giữ kho lâu thì mỗi thao tác của Lab có thể đứng 10 đến 25 giây, sau đó tự hồi.
+- Vài kiểu hỏng kho hiếm gặp làm trang phiên hoặc lúc gửi hiện lỗi nguyên văn.
+- Sau khi khởi động lại máy chủ, Danh sách phiên có thể chưa ghi một phiên đã lệch cho tới khi phiên đó được mở một lần.
+- Tệp khóa điều khiển rỗng có sẵn với quyền rộng thì giữ nguyên quyền đó ([S5](../audit-2026-12-24.md#s5)).
+- Tên phiên dài có thể làm nút bị rớt xuống hàng.
 
-**Chưa kiểm:** Core và thẻ thật, Edge trên Windows, Safari, điện thoại thật, trình đọc màn hình, bộ gõ tiếng Việt thật.
+**Chưa kiểm:** Core và thẻ thật, Edge trên Windows, Safari, điện thoại thật, trình đọc màn hình, bộ gõ tiếng Việt thật, mất điện giữa lúc ghi, kho trên ổ mạng hoặc ổ Windows.
 
 ## Kiểm sau khi sửa
 
