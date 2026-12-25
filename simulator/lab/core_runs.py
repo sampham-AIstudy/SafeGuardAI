@@ -9,6 +9,7 @@ ordered and enforce the original limits on both historical and current reads.
 """
 
 import copy
+import hashlib
 import json
 import secrets
 import sqlite3
@@ -18,7 +19,9 @@ import time
 import traceback
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
+from simulator.lab import lab_thu
 from simulator.lab.lab_thu import LABEL as TEST_LABEL, TestProcessor
 from simulator.lab.session import SAFEGUARD, Refused, _dumps, store_fault
 from simulator.messaging import protocol
@@ -26,6 +29,7 @@ from simulator.messaging.state import PlatformState
 
 CORE_KINDS = ("mo_hoi_thoai", "tin", "sua", "thu_hoi_tin", "quyen")
 NORMAL, TEST = "thuong", "kiem_thu"
+SET_ASIDE = "~"      # In a stored version code: records of that version's earlier code, kept but never read again.
 MODE_LABEL = {NORMAL: "Lab thường", TEST: "Kiểm kỹ thuật · bộ thử có nhãn, không phải Core"}
 
 SCHEMA = """
@@ -44,6 +48,8 @@ CREATE TABLE IF NOT EXISTS nen_tang_quyet_dinh(phien TEXT, so INTEGER, luc INTEG
     che_do_xu_ly TEXT, quyet_dinh TEXT, ly_do TEXT, can_thiep INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(phien, so));
 CREATE UNIQUE INDEX IF NOT EXISTS quyet_dinh_theo_buoc ON nen_tang_quyet_dinh(phien, core, moc);
 CREATE TABLE IF NOT EXISTS nen_tang_so_cuoi(phien TEXT PRIMARY KEY, so INTEGER NOT NULL);
+-- Which code each run was made by. A table of its own: older builds insert into core_luot by position.
+CREATE TABLE IF NOT EXISTS core_van_tay(luot TEXT PRIMARY KEY, van_tay TEXT NOT NULL);
 INSERT INTO nen_tang_so_cuoi SELECT phien, MAX(so) FROM nen_tang_quyet_dinh GROUP BY phien
     ON CONFLICT(phien) DO UPDATE SET so=excluded.so WHERE excluded.so > so;
 """
@@ -57,10 +63,20 @@ class CoreSpec:
     loai: str         # "that" for a real Core, "thu" for a labelled test processor.
     nhan: str
     make: object      # make(dau) -> processor with step(ctx) -> dict
+    van_tay: str      # source_print() of the version's code. A run made by other code starts again from mốc 1.
 
     def view(self) -> dict:
         return {"ma": self.ma, "ten": self.ten, "ban": self.ban, "loai": self.loai, "nhan": self.nhan,
                 "kha_dung": True}
+
+
+def source_print(*files) -> str:
+    """Fingerprint of a version's code, taken when the Lab starts. Name every file whose change alters a result."""
+    digest = hashlib.sha256()
+    for file in files:
+        data = Path(file).read_bytes()
+        digest.update(len(data).to_bytes(8, "big") + data)
+    return digest.hexdigest()
 
 
 def registry(mode: str, hooks: dict | None = None) -> dict[str, CoreSpec]:
@@ -68,8 +84,9 @@ def registry(mode: str, hooks: dict | None = None) -> dict[str, CoreSpec]:
     if mode == TEST:
         def maker(ma):
             return lambda dau: TestProcessor(ma, dau, hooks)
-        return {"thu-b": CoreSpec("thu-b", "Bộ thử B", 1, "thu", TEST_LABEL, maker("thu-b")),
-                "thu-a": CoreSpec("thu-a", "Bộ thử A", 2, "thu", TEST_LABEL, maker("thu-a"))}
+        code = source_print(lab_thu.__file__)
+        return {"thu-b": CoreSpec("thu-b", "Bộ thử B", 1, "thu", TEST_LABEL, maker("thu-b"), code),
+                "thu-a": CoreSpec("thu-a", "Bộ thử A", 2, "thu", TEST_LABEL, maker("thu-a"), code)}
     if mode != NORMAL:
         raise ValueError(f"unknown Lab mode: {mode}")
     return {}
@@ -443,6 +460,31 @@ class Runs:
                               "WHERE phien=? AND core=?", (sid, core)).fetchone()
         return None if row is None else dict(zip(("luot", "dau", "tao_luc", "da_xu_ly_den", "khoi_phuc"), row))
 
+    def _new_run(self, sid: str, core: str) -> None:
+        self.db.execute("INSERT INTO core_luot VALUES (?,?,?,?,?,?,?)",
+                        (sid, core, f"{core}-{secrets.token_hex(12)}", secrets.token_hex(8), time.time_ns(), 0, 0))
+
+    def _renew(self, session, core: str) -> None:
+        """#9386: a change to a version's code analyses the whole session again. A run made by other code, or by
+        code nobody recorded, is set aside under its own name and a fresh one starts from mốc 1. What it redoes is a
+        reconstruction: it never counts as seen live."""
+        sid, spec, run = session.id, self.specs[core], self._run(session.id, core)
+        known = self.db.execute("SELECT van_tay FROM core_van_tay WHERE luot=?", (run["luot"],)).fetchone()
+        if known and known[0] == spec.van_tay:
+            return
+        used = self.db.execute("SELECT 1 FROM core_buoc WHERE phien=? AND core=? UNION ALL "
+                               "SELECT 1 FROM core_nho WHERE phien=? AND core=? LIMIT 1", (sid, core) * 2).fetchone()
+        at = len(platform_events(session)) if used else None
+        with self.store.write(durable=False):     # Lost to a power cut, it is simply done again.
+            if used:
+                aside = f"{core}{SET_ASIDE}{run['luot'].rsplit('-', 1)[-1]}"
+                for table in ("core_luot", "core_buoc", "core_nho", "nen_tang_quyet_dinh"):
+                    self.db.execute(f"UPDATE {table} SET core=? WHERE phien=? AND core=?", (aside, sid, core))
+                self._new_run(sid, core)
+                self._choose(sid, core, f"ma-core-doi-{secrets.token_hex(12)}", at, "ma_core_doi")
+                run = self._run(sid, core)
+            self.db.execute("INSERT OR REPLACE INTO core_van_tay VALUES (?,?)", (run["luot"], spec.van_tay))
+
     def _start_selection(self, session, core: str | None, request: str, at: int, reason: str) -> int:
         """Create a run only on first use. Commit selection and retry state atomically."""
         sid = session.id
@@ -450,8 +492,7 @@ class Runs:
             self.db.execute("INSERT OR IGNORE INTO lab_phien VALUES (?,?,?)", (sid, self.mode, time.time_ns()))
             if core is not None:
                 if self._run(sid, core) is None:
-                    self.db.execute("INSERT INTO core_luot VALUES (?,?,?,?,?,?,?)",
-                                    (sid, core, f"{core}-{secrets.token_hex(12)}", secrets.token_hex(8), time.time_ns(), 0, 0))
+                    self._new_run(sid, core)
                 self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? AND trang_thai='loi'",
                                 (sid, core))
             number = self._choose(sid, core, request, at, reason)
@@ -664,6 +705,9 @@ class Runs:
                     self.threads.pop(key, None)
                     return
                 selected = self.selection(sid)
+                if processor is None and selected and selected["core"] == core and core in self.specs:
+                    self._renew(session, core)
+                    selected = self.selection(sid)
                 events = platform_events(session)
                 moc = None
                 if selected and selected["core"] == core and core in self.specs:
@@ -893,7 +937,8 @@ class Runs:
             return self.faults(session)
         events = platform_events(session) if session.rich else []
         last_core = max((n for n, e in enumerate(events, 1) if e["loai"] in CORE_KINDS), default=0)
-        names = set(self.specs) | {r[0] for r in self.db.execute("SELECT core FROM core_luot WHERE phien=?", (sid,))}
+        names = set(self.specs) | {r[0] for r in self.db.execute("SELECT core FROM core_luot WHERE phien=?", (sid,))
+                                   if SET_ASIDE not in r[0]}
         listed = []
         for core in sorted(names, key=lambda c: (-(self.specs[c].ban if c in self.specs else -1), c)):
             run = self._run(sid, core)

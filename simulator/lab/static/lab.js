@@ -513,6 +513,7 @@ function renderPop() {
         newest && newest.ma === d.ma ? el("span", { class: "tag" }, "mới nhất") : null,
         on ? el("span", { class: "tag on" }, "đang xử lý") : null),
       el("div", { class: "small muted" }, progress(d)),
+      on && C.codeChanged(block) ? el("div", { class: "small muted" }, "Mã của bản này đã đổi nên Lab phân tích lại phiên từ đầu.") : null,
       d.loi ? el("div", { class: "small bad" }, `Lỗi ở mốc ${d.loi.moc}: ${d.loi.chi_tiet}`) : null,
       (!on || retry) && d.kha_dung ? el("button", { type: "button", class: "small", disabled: !!S.selecting,
         onclick: () => choose(d) }, retry ? "Thử lại từ mốc lỗi" : "Chọn xử lý") : null);
@@ -768,7 +769,7 @@ function modeMarks(list = coreEvents()) {
     const item = stepItem(ev.moc);
     return { moc: ev.moc, che: item && item.trang_thai !== "chua_xu_ly" ? item.che_do_xu_ly : null };
   });
-  return C.modeMarks(marks, C.cutAt(S.core), entry ? entry.ten || entry.ma : "");
+  return C.modeMarks(marks, C.cutAt(S.core), entry ? entry.ten || entry.ma : "", C.codeChanged(S.core));
 }
 
 // Put each mark before the first row past its position; marks past the last row go at the end.
@@ -1016,7 +1017,8 @@ function renderHead() {
   const status = el("div", { class: "insp-status", id: "istatus" },
     el("div", { class: "insp-moc" }, el("b", {}, S.moc ? `Mốc ${S.moc}` : "—"), label ? ` · ${label.title}` : null),
     el("div", { class: "chips" },
-      c && c.st === "xong" ? el("span", { class: `chip ${c.re ? "re" : "live"}` }, c.re ? `Dựng lại${cut !== null ? ` · chọn bản sau mốc ${cut}` : ""}` : "Trực tiếp") : null,
+      c && c.st === "xong" ? el("span", { class: `chip ${c.re ? "re" : "live"}` }, !c.re ? "Trực tiếp"
+        : C.codeChanged(block) ? "Dựng lại · mã Core đã đổi" : `Dựng lại${cut !== null ? ` · chọn bản sau mốc ${cut}` : ""}`) : null,
       c && c.rv ? el("span", { class: "chip warn" }, icon("review"), "cần xét lại") : null,
       ev && !ev.giao_core ? el("span", { class: "chip" }, "không giao Core") : null,
       entry && entry.trang_thai !== "theo_kip" && entry.kha_dung !== false ? el("span", { class: "chip" }, progress(entry)) : null));

@@ -17,7 +17,7 @@ import time
 import unittest
 
 from simulator.lab import test_scenario_files as scenario_files
-from simulator.lab.core_runs import CoreSpec, NORMAL
+from simulator.lab.core_runs import CoreSpec, NORMAL, source_print
 from simulator.lab.test_core_runs import HttpBase, PEOPLE3, SAMPLES
 
 ROOT, attach = scenario_files.ROOT, scenario_files.attach
@@ -146,7 +146,8 @@ class CoreInputTest(HttpBase):
         super().start_server()
         for code, version in (("ghi-a", 2), ("ghi-b", 1)):   # New sessions select the higher one.
             self.lab.runs.specs[code] = CoreSpec(code, code, version, "thu", "Bộ ghi đầu vào",
-                                                 lambda dau: Recorder(self.seen.setdefault(dau, [])))
+                                                 lambda dau: Recorder(self.seen.setdefault(dau, [])),
+                                                 source_print(__file__))
 
     def ok(self, path, body=None):
         code, data = self.call("GET" if body is None else "POST", path, body)

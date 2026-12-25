@@ -420,6 +420,10 @@ const LabCore = (() => {
     return Number.isInteger(at) && block.dang_chon ? at : null;
   }
 
+  function codeChanged(block) {
+    return !!block && block.lan_chon?.ly_do === "ma_core_doi";
+  }
+
   // That number counts every platform event, receipts too. A sentence names the last mốc the reader can see before it:
   // the strip and the list show only mốc given to Core. list: [{moc}] as shown, in order. null: none comes before.
   function cutShown(list, at) {
@@ -430,11 +434,13 @@ const LabCore = (() => {
   // list: [{moc, che}] in mốc order, che "dung_lai" | "truc_tiep" | null (not processed, skipped). A line goes before
   // the first mốc of each run of one mode; an all-live start needs none. at is a half position: m - 0.5 sits before
   // mốc m, tai_moc + 0.5 after the mốc where the version was chosen. Lines at one place are joined.
-  function modeMarks(list, chosenAt, ten) {
+  // renewed: the Lab chose the version again by itself because its code changed.
+  function modeMarks(list, chosenAt, ten, renewed = false) {
     const name = ten || "Core";
     const at = new Map();
     const add = (pos, text) => at.set(pos, [...(at.get(pos) || []), text]);
-    if (Number.isInteger(chosenAt) && chosenAt > 0 && list?.length) add(chosenAt + 0.5, cutShown(list, chosenAt) === null ? `Chọn ${name} trước mốc đầu tiên` : `Chọn ${name} sau mốc ${cutShown(list, chosenAt)}`);
+    const chose = renewed ? `Chọn lại vì mã ${name} đổi,` : `Chọn ${name}`;
+    if (Number.isInteger(chosenAt) && chosenAt > 0 && list?.length) add(chosenAt + 0.5, cutShown(list, chosenAt) === null ? `${chose} trước mốc đầu tiên` : `${chose} sau mốc ${cutShown(list, chosenAt)}`);
     let prev = null;
     for (const e of list || []) {
       if (e.che !== "dung_lai" && e.che !== "truc_tiep") continue;
@@ -595,6 +601,6 @@ const LabCore = (() => {
     selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
     missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, chatOnly, cells, cellWord, cutAt, cutShown,
-    modeMarks, inputCounts, systemLine, affectedBy, facts, recallInStep, recallAfter, recallState, recallText, lastParts };
+    modeMarks, codeChanged, inputCounts, systemLine, affectedBy, facts, recallInStep, recallAfter, recallState, recallText, lastParts };
 })();
 if (typeof module !== "undefined") module.exports = LabCore;

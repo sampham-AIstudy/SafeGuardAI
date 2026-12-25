@@ -176,6 +176,13 @@ assert.equal(C.cutAt({ dang_chon: null, lan_chon: { tai_moc: 9 } }), null);
 assert.equal(C.cutAt({ dang_chon: "thu-b" }), null);
 assert.equal(C.cutAt(null), null);
 
+// #9386: when the Lab chose a version again because its code changed, the page does not call it the reader's choice.
+assert.equal(C.codeChanged({ lan_chon: { ly_do: "ma_core_doi" } }), true);
+assert.equal(C.codeChanged({ lan_chon: { ly_do: "nguoi_dung_chon" } }), false);
+assert.equal(C.codeChanged(null), false);
+assert.equal(C.modeMarks([{ moc: 1, che: "dung_lai" }], 1, "A", true)[0].text, "A dựng lại từ đây");
+assert.equal(C.modeMarks([{ moc: 1, che: "dung_lai" }], 1, "A", true)[1].text, "Chọn lại vì mã A đổi, sau mốc 1");
+
 // Platform lines in Chat carry no message text.
 {
   const people = [{ id: "A", ten: "Mây" }, { id: "B", ten: "Sỏi" }];

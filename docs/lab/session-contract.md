@@ -152,6 +152,7 @@ Kiểm máy chủ bằng `pixi run --locked -e lab python -B -m unittest simulat
 - Chọn B lần đầu sau p3 thì B tự xử lý p1–p3. B nhận p4 trực tiếp. Quay về A, nếu A đã xong p3 thì A giữ p1–p3, bộ nhớ và quyết định của mình, chỉ dựng lại p4. P5 gửi sau khi chọn A được xử lý trực tiếp. Nếu B chưa nhận thêm mốc nào, A không phải chạy thêm.
 - Thao tác chọn và tạo lượt nếu cần nằm trong cùng giao dịch. Đổi nhanh khi A đang xử lý thì bước đó có thể xong sau khi bỏ chọn, kể cả đã quay lại A. Nó ở lại với A, có `xong_sau_bo_chon=true`, không gửi về chính sách nền tảng. Không có hai luồng cùng xử lý A.
 - Chọn lại bản đang dùng giữ ranh giới cũ. Chọn bản có bước lỗi thì thử lại từ bước lỗi. Mã yêu cầu trùng không chạy thêm. Khởi động lại giữ các bước xong và phục hồi bước dở.
+- **Mã của bản đổi (#9386):** mỗi lượt ghi dấu vân tay mã của bản (bảng `core_van_tay`). Khi bản đang chọn gặp mã khác, hoặc lượt chưa có dấu, Lab cho chạy lại từ mốc 1 với bộ nhớ trống: các mốc đã có thành `dung_lai`, `lan_chon.ly_do` là `ma_core_doi`. Bản ghi cũ vẫn nằm trong kho dưới mã `<mã>~<lượt cũ>`, không hiện trong danh sách bản và không được đọc lại khi chạy. Đăng ký một bản phải nêu mọi tệp mà khi đổi thì kết quả đổi (`source_print`), kể cả cấu hình và prompt.
 
 ### Thu hồi tin và dữ liệu bị chặn trong kho cũ
 
