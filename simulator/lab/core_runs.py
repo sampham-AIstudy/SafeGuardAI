@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 import traceback
+import zlib
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -91,6 +92,30 @@ def registry(mode: str, hooks: dict | None = None) -> dict[str, CoreSpec]:
     if mode != NORMAL:
         raise ValueError(f"unknown Lab mode: {mode}")
     return {}
+
+
+# ---- Step records ----
+# A step records the whole history it was given, so a session's records grow with the square of its messages. Inputs
+# and results are stored compressed. Records written before are text: nothing converts them, and masking writes one
+# back in the form it found it.
+def pack_record(text: str) -> bytes:
+    return zlib.compress(text.encode(), 6)
+
+
+def record_text(stored):
+    """The JSON of a stored step input or result, in either form."""
+    if not isinstance(stored, bytes):
+        return stored
+    try:
+        return zlib.decompress(stored).decode()
+    except (zlib.error, UnicodeDecodeError) as exc:     # Damage of the same kind as JSON that does not parse.
+        raise ValueError(f"compressed step record cannot be read: {exc}") from None
+
+
+def _written_back(value, was):
+    if value is None:
+        return None
+    return pack_record(_dumps(value)) if isinstance(was, bytes) else _dumps(value)
 
 
 # ---- Platform history and the point-in-time gate ----
@@ -547,16 +572,30 @@ class Runs:
     def _changed_since_read(self, session) -> str | None:
         """A change made to every copy of the history passes the load checks. It still differs from what a
         version was given, for as long as that step record holds the content."""
-        rows = self.db.execute("SELECT moc, CASE WHEN json_valid(dau_vao) THEN json_extract(dau_vao, '$.su_kien') END "
+        # SQLite takes the event out of a text record here. A compressed record comes whole and is unpacked below.
+        rows = self.db.execute("SELECT moc, CASE WHEN typeof(dau_vao)='blob' THEN dau_vao WHEN json_valid(dau_vao) "
+                               "THEN json_extract(dau_vao, '$.su_kien') END "
                                "FROM core_buoc WHERE phien=? AND dau_vao IS NOT NULL", (session.id,)).fetchall()
         if not rows:
             return None
         events = platform_events(session)
         sent = {e["tin"]: e for e in events if e["loai"] == "tin"}
         for moc, seen in rows:
+            if isinstance(seen, bytes):
+                seen = self._event_in(seen)
             if seen is None or not 1 <= moc <= len(events) or not _same_event(json.loads(seen), events[moc - 1], sent):
                 return "ban_ghi"
         return None
+
+    def _event_in(self, packed: bytes) -> str | None:
+        """What the query takes out of a text record, from a compressed one. None when it cannot be read, which
+        counts as changed."""
+        try:
+            text = record_text(packed)
+        except ValueError:
+            return None
+        return self.db.execute("SELECT CASE WHEN json_valid(?1) THEN json_extract(?1, '$.su_kien') END",
+                               (text,)).fetchone()[0]
 
     def stored_divergence(self, session) -> str | None:
         """The same verdict for a session that is only being looked at. Nothing is remembered."""
@@ -785,8 +824,9 @@ class Runs:
         attempt = 1 + (previous[0] if previous else 0)
         with self.store.write(durable=False, wait=False):
             self.db.execute("INSERT OR REPLACE INTO core_buoc VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                            (sid, core, moc, run["luot"], attempt, "dang", mode, time.time_ns(), None, _dumps(record),
-                             None, _dumps(missing), _dumps(changed), "[]", "{}", "[]", None, 0))
+                            (sid, core, moc, run["luot"], attempt, "dang", mode, time.time_ns(), None,
+                             pack_record(_dumps(record)), None, _dumps(missing), _dumps(changed),
+                             "[]", "{}", "[]", None, 0))
 
         def read_file(tin, ban, code):
             def gone():
@@ -857,8 +897,8 @@ class Runs:
                            (sid, core, key, _dumps(value["gia_tri"]), _dumps(value["nguon"]), moc))
             db.execute("UPDATE core_buoc SET trang_thai='xong', xong=?, ket_qua=?, dau_vao=?, an_sau=?, doc_nho=?, "
                        "doc_tep=?, xong_sau_bo_chon=? WHERE phien=? AND core=? AND moc=?",
-                       (now, _dumps(result), _dumps(record), _dumps(sorted(removed)), _dumps(reads),
-                        _dumps(files), int(not selected), sid, core, moc))
+                       (now, pack_record(_dumps(result)), pack_record(_dumps(record)), _dumps(sorted(removed)),
+                        _dumps(reads), _dumps(files), int(not selected), sid, core, moc))
             self._advance(sid, core, moc)
             if selected:
                 decision, intervention, reason = _policy(self.specs.get(core), result)
@@ -877,16 +917,15 @@ class Runs:
                               "WHERE phien=?", (sid,)).fetchall()
             for core, moc, record, result, gone, raw_reads, raw_files in rows:
                 removed: set = set()
-                new_record = scrub_input(json.loads(record), hidden, removed) if record else None
-                new_result = scrub_tree(json.loads(result), hidden, removed) if result else None
+                new_record = scrub_input(json.loads(record_text(record)), hidden, removed) if record else None
+                new_result = scrub_tree(json.loads(record_text(result)), hidden, removed) if result else None
                 gone = set(json.loads(gone or "[]")) | removed
                 reads, files = json.loads(raw_reads or "{}"), json.loads(raw_files or "[]")
                 kept, logs = visible_reads(reads, files, hidden, gone)
                 if removed or reads != kept or files != logs:
                     db.execute("UPDATE core_buoc SET dau_vao=?, ket_qua=?, an_sau=?, doc_nho=?, doc_tep=? "
                                "WHERE phien=? AND core=? AND moc=?",
-                               (_dumps(new_record) if new_record is not None else None,
-                                _dumps(new_result) if new_result is not None else None,
+                               (_written_back(new_record, record), _written_back(new_result, result),
                                 _dumps(sorted(gone)), _dumps(kept), _dumps(logs), sid, core, moc))
             self._scrub_memory(sid, hidden)
 
@@ -1050,7 +1089,7 @@ class Runs:
         if status == "loi":
             out["loi"] = error
         if status == "xong":
-            out["ket_qua"] = scrub_tree(json.loads(result), hidden, removed)
+            out["ket_qua"] = scrub_tree(json.loads(record_text(result)), hidden, removed)
             decisions = self._decisions(sid, core, moc)
             if decisions:
                 out["nen_tang"] = decisions[0]
@@ -1058,7 +1097,7 @@ class Runs:
                 out["ly_do_chua_xet"] = ("bo_chon_truoc_khi_xong" if after_deselect
                                          else "dung_lai_khong_xet_canh_bao")
         if with_input and record:
-            snapshot = scrub_input(json.loads(record), hidden, removed)
+            snapshot = scrub_input(json.loads(record_text(record)), hidden, removed)
             if "quyen_hien_hanh_den_moc" in snapshot:
                 snapshot["so_su_kien_luc_xu_ly"] = snapshot.pop("quyen_hien_hanh_den_moc")
             out["dau_vao"] = snapshot

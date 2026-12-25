@@ -26,7 +26,7 @@ from unittest import mock
 
 from simulator.lab.fixtures import legacy_access
 from simulator.lab.fixtures.retired import recorded_command, use_recording
-from simulator.lab.core_runs import Memory, NORMAL, TEST, platform_events
+from simulator.lab.core_runs import Memory, NORMAL, TEST, platform_events, record_text
 from simulator.lab.lab_thu import TestProcessor
 from simulator.lab.server import Lab, chat_state, inspect_state, received_inputs, serve
 from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store
@@ -131,7 +131,7 @@ class Base(unittest.TestCase):
                 "SELECT moc, trang_thai, che_do_xu_ly, dau_vao, ket_qua, an_sau, doc_nho, xong_sau_bo_chon, lan "
                 "FROM core_buoc WHERE phien=? AND core=?", (s.id, core))
             keys = ("moc", "trang_thai", "che_do", "dau_vao", "ket_qua", "an_sau", "doc_nho", "sau_bo_chon", "lan")
-            return {r[0]: dict(zip(keys, r)) for r in cur.fetchall()}
+            return {r[0]: dict(zip(keys, map(record_text, r))) for r in cur.fetchall()}
 
     def memory(self, s, core):
         with self.lab.lock:
@@ -428,7 +428,8 @@ class PermissionTest(Base):
     def all_text(self, s):
         with self.lab.lock:
             db = self.lab.store.db
-            stored = json.dumps(db.execute("SELECT dau_vao, ket_qua FROM core_buoc WHERE phien=?", (s.id,)).fetchall()
+            records = db.execute("SELECT dau_vao, ket_qua FROM core_buoc WHERE phien=?", (s.id,)).fetchall()
+            stored = json.dumps([[record_text(value) for value in row] for row in records]
                                 + db.execute("SELECT gia_tri FROM core_nho WHERE phien=?", (s.id,)).fetchall(),
                                 ensure_ascii=False)
             served = []
@@ -737,7 +738,7 @@ class PermissionTest(Base):
         with self.lab.lock:
             row = self.lab.store.db.execute("SELECT dau_vao FROM core_buoc WHERE phien=? AND core='thu-b' AND moc=?",
                                             (s.id, m6)).fetchone()[0]
-        self.assertNotIn('"an"', json.dumps(json.loads(row)["lich_su"][1]))   # Image readable when the step began.
+        self.assertNotIn('"an"', json.dumps(json.loads(record_text(row))["lich_su"][1]))   # Image readable when the step began.
         self.revoke(s, "B", "m2", "f1")
         self.holds.release("thu-b", m6)
         self.caught_up(s, "thu-b")

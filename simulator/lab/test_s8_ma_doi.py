@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from simulator.lab import lab_thu
+from simulator.lab.core_runs import record_text
 from simulator.lab.test_core_runs import Base
 
 
@@ -52,8 +53,9 @@ class ChangedCode(Base):
         return self.rows("SELECT luot, dau, da_xu_ly_den FROM core_luot WHERE phien=? AND core=?", s.id, core)[0]
 
     def steps(self, s, core="thu-a"):
-        return self.rows("SELECT moc, che_do_xu_ly, lan, ket_qua FROM core_buoc WHERE phien=? AND core=? "
+        rows = self.rows("SELECT moc, che_do_xu_ly, lan, ket_qua FROM core_buoc WHERE phien=? AND core=? "
                          "ORDER BY moc", s.id, core)
+        return [(moc, mode, attempt, record_text(result)) for moc, mode, attempt, result in rows]
 
     def memory(self, s, core="thu-a"):
         return self.rows("SELECT khoa, gia_tri FROM core_nho WHERE phien=? AND core=? ORDER BY khoa", s.id, core)
