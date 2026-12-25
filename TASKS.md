@@ -28,11 +28,11 @@ Cập nhật: 26/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 
 | Phần | Số việc | Nặng | Xong |
 |---|---:|---:|---:|
-| Lab › Sessions | 48 | 9 | 21 |
+| Lab › Sessions | 49 | 9 | 21 |
 | Lab › Evaluations | 15 | 4 | 0 |
 | Core | 8 | 1 | 0 |
 | Việc chung của dự án | 4 | 1 | 1 |
-| **Tổng** | **75** | **15** | **22** |
+| **Tổng** | **76** | **15** | **22** |
 
 ## Lab › Sessions
 
@@ -85,6 +85,7 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Phần nền | [T5](docs/audit-2026-12-24.md#t5) | Bài kiểm chưa canh việc Core không nhận tệp đã bị đổi | Vừa* | Xong trước khi nối Core | Đang làm: Engineer (#10450) |
 | Phần nền | [S9](docs/audit-2026-12-24.md#s9) | Một ít mã có thể thừa | Nhẹ | Không | Đang làm: Engineer (#10450) |
 | Phần nền | [S13](docs/audit-2026-12-24.md#s13) | Các lỗi nhỏ còn lại của phần lưu phiên | Nhẹ* | Không | Đang làm: Engineer (#10450) |
+| Phần nền | [S14](docs/audit-2026-12-24.md#s14) | Tệp kho để tài khoản khác trên máy đọc được | Vừa* | Không | Đang làm: Engineer (#10450) |
 | Phần nền | [T4](docs/audit-2026-12-24.md#t4) | Bộ kiểm trình duyệt chưa ổn định | Nhẹ* | Không | Đang làm: Engineer (#10450) |
 | Phần nền | [D3](docs/audit-2026-12-24.md#d3) | Trang hướng dẫn Sessions khó đọc | Nhẹ* | Không | Đã chọn (#10450), làm sau khi mã xong |
 | Phần nền | [D7](docs/audit-2026-12-24.md#d7) | Sessions của chủ dự án đang tắt | Nhẹ* | Chủ dự án muốn mở lại hay không | Xong: dùng bản mới ở cổng 8782 (#10405) |
