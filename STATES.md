@@ -4,12 +4,11 @@ Cập nhật: 25/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 ## Đang làm
 
-Đợt sửa lỗi Messages (#10113) đã xong ở `817b249`. Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
+Messages đã xong đến `M18` ở `57cda2f` cho giai đoạn chưa có Core (#10402). Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
 
 | Việc | Tình trạng | Ai giữ | Đang chờ |
 |---|---|---|---|
-| `M18`: [ảnh, ghi âm, ba người và tự chạy](docs/audit-2026-12-24.md#m18) | Xong ở `57cda2f`, Reviewer chấp nhận và đồng ý mời thử (#10393). Designer chưa xem lại đợt sửa cuối | Lead | Chủ dự án thử bản ở cổng 8782 |
-| `M9` `M10`: [lưu rồi diễn lại](docs/audit-2026-12-24.md#m9) | Bản đầu xong ở `d66083a`. Chủ dự án đã thử, chưa thấy chỗ nào chưa ổn (#10331) | Lead | Chủ dự án trả lời có dùng bản mới thay bản cũ không |
+| Dùng bản mới (`57cda2f`, cổng 8782) thay bản cũ (cổng 8780) | Chủ dự án đã thử bản mới và thấy ổn (#10402). Messages coi như xong cho giai đoạn chưa có Core. Designer chưa xem lại đợt sửa cuối | Lead | Chủ dự án trả lời có thay hay không |
 
 ## Từng phần đang ở đâu
 
