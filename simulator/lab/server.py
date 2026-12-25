@@ -18,6 +18,7 @@ import json
 import mimetypes
 import re
 import secrets
+import sys
 import tempfile
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -50,6 +51,7 @@ UPLOAD_BODY_2 = 36_000_000   # lab-messaging/2 allows 25 MiB of files per messag
 CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; media-src 'self' blob:"
 FILE_CSP = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
 INLINE = ("anh", "am_thanh", "video")    # Inline formats only. Download other types.
+SAVE_RETRY_NS = 1_000_000_000           # A session that could not be saved tries again once a second.
 
 
 class Lab:
@@ -109,17 +111,37 @@ class Lab:
         raise Refused("cua_so_khong_hop_le", 404)
 
     def _run_clock(self):
+        retry_at: dict[str, int] = {}
         while not self.stop.wait(0.005):
             with self.lock:
                 now = time.monotonic_ns()
                 for sid, session in list(self.sessions.items()):
-                    anchor, base = self.schedule[sid]
-                    budget = 500
-                    while budget and now >= anchor + (session.open_tick - base + 1) * session.tick_ms * 1_000_000:
-                        session.tick()
-                        budget -= 1
-                    if not budget:   # Shift the anchor after a long stall instead of dispatching a burst.
-                        self.schedule[sid] = (now, session.open_tick)
+                    self._advance_clock(sid, session, now, retry_at)
+
+    def _advance_clock(self, sid: str, session: Session, now: int, retry_at: dict) -> None:
+        """Close the ticks this session owes. A failure stays with this session and never ends the clock."""
+        if session.clock_error is not None:
+            return
+        try:
+            if session.save_error is not None:
+                # This session's clock waits until the file holds what memory holds.
+                if now >= retry_at.get(sid, 0):
+                    retry_at[sid] = now + SAVE_RETRY_NS
+                    session.save()
+                    self.schedule[sid] = (now, session.open_tick)    # No burst of catch-up ticks after the wait.
+                return
+            anchor, base = self.schedule[sid]
+            budget = 500
+            while budget and now >= anchor + (session.open_tick - base + 1) * session.tick_ms * 1_000_000:
+                session.tick()
+                budget -= 1
+            if not budget:   # Shift the anchor after a long stall instead of dispatching a burst.
+                self.schedule[sid] = (now, session.open_tick)
+        except Exception as exc:
+            retry_at[sid] = now + SAVE_RETRY_NS
+            if session.save_error is None:     # Not a failed write: running on could build on broken state.
+                session.clock_error = f"{type(exc).__name__}: {exc}"
+                print(f"Phiên {sid}: đồng hồ dừng ({session.clock_error}).", file=sys.stderr, flush=True)
 
     def tick_now(self, sid: str, count: int = 1) -> None:
         """For tests with the clock disabled only."""
@@ -924,6 +946,8 @@ class Handler(BaseHTTPRequestHandler):
             sessions = lab.store.sessions()
             for item in sessions:
                 item["phien_cu"] = item["he"] != NO_CORE
+                if item["id"] in lab.sessions:
+                    item.update(lab.runs.faults(lab.sessions[item["id"]]))
                 selected = lab.runs.selection(item["id"])
                 spec = lab.runs.specs.get(selected["core"]) if selected else None
                 if selected:

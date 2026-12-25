@@ -552,6 +552,15 @@ const LabCore = (() => {
   };
   const previewBlocked = (code) => PREVIEW_BLOCKED[code] || code || "không rõ lý do";
 
+  // Trouble with the session that the operator must see (server field su_co), in plain words first.
+  function faultLines(block) {
+    const found = block?.su_co || {};
+    const out = [];
+    if (found.luu) out.push(`Đang không lưu được phiên này, đồng hồ phiên tạm dừng và Lab tự thử lại mỗi giây. Tin đã hiện trong Chat vẫn được lưu. (${found.luu})`);
+    if (found.dong_ho) out.push(`Đồng hồ của phiên này đã dừng vì lỗi. Tắt rồi mở lại máy chủ Lab để chạy tiếp. (${found.dong_ho})`);
+    return out;
+  }
+
   // Pass only progress, never Inspector content or error details, into role frames.
   function chatProgress(block, offline) {
     if (offline) return { status: "offline" };
@@ -561,11 +570,11 @@ const LabCore = (() => {
     const live = entry?.loai === "that" && entry.kha_dung === true && ["theo_kip", "dang_xu_ly"].includes(status);
     // Normal Lab without a Core returns {} or just the permission revision.
     const noCore = entry?.loai === "thu" || status === "chua_co_core"
-      || (!!block && Object.keys(block).every(k => k === "phien_ban_quyen"));
+      || (!!block && Object.keys(block).every(k => k === "phien_ban_quyen" || k === "su_co"));
     return { status, live, noCore, kind: entry?.loai, errorAt: entry?.loi?.moc, through: entry?.da_xu_ly_den };
   }
 
-  return { CORE_KINDS, chatProgress, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
+  return { CORE_KINDS, faultLines, chatProgress, gate, stepMatches, personName, convName, coreName, selectedEntry, newestAvailable, progressText,
     selectionState, partWord, snippet, eventLabel, mocForTin, mocForVersion, revisionOf, revisions, denyWait, missingFor,
     single, failText, previewBlocked, convOfTin, roleForConv, parseSource, sourceLabel,
     missingText, hiddenText, listState, stepHeadline, inputHorizon, platformRows, hasCore, chatOnly, cells, cellWord, cutAt, cutShown,

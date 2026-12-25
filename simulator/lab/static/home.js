@@ -6,6 +6,12 @@ const homeUi = uiStore("home");
 keepOpen(homeUi, "timing", document.getElementById("timing"));
 
 // A normal Lab without Core answers core: {} for each session. Then nothing about Core is shown (#9200, #9293).
+function faultLine(s) {
+  if (!s.su_co) return null;
+  return el("div", { class: "core off" }, s.su_co.luu ? "Đang không lưu được phiên này · mở phiên để xem"
+    : "Đồng hồ phiên đã dừng vì lỗi · mở phiên để xem");
+}
+
 function coreLine(s) {
   if (s.phien_cu) return el("div", { class: "core none" }, "Hệ cũ đã tắt · vẫn nhắn tin được");
   if (s.core && !Object.keys(s.core).length) return null;
@@ -38,7 +44,7 @@ async function loadSessions() {
       el("time", { class: "when", datetime: created.toISOString(), title: "Lúc tạo" }, created.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })),
       el("div", { class: "meta" }, `${names} · ${s.so_tin} tin` +
         (s.kich_ban ? ` · Diễn từ tệp · bước ${s.kich_ban.buoc}/${s.kich_ban.tong}` : "")),
-      coreLine(s)));
+      coreLine(s), faultLine(s)));
   }));
 }
 

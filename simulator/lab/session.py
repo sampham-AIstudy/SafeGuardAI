@@ -12,6 +12,7 @@ import json
 import secrets
 import sqlite3
 import threading
+import sys
 import time
 
 from simulator import feed
@@ -136,6 +137,8 @@ class Session:
         self.projection_mismatch: int | None = None
         self.byte_state: dict[str, str] = {}     # SHA-256 to thieu or hong for verified inaccessible bytes.
         self._blob_seen = store.blob_writes      # Last store write reflected by byte_state.
+        self.save_error: str | None = None       # Why tick state is not in the file yet. Cleared by the next save.
+        self.clock_error: str | None = None      # An unexpected engine error stopped this session's clock.
         self.restore = self._rebuild(row[5])
         self.open_tick = self.engine.next_tick
 
@@ -314,7 +317,10 @@ class Session:
             self.byte_state = {**{sha: "thieu" for sha in report["tep"]["thieu"]},
                                **{sha: "hong" for sha in report["tep"]["hong"]}}
         if target != stored_next or rebuilt > len(stored):
-            self._persist()
+            try:
+                self.save()
+            except Exception:
+                pass     # The session stays viewable. save_error says why and the clock writes it again.
         return report
 
     def _retry_origins(self) -> int:
@@ -935,32 +941,48 @@ class Session:
             raise RuntimeError("session and engine ticks differ")
         rows = self.engine.step()
         self.open_tick = self.engine.next_tick
-        if rows or self._stamps_changed() or self.open_tick % 20 == 0:
+        if rows or self.save_error or self._stamps_changed() or self.open_tick % 20 == 0:
             self._persist()
         return len(rows)
 
     def _stamps_changed(self) -> bool:
         return any(self._saved.get(lenh) != _dumps(data) for lenh, data in self.engine.stamps.items())
 
+    def save(self) -> None:
+        """Write tick state not yet in the file. Raises when the store refuses it; calling again is safe."""
+        self._persist()
+
     def _persist(self) -> None:
+        """Write new trace rows, timing stamps and the tick cursor in one transaction.
+
+        The in-memory cursors move only after COMMIT, so a failed write is written again by the next call.
+        """
         db = self.store.db
+        rows, stamps = len(self.engine.rows), {}
         db.execute("BEGIN")
         try:
-            for index in range(self.persisted_rows, len(self.engine.rows)):
+            for index in range(self.persisted_rows, rows):
                 row = self.engine.rows[index]
                 db.execute("INSERT OR REPLACE INTO vet VALUES (?,?,?,?,?)",
                            (self.id, index, row["gio_giao"], _dumps(row), _dumps(self.engine.inputs[index])))
-            self.persisted_rows = len(self.engine.rows)
             for lenh, data in self.engine.stamps.items():
                 text = _dumps(data)
                 if self._saved.get(lenh) != text:
                     db.execute("INSERT OR REPLACE INTO moc VALUES (?,?,?)", (self.id, lenh, text))
-                    self._saved[lenh] = text
+                    stamps[lenh] = text
             db.execute("UPDATE phien SET next_tick=? WHERE id=?", (self.engine.next_tick, self.id))
             db.execute("COMMIT")
-        except Exception:
-            db.execute("ROLLBACK")
+        except Exception as exc:
+            if db.in_transaction:     # SQLite may have rolled back already; never leave it open for other sessions.
+                db.execute("ROLLBACK")
+            if self.save_error is None:
+                print(f"Phiên {self.id}: chưa ghi được kho ({type(exc).__name__}: {exc}).", file=sys.stderr, flush=True)
+            self.save_error = f"{type(exc).__name__}: {exc}"
             raise
+        if self.save_error is not None:
+            print(f"Phiên {self.id}: đã ghi lại được kho.", file=sys.stderr, flush=True)
+        self.persisted_rows, self.save_error = rows, None
+        self._saved.update(stamps)
 
     def ack(self, who: str, lenh: int, tab: str | None = None) -> dict:
         """Acknowledge rendering of the card state created by lenh."""

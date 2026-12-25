@@ -725,11 +725,20 @@ class Runs:
         spec = self.specs.get(core)
         return spec.view() if spec else {"ma": core, "kha_dung": False, "ly_do": "khong_co_trong_lab_nay"}
 
+    def faults(self, session) -> dict:
+        """Trouble with this session that the operator must see. Empty for a healthy session."""
+        found = {}
+        if session.save_error is not None:
+            found["luu"] = session.save_error
+        if session.clock_error is not None:
+            found["dong_ho"] = session.clock_error
+        return {"su_co": found} if found else {}
+
     def core_block(self, session) -> dict:
         sid = session.id
         selected = self.selection(sid)
         if not self.specs and not session.legacy and not (selected and selected["core"]):
-            return {}
+            return self.faults(session)
         events = platform_events(session) if session.rich else []
         last_core = max((n for n, e in enumerate(events, 1) if e["loai"] in CORE_KINDS), default=0)
         names = set(self.specs) | {r[0] for r in self.db.execute("SELECT core FROM core_luot WHERE phien=?", (sid,))}
@@ -757,7 +766,7 @@ class Runs:
                            "loi": failed and {"moc": failed[0], "chi_tiet": failed[1]},
                            "khoi_phuc_sau_khoi_dong": run["khoi_phuc"] if run else 0})
         core = selected and selected["core"]
-        block = {"che_do_lab": self.mode, "nhan_che_do": MODE_LABEL[self.mode], "dang_chon": core,
+        block = {**self.faults(session), "che_do_lab": self.mode, "nhan_che_do": MODE_LABEL[self.mode], "dang_chon": core,
                  "lan_chon": selected, "moc_moi_nhat": len(events), "moc_core_moi_nhat": last_core, "ds": listed,
                  "tinh_trang": ("chua_co_core" if selected is not None and core is None
                                 else "khong_kha_dung" if core is not None and core not in self.specs

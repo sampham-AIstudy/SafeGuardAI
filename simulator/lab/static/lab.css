@@ -89,6 +89,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .strip { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 3px 10px; border-radius: 6px; }
 .strip .glyph { width: 15px; height: 15px; flex: none; }
 .strip.none, .strip.old { background: var(--rail); border: 1px solid var(--line); }
+.strip.bad { background: var(--red-soft); border: 1px solid #e7c4bd; color: var(--red); }
 
 /* Strip of mốc: a mini map of H2's lanes. Three rows per mốc, never any text from a message. */
 .dai { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0 10px; padding: 6px 16px 6px 12px; border-bottom: 1px solid var(--line); background: var(--rail); flex: none; align-items: start; }

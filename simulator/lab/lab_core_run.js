@@ -7,6 +7,10 @@ const css = require("node:fs").readFileSync(require.resolve("./static/lab.css"),
 assert.match(css, /@media\s*\(max-width:\s*600px\)\s*\{\s*\.dai\s*\{\s*display:\s*none\b/, "hide the marker strip on phones");
 assert.equal(C.chatProgress({}, false).noCore, true);
 assert.ok(!C.chatProgress(null, false).noCore);
+// A session in trouble says so in plain words; it does not look like a session with a Core.
+assert.deepEqual(C.faultLines({}), []);
+assert.match(C.faultLines({ su_co: { luu: "disk full" } })[0], /^Đang không lưu được.*disk full/);
+assert.equal(C.chatProgress({ su_co: { luu: "disk full" } }, false).noCore, true);
 
 for (const [loai, kha_dung, trang_thai, live] of [
   ["thu", true, "theo_kip", false], ["that", true, "loi", false], ["that", false, "theo_kip", false],

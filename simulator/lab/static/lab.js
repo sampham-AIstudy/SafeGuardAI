@@ -483,6 +483,7 @@ function renderCore() {
   else if (S.denied) lines.push(["none", S.denied.code === "can_quyen_dieu_khien"
     ? "Mất quyền điều khiển Lab (HTTP 403). Đã che nội dung nguồn và ngừng hỏi máy chủ. Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab."
     : `Máy chủ từ chối trang Lab (HTTP 403${S.denied.code ? ` · ${S.denied.code}` : ", đang đọc lý do"}). Đã che nội dung nguồn và ngừng hỏi máy chủ.`]);
+  for (const text of C.faultLines(block)) lines.push(["bad", text]);
   const gone = C.chatOnly(block);
   if (gone === "cu") lines.push(["old", "Phiên này từng dùng một hệ cũ, nay đã tắt. Tin và cảnh báo cũ vẫn còn, bạn vẫn nhắn tin được."]);
   else if (gone === "thu") lines.push(["old", "Phiên này từng chạy bộ thử, nay đã gỡ khỏi Lab. Tin cũ vẫn còn, bạn vẫn nhắn tin được."]);
