@@ -403,7 +403,9 @@ function setupScenario(sid, lab, chat) {
         after(data.state === "ended" ? Math.max(1000, turn.until - now()) : 5000);
       } else if (data.state === "blocked") {
         say("Trình duyệt chặn tiếng. Bấm ▶ để nghe" + (running ? ", hoặc Tin tiếp để bỏ qua." : "."));
-      } else if (data.state === "paused") say("Đang chờ nghe hết tin thoại.");
+      } else if (data.state === "paused") {
+        say("Tin thoại đang dừng. Bấm ▶ để nghe tiếp" + (next.hidden ? "." : ", hoặc Tin tiếp để bỏ qua."));
+      }
       else if (data.state === "playing") say("");
     },
     "lab-user": pause,

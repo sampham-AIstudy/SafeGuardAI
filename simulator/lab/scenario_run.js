@@ -725,7 +725,7 @@ async function autorunChecks(get, el) {
   await run(30000);
   assert.deepEqual(steps(), [0]);
   voice(1, "paused");
-  assert.equal(note(), "Đang chờ nghe hết tin thoại.");
+  assert.equal(note(), "Tin thoại đang dừng. Bấm ▶ để nghe tiếp, hoặc Tin tiếp để bỏ qua.");
   assert.equal(get("demo-note").hidden, true);
   voice(1, "playing");
   assert.equal(note(), "");
@@ -779,6 +779,8 @@ async function autorunChecks(get, el) {
   assert.deepEqual(played("play").slice(-1), [6]);
   voice(6, "blocked");
   assert.equal(note(), "Trình duyệt chặn tiếng. Bấm ▶ để nghe.");
+  voice(6, "paused");
+  assert.equal(note(), "Tin thoại đang dừng. Bấm ▶ để nghe tiếp.");
   voice(6, "ended");
   await run(60000);
   assert.equal(requests.length, 6);
