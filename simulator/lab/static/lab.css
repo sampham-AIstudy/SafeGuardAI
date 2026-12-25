@@ -46,9 +46,10 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .lab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 16px; background: #fff; border-bottom: 1px solid var(--line); flex: none; position: relative; z-index: 5; }
 .bar-back { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; color: var(--ink); flex: none; }
 .bar-back:hover { background: var(--hover); }
-.bar-title { min-width: 0; flex: 0 1 auto; display: flex; flex-direction: column; line-height: 1.25; }
+/* The name and the Core chip give way: a small flex-basis keeps them from sending "Lưu thành tệp" to a second row. */
+.bar-title { min-width: 0; max-width: max-content; flex: 1 1 6em; display: flex; flex-direction: column; line-height: 1.25; }
 .bar-title b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar-title .small { font-size: 13px; }
+.bar-title .small { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roles { display: flex; align-items: center; min-width: 0; margin-right: auto; }
 .role-list { display: flex; gap: 4px; flex-wrap: wrap; }
 .role { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 3px; border-radius: 999px; font-size: 14px; }
@@ -63,7 +64,7 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .seg { display: flex; background: var(--hover); border-radius: 999px; padding: 3px; flex: none; }
 .seg button { border: 0; background: transparent; border-radius: 999px; padding: 3px 12px; font-size: 14px; color: var(--muted); min-height: 30px; }
 .seg button[aria-pressed=true] { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
-.core-ctl { position: relative; display: flex; align-items: center; min-width: 0; }
+.core-ctl { position: relative; display: flex; align-items: center; min-width: 0; max-width: max-content; flex: 1 1 19em; }
 .core-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 620px; min-width: 0; text-align: left; min-height: 36px; border-radius: 999px; padding: 0 14px; background: var(--rail); }
 .core-chip .core-name { flex: none; font-weight: 700; white-space: nowrap; }
 .core-chip .core-progress { min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -289,6 +290,17 @@ body.lab-page { height: 100vh; height: 100dvh; display: flex; flex-direction: co
 .help { margin: 6px 0 0; padding-left: 18px; }
 .sub { margin: 6px 0; }
 
+@media (min-width: 900px) and (max-width: 1399px) {
+  .lab-bar { column-gap: 8px; }
+  .role .role-name { max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A test kit's name, then its required label and progress, take two lines so the row keeps every button. */
+  .core-chip:has(.label-test) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 6px; min-height: 40px; padding-block: 2px; border-radius: 14px; line-height: 1.2; }
+  .core-chip:has(.label-test) .core-name { grid-column: 1 / 3; grid-row: 1; }
+  .core-chip:has(.label-test) .label-test { grid-column: 1; grid-row: 2; justify-self: start; font-size: 11px; padding: 0 6px; }
+  .core-chip:has(.label-test) .core-progress { grid-column: 2; grid-row: 2; }
+  .core-chip:has(.label-test) .glyph { grid-column: 3; grid-row: 1 / span 2; }
+  .core-chip .label-test.named .tag-word, .core-chip .label-test.named .tag-sep { display: none; }   /* "không phải Core" stays. */
+}
 @media (max-width: 1099px) {
   /* Bottom sheet over Chat (or Dòng mốc). Chat counts as not visible while it is open: no receipts. */
   .dock { position: fixed; left: 0; right: 0; bottom: 0; height: 80dvh; border-left: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .22); z-index: 20; background: #fff; }

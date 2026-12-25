@@ -1611,7 +1611,7 @@ async function start() {
   const p = S.lab.phien;
   document.title = `${p.ten || p.id} · Safeguard Lab`;
   $("sname").textContent = p.ten || p.id;
-  $("sname").title = p.id;
+  $("sname").title = p.ten ? `${p.ten} · ${p.id}` : p.id;     // The header may cut the name short.
   const n = S.lab.nguoi.length, h = S.lab.hoi_thoai.length;
   $("smeta").textContent = `${n} người${h ? ` · ${h} hội thoại` : ""}${p.phien_cu ? " · phiên cũ" : ""}`;
   if (!S.vai || !S.lab.vai[S.vai]) S.vai = S.lab.nguoi.find((x) => S.lab.vai[x.id])?.id || Object.keys(S.lab.vai)[0];
