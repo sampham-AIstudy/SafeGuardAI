@@ -298,6 +298,14 @@ function stopVoice() {
   autoVoice = null;
 }
 
+// The autorun voice, and any player the presenter started by hand.
+function silence() {
+  stopVoice();
+  for (const player of document.querySelectorAll("#messages audio, #messages video")) {
+    if (!player.paused) player.pause();
+  }
+}
+
 // Play the voice message of a played step and tell the Lab page what happens to it.
 function playVoice({ tin, buoc }, tries = 0) {
   const report = (status) => toLab({ type: "lab-voice", buoc, state: status });
@@ -367,12 +375,10 @@ window.addEventListener("message", (event) => {
     else stopVoice();
   } else if (data.type === "lab-close") {
     overlay?.close();
-    stopVoice();
     endPeek();
-    // The presenter may have started a player by hand after Tin tiếp.
-    for (const player of document.querySelectorAll("#messages audio, #messages video")) {
-      if (!player.paused) player.pause();
-    }
+    silence();
+  } else if (data.type === "lab-quiet") {
+    silence();
   } else if (data.type === "lab-den" && typeof data.tin === "string") {
     labJump({ hoi_thoai: typeof data.hoi_thoai === "string" ? data.hoi_thoai : null, tin: data.tin });
   } else if (data.type === "lab-moc" && Array.isArray(data.items)) {

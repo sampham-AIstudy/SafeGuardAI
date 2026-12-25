@@ -114,6 +114,7 @@ function syncActive() {
 function showRole(pid, { quiet = false } = {}) {
   if (!S.lab.vai[pid]) return;
   const changed = pid !== S.vai;
+  if (changed && frames.has(S.vai)) post(frames.get(S.vai), { type: "lab-quiet" });   // Its sound stops with it.
   S.vai = pid;
   ui.set("vai", pid);
   for (const id of Object.keys(S.lab.vai)) frameFor(id);

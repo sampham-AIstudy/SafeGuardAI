@@ -587,6 +587,10 @@ module.exports = async function scenarioChecks() {
   receive({ source: env.window.parent, origin: env.location.origin, data: { type: "lab-close" } });
   assert.equal(paused, 1);
 
+  // Leaving a role stops what it was playing, also a player started by hand.
+  receive({ source: env.window.parent, origin: env.location.origin, data: { type: "lab-quiet" } });
+  assert.equal(paused, 2);
+
   // A delayed row from another conversation must not start playing after a pause.
   let pending;
   env.setTimeout = fn => { pending = fn; return 37; };
@@ -829,6 +833,49 @@ async function autorunChecks(get, el) {
   await run(60000);
   assert.deepEqual(steps(), [0]);
   assert.ok(sent.some(x => x[0] === "show"));
+
+  // A voice message is not skipped when autorun is paused before it could play: while the step is on its
+  // way, before Chat showed it, or while its pictures load.
+  for (const pauseAt of ["request", "chat", "pictures"]) {
+    open();
+    const before = () => played("play").length;
+    if (pauseAt === "request") {
+      auto.onclick({ detail: 1, currentTarget: auto });
+      auto.onclick({ detail: 1, currentTarget: auto });
+      await run(0);
+      shown(1, { voice: true });
+    } else {
+      await press(auto);
+      if (pauseAt === "pictures") shown(1, { voice: true, loading: true });
+      await press(auto);
+      page.fromChat({ type: "lab-loaded", buoc: 1 });
+    }
+    await run(60000);
+    assert.equal(before(), 0, `${pauseAt}: nothing plays while paused`);
+    await press(auto);
+    if (pauseAt === "chat") shown(1, { voice: true });
+    assert.deepEqual(played("play"), [1], `${pauseAt}: continuing plays the voice message`);
+    await run(30000);
+    assert.deepEqual(steps(), [0], pauseAt);
+    voice(1, "ended");
+    await run(1000);
+    assert.deepEqual(steps(), [0, 1], pauseAt);
+  }
+  // Paused before Chat showed a step without voice: after reading time the next one follows.
+  open();
+  await press(auto);
+  await press(auto);
+  await press(auto);
+  shown(1);
+  await run(delay({ chars: 8 }));
+  assert.deepEqual(steps(), [0, 1]);
+  // Looking elsewhere stops the voice of the last step, when autorun has already stopped by itself.
+  open(total - 1);
+  await press(auto);
+  shown(total, { voice: true });
+  assert.deepEqual(played("play"), [total]);
+  page.pause();
+  assert.deepEqual(played("pause"), [total]);
 
   // A held Enter key cannot press the buttons again and again.
   open();

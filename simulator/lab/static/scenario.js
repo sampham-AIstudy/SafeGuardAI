@@ -306,15 +306,21 @@ function setupScenario(sid, lab, chat) {
     if (turn?.voice && !turn.paused) chat.voice("pause", turn.status);
     turn = null;
   }
+  // Whether the step still has a voice message to be heard. Chat may not yet have said what the step is.
+  const owesVoice = step => !step.heard && !step.status.thu_hoi && (!step.info || !!step.info.voice);
   function stop(message = "") {
     setRunning(false);
     say(message);
-    if (!turn?.voice) return forget();
+    if (!turn || !owesVoice(turn)) return forget();
     clearTimers();
-    chat.voice("pause", turn.status);
+    if (turn.voice) chat.voice("pause", turn.status);
     turn.paused = true;
   }
-  const pause = () => { if (running) stop(); };
+  // On the last step autorun has stopped by itself, yet looking elsewhere still stops its voice.
+  const pause = () => {
+    if (running) stop();
+    else if (turn && !turn.paused) forget();
+  };
 
   // With three people the bar names the conversation of the latest step.
   function talk() {
@@ -334,7 +340,7 @@ function setupScenario(sid, lab, chat) {
   }
 
   async function play(every) {
-    const request = { buoc: status.buoc, het: every };
+    const request = { buoc: status.buoc, het: every }, auto = running;
     say("");
     lock(true);
     inflight = true;
@@ -355,9 +361,14 @@ function setupScenario(sid, lab, chat) {
     const timed = running;
     render();
     const switched = chat.show(status);
-    if (!timed) return;
-    const shown = turn = { status, switched, began: now() };
-    turn.missing = setTimeout(() => {
+    if (!auto && !timed) return;
+    turn = { status, switched, began: now(), paused: !timed };
+    if (timed) waitForChat();
+  }
+
+  function waitForChat() {
+    const shown = turn;
+    shown.missing = setTimeout(() => {
       if (turn === shown) stop("Chat chưa hiện bước " + shown.status.buoc + ". Hãy tải lại trang.");
     }, 5000);
   }
@@ -373,7 +384,7 @@ function setupScenario(sid, lab, chat) {
   }
   // Chat shows the step and its pictures: count from here. A voice message is heard to its end.
   function count() {
-    if (!turn?.info || turn.counting) return;
+    if (!turn?.info || turn.counting || turn.paused) return;
     turn.counting = true;
     clearTimeout(turn.slow);
     const ms = stepDelay({ ...turn.info, switched: turn.switched, recall: turn.status.thu_hoi });
@@ -388,6 +399,7 @@ function setupScenario(sid, lab, chat) {
       if (!turn || data.buoc !== turn.status.buoc || turn.info) return;
       clearTimeout(turn.missing);
       turn.info = data;
+      if (turn.paused) return;   // Only remember what the step is.
       // A picture still loading five seconds after the step does not hold the clock back.
       if (data.loading) turn.slow = setTimeout(count, Math.max(0, turn.began + 5000 - now()));
       else count();
@@ -399,6 +411,7 @@ function setupScenario(sid, lab, chat) {
       if (!turn?.voice || turn.paused || data.buoc !== turn.status.buoc) return;
       if (data.state === "ended" || data.state === "unplayable") {
         turn.voice = false;
+        turn.heard = true;
         say("");
         after(data.state === "ended" ? Math.max(1000, turn.until - now()) : 5000);
       } else if (data.state === "blocked") {
@@ -420,10 +433,13 @@ function setupScenario(sid, lab, chat) {
     setRunning(true);
     say("");
     chat.close();
-    if (turn?.paused) {
+    if (turn?.paused && owesVoice(turn)) {
       turn.paused = false;
+      turn.began = now();
       chat.show(turn.status);
-      chat.voice("play", turn.status);
+      if (turn.voice) chat.voice("play", turn.status);
+      else if (turn.info) count();
+      else waitForChat();
     } else if (!inflight) return play(false);
   };
   next.onclick = all.onclick = async event => {

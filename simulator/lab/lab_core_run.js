@@ -349,7 +349,9 @@ async function labPlayback() {
   assert.equal(page.showStep({ buoc: 3, tin: "m3", hoi_thoai: "h1" }), true);
   assert.equal(said(), "Cuộc giữa Mây và Bút");
 
+  frames.get("A").dataset.ready = "1";
   stopped(() => role("B").onclick(), "changing role stops autorun");
+  assert.ok(posted.some(([vai, message]) => vai === "A" && message.type === "lab-quiet"), "the role left goes quiet");
   const before = stops;
   run("renderRoles()");
   role("B").onclick();
