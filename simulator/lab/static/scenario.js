@@ -194,9 +194,9 @@ function scheduleRows(doc) {
 }
 
 // How long autorun keeps a step on screen, counted from when Chat shows it with its pictures.
-function stepDelay({ chars = 0, images = 0, files = 0, newDay = false, switched = false, recall = false }) {
+function stepDelay({ chars = 0, images = 0, files = 0, newDay = false, switched = false, recall = false, scrolled = false }) {
   const extra = (newDay ? 1500 : 0) + (switched ? 1500 : 0);
-  const ms = recall ? 4000 + extra : 2000 + chars * 1000 / 15 + images * 3000 + files * 2000 + extra;
+  const ms = recall ? (scrolled ? 5500 : 4000) + extra : 2000 + chars * 1000 / 15 + images * 3000 + files * 2000 + extra;
   return Math.min(20000, Math.max(3000, Math.round(ms)));
 }
 

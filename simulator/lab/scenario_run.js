@@ -456,6 +456,64 @@ module.exports = async function scenarioChecks() {
   assert.equal(empty({ dang_phat: false, ...talks }), "Chưa có tin nào trong cuộc này.");
   assert.match(empty(talks), /Hãy nhắn/);
 
+  // A recall played from a file is drawn one more second after Chat scrolled to it. Only the drawing waits.
+  {
+    const waits = [], posted = [], saved = {};
+    for (const name of ["bubbleBody", "setTimeout", "clearTimeout", "requestAnimationFrame"]) saved[name] = env[name];
+    const find = env.document.querySelector;
+    let rect = { top: 100, bottom: 140, height: 40 };
+    const shown = Object.assign(el("div"), { classList: { add: noop, remove: noop }, getBoundingClientRect: () => rect });
+    env.setTimeout = (fn, ms) => waits.push({ fn, ms });
+    env.clearTimeout = id => { if (waits[id - 1]) waits[id - 1].fn = null; };
+    env.requestAnimationFrame = noop;
+    env.window.parent.postMessage = message => posted.push(message);
+    env.bubbleBody = m => el("div", {}, m.thu_hoi ? "đã thu hồi" : m.noi_dung);
+    env.reportCard = env.flushReceipts = env.loadOthers = noop;
+    env.document.querySelectorAll = () => [];
+    env.document.querySelector = selector => selector.startsWith("#messages [data-tin") ? shown : find(selector);
+    const listRect = get("messages").getBoundingClientRect;
+    get("messages").getBoundingClientRect = () => ({ top: 0, bottom: 400, height: 400 });
+    const text = node => (typeof node === "string" ? node : (node.children || []).map(text).join(" "));
+    const drawn = () => text(get("messages"));
+    const clean = () => { get("messages").children = []; };
+    const sent = { tin: "m1", ban: 1, noi_dung: "bí mật", thu_hoi: false, cua_toi: false };
+    const gone = { ...sent, noi_dung: null, thu_hoi: true };
+    async function poll(message, playing = true) {
+      clean();
+      env.api = async () => ({ toi: { ten: "A" }, ban: { ten: "B" }, tin: [message], dang_phat: playing });
+      await env.refresh();
+      env.api = () => new Promise(noop);
+    }
+    const step = recalled => receive({ source: env.window.parent, origin: env.location.origin,
+      data: { type: "lab-scenario", tin: "m1", recalled, buoc: recalled ? 2 : 1 } });
+    await poll(sent);
+    step(false);
+    await poll(sent);
+    assert.equal(posted.findLast(m => m.type === "lab-shown").scrolled, false);
+    rect = { top: 500, bottom: 540, height: 40 };
+    step(true);
+    await poll(gone, false);   // The recall may also be the last step.
+    assert.match(drawn(), /bí mật/);
+    assert.doesNotMatch(drawn(), /đã thu hồi/);
+    assert.equal(posted.findLast(m => m.type === "lab-shown").scrolled, true);
+    const hold = waits.findLast(wait => wait.fn && wait.ms === 1000);
+    clean();
+    hold.fn();
+    assert.match(drawn(), /đã thu hồi/);
+    assert.doesNotMatch(drawn(), /bí mật/);
+    // Without a played step, as for a recall made by hand, the message goes at once.
+    env.messagesBefore = [{ ...sent, tin: "m2", noi_dung: "tay gõ" }];
+    await poll(env.messagesBefore[0], false);
+    await poll({ ...env.messagesBefore[0], noi_dung: null, thu_hoi: true }, false);
+    assert.doesNotMatch(drawn(), /tay gõ/);
+    Object.assign(env, saved);
+    env.document.querySelector = find;
+    env.window.parent.postMessage = noop;
+    get("messages").getBoundingClientRect = listRect;
+    vm.runInContext("state = null; lastSignature = ''; scenarioJump = null", env);
+    vm.runInContext('state = { toi: {ten:"A"}, ban: {ten:"B"}, tin: [], dang_phat: false }', env);
+  }
+
   // A redraw between the two centring passes replaces the row. The second pass must measure the new one.
   const row = top => Object.assign(el("div"), { classList: { add: noop, remove: noop },
     getBoundingClientRect: () => ({ top, height: 0 }) });
@@ -546,6 +604,8 @@ async function autorunChecks(get, el) {
   assert.equal(delay({ chars: 2000 }), 20000);
   assert.equal(delay({ chars: 15, images: 1, files: 1, newDay: true, switched: true }), 11000);
   assert.equal(delay({ recall: true }), 4000);
+  assert.equal(delay({ recall: true, scrolled: true }), 5500, "a recall that has to be scrolled to stays longer");
+  assert.equal(delay({ chars: 8, scrolled: true }), 3000, "only a recall waits for the scroll");
   assert.equal(delay({ recall: true, newDay: true, switched: true, chars: 500 }), 7000);
   // The six text steps of the sample file take about 18 seconds from the first to the last.
   const sample = require("./fixtures/hoi-thoai-mau.json").su_kien;

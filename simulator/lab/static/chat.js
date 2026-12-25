@@ -40,6 +40,10 @@ const EMBED = window.parent !== window && new URLSearchParams(location.search).h
 let embedActive = !EMBED;
 let embedConv = null;
 let scenarioJump = null;
+// A recall played from a file draws the message one more second, so the audience sees what goes. Only the
+// drawing waits: the state, the warning and every request already use the recall.
+const beforeRecall = new Map();   // tin -> the message as last received before its recall, in a session from a file.
+let peek = null;                   // { tin, timer } while a recalled message is still drawn.
 let embedJump = null;          // Jump asked by the Lab page before the first state arrived.
 let embedReport = null;        // Jump asked by the Lab page that waits for its conversation to load.
 // Mốc marks sent by the Lab page when a Core is selected (#9235): mốc numbers, platform events and the line where
@@ -127,6 +131,7 @@ async function refresh() {
   // already applied (e.g. a request from before the user left this conversation and came back).
   if (!ChatCore.freshAnswer(asked, conv, seq, appliedSeq)) return;
   appliedSeq = seq;
+  if (next.dang_phat !== undefined) for (const m of next.tin) if (!m.thu_hoi) beforeRecall.set(m.tin, m);
   if (EMBED) {
     const count = ChatCore.unreadCount(next);
     if (lastUnread !== count) toLab({ type: "lab-unread", count });
@@ -145,7 +150,7 @@ async function refresh() {
   document.getElementById("clock").textContent = labCore ? `nhịp ${state.nhip}` : "";
   if (initial) restoreDraft(conv);
   const left = closeRecalled();
-  const signature = JSON.stringify([state.dang_phat, state.ngay_truyen, state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the, editing, menuFor, state.gioi_han, replyTo]);
+  const signature = drawnSignature();
   if (signature !== lastSignature) {
     lastSignature = signature;
     render();
@@ -158,13 +163,16 @@ async function refresh() {
     toLab({ type: "lab-chat", hoi_thoai: embedConv });
   }
   // A poll sent before the click may still show the old message. Wait for the recall itself.
-  if (scenarioJump && state.tin.some(m => m.tin === scenarioJump.tin && !!m.thu_hoi === scenarioJump.recalled)
-      && jump(scenarioJump.tin)) {
-    const step = scenarioJump;
-    scenarioJump = null;
-    unseenNew = 0;
-    renderPill();
-    reportStep(step);
+  if (scenarioJump && state.tin.some(m => m.tin === scenarioJump.tin && !!m.thu_hoi === scenarioJump.recalled)) {
+    const scrolled = outOfSight(scenarioJump.tin);
+    if (jump(scenarioJump.tin)) {
+      const step = scenarioJump;
+      scenarioJump = null;
+      unseenNew = 0;
+      renderPill();
+      if (peek?.tin === step.tin) holdPeek(1000);
+      reportStep({ ...step, scrolled });
+    }
   }
   if (embedJump) { const wanted = embedJump; embedJump = null; labJump(wanted); }
   loadOthers();
@@ -222,8 +230,42 @@ function showScenarioConversation() {
   return true;
 }
 
+// Everything a redraw depends on.
+function drawnSignature() {
+  return JSON.stringify([state.dang_phat, state.ngay_truyen, state.hoi_thoai, state.cac_hoi_thoai, state.tin, state.the,
+    editing, menuFor, state.gioi_han, replyTo, peek?.tin ?? null]);
+}
+
+// Whether a step's message must be scrolled to. Autorun then stays longer on a recall.
+function outOfSight(tin) {
+  const row = document.querySelector(`#messages [data-tin="${tin}"]`);
+  if (!row) return false;
+  const r = row.getBoundingClientRect(), b = document.getElementById("messages").getBoundingClientRect();
+  return r.top < b.top || r.bottom > b.bottom;
+}
+
+function holdPeek(ms) {
+  clearTimeout(peek.timer);
+  peek.timer = setTimeout(endPeek, ms);
+}
+
+function endPeek() {
+  if (!peek) return;
+  const { tin, timer } = peek;
+  clearTimeout(timer);
+  peek = null;
+  beforeRecall.delete(tin);
+  if (!state) return;
+  lastSignature = drawnSignature();
+  render();
+  // Keep the eye on the row that just changed.
+  const row = document.querySelector(`#messages [data-tin="${tin}"]`);
+  row?.classList.add("flash");
+  row?.setAttribute("aria-current", "true");
+}
+
 // What the Lab page needs to time a played step, then word that its pictures have loaded or failed.
-function reportStep({ tin, buoc }) {
+function reportStep({ tin, buoc, scrolled }) {
   if (!EMBED || buoc === undefined) return;
   const at = state.tin.findIndex((m) => m.tin === tin);
   const m = state.tin[at];
@@ -231,7 +273,7 @@ function reportStep({ tin, buoc }) {
   const loading = () => [...document.querySelectorAll(`#messages .bubble-row[data-tin="${tin}"] .photo-box img`)]
     .some((img) => !img.getAttribute("src") || !img.complete);
   const waiting = loading();
-  toLab({ type: "lab-shown", buoc, loading: waiting, chars: [...(m.noi_dung || "")].length,
+  toLab({ type: "lab-shown", buoc, scrolled, loading: waiting, chars: [...(m.noi_dung || "")].length,
     images: files.filter((p) => p.dang === "anh").length,
     files: files.filter((p) => p.dang !== "anh" && p.nguon !== "ghi_am").length,
     voice: files.some((p) => p.nguon === "ghi_am"),
@@ -313,7 +355,12 @@ window.addEventListener("message", (event) => {
     }
   } else if (data.type === "lab-scenario") {
     stopVoice();
+    endPeek();
     scenarioJump = data;
+    if (data.recalled && beforeRecall.has(data.tin)) {
+      peek = { tin: data.tin };
+      holdPeek(5000);   // In case the message never comes into view.
+    }
     if (!showScenarioConversation()) refresh();
   } else if (data.type === "lab-voice" && typeof data.tin === "string") {
     if (data.action === "play") playVoice(data);
@@ -321,6 +368,7 @@ window.addEventListener("message", (event) => {
   } else if (data.type === "lab-close") {
     overlay?.close();
     stopVoice();
+    endPeek();
     // The presenter may have started a player by hand after Tin tiếp.
     for (const player of document.querySelectorAll("#messages audio, #messages video")) {
       if (!player.paused) player.pause();
@@ -938,7 +986,8 @@ function renderMessages() {
     }
   };
   let previousDay;
-  for (const m of state.tin) {
+  for (const actual of state.tin) {
+    const m = (actual.thu_hoi && peek?.tin === actual.tin && beforeRecall.get(actual.tin)) || actual;
     const day = m.luc?.slice(0, 10);
     if (day && day !== previousDay) {
       const date = new Date(day);
@@ -974,7 +1023,7 @@ function renderMessages() {
       }, 0);
     } else {
       row.append(el("div", { class: "bubble-line" }, bubbleBody(m),
-        m.thu_hoi || state.dang_phat ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", "aria-label": "Tùy chọn cho tin này", onclick: (e) => {
+        actual.thu_hoi || state.dang_phat ? null : el("button", { type: "button", class: "more", "aria-expanded": String(menuFor === m.tin), title: "Tùy chọn", "aria-label": "Tùy chọn cho tin này", onclick: (e) => {
           e.stopPropagation();
           menuFor = menuFor === m.tin ? null : m.tin;
           lastSignature = "";
@@ -984,7 +1033,7 @@ function renderMessages() {
             current?.querySelector(".menu button, .menu input, .more[aria-expanded=false]")?.focus();
           }
         } }, icon("more") || "⋯")));
-      if (menuFor === m.tin && !m.thu_hoi) row.append(messageMenu(m));
+      if (menuFor === m.tin && !actual.thu_hoi) row.append(messageMenu(m));
     }
     (open ? kept : row).append(el("div", { class: "meta" },
       el("span", { title: `${m.tin} · bản ${m.ban}` }, messageClock(m)),
