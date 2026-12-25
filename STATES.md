@@ -1,12 +1,14 @@
 # Trạng thái
 
-Cập nhật: 25/12/2026, Research Lead. Trang này chỉ ghi việc đang làm và giới hạn đang có hiệu lực. Nó không cấp quyền bắt đầu hay chạy tiếp việc nào.
+Cập nhật: 26/12/2026, Research Lead. Trang này chỉ ghi việc đang làm và giới hạn đang có hiệu lực. Nó không cấp quyền bắt đầu hay chạy tiếp việc nào.
 
 ## Đang làm
 
 Messages đã xong đến `M18` ở `57cda2f` cho giai đoạn chưa có Core (#10402). Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
 
-Không có việc nào đang làm. Phần nền đã sửa xong 5 việc nặng (#10441) và Sessions chính đã chuyển sang bản sửa `4d522e1` (#10444). `S10`, `S11`, `S12`, `T5` chưa làm: chủ dự án muốn xem sơ đồ mức hoàn thành của các phần trước (#10444).
+**Đang làm nốt phần nền của Sessions** (#10450): Engineer sửa `S4` đến `S13`, `T4`, `T5` trong [danh sách việc](TASKS.md). Sau đó Designer viết lại trang hướng dẫn (`D3`), rồi Reviewer kiểm độc lập. `N3` chờ chủ dự án xác nhận chủ ý. Sessions chính vẫn chạy `4d522e1`, chỉ chuyển sang bản mới khi chủ dự án đồng ý.
+
+**Bộ tình huống tự dựng bằng Messages:** chủ dự án cho phép về nguyên tắc, nhưng chưa tạo, cần thảo luận thêm (#10450). Chưa ai được soạn dàn ý hay viết tình huống.
 
 ## Từng phần đang ở đâu
 
