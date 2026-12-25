@@ -162,29 +162,48 @@ class Store:
         rows = self.db.execute("SELECT id, tao_luc, he, tick_ms, nguoi, next_tick, ten, cau_hinh FROM phien "
                                "ORDER BY tao_luc DESC").fetchall()
         out = []
-        for sid, created, system, tick_ms, people, next_tick, name, config in rows:
-            count, last = self.db.execute(
-                "SELECT COUNT(CASE WHEN loai IN ('gui','chuyen_tiep') THEN 1 END), MAX(wall_ns) "
-                "FROM thao_tac WHERE phien=? AND tick IS NOT NULL", (sid,)).fetchone()
-            replays = self.db.execute("SELECT COUNT(*) FROM phat_lai WHERE phien=?", (sid,)).fetchone()[0]
-            script = self.db.execute("SELECT json_array_length(tep, '$.su_kien') FROM kich_ban WHERE phien=?",
-                                     (sid,)).fetchone()
-            if script:
-                # One stored operation per step shown. Counting them here does not load and start the session.
-                shown = self.db.execute("SELECT COUNT(*) FROM thao_tac WHERE phien=? AND tick IS NOT NULL "
-                                        "AND ma_yeu_cau LIKE 'scenario-%'", (sid,)).fetchone()[0]
-            out.append({**({"kich_ban": {"buoc": shown, "tong": script[0]}} if script else {}),"id": sid, "tao_luc": created, "he": system, "tick_ms": tick_ms, "nguoi": json.loads(people),
-                        "nhip": next_tick, "ten": name, "so_tin": count, "so_phat_lai": replays,
-                        "hoat_dong_cuoi": max(created, last or 0),
-                        "dinh_dang": json.loads(config).get("dinh_dang", OLD_FORMAT)})
+        for row in rows:
+            try:
+                item = self._summary(*row)
+                _dumps(item)          # A stored value of the wrong kind must not take the whole list down.
+            except Exception as exc:
+                item = unreadable(row[0], row[6], row[1], exc)
+            out.append(item)
         return out
+
+    def _summary(self, sid, created, system, tick_ms, people, next_tick, name, config) -> dict:
+        count, last = self.db.execute(
+            "SELECT COUNT(CASE WHEN loai IN ('gui','chuyen_tiep') THEN 1 END), MAX(wall_ns) "
+            "FROM thao_tac WHERE phien=? AND tick IS NOT NULL", (sid,)).fetchone()
+        replays = self.db.execute("SELECT COUNT(*) FROM phat_lai WHERE phien=?", (sid,)).fetchone()[0]
+        script = self.db.execute("SELECT json_array_length(tep, '$.su_kien') FROM kich_ban WHERE phien=?",
+                                 (sid,)).fetchone()
+        if script:
+            # One stored operation per step shown. Counting them here does not load and start the session.
+            shown = self.db.execute("SELECT COUNT(*) FROM thao_tac WHERE phien=? AND tick IS NOT NULL "
+                                    "AND ma_yeu_cau LIKE 'scenario-%'", (sid,)).fetchone()[0]
+        people = json.loads(people)
+        if not isinstance(people, list) or not all(isinstance(p, dict) for p in people):
+            raise ValueError("nguoi is not a list of people")
+        return {**({"kich_ban": {"buoc": shown, "tong": script[0]}} if script else {}), "id": sid, "tao_luc": created,
+                "he": system, "tick_ms": tick_ms, "nguoi": people, "nhip": next_tick, "ten": name, "so_tin": count,
+                "so_phat_lai": replays, "hoat_dong_cuoi": max(created, last or 0),
+                "dinh_dang": json.loads(config).get("dinh_dang", OLD_FORMAT)}
+
+
+def unreadable(sid, name, created, exc: Exception) -> dict:
+    """The list's row for a session whose stored values cannot be read. The raw text is for the log."""
+    print(f"Phiên {sid}: dữ liệu lưu không đọc được ({type(exc).__name__}: {exc}).", file=sys.stderr, flush=True)
+    return {"id": str(sid), "ten": name if isinstance(name, str) else None,
+            "tao_luc": created if isinstance(created, int) else 0, "nguoi": [], "su_co": {"doc": "hong"}}
 
 
 class Session:
     """Hold store.lock when calling any public method of a live session."""
 
-    def __init__(self, store: Store, sid: str):
-        self.store, self.id = store, sid
+    def __init__(self, store: Store, sid: str, look: bool = False):
+        """look=True reads a session only to report on it: nothing is written."""
+        self.store, self.id, self.look = store, sid, look
         row = store.db.execute("SELECT he, tick_ms, cau_hinh, nguoi, cua_so, next_tick, ten, tao_luc FROM phien "
                                "WHERE id=?", (sid,)).fetchone()
         if row is None:
@@ -193,6 +212,8 @@ class Session:
         self.base_config = json.loads(row[2])
         self.people = json.loads(row[3])            # [{"id","ten","bao_ve","danh_ba"}]
         self.windows = json.loads(row[4])           # Token to participant.
+        if not isinstance(self.windows, dict):      # Every window lookup of every session reads this.
+            raise ValueError("cua_so is not a token table")
         self.name, self.created = row[6], row[7]
         self.format = self.base_config.get("dinh_dang", OLD_FORMAT)
         # A session created with a retired system replays its saved commands; the system itself never runs.
@@ -402,7 +423,7 @@ class Session:
             self.diverged = "chieu"
         elif mismatch is not None:
             self.diverged = "vet"
-        if target != stored_next or rebuilt > len(stored):
+        if (target != stored_next or rebuilt > len(stored)) and not self.look:
             try:
                 self.save()
             except Exception:

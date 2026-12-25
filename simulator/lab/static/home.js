@@ -8,13 +8,15 @@ keepOpen(homeUi, "timing", document.getElementById("timing"));
 // A normal Lab without Core answers core: {} for each session. Then nothing about Core is shown (#9200, #9293).
 function faultLine(s) {
   if (!s.su_co) return null;
-  return el("div", { class: "core off" }, s.su_co.lech ? "Dữ liệu phiên đã lệch, đã dừng phân tích · mở phiên để xem"
+  return el("div", { class: "core off" }, s.su_co.doc ? "Không đọc được phiên này vì dữ liệu lưu đã hỏng"
+    : s.su_co.lech ? "Dữ liệu phiên đã lệch, đã dừng phân tích · mở phiên để xem"
     : s.su_co.luu === "o_day" ? "Ổ đĩa đầy, chưa lưu thêm được · mở phiên để xem"
     : s.su_co.luu ? "Đang không lưu được phiên này · mở phiên để xem"
     : s.su_co.core ? "Phân tích đang dừng · mở phiên để xem" : "Đồng hồ phiên đã dừng vì lỗi · mở phiên để xem");
 }
 
 function coreLine(s) {
+  if (s.su_co?.doc) return null;     // Nothing but its name and time could be read.
   if (s.phien_cu) return el("div", { class: "core none" }, "Hệ cũ đã tắt · vẫn nhắn tin được");
   if (s.core && !Object.keys(s.core).length) return null;
   if (!s.core) return el("div", { class: "core none" }, "Chưa có lựa chọn Core");
@@ -44,7 +46,7 @@ async function loadSessions() {
     return el("li", {}, el("a", { class: "srow", href: `/lab/${encodeURIComponent(s.id)}` },
       el("b", {}, s.ten || s.id),
       el("time", { class: "when", datetime: created.toISOString(), title: "Lúc tạo" }, created.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })),
-      el("div", { class: "meta" }, `${names} · ${s.so_tin} tin` +
+      s.su_co?.doc ? null : el("div", { class: "meta" }, `${names} · ${s.so_tin} tin` +
         (s.kich_ban ? ` · Diễn từ tệp · bước ${s.kich_ban.buoc}/${s.kich_ban.tong}` : "")),
       coreLine(s), faultLine(s)));
   }));

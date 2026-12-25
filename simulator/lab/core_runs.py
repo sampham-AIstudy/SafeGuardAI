@@ -50,7 +50,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS quyet_dinh_theo_buoc ON nen_tang_quyet_dinh(ph
 CREATE TABLE IF NOT EXISTS nen_tang_so_cuoi(phien TEXT PRIMARY KEY, so INTEGER NOT NULL);
 -- Which code each run was made by. A table of its own: older builds insert into core_luot by position.
 CREATE TABLE IF NOT EXISTS core_van_tay(luot TEXT PRIMARY KEY, van_tay TEXT NOT NULL);
-INSERT INTO nen_tang_so_cuoi SELECT phien, MAX(so) FROM nen_tang_quyet_dinh GROUP BY phien
+INSERT INTO nen_tang_so_cuoi SELECT phien, MAX(so) FROM nen_tang_quyet_dinh
+    WHERE typeof(so) = 'integer' GROUP BY phien     -- A damaged number never keeps the server from starting.
     ON CONFLICT(phien) DO UPDATE SET so=excluded.so WHERE excluded.so > so;
 """
 
@@ -546,22 +547,27 @@ class Runs:
     def _changed_since_read(self, session) -> str | None:
         """A change made to every copy of the history passes the load checks. It still differs from what a
         version was given, for as long as that step record holds the content."""
-        rows = self.db.execute("SELECT moc, json_extract(dau_vao, '$.su_kien') FROM core_buoc "
-                               "WHERE phien=? AND dau_vao IS NOT NULL", (session.id,)).fetchall()
+        rows = self.db.execute("SELECT moc, CASE WHEN json_valid(dau_vao) THEN json_extract(dau_vao, '$.su_kien') END "
+                               "FROM core_buoc WHERE phien=? AND dau_vao IS NOT NULL", (session.id,)).fetchall()
         if not rows:
             return None
         events = platform_events(session)
         sent = {e["tin"]: e for e in events if e["loai"] == "tin"}
         for moc, seen in rows:
-            if not 1 <= moc <= len(events) or not _same_event(json.loads(seen), events[moc - 1], sent):
+            if seen is None or not 1 <= moc <= len(events) or not _same_event(json.loads(seen), events[moc - 1], sent):
                 return "ban_ghi"
         return None
+
+    def stored_divergence(self, session) -> str | None:
+        """The same verdict for a session that is only being looked at. Nothing is remembered."""
+        return session.diverged or self._changed_since_read(session) or (
+            "tep" if "hong" in session.byte_problems().values() else None)
 
     # Processing
     def after_change(self, session) -> None:
         """Scrub stored data after access changes and wake the selected version. Call after every platform change.
-        The change is already stored, so a refused write here never turns into a failed request: the page shows it
-        and retry() comes back to it."""
+        The change is already stored, so a refused write or an unreadable record here never turns into a failed
+        request: the page shows it, and retry() comes back to a refused write."""
         sid = session.id
         try:
             if self.selection(sid) is None:
@@ -581,7 +587,7 @@ class Runs:
                 self._ensure_thread(sid, selected)
             else:
                 self.run_faults.pop(sid, None)
-        except STORE_ERRORS as exc:
+        except Exception as exc:
             self._fault(self.scrub_faults, sid, exc)
 
     def _fault(self, faults: dict, sid: str, exc: Exception) -> None:

@@ -3,6 +3,8 @@
     python3 -m unittest simulator.lab.test_s13_nho -v
 """
 
+import contextlib
+import io
 import sqlite3
 import tempfile
 import threading
@@ -10,7 +12,7 @@ import time
 import unittest
 from pathlib import Path
 
-from simulator.lab.core_runs import NORMAL
+from simulator.lab.core_runs import NORMAL, TEST
 from simulator.lab.server import serve
 from simulator.lab.test_core_runs import PEOPLE3, HttpBase
 
@@ -47,6 +49,97 @@ class BusyStore(HttpBase):
             self.assertLess(took, 2)         # Was 5 seconds: the clock held the Lab lock while it waited.
         other.execute("ROLLBACK")
         self.assertEqual(self.call("POST", send, body)[0], 200)
+
+class StoredDamage(HttpBase):
+    """Two sessions with messages. The stored data of the first is then damaged while the Lab is down."""
+
+    def setUp(self):
+        super().setUp()
+        self.quiet = contextlib.redirect_stderr(io.StringIO())     # The server logs what the page is not given.
+        self.quiet.__enter__()
+        self.addCleanup(self.quiet.__exit__, None, None, None)
+        self.x, self.y = self.made("x"), self.made("y")
+
+    def made(self, name):
+        made = self.call("POST", "/api/phien", {"nguoi": PEOPLE3, "ten": name})[1]
+        self.assertEqual(self.say(made, "1", "một")[0], 200)
+        self.settle(made["id"])
+        return made
+
+    def say(self, made, code, text):
+        body = {"noi_dung": text, "hoi_thoai": "hoi-thoai-1", "ma_yeu_cau": code}
+        return self.call("POST", made["vai"]["A"]["api"] + "/gui", body)
+
+    def settle(self, sid):
+        with self.lab.lock:     # The Core's thread uses the same connection.
+            self.lab.tick_now(sid, 3)
+        end = time.monotonic() + 10
+        while self.lab.runs.busy(sid):
+            self.assertLess(time.monotonic(), end, "the version did not finish")
+            time.sleep(0.01)
+
+    def damage(self, sql, *args):
+        self.stop_server()
+        with contextlib.closing(sqlite3.connect(Path(self.tmp.name) / "lab.sqlite3")) as db, db:
+            db.execute(sql, args)
+        self.start_server()
+
+    def listed(self):
+        code, rows = self.call("GET", "/api/phien")
+        self.assertEqual(code, 200)
+        return {row["ten"]: row for row in rows}
+
+    def assert_the_other_session_works(self):
+        self.assertEqual(self.say(self.y, "2", "hai")[0], 200)
+        self.assertEqual(self.call("GET", self.y["vai"]["A"]["api"] + "/trang_thai")[0], 200)
+        self.assertEqual(self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[0], 201)
+
+    def test_an_unreadable_session_is_named_and_takes_nothing_else_down(self):
+        for column, value in (("cau_hinh", "{hỏng"), ("nguoi", "[1]"), ("cua_so", "7"), ("tao_luc", "x")):
+            with self.subTest(column=column):
+                sid = self.x["id"]
+                good = self.lab.store.db.execute(f"SELECT {column} FROM phien WHERE id=?", (sid,)).fetchone()[0]
+                self.damage(f"UPDATE phien SET {column}=? WHERE id=?", value, sid)
+                rows = self.listed()
+                if column in ("cau_hinh", "nguoi"):
+                    self.assertEqual(rows["x"]["su_co"], {"doc": "hong"})
+                self.assertNotIn("su_co", rows["y"])
+                self.assert_the_other_session_works()
+                self.damage(f"UPDATE phien SET {column}=? WHERE id=?", good, sid)
+
+    def test_no_raw_error_reaches_the_page(self):
+        self.damage("UPDATE thao_tac SET du_lieu='{hỏng' WHERE phien=?", self.x["id"])
+        for path in (f"/api/lab/{self.x['id']}", self.x["vai"]["A"]["api"] + "/trang_thai"):
+            self.assertEqual(self.call("GET", path), (500, {"loi": "phien_hong"}), path)
+        for path in (f"/lab/{self.x['id']}", self.x["vai"]["A"]["chat"]):     # The page opens and says why.
+            code, page = self.call("GET", path)
+            self.assertEqual(code, 200, path)
+            self.assertIn(b"<html", page)
+        self.assertEqual(self.listed()["x"]["su_co"], {"doc": "hong"})
+        self.assert_the_other_session_works()
+
+    def test_a_message_is_still_sent_when_a_step_record_cannot_be_read(self):
+        self.damage("UPDATE core_buoc SET doc_tep='{hỏng' WHERE phien=?", self.x["id"])
+        self.assertEqual(self.say(self.x, "2", "hai")[0], 200)
+        self.assertEqual(self.listed()["x"]["su_co"], {"core": "loi"})
+
+    def test_a_damaged_decision_number_does_not_stop_the_start(self):
+        self.damage("UPDATE nen_tang_quyet_dinh SET so=NULL WHERE phien=?", self.x["id"])
+        self.assert_the_other_session_works()
+
+    def test_the_list_reports_a_changed_session_before_it_is_opened(self):
+        sid = self.x["id"]
+        self.damage("UPDATE vet SET du_lieu=replace(du_lieu, '\"e3\"', '\"e9\"') WHERE phien=?", sid)
+        stored = "SELECT (SELECT next_tick FROM phien WHERE id=?), (SELECT COUNT(*) FROM vet WHERE phien=?)"
+        before = self.lab.store.db.execute(stored, (sid, sid)).fetchone()
+        with self.lab.lock:     # Forget what resuming the Core opened at the start.
+            self.lab.sessions.clear()
+            self.lab.runs.diverged.clear()
+        rows = self.listed()
+        self.assertEqual(rows["x"]["su_co"], {"lech": "vet"})
+        self.assertNotIn("su_co", rows["y"])
+        self.assertEqual(self.lab.sessions, {})
+        self.assertEqual(self.lab.store.db.execute(stored, (sid, sid)).fetchone(), before)
 
 
 if __name__ == "__main__":

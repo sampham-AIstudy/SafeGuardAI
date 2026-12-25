@@ -27,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
 import time
+import traceback
 import unicodedata
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, quote, urlparse
@@ -36,7 +37,8 @@ from simulator.lab.core_runs import NORMAL, Runs
 from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions
 from simulator.lab.metrics import percentiles
-from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief, store_fault
+from simulator.lab.session import (FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief, store_fault,
+                                   unreadable)
 from simulator.lab.store_lock import StoreLock
 from simulator.messaging import protocol
 
@@ -66,6 +68,7 @@ class Lab:
         self.store = Store(db_path)
         self.lock = self.store.lock
         self.sessions: dict[str, Session] = {}
+        self.checked: dict[str, dict] = {}     # closed_faults() of sessions not opened since the start.
         self.schedule: dict[str, tuple[int, int]] = {}   # ID to anchor time in ns and anchor tick.
         self.loading = threading.Lock()   # One scenario file is stored at a time, so cleanup can't take another's bytes.
         # Uploads wait in an unnamed file beside the database, not in memory.
@@ -104,18 +107,58 @@ class Lab:
 
     def session(self, sid: str) -> Session:
         if sid not in self.sessions:
-            session = Session(self.store, sid)
-            self.runs.divergence(session)     # Decide before any step or cleanup touches what is stored.
+            try:
+                session = Session(self.store, sid)
+                self.runs.divergence(session)     # Decide before any step or cleanup touches what is stored.
+            except (Refused, sqlite3.Error, OSError):
+                raise
+            except Exception as exc:     # A stored value nothing can be built from. The raw text is for the log.
+                print(f"Phiên {sid}: dữ liệu lưu không đọc được ({type(exc).__name__}: {exc}).", file=sys.stderr,
+                      flush=True)
+                raise Refused("phien_hong", 500) from exc
             self.sessions[sid] = session
             self.schedule[sid] = (time.monotonic_ns(), session.open_tick)
         return self.sessions[sid]
+
+    def list_item(self, item: dict) -> None:
+        """Add to one row of the session list what only the open session or its Core selection knows."""
+        sid = item["id"]
+        item["phien_cu"] = item["he"] != NO_CORE
+        if sid in self.sessions:
+            item.update(self.runs.faults(self.sessions[sid]))
+        else:
+            item.update(self.closed_faults(sid))
+        selected = self.runs.selection(sid)
+        spec = self.runs.specs.get(selected["core"]) if selected else None
+        if selected:
+            item["hoat_dong_cuoi"] = max(item["hoat_dong_cuoi"], selected["luc"])
+        if not self.runs.specs and not item["phien_cu"] and not (selected and selected["core"]):
+            item["core"] = {}
+            return
+        item["core"] = None if selected is None else {
+            "dang_chon": selected["core"], "ten": spec.ten if spec else None, "ban": spec.ban if spec else None,
+            "kha_dung": selected["core"] in self.runs.specs if selected["core"] else None}
+
+    def closed_faults(self, sid: str) -> dict:
+        """What opening this session would report, without opening it: no clock starts and nothing is written."""
+        if sid not in self.checked:
+            found = self.runs.stored_divergence(Session(self.store, sid, look=True))
+            fault = {"su_co": {"lech": found}} if found else {}
+            if found == "tep":     # Another session can put the bytes back.
+                return fault
+            self.checked[sid] = fault
+        return self.checked[sid]
 
     def by_token(self, token: str) -> tuple[Session, str]:
         for session in self.sessions.values():
             if token in session.windows:
                 return session, session.windows[token]
         for (sid, windows) in self.store.db.execute("SELECT id, cua_so FROM phien"):
-            if token in json.loads(windows):
+            try:
+                found = token in json.loads(windows)
+            except (ValueError, TypeError):
+                continue     # One damaged row does not close the other sessions' windows.
+            if found:
                 session = self.session(sid)
                 return session, session.windows[token]
         raise Refused("cua_so_khong_hop_le", 404)
@@ -801,8 +844,7 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and parts[:1] == ["static"] and len(parts) == 2:
                 return self._static(parts[1])
             if method == "GET" and len(parts) == 2 and parts[0] == "chat":
-                with self.lab.lock:
-                    self.lab.by_token(parts[1])
+                self._loads(self.lab.by_token, parts[1])
                 return self._static("chat.html")
             if method == "GET" and len(parts) == 2 and parts[0] == "inspect":
                 with self.lab.lock:
@@ -811,8 +853,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(303, b"", "text/plain; charset=utf-8", {
                     "Location": f"/lab/{quote(parts[1], safe='')}?i=1"})
             if method == "GET" and len(parts) == 2 and parts[0] == "lab":
-                with self.lab.lock:
-                    self.lab.session(parts[1])
+                self._loads(self.lab.session, parts[1])
                 if not (STATIC / "lab.html").is_file():
                     return self._json(404, {"loi": "trang_lab_chua_co", "chi_tiet": "Designer cung cấp static/lab.html."})
                 return self._static("lab.html")
@@ -843,9 +884,21 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:   # Return JSON on server errors for display.
             if isinstance(exc, sqlite3.Error) or getattr(exc, "errno", None) == errno.ENOSPC:
                 return self._store_failed(method, parts, exc)
+            where = "/".join(parts[:1] if parts[:1] == ["chat"] else parts[:2])     # Never a window token.
+            print(f"Lỗi khi xử lý {method} /{where}:", file=sys.stderr)
+            traceback.print_exception(exc)
             if parts[:2] == ["api", "kich_ban"]:
                 return self._json(500, {"loi": "Không xử lý được tệp. Hãy thử lại."})
-            return self._json(500, {"loi": "loi_may_chu", "chi_tiet": f"{type(exc).__name__}: {exc}"})
+            return self._json(500, {"loi": "loi_may_chu"})
+
+    def _loads(self, open_session, key: str) -> None:
+        """Before serving a page. Unreadable stored data still gets the page, which shows the sentence for it."""
+        with self.lab.lock:
+            try:
+                open_session(key)
+            except Refused as refusal:
+                if refusal.code != "phien_hong":
+                    raise
 
     def _store_failed(self, method, parts, exc):
         """A write was rolled back, or the store could not be read. The raw text goes to the server log only."""
@@ -994,21 +1047,14 @@ class Handler(BaseHTTPRequestHandler):
             return 200, lab.runs.catalog(), None
         if parts == ["phien"] and method == "GET":
             sessions = lab.store.sessions()
-            for item in sessions:
-                item["phien_cu"] = item["he"] != NO_CORE
-                if item["id"] in lab.sessions:
-                    item.update(lab.runs.faults(lab.sessions[item["id"]]))
-                selected = lab.runs.selection(item["id"])
-                spec = lab.runs.specs.get(selected["core"]) if selected else None
-                if selected:
-                    item["hoat_dong_cuoi"] = max(item["hoat_dong_cuoi"], selected["luc"])
-                if not lab.runs.specs and not item["phien_cu"] and not (selected and selected["core"]):
-                    item["core"] = {}
+            for position, item in enumerate(sessions):
+                if "su_co" in item:     # Already found unreadable.
                     continue
-                item["core"] = None if selected is None else {
-                    "dang_chon": selected["core"],
-                    "ten": spec.ten if spec else None, "ban": spec.ban if spec else None,
-                    "kha_dung": selected["core"] in lab.runs.specs if selected["core"] else None}
+                try:
+                    lab.list_item(item)
+                    json.dumps(item)
+                except Exception as exc:
+                    sessions[position] = unreadable(item["id"], item["ten"], item["tao_luc"], exc)
             return 200, sessions, None
         if parts == ["phien"] and method == "POST":
             if body.get("he") not in (None, NO_CORE):
