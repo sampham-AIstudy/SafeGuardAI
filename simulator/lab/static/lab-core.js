@@ -566,7 +566,7 @@ const LabCore = (() => {
   function faultLines(block) {
     const found = block?.su_co || {};
     const out = [];
-    if (found.lech) out.push(`Dữ liệu lưu của phiên này đã lệch: ${DIVERGED[found.lech] || "không khớp lúc ghi"}. Có thể tệp kho đã bị sửa từ bên ngoài. Lab dừng phân tích phiên này và không tự sửa hay xóa gì. Bạn vẫn xem được${found.lech === "thu_tu" ? ", nhưng không nhắn thêm được." : "; tin mới sẽ không được phân tích."}`);
+    if (found.lech) out.push(`Dữ liệu lưu của phiên này đã lệch: ${DIVERGED[found.lech] || "không khớp lúc ghi"}. Có thể tệp kho đã bị sửa từ bên ngoài. Lab dừng phân tích phiên này và không tự sửa hay xóa gì. Bạn vẫn xem được${found.lech === "thu_tu" ? ", nhưng không nhắn thêm được." : "; tin mới sẽ không được phân tích."} Để làm tiếp: tạo phiên mới, hoặc mở lại từ một tệp đã lưu từ trước khi dữ liệu lệch.`);
     if (found.luu) out.push(`${found.luu === "o_day"
       ? "Ổ đĩa đầy nên Lab chưa ghi thêm được. Hãy giải phóng chỗ trống và tạm ngừng nhắn."
       : "Lab chưa ghi được phiên này vào kho. Hãy tạm ngừng nhắn."} Tin nào báo lỗi là chưa được lưu; tin đã báo gửi thành công vẫn nằm trong kho. Đồng hồ phiên tạm dừng, Lab tự thử lại mỗi giây và chạy tiếp khi ghi được, không cần tắt mở lại.`);

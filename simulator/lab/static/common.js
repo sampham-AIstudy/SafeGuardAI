@@ -22,7 +22,7 @@ const NHAN = {
   // Files and per-part permissions in lab-messaging/1
   tep_qua_lon: "Tệp quá lớn (tối đa 10 MB)", vuot_han_muc_phien: "Phiên đã dùng hết dung lượng tệp (200 MB)",
   qua_nhieu_tep: "Quá số tệp cho phép mỗi tin của phiên này", tep_rong: "Tệp rỗng", tep_khong_hop_le: "Tệp gửi lên không hợp lệ",
-  qua_lon: "Yêu cầu quá lớn", phan_khong_ton_tai: "Phần tin không tồn tại", phien_cu_chi_van_ban: "Phiên cũ chỉ có tin chữ", du_lieu_phien_lech: "Dữ liệu lưu của phiên này đã lệch, không nhắn thêm được",
+  qua_lon: "Yêu cầu quá lớn", phan_khong_ton_tai: "Phần tin không tồn tại", phien_cu_chi_van_ban: "Phiên cũ chỉ có tin chữ", du_lieu_phien_lech: "Dữ liệu lưu của phiên này đã lệch, không nhắn thêm được. Hãy tạo phiên mới, hoặc mở lại từ tệp đã lưu từ trước khi lệch",
   phan_khong_thuoc_ban_hien_hanh: "Phần không thuộc bản hiện hành", phan_khong_phai_tep: "Phần này không phải tệp",
   khong_trong_hoi_thoai: "Không trong hội thoại", tep_thieu: "Thiếu byte tệp trong kho", tep_hong: "Byte tệp không khớp băm",
   quyen_doc_da_bo: "Lab không còn quyền đọc riêng: Safeguard nhận mọi phần của tin. Hãy tải lại trang rồi gửi lại",
