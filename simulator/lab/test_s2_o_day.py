@@ -40,6 +40,10 @@ class ReallyFullDisk(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr[-3000:])
         report = json.loads(done.stdout.splitlines()[-1])
         self.assertGreater(report["refused_while_full"], 0, report)
+        self.assertEqual(report["create_while_full"], [507, "khong_luu_o_day"])
+        self.assertEqual(report["open_while_full"][0], 507)
+        self.assertIn("Ổ đĩa đầy", report["open_while_full"][1])
+        self.assertEqual(report["page_while_full"], [{"luu": "o_day"}] * 4)      # Said on every session's page.
         for stage in ("while_full", "after_freeing", "after_restart"):
             told, stored = report[stage]["told"], report[stage]["stored"]
             self.assertEqual(stored, told, stage)          # Every reported message, once, in order.
@@ -78,8 +82,9 @@ def scenario(disk: str) -> dict:
             reader.close()
 
     def send(sid: str, text: str) -> int:
-        status, _ = call(windows[sid] + "/gui", {"noi_dung": text, "ma_yeu_cau": f"yc{next(requests)}"})
-        assert status == 200 or status >= 500, (status, _)     # Refused for the disk, not for a bad request.
+        status, answer = call(windows[sid] + "/gui", {"noi_dung": text, "ma_yeu_cau": f"yc{next(requests)}"})
+        # Refused for the disk and in a code the pages translate, never the raw English text.
+        assert status == 200 or (status, answer) == (507, {"loi": "khong_luu_o_day"}), (status, answer)
         if status == 200:
             told[sid].append(text)
         return status
@@ -95,11 +100,18 @@ def scenario(disk: str) -> dict:
             windows[made["id"]], told[made["id"]] = made["vai"]["A"]["api"], []
         for n, sid in enumerate(windows):
             assert send(sid, f"truoc {n}") == 200
+        status, saved = call(f"/api/kich_ban/{next(iter(windows))}/luu", {"gio": ["2026-01-05T09:00"]})
+        assert status == 200, saved
         fill(filler)
         answers = [send(sid, f"day {turn} {n} " + "dài " * 40) for turn in range(10)
                    for n, sid in enumerate(windows)]
         report["refused_while_full"] = sum(status != 200 for status in answers)
+        status, answer = call("/api/phien", {"nguoi": PEOPLE})
+        report["create_while_full"] = [status, answer.get("loi")]
+        status, answer = call("/api/kich_ban/mo", {"tep": json.dumps(saved, ensure_ascii=False), "ma_yeu_cau": "mo1"})
+        report["open_while_full"] = [status, answer.get("loi")]
         time.sleep(1.5)
+        report["page_while_full"] = [item.get("su_co") for item in call("/api/phien")[1]]
         report["while_full"] = snapshot()
 
         os.remove(filler)          # Room again. No new message and no restart: the Lab has to find out by itself.

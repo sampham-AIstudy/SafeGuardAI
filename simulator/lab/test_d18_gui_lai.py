@@ -233,7 +233,7 @@ class FailedResendRollsBack(ResendBase):
         count = len(self.chat(win["A"])["tin"])
         writes = self.writes()
         real = self.lab.store.db
-        cases = [("ghi_thao_tac_loi", FaultyDb(real, fail="INSERT INTO thao_tac"), "loi_may_chu"),
+        cases = [("ghi_thao_tac_loi", FaultyDb(real, fail="INSERT INTO thao_tac"), "khong_luu_duoc"),
                  ("ghi_byte_mat", FaultyDb(real, skip="UPDATE tep"), "tep_khong_luu_duoc")]
         for name, faulty, code in cases:
             with self.subTest(name):

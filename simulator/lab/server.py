@@ -13,6 +13,7 @@ Retired system activation and replay answer 410. Legacy Inspector V2/V3/V4 views
 import base64
 import binascii
 from contextlib import contextmanager
+import errno
 import hashlib
 import json
 import mimetypes
@@ -35,7 +36,7 @@ from simulator.lab.core_runs import NORMAL, Runs
 from simulator.lab.lab_systems import NO_CORE
 from simulator.lab.layers import four_layers, v1_versions
 from simulator.lab.metrics import percentiles
-from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief
+from simulator.lab.session import FORMAT2, FORMAT3, SAFEGUARD, Refused, Session, Store, _brief, store_fault
 from simulator.lab.store_lock import StoreLock
 from simulator.messaging import protocol
 
@@ -707,8 +708,14 @@ class Handler(BaseHTTPRequestHandler):
                 chunk = self.rfile.read(min(left, 1 << 20))
                 if not chunk:
                     raise scenario.Invalid(scenario.BROKEN)
-                stream.write(chunk)
                 left -= len(chunk)
+                try:
+                    stream.write(chunk)
+                    stream.flush()
+                except OSError:
+                    self.close_connection = True
+                    self._drain(left)     # So that the browser receives the answer, not a dropped connection.
+                    raise
             yield stream, length
 
     def _body(self, limit: int = SMALL_BODY) -> dict:
@@ -814,9 +821,22 @@ class Handler(BaseHTTPRequestHandler):
         except Refused as refusal:
             return self._json(refusal.status, {"loi": refusal.code})
         except Exception as exc:   # Return JSON on server errors for display.
+            if isinstance(exc, sqlite3.Error) or getattr(exc, "errno", None) == errno.ENOSPC:
+                return self._store_failed(method, parts, exc)
             if parts[:2] == ["api", "kich_ban"]:
                 return self._json(500, {"loi": "Không xử lý được tệp. Hãy thử lại."})
             return self._json(500, {"loi": "loi_may_chu", "chi_tiet": f"{type(exc).__name__}: {exc}"})
+
+    def _store_failed(self, method, parts, exc):
+        """A write was rolled back, or the store could not be read. The raw text goes to the server log only."""
+        print(f"Chưa ghi hoặc đọc được kho ({type(exc).__name__}: {exc}).", file=sys.stderr, flush=True)
+        full = store_fault(exc) == "o_day"
+        status = 507 if full else 500
+        if parts[:2] == ["api", "kich_ban"]:     # The scenario pages show the sentence itself.
+            return self._json(status, {"loi": "Ổ đĩa đầy nên chưa ghi được vào kho. Hãy giải phóng chỗ trống rồi thử lại."
+                                       if full else "Không xử lý được tệp. Hãy thử lại."})
+        code = "khong_luu_o_day" if full else "khong_luu_duoc" if method == "POST" else "kho_loi"
+        return self._json(status, {"loi": code})
 
     def _scenario(self, method, parts, query):
         """Scenario files can reach 200 MiB. Read, check and send them outside the Lab lock and take it only

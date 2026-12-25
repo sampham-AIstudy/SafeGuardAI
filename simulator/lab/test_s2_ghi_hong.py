@@ -130,7 +130,7 @@ class OneSessionFails(Base):
         time.sleep(0.3)
         self.assertEqual(broken.open_tick, held)
         with self.lab.lock:
-            self.assertEqual(self.lab.runs.core_block(broken)["su_co"], {"luu": "IntegrityError: database or disk is full"})
+            self.assertEqual(self.lab.runs.core_block(broken)["su_co"], {"luu": "o_day"})
             self.assertEqual(self.lab.runs.core_block(healthy), {})
             self.lab.store.db.execute("DROP TRIGGER hong")
         self.assertTrue(wait_until(lambda: broken.save_error is None and broken.open_tick > held + 3))

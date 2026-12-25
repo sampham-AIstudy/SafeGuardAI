@@ -564,8 +564,10 @@ const LabCore = (() => {
     const found = block?.su_co || {};
     const out = [];
     if (found.lech) out.push(`Dữ liệu lưu của phiên này đã lệch: ${DIVERGED[found.lech] || "không khớp lúc ghi"}. Có thể tệp kho đã bị sửa từ bên ngoài. Lab dừng phân tích phiên này và không tự sửa hay xóa gì. Bạn vẫn xem được${found.lech === "thu_tu" ? ", nhưng không nhắn thêm được." : "; tin mới sẽ không được phân tích."}`);
-    if (found.luu) out.push(`Đang không lưu được phiên này, đồng hồ phiên tạm dừng và Lab tự thử lại mỗi giây. Tin đã hiện trong Chat vẫn được lưu. (${found.luu})`);
-    if (found.dong_ho) out.push(`Đồng hồ của phiên này đã dừng vì lỗi. Tắt rồi mở lại máy chủ Lab để chạy tiếp. (${found.dong_ho})`);
+    if (found.luu) out.push(`${found.luu === "o_day"
+      ? "Ổ đĩa đầy nên Lab chưa ghi thêm được. Hãy giải phóng chỗ trống và tạm ngừng nhắn."
+      : "Lab chưa ghi được phiên này vào kho. Hãy tạm ngừng nhắn."} Tin nào báo lỗi là chưa được lưu; tin đã báo gửi thành công vẫn nằm trong kho. Đồng hồ phiên tạm dừng, Lab tự thử lại mỗi giây và chạy tiếp khi ghi được, không cần tắt mở lại.`);
+    if (found.dong_ho) out.push("Đồng hồ của phiên này đã dừng vì lỗi. Tin đã báo gửi thành công vẫn nằm trong kho. Tắt rồi mở lại máy chủ Lab để chạy tiếp.");
     return out;
   }
 

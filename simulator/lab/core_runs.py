@@ -782,7 +782,7 @@ class Runs:
         if session.save_error is not None:
             found["luu"] = session.save_error
         if session.clock_error is not None:
-            found["dong_ho"] = session.clock_error
+            found["dong_ho"] = "loi"
         if diverged := self.divergence(session):
             found["lech"] = diverged
         return {"su_co": found} if found else {}

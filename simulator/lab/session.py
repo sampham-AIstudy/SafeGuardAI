@@ -9,6 +9,7 @@ against the saved trace.
 import base64
 import contextlib
 import copy
+import errno
 import json
 import secrets
 import sqlite3
@@ -66,6 +67,13 @@ class Refused(Exception):
 
 def _dumps(value) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+def store_fault(exc: BaseException) -> str:
+    """Name a refused write for the operator: o_day for a full disk, else khac. The raw text is for the log."""
+    full = (getattr(exc, "errno", None) == errno.ENOSPC or getattr(exc, "sqlite_errorname", "") == "SQLITE_FULL"
+            or "disk is full" in str(exc))
+    return "o_day" if full else "khac"
 
 
 class Store:
@@ -170,7 +178,7 @@ class Session:
         self.projection_mismatch: int | None = None
         self.byte_state: dict[str, str] = {}     # SHA-256 to thieu or hong for verified inaccessible bytes.
         self._blob_seen = store.blob_writes      # Last store write reflected by byte_state.
-        self.save_error: str | None = None       # Why tick state is not in the file yet. Cleared by the next save.
+        self.save_error: str | None = None       # store_fault() of a refused write. Cleared by the next save.
         self.clock_error: str | None = None      # An unexpected engine error stopped this session's clock.
         self.diverged: str | None = None         # Stored copies no longer agree. Shown, never analysed or repaired.
         self.restore = self._rebuild(row[5])
@@ -439,9 +447,15 @@ class Session:
                 data["nen_tang"] = []
         op = {"so": number, "tick": tick, "ma": request, "nguoi": who, "loai": kind, "du_lieu": data,
               "ket_qua": result, "wall": wall}
-        with self.store.write() as db:
-            written = [sha for sha, payload, kind_of in blobs if self._store_blob(db, sha, payload, kind_of)]
-            self._insert_op(db, (self.id, number, tick, request, who, kind, _dumps(data), _dumps(result), wall))
+        try:
+            with self.store.write() as db:
+                written = [sha for sha, payload, kind_of in blobs if self._store_blob(db, sha, payload, kind_of)]
+                self._insert_op(db, (self.id, number, tick, request, who, kind, _dumps(data), _dumps(result), wall))
+        except sqlite3.Error as exc:
+            if self.diverged is None:     # A diverged session saves no tick state, so nothing would clear this.
+                print(f"Phiên {self.id}: chưa ghi được kho ({type(exc).__name__}: {exc}).", file=sys.stderr, flush=True)
+                self.save_error = store_fault(exc)     # The page says it at once; the clock tries again.
+            raise
         if written:
             self.store.blob_writes += 1
         self.ops.append(op)
@@ -1014,7 +1028,7 @@ class Session:
         except Exception as exc:
             if self.save_error is None:
                 print(f"Phiên {self.id}: chưa ghi được kho ({type(exc).__name__}: {exc}).", file=sys.stderr, flush=True)
-            self.save_error = f"{type(exc).__name__}: {exc}"
+            self.save_error = store_fault(exc)
             raise
         if self.save_error is not None:
             print(f"Phiên {self.id}: đã ghi lại được kho.", file=sys.stderr, flush=True)

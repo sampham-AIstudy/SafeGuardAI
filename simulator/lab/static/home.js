@@ -9,6 +9,7 @@ keepOpen(homeUi, "timing", document.getElementById("timing"));
 function faultLine(s) {
   if (!s.su_co) return null;
   return el("div", { class: "core off" }, s.su_co.lech ? "Dữ liệu phiên đã lệch, đã dừng phân tích · mở phiên để xem"
+    : s.su_co.luu === "o_day" ? "Ổ đĩa đầy, chưa lưu thêm được · mở phiên để xem"
     : s.su_co.luu ? "Đang không lưu được phiên này · mở phiên để xem" : "Đồng hồ phiên đã dừng vì lỗi · mở phiên để xem");
 }
 

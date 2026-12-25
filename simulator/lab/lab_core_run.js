@@ -9,8 +9,13 @@ assert.equal(C.chatProgress({}, false).noCore, true);
 assert.ok(!C.chatProgress(null, false).noCore);
 // A session in trouble says so in plain words; it does not look like a session with a Core.
 assert.deepEqual(C.faultLines({}), []);
-assert.match(C.faultLines({ su_co: { luu: "disk full" } })[0], /^Đang không lưu được.*disk full/);
-assert.equal(C.chatProgress({ su_co: { luu: "disk full" } }, false).noCore, true);
+// A full disk: free room and stop messaging. Never a raw error, and never "restart" while nothing can be written.
+assert.match(C.faultLines({ su_co: { luu: "o_day" } })[0], /^Ổ đĩa đầy.*giải phóng.*tạm ngừng nhắn.*không cần tắt mở lại/);
+assert.match(C.faultLines({ su_co: { luu: "khac" } })[0], /^Lab chưa ghi được.*tạm ngừng nhắn/);
+for (const found of [{ luu: "o_day" }, { luu: "khac" }, { dong_ho: "loi" }]) {
+  assert.doesNotMatch(C.faultLines({ su_co: found })[0], /Error|disk|full|o_day|khac/);
+}
+assert.equal(C.chatProgress({ su_co: { luu: "o_day" } }, false).noCore, true);
 for (const why of ["chieu", "vet", "ban_ghi", "thu_tu"]) {
   assert.match(C.faultLines({ su_co: { lech: why } })[0], /đã lệch.*dừng phân tích/);
 }

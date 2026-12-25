@@ -30,6 +30,9 @@ const NHAN = {
   tep_khong_luu_duoc: "Máy chủ không lưu được đúng byte tệp; tin chưa được gửi",
   tep_tai_len_sai_bam: "Tệp tải lên không khớp băm; tin chưa được gửi",
   loi_may_chu: "Máy chủ gặp lỗi",
+  khong_luu_o_day: "Ổ đĩa đầy nên chưa lưu được. Hãy giải phóng chỗ trống, tạm ngừng nhắn rồi thử lại",
+  khong_luu_duoc: "Lab chưa ghi được vào kho phiên nên chưa lưu. Hãy thử lại sau ít giây",
+  kho_loi: "Lab chưa đọc được kho phiên",
   // Phase 2, lab-messaging/2
   tep_tong_qua_lon: "Tổng dung lượng tệp của tin quá 25 MB", nguon_tep_khong_ho_tro: "Phiên này không nhận tin thoại",
   ghi_am_khong_phai_am_thanh: "Máy chủ không nhận ra bản thu là âm thanh", phien_khong_ho_tro_tra_loi: "Phiên này chưa có trả lời tin",
