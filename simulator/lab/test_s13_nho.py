@@ -15,6 +15,7 @@ from pathlib import Path
 from simulator.lab.core_runs import NORMAL, TEST
 from simulator.lab.server import serve
 from simulator.lab.test_core_runs import PEOPLE3, HttpBase
+from simulator.lab.test_s2_ghi_hong import Base, add_session
 
 
 class BusyStore(HttpBase):
@@ -149,6 +150,28 @@ class StoredDamage(HttpBase):
             self.assertEqual(code, 400, method)
             self.assertIn("đã lệch so với lúc ghi", answer["loi"])
         self.assertEqual(self.call("GET", f"/api/kich_ban/{self.y['id']}/luu")[0], 200)
+
+class RefusedWrite(Base):
+    """Two gaps in the S2 tests: each passed with the line it is about removed."""
+
+    def test_a_refused_message_raises_the_warning_at_once(self):
+        session = add_session(self.lab)
+        with self.lab.lock:
+            self.lab.store.db.execute("CREATE TRIGGER hong BEFORE INSERT ON thao_tac "
+                                      "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+            with self.assertRaises(sqlite3.Error):
+                session.send("A", "Chào", "g1")
+            self.assertEqual(self.lab.runs.faults(session), {"su_co": {"luu": "o_day"}})     # No tick has passed.
+
+    def test_a_failed_inner_write_undoes_only_itself(self):
+        with self.lab.lock:
+            with self.lab.store.write() as db:
+                db.execute("INSERT INTO tep_cho VALUES ('ngoài')")
+                with self.assertRaises(RuntimeError):
+                    with self.lab.store.write():
+                        db.execute("INSERT INTO tep_cho VALUES ('trong')")
+                        raise RuntimeError("lỗi giữa bước ghi con")
+            self.assertEqual(db.execute("SELECT sha256 FROM tep_cho").fetchall(), [("ngoài",)])
 
 
 if __name__ == "__main__":
