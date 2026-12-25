@@ -2,7 +2,7 @@
 
 Cập nhật: 26/12/2026, Research Lead. Đây là nơi duy nhất giữ các vấn đề chưa xử lý để làm dần (#10071). [Trạng thái](STATES.md) chỉ ghi việc đang làm và giới hạn đang có hiệu lực.
 
-**Đợt sửa lỗi Messages (#10113) đã xong.** Chủ dự án đã thử bản đầu của `M9` và `M10`, chưa thấy chỗ nào chưa ổn (#10331). `M16`, `M17` và `M18` (#10331) cũng đã xong, chủ dự án thử và thấy ổn (#10402). Năm việc nặng của phần nền Sessions là `S1`, `S2`, `S3`, `T1`, `T2` (#10405) đã xong ở `4d522e1`, Reviewer chấp nhận (#10441). Đang làm nốt các việc còn lại của phần nền (#10450). Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
+**Đợt sửa lỗi Messages (#10113) đã xong.** Chủ dự án đã thử bản đầu của `M9` và `M10`, chưa thấy chỗ nào chưa ổn (#10331). `M16`, `M17` và `M18` (#10331) cũng đã xong, chủ dự án thử và thấy ổn (#10402). Năm việc nặng của phần nền Sessions là `S1`, `S2`, `S3`, `T1`, `T2` (#10405) đã xong ở `4d522e1`, Reviewer chấp nhận (#10441). **Phần nền đã khép ở `e43d7c8` cho giai đoạn chưa có Core** (#10450), Reviewer chấp nhận (#10470). Còn `N3` chờ chủ dự án, `S15` làm trước khi nối Core, `S16` và `T6` là việc nhẹ. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
 
 ## Cách dùng
 
@@ -28,11 +28,11 @@ Cập nhật: 26/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 
 | Phần | Số việc | Nặng | Xong |
 |---|---:|---:|---:|
-| Lab › Sessions | 49 | 9 | 21 |
+| Lab › Sessions | 52 | 9 | 35 |
 | Lab › Evaluations | 15 | 4 | 0 |
 | Core | 8 | 1 | 0 |
 | Việc chung của dự án | 4 | 1 | 1 |
-| **Tổng** | **76** | **15** | **22** |
+| **Tổng** | **79** | **15** | **36** |
 
 ## Lab › Sessions
 
@@ -73,21 +73,24 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Phần nền | [S3](docs/audit-2026-12-24.md#s3) | Hai máy chủ mở cùng một kho phiên mà không bị chặn | Nặng* | Không | Xong (`b0ed507`, #10441) |
 | Phần nền | [T1](docs/audit-2026-12-24.md#t1) | Bài kiểm không phát hiện khi Core bị giao sai người gửi, sai cuộc trò chuyện hoặc lộ việc thu hồi về sau | Nặng* | Không | Xong (`0f36318`, `91ab459`, #10441) |
 | Phần nền | [T2](docs/audit-2026-12-24.md#t2) | Bài kiểm không phát hiện khi khóa điều khiển sai vẫn được cho qua | Nặng* | Không | Xong (`1021134`, `91ab459`, #10441) |
-| Phần nền | [S4](docs/audit-2026-12-24.md#s4) | Hai Sessions trong cùng trình duyệt giành quyền điều khiển của nhau | Vừa | Không | Đang làm: Engineer (#10450) |
-| Phần nền | [S5](docs/audit-2026-12-24.md#s5) | Tệp khóa có thể để mọi người dùng trên máy đọc được | Vừa | Không | Đang làm: Engineer (#10450) |
-| Phần nền | [S6](docs/audit-2026-12-24.md#s6) | Báo thu hồi thành công dù tin chưa thu hồi | Vừa | Không | Đang làm: Engineer (#10450) |
-| Phần nền | [S7](docs/audit-2026-12-24.md#s7) | Có thể để lại phiên tạo dở | Vừa* | Không | Đang làm: Engineer (#10450) |
-| Phần nền | [S8](docs/audit-2026-12-24.md#s8) | Sửa mã Core mà quên đổi mã bản thì có thể dùng lại bộ nhớ cũ | Vừa* | Không | Đang làm: Engineer (#10450) |
+| Phần nền | [S4](docs/audit-2026-12-24.md#s4) | Hai Sessions trong cùng trình duyệt giành quyền điều khiển của nhau | Vừa | Không | Xong (`f64c0e9`, #10470) |
+| Phần nền | [S5](docs/audit-2026-12-24.md#s5) | Tệp khóa có thể để mọi người dùng trên máy đọc được | Vừa | Không | Xong (`3e13fac`, #10470) |
+| Phần nền | [S6](docs/audit-2026-12-24.md#s6) | Báo thu hồi thành công dù tin chưa thu hồi | Vừa | Không | Xong (`579ce7f`, `87f1a89`, #10470) |
+| Phần nền | [S7](docs/audit-2026-12-24.md#s7) | Có thể để lại phiên tạo dở | Vừa* | Không | Xong: không tái hiện được, đã thêm bài kiểm (`36dd0f5`, #10470) |
+| Phần nền | [S8](docs/audit-2026-12-24.md#s8) | Sửa mã Core mà quên đổi mã bản thì có thể dùng lại bộ nhớ cũ | Vừa* | Không | Xong (`cfe0d14`, #10470) |
 | Phần nền | [N3](docs/audit-2026-12-24.md#n3) | Hai cuộc trong một phiên dùng chung lịch sử, khác với định hướng Core | Vừa* | Chủ dự án xác nhận chủ ý | Chờ chủ dự án xác nhận |
-| Phần nền | [S10](docs/audit-2026-12-24.md#s10) | Core dừng mà không báo rõ khi hai phiên dùng chung một tệp đính kèm | Vừa* | Xong trước khi nối Core | Đang làm: Engineer (#10450) |
-| Phần nền | [S11](docs/audit-2026-12-24.md#s11) | Nơi lưu phình nhanh khi có Core | Vừa* | Xong trước khi nối Core | Đang làm: Engineer (#10450) |
-| Phần nền | [S12](docs/audit-2026-12-24.md#s12) | Mất điện đột ngột có thể mất vài tin cuối đã báo "Đã gửi" | Vừa* | Chủ dự án chọn cách ghi | Đang làm: Engineer (#10450) |
-| Phần nền | [T5](docs/audit-2026-12-24.md#t5) | Bài kiểm chưa canh việc Core không nhận tệp đã bị đổi | Vừa* | Xong trước khi nối Core | Đang làm: Engineer (#10450) |
-| Phần nền | [S9](docs/audit-2026-12-24.md#s9) | Một ít mã có thể thừa | Nhẹ | Không | Đang làm: Engineer (#10450) |
-| Phần nền | [S13](docs/audit-2026-12-24.md#s13) | Các lỗi nhỏ còn lại của phần lưu phiên | Nhẹ* | Không | Đang làm: Engineer (#10450) |
-| Phần nền | [S14](docs/audit-2026-12-24.md#s14) | Tệp kho để tài khoản khác trên máy đọc được | Vừa* | Không | Đang làm: Engineer (#10450) |
-| Phần nền | [T4](docs/audit-2026-12-24.md#t4) | Bộ kiểm trình duyệt chưa ổn định | Nhẹ* | Không | Đang làm: Engineer (#10450) |
-| Phần nền | [D3](docs/audit-2026-12-24.md#d3) | Trang hướng dẫn Sessions khó đọc | Nhẹ* | Không | Đã chọn (#10450), làm sau khi mã xong |
+| Phần nền | [S10](docs/audit-2026-12-24.md#s10) | Core dừng mà không báo rõ khi hai phiên dùng chung một tệp đính kèm | Vừa* | Xong trước khi nối Core | Xong (`951a569`, #10470) |
+| Phần nền | [S11](docs/audit-2026-12-24.md#s11) | Nơi lưu phình nhanh khi có Core | Vừa* | Xong trước khi nối Core | Xong (`e054cce`, #10470) |
+| Phần nền | [S12](docs/audit-2026-12-24.md#s12) | Mất điện đột ngột có thể mất vài tin cuối đã báo "Đã gửi" | Vừa* | Chủ dự án chọn cách ghi | Xong (`15ade02`, #10470) |
+| Phần nền | [T5](docs/audit-2026-12-24.md#t5) | Bài kiểm chưa canh việc Core không nhận tệp đã bị đổi | Vừa* | Xong trước khi nối Core | Xong (`d0fc8fe`, #10470) |
+| Phần nền | [S9](docs/audit-2026-12-24.md#s9) | Một ít mã có thể thừa | Nhẹ | Không | Xong (`a0b1b5c`, #10470) |
+| Phần nền | [S13](docs/audit-2026-12-24.md#s13) | Các lỗi nhỏ còn lại của phần lưu phiên | Nhẹ* | Không | Xong (`281c23a`, `e27fbdb`, `8e3a618`, `29e15d6`, `a073826`, #10470) |
+| Phần nền | [S14](docs/audit-2026-12-24.md#s14) | Tệp kho để tài khoản khác trên máy đọc được | Vừa* | Không | Xong (`e43d7c8`, #10470) |
+| Phần nền | [T4](docs/audit-2026-12-24.md#t4) | Bộ kiểm trình duyệt chưa ổn định | Nhẹ* | Không | Xong ở cỡ máy tính, bộ kiểm nằm ngoài Git (#10470) |
+| Phần nền | [S15](docs/audit-2026-12-24.md#s15) | Kết quả Core cũ còn nằm lại trong kho | Vừa* | Làm trước khi nối Core | Chờ |
+| Phần nền | [S16](docs/audit-2026-12-24.md#s16) | Vài thông báo lỗi chưa rõ và thời gian chờ khi nhiều cửa sổ cùng gửi | Nhẹ* | Không | Chờ |
+| Phần nền | [T6](docs/audit-2026-12-24.md#t6) | Sáu chỗ bài kiểm của phần nền còn hở | Nhẹ* | Không | Chờ |
+| Phần nền | [D3](docs/audit-2026-12-24.md#d3) | Trang hướng dẫn Sessions khó đọc | Nhẹ* | Không | Xong (`01c66ed`, #10466) |
 | Phần nền | [D7](docs/audit-2026-12-24.md#d7) | Sessions của chủ dự án đang tắt | Nhẹ* | Chủ dự án muốn mở lại hay không | Xong: dùng bản mới ở cổng 8782 (#10405) |
 
 ## Lab › Evaluations

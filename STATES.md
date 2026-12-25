@@ -6,7 +6,12 @@ Cập nhật: 26/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 Messages đã xong đến `M18` ở `57cda2f` cho giai đoạn chưa có Core (#10402). Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
 
-**Đang làm nốt phần nền của Sessions** (#10450): Engineer sửa `S4` đến `S13`, `T4`, `T5` trong [danh sách việc](TASKS.md). Sau đó Designer viết lại trang hướng dẫn (`D3`), rồi Reviewer kiểm độc lập. `N3` chờ chủ dự án xác nhận chủ ý. Sessions chính vẫn chạy `4d522e1`, chỉ chuyển sang bản mới khi chủ dự án đồng ý.
+**Phần nền của Sessions đã khép ở `e43d7c8`** cho giai đoạn chưa có Core (#10450), Reviewer chấp nhận (#10470). Còn chờ chủ dự án:
+
+- Có chuyển Sessions chính từ `4d522e1` sang `e43d7c8` không. Phải sao lưu kho trước, vì bản cũ không mở được phiên có bản ghi nén.
+- `N3`: Core có được xem cả hai cuộc trò chuyện của một người cùng lúc không.
+
+`S15` phải làm trước khi nối Core. `S16` và `T6` là việc nhẹ, chưa giao.
 
 **Bộ tình huống tự dựng bằng Messages:** chủ dự án cho phép về nguyên tắc, nhưng chưa tạo, cần thảo luận thêm (#10450). Chưa ai được soạn dàn ý hay viết tình huống.
 
