@@ -141,6 +141,15 @@ class StoredDamage(HttpBase):
         self.assertEqual(self.lab.sessions, {})
         self.assertEqual(self.lab.store.db.execute(stored, (sid, sid)).fetchone(), before)
 
+    def test_a_changed_session_is_not_saved_to_a_file(self):
+        sid = self.x["id"]
+        self.damage("UPDATE vet SET du_lieu=replace(du_lieu, '\"e3\"', '\"e9\"') WHERE phien=?", sid)
+        for method, body in (("GET", None), ("POST", {"gio": []})):
+            code, answer = self.call(method, f"/api/kich_ban/{sid}/luu", body)
+            self.assertEqual(code, 400, method)
+            self.assertIn("đã lệch so với lúc ghi", answer["loi"])
+        self.assertEqual(self.call("GET", f"/api/kich_ban/{self.y['id']}/luu")[0], 200)
+
 
 if __name__ == "__main__":
     unittest.main()

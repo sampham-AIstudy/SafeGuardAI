@@ -49,6 +49,8 @@ RETIRED_VIEWS = {"inspect-v2.js", "inspect-v3.js", "inspect-v4.js", "start-v4.js
 PAGES = {"/": "home.html", "/lien-ket": "lien-ket.html"}
 COOKIE = "lab_dk"      # The one name builds before S4 set for every store. Still accepted when it carries this key.
 RETIRED = "core_cu_da_tat"
+DIVERGED_EXPORT = ("Dữ liệu lưu của phiên này đã lệch so với lúc ghi nên Lab không lưu thành tệp: tệp sẽ mang theo nội "
+                   "dung đã bị đổi. Hãy dùng tệp đã lưu từ trước khi lệch, hoặc tạo phiên mới.")
 READ_FIELDS = {"doc_duoc", "quyen", "quyen_phan", "quyen_chon", "safeguard_doc_duoc"}
 SMALL_BODY = 64_000
 UPLOAD_BODY = 15_000_000     # Allow one 10 MiB file after base64 encoding plus text and JSON overhead.
@@ -945,6 +947,9 @@ class Handler(BaseHTTPRequestHandler):
                 if method == "POST" and not isinstance(body.get("gio"), list):
                     raise scenario.Invalid("Hãy kiểm tra lại giờ từng bước.")
                 with lab.lock:
+                    # "tep" is left to _check_saved(), which names the step and the file.
+                    if lab.runs.divergence(session) not in (None, "tep"):
+                        raise scenario.Invalid(DIVERGED_EXPORT)
                     doc = scenario.export(session, body.get("gio"))
                     recalled = set(session.retained)
                 self._check_saved(session, doc)
