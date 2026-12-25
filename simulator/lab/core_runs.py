@@ -11,6 +11,7 @@ ordered and enforce the original limits on both historical and current reads.
 import copy
 import json
 import secrets
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -76,9 +77,31 @@ def platform_events(session) -> list[dict]:
     """All committed platform events in order. Event pN is mốc N."""
     events = [e for op in session.ops if op["tick"] is not None for e in op["du_lieu"].get("nen_tang", [])]
     for number, event in enumerate(events, 1):
-        if event["id"] != f"p{number}":
+        if event["id"] != f"p{number}" and session.diverged is None:   # A diverged session is still shown.
             raise RuntimeError(f"platform event order broken at {event['id']}")
     return events
+
+
+def _same_event(seen: dict, event: dict, sent: dict) -> bool:
+    """Whether a stored step input still describes the event now at its mốc. Hidden parts, clock readings and
+    file names (never given to a Core) are not compared."""
+    if seen.get("loai") != event["loai"] or seen.get("hoi_thoai") != event.get("hoi_thoai"):
+        return False
+    if any(seen[key] != event.get(key) for key in ("thanh_vien", "bao_ve", "tin", "ban", "doc_duoc") if key in seen):
+        return False
+    original = sent.get(event.get("tin"), {})
+    if seen.get("nguoi_gui") is not None and seen["nguoi_gui"] != original.get("nguoi_gui"):
+        return False
+    for key, fields in (("tra_loi", ("tin", "ban")), ("chuyen_tiep", ("tin", "ban", "tac_gia"))):
+        if key in seen and seen[key] != {field: (original.get(key) or {}).get(field) for field in fields}:
+            return False
+    if not isinstance(seen.get("phan"), list):
+        return "phan" not in seen or seen["phan"] == event.get("phan")
+    stored = {part["ma"]: part for part in event.get("phan", [])}
+    if [part["ma"] for part in seen["phan"]] != list(stored):
+        return False
+    return all("an" in part or all(stored[part["ma"]].get(k) == v for k, v in part.items() if k != "ten")
+               for part in seen["phan"])
 
 
 def _num(tin: str) -> int:
@@ -376,6 +399,7 @@ class Runs:
         self.active: dict[tuple, Memory] = {}
         self.cache: dict[tuple, list] = {}
         self.hidden: dict[str, frozenset] = {}
+        self.diverged: dict[str, str | None] = {}
         with self.lock:
             self.db.executescript(SCHEMA)
             # Existing Lab decisions were all non-interventions. Do not invent decisions
@@ -460,12 +484,34 @@ class Runs:
         return {"so": number, "dang_chon": core, "tai_moc": at, "trung_yeu_cau": False,
                 "core": self.core_block(session)}
 
+    # Sessions that must not be analysed
+    def divergence(self, session) -> str | None:
+        """Why this session must not be analysed, or None. Decided once, when it is loaded or first used."""
+        if session.id not in self.diverged:
+            self.diverged[session.id] = session.diverged or self._changed_since_read(session)
+        return self.diverged[session.id]
+
+    def _changed_since_read(self, session) -> str | None:
+        """A change made to every copy of the history passes the load checks. It still differs from what a
+        version was given, for as long as that step record holds the content."""
+        rows = self.db.execute("SELECT moc, json_extract(dau_vao, '$.su_kien') FROM core_buoc "
+                               "WHERE phien=? AND dau_vao IS NOT NULL", (session.id,)).fetchall()
+        if not rows:
+            return None
+        events = platform_events(session)
+        sent = {e["tin"]: e for e in events if e["loai"] == "tin"}
+        for moc, seen in rows:
+            if not 1 <= moc <= len(events) or not _same_event(json.loads(seen), events[moc - 1], sent):
+                return "ban_ghi"
+        return None
+
     # Processing
     def after_change(self, session) -> None:
         """Scrub stored data after access changes and wake the selected version. Call after every platform change."""
         sid = session.id
         if self.selection(sid) is None:
             return
+        diverged = self.divergence(session)      # Before the scrub below can remove the evidence.
         hidden = hidden_now(session.safeguard_platform())
         key = frozenset(hidden.items())
         if self.hidden.get(sid) != key:
@@ -475,7 +521,7 @@ class Runs:
             self._scrub_store(sid, hidden)
             self.hidden[sid] = key
         selected = self.selection(sid)["core"]
-        if selected in self.specs:
+        if selected in self.specs and not diverged:
             self._ensure_thread(sid, selected)
 
     def _ensure_thread(self, sid: str, core: str) -> None:
@@ -506,9 +552,12 @@ class Runs:
                     continue
                 try:
                     session = self.lab.session(sid)
+                    if not self.divergence(session):     # Nothing of a diverged session is rewritten at startup.
+                        self.after_change(session)
                 except Refused:
                     continue
-                self.after_change(session)
+                except Exception as exc:     # One unreadable session never keeps the server from starting.
+                    print(f"Phiên {sid}: không mở được ({type(exc).__name__}: {exc}).", file=sys.stderr, flush=True)
 
     def _next(self, session, core: str, events: list) -> int | None:
         run = self._run(session.id, core)
@@ -548,6 +597,9 @@ class Runs:
                     self.threads.pop(key, None)
                     return
                 session = self.lab.session(sid)
+                if self.divergence(session):
+                    self.threads.pop(key, None)
+                    return
                 selected = self.selection(sid)
                 events = platform_events(session)
                 moc = None
@@ -732,6 +784,8 @@ class Runs:
             found["luu"] = session.save_error
         if session.clock_error is not None:
             found["dong_ho"] = session.clock_error
+        if diverged := self.divergence(session):
+            found["lech"] = diverged
         return {"su_co": found} if found else {}
 
     def core_block(self, session) -> dict:
@@ -750,7 +804,9 @@ class Runs:
             running = self.db.execute("SELECT moc FROM core_buoc WHERE phien=? AND core=? AND trang_thai='dang' "
                                       "ORDER BY moc LIMIT 1", (sid, core)).fetchone()
             thread = self.threads.get((sid, core))
-            if run is None:
+            if self.divergence(session):
+                status = "lech"      # Never "caught up": what this version read may not be what is stored now.
+            elif run is None:
                 status = "chua_chay"
             elif failed:
                 status = "loi"

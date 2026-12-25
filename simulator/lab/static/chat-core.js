@@ -332,6 +332,7 @@ var ChatCore = (function () {
     switch (progress?.status) {
       case "offline": return progress.failure ? unknown + " " + progress.failure : "Chưa rõ đã kiểm tra đến đâu: mất kết nối.";
       case "khong_kha_dung": return "Chưa kiểm tra: bản đã chọn không chạy trong Lab này.";
+      case "lech": return "Chưa kiểm tra: dữ liệu lưu của phiên đã lệch nên Safeguard dừng phân tích.";
       case "chua_chon":
       case "chua_co_core": return "Chưa kiểm tra: phiên chưa chọn Core.";
       case "loi": return Number.isInteger(progress.errorAt)

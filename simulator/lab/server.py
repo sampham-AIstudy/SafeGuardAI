@@ -96,8 +96,10 @@ class Lab:
 
     def session(self, sid: str) -> Session:
         if sid not in self.sessions:
-            self.sessions[sid] = Session(self.store, sid)
-            self.schedule[sid] = (time.monotonic_ns(), self.sessions[sid].open_tick)
+            session = Session(self.store, sid)
+            self.runs.divergence(session)     # Decide before any step or cleanup touches what is stored.
+            self.sessions[sid] = session
+            self.schedule[sid] = (time.monotonic_ns(), session.open_tick)
         return self.sessions[sid]
 
     def by_token(self, token: str) -> tuple[Session, str]:

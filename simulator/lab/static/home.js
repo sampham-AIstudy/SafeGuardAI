@@ -8,8 +8,8 @@ keepOpen(homeUi, "timing", document.getElementById("timing"));
 // A normal Lab without Core answers core: {} for each session. Then nothing about Core is shown (#9200, #9293).
 function faultLine(s) {
   if (!s.su_co) return null;
-  return el("div", { class: "core off" }, s.su_co.luu ? "Đang không lưu được phiên này · mở phiên để xem"
-    : "Đồng hồ phiên đã dừng vì lỗi · mở phiên để xem");
+  return el("div", { class: "core off" }, s.su_co.lech ? "Dữ liệu phiên đã lệch, đã dừng phân tích · mở phiên để xem"
+    : s.su_co.luu ? "Đang không lưu được phiên này · mở phiên để xem" : "Đồng hồ phiên đã dừng vì lỗi · mở phiên để xem");
 }
 
 function coreLine(s) {

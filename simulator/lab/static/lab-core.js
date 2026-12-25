@@ -65,6 +65,7 @@ const LabCore = (() => {
       case "loi": return `lỗi ở mốc ${entry.loi ? entry.loi.moc : "?"}${count ? ` · dừng ở${count.slice(2)}` : ""}`;
       case "dung": return `đã dừng${count} · không được chọn`;
       case "chua_chay": return "chưa từng chạy trong phiên này";
+      case "lech": return "dừng: dữ liệu phiên đã lệch";
       default: return entry.trang_thai || "";
     }
   }
@@ -553,9 +554,16 @@ const LabCore = (() => {
   const previewBlocked = (code) => PREVIEW_BLOCKED[code] || code || "không rõ lý do";
 
   // Trouble with the session that the operator must see (server field su_co), in plain words first.
+  const DIVERGED = {
+    chieu: "hai bản lưu của tin nhắn không khớp nhau",
+    vet: "vết giao dữ liệu đã lưu không khớp với lịch sử",
+    ban_ghi: "nội dung đang lưu khác nội dung Core đã nhận trước đó",
+    thu_tu: "lịch sử bị thiếu hoặc lẫn sự kiện",
+  };
   function faultLines(block) {
     const found = block?.su_co || {};
     const out = [];
+    if (found.lech) out.push(`Dữ liệu lưu của phiên này đã lệch: ${DIVERGED[found.lech] || "không khớp lúc ghi"}. Có thể tệp kho đã bị sửa từ bên ngoài. Lab dừng phân tích phiên này và không tự sửa hay xóa gì. Bạn vẫn xem được${found.lech === "thu_tu" ? ", nhưng không nhắn thêm được." : "; tin mới sẽ không được phân tích."}`);
     if (found.luu) out.push(`Đang không lưu được phiên này, đồng hồ phiên tạm dừng và Lab tự thử lại mỗi giây. Tin đã hiện trong Chat vẫn được lưu. (${found.luu})`);
     if (found.dong_ho) out.push(`Đồng hồ của phiên này đã dừng vì lỗi. Tắt rồi mở lại máy chủ Lab để chạy tiếp. (${found.dong_ho})`);
     return out;

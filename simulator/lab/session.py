@@ -139,6 +139,7 @@ class Session:
         self._blob_seen = store.blob_writes      # Last store write reflected by byte_state.
         self.save_error: str | None = None       # Why tick state is not in the file yet. Cleared by the next save.
         self.clock_error: str | None = None      # An unexpected engine error stopped this session's clock.
+        self.diverged: str | None = None         # Stored copies no longer agree. Shown, never analysed or repaired.
         self.restore = self._rebuild(row[5])
         self.open_tick = self.engine.next_tick
 
@@ -316,6 +317,13 @@ class Session:
             report["tep"] = self.verify_files()
             self.byte_state = {**{sha: "thieu" for sha in report["tep"]["thieu"]},
                                **{sha: "hong" for sha in report["tep"]["hong"]}}
+        ids = [e["id"] for op in self.ops if op["tick"] is not None for e in op["du_lieu"].get("nen_tang", [])]
+        if ids != [f"p{n}" for n in range(1, len(ids) + 1)]:
+            self.diverged = "thu_tu"
+        elif self.projection_mismatch is not None:
+            self.diverged = "chieu"
+        elif mismatch is not None:
+            self.diverged = "vet"
         if target != stored_next or rebuilt > len(stored):
             try:
                 self.save()
@@ -369,6 +377,8 @@ class Session:
                 tick: int | None = 0, blobs: list[tuple[str, bytes, str]] = (), *, retain_withdrawal: bool = False) -> dict:
         """Project platform events on a copy. Commit events, V1 projection and new file
         bytes in one SQLite transaction or leave the session unchanged."""
+        if self.diverged == "thu_tu":     # A new ID would repeat a stored one and join two different messages.
+            raise Refused("du_lieu_phien_lech", 409)
         wall = time.time_ns()
         number = len(self.ops)
         if kind == "tam_loi":
@@ -956,7 +966,10 @@ class Session:
         """Write new trace rows, timing stamps and the tick cursor in one transaction.
 
         The in-memory cursors move only after COMMIT, so a failed write is written again by the next call.
+        A diverged session keeps its stored trace as it was: rows rebuilt from changed data never replace it.
         """
+        if self.diverged is not None:
+            return
         db = self.store.db
         rows, stamps = len(self.engine.rows), {}
         db.execute("BEGIN")
