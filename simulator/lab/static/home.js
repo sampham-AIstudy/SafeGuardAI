@@ -36,7 +36,8 @@ async function loadSessions() {
     return el("li", {}, el("a", { class: "srow", href: `/lab/${encodeURIComponent(s.id)}` },
       el("b", {}, s.ten || s.id),
       el("time", { class: "when", datetime: created.toISOString(), title: "Lúc tạo" }, created.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })),
-      el("div", { class: "meta" }, `${names} · ${s.so_tin} tin`),
+      el("div", { class: "meta" }, `${names} · ${s.so_tin} tin` +
+        (s.kich_ban ? ` · Diễn từ tệp · bước ${s.kich_ban.buoc}/${s.kich_ban.tong}` : "")),
       coreLine(s)));
   }));
 }

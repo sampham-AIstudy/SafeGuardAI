@@ -89,7 +89,13 @@ class Store:
                 "SELECT COUNT(CASE WHEN loai IN ('gui','chuyen_tiep') THEN 1 END), MAX(wall_ns) "
                 "FROM thao_tac WHERE phien=? AND tick IS NOT NULL", (sid,)).fetchone()
             replays = self.db.execute("SELECT COUNT(*) FROM phat_lai WHERE phien=?", (sid,)).fetchone()[0]
-            out.append({"id": sid, "tao_luc": created, "he": system, "tick_ms": tick_ms, "nguoi": json.loads(people),
+            script = self.db.execute("SELECT json_array_length(tep, '$.su_kien') FROM kich_ban WHERE phien=?",
+                                     (sid,)).fetchone()
+            if script:
+                # One stored operation per step shown. Counting them here does not load and start the session.
+                shown = self.db.execute("SELECT COUNT(*) FROM thao_tac WHERE phien=? AND tick IS NOT NULL "
+                                        "AND ma_yeu_cau LIKE 'scenario-%'", (sid,)).fetchone()[0]
+            out.append({**({"kich_ban": {"buoc": shown, "tong": script[0]}} if script else {}),"id": sid, "tao_luc": created, "he": system, "tick_ms": tick_ms, "nguoi": json.loads(people),
                         "nhip": next_tick, "ten": name, "so_tin": count, "so_phat_lai": replays,
                         "hoat_dong_cuoi": max(created, last or 0),
                         "dinh_dang": json.loads(config).get("dinh_dang", OLD_FORMAT)})

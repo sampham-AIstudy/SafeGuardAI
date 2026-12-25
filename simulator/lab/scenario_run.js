@@ -219,6 +219,15 @@ module.exports = async function scenarioChecks() {
   await submit();
   assert.ok(requests[0] && requests[0] === requests[1] && requests[1] !== requests[2]);
   home.api = originalApi;
+  // The session list says which sessions play from a file and how far they are.
+  const shownText = node => (typeof node === "string" ? node : (node.children || []).map(shownText).join(" "));
+  home.api = async () => [{ id: "s1", tao_luc: 0, nguoi: [{ ten: "A" }], so_tin: 6, core: {}, kich_ban: { buoc: 9, tong: 14 } },
+    { id: "s2", tao_luc: 0, nguoi: [{ ten: "A" }], so_tin: 1, core: {} }];
+  await home.loadSessions();
+  const [played, typed] = get("list").children.map(shownText);
+  assert.match(played, /6 tin · Diễn từ tệp · bước 9\/14/);
+  assert.doesNotMatch(typed, /Diễn từ tệp/);
+  home.api = originalApi;
   // The chosen file goes to the server as it is. The page never reads a large file.
   const chosen = (name, size = 100) => ({ name, size, slice: () => ({ arrayBuffer: async () => new ArrayBuffer(1) }) });
   get("scenariofile").files = [{ ...chosen("mat.kichban"), slice: () => ({ arrayBuffer: async () => { throw new Error("gone"); } }) }];

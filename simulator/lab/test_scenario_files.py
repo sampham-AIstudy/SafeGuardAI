@@ -236,6 +236,22 @@ class Files(HttpBase):
         self.assertEqual(state["cac_hoi_thoai"][1]["tin_cuoi"]["luc"], state["tin"][-1]["luc"])
         self.assertTrue(state["tin"][-1]["luc"].startswith("2026-03-02T09:0"), state["tin"][-1]["luc"])
 
+    def test_session_list_says_how_far_a_session_from_a_file_has_played(self):
+        sid, _ = self.three_person_session()
+        again = self.opened(self.save(sid))
+
+        def row(target):
+            return next(s for s in self.ok("/api/phien") if s["id"] == target)
+
+        self.assertNotIn("kich_ban", row(sid))
+        self.assertEqual(row(again)["kich_ban"], {"buoc": 0, "tong": 7})
+        self.step(again, 0)
+        self.step(again, 1)
+        self.assertEqual(row(again)["kich_ban"], {"buoc": 2, "tong": 7})
+        self.step(again, 2, every=True)
+        self.post(self.chats(again)["B"], "gui", noi_dung="Tiếp nhé", hoi_thoai="hoi-thoai-1")
+        self.assertEqual(row(again)["kich_ban"], {"buoc": 7, "tong": 7})
+
     def test_time_table_hides_recalled_files(self):
         sid, chat = self.two_person_session()
         steps = self.ok(ROOT + sid + "/luu")["su_kien"]
