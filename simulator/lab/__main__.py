@@ -16,21 +16,7 @@ import sys
 
 from simulator.lab.core_runs import NORMAL, TEST
 from simulator.lab.server import serve
-from simulator.lab.store_lock import StoreBusy, StoreLock
-
-
-def owner_only(path: Path) -> None:
-    """Take group and other access off a file that already exists. Creating one with a mode does not change it."""
-    mode = path.stat().st_mode & 0o777
-    if not mode & 0o077:
-        return
-    try:
-        path.chmod(mode & 0o700)
-    except OSError:
-        pass
-    if path.stat().st_mode & 0o077:     # Some file systems, such as a Windows drive under WSL, keep no modes.
-        print(f"Cảnh báo: người dùng khác trên máy đọc được tệp khóa điều khiển {path.name}. "
-              "Đặt kho ở nơi giữ được quyền tệp.", file=sys.stderr, flush=True)
+from simulator.lab.store_lock import StoreBusy, StoreLock, owner_only
 
 
 def operator_key(db: Path) -> str:
