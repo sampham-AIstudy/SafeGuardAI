@@ -122,7 +122,8 @@ async function refresh() {
     }
     document.getElementById("clock").textContent = error.message;
     if (!ChatCore.sendTarget(state, conv)) {
-      switchError = error instanceof ApiError ? `${error.message} (HTTP ${error.status})` : error.message;
+      const why = error.message.replace(/\.$/, "");   // The notice adds its own full stop.
+      switchError = error instanceof ApiError ? `${why} (HTTP ${error.status})` : why;
       renderSwitching();
     }
     return;

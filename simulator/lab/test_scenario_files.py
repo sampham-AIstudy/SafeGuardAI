@@ -405,6 +405,12 @@ class Files(HttpBase):
         self.assert_nothing_stored()
         self.assertEqual(self.upload("mo", raw)[0], 200)
 
+    def test_an_empty_file_is_named_plainly(self):
+        for raw in (b"", b" \n", "\ufeff".encode()):
+            for action in ("kiem", "mo"):
+                self.assertEqual(self.upload(action, raw),
+                                 (400, {"loi": "Tệp này trống. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp."}), (raw, action))
+
     def test_limits_of_one_message_and_one_session(self):
         person = [{"id": "A", "ten": "A", "bao_ve": True}, {"id": "B", "ten": "B"}]
         size = 10 * 1024 * 1024

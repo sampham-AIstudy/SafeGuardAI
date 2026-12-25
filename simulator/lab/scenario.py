@@ -60,6 +60,8 @@ def parse(raw):
     """Check a lab-scenario/1 text."""
     if not isinstance(raw, str) or len(raw.encode("utf-8", "replace")) > MAX_BYTES:
         raise Invalid("Hãy chọn một tệp JSON tối đa 4 MiB.")
+    if not raw.lstrip("\ufeff").strip():
+        raise Invalid("Tệp này trống. Hãy chọn tệp đã lưu bằng nút Lưu thành tệp.")
     doc = _decode(raw.lstrip("\ufeff"))
     if isinstance(doc, dict) and doc.get("schema") == SCHEMA2:
         raise Invalid(NOT_OURS)   # Version 2 only travels with its bytes.

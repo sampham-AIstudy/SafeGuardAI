@@ -565,6 +565,19 @@ module.exports = async function scenarioChecks() {
     data: { type: "lab-scenario", tin: "m9", recalled: false, hoi_thoai: "h2" } });
   assert.deepEqual(switched, ["h2"]);
 
+  // The notice of a conversation that does not load ends one sentence once.
+  vm.runInContext('state = { hoi_thoai: "h1", tin: [], cac_hoi_thoai: [{ id: "h2", ban: { ten: "Bút" } }] }; conv = "h2"', env);
+  env.api = async () => { throw new TypeError("Mất kết nối với Lab."); };
+  env.updateSend = env.reportCard = noop;
+  env.ApiError = class ApiError extends Error {};
+  const loaded = env.ChatCore;
+  env.ChatCore = { ...loaded, sendTarget: () => null };
+  await env.refresh();
+  env.ChatCore = loaded;
+  env.api = () => new Promise(noop);
+  const notice = get("messages").children.at(-1).children.join("");
+  assert.equal(notice, "Không tải được hội thoại với Bút: Mất kết nối với Lab. Đang thử lại. Chưa gửi được tin.");
+
   // Switching conversation by hand tells the Lab page, which stops autorun. A played step's own switch does not.
   {
     const posted = [], real = env.ChatCore, kept = env.switchConversation;
