@@ -65,7 +65,7 @@ const LabCore = (() => {
       case "loi": return `lỗi ở mốc ${entry.loi ? entry.loi.moc : "?"}${count ? ` · dừng ở${count.slice(2)}` : ""}`;
       case "dung": return `đã dừng${count} · không được chọn`;
       case "chua_chay": return "chưa từng chạy trong phiên này";
-      case "lech": return "dừng: dữ liệu phiên đã lệch";
+      case "lech": return "dừng: dữ liệu lệch";
       default: return entry.trang_thai || "";
     }
   }

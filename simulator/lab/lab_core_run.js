@@ -14,7 +14,7 @@ assert.equal(C.chatProgress({ su_co: { luu: "disk full" } }, false).noCore, true
 for (const why of ["chieu", "vet", "ban_ghi", "thu_tu"]) {
   assert.match(C.faultLines({ su_co: { lech: why } })[0], /đã lệch.*dừng phân tích/);
 }
-assert.equal(C.progressText({ trang_thai: "lech" }, []), "dừng: dữ liệu phiên đã lệch");
+assert.equal(C.progressText({ trang_thai: "lech" }, []), "dừng: dữ liệu lệch");
 
 for (const [loai, kha_dung, trang_thai, live] of [
   ["thu", true, "theo_kip", false], ["that", true, "loi", false], ["that", false, "theo_kip", false],
