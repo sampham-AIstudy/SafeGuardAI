@@ -64,7 +64,7 @@ const LabCore = (() => {
       case "dang_xu_ly": return `đang xử lý${count}`;
       case "loi": return `lỗi ở mốc ${entry.loi ? entry.loi.moc : "?"}${count ? ` · dừng ở${count.slice(2)}` : ""}`;
       case "dung": return `đã dừng${count}${entry.dang_chon ? "" : " · không được chọn"}`;
-      case "loi_ghi": return `tạm dừng: chưa ghi được kho, đang tự thử lại${count}`;
+      case "loi_ghi": return `tạm dừng: chưa ghi được kho${count}`;
       case "loi_chay": return `dừng vì lỗi khi chạy${count}`;
       case "chua_chay": return "chưa từng chạy trong phiên này";
       case "lech": return "dừng: dữ liệu lệch";
