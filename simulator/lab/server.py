@@ -45,7 +45,7 @@ STATIC = Path(__file__).with_name("static")
 RETIRED_VIEWS = {"inspect-v2.js", "inspect-v3.js", "inspect-v4.js", "start-v4.js",
                  "v4.html", "v4.css", "v3-example.json", "v4-example.json"}
 PAGES = {"/": "home.html", "/lien-ket": "lien-ket.html"}
-COOKIE = "lab_dk"
+COOKIE = "lab_dk"      # The one name builds before S4 set for every store. Still accepted when it carries this key.
 RETIRED = "core_cu_da_tat"
 READ_FIELDS = {"doc_duoc", "quyen", "quyen_phan", "quyen_chon", "safeguard_doc_duoc"}
 SMALL_BODY = 64_000
@@ -627,8 +627,18 @@ def replay_detail(session: Session, rid: str) -> dict:
 
 
 # ---- HTTP ----
+def cookie_name(key: str) -> str:
+    """One cookie per store. Browsers share cookies between ports, so a common name let one Lab sign the other out."""
+    return f"{COOKIE}_{hashlib.sha256(key.encode()).hexdigest()[:12]}"
+
+
+def operator_cookie(key: str) -> str:
+    return f"{cookie_name(key)}={key}; HttpOnly; SameSite=Strict; Path=/"
+
+
 class Handler(BaseHTTPRequestHandler):
     lab: Lab = None
+    old_cookie = False
     server_version = "SafeguardLab/1"
 
     def log_message(self, format, *args):   # Suppress logging but return errors to the browser.
@@ -645,6 +655,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         extra = dict(extra or {})
+        if self.old_cookie:     # Move a browser signed in by an earlier build to this store's own name.
+            extra.setdefault("Set-Cookie", operator_cookie(self.lab.operator_key))
         self.send_header("Content-Security-Policy", extra.pop("Content-Security-Policy", CSP))
         for key, value in extra.items():
             self.send_header(key, value)
@@ -751,8 +763,14 @@ class Handler(BaseHTTPRequestHandler):
             cookie.load(self.headers.get("Cookie") or "")
         except Exception:
             return False
-        value = cookie[COOKIE].value if COOKIE in cookie else ""
-        return secrets.compare_digest(value.encode(), key.encode())
+        def carries(name):
+            value = cookie[name].value if name in cookie else ""
+            return secrets.compare_digest(value.encode(), key.encode())
+
+        if carries(cookie_name(key)):
+            return True
+        self.old_cookie = carries(COOKIE)
+        return self.old_cookie
 
     @staticmethod
     def _participant_route(method: str, parts: list) -> bool:
@@ -762,6 +780,7 @@ class Handler(BaseHTTPRequestHandler):
         return parts[:2] == ["api", "chat"]
 
     def _dispatch(self, method: str):
+        self.old_cookie = False
         if not self._host_ok():
             return self._json(403, {"loi": "host_khong_hop_le"})
         url = urlparse(self.path)
@@ -772,7 +791,7 @@ class Handler(BaseHTTPRequestHandler):
             if not secrets.compare_digest(query["dk"].encode(), key.encode()):
                 return self._json(403, {"loi": "khoa_dieu_khien_sai"})
             return self._send(303, b"", "text/plain; charset=utf-8", {
-                "Location": "/", "Set-Cookie": f"{COOKIE}={key}; HttpOnly; SameSite=Strict; Path=/"})
+                "Location": "/", "Set-Cookie": operator_cookie(key)})
         if not self._participant_route(method, parts) and not self._operator_ok():
             return self._json(403, {"loi": "can_quyen_dieu_khien",
                                     "chi_tiet": "Mở đường dẫn điều khiển in trong cửa sổ máy chủ Lab."})

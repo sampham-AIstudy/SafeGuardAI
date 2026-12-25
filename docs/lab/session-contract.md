@@ -16,7 +16,7 @@ pixi run --locked -e lab lab
 pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 ```
 
-- Khi khởi động, máy chủ in **đường dẫn điều khiển** `http://127.0.0.1:8765/?dk=<khóa>`. Mở link đó một lần: máy chủ đặt cookie `lab_dk` (HttpOnly, SameSite=Strict) rồi chuyển về `/` (303).
+- Khi khởi động, máy chủ in **đường dẫn điều khiển** `http://127.0.0.1:8765/?dk=<khóa>`. Mở link đó một lần: máy chủ đặt cookie `lab_dk_<12 ký tự>` (HttpOnly, SameSite=Strict) rồi chuyển về `/` (303). Mỗi kho có tên cookie riêng, nên hai Lab ở hai cổng không đẩy nhau ra. Cookie tên chung `lab_dk` của bản cũ vẫn được nhận nếu đúng khóa của kho và được chuyển sang tên mới, không phải mở lại link.
 - Khóa nằm trong tệp `<db>.dk` (quyền 0600) và giữ nguyên qua các lần khởi động lại. Không chia sẻ link này.
 - Mọi đường dẫn điều khiển (trang chủ, `/lab/…`, `/inspect/…`, `/api/phien`, `/api/lab/…`, `/api/inspect/…`) cần cookie. Không có cookie thì trả 403 `can_quyen_dieu_khien`.
 - Không cần cookie: `/static/…`, `/chat/<token>`, `/api/chat/<token>/…`. Token của một vai chỉ mở đúng vai đó.

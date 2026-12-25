@@ -8,6 +8,8 @@ enforces, and the key file it writes is readable by its owner only. Run from the
 
 import json
 import re
+import urllib.error
+import urllib.request
 import stat
 import subprocess
 import sys
@@ -16,7 +18,10 @@ import threading
 import unittest
 from contextlib import closing
 from http.client import HTTPConnection
+from http.cookiejar import CookieJar
 from pathlib import Path
+
+from simulator.lab.server import cookie_name
 
 ROOT = Path(__file__).resolve().parents[2]
 PEOPLE = [{"ten": "Mây", "bao_ve": True}, {"ten": "Sỏi"}]
@@ -144,8 +149,35 @@ class OperatorKeyTest(unittest.TestCase):
         status, _, headers = server.request("GET", f"/?dk={server.key}")
         self.assertEqual((status, headers["Location"]), (303, "/"))
         flags = {flag.strip() for flag in headers["Set-Cookie"].split(";")}
-        self.assertLessEqual({f"lab_dk={server.key}", "HttpOnly", "SameSite=Strict"}, flags)
+        self.assertLessEqual({f"{cookie_name(server.key)}={server.key}", "HttpOnly", "SameSite=Strict"}, flags)
         self.assertEqual(server.request("GET", "/api/phien", headers["Set-Cookie"].split(";")[0])[0], 200)
+
+    def test_two_labs_on_two_ports_do_not_sign_each_other_out(self):
+        first = self.start()
+        second = self.start(Path(self.tmp.name) / "khac.sqlite3")
+        # Like a browser, the jar keeps cookies by host: the port plays no part.
+        browser = urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                                              urllib.request.HTTPCookieProcessor(CookieJar()))
+
+        def status(server, path):
+            try:
+                with browser.open(f"http://127.0.0.1:{server.port}{path}", timeout=10) as response:
+                    return response.status
+            except urllib.error.HTTPError as error:
+                return error.code
+
+        for server in (first, second):
+            self.assertEqual(status(server, f"/?dk={server.key}"), 200)
+        self.assertEqual([status(server, "/api/phien") for server in (first, second)], [200, 200])
+
+    def test_a_cookie_from_an_earlier_build_still_works_and_is_moved(self):
+        server = self.start()
+        status, _, headers = server.request("GET", "/api/phien", f"lab_dk={server.key}")
+        self.assertEqual(status, 200)                  # Nobody has to open the operator link again.
+        moved = headers["Set-Cookie"].split(";")[0]
+        self.assertEqual(moved, f"{cookie_name(server.key)}={server.key}")
+        status, _, headers = server.request("GET", "/api/phien", moved)
+        self.assertEqual((status, headers["Set-Cookie"]), (200, None))
 
     def test_key_file_is_for_its_owner_only_and_survives_a_restart(self):
         first = self.start()
