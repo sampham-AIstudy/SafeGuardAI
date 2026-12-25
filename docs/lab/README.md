@@ -2,7 +2,7 @@
 
 Sessions mô phỏng nền tảng nhắn tin trên máy cá nhân, chỉ dùng nội dung hư cấu. **Messages** tạo tình huống, trên màn hình ghi là "Chat". **Inspector** cho thấy Core đã nhận gì, trả gì và dựa vào đâu. Phần đo năng lực của Lab nằm ở [Evaluations](../evaluation/README.md).
 
-Ứng dụng tên Safeguard Lab hiện chỉ chứa Sessions, nên "Lab" trong các bước dưới đây là ứng dụng này. Hiện chưa có Core nào khả dụng, nên Lab chỉ kiểm được đường giao dữ liệu và hiển thị, chưa kết luận được gì về chất lượng nhận định. Phần mở lại bên dưới dành cho bản `c60483a`. Các mục từ “Chạy Lab mới” mô tả mã hiện tại.
+Ứng dụng tên Safeguard Lab hiện chỉ chứa Sessions, nên "Lab" trong các bước dưới đây là ứng dụng này. Hiện chưa có Core nào khả dụng, nên Lab chỉ kiểm được đường giao dữ liệu và hiển thị, chưa kết luận được gì về chất lượng nhận định. Phần mở lại bên dưới dành cho bản `57cda2f`. Các mục từ “Chạy Lab mới” mô tả mã hiện tại.
 
 ## Mở lại Lab đang dùng
 
@@ -17,7 +17,7 @@ python3 -B -m simulator.lab --port 8782 --db ../lab.sqlite3
 
 - Bản này là `57cda2f`, chế độ thường, chạy bằng Python của máy (đã dùng 3.14) từ một bản mã xuất riêng. Sửa mã trong kho không làm nó đổi.
 - Nếu trang báo cần quyền điều khiển, mở đường dẫn điều khiển in trong cửa sổ máy chủ. Lab đang chạy nền thì đường dẫn nằm trong những dòng đầu của `.local/lab-thu-m18/may-chu.log`. Không gửi đường dẫn này cho ai.
-- **Không chạy lệnh này khi Lab đang mở.** Máy chủ thứ hai sẽ tự sang cổng khác và ghi vào cùng kho phiên. Chương trình chưa chặn việc này, một bên có thể báo lỗi và hiện hội thoại cũ.
+- **Không chạy lệnh này khi Lab đang mở.** Bản `57cda2f` chưa chặn mở trùng: máy chủ thứ hai sẽ tự sang cổng khác và ghi vào cùng kho phiên, một bên có thể báo lỗi và hiện hội thoại cũ. Mã hiện tại cũng không nhận ra bản cũ đang chạy, nên khi bản cũ còn mở thì đừng chạy mã mới trên kho này.
 
 ## Chạy Lab mới
 
@@ -35,6 +35,7 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 - Cổng mặc định là 8765. Đổi bằng `--port`. Nếu cổng bận, máy chủ tự chọn cổng khác.
 - Mở đường dẫn điều khiển in trong cửa sổ máy chủ một lần trên mỗi trình duyệt. Không chia sẻ đường dẫn này.
 - Dừng: Ctrl+C. Phiên được lưu trong tệp `--db`, chạy lại với cùng tệp để tiếp tục.
+- **Một kho chỉ một máy chủ.** Chạy thêm máy chủ trên cùng tệp `--db`, kể cả qua đường dẫn khác trỏ tới tệp đó, thì máy chủ sau báo lý do rồi thoát, không ghi gì. Dùng Lab đang chạy, hoặc bấm Ctrl+C ở cửa sổ đó, hoặc chọn `--db` khác. Máy chủ bị tắt đột ngột thì lần sau vẫn mở được, không phải xóa tệp nào. Bản cũ như `57cda2f` không dùng khóa này. Chưa thử trên ổ Windows gắn vào WSL (`/mnt/c`).
 - `--kiem-thu` thêm hai bộ thử có nhãn để kiểm kỹ thuật. Chúng không phải Core và kết quả không nói gì về chất lượng nhận định.
 
 ## Dùng ở chế độ thường
@@ -45,6 +46,10 @@ pixi run --locked -e lab lab --db .local/lab-kt/lab.sqlite3 --kiem-thu
 4. Chat hỗ trợ ảnh, tệp, tin thoại, trả lời, sửa, thu hồi và xem trước đường dẫn. Trang xem trước là trang của Lab, không mở trang thật. Khi thu hồi, hai vai mất nội dung trong Chat nhưng Safeguard vẫn giữ nội dung kèm dấu thu hồi.
 
 **Khi mất kết nối.** Giữ nguyên trang và nội dung đang nhập, đợi máy chủ hoạt động lại rồi bấm lại thao tác vừa làm. Dùng **Tải lại danh sách** nếu danh sách chưa hiện, **Kiểm tra lại** nếu vừa chọn tệp, hoặc **Thử lại** nếu bảng giờ chưa tải được. Nếu đang chỉnh giờ, bấm **Lưu** lại. Khi chưa nhận được xác nhận, bấm lại với cùng nội dung trong cùng biểu mẫu hoặc hộp đang mở sẽ dùng lại mã yêu cầu để tránh tạo trùng phiên hoặc tin chuyển tiếp. Đổi nội dung, đóng hộp rồi mở lại hay tải lại trang có thể bắt đầu yêu cầu mới.
+
+**Khi Lab không lưu được.** Trang phiên và Danh sách phiên báo phiên nào đang lưu hỏng. Đồng hồ của riêng phiên đó đứng chờ và thử lại mỗi giây, các phiên khác vẫn chạy. Hết lỗi, ví dụ sau khi giải phóng ổ đĩa, thì Lab lưu lại và chạy tiếp. Cửa sổ Chat mở riêng không hiện cảnh báo này.
+
+**Khi dữ liệu lưu bị lệch.** Nếu kho bị sửa từ bên ngoài và Lab phát hiện được, phiên đó báo đã lệch và Core không phân tích tiếp. Lab không tự sửa hay xóa gì. Phiên vẫn mở xem được, phiên khác chạy bình thường. Nếu lịch sử bị thiếu hoặc lẫn sự kiện thì không nhắn thêm được. **Lưu thành tệp** vẫn dùng được, nhưng tệp mang nội dung đang lưu, tức có thể là nội dung đã bị sửa. Lab không phát hiện được mọi thay đổi: ví dụ, ai đó sửa khớp cả hai nơi lưu của một tin mà chưa bản Core nào đọc, hoặc chỉ sửa giờ, tên hay bộ nhớ của Core.
 
 **Khi máy chủ không trả lời.** Lab chờ có giới hạn rồi báo “Máy chủ không trả lời kịp.”: kiểm tệp và mở tệp 20 giây cộng 1 giây mỗi MiB, lấy bảng giờ 30 giây, lưu 60 giây, **Tin tiếp** 15 giây. Phần trả lời đang tải về được chờ thêm theo cỡ. Bấm lại thao tác vừa làm, Lab không tạo trùng phiên hay bước. Bước kiểm tệp và bảng giờ có nút thử lại cả khi máy chủ gặp lỗi (mã 500).
 
