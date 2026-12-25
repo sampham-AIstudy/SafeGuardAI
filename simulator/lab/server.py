@@ -18,6 +18,7 @@ import json
 import mimetypes
 import re
 import secrets
+import sqlite3
 import sys
 import tempfile
 from http import HTTPStatus
@@ -87,15 +88,18 @@ class Lab:
         self.store_lock.release()
 
     def sweep_uploads(self) -> None:
-        """Drop bytes written for a file that never became a session, unless something else uses them now."""
-        db = self.store.db
-        with db:
-            db.execute("BEGIN")
-            for (sha,) in db.execute("SELECT sha256 FROM tep_cho").fetchall():
-                if not db.execute("SELECT 1 FROM thao_tac WHERE instr(du_lieu, ?) UNION ALL "
-                                  "SELECT 1 FROM kich_ban WHERE instr(tep, ?) LIMIT 1", (sha, sha)).fetchone():
-                    db.execute("DELETE FROM tep WHERE sha256=?", (sha,))
-            db.execute("DELETE FROM tep_cho")
+        """Drop bytes written for a file that never became a session, unless something else uses them now.
+        This is housekeeping: when the store refuses it, the bytes wait for the next start.
+        """
+        try:
+            with self.store.write() as db:
+                for (sha,) in db.execute("SELECT sha256 FROM tep_cho").fetchall():
+                    if not db.execute("SELECT 1 FROM thao_tac WHERE instr(du_lieu, ?) UNION ALL "
+                                      "SELECT 1 FROM kich_ban WHERE instr(tep, ?) LIMIT 1", (sha, sha)).fetchone():
+                        db.execute("DELETE FROM tep WHERE sha256=?", (sha,))
+                db.execute("DELETE FROM tep_cho")
+        except sqlite3.Error as exc:
+            print(f"Chưa dọn được tệp mở dở ({exc}).", file=sys.stderr, flush=True)
 
     def session(self, sid: str) -> Session:
         if sid not in self.sessions:
@@ -886,14 +890,15 @@ class Handler(BaseHTTPRequestHandler):
                     for sha, (offset, length) in index.items():
                         stream.seek(offset)
                         data = stream.read(length)
-                        with lab.lock, db:   # One file per lock hold.
-                            db.execute("BEGIN")
-                            if Session._store_blob(db, sha, data, kinds[sha]):
-                                db.execute("INSERT OR IGNORE INTO tep_cho VALUES (?)", (sha,))
+                        with lab.lock:       # One file per lock hold.
+                            with lab.store.write():
+                                written = Session._store_blob(db, sha, data, kinds[sha])
+                                if written:
+                                    db.execute("INSERT OR IGNORE INTO tep_cho VALUES (?)", (sha,))
+                            if written:
                                 lab.store.blob_writes += 1
                     with lab.lock:
-                        with db:
-                            db.execute("BEGIN")
+                        with lab.store.write():
                             session = Session.create(lab.store, people=doc["nguoi"],
                                                      dinh_dang=FORMAT3 if three else FORMAT2,
                                                      name=name, script=(request, doc))
@@ -985,8 +990,7 @@ class Handler(BaseHTTPRequestHandler):
                 core = lab.runs.core_block(session)
             else:
                 # Persist the retry key and the initial selection together, before exposing the session.
-                with db:
-                    db.execute("BEGIN")
+                with lab.store.write():
                     session = Session.create(lab.store, people=people, system=NO_CORE,
                                              tick_ms=int(body.get("tick_ms", 500)),
                                              display_delay=int(body.get("tre_hien_thi", 1)),

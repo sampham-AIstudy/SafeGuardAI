@@ -11,6 +11,7 @@ ordered and enforce the original limits on both historical and current reads.
 import copy
 import json
 import secrets
+import sqlite3
 import sys
 import threading
 import time
@@ -393,7 +394,8 @@ class Runs:
 
     def __init__(self, lab, mode: str = NORMAL, hooks: dict | None = None):
         self.lab, self.mode = lab, mode
-        self.db, self.lock, self.stop = lab.store.db, lab.lock, lab.stop
+        self.store, self.db = lab.store, lab.store.db
+        self.lock, self.stop = lab.lock, lab.stop
         self.specs = registry(mode, hooks)
         self.threads: dict[tuple, threading.Thread] = {}
         self.active: dict[tuple, Memory] = {}
@@ -433,8 +435,7 @@ class Runs:
     def _start_selection(self, session, core: str | None, request: str, at: int, reason: str) -> int:
         """Create a run only on first use. Commit selection and retry state atomically."""
         sid = session.id
-        self.db.execute("SAVEPOINT selection")
-        try:
+        with self.store.write():
             self.db.execute("INSERT OR IGNORE INTO lab_phien VALUES (?,?,?)", (sid, self.mode, time.time_ns()))
             if core is not None:
                 if self._run(sid, core) is None:
@@ -443,11 +444,6 @@ class Runs:
                 self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? AND trang_thai='loi'",
                                 (sid, core))
             number = self._choose(sid, core, request, at, reason)
-        except Exception:
-            self.db.execute("ROLLBACK TO selection")
-            raise
-        finally:
-            self.db.execute("RELEASE selection")
         # An import wakes its worker once the outer transaction has committed.
         if core is not None and not self.db.in_transaction:
             self.after_change(session)
@@ -543,10 +539,14 @@ class Runs:
                 for (core, count) in self.db.execute(
                         "SELECT core, COUNT(*) FROM core_buoc WHERE phien=? AND trang_thai='dang' GROUP BY core",
                         (sid,)).fetchall():
-                    self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? "
-                                    "AND trang_thai='dang'", (sid, core))
-                    self.db.execute("UPDATE core_luot SET khoi_phuc=khoi_phuc+? WHERE phien=? AND core=?",
-                                    (count, sid, core))
+                    try:
+                        with self.store.write():
+                            self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? "
+                                            "AND trang_thai='dang'", (sid, core))
+                            self.db.execute("UPDATE core_luot SET khoi_phuc=khoi_phuc+? WHERE phien=? AND core=?",
+                                            (count, sid, core))
+                    except sqlite3.Error as exc:     # The step stays open and is redone like any unfinished one.
+                        print(f"Phiên {sid}: chưa ghi được bước dở ({exc}).", file=sys.stderr, flush=True)
                 selected = self.selection(sid)
                 if selected is None or selected["core"] not in self.specs:
                     continue
@@ -572,7 +572,8 @@ class Runs:
         return None
 
     def _advance(self, sid: str, core: str, moc: int) -> None:
-        self.db.execute("UPDATE core_luot SET da_xu_ly_den=? WHERE phien=? AND core=?", (moc, sid, core))
+        with self.store.write():
+            self.db.execute("UPDATE core_luot SET da_xu_ly_den=? WHERE phien=? AND core=?", (moc, sid, core))
 
     def _status(self, sid: str, core: str, moc: int) -> str | None:
         row = self.db.execute("SELECT trang_thai FROM core_buoc WHERE phien=? AND core=? AND moc=?",
@@ -652,9 +653,10 @@ class Runs:
         previous = self.db.execute("SELECT lan FROM core_buoc WHERE phien=? AND core=? AND moc=?",
                                    (sid, core, moc)).fetchone()
         attempt = 1 + (previous[0] if previous else 0)
-        self.db.execute("INSERT OR REPLACE INTO core_buoc VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (sid, core, moc, run["luot"], attempt, "dang", mode, time.time_ns(), None, _dumps(record),
-                         None, _dumps(missing), _dumps(changed), "[]", "{}", "[]", None, 0))
+        with self.store.write():
+            self.db.execute("INSERT OR REPLACE INTO core_buoc VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                            (sid, core, moc, run["luot"], attempt, "dang", mode, time.time_ns(), None, _dumps(record),
+                             None, _dumps(missing), _dumps(changed), "[]", "{}", "[]", None, 0))
 
         def read_file(tin, ban, code):
             with self.lock:
@@ -681,9 +683,10 @@ class Runs:
         hidden = ctx.nho.denied | hidden_now(session.safeguard_platform())
         reads, files = visible_reads(ctx.nho.reads, ctx.nho.files, hidden, set())
         if error is not None:
-            self.db.execute("UPDATE core_buoc SET trang_thai='loi', loi=?, xong=?, doc_tep=? "
-                            "WHERE phien=? AND core=? AND moc=?",
-                            (error, now, _dumps(files), sid, core, moc))
+            with self.store.write():
+                self.db.execute("UPDATE core_buoc SET trang_thai='loi', loi=?, xong=?, doc_tep=? "
+                                "WHERE phien=? AND core=? AND moc=?",
+                                (error, now, _dumps(files), sid, core, moc))
             return
         # Only the processor uses compact numbering. Persist platform offsets for Inspector and old stores.
         reads = {k: prepared["platform"][m] for k, m in reads.items()}
@@ -697,8 +700,7 @@ class Runs:
         # even if that version is selected again before the step finishes.
         selected = db.execute("SELECT 1 FROM core_chon WHERE phien=? AND so>? AND core IS NOT ? LIMIT 1",
                               (sid, prepared["lan_chon"], core)).fetchone() is None
-        db.execute("BEGIN")
-        try:
+        with self.store.write():
             # A withdrawal replayed after a regrant must also invalidate this run's
             # earlier memory. Never delete another version's currently permitted data.
             if ctx.su_kien["loai"] == "quyen" and not ctx.su_kien["doc_duoc"]:
@@ -719,30 +721,27 @@ class Runs:
                 db.execute("INSERT INTO nen_tang_quyet_dinh "
                            "(phien,so,luc,core,moc,che_do_xu_ly,quyet_dinh,ly_do,can_thiep) VALUES (?,?,?,?,?,?,?,?,?)",
                            (sid, number, now, core, moc, prepared["che_do"], decision, reason, intervention))
-            db.execute("COMMIT")
-        except Exception:
-            db.execute("ROLLBACK")
-            raise
 
     def _scrub_store(self, sid: str, hidden: dict) -> None:
         """Remove content that is no longer readable from every version's stored inputs, results and memory."""
         db = self.db
-        rows = db.execute("SELECT core, moc, dau_vao, ket_qua, an_sau, doc_nho, doc_tep FROM core_buoc "
-                          "WHERE phien=?", (sid,)).fetchall()
-        for core, moc, record, result, gone, raw_reads, raw_files in rows:
-            removed: set = set()
-            new_record = scrub_input(json.loads(record), hidden, removed) if record else None
-            new_result = scrub_tree(json.loads(result), hidden, removed) if result else None
-            gone = set(json.loads(gone or "[]")) | removed
-            reads, files = json.loads(raw_reads or "{}"), json.loads(raw_files or "[]")
-            kept, logs = visible_reads(reads, files, hidden, gone)
-            if removed or reads != kept or files != logs:
-                db.execute("UPDATE core_buoc SET dau_vao=?, ket_qua=?, an_sau=?, doc_nho=?, doc_tep=? "
-                           "WHERE phien=? AND core=? AND moc=?",
-                           (_dumps(new_record) if new_record is not None else None,
-                            _dumps(new_result) if new_result is not None else None,
-                            _dumps(sorted(gone)), _dumps(kept), _dumps(logs), sid, core, moc))
-        self._scrub_memory(sid, hidden)
+        with self.store.write():
+            rows = db.execute("SELECT core, moc, dau_vao, ket_qua, an_sau, doc_nho, doc_tep FROM core_buoc "
+                              "WHERE phien=?", (sid,)).fetchall()
+            for core, moc, record, result, gone, raw_reads, raw_files in rows:
+                removed: set = set()
+                new_record = scrub_input(json.loads(record), hidden, removed) if record else None
+                new_result = scrub_tree(json.loads(result), hidden, removed) if result else None
+                gone = set(json.loads(gone or "[]")) | removed
+                reads, files = json.loads(raw_reads or "{}"), json.loads(raw_files or "[]")
+                kept, logs = visible_reads(reads, files, hidden, gone)
+                if removed or reads != kept or files != logs:
+                    db.execute("UPDATE core_buoc SET dau_vao=?, ket_qua=?, an_sau=?, doc_nho=?, doc_tep=? "
+                               "WHERE phien=? AND core=? AND moc=?",
+                               (_dumps(new_record) if new_record is not None else None,
+                                _dumps(new_result) if new_result is not None else None,
+                                _dumps(sorted(gone)), _dumps(kept), _dumps(logs), sid, core, moc))
+            self._scrub_memory(sid, hidden)
 
     def _scrub_memory(self, sid, hidden, version=None):
         db = self.db

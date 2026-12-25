@@ -7,6 +7,7 @@ against the saved trace.
 """
 
 import base64
+import contextlib
 import copy
 import json
 import secrets
@@ -77,6 +78,38 @@ class Store:
         # Increment after each transaction that stores or restores tep bytes.
         # Other sessions in this process then recheck missing or corrupt assets.
         self.blob_writes = 0
+        self._depth = 0       # Open write() blocks. Guarded by self.lock like the connection itself.
+
+    @contextlib.contextmanager
+    def write(self):
+        """One all-or-nothing write. Every write goes through here. Hold self.lock.
+
+        Leaving the outermost block means the data is in the file. Anything else raises and keeps nothing.
+        A nested block reaches the file only with the outermost one, so inside it update memory only for
+        objects that are dropped when the outer block fails.
+        """
+        db, depth = self.db, self._depth
+        name = f"ghi_{depth}"
+        if not depth and db.in_transaction:
+            # An earlier rollback failed. Writing into that transaction would never reach the file.
+            db.execute("ROLLBACK")
+        db.execute(f"SAVEPOINT {name}" if depth else "BEGIN")
+        self._depth = depth + 1
+        try:
+            yield db
+            db.execute(f"RELEASE {name}" if depth else "COMMIT")
+        except BaseException:
+            # A failed RELEASE of a top savepoint keeps the transaction open, and after some errors SQLite
+            # has already dropped it. Undo only what is still there.
+            if db.in_transaction:
+                if depth:
+                    db.execute(f"ROLLBACK TO {name}")
+                    db.execute(f"RELEASE {name}")
+                else:
+                    db.execute("ROLLBACK")
+            raise
+        finally:
+            self._depth = depth
 
     def close(self):
         self.db.close()
@@ -229,14 +262,15 @@ class Session:
         config = {"tre_hien_thi": int(display_delay)}
         if dinh_dang in RICH_FORMATS:
             config["dinh_dang"] = dinh_dang
-        store.db.execute("INSERT INTO phien VALUES (?,?,?,?,?,?,?,?,?)",
-                         (sid, time.time_ns(), system, int(tick_ms), _dumps(config), _dumps(people), _dumps(windows),
-                          0, name.strip()[:80] or "Phiên " + " – ".join(p["ten"] for p in people)))
-        if script:
-            store.db.execute("INSERT INTO kich_ban VALUES (?,?,?)", (sid, script[0], _dumps(script[1])))
-        session = Session(store, sid)
-        result = {"hoi_thoai": CONV} if len(openings) == 1 else {"hoi_thoai": [o["hoi_thoai"] for o in openings]}
-        session._record("mo_phien", None, "mo-phien", openings, result)
+        with store.write() as db:      # The whole session appears, or nothing does.
+            db.execute("INSERT INTO phien VALUES (?,?,?,?,?,?,?,?,?)",
+                       (sid, time.time_ns(), system, int(tick_ms), _dumps(config), _dumps(people), _dumps(windows),
+                        0, name.strip()[:80] or "Phiên " + " – ".join(p["ten"] for p in people)))
+            if script:
+                db.execute("INSERT INTO kich_ban VALUES (?,?,?)", (sid, script[0], _dumps(script[1])))
+            session = Session(store, sid)
+            result = {"hoi_thoai": CONV} if len(openings) == 1 else {"hoi_thoai": [o["hoi_thoai"] for o in openings]}
+            session._record("mo_phien", None, "mo-phien", openings, result)
         return session
 
     def _load_ops(self) -> list[dict]:
@@ -405,16 +439,9 @@ class Session:
                 data["nen_tang"] = []
         op = {"so": number, "tick": tick, "ma": request, "nguoi": who, "loai": kind, "du_lieu": data,
               "ket_qua": result, "wall": wall}
-        db = self.store.db
-        db.execute("SAVEPOINT record_op")
-        try:
+        with self.store.write() as db:
             written = [sha for sha, payload, kind_of in blobs if self._store_blob(db, sha, payload, kind_of)]
             self._insert_op(db, (self.id, number, tick, request, who, kind, _dumps(data), _dumps(result), wall))
-        except Exception:
-            db.execute("ROLLBACK TO record_op")
-            raise
-        finally:
-            db.execute("RELEASE record_op")
         if written:
             self.store.blob_writes += 1
         self.ops.append(op)
@@ -887,10 +914,11 @@ class Session:
                 self.byte_state[part["tai_san"]] = "thieu" if reason == "tep_thieu" else "hong"
             else:
                 self.byte_state.pop(part["tai_san"], None)
-        number = self.store.db.execute("SELECT COUNT(*) FROM truy_cap WHERE phien=?", (self.id,)).fetchone()[0]
-        self.store.db.execute("INSERT INTO truy_cap VALUES (?,?,?,?,?,?,?,?,?,?)",
-                              (self.id, number, time.time_ns(), role, who, str(tin), str(code),
-                               part["tai_san"] if part else None, source, reason or "cho_phep"))
+        with self.store.write() as db:
+            number = db.execute("SELECT COUNT(*) FROM truy_cap WHERE phien=?", (self.id,)).fetchone()[0]
+            db.execute("INSERT INTO truy_cap VALUES (?,?,?,?,?,?,?,?,?,?)",
+                       (self.id, number, time.time_ns(), role, who, str(tin), str(code),
+                        part["tai_san"] if part else None, source, reason or "cho_phep"))
         if reason:
             raise Refused(reason, STATUS.get(reason, 400))
         return part, data
@@ -970,24 +998,20 @@ class Session:
         """
         if self.diverged is not None:
             return
-        db = self.store.db
         rows, stamps = len(self.engine.rows), {}
-        db.execute("BEGIN")
         try:
-            for index in range(self.persisted_rows, rows):
-                row = self.engine.rows[index]
-                db.execute("INSERT OR REPLACE INTO vet VALUES (?,?,?,?,?)",
-                           (self.id, index, row["gio_giao"], _dumps(row), _dumps(self.engine.inputs[index])))
-            for lenh, data in self.engine.stamps.items():
-                text = _dumps(data)
-                if self._saved.get(lenh) != text:
-                    db.execute("INSERT OR REPLACE INTO moc VALUES (?,?,?)", (self.id, lenh, text))
-                    stamps[lenh] = text
-            db.execute("UPDATE phien SET next_tick=? WHERE id=?", (self.engine.next_tick, self.id))
-            db.execute("COMMIT")
+            with self.store.write() as db:
+                for index in range(self.persisted_rows, rows):
+                    row = self.engine.rows[index]
+                    db.execute("INSERT OR REPLACE INTO vet VALUES (?,?,?,?,?)",
+                               (self.id, index, row["gio_giao"], _dumps(row), _dumps(self.engine.inputs[index])))
+                for lenh, data in self.engine.stamps.items():
+                    text = _dumps(data)
+                    if self._saved.get(lenh) != text:
+                        db.execute("INSERT OR REPLACE INTO moc VALUES (?,?,?)", (self.id, lenh, text))
+                        stamps[lenh] = text
+                db.execute("UPDATE phien SET next_tick=? WHERE id=?", (self.engine.next_tick, self.id))
         except Exception as exc:
-            if db.in_transaction:     # SQLite may have rolled back already; never leave it open for other sessions.
-                db.execute("ROLLBACK")
             if self.save_error is None:
                 print(f"Phiên {self.id}: chưa ghi được kho ({type(exc).__name__}: {exc}).", file=sys.stderr, flush=True)
             self.save_error = f"{type(exc).__name__}: {exc}"
