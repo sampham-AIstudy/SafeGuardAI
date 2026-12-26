@@ -513,6 +513,7 @@ function renderPop() {
         newest && newest.ma === d.ma ? el("span", { class: "tag" }, "mới nhất") : null,
         on ? el("span", { class: "tag on" }, "đang xử lý") : null),
       el("div", { class: "small muted" }, progress(d)),
+      d.lich_su_chung_cu ? el("div", { class: "small muted" }, "Kết quả cũ dùng chung lịch sử. Chọn bản này để xử lý lại riêng từng cuộc.") : null,
       on && C.codeChanged(block) ? el("div", { class: "small muted" }, "Mã của bản này đã đổi nên Lab phân tích lại phiên từ đầu.") : null,
       d.loi ? el("div", { class: "small bad" }, `Lỗi ở mốc ${d.loi.moc}: ${d.loi.chi_tiet}`) : null,
       (!on || retry) && d.kha_dung ? el("button", { type: "button", class: "small", disabled: !!S.selecting,
@@ -742,6 +743,21 @@ function stepItem(moc) {
   return ((S.steps && S.steps.buoc) || []).find((b) => b.moc === moc) || null;
 }
 
+function conversationLabel(ev) {
+  return ev && ev.loai !== "mo_hoi_thoai" && convs().length > 1 ? C.convName(convs(), people(), convOfEvent(ev)) + " · " : "";
+}
+
+// Processor sources use conversation-local ids. Chat links and the timeline use platform ids.
+function platformTin(tin) {
+  return viewStep()?.tin_nen_tang?.[tin] || tin;
+}
+function platformSource(id) {
+  return id.replace(/^m[0-9]+/, platformTin);
+}
+function inputRecall(message) {
+  return message && C.recallInStep({ ...message, tin: platformTin(message.tin) }, S.index, S.moc);
+}
+
 function convOfEvent(ev) {
   return ev.hoi_thoai || C.convOfTin(S.ix, ev.tin);
 }
@@ -923,7 +939,7 @@ function renderDong() {
     return el("li", { class: `${c.re ? "re" : ""}${other ? " other" : ""}` }, el("button", { type: "button", class: `moc-item${on ? " on" : ""}`, "aria-current": on ? "true" : null,
       dataset: { moc: String(ev.moc), key: `moc-${ev.moc}` }, onclick: () => showMoc(ev.moc) },
     el("span", { class: "moc-n" }, el("span", {}, String(ev.moc)), c.rv ? icon("review") : null),
-    el("span", { class: "moc-text" }, el("span", { class: "moc-title" }, label.title),
+    el("span", { class: "moc-text" }, el("span", { class: "moc-title" }, conversationLabel(ev) + label.title),
       sub ? el("span", { class: "moc-sub" }, sub) : null,
       el("span", { class: "sts" },
         el("span", { class: `st ${st.code}` }, c.rv ? st.text.split(" · ").filter((t) => t !== "cần xét lại").join(" · ") : st.text),   // The mark and the lane already say it.
@@ -985,7 +1001,7 @@ function renderTimeline() {
   const events = eventsShown();
   const select = el("select", { id: "mocsel" }, events.map((ev) => {
     const label = C.eventLabel(ev, people(), convs());
-    return el("option", { value: String(ev.moc), selected: ev.moc === S.moc }, `Mốc ${ev.moc} · ${label.title}`);
+    return el("option", { value: String(ev.moc), selected: ev.moc === S.moc }, `Mốc ${ev.moc} · ${conversationLabel(ev)}${label.title}`);
   }));
   select.addEventListener("change", () => setMoc(Number(select.value)));
   replaceKeepingPlace($("mocsel"), select);
@@ -1015,7 +1031,7 @@ function renderHead() {
   const c = ev ? C.cells(ev, item) : null;
   const cut = C.cutShown(coreEvents(), C.cutAt(block));
   const status = el("div", { class: "insp-status", id: "istatus" },
-    el("div", { class: "insp-moc" }, el("b", {}, S.moc ? `Mốc ${S.moc}` : "—"), label ? ` · ${label.title}` : null),
+    el("div", { class: "insp-moc" }, el("b", {}, S.moc ? `Mốc ${S.moc}` : "—"), label ? ` · ${conversationLabel(ev)}${label.title}` : null),
     el("div", { class: "chips" },
       c && c.st === "xong" ? el("span", { class: `chip ${c.re ? "re" : "live"}` }, !c.re ? "Trực tiếp"
         : C.codeChanged(block) ? "Dựng lại · mã Core đã đổi" : `Dựng lại${cut !== null ? ` · chọn bản sau mốc ${cut}` : ""}`) : null,
@@ -1131,13 +1147,13 @@ const recallTag = (recall, parts) => el("div", { class: "sts" }, el("span", { cl
 
 function messageBlock(message, owner, i) {
   const key = `${owner}-${message.tin}-${i}`;
-  const recall = C.recallInStep(message, S.index, S.moc);
-  if (recall && !recall.kept) return el("li", { class: "msg" }, el("div", { class: "msg-head" }, el("b", {}, message.tin), goButton(message.tin, key)), recallTag(recall));
+  const recall = inputRecall(message);
+  if (recall && !recall.kept) return el("li", { class: "msg" }, el("div", { class: "msg-head" }, el("b", {}, message.tin), goButton(platformTin(message.tin), key)), recallTag(recall));
   return el("li", { class: "msg" },
     el("div", { class: "msg-head" }, el("b", {}, message.tin),
       el("span", { class: "muted" }, ` · ${message.nguoi_gui ? nameOf(message.nguoi_gui) : "người gửi ẩn"} · bản ${message.ban}`),
       message.su_kien ? el("span", { class: "mono small muted" }, ` · ${message.su_kien}${message.luc ? " · " + message.luc : ""}`) : null,
-      goButton(message.tin, key, undefined, message.ban)),
+      goButton(platformTin(message.tin), key, undefined, message.ban)),
     recall ? recallTag(recall, message.phan) : null,
     el("ul", { class: "parts" }, (message.phan || []).map((p) => partRow(message, p, owner))));
 }
@@ -1207,7 +1223,7 @@ function renderStep() {
     head.text ? el("p", {}, head.text) : null,
     step.loi ? el("p", { class: "mono small bad" }, step.loi) : null,
     step.xong_sau_bo_chon ? el("p", { class: "flag" }, `Kết quả về sau khi ${name} bị bỏ chọn. Chỉ thuộc ${name}, không đi tới nền tảng.`) : null,
-    step.can_xet_lai ? el("p", { class: "flag warn" }, icon("alert"), `Cần xét lại: kết quả dựa trên nguồn nay đã gỡ (${(step.an_sau_xu_ly || []).map((s) => C.sourceLabel(s, S.index, people())).join(", ")}). Phần đó đã gỡ khỏi bản ghi.`) : null,
+    step.can_xet_lai ? el("p", { class: "flag warn" }, icon("alert"), `Cần xét lại: kết quả dựa trên nguồn nay đã gỡ (${(step.an_sau_xu_ly || []).map((s) => C.sourceLabel(platformSource(s), S.index, people())).join(", ")}). Phần đó đã gỡ khỏi bản ghi.`) : null,
     laterRecall(step)));
   if (ev) out.append(...[affectedSection(ev)].filter(Boolean));
   if (step.trang_thai === "xong") {
@@ -1317,8 +1333,8 @@ function inputSection(step) {
     delivered ? el("div", { class: "sub" }, el("h4", {}, "Sự kiện được giao"), deliveredBody(delivered, history)) : null,
     makeFold(ui, `hist-${selected()}`, `Lịch sử được giao · ${history.length} tin${recalled ? ` · ${recalled} đã thu hồi` : ""}`, el("ol", { class: "msgs" }, history.map((m, i) => messageBlock(m, "input", i)))),
     fold(`why-${selected()}`, "Chi tiết thêm",
-      horizon ? el("p", { class: "small" }, `Sự kiện mới nhất được giao là p${horizon.moc} tại mốc ${step.moc} của nền tảng. Số thứ tự khi giao bỏ qua biên nhận.`) : null,
-      el("p", { class: "small muted" }, `Core xử lý mốc này khi phiên có ${input.so_su_kien_luc_xu_ly} sự kiện. Phần thiếu chỉ còn mã và loại.${step.can_xet_lai ? " Có nguồn bị gỡ sau đó, xem dòng Cần xét lại ở trên." : ""}`),
+      horizon ? el("p", { class: "small" }, `Sự kiện mới nhất được giao là p${horizon.moc} tại mốc ${step.moc} của nền tảng. Mỗi cuộc đánh số tin và bước riêng, bỏ qua biên nhận.`) : null,
+      el("p", { class: "small muted" }, `Đây là bước ${input.moc} trong cuộc này. Phần thiếu chỉ còn mã và loại.${step.can_xet_lai ? " Có nguồn bị gỡ sau đó, xem dòng Cần xét lại ở trên." : ""}`),
       step.che_do_xu_ly === "dung_lai" ? el("p", { class: "small muted" }, "Đầu vào dựng lại có thể khác điều có lúc sự kiện diễn ra. Hai bản khác nhau tại cùng mốc có thể do đầu vào khác, không chỉ do năng lực.") : null));
 }
 
@@ -1333,7 +1349,7 @@ function deliveredBody(ev, history) {
 // this same step, with its state first.
 function recalledBody(ev, history) {
   const message = history.find((m) => m.tin === ev.tin);
-  const recall = C.recallInStep(message, S.index, S.moc);
+  const recall = inputRecall(message);
   if (!recall) return null;
   return [recallTag(recall, message.phan), recall.kept
     ? [el("p", { class: "small muted" }, `Nội dung ${ev.tin} · bản ${message.ban}, lấy từ lịch sử được giao:`),
@@ -1349,12 +1365,12 @@ function usedSection(step) {
   const history = (step.dau_vao && step.dau_vao.lich_su) || [];
   const row = (source, text, hidden) => {
     const s = C.parseSource(source);
-    const recall = s ? C.recallInStep(history.find((m) => m.tin === s.tin), S.index, step.moc) : null;
+    const recall = s ? inputRecall(history.find((m) => m.tin === s.tin)) : null;
     return el("li", { class: `src${hidden ? " hidden" : ""}` },
-      el("span", { class: "src-name", title: source }, C.sourceLabel(source, S.index, people())),
+      el("span", { class: "src-name", title: source }, C.sourceLabel(platformSource(source), S.index, people())),
       el("span", { class: hidden ? "muted" : "quote-text" }, text),
       recall ? el("span", { class: "sts" }, el("span", { class: "st recall" }, `Đã thu hồi ở mốc ${recall.moc}`)) : null,
-      s ? goButton(s.tin, `src-${source}`, "Tới nguồn", s.ban) : null);
+      s ? goButton(platformTin(s.tin), `src-${source}`, "Tới nguồn", s.ban) : null);
   };
   const items = [...excerpts.map((t) => (t.an ? row(t.nguon, C.hiddenText(t.an), true) : row(t.nguon, t.doan || "", false))),
     ...extra.map((s) => row(s, "được thấy, không trích", false))];
@@ -1366,9 +1382,9 @@ function usedSection(step) {
 function gapSection(step) {
   const missing = step.thieu_nguon || [];
   const changed = (step.khac_luc_dau || []).filter((c) => c.ly_do === "da_sua_sau_moc" || c.ly_do === "thu_hoi_sau_moc" && !missing.some((m) => m.tin === c.tin));
-  const own = step.su_kien && step.su_kien.tin;
+  const own = step.dau_vao?.su_kien?.tin;
   const later = ((step.dau_vao && step.dau_vao.lich_su) || []).filter((m) => !m.thu_hoi && m.tin !== own)
-    .map((m) => ({ tin: m.tin, recall: C.recallAfter(S.index, m.tin, step.moc) })).filter((m) => m.recall && m.recall.kept);
+    .map((m) => ({ tin: m.tin, recall: C.recallAfter(S.index, platformTin(m.tin), step.moc) })).filter((m) => m.recall && m.recall.kept);
   const items = [
     ...missing.map((m) => el("li", {}, el("b", {}, `${m.tin} · ${m.loai === "chu" ? "chữ" : "tệp"} ${m.phan}`), ` — ${C.missingText(m.ly_do)}`)),
     ...changed.map((c) => el("li", {}, el("b", {}, c.tin), c.ly_do === "da_sua_sau_moc" ? ` — đã sửa sau mốc: bản tại mốc ${c.ban_tai_moc}, nay bản ${c.ban_hien_hanh}` : ` — ${C.missingText(c.ly_do)}`)),

@@ -72,7 +72,7 @@ class Compressed(Records):
         given, answered, step = {}, {}, TestProcessor.step
 
         def watch(processor, ctx):
-            key = ctx.su_kien["id"]
+            key = ctx.su_kien["hoi_thoai"], ctx.su_kien["id"]
             given[key] = dumps([ctx.su_kien, ctx.hoi_thoai, ctx.lich_su])
             result = step(processor, ctx)
             answered[key] = dumps(result)
@@ -89,7 +89,7 @@ class Compressed(Records):
             self.assertIsInstance(stored_input, bytes)
             self.assertIsInstance(stored_result, bytes)
             record = json.loads(text_of(stored_input))
-            key = record["su_kien"]["id"]
+            key = record["su_kien"]["hoi_thoai"], record["su_kien"]["id"]
             self.assertEqual(text_of(stored_input), dumps(record))       # The same canonical JSON as before.
             self.assertEqual(dumps([record["su_kien"], record["hoi_thoai"], record["lich_su"]]), given[key])
             self.assertEqual(text_of(stored_result), answered[key])

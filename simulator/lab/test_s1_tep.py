@@ -89,6 +89,14 @@ class ChangedAttachment(AttachmentBase):
         self.addCleanup(patch.stop)
         return answers
 
+    def test_only_the_conversation_with_bad_bytes_stops(self):
+        s = self.start()
+        self.send_and_change_before_the_read(s)
+        self.send(s, "C", "other", conv="hoi-thoai-2")
+        self.idle(s)
+        self.assertEqual(self.rows("SELECT moc,trang_thai FROM core_buoc WHERE phien=? AND moc>=3 ORDER BY moc",
+                                   s.id), [(3, "bo_do"), (4, "xong")])
+
     def test_a_processor_never_receives_changed_bytes(self):
         handed = self.handed()
         s = self.start()

@@ -169,7 +169,7 @@ class SelectionTest(Base):
         original = self.lab.runs.step_view(s, "thu-a", 3, True)
         self.select(s, "thu-b")
         self.caught_up(s, "thu-b")
-        self.assertEqual(self.holds.calls, [(core, k) for core in ("thu-a", "thu-b") for k in range(1, 4)])
+        self.assertCountEqual(self.holds.calls, [(core, k) for core in ("thu-a", "thu-b") for k in range(1, 4)])
         self.assertNotEqual(self.dau(s, "thu-a"), self.dau(s, "thu-b"))
         self.send(s, "B", "on B")
         self.caught_up(s, "thu-b")
@@ -265,8 +265,8 @@ class SelectionTest(Base):
             self.select(s, "thu-b")
             self.wait(lambda: not self.lab.runs.busy(s.id))
         records = self.lab.runs.decisions(s, "thu-b")["quyet_dinh"]
-        self.assertEqual([d["moc"] for d in records], [1, 2, 3, 4])
-        self.assertEqual([call.args[1]["su_kien"] for call in policy.call_args_list], ["p1", "p2", "p3", "p4"])
+        self.assertCountEqual([d["moc"] for d in records], [1, 2, 3, 4])
+        self.assertCountEqual([call.args[1]["su_kien"] for call in policy.call_args_list], ["p1", "p1", "p2", "p3"])
         for d in records:
             self.assertEqual((d["che_do_xu_ly"], d["quyet_dinh"], d["can_thiep"], d["phat_vao_chat"]),
                              ("dung_lai", "canh_bao", True, False))
@@ -334,7 +334,7 @@ class SelectionTest(Base):
         self.assertNotIn(("thu-a", m9), decided)
         self.send(s, "B", "Tin mười")
         self.caught_up(s, "thu-b")
-        self.wait(lambda: not any(t.is_alive() for (sid, c), t in self.lab.runs.threads.items() if c == "thu-a"))
+        self.wait(lambda: not any(t.is_alive() for (sid, c, conv), t in self.lab.runs.threads.items() if c == "thu-a"))
         self.assertNotIn(m9 + 1, self.rows(s, "thu-a"))
         self.assertIn(m9 + 1, self.rows(s, "thu-b"))
 
@@ -378,7 +378,7 @@ class SelectionTest(Base):
             self.assertIsNone(old["nen_tang"])
             self.assertEqual(self.lab.runs.step_view(s, "thu-a", 4)["che_do_xu_ly"], "dung_lai")
             decisions = self.lab.runs.decisions(s)["quyet_dinh"]
-            self.assertEqual([(d["core"], d["moc"]) for d in decisions if d["che_do_xu_ly"] == "truc_tiep"],
+            self.assertCountEqual([(d["core"], d["moc"]) for d in decisions if d["che_do_xu_ly"] == "truc_tiep"],
                              [("thu-a", 1), ("thu-a", 2), ("thu-b", 4), ("thu-a", 5)])
             self.assertNotIn(("thu-a", 3), [(d["core"], d["moc"]) for d in decisions])
             self.assertIn(("thu-a", 4, "dung_lai"), [(d["core"], d["moc"], d["che_do_xu_ly"]) for d in decisions])
@@ -417,7 +417,7 @@ class SelectionTest(Base):
             self.assertIsNone(retry["so_thieu"])
         self.caught_up(s, "thu-b")
         self.assertEqual(self.rows(s, "thu-b")[m5]["lan"], 2)
-        self.assertEqual([d["moc"] for d in self.lab.runs.decisions(s, "thu-b")["quyet_dinh"]],
+        self.assertCountEqual([d["moc"] for d in self.lab.runs.decisions(s, "thu-b")["quyet_dinh"]],
                          list(range(1, 11)))
 
 
@@ -491,8 +491,8 @@ class PermissionTest(Base):
         original = TestProcessor.step
 
         def capture(processor, ctx):
-            if ctx.moc >= 3:
-                observed[ctx.moc] = (ctx.su_kien, ctx.lich_su[0], ctx.doc_tep("m1", ctx.lich_su[0]["ban"], "f1"))
+            if ctx.moc >= 2:
+                observed[ctx.moc + 1] = (ctx.su_kien, ctx.lich_su[0], ctx.doc_tep("m1", ctx.lich_su[0]["ban"], "f1"))
             return original(processor, ctx)
 
         with mock.patch.object(TestProcessor, "step", capture):
@@ -512,8 +512,8 @@ class PermissionTest(Base):
                 self.assertNotIn("giu_noi_dung", message)
             else:
                 self.assertTrue(message["thu_hoi"] and message["giu_noi_dung"])
-                self.assertEqual(message["moc_thu_hoi"], 5)
-        self.assertEqual(observed[5][0]["moc_thu_hoi"], 5)
+                self.assertEqual(message["moc_thu_hoi"], 4)
+        self.assertEqual(observed[5][0]["moc_thu_hoi"], 4)
 
     def test_old_and_new_withdrawals_coexist_without_reopening_blocked_parts(self):
         s = self.create()
@@ -547,7 +547,7 @@ class PermissionTest(Base):
             old, mixed, other = step["dau_vao"]["lich_su"]
             self.assertFalse(old["giu_noi_dung"])
             self.assertNotIn("phan", old)
-            self.assertEqual([m["moc_thu_hoi"] for m in (old, mixed, other)], [4, 9, 10])
+            self.assertEqual([m["moc_thu_hoi"] for m in (old, mixed, other)], [3, 8, 9])
             self.assertEqual(self.lab.runs.preview(s, core, 10, "m2", "1", "f1")[1], PNG)
             for tin in ("m1", "m3"):
                 with self.assertRaises(Refused):
@@ -593,7 +593,7 @@ class PermissionTest(Base):
         observed = []
         get = Memory.get
         with self.lab.lock:
-            snapshots = {self.lab.runs.active[s.id, v]: v for v in versions}
+            snapshots = {self.lab.runs.active[s.id, v, H1]: v for v in versions}
             for memory in snapshots:
                 self.assertIn(self.sha_marker(), get(memory, key)["tom"])
                 memory.put("pending", "private", ["m1.v1.c1", "m2.v1.f1"])
@@ -618,7 +618,7 @@ class PermissionTest(Base):
             stored = self.rows(s, core)[8]
             self.assertEqual(stored["trang_thai"], "xong")
             self.assertNotIn(self.sha_marker(), stored["ket_qua"])
-            self.assertFalse(any(k in (key, "pending") for k, *_ in self.memory(s, core)))
+            self.assertFalse(any(k.removeprefix(H1 + ":") in (key, "pending") for k, *_ in self.memory(s, core)))
             with self.lab.lock:
                 shown = self.lab.runs.step_view(s, core, 8, with_input=True)
             self.assertTrue(shown["can_xet_lai"])
@@ -638,7 +638,7 @@ class PermissionTest(Base):
         with self.lab.lock:
             legacy_access.permission(s, "B", "m2", True, "grant", phan="f1")
             self.lab.runs.after_change(s)
-            memory = self.lab.runs.active[s.id, "thu-b"]
+            memory = self.lab.runs.active[s.id, "thu-b", H1]
             self.assertIsNone(memory.get("dan_xuat:m2.v1.f1"))
         self.holds.release("thu-b", 8)
         self.caught_up(s, "thu-b")
@@ -682,7 +682,7 @@ class PermissionTest(Base):
 
         def fail_after_read(processor, ctx):
             result = step(processor, ctx)
-            if processor.ma == "thu-b" and ctx.moc == 4:
+            if processor.ma == "thu-b" and ctx.moc == 3:
                 read.set()
                 resume.wait(5)
                 raise RuntimeError("test failure after read")
@@ -693,7 +693,7 @@ class PermissionTest(Base):
             try:
                 self.assertTrue(read.wait(5))
                 with self.lab.lock:
-                    memory = self.lab.runs.active[s.id, "thu-b"]
+                    memory = self.lab.runs.active[s.id, "thu-b", H1]
                     self.assertEqual(memory.files[0]["ket_qua"], "ok")
                 self.revoke(s, "B", "m2", "f1")
                 self.assertEqual(memory.files, [])
@@ -864,7 +864,7 @@ class RestartTest(Base):
                 "SELECT doc_nho, doc_tep FROM core_buoc WHERE moc=5").fetchall(), [("{}", "[]")] * 2)
         self.send(restored, "A", "after upgrade")
         self.caught_up(restored, "thu-b")
-        self.assertEqual([d["moc"] for d in self.lab.runs.decisions(restored, "thu-b")["quyet_dinh"]], [6, 7])
+        self.assertCountEqual([d["moc"] for d in self.lab.runs.decisions(restored, "thu-b")["quyet_dinh"]], [6, 7])
 
     def test_resumes_after_restart_without_any_request(self):
         s = self.create()
@@ -1490,7 +1490,7 @@ class HttpTest(HttpBase):
                 self.assertEqual(self.call("POST", base + "/core", {"ma": core, "ma_yeu_cau": "b"})[0], 200)
             prefix = base + "/core/" + core
             for _ in range(300):
-                if self.call("GET", prefix + "/moc/4")[1]["trang_thai"] == "xong":
+                if all(row["trang_thai"] == "xong" for row in self.call("GET", prefix + "/buoc")[1]["buoc"]):
                     break
                 time.sleep(.01)
             steps = self.checked(self.request("GET", prefix + "/buoc"), 4)["buoc"]
@@ -1501,7 +1501,7 @@ class HttpTest(HttpBase):
                 self.assertEqual([p["ma"] for p in event["phan"]], codes)
                 self.assertEqual(event["phan"][3]["nguon"], "ghi_am")
                 self.assertEqual(step["thieu_nguon"], [])
-                self.assertEqual([r["doan"] for r in step["ket_qua"]["trich"]], expected * (k - 2))
+                self.assertEqual([r["doan"] for r in step["ket_qua"]["trich"]], expected)
                 self.assertEqual([(r["phan"], r["ket_qua"]) for r in step["doc_tep"]], [(c, "ok") for c in codes[1:]])
 
     def test_withdrawal_retains_original_files_for_inspector_only(self):
@@ -1543,8 +1543,8 @@ class HttpTest(HttpBase):
         original = TestProcessor.step
 
         def capture(processor, ctx):
-            if processor.ma == "thu-b" and ctx.moc >= 5:
-                observed[ctx.moc] = [ctx.doc_tep("m1", 1, f"f{n}") for n in range(1, 5)]
+            if processor.ma == "thu-b" and ctx.moc >= 4:
+                observed[ctx.moc + 1] = [ctx.doc_tep("m1", 1, f"f{n}") for n in range(1, 5)]
             return original(processor, ctx)
 
         with mock.patch.object(TestProcessor, "step", capture):
@@ -1557,8 +1557,10 @@ class HttpTest(HttpBase):
         current = self.call("GET", "/api/inspect/" + created["id"] + "/safeguard/xem")[1]["xem"]
         status = {"thu_hoi": True, "moc_thu_hoi": 5, "giu_noi_dung": True}
         step = self.finished(base, 5)
-        for obj in (index["moc"][4], index["theo_tin"]["m1"][-1], rows[4], current[0], step["su_kien"],
-                    step["dau_vao"]["su_kien"], self.finished(base, 6)["dau_vao"]["lich_su"][0]):
+        for obj in (index["moc"][4], index["theo_tin"]["m1"][-1], rows[4], current[0], step["su_kien"]):
+            self.assertEqual({key: obj[key] for key in status}, status)
+        status["moc_thu_hoi"] = 4   # The other opening is not a processor event here.
+        for obj in (step["dau_vao"]["su_kien"], self.finished(base, 6)["dau_vao"]["lich_su"][0]):
             self.assertEqual({key: obj[key] for key in status}, status)
         for k in (3, 4, 5, 6):
             step = self.finished(base, k)
@@ -1606,7 +1608,7 @@ class HttpTest(HttpBase):
         self.assertEqual(self.call("GET", ledger, operator=False)[0], 403)
         self.checked(self.request("GET", base + "/nen_tang?core=unknown"), 10, 404)
         rows = self.checked(self.request("GET", ledger), 10)["quyet_dinh"]
-        self.assertEqual([d["moc"] for d in rows], list(range(1, 11)))
+        self.assertCountEqual([d["moc"] for d in rows], list(range(1, 11)))
         self.assertTrue(all(d["core"] == "thu-b" and d["che_do_xu_ly"] == "dung_lai" for d in rows))
         self.assertTrue(all(not d["can_thiep"] and not d["phat_vao_chat"] for d in rows))
         self.assertEqual(self.finished(base, 4)["doc_tep"][0]["ket_qua"], "ok")

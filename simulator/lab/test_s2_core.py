@@ -51,7 +51,7 @@ class Stopped(Base):
                                                         if e["loai"] in CORE_KINDS])
         self.assertEqual({status for _, status in done}, {"xong"})
         decided = [moc for (moc,) in self.rows("SELECT moc FROM nen_tang_quyet_dinh WHERE phien=? ORDER BY so", s.id)]
-        self.assertEqual(decided, [moc for moc, _ in done])
+        self.assertCountEqual(decided, [moc for moc, _ in done])
 
     def check_recovers(self, s, break_it, mend, calls_once=True):
         with self.lab.lock:

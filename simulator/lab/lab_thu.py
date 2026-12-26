@@ -12,16 +12,10 @@ NOTE = "Bộ thử chỉ kiểm đường dữ liệu. Không đánh giá dấu 
 
 
 class TestProcessor:
-    def __init__(self, ma: str, dau: str, hooks: dict | None = None):
-        self.ma, self.dau, self.hooks = ma, dau, hooks or {}
+    def __init__(self, ma: str, dau: str):
+        self.ma, self.dau = ma, dau
 
     def step(self, ctx) -> dict:
-        before = self.hooks.get("truoc_buoc")
-        if before:
-            before(self.ma, ctx.moc)
-        fail = self.hooks.get("loi_tai")
-        if fail and fail(self.ma, ctx.moc):
-            raise RuntimeError("lỗi giả lập của bộ thử")
         seen, used = [], []
         for message in ctx.lich_su:
             for part in message.get("phan", []):

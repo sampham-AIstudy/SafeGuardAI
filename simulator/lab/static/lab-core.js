@@ -329,7 +329,7 @@ const LabCore = (() => {
           text: why + " Lab không lấy kết quả của bản khác để thế vào." };
       }
       case "dang_xu_ly": return { tone: "wait", title: "Đang xử lý", text: `${name} đang xử lý mốc này${s.lan > 1 ? ` (lần ${s.lan})` : ""}.` };
-      case "loi": return { tone: "bad", title: `Lỗi${s.lan > 1 ? ` · lần ${s.lan}` : ""}`, text: `${name} gặp lỗi tại mốc này. Các mốc sau dừng lại. Chọn lại ${name} để thử lại.` };
+      case "loi": return { tone: "bad", title: `Lỗi${s.lan > 1 ? ` · lần ${s.lan}` : ""}`, text: `${name} gặp lỗi tại mốc này. Các mốc sau của cuộc này tạm dừng. Chọn lại ${name} để thử lại.` };
       case "xong": {
         const rebuilt = s.che_do_xu_ly === "dung_lai";
         const title = rebuilt ? "Dựng lại" : "Trực tiếp";

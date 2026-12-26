@@ -89,16 +89,17 @@ def two_people(edited):
 
 
 def three_people(edited):
-    story = Expected((H1, "AB", "A"), (H2, "AC", "AC"))
+    story = Expected((H1, "AB", "A"))
+    other = Expected((H2, "AC", "AC"))
     story.send(H1, "B", text(FIRST if edited else FINAL), IMAGE)
-    story.send(H2, "C", text("Phiếu của em đây"), SHEET)
+    other.send(H2, "C", text("Phiếu của em đây"), SHEET)
     story.send(H1, "A", text("Chị nhận rồi"), tra_loi={"tin": "m1", "ban": 1})
-    story.send(H1, "A", SHEET, chuyen_tiep={"tin": "m2", "ban": 1, "tac_gia": "C"})
+    story.send(H1, "A", SHEET)
     if edited:
         story.edit("m1", text(FINAL), IMAGE)
     story.withdraw("m1")
     story.send(H1, "B", text("Chị xem giúp em"))
-    return story.steps
+    return story.steps + other.steps
 
 
 TWO_ACTIONS = [
@@ -177,6 +178,7 @@ class CoreInputTest(HttpBase):
     def assert_inputs(self, sid, core, expected):
         with self.lab.lock:
             got = copy.deepcopy(self.seen[self.lab.runs._run(sid, core)["dau"]])
+        got.sort(key=lambda item: item["su_kien"]["hoi_thoai"])
         self.assertEqual([item["moc"] for item in got], [item["moc"] for item in expected])
         times = {}
         for item, want in zip(got, expected):
@@ -186,9 +188,9 @@ class CoreInputTest(HttpBase):
                     self.assertNotIn("luc", event)
                 else:
                     self.assertRegex(event.get("luc", ""), CLOCK)
-                    times[event["id"]] = event.pop("luc")
+                    times[event["hoi_thoai"], event["id"]] = event.pop("luc")
                 for entry in item["lich_su"]:   # A version keeps the minute of the event that delivered it.
-                    self.assertEqual(entry.pop("luc", None), times.get(entry["su_kien"]))
+                    self.assertEqual(entry.pop("luc", None), times.get((entry["hoi_thoai"], entry["su_kien"])))
                 files = {f"{m['tin']}.v{m['ban']}.{p['ma']}": p["tai_san"]
                          for m in want["lich_su"] for p in m["phan"] if p["loai"] == "tep"}
                 self.assertEqual(item, {**want, "tep": files})

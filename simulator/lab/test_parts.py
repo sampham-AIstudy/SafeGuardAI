@@ -80,13 +80,17 @@ class PartIdentity(Base):
         self.caught_up(s, "thu-a")
         with self.lab.lock:
             view = self.lab.runs.step_view(s, "thu-a", 5, True)
-            self.assertEqual(view["ket_qua"]["nguon_thay"], ["m1.v1.f1", "m2.v1.f2"])
+            self.assertEqual(view["ket_qua"]["nguon_thay"], ["m1.v1.f1"])
+            copy = self.lab.runs.step_view(s, "thu-a", 4, True)
+            self.assertNotIn("chuyen_tiep", copy["dau_vao"]["su_kien"])
+            self.assertEqual(copy["ket_qua"]["nguon_thay"], ["m1.v1.f2"])
+            self.assertEqual(self.lab.runs.preview(s, "thu-a", 4, "m1", "1", "f2")[1], FILES[1]["du_lieu"])
             self.assertEqual(s.fetch(SAFEGUARD, None, "m2", "f2", "test")[1], FILES[1]["du_lieu"])
         self.revoke(s, "A", "m2", "f2")
         self.caught_up(s, "thu-a")
         with self.lab.lock:
             view = self.lab.runs.step_view(s, "thu-a", 6, True)
-            self.assertEqual(view["ket_qua"]["nguon_thay"], ["m1.v1.f1"])
+            self.assertEqual(view["ket_qua"]["nguon_thay"], [])
 
     def test_regrant_cannot_resurrect_an_inflight_result_after_read(self):
         s = self.create()
@@ -96,7 +100,7 @@ class PartIdentity(Base):
 
         def pause(processor, ctx):
             result = step(processor, ctx)
-            if ctx.moc == 3 and marker in json.dumps(result):
+            if ctx.moc == 2 and marker in json.dumps(result):
                 ready.set()
                 release.wait(10)
             return result

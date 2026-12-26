@@ -606,7 +606,8 @@ class ProcessorInput(HttpBase):
         second = self.opened(raw, "all")
         self.assertEqual(self.call("POST", ROOT + second + "/phat", {"buoc": 0, "het": True})[0], 200)
         self.wait_for(count)
-        self.assertEqual(self.inputs, one)
+        by_chat = lambda row: row[1]["hoi_thoai"]
+        self.assertEqual(sorted(self.inputs, key=by_chat), sorted(one, key=by_chat))
         for hidden in ("tên-riêng", "Mẫu", "kichban", "lab-scenario"):
             self.assertNotIn(hidden, str(one))
 
