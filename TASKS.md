@@ -2,7 +2,7 @@
 
 Cập nhật: 26/12/2026, Research Lead. Đây là nơi duy nhất giữ các vấn đề chưa xử lý để làm dần (#10071). [Trạng thái](STATES.md) chỉ ghi việc đang làm và giới hạn đang có hiệu lực.
 
-**Đợt sửa lỗi Messages (#10113) đã xong.** Chủ dự án đã thử bản đầu của `M9` và `M10`, chưa thấy chỗ nào chưa ổn (#10331). `M16`, `M17` và `M18` (#10331) cũng đã xong, chủ dự án thử và thấy ổn (#10402). Năm việc nặng của phần nền Sessions là `S1`, `S2`, `S3`, `T1`, `T2` (#10405) đã xong ở `4d522e1`, Reviewer chấp nhận (#10441). **Phần nền đã khép ở `e43d7c8` cho giai đoạn chưa có Core** (#10450), Reviewer chấp nhận (#10470). Còn `N3` chờ chủ dự án, `S15` làm trước khi nối Core, `S16` và `T6` là việc nhẹ. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
+**Đợt sửa lỗi Messages (#10113) đã xong.** Chủ dự án đã thử bản đầu của `M9` và `M10`, chưa thấy chỗ nào chưa ổn (#10331). `M16`, `M17` và `M18` (#10331) cũng đã xong, chủ dự án thử và thấy ổn (#10402). Năm việc nặng của phần nền Sessions là `S1`, `S2`, `S3`, `T1`, `T2` (#10405) đã xong ở `4d522e1`, Reviewer chấp nhận (#10441). **Phần nền đã khép ở `e43d7c8` cho giai đoạn chưa có Core** (#10450), Reviewer chấp nhận (#10470). Trước khi nối Core còn `N3` (chủ dự án chọn tách riêng, #10474) và `S15`, `S16` và `T6` là việc nhẹ. Các việc khác chưa được giao. Có tên trong danh sách không có nghĩa là được phép làm. Chủ dự án chọn việc, rồi Lead mới giao.
 
 ## Cách dùng
 
@@ -43,7 +43,7 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Messages | [M1](docs/audit-2026-12-24.md#m1) | Màn hình ghi "Được bảo vệ" kèm hình khiên khi chưa có Core | Nặng | Không | Xong (`bed8f94`, `879df6c`) |
 | Messages | [M2](docs/audit-2026-12-24.md#m2) | "Chưa có cảnh báo cho bạn" dùng chung cho ba tình huống | Nặng | Không | Xong (`bed8f94`, `879df6c`) |
 | Messages | [M3](docs/audit-2026-12-24.md#m3) | Thẻ cảnh báo có thể giữ lại câu đã thu hồi | Nặng* | Không | Xong (`201a137`, `ba66da7`) |
-| Messages | [M4](docs/audit-2026-12-24.md#m4) | Thu hồi một tin làm mọi thẻ trong cùng cuộc trò chuyện thành lời chung chung | Nặng* | Không | Chờ `C1` và `C2`. Đã sửa phần làm được lúc này (`201a137`, `ba66da7`) |
+| Messages | [M4](docs/audit-2026-12-24.md#m4) | Thu hồi một tin có thể làm thẻ cảnh báo khác mất lý do cụ thể | Nặng* | Không | Chờ `C1` và `C2`. Đã sửa phần làm được lúc này (`201a137`, `ba66da7`) |
 | Messages | [M5](docs/audit-2026-12-24.md#m5) | Tải lại trang làm mất chữ đang gõ | Vừa | Không | Xong (`a92c683`, `0a4c83b`) |
 | Messages | [M6](docs/audit-2026-12-24.md#m6) | Tin mới đến mà không thấy trên màn hình nhỏ | Vừa | Không | Xong (`de06674`) |
 | Messages | [M7](docs/audit-2026-12-24.md#m7) | Ô sửa tin cuối bị khuất một phần | Nhẹ | Không | Xong (`de06674`), còn trường hợp ở `M12` |
@@ -60,13 +60,13 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Messages | [M9](docs/audit-2026-12-24.md#m9) | Chưa soạn sẵn, phát lại, nhân bản hay đặt giờ cho một tình huống | Thiếu | Không | Xong bản đầu (`78e94bf`, `2130a64`, `10e5e4b`, `d66083a`), phần còn lại ở `M18` |
 | Messages | [M18](docs/audit-2026-12-24.md#m18) | Tệp hội thoại chưa có ảnh, ghi âm, ba người và tự chạy | Thiếu | `M16`, `M17` | Xong (`81b21af`, `57cda2f`, #10377, #10393), chủ dự án thử và thấy ổn (#10402) |
 | Messages | [M19](docs/audit-2026-12-24.md#m19) | Các giới hạn hiếm gặp khi lưu và diễn tệp | Nhẹ | Không | Chờ |
-| Inspector | [I3](docs/audit-2026-12-24.md#i3) | Có loại lỗi của Core không hiện ở Inspector | Vừa | Không | Chờ |
+| Inspector | [I3](docs/audit-2026-12-24.md#i3) | Core dừng vì lỗi thì thẻ của mốc lỗi vẫn ghi "Đang xử lý", không nêu lý do | Vừa | Không | Chờ |
 | Inspector | [I6](docs/audit-2026-12-24.md#i6) | Còn từ khó hiểu | Nhẹ | Không | Chờ |
 | Inspector | [I7](docs/audit-2026-12-24.md#i7) | Các lỗi hiển thị nhỏ đã biết từ trước | Nhẹ | Không | Chờ |
 | Inspector | [I1](docs/audit-2026-12-24.md#i1) | Chưa có chỗ hiện nhận định có cấu trúc | Thiếu | C1 | Chờ |
-| Inspector | [I2](docs/audit-2026-12-24.md#i2) | Chưa hiện số giây, mô hình, nhà cung cấp, chi phí | Thiếu | Không | Chờ |
+| Inspector | [I2](docs/audit-2026-12-24.md#i2) | Chưa hiện số giây, mô hình, nhà cung cấp, chi phí | Thiếu | Không, riêng mô hình và chi phí chờ `C1` | Chờ |
 | Inspector | [I4](docs/audit-2026-12-24.md#i4) | Không mở được Inspector ở chế độ thường | Thiếu | Có bản Core đầu tiên | Chờ |
-| Inspector | [I5](docs/audit-2026-12-24.md#i5) | Chưa so được hai bản Core cạnh nhau, chưa có chỗ ghi câu hỏi của thí nghiệm | Thiếu | Không | Chờ |
+| Inspector | [I5](docs/audit-2026-12-24.md#i5) | Chưa so được hai bản Core cạnh nhau, chưa có chỗ ghi câu hỏi của thí nghiệm | Thiếu | Không, riêng so nhận định chờ `C1` | Chờ |
 | Messages và Inspector | [T3](docs/audit-2026-12-24.md#t3) | Bài kiểm không phát hiện khi thẻ cảnh báo bị ẩn hoặc Inspector mất mục "Thiếu và khác lúc đầu" | Vừa* | Không | Chờ |
 | Phần nền | [S1](docs/audit-2026-12-24.md#s1) | Dữ liệu phiên đã lệch nhưng vẫn phân tích tiếp | Nặng | Không | Xong (`b051f2b`, `bd0c465`, `7763a1c`, #10441) |
 | Phần nền | [S2](docs/audit-2026-12-24.md#s2) | Một lần ghi hỏng làm đồng hồ của mọi phiên đứng lại | Nặng | Không | Xong (`7775c2a`, `b4d38ce`, `e30130c`, `d841760`, #10441) |
@@ -78,7 +78,7 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Phần nền | [S6](docs/audit-2026-12-24.md#s6) | Báo thu hồi thành công dù tin chưa thu hồi | Vừa | Không | Xong (`579ce7f`, `87f1a89`, #10470) |
 | Phần nền | [S7](docs/audit-2026-12-24.md#s7) | Có thể để lại phiên tạo dở | Vừa* | Không | Xong: không tái hiện được, đã thêm bài kiểm (`36dd0f5`, #10470) |
 | Phần nền | [S8](docs/audit-2026-12-24.md#s8) | Sửa mã Core mà quên đổi mã bản thì có thể dùng lại bộ nhớ cũ | Vừa* | Không | Xong (`cfe0d14`, #10470) |
-| Phần nền | [N3](docs/audit-2026-12-24.md#n3) | Hai cuộc trong một phiên dùng chung lịch sử, khác với định hướng Core | Vừa* | Chủ dự án xác nhận chủ ý | Chờ chủ dự án xác nhận |
+| Phần nền | [N3](docs/audit-2026-12-24.md#n3) | Core nhận chung hai cuộc trò chuyện trong một phiên, cần tách riêng từng cuộc | Vừa* | Xong trước khi nối Core vào phiên ba người | Đã chọn: tách riêng (#10474), chưa bắt đầu |
 | Phần nền | [S10](docs/audit-2026-12-24.md#s10) | Core dừng mà không báo rõ khi hai phiên dùng chung một tệp đính kèm | Vừa* | Xong trước khi nối Core | Xong (`951a569`, #10470) |
 | Phần nền | [S11](docs/audit-2026-12-24.md#s11) | Nơi lưu phình nhanh khi có Core | Vừa* | Xong trước khi nối Core | Xong (`e054cce`, #10470) |
 | Phần nền | [S12](docs/audit-2026-12-24.md#s12) | Mất điện đột ngột có thể mất vài tin cuối đã báo "Đã gửi" | Vừa* | Chủ dự án chọn cách ghi | Xong (`15ade02`, #10470) |
@@ -109,7 +109,7 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | [E12](docs/audit-2026-12-24.md#e12) | Quyền dùng SP-DocVQA chưa xác minh đầy đủ | Vừa* | Chủ dự án quyết nếu phải đăng ký | Chờ |
 | [E14](docs/audit-2026-12-24.md#e14) | Mốc đếm từ chưa chạy lại được từ dự án | Vừa* | Không | Chờ |
 | [E6](docs/audit-2026-12-24.md#e6) | Báo cáo chấm khó hiểu với người ngoài | Nhẹ* | Không | Chờ |
-| [E7](docs/audit-2026-12-24.md#e7) | Không ghi tổng CPU và đỉnh GPU dù mã có thu | Nhẹ | Không | Chờ |
+| [E7](docs/audit-2026-12-24.md#e7) | Không ghi tổng CPU cả lượt, chưa đo đỉnh GPU | Nhẹ | Không | Chờ |
 | [E10](docs/audit-2026-12-24.md#e10) | Chưa đo được trên hội thoại tiếng Việt | Thiếu | Chủ dự án quyết việc thử 6 cặp hội thoại (#9947) | Chờ |
 | [E11](docs/audit-2026-12-24.md#e11) | Thiếu dữ liệu cho nhiều kiểu lừa | Thiếu | Không | Chờ |
 | [E13](docs/audit-2026-12-24.md#e13) | Suy luận tự chủ chưa có phép đo nào | Thiếu | Không | Chờ |

@@ -6,10 +6,12 @@ Cập nhật: 26/12/2026, Research Lead. Trang này chỉ ghi việc đang làm 
 
 Messages đã xong đến `M18` ở `57cda2f` cho giai đoạn chưa có Core (#10402). Còn mở: `M4` chờ thiết kế thẻ của Core. `M12` và `M15` bỏ qua theo quyết định của chủ dự án (#10185). Các việc khác nằm ở [danh sách việc](TASKS.md) và chưa được giao.
 
-**Phần nền của Sessions đã khép ở `e43d7c8`** cho giai đoạn chưa có Core (#10450), Reviewer chấp nhận (#10470). Còn chờ chủ dự án:
+**Phần nền của Sessions đã khép ở `e43d7c8`** cho giai đoạn chưa có Core (#10450), Reviewer chấp nhận (#10470). Chủ dự án đã quyết hai việc ở #10474, **cả hai chưa bắt đầu** vì chủ dự án muốn xem tình trạng các thành phần trước:
 
-- Có chuyển Sessions chính từ `4d522e1` sang `e43d7c8` không. Phải sao lưu kho trước, vì bản cũ không mở được phiên có bản ghi nén.
-- `N3`: Core có được xem cả hai cuộc trò chuyện của một người cùng lúc không.
+- Chuyển Sessions chính từ `4d522e1` sang `e43d7c8`. Phải sao lưu kho trước, vì bản cũ không mở được phiên có bản ghi nén.
+- `N3`: Core xét riêng từng cuộc trò chuyện. Hiện mã vẫn giao chung cả hai cuộc.
+
+Sessions ở cổng 8782 và 8781 đang tắt (kiểm ngày 26/12).
 
 `S15` phải làm trước khi nối Core. `S16` và `T6` là việc nhẹ, chưa giao.
 

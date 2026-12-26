@@ -226,7 +226,6 @@ Nếu báo thư mục đã có thì chưa có gì được chép. Đổi `sao-lu
 - **Chưa có Core.** Sessions chưa cho biết gì về khả năng nhận ra lừa đảo.
 - **Thẻ cảnh báo chưa từng hiện từ Core thật.** Khi thu hồi một tin gửi trước thẻ, thẻ vẫn ở lại nhưng có thể đổi sang lời chung và mất lý do cụ thể, kể cả khi tin đó không liên quan ([M4](../audit-2026-12-24.md#m4)). Ngược lại, lời diễn giải vẫn có thể để lộ ý của tin đã thu hồi, ví dụ "năm triệu" viết thành "5 triệu" ([M3](../audit-2026-12-24.md#m3)).
 - **Lỗi nhẹ còn lại:**
-  - Phiên rất dài mở lại thì dải mốc đứng ở mốc 1.
   - Mạng chậm thì nguồn trong Inspector đôi lúc bị ẩn.
   - Vài kiểu hỏng dữ liệu hiếm gặp chỉ hiện "Máy chủ gặp lỗi" ở riêng phiên đó.
   - Cửa sổ hẹp dưới khoảng 1.160 px (tên phiên rất dài: 1.265 px) thì nút **Lưu thành tệp** có thể rớt hàng.
