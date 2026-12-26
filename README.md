@@ -17,17 +17,58 @@ Safeguard nghiên cứu cách nhận ra dấu hiệu lừa đảo khi cuộc tr�
 
 `Lab` là phòng thí nghiệm để phát triển và kiểm chứng `Core`. `Core` là phần trí tuệ được thí nghiệm (#10036).
 
+Khung lồng nhau là phân cấp, mũi tên là đường đi của dữ liệu.
+
 ```mermaid
-flowchart TD
-    C[Core: thứ được thí nghiệm] --> S
-    C --> E
-    subgraph L[Lab: phòng thí nghiệm]
-        S[Sessions: môi trường mô phỏng]
-        S --> M[Messages: tạo tình huống]
-        S --> I[Inspector: quan sát Core]
-        E[Evaluations: đo năng lực bằng benchmark]
+flowchart TB
+    U(["Người dùng Lab"])
+
+    subgraph P["SAFEGUARD"]
+        subgraph L["LAB · phòng thí nghiệm"]
+            subgraph S["SESSIONS · mô phỏng"]
+                M["Messages<br/>tạo tình huống"]
+                N["Phần nền<br/>lưu và chuyển tin"]
+                I["Inspector<br/>quan sát Core"]
+                Q["Quy tắc cảnh báo<br/>khi nào lên tiếng"]
+            end
+            subgraph E["EVALUATIONS · đo điểm"]
+                B["Bộ đề<br/>câu hỏi và đáp án"]
+                G["Máy chấm<br/>đưa đề, chấm điểm"]
+                R["Báo cáo điểm"]
+            end
+        end
+        C["CORE · vật thí nghiệm<br/>đọc hiểu và nhận định"]
     end
+
+    U -->|đóng vai, nhắn tin| M
+    M -->|tin nhắn| N
+    N -.->|từng tin| C
+    C -.->|nhận định| N
+    N -->|từng bước xử lý| I
+    N -.->|nhận định| Q
+    Q -.->|thẻ cảnh báo| M
+    B -->|đề và đáp án| G
+    G -.->|chỉ đưa đề| C
+    C -.->|câu trả lời| G
+    G -->|điểm| R
+    I -->|xem Core nghĩ gì| U
+    R -->|xem Core giỏi đến đâu| U
+
+    classDef xanh fill:#2e7d32,color:#ffffff,stroke:#1b5e20
+    classDef vang fill:#f9a825,color:#000000,stroke:#c17900
+    classDef do fill:#c62828,color:#ffffff,stroke:#8e0000
+    classDef xam fill:#616161,color:#ffffff,stroke:#373737
+    class M xanh
+    class N,I,B,R vang
+    class G do
+    class C,Q xam
 ```
+
+🟩 Dùng được · 🟨 Còn việc · 🟥 Có lỗi nặng · ⬜ Chưa có (ô xám) · Nét đứt: chưa chạy với Core thật
+
+Màu theo tình trạng ngày 26/12/2026. Chi tiết từng việc ở [danh sách việc](TASKS.md).
+
+Xem từng phần: [Sessions](docs/lab/README.md#các-phần-của-sessions) · [Evaluations](docs/evaluation/README.md#đường-đi-từ-bộ-đề-đến-điểm) · [Core](docs/core/README.md#hình-dung-hiện-tại)
 
 | Phần | Trách nhiệm | Cần phân biệt |
 |---|---|---|
@@ -35,6 +76,8 @@ flowchart TD
 | **Lab › Sessions** | Mô phỏng nền tảng nhắn tin. Quản lý tin, phiên bản và phần đính kèm. Quyết định có cảnh báo không, cảnh báo ai và lúc nào. | Phiên chạy đẹp chưa chứng minh năng lực. Đã phát lệnh, thẻ đã hiện, người dùng đã đọc và đã tránh thiệt hại là bốn điều khác nhau. |
 | **Sessions › Messages** | Tạo tình huống: đóng vai, nhắn, sửa, thu hồi. Màn hình hiện ghi là "Chat". | Tình huống là hư cấu, không cho biết tần suất ngoài đời. |
 | **Sessions › Inspector** | Cho thấy Core đã nhận gì, trả gì và dựa vào đâu, tại từng mốc. | Chỉ hiện điều hệ thống ghi lại, không phải mọi điều diễn ra trong mô hình. |
+| **Sessions › Phần nền** | Chạy ngầm: lưu tin, đưa từng tin cho Core, giữ kết quả từng bước. | Không có màn hình riêng. |
+| **Sessions › Quy tắc cảnh báo**, chưa có | Đổi nhận định của Core thành cảnh báo: có lên tiếng không, với ai, lúc nào. | Hiện luôn trả "không cảnh báo". Core chỉ nhận định, không tự cảnh báo. |
 | **Lab › Evaluations** | Mục tiêu là đo Core trên các benchmark đáng tin và phù hợp với điều cần đo. Không gửi đáp án cho hệ được chấm, cố định bài, chấm và so với cách làm đơn giản. | Mười bộ đang nối chưa bộ nào đủ cả hai điều đó cho việc nhận ra lừa đảo. [Bài đo kỹ năng](docs/evaluation/README.md) chưa chứng minh hệ tự nhận ra nguy cơ trong hội thoại. |
 
 Cùng một bản Core phải chạy được ở cả Sessions và Evaluations. Hiện hai bên chưa dùng chung đầu vào.

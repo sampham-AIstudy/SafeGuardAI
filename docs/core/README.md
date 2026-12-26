@@ -10,6 +10,41 @@ Core là phần trí tuệ được thí nghiệm trong Lab. Nó đọc hiểu c
 
 Các Core V1 đến V4.1 đã loại khỏi hướng phát triển và rời kho. Các hướng thực nghiệm cũ, #8144 và M4 đã dừng. Cần tra lại thì xem [khôi phục hồ sơ cũ](../archive.md).
 
+## Hình dung hiện tại
+
+Chưa có mã. Cách chia bên trong vẫn là giả thuyết, chưa kiểm chứng. Lý do và các phương án còn mở nằm ở [định hướng Core](direction.md).
+
+```mermaid
+flowchart TB
+    V["Tin mới và lịch sử<br/>của riêng một cuộc"]
+
+    subgraph C["CORE"]
+        T1["Tầng nhanh<br/>nhận ra tin nào liên quan nhau"]
+        W[("Mạng liên kết<br/>giữa các tin")]
+        T2["Tầng sâu<br/>suy luận, tìm phản chứng"]
+        K["Nhận định<br/>căn cứ, phản chứng, điều chưa rõ"]
+    end
+
+    O1["Sessions"]
+    O2["Máy chấm"]
+
+    V -.-> T1
+    T1 -.-> W
+    W -.-> T2
+    V -.->|đọc lại tin gốc| T2
+    T2 -.->|đề nghị xét lại liên kết| T1
+    T2 -.-> K
+    K -.-> O1
+    K -.-> O2
+
+    classDef xam fill:#616161,color:#ffffff,stroke:#373737
+    classDef khung fill:#1565c0,color:#ffffff,stroke:#0d3c75
+    class T1,W,T2,K xam
+    class V,O1,O2 khung
+```
+
+Core nhận riêng từng cuộc trò chuyện (#10474). Ô xám là phần chưa có.
+
 ## Giới hạn dịch vụ và mô hình
 
 - Jev tắt. Không dùng Google AI Studio miễn phí.

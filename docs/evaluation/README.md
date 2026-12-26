@@ -4,6 +4,54 @@ Evaluations là phần của Lab dùng benchmark để đo năng lực Core. Qua
 
 **Chưa biết Safeguard nhận ra bao nhiêu vụ lừa đảo hay báo nhầm bao nhiêu lần.** Nhóm đã nối 10 bộ dữ liệu vào chương trình chấm. Nhóm chưa dùng bộ đo này để chấm phần phân tích của Safeguard (Core) hay mô hình nào.
 
+## Đường đi từ bộ đề đến điểm
+
+```mermaid
+flowchart TB
+    subgraph B["BỘ ĐỀ"]
+        B1["SEConvo<br/>gần việc nhận ra lừa đảo nhất"]
+        B2["BothBosu, PALIMPSEST<br/>chỉ kiểm phụ"]
+        B3["7 bộ kỹ năng<br/>đọc, tìm, đối chiếu, chép lời"]
+        B4["Bộ tình huống tự dựng<br/>chưa tạo"]
+    end
+
+    subgraph G["MÁY CHẤM"]
+        G1["Kiểm bộ đề<br/>lỗi: không có bộ nào vẫn báo đạt"]
+        G2["Đưa đề cho Core<br/>lỗi: xem trộm được đáp án,<br/>sót lần thu hồi cuối"]
+        G3[("Đáp án cất riêng")]
+        G4["Khóa câu trả lời"]
+        G5["Chấm điểm"]
+    end
+
+    C["CORE"]
+    R["Báo cáo điểm<br/>còn khó đọc"]
+
+    B1 --> G1
+    B2 --> G1
+    B3 --> G1
+    B4 -.-> G1
+    G1 -->|đề| G2
+    G1 -->|đáp án| G3
+    G2 -.-> C
+    C -.-> G4
+    G4 --> G5
+    G3 --> G5
+    G5 --> R
+
+    classDef xanh fill:#2e7d32,color:#ffffff,stroke:#1b5e20
+    classDef vang fill:#f9a825,color:#000000,stroke:#c17900
+    classDef do fill:#c62828,color:#ffffff,stroke:#8e0000
+    classDef xam fill:#616161,color:#ffffff,stroke:#373737
+    class B3,G4,G5 xanh
+    class B1,B2,G3,R vang
+    class G1,G2 do
+    class B4,C xam
+```
+
+🟩 Dùng được · 🟨 Còn việc · 🟥 Có lỗi nặng · ⬜ Chưa có (ô xám) · Nét đứt: chưa chạy với Core thật
+
+Màu theo tình trạng ngày 26/12/2026. Chi tiết từng việc ở [danh sách việc](../../TASKS.md).
+
 ## Ba câu hỏi có thể kiểm tra
 
 | Câu hỏi | Bài kiểm tra cho biết gì? | Còn thiếu gì? |

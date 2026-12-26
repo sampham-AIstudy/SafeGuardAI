@@ -17,13 +17,55 @@
 Lab là phòng thí nghiệm, gồm Sessions và [Evaluations](../evaluation/README.md) (đo điểm bằng bộ đề). Core là phần trí tuệ được thí nghiệm, nằm ngoài Lab.
 
 ```mermaid
-flowchart LR
-    B([Bạn]) --> M[Messages: tạo tình huống]
-    M --> N[Phần nền: lưu và chuyển tin]
-    N <--> C[Core: chưa có]
-    N --> I[Inspector: quan sát Core]
-    I --> B
+flowchart TB
+    subgraph M["MESSAGES"]
+        M1["Đóng vai<br/>nhắn, sửa, thu hồi"]
+        M2["Mở tệp<br/>và tự chạy lại"]
+        M3["Thẻ cảnh báo"]
+    end
+
+    F[("Tệp hội thoại<br/>để mang đi demo")]
+
+    subgraph N["PHẦN NỀN"]
+        N1["Nhận và lưu tin"]
+        K[("Kho phiên<br/>tin, tệp, lịch sử")]
+        N2["Đưa từng tin cho Core<br/>chưa tách từng cuộc"]
+        N3["Giữ kết quả từng bước<br/>chưa dọn bản cũ"]
+    end
+
+    C["CORE<br/>nay dùng chương trình giả để thử"]
+
+    subgraph I["INSPECTOR"]
+        I1["Core nhận gì<br/>dữ liệu thật"]
+        I2["Core trả gì, dựa vào đâu<br/>chưa có thật"]
+    end
+
+    Q["QUY TẮC CẢNH BÁO"]
+
+    M1 --> N1
+    F --> M2
+    M2 --> N1
+    N1 --> K
+    K -->|Lưu thành tệp| F
+    K --> N2
+    N2 -.-> C
+    C -.-> N3
+    N2 --> I1
+    N3 -.-> I2
+    N3 -.-> Q
+    Q -.-> M3
+
+    classDef xanh fill:#2e7d32,color:#ffffff,stroke:#1b5e20
+    classDef vang fill:#f9a825,color:#000000,stroke:#c17900
+    classDef xam fill:#616161,color:#ffffff,stroke:#373737
+    class M1,M2,F,N1,K,I1 xanh
+    class N2,N3,M3 vang
+    class C,I2,Q xam
 ```
+
+🟩 Dùng được · 🟨 Còn việc · 🟥 Có lỗi nặng · ⬜ Chưa có (ô xám) · Nét đứt: chưa chạy với Core thật
+
+Màu theo tình trạng ngày 26/12/2026. Chi tiết từng việc ở [danh sách việc](../../TASKS.md).
 
 - **Messages** là màn hình nhắn tin. Bạn đóng vai từng người để tạo tình huống.
 - **Inspector** cho thấy ở từng tin, Core đã nhận gì, trả gì và dựa vào đâu.

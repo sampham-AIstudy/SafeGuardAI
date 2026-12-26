@@ -11,6 +11,7 @@ Cập nhật: 26/12/2026, Research Lead. Đây là nơi duy nhất giữ các v�
 - **Bấm vào mã** để xem khi nào gặp, hệ quả và vị trí trong mã.
 - **Trước khi sửa một lỗi** phải tái hiện được và xác định rõ nguyên nhân (#10113). Không tái hiện được thì ghi lại, không sửa đoán.
 - **Hoàn cảnh dùng Sessions:** chủ dự án thao tác trên máy tính, một thẻ trình duyệt, để demo cho hội đồng (#10185). Lỗi không gặp trong hoàn cảnh này thì không ưu tiên.
+- **Khi một phần đổi tình trạng**, sửa luôn màu trong sơ đồ ở [README](README.md), [Sessions](docs/lab/README.md), [Evaluations](docs/evaluation/README.md) và [Core](docs/core/README.md).
 - **Vấn đề mới** được thêm mã mới. Mã cũ không dùng lại.
 - **Mức:** Nặng, Vừa, Nhẹ, Thiếu (chưa làm, không phải lỗi). Dấu `*` là mức do Lead xếp.
 
