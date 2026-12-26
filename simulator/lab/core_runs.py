@@ -24,7 +24,7 @@ from pathlib import Path
 
 from simulator.lab import lab_thu
 from simulator.lab.lab_thu import LABEL as TEST_LABEL, TestProcessor
-from simulator.lab.session import SAFEGUARD, Refused, _dumps, store_fault
+from simulator.lab.session import SAFEGUARD, Refused, Session, _dumps, store_fault
 from simulator.messaging import protocol
 from simulator.messaging.state import PlatformState
 
@@ -51,6 +51,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS quyet_dinh_theo_buoc ON nen_tang_quyet_dinh(ph
 CREATE TABLE IF NOT EXISTS nen_tang_so_cuoi(phien TEXT PRIMARY KEY, so INTEGER NOT NULL);
 -- Which code each run was made by. A table of its own: older builds insert into core_luot by position.
 CREATE TABLE IF NOT EXISTS lab_chuyen(phien TEXT, moc INTEGER, dau TEXT, PRIMARY KEY(phien,moc));
+CREATE TABLE IF NOT EXISTS core_gan_nhat(luot TEXT PRIMARY KEY, so INTEGER);
 CREATE TABLE IF NOT EXISTS core_rieng(luot TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS core_van_tay(luot TEXT PRIMARY KEY, van_tay TEXT NOT NULL);
 INSERT INTO nen_tang_so_cuoi SELECT phien, MAX(so) FROM nen_tang_quyet_dinh
@@ -524,6 +525,33 @@ class Runs:
         return run is not None and bool(self.db.execute(
             "SELECT 1 FROM core_rieng WHERE luot=?", (run["luot"],)).fetchone())
 
+    def _retain(self, sid, current=None, number=None):
+        """Keep the last two distinct runs selected in this session. Called inside the selection transaction.
+        The sequence is durable even when the wall clock moves backwards or the same name changes code.
+        For pre-retention stores, bound each version's selections by its successor's creation time.
+        """
+        db = self.db
+        if current:
+            db.execute("INSERT OR REPLACE INTO core_gan_nhat VALUES (?,?)", (current, number))
+        older = {}
+        runs = db.execute("SELECT core,luot,tao_luc,so FROM core_luot LEFT JOIN core_gan_nhat USING(luot) "
+                          "WHERE phien=? ORDER BY tao_luc DESC,core_luot.rowid DESC", (sid,)).fetchall()
+        ranked = []
+        for name, run, created, last in runs:
+            version = name.partition(SET_ASIDE)[0]
+            if last is None:
+                until = older.get(version)
+                last = db.execute("SELECT COALESCE(MAX(so),0) FROM core_chon WHERE phien=? AND core=? "
+                                  "AND luc>=? AND (? IS NULL OR luc<?)", (sid, version, created, until, until)).fetchone()[0]
+                db.execute("INSERT INTO core_gan_nhat VALUES (?,?)", (run, last))
+            older[version] = created
+            ranked.append((last, name, run))
+        for _, name, run in sorted(ranked, key=lambda r: r[0], reverse=True)[2:]:
+            for table in ("core_buoc", "core_nho", "nen_tang_quyet_dinh", "core_luot"):
+                db.execute(f"DELETE FROM {table} WHERE phien=? AND core=?", (sid, name))
+            for table in ("core_gan_nhat", "core_rieng", "core_van_tay"):
+                db.execute(f"DELETE FROM {table} WHERE luot=?", (run,))
+
     def _renew(self, session, core: str) -> None:
         """#9386: a change to a version's code analyses the whole session again. A run made by other code, or by
         code nobody recorded, is set aside under its own name and a fresh one starts from mốc 1. What it redoes is a
@@ -541,8 +569,9 @@ class Runs:
                 for table in ("core_luot", "core_buoc", "core_nho", "nen_tang_quyet_dinh"):
                     self.db.execute(f"UPDATE {table} SET core=? WHERE phien=? AND core=?", (aside, sid, core))
                 self._new_run(sid, core)
-                self._choose(sid, core, f"ma-core-doi-{secrets.token_hex(12)}", at, "ma_core_doi")
+                number = self._choose(sid, core, f"ma-core-doi-{secrets.token_hex(12)}", at, "ma_core_doi")
                 run = self._run(sid, core)
+                self._retain(sid, run["luot"], number)
             self.db.execute("INSERT OR IGNORE INTO core_rieng VALUES (?)", (run["luot"],))
             self.db.execute("INSERT OR REPLACE INTO core_van_tay VALUES (?,?)", (run["luot"], spec.van_tay))
 
@@ -557,6 +586,10 @@ class Runs:
                 self.db.execute("UPDATE core_buoc SET trang_thai='bo_do' WHERE phien=? AND core=? AND trang_thai='loi'",
                                 (sid, core))
             number = self._choose(sid, core, request, at, reason)
+            if core is not None:
+                # Resolve a stale version before promoting it, or A(old) would evict B on A-B-A(new).
+                self._renew(session, core)
+                self._retain(sid, self._run(sid, core)["luot"], self.selection(sid)["so"])
         # An import wakes its worker once the outer transaction has committed.
         if core is not None and not self.db.in_transaction:
             self.after_change(session)
@@ -723,6 +756,17 @@ class Runs:
         """After a restart, redo steps that were running and continue every selected available version."""
         with self.lock:
             for (sid,) in self.db.execute("SELECT phien FROM lab_phien").fetchall():
+                try:
+                    if self.db.execute("SELECT 1 FROM core_luot WHERE phien=?", (sid,)).fetchone():
+                        with self.store.write():
+                            self._retain(sid)
+                        # Even normal mode must finish an older, interrupted revocation without running a processor.
+                        snapshot = Session(self.store, sid, look=True)
+                        hidden = hidden_now(snapshot.safeguard_platform())
+                        if hidden:
+                            self._scrub_store(sid, hidden, snapshot)
+                except Exception as exc:
+                    self._fault(self.scrub_faults, sid, exc)
                 for (core, count) in self.db.execute(
                         "SELECT core, COUNT(*) FROM core_buoc WHERE phien=? AND trang_thai='dang' GROUP BY core",
                         (sid,)).fetchall():
@@ -846,6 +890,11 @@ class Runs:
                         self.active.pop(key)
                         self.threads.pop(key, None)
                         return
+                    if (self._run(sid, core) or {}).get("luot") != run["luot"]:
+                        # A late reply belongs to an evicted run. A reselected version starts from its own data.
+                        self.active.pop(key)
+                        processor = None
+                        break
                     diverged = self._blocked(session, conv)
                     try:
                         if diverged:     # Found while the step ran: nothing it concluded is recorded.
@@ -986,11 +1035,11 @@ class Runs:
                            "(phien,so,luc,core,moc,che_do_xu_ly,quyet_dinh,ly_do,can_thiep) VALUES (?,?,?,?,?,?,?,?,?)",
                            (sid, number, now, core, moc, prepared["che_do"], decision, reason, intervention))
 
-    def _scrub_store(self, sid: str, hidden: dict) -> None:
+    def _scrub_store(self, sid: str, hidden: dict, snapshot=None) -> None:
         """Remove content that is no longer readable from every version's stored inputs, results and memory."""
         db = self.db
         with self.store.write():
-            events = platform_events(self.lab.session(sid))
+            events = platform_events(snapshot or self.lab.session(sid))
             global_hidden = hidden
             scopes = {c: Conversation(events, c) for c in {e.get("hoi_thoai") for e in events}}
             separate = {c for c, in db.execute("SELECT core FROM core_luot JOIN core_rieng USING(luot) WHERE phien=?", (sid,))}
@@ -999,15 +1048,23 @@ class Runs:
             for core, moc, record, result, gone, raw_reads, raw_files in rows:
                 hidden = scopes[events[moc - 1].get("hoi_thoai")].hidden(global_hidden) if core in separate else global_hidden
                 removed: set = set()
-                new_record = scrub_input(json.loads(record_text(record)), hidden, removed) if record else None
-                new_result = scrub_tree(json.loads(record_text(result)), hidden, removed) if result else None
-                gone = set(json.loads(gone or "[]")) | removed
-                reads, files = json.loads(raw_reads or "{}"), json.loads(raw_files or "[]")
-                kept, logs = visible_reads(reads, files, hidden, gone)
+                try:
+                    new_record = scrub_input(json.loads(record_text(record)), hidden, removed) if record else None
+                    new_result = scrub_tree(json.loads(record_text(result)), hidden, removed) if result and hidden else None
+                    gone = set(json.loads(gone or "[]")) | removed
+                    reads, files = json.loads(raw_reads or "{}"), json.loads(raw_files or "[]")
+                    kept, logs = visible_reads(reads, files, hidden, gone)
+                except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
+                    if not hidden:
+                        raise
+                    # Fail closed on a broken derived record. Never leave readable copies in the remaining rows.
+                    db.execute("UPDATE core_buoc SET dau_vao=NULL, ket_qua=NULL, an_sau='[]', doc_nho='{}', doc_tep='[]' "
+                               "WHERE phien=? AND core=? AND moc=?", (sid, core, moc))
+                    continue
                 if removed or reads != kept or files != logs:
                     db.execute("UPDATE core_buoc SET dau_vao=?, ket_qua=?, an_sau=?, doc_nho=?, doc_tep=? "
                                "WHERE phien=? AND core=? AND moc=?",
-                               (_written_back(new_record, record), _written_back(new_result, result),
+                               (_written_back(new_record, record), _written_back(new_result, result) if hidden else result,
                                 _dumps(sorted(gone)), _dumps(kept), _dumps(logs), sid, core, moc))
             for core, run_id in db.execute("SELECT core, luot FROM core_luot WHERE phien=?", (sid,)).fetchall():
                 if self._separate({"luot": run_id}):
@@ -1020,7 +1077,13 @@ class Runs:
         db = self.db
         for core, key, sources in db.execute("SELECT core, khoa, nguon FROM core_nho WHERE phien=? "
                                             "AND (? IS NULL OR core=?)", (sid, version, version)).fetchall():
-            if key.startswith(prefix) and any(_source_reason(hidden, s) for s in json.loads(sources)):
+            if not key.startswith(prefix) or not hidden:
+                continue
+            try:
+                denied = any(_source_reason(hidden, s) for s in json.loads(sources))
+            except (ValueError, TypeError, AttributeError):
+                denied = True
+            if denied:
                 db.execute("DELETE FROM core_nho WHERE phien=? AND core=? AND khoa=?", (sid, core, key))
 
     # Read views for the UI

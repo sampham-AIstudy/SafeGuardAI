@@ -117,10 +117,15 @@ class ChangedCode(Base):
         self.idle(s)
         self.change_the_code()
         s = self.restart(s.id)
-        self.assertEqual(self.run_of(s), old[0])      # Not selected: nothing runs, nothing is touched yet.
+        self.assertFalse(self.rows("SELECT 1 FROM core_luot WHERE luot=?", old[0][0]))  # B and new B remain.
+        previous = self.run_of(s, "thu-b")
         self.select(s, "thu-a")
         self.idle(s)
-        self.assert_analysed_again(s, *old)
+        self.assertNotEqual(self.run_of(s)[:2], old[0][:2])
+        self.assertEqual(self.marks(s), {self.run_of(s)[1]})
+        self.assertTrue(all(row[1:3] == ("dung_lai", 1) for row in self.steps(s)))
+        self.assertEqual(self.run_of(s, "thu-b"), previous)
+        self.assertFalse(self.rows("SELECT 1 FROM core_luot WHERE luot=?", old[0][0]))
 
 
 if __name__ == "__main__":

@@ -53,7 +53,7 @@ class Separate(Base):
         self.select(s, "thu-b")
         self.caught_up(s, "thu-b")
         with self.lab.lock:
-            self.lab.store.db.execute("DELETE FROM core_rieng")
+            self.lab.store.db.execute("DELETE FROM core_rieng WHERE luot LIKE 'thu-a-%'")
         self.lab.close()
         self.lab = self.open_lab()
         s = self.lab.session(s.id)
@@ -63,7 +63,10 @@ class Separate(Base):
             self.assertEqual(runs.step_view(s, "thu-a", 3, True)["ly_do"], "lich_su_chung_cu")
             self.assertTrue(all(r["trang_thai"] == "chua_xu_ly" for r in runs.steps(s, "thu-a")["buoc"]))
             self.assertFalse(runs.decisions(s, "thu-a")["quyet_dinh"])
-            rebuilt = runs.step_view(s, "thu-b", 3, True)
+        self.select(s, "thu-a")
+        self.caught_up(s, "thu-a")
+        with self.lab.lock:
+            rebuilt = runs.step_view(s, "thu-a", 3, True)
             self.assertEqual(rebuilt["che_do_xu_ly"], "dung_lai")
             self.assertEqual(rebuilt["dau_vao"]["moc"], 2)
 
