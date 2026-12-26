@@ -79,7 +79,7 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Phần nền | [S6](docs/audit-2026-12-24.md#s6) | Báo thu hồi thành công dù tin chưa thu hồi | Vừa | Không | Xong (`579ce7f`, `87f1a89`, #10470) |
 | Phần nền | [S7](docs/audit-2026-12-24.md#s7) | Có thể để lại phiên tạo dở | Vừa* | Không | Xong: không tái hiện được, đã thêm bài kiểm (`36dd0f5`, #10470) |
 | Phần nền | [S8](docs/audit-2026-12-24.md#s8) | Sửa mã Core mà quên đổi mã bản thì có thể dùng lại bộ nhớ cũ | Vừa* | Không | Xong (`cfe0d14`, #10470) |
-| Phần nền | [N3](docs/audit-2026-12-24.md#n3) | Core nhận chung hai cuộc trò chuyện trong một phiên, cần tách riêng từng cuộc | Vừa* | Xong trước khi nối Core vào phiên ba người | Đã chọn: tách riêng (#10474), chưa bắt đầu |
+| Phần nền | [N3](docs/audit-2026-12-24.md#n3) | Core nhận chung hai cuộc trò chuyện trong một phiên, cần tách riêng từng cuộc | Vừa* | Xong trước khi nối Core vào phiên ba người | Đang làm (#10509), tách riêng (#10474) |
 | Phần nền | [S10](docs/audit-2026-12-24.md#s10) | Core dừng mà không báo rõ khi hai phiên dùng chung một tệp đính kèm | Vừa* | Xong trước khi nối Core | Xong (`951a569`, #10470) |
 | Phần nền | [S11](docs/audit-2026-12-24.md#s11) | Nơi lưu phình nhanh khi có Core | Vừa* | Xong trước khi nối Core | Xong (`e054cce`, #10470) |
 | Phần nền | [S12](docs/audit-2026-12-24.md#s12) | Mất điện đột ngột có thể mất vài tin cuối đã báo "Đã gửi" | Vừa* | Chủ dự án chọn cách ghi | Xong (`15ade02`, #10470) |
@@ -88,9 +88,9 @@ Môi trường mô phỏng. **Messages** tạo tình huống, **Inspector** cho 
 | Phần nền | [S13](docs/audit-2026-12-24.md#s13) | Các lỗi nhỏ còn lại của phần lưu phiên | Nhẹ* | Không | Xong (`281c23a`, `e27fbdb`, `8e3a618`, `29e15d6`, `a073826`, #10470) |
 | Phần nền | [S14](docs/audit-2026-12-24.md#s14) | Tệp kho để tài khoản khác trên máy đọc được | Vừa* | Không | Xong (`e43d7c8`, #10470) |
 | Phần nền | [T4](docs/audit-2026-12-24.md#t4) | Bộ kiểm trình duyệt chưa ổn định | Nhẹ* | Không | Xong ở cỡ máy tính, bộ kiểm nằm ngoài Git (#10470) |
-| Phần nền | [S15](docs/audit-2026-12-24.md#s15) | Kết quả Core cũ còn nằm lại trong kho | Vừa* | Làm trước khi nối Core | Chờ |
-| Phần nền | [S16](docs/audit-2026-12-24.md#s16) | Vài thông báo lỗi chưa rõ và thời gian chờ khi nhiều cửa sổ cùng gửi | Nhẹ* | Không | Chờ |
-| Phần nền | [T6](docs/audit-2026-12-24.md#t6) | Sáu chỗ bài kiểm của phần nền còn hở | Nhẹ* | Không | Chờ |
+| Phần nền | [S15](docs/audit-2026-12-24.md#s15) | Kết quả Core cũ còn nằm lại trong kho | Vừa* | Làm trước khi nối Core | Đang làm (#10509) |
+| Phần nền | [S16](docs/audit-2026-12-24.md#s16) | Vài thông báo lỗi chưa rõ và thời gian chờ khi nhiều cửa sổ cùng gửi | Nhẹ* | Không | Đang làm (#10509) |
+| Phần nền | [T6](docs/audit-2026-12-24.md#t6) | Sáu chỗ bài kiểm của phần nền còn hở | Nhẹ* | Không | Đang làm (#10509) |
 | Phần nền | [D3](docs/audit-2026-12-24.md#d3) | Trang hướng dẫn Sessions khó đọc | Nhẹ* | Không | Xong (`01c66ed`, #10466) |
 | Phần nền | [D7](docs/audit-2026-12-24.md#d7) | Sessions của chủ dự án đang tắt | Nhẹ* | Chủ dự án muốn mở lại hay không | Xong: dùng bản mới ở cổng 8782 (#10405) |
 
