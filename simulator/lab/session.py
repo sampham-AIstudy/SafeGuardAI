@@ -93,7 +93,17 @@ class Store:
         # Increment after each transaction that stores or restores tep bytes.
         # Other sessions in this process then recheck missing or corrupt assets.
         self.blob_writes = 0
+        self._request = threading.local()
         self._depth = 0       # Open write() blocks. Guarded by self.lock like the connection itself.
+
+    @contextlib.contextmanager
+    def request(self):
+        """Include time queued behind other windows in this request's SQLite wait budget."""
+        self._request.deadline = time.monotonic() + WAIT_MS / 1000
+        try:
+            yield
+        finally:
+            del self._request.deadline
 
     @contextlib.contextmanager
     def write(self, durable=True, wait=True):
@@ -109,6 +119,7 @@ class Store:
         The outermost block decides both.
         """
         db, depth = self.db, self._depth
+        timeout = WAIT_MS
         name = f"ghi_{depth}"
         if not depth and db.in_transaction:
             # An earlier rollback failed. Writing into that transaction would never reach the file.
@@ -119,10 +130,14 @@ class Store:
                 db.execute(f"PRAGMA synchronous={level}")
                 self._level = level
             if not wait:
-                db.execute(f"PRAGMA busy_timeout={BACKGROUND_WAIT_MS}")
-        db.execute(f"SAVEPOINT {name}" if depth else "BEGIN")
-        self._depth = depth + 1
+                timeout = BACKGROUND_WAIT_MS
+            elif (deadline := getattr(self._request, "deadline", None)) is not None:
+                timeout = max(0, int((deadline - time.monotonic()) * 1000))
+            if timeout != WAIT_MS:
+                db.execute(f"PRAGMA busy_timeout={timeout}")
         try:
+            db.execute(f"SAVEPOINT {name}" if depth else "BEGIN")
+            self._depth = depth + 1
             yield db
             db.execute(f"RELEASE {name}" if depth else "COMMIT")
         except BaseException:
@@ -137,7 +152,7 @@ class Store:
             raise
         finally:
             self._depth = depth
-            if not depth and not wait:
+            if not depth and timeout != WAIT_MS:
                 db.execute(f"PRAGMA busy_timeout={WAIT_MS}")
 
     @contextlib.contextmanager
@@ -212,7 +227,13 @@ class Session:
         self.base_config = json.loads(row[2])
         self.people = json.loads(row[3])            # [{"id","ten","bao_ve","danh_ba"}]
         self.windows = json.loads(row[4])           # Token to participant.
-        if not isinstance(self.windows, dict):      # Every window lookup of every session reads this.
+        if not isinstance(self.people, list) or not all(
+                isinstance(p, dict) and isinstance(p.get("id"), str) and isinstance(p.get("ten"), str)
+                for p in self.people):
+            raise ValueError("invalid people")
+        if not isinstance(row[7], int) or not isinstance(self.tick_ms, int) or self.tick_ms <= 0:
+            raise ValueError("invalid session time")
+        if not isinstance(self.windows, dict) or not all(isinstance(who, str) for who in self.windows.values()):
             raise ValueError("cua_so is not a token table")
         self.name, self.created = row[6], row[7]
         self.format = self.base_config.get("dinh_dang", OLD_FORMAT)

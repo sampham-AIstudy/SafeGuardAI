@@ -522,7 +522,7 @@ function renderPop() {
   const rules = el("details", { class: "pop-more" }, el("summary", {}, "Cách chọn hoạt động"),
     el("ul", { class: "small" },
       el("li", {}, "Mỗi lúc chỉ một bản xử lý phiên. Lần đầu chọn, bản đó tự xử lý từ đầu phiên rồi nhận tin mới; bản bỏ chọn dừng."),
-      el("li", {}, "Chọn lại một bản cũ: kết quả đã có được giữ nguyên, bản đó chỉ xử lý tiếp các mốc còn thiếu."),
+      el("li", {}, "Lab giữ kết quả của bản đang chọn và bản ngay trước đó. Chọn lại bản còn lưu và chưa đổi mã thì chỉ xử lý các mốc còn thiếu. Nếu mã đã đổi hoặc kết quả đã dọn, Lab xử lý lại từ đầu."),
       el("li", {}, "Nền tảng ghi quyết định riêng cho từng bản. Chat không hiện cảnh báo mới cho tin cũ."),
       el("li", {}, "Lab chưa có cách bỏ chọn mọi bản.")));
   const body = el("div", { class: "core-pop", id: "corepop", role: "dialog", "aria-label": "Chọn Core xử lý" },

@@ -220,7 +220,7 @@ class UnreadableRecord(HttpBase):
     def test_a_result_that_cannot_be_unpacked_fails_only_its_own_step(self):
         moc = self.damage("ket_qua", lambda stored: stored[:-6])
         code, answer = self.step(self.x, moc)
-        self.assertEqual((code, answer), (500, {"loi": "loi_may_chu"}))       # No raw error reaches the page.
+        self.assertEqual((code, answer["loi"]), (500, "buoc_hong"))       # No raw error reaches the page.
         self.assertEqual(self.say(self.x, "2", "hai"), 200)
         self.assert_the_other_session_works()
         self.assertEqual(self.step(self.y, moc)[0], 200)

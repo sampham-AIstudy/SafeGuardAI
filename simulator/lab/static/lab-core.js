@@ -321,6 +321,7 @@ const LabCore = (() => {
       case "chua_xu_ly": {
         const why = {
           dang_bat_kip: `Chưa có kết quả của ${name} tại mốc này.${progress}`,
+          lich_su_chung_cu: "Bản cũ dùng chung lịch sử. Chọn bản này để xử lý lại riêng từng cuộc.",
           dung_do_loi: `${name} dừng vì lỗi ở mốc trước. Mốc này chưa được xử lý.`,
           core_khong_duoc_chon: `${name} không được chọn và chưa xử lý mốc này.`,
           core_khong_kha_dung: `${name} không khả dụng trong Lab này và chưa có bản ghi tại mốc.`,
@@ -545,6 +546,8 @@ const LabCore = (() => {
 
   // Distinguish a server response from a timeout, a lost connection or invalid data.
   function failText(error) {
+    if (error?.code === "buoc_hong") return "kết quả đã lưu của bước này bị hỏng. Hãy xem bước khác hoặc mở bản sao lưu";
+    if (error?.code === "phien_hong") return "dữ liệu phiên này bị hỏng. Hãy mở bản sao lưu hoặc dùng phiên khác";
     if (error && error.code === "khong_co_phien_ban_quyen") return "phản hồi thiếu hoặc mâu thuẫn số kiểm nguồn";
     if (error && error.name === "TimeoutError") return "máy chủ không trả lời kịp";
     if (error && error.status) return `máy chủ trả lỗi HTTP ${error.status}${error.code ? ` (${error.code})` : ""}`;
@@ -567,12 +570,12 @@ const LabCore = (() => {
     vet: "vết giao dữ liệu đã lưu không khớp với lịch sử",
     ban_ghi: "nội dung đang lưu khác nội dung Core đã nhận trước đó",
     thu_tu: "lịch sử bị thiếu hoặc lẫn sự kiện",
-    tep: "một tệp đính kèm trong kho đã bị đổi, Lab không giao nội dung đó cho Core",
   };
   function faultLines(block) {
     const found = block?.su_co || {};
     const out = [];
-    if (found.lech) out.push(`Dữ liệu lưu của phiên này đã lệch: ${DIVERGED[found.lech] || "không khớp lúc ghi"}. Có thể tệp kho đã bị sửa từ bên ngoài. Lab dừng phân tích phiên này và không tự sửa hay xóa gì. Bạn vẫn xem được${found.lech === "thu_tu" ? ", nhưng không nhắn thêm được." : "; tin mới sẽ không được phân tích."} Để làm tiếp: tạo phiên mới, hoặc mở lại từ một tệp đã lưu từ trước khi dữ liệu lệch.`);
+    if (found.lech === "tep") out.push("Tệp đính kèm trong kho đã bị đổi. Lab tạm dừng phân tích cuộc có tệp đó. Hãy gửi lại tệp gốc để Lab tự chạy tiếp.");
+    else if (found.lech) out.push(`Dữ liệu lưu của phiên này đã lệch: ${DIVERGED[found.lech] || "không khớp lúc ghi"}. Có thể tệp kho đã bị sửa từ bên ngoài. Lab dừng phân tích phiên này và không tự sửa hay xóa gì. Bạn vẫn xem được${found.lech === "thu_tu" ? ", nhưng không nhắn thêm được." : "; tin mới sẽ không được phân tích."} Để làm tiếp: tạo phiên mới, hoặc mở lại từ một tệp đã lưu từ trước khi dữ liệu lệch.`);
     if (found.luu) out.push(`${found.luu === "o_day"
       ? "Ổ đĩa đầy nên Lab chưa ghi thêm được. Hãy giải phóng chỗ trống và tạm ngừng nhắn."
       : "Lab chưa ghi được phiên này vào kho. Hãy tạm ngừng nhắn."} Tin nào báo lỗi là chưa được lưu; tin đã báo gửi thành công vẫn nằm trong kho. Đồng hồ phiên tạm dừng, Lab tự thử lại mỗi giây và chạy tiếp khi ghi được, không cần tắt mở lại.`);

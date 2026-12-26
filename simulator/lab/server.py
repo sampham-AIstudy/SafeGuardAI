@@ -787,6 +787,17 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused("qua_lon", 413)
         try:
             value = json.loads(self.rfile.read(length) or b"{}")
+            # JSON accepts escaped lone surrogates. Reject before storing or building a response.
+            def check(text):
+                if isinstance(text, str):
+                    if re.search(r"[\ud800-\udfff]", text):
+                        raise Refused("ky_tu_hong")
+                elif isinstance(text, (dict, list)):
+                    for item in text:
+                        check(item)
+                        if isinstance(text, dict):
+                            check(text[item])
+            check(value)
         except (ValueError, RecursionError):
             raise Refused("json_khong_hop_le") from None
         if not isinstance(value, dict):
@@ -794,10 +805,12 @@ class Handler(BaseHTTPRequestHandler):
         return value
 
     def do_GET(self):
-        self._dispatch("GET")
+        with self.lab.store.request():
+            self._dispatch("GET")
 
     def do_POST(self):
-        self._dispatch("POST")
+        with self.lab.store.request():
+            self._dispatch("POST")
 
     def _operator_ok(self) -> bool:
         key = self.lab.operator_key
@@ -1020,7 +1033,9 @@ class Handler(BaseHTTPRequestHandler):
                 data = session._blob(item["sha256"])
             if data is None or protocol.sha256(data) != item["sha256"]:
                 n, name = scenario.first_use(doc, item["sha256"])
-                raise scenario.Invalid(f"Bước {n}: {name} không còn đủ dữ liệu trong Lab nên chưa lưu được.")
+                if data is not None:
+                    raise scenario.Invalid(f"Bước {n}: {name} đã bị đổi trong kho. Hãy gửi lại tệp gốc rồi thử lưu lại.")
+                raise scenario.Invalid(f"Bước {n}: không tìm thấy {name} trong kho. Hãy gửi lại tệp gốc rồi thử lưu lại.")
 
     def _package(self, session, doc):
         """Send a version 2 file, holding one attachment in memory at a time."""
@@ -1106,6 +1121,10 @@ class Handler(BaseHTTPRequestHandler):
             revision = session.platform_count
             try:
                 status, value, extra = self._lab_api(session, method, parts[2:], query, body)
+            except (ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError):
+                if method != "GET" or parts[2:3] != ["core"]:
+                    raise
+                status, value, extra = 500, {"loi": "buoc_hong"}, None
             except Refused as refusal:
                 status, value, extra = refusal.status, {"loi": refusal.code}, None
             if isinstance(value, dict):

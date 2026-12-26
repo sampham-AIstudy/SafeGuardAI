@@ -324,7 +324,7 @@ class Files(HttpBase):
                 body["gio"] = ["2026-01-05T09:00", "2026-01-05T09:01"]
             code, data = self.call("GET" if body is None else "POST", ROOT + sid + "/luu", body)
             self.assertEqual(code, 400)
-            self.assertEqual(data["loi"], "Bước 2: hoa-don.png không còn đủ dữ liệu trong Lab nên chưa lưu được.")
+            self.assertEqual(data["loi"], "Bước 2: hoa-don.png đã bị đổi trong kho. Hãy gửi lại tệp gốc rồi thử lưu lại.")
         self.post(chat["B"], "thu_hoi", tin="m2")
         code, data = self.call("GET", ROOT + sid + "/luu")
         self.assertEqual(code, 400)

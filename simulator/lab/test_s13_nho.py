@@ -4,6 +4,7 @@
 """
 
 import contextlib
+from concurrent.futures import ThreadPoolExecutor
 import io
 import sqlite3
 import tempfile
@@ -32,6 +33,33 @@ class BusyStore(HttpBase):
         began = time.monotonic()
         code, answer = self.call(*args)
         return code, answer, time.monotonic() - began
+
+    def test_four_windows_share_one_wait_budget(self):
+        people = [self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1] for _ in range(4)]
+        body = {"noi_dung": "text", "hoi_thoai": "hoi-thoai-1", "ma_yeu_cau": "1"}
+        paths = [p["vai"]["A"]["api"] + "/gui" for p in people]
+        barrier = threading.Barrier(4)
+
+        def send(path):
+            barrier.wait(5)
+            return self.timed("POST", path, body)
+
+        with contextlib.closing(sqlite3.connect(Path(self.tmp.name) / "lab.sqlite3")) as other:
+            other.execute("BEGIN IMMEDIATE")
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                results = list(pool.map(send, paths))
+            self.assertEqual([(code, answer["loi"]) for code, answer, _ in results], [(500, "khong_luu_duoc")] * 4)
+            self.assertLess(max(r[2] for r in results), 3, results)
+        for path in paths:
+            self.assertEqual(self.call("POST", path, body)[0], 200)
+
+    def test_invalid_unicode_can_be_repaired_and_resent(self):
+        made = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
+        path = made["vai"]["A"]["api"] + "/gui"
+        body = {"noi_dung": "bad\ud83d", "hoi_thoai": "hoi-thoai-1", "ma_yeu_cau": "1"}
+        self.assertEqual(self.call("POST", path, body), (400, {"loi": "ky_tu_hong"}))
+        body["noi_dung"] = "ok😀"
+        self.assertEqual(self.call("POST", path, body)[0], 200)
 
     def test_nobody_waits_long_and_everything_resumes(self):
         made = self.call("POST", "/api/phien", {"nguoi": PEOPLE3})[1]
@@ -102,8 +130,8 @@ class StoredDamage(HttpBase):
                 good = self.lab.store.db.execute(f"SELECT {column} FROM phien WHERE id=?", (sid,)).fetchone()[0]
                 self.damage(f"UPDATE phien SET {column}=? WHERE id=?", value, sid)
                 rows = self.listed()
-                if column in ("cau_hinh", "nguoi"):
-                    self.assertEqual(rows["x"]["su_co"], {"doc": "hong"})
+                self.assertEqual(rows["x"]["su_co"], {"doc": "hong"})
+                self.assertEqual(self.call("GET", f"/api/lab/{sid}"), (500, {"loi": "phien_hong"}))
                 self.assertNotIn("su_co", rows["y"])
                 self.assert_the_other_session_works()
                 self.damage(f"UPDATE phien SET {column}=? WHERE id=?", good, sid)

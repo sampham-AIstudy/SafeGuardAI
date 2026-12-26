@@ -18,9 +18,11 @@ for (const found of [{ luu: "o_day" }, { luu: "khac" }, { dong_ho: "loi" }]) {
 assert.equal(C.chatProgress({ su_co: { luu: "o_day" } }, false).noCore, true);
 for (const why of ["chieu", "vet", "ban_ghi", "thu_tu", "tep"]) {
   const line = C.faultLines({ su_co: { lech: why } })[0];
-  assert.match(line, /đã lệch.*dừng phân tích.*tạo phiên mới.*tệp đã lưu từ trước khi dữ liệu lệch/);
+  if (why === "tep") assert.match(line, /bị đổi.*gửi lại tệp gốc/);
+  else assert.match(line, /đã lệch.*dừng phân tích.*tạo phiên mới.*tệp đã lưu từ trước khi dữ liệu lệch/);
   assert.doesNotMatch(line, /Lưu thành tệp/, "saving a diverged session is not a cure");
 }
+assert.match(C.failText({code: "buoc_hong", status: 500}), /bị hỏng.*xem bước khác/);
 assert.equal(C.progressText({ trang_thai: "lech" }, []), "dừng: dữ liệu lệch");
 // A version that stopped because nothing could be written says so, and the chosen one is never called unchosen.
 assert.match(C.faultLines({ su_co: { core: "o_day" } })[0], /ổ đĩa đầy.*tự thử lại/);
